@@ -18,6 +18,7 @@ import { embeddingCache } from '../../services/embedding-cache-service';
 import { embeddingService } from '../../services/embedding-service';
 import { readClaimFields } from '../../services/claim-registry-service';
 import { applyClaimTextChange } from '../consolidation/claimMutation';
+import { clearSuspectFields, markSynthesisSuspect } from './synthesisSuspect';
 
 /**
  * Live-synth cluster recompute pipeline.
@@ -244,13 +245,21 @@ export async function maybeRegenerateSynthTitle(
 	}
 
 	if (proposal.cannotSynthesize === true) {
-		// LLM judges the current member set can no longer synthesize. Keep
-		// the existing title (it's the best we have). Log so an admin can
-		// review whether the cluster has drifted off-topic.
+		// LLM judges the current member set can no longer synthesize. Keep the
+		// existing title (it's the best we have), and KEEP THE SIGNAL: it is the
+		// only sign that a group may hold a wrong member. Detection only - the
+		// members and the group stay as they are.
 		logger.info('recomputeSynthCluster: cannotSynthesize on regen; preserving title', {
 			clusterId,
 			memberCount: memberStatements.length,
 			reason: proposal.reason,
+		});
+		await markSynthesisSuspect({
+			cluster,
+			clusterId,
+			memberCount: memberStatements.length,
+			reason: proposal.reason,
+			splitProposal: proposal.splitProposal,
 		});
 
 		return false;
@@ -267,6 +276,8 @@ export async function maybeRegenerateSynthTitle(
 				lastTitleRegeneratedMembers: memberStatements.length,
 				lastTitleRegeneratedAt: now,
 				lastUpdate: now,
+				// A successful regeneration means the members synthesize again.
+				...clearSuspectFields(cluster),
 			});
 	} catch (error) {
 		logger.warn('recomputeSynthCluster: title-update write failed', {
