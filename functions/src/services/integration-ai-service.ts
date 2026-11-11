@@ -417,7 +417,7 @@ function createFallbackIntegratedSuggestion(
  */
 const SYNTHESIS_RUBRIC = `You are synthesizing community proposals into a single actionable solution.
 
-You will be given, at the END of this message, a QUESTION and a set of SOURCE PROPOSALS that an upstream pipeline verified as variations of the SAME underlying idea. They have already been weighted by community support (higher weight = more attention).
+You will be given, at the END of this message, a QUESTION and a set of SOURCE PROPOSALS that were nominated as possibly the same idea; you must check this yourself in Stage 1. They have already been weighted by community support (higher weight = more attention).
 
 YOUR TASK — TWO STAGES:
 

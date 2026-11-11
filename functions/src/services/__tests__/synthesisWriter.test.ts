@@ -104,3 +104,24 @@ describe('generateSynthesizedProposal failure reporting', () => {
 		expect(generateContent).not.toHaveBeenCalled();
 	});
 });
+
+describe('SYNTHESIS_RUBRIC (byte-stable cached prefix)', () => {
+	it('claims no prior verification of the sources', async () => {
+		generateContent.mockResolvedValueOnce(reply('{}'));
+		await generateSynthesizedProposal(inputs, 'Q?', { heavyModel: 'heavy' });
+		const prompt: string = generateContent.mock.calls[0][0];
+
+		expect(prompt).not.toContain('verified');
+		expect(prompt).not.toContain('upstream pipeline');
+		expect(prompt).toContain('nominated as possibly the same idea');
+	});
+
+	it('matches the reviewed rubric text exactly - edit the snapshot only on purpose', async () => {
+		generateContent.mockResolvedValueOnce(reply('{}'));
+		await generateSynthesizedProposal(inputs, 'Q?', { heavyModel: 'heavy' });
+		const prompt: string = generateContent.mock.calls[0][0];
+		const rubric = prompt.slice(0, prompt.indexOf('\n\n────'));
+
+		expect(rubric).toMatchSnapshot();
+	});
+});
