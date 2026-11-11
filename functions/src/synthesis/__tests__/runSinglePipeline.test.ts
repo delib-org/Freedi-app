@@ -431,7 +431,8 @@ describe('runSinglePipeline', () => {
 		});
 		expect(result.action).toBe('attached');
 		expect(result.clusterId).toBe('synth-7');
-		expect(result.llmCalled).toBe(false);
+		// The attach was decided by the equivalence judge, so an LLM call happened.
+		expect(result.llmCalled).toBe(true);
 		expect(attachMock).toHaveBeenCalled();
 		expect(spawnMock).not.toHaveBeenCalled();
 	});
@@ -1285,5 +1286,93 @@ describe('runSinglePipeline', () => {
 		});
 		expect(MC_DEFAULT_SYNTHESIS_SETTINGS.enabled).toBe(true);
 		expect(result.action).toBe('seeded-singleton');
+	});
+});
+
+describe('runSinglePipeline Pass 2: the equivalence judge decides, the writer writes', () => {
+	const candidates = (ids: string[]) =>
+		ids.map((id, i) => ({
+			statement: { statementId: id, integratedOptions: [] } as unknown as Statement,
+			similarity: 0.9 - i * 0.03,
+		}));
+	const run = () => {
+		const option = makeOption();
+
+		return runSinglePipeline({
+			optionId: option.statementId,
+			source: 'onCreate',
+			option,
+			parent: makeParent(),
+		});
+	};
+	const verdictFor = (byId: Record<string, string>) =>
+		semanticJudgeMock.mockImplementation(async (pairs: Array<{ pairId: string }>) =>
+			pairs.map((p) => ({
+				pairId: p.pairId,
+				verdict: byId[p.pairId.split('|')[1]] ?? 'different',
+			})),
+		);
+
+	it('judge says related: the writer is not called and the next candidate is tried', async () => {
+		findSimilarMock.mockResolvedValue(candidates(['s1', 's2']));
+		verdictFor({ s1: 'related', s2: 'same' });
+		spawnMock.mockResolvedValue({ spawned: true, clusterId: 'c-2' });
+
+		const result = await run();
+
+		expect(spawnMock).toHaveBeenCalledTimes(1);
+		expect(spawnMock.mock.calls[0][0].sibling.statementId).toBe('s2');
+		expect(result.action).toBe('spawned');
+		expect(recordEventMock).toHaveBeenCalledWith(
+			expect.objectContaining({ action: 'spawn-refused', optionId: 'opt-1' }),
+		);
+	});
+
+	it('judge says same but the writer refuses: nothing written, next candidate tried', async () => {
+		findSimilarMock.mockResolvedValue(candidates(['s1', 's2']));
+		verdictFor({ s1: 'same', s2: 'same' });
+		spawnMock
+			.mockResolvedValueOnce({ spawned: false, cannotSynthesize: true })
+			.mockResolvedValueOnce({ spawned: false, cannotSynthesize: true });
+
+		const result = await run();
+
+		expect(spawnMock).toHaveBeenCalledTimes(2);
+		expect(result.action).not.toBe('spawned');
+		expect(enqueueItemMock).not.toHaveBeenCalled();
+	});
+
+	it('judge says same and the writer accepts: the cluster is written as before', async () => {
+		findSimilarMock.mockResolvedValue(candidates(['s1']));
+		verdictFor({ s1: 'same' });
+		spawnMock.mockResolvedValue({ spawned: true, clusterId: 'cluster-new' });
+
+		const result = await run();
+
+		expect(result.action).toBe('spawned');
+		expect(result.clusterId).toBe('cluster-new');
+	});
+
+	it('judge throws: no cluster, and no re-queue through deferFailedSpawn', async () => {
+		findSimilarMock.mockResolvedValue(candidates(['s1']));
+		semanticJudgeMock.mockRejectedValue(new Error('judge down'));
+
+		const result = await run();
+
+		expect(spawnMock).not.toHaveBeenCalled();
+		expect(result.reason).not.toBe('spawn-failed-requeued');
+		expect(enqueueItemMock).not.toHaveBeenCalled();
+	});
+
+	it('three candidates all refused by the judge: the writer is never called', async () => {
+		findSimilarMock.mockResolvedValue(candidates(['s1', 's2', 's3']));
+		verdictFor({ s1: 'opposite', s2: 'related', s3: 'different' });
+
+		await run();
+
+		expect(spawnMock).not.toHaveBeenCalled();
+		expect(recordEventMock.mock.calls.filter((c) => c[0].action === 'spawn-refused')).toHaveLength(
+			3,
+		);
 	});
 });

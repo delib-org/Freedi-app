@@ -22,6 +22,7 @@ import {
 	type CohesionGate,
 } from './clusterCohesion';
 import { routeByCosine } from './bandRouter';
+import { judgeAllowsSpawn } from './spawnJudgeGate';
 import { runRegistryPass } from './registryPass';
 import { assignOptionToTheme, nestSynthUnderTopic } from './nestSynthesis';
 import { enqueueItem, ensureQueueRun } from '../queue/enqueue';
@@ -701,7 +702,7 @@ async function executePipeline(
 			action: 'attached',
 			reason: `synth attach cosine=${synthMatch.bestSimilarity.toFixed(3)} ≥ ${settings.attachThreshold}${synthMatch.viaMember ? ' (via member)' : ''} cohesion(centroid=${cohesion.centroidCosine.toFixed(2)}, quorum=${cohesion.fractionAboveFloor.toFixed(2)})`,
 			clusterId: synthMatch.cluster.statementId,
-			llmCalled: false,
+			llmCalled: true,
 			durationMs: Date.now() - startedAt,
 		};
 	}
@@ -762,6 +763,19 @@ async function executePipeline(
 		)
 		.slice(0, SPAWN_CANDIDATE_ATTEMPTS);
 	for (const spawnCandidate of spawnCandidates) {
+		// The equivalence judge decides; the writer only writes. Run BEFORE
+		// spawnClusterFromPair so a refused pair never consumes the debounce.
+		// A refusal (or judge error) is not a failed spawn: no re-queue, next
+		// candidate - the revisit sweep offers the pair again later.
+		const judgeAllows = await judgeAllowsSpawn({
+			option,
+			sibling: spawnCandidate.statement,
+			similarity: spawnCandidate.similarity,
+			parentId: parent.statementId,
+			triggerSource,
+		});
+		if (!judgeAllows) continue;
+
 		const synthAttempt = await spawnClusterFromPair({
 			option,
 			sibling: spawnCandidate.statement,
