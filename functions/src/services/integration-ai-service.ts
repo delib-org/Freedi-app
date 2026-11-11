@@ -48,6 +48,8 @@ export interface IntegratedSuggestionResult {
  */
 export interface SynthesizedProposalResult {
 	cannotSynthesize: false;
+	/** Always absent/false on a real synthesis; lets callers narrow on `failed`. */
+	failed?: false;
 	title: string;
 	description: string;
 	paragraphs: string[];
@@ -55,6 +57,7 @@ export interface SynthesizedProposalResult {
 
 export interface CannotSynthesizeResult {
 	cannotSynthesize: true;
+	failed?: false;
 	reason: string;
 	/**
 	 * Optional grouping of source statementIds into directionally-coherent
@@ -64,7 +67,22 @@ export interface CannotSynthesizeResult {
 	splitProposal?: string[][];
 }
 
-export type SynthesisGenerationResult = SynthesizedProposalResult | CannotSynthesizeResult;
+/**
+ * The writer call itself failed (model error, timeout, unparseable JSON, or an
+ * answer with no title). This is NOT an approval and NOT a refusal: callers must
+ * treat it as the non-merging answer — never create, merge or rewrite anything
+ * from it ("a failure never creates, merges or rewrites anything").
+ */
+export interface SynthesisFailedResult {
+	cannotSynthesize: false;
+	failed: true;
+	reason: string;
+}
+
+export type SynthesisGenerationResult =
+	| SynthesizedProposalResult
+	| CannotSynthesizeResult
+	| SynthesisFailedResult;
 
 /**
  * A cached singleton instance of the GenerativeModel.
@@ -557,16 +575,20 @@ ${languageInstruction}`;
 			: [];
 
 		if (!title) {
-			logger.warn('synthesisProposal: AI returned no title, falling back');
+			logger.warn('synthesisProposal: AI returned no title');
 
-			return synthesisFallback(statements);
+			return { cannotSynthesize: false, failed: true, reason: 'empty-title' };
 		}
 
 		return { cannotSynthesize: false, title, description, paragraphs };
 	} catch (error) {
 		logger.error('synthesisProposal: error', error);
 
-		return synthesisFallback(statements);
+		return {
+			cannotSynthesize: false,
+			failed: true,
+			reason: error instanceof Error ? error.message : 'writer-call-failed',
+		};
 	}
 }
 
@@ -769,20 +791,6 @@ function topicLabelFallback(inputs: Statement[]): TopicLabelResult {
 	return {
 		title: `${prefix}${trimmed}`,
 		description: '',
-	};
-}
-
-function synthesisFallback(statements: StatementWithEvaluation[]): SynthesizedProposalResult {
-	const sorted = [...statements].sort((a, b) => b.numberOfEvaluators - a.numberOfEvaluators);
-	const primary = sorted[0];
-	const isHebrew = /[֐-׿]/.test(primary.statement);
-	const prefix = isHebrew ? 'הצעה מאוחדת מתוך ' : 'Synthesized from ';
-
-	return {
-		cannotSynthesize: false,
-		title: primary.statement,
-		description: `${prefix}${statements.length} ${isHebrew ? 'הצעות דומות' : 'similar ideas'}.`,
-		paragraphs: sorted.slice(0, 3).map((s) => s.paragraphsText || s.statement),
 	};
 }
 

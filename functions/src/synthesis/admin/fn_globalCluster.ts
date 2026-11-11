@@ -329,6 +329,12 @@ export const globalCluster = onCall<GlobalClusterRequest>(
 					const proposal = await generateSynthesizedProposal(llmInputs, questionContext, {
 						parentId: questionId,
 					});
+					if (proposal.failed === true) {
+						// Fail-closed: a failed writer call creates nothing. The throw is
+						// caught below, the group is skipped (members stay standalone) and
+						// it is simply absent from `created`.
+						throw new Error(`synthesis writer failed: ${proposal.reason}`);
+					}
 					if (proposal.cannotSynthesize === true) {
 						const label = await generateTopicLabel(
 							members.map((m) => m.statement),

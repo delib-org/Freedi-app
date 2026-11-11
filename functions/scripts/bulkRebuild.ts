@@ -315,6 +315,11 @@ async function main(questionId: string): Promise<void> {
 				})),
 				qContext,
 			);
+			if (proposal.failed === true) {
+				// A failed writer call never creates a cluster (fail-closed).
+				console.warn(`  writer failed for cluster ${ci} (${proposal.reason}); skipping`);
+				continue;
+			}
 			if (proposal.cannotSynthesize === true) {
 				const label = await generateTopicLabel(
 					members.map((m) => ({ statementId: m.id, statement: m.text })) as never,

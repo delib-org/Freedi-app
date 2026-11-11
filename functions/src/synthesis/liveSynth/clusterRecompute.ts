@@ -189,7 +189,10 @@ interface RecomputeResult {
  * call throws, we keep the existing title and continue (logged, not
  * thrown). The next member arrival will re-attempt the regen.
  */
-async function maybeRegenerateSynthTitle(cluster: Statement, clusterId: string): Promise<boolean> {
+export async function maybeRegenerateSynthTitle(
+	cluster: Statement,
+	clusterId: string,
+): Promise<boolean> {
 	const flags = cluster as Statement & {
 		lastTitleRegeneratedMembers?: number;
 	};
@@ -224,6 +227,17 @@ async function maybeRegenerateSynthTitle(cluster: Statement, clusterId: string):
 		logger.warn('recomputeSynthCluster: title regen LLM failed; keeping current title', {
 			clusterId,
 			error: error instanceof Error ? error.message : String(error),
+		});
+
+		return false;
+	}
+
+	if (proposal.failed === true) {
+		// A failed writer call must never rewrite the title. Keep it and do NOT
+		// stamp lastTitleRegeneratedMembers, so the next recompute retries.
+		logger.warn('recomputeSynthCluster: title regen writer failed; keeping current title', {
+			clusterId,
+			reason: proposal.reason,
 		});
 
 		return false;

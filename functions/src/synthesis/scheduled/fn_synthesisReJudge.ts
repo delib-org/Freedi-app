@@ -205,7 +205,7 @@ async function loadMemberStatements(memberIds: string[]): Promise<Statement[]> {
 	return snaps.filter((s) => s.exists).map((s) => s.data() as Statement);
 }
 
-async function confirmMergeWithLlm(
+export async function confirmMergeWithLlm(
 	recipient: CandidateSynth,
 	donor: CandidateSynth,
 	questionContext: string,
@@ -238,6 +238,16 @@ async function confirmMergeWithLlm(
 			questionContext,
 			{ parentId: recipient.doc.parentId },
 		);
+		if (proposal.failed === true) {
+			// A failed writer call is not agreement: never merge on it.
+			logger.warn('synthesis.reJudge.mergeRefused', {
+				recipientId: recipient.doc.statementId,
+				donorId: donor.doc.statementId,
+				reason: `writer-failed: ${proposal.reason}`,
+			});
+
+			return false;
+		}
 		if (proposal.cannotSynthesize === true) {
 			logger.info('synthesis.reJudge.mergeRefused', {
 				recipientId: recipient.doc.statementId,

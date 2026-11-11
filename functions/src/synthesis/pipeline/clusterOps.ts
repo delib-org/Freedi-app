@@ -361,6 +361,18 @@ export async function spawnClusterFromPair(input: SpawnInput): Promise<SpawnResu
 			return { spawned: false };
 		}
 
+		if (proposal.failed === true) {
+			// A failed writer call is not an approval: create nothing. The shape
+			// { spawned:false } with no refusal flag is routed to deferFailedSpawn
+			// by runSinglePipeline, which re-queues the option.
+			logger.warn('synthesis.pipeline.spawn: writer call failed; no cluster created', {
+				optionId: option.statementId,
+				siblingId: sibling.statementId,
+				reason: proposal.reason,
+			});
+
+			return { spawned: false };
+		}
 		if (proposal.cannotSynthesize === true) {
 			return { spawned: false, cannotSynthesize: true };
 		}

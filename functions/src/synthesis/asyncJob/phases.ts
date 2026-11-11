@@ -438,8 +438,8 @@ export async function runProposingPhase(jobId: string): Promise<void> {
 		}
 
 		await heartbeat(jobId, `Generating proposals for ${clusters.length} clusters`);
-		const proposals: JobProposal[] = await Promise.all(
-			clusters.map(async (cluster, idx): Promise<JobProposal> => {
+		const proposalOutcomes: Array<JobProposal | null> = await Promise.all(
+			clusters.map(async (cluster, idx): Promise<JobProposal | null> => {
 				const groupId = `group-${idx}`;
 				const llmInputs: StatementWithEvaluation[] = cluster.memberIds.map((id) => {
 					const m = optionMap.get(id);
@@ -457,6 +457,18 @@ export async function runProposingPhase(jobId: string): Promise<void> {
 					const proposal = await generateSynthesizedProposal(llmInputs, questionContext, {
 						parentId: job.questionId,
 					});
+					if (proposal.failed === true) {
+						// Fail-closed: a failed writer call yields no proposal for this
+						// cluster (it is dropped from the review list and logged).
+						logger.warn('asyncJob.proposing: writer call failed; cluster dropped', {
+							jobId,
+							groupId,
+							memberCount: cluster.memberIds.length,
+							reason: proposal.reason,
+						});
+
+						return null;
+					}
 					if (proposal.cannotSynthesize === true) {
 						return {
 							groupId,
@@ -502,7 +514,11 @@ export async function runProposingPhase(jobId: string): Promise<void> {
 			}),
 		);
 
+		const proposals: JobProposal[] = proposalOutcomes.filter((p): p is JobProposal => p !== null);
+		const droppedCount = proposalOutcomes.length - proposals.length;
+
 		logger.info('asyncJob.proposing.complete', {
+			droppedWriterFailures: droppedCount,
 			jobId,
 			proposalCount: proposals.length,
 		});
@@ -514,7 +530,10 @@ export async function runProposingPhase(jobId: string): Promise<void> {
 			progress: {
 				current: proposals.length,
 				total: proposals.length,
-				message: `Synthesized ${proposals.length} proposals — ready for review`,
+				message:
+					droppedCount > 0
+						? `Synthesized ${proposals.length} proposals (${droppedCount} skipped: writer failed) — ready for review`
+						: `Synthesized ${proposals.length} proposals — ready for review`,
 			},
 		});
 	} catch (error) {
