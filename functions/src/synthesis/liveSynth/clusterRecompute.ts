@@ -19,6 +19,7 @@ import { embeddingService } from '../../services/embedding-service';
 import { readClaimFields } from '../../services/claim-registry-service';
 import { applyClaimTextChange } from '../consolidation/claimMutation';
 import { clearSuspectFields, markSynthesisSuspect } from './synthesisSuspect';
+import { computeOpposedEvaluators } from './opposedEvaluators';
 
 /**
  * Live-synth cluster recompute pipeline.
@@ -444,6 +445,24 @@ export async function recomputeSynthCluster(clusterId: string): Promise<Recomput
 				error: error instanceof Error ? error.message : String(error),
 			});
 		}
+	}
+
+	// Measurement only (never feeds the score, the vote rule or membership):
+	// how many participants backed one member and opposed another.
+	try {
+		const opposed = computeOpposedEvaluators(allEvals, integrated);
+		// Skip the write when nothing moved: this runs on every vote.
+		if (JSON.stringify(opposed) !== JSON.stringify(cluster.opposedEvaluators)) {
+			await db()
+				.collection(Collections.statements)
+				.doc(clusterId)
+				.update({ opposedEvaluators: opposed });
+		}
+	} catch (error) {
+		logger.warn('recomputeSynthCluster: opposedEvaluators write failed (non-fatal)', {
+			clusterId,
+			error: error instanceof Error ? error.message : String(error),
+		});
 	}
 
 	// 3. Synth-only: regenerate the AI-authored title to reflect the current
