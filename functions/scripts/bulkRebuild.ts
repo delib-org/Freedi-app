@@ -24,7 +24,7 @@
  * USAGE (from functions/):
  *   FIRESTORE_EMULATOR_HOST=localhost:8081 GCLOUD_PROJECT=freedi-test \
  *     npx tsx scripts/bulkRebuild.ts <questionId> [--eps=1.0] [--topic-threshold=0.45] \
- *       [--two-tier] [--max-llm-calls=N] [--auto-reject-band=0.82] [--auto-accept-band=0.94] \
+ *       [--two-tier] [--max-llm-calls=N] [--auto-reject-band=0.82] \
  *       [--execute] [--hide-members] [--ground-truth=../scripts/seedSynthBenchmark.data.json]
  *
  * The judge knobs only apply with --two-tier. `--max-llm-calls` lifts the
@@ -64,7 +64,6 @@ const MAX_LLM_CALLS = getArg('max-llm-calls');
 // discarded WITHOUT an LLM call; on a corpus whose within-synth cosine is low
 // this silently drops valid members, so exposing the bands lets validation
 // probe whether the gate (not the LLM) is the failure.
-const AUTO_ACCEPT_BAND = getArg('auto-accept-band');
 const AUTO_REJECT_BAND = getArg('auto-reject-band');
 if (!questionId) {
 	console.error('Usage: npx tsx scripts/bulkRebuild.ts <questionId> [--eps=N] [--execute] ...');
@@ -202,7 +201,6 @@ async function main(questionId: string): Promise<void> {
 			maxLlmCalls: MAX_LLM_CALLS
 				? Number(MAX_LLM_CALLS)
 				: Math.min(2000, Math.ceil(raw.length * 0.2)),
-			...(AUTO_ACCEPT_BAND ? { autoAcceptBand: Number(AUTO_ACCEPT_BAND) } : {}),
 			...(AUTO_REJECT_BAND ? { autoRejectBand: Number(AUTO_REJECT_BAND) } : {}),
 		});
 		const verified = [...judge.verifiedClusters, ...judge.refinedFromDissent];

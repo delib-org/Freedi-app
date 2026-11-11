@@ -21,7 +21,7 @@ import { pairKey, refineComponent } from './completeLinkage';
  *        rest). The medoid is the most "central" wording inside the cluster.
  *     2. For each non-medoid member m, compute cosine(m, medoid).
  *     3. Apply the verification band:
- *          cosine ≥ AUTO_ACCEPT_BAND (0.94)  →  treat as equivalent without LLM
+ *          cosine ≥ AUTO_ACCEPT_BAND (off by default)  →  treat as equivalent without LLM
  *          cosine <  AUTO_REJECT_BAND (0.60) →  treat as dissent without LLM
  *          cosine in gray band               →  call LLM judge member↔medoid
  *
@@ -44,10 +44,11 @@ import { pairKey, refineComponent } from './completeLinkage';
  *                          (e.g. a pro/anti negation split)
  *          <50%        →  drop the cluster (cosine alone wasn't enough signal)
  *
- * Plus a hard run-level cap on LLM calls. When exceeded, remaining clusters
- * skip LLM and are accepted on cosine signal alone with `verifiedBy:
- * 'cosine-only'` set on the result. The admin UI can surface those for
- * manual review before they're committed downstream.
+ * Plus a hard run-level cap on LLM calls. When exceeded, the members that were
+ * not judged are treated as NOT agreed (left out of the cluster, never
+ * accepted on similarity) and `llmCallsCapped: true` is reported in the stats
+ * so the admin sees the run was truncated. No result carries `verifiedBy:
+ * 'cosine-only'` any more; the union member remains for stored job documents.
  *
  * This module is the bulk-pipeline replacement for the historical Phase 4
  * all-pairs `judgeSemanticEquivalenceCached` call. Reuses the same cache
@@ -136,7 +137,12 @@ export interface TwoTierJudgeResult {
 	};
 }
 
-const DEFAULT_AUTO_ACCEPT_BAND = 0.94;
+// Similarity may nominate a pair and may disqualify it; it never approves one.
+// A cosine can never exceed 1, so Infinity means the auto-accept band never
+// fires by default: members above the gray band go to the judge too. The option
+// stays in the interface so a caller can still pass a value explicitly, but no
+// caller in the repository does. (Deliberately not a tuned number.)
+const DEFAULT_AUTO_ACCEPT_BAND = Number.POSITIVE_INFINITY;
 // Low "clearly unrelated" floor, not a "not near-identical" cutoff. See the
 // module doc and `autoRejectBand` option: same-idea / different-idea cosines
 // overlap, so a higher band silently drops valid paraphrases before the LLM.
@@ -291,11 +297,11 @@ export async function twoTierJudge(
 	}
 
 	// Pass 2: run LLM judge on gray-band pairs, respecting the run-level cap.
-	// Pairs after the cap fall back to cosine-only verification (their cluster
-	// is marked verifiedBy='cosine-only' below).
+	// Pairs after the cap are NOT judged and therefore NOT agreed: they are left
+	// out of their cluster (similarity never approves a member).
 	let llmCallsMade = 0;
 	let llmCallsCapped = false;
-	const verdictMap = new Map<string, 'agree' | 'dissent' | 'cosine-only'>();
+	const verdictMap = new Map<string, 'agree' | 'dissent' | 'unjudged'>();
 
 	const allGrayPairs: EquivalencePair[] = [];
 	const grayMemberLookup = new Map<string, string>(); // pairId → clusterId
@@ -305,9 +311,7 @@ export async function twoTierJudge(
 				allGrayPairs.push(g.pair);
 				grayMemberLookup.set(g.pair.pairId, pc.clusterId);
 			} else {
-				// Mark the rest as cosine-only — the cluster's verifiedBy will
-				// reflect that the LLM couldn't reach all gray-band members.
-				verdictMap.set(g.pair.pairId, 'cosine-only');
+				verdictMap.set(g.pair.pairId, 'unjudged');
 				llmCallsCapped = true;
 			}
 		}
@@ -336,16 +340,15 @@ export async function twoTierJudge(
 		}
 
 		// Resolve gray-pending verdicts into agreed/dissent buckets.
-		let verifiedBy: 'cosine+llm' | 'cosine-only' = 'cosine+llm';
+		const verifiedBy = 'cosine+llm' as const;
 		const llmAgreed: string[] = [];
 		const llmDissented: string[] = [];
 		for (const g of pc.grayPending) {
 			const verdict = verdictMap.get(g.pair.pairId);
-			if (verdict === 'cosine-only') {
-				// Was capped — accept on cosine signal (already in gray band, treat
-				// as agree) and mark the cluster cosine-only for review.
-				llmAgreed.push(g.memberId);
-				verifiedBy = 'cosine-only';
+			if (verdict === 'unjudged') {
+				// Cap reached: not agreed, and not dissent either (no verdict to
+				// refine from). Simply left out; counted in the denominator.
+				continue;
 			} else if (verdict === 'agree') {
 				llmAgreed.push(g.memberId);
 			} else {
