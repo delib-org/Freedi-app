@@ -58,7 +58,7 @@ jest.mock('../../../services/integration-ai-service', () => ({
 	mapStatementToWithEvaluation: (s: Statement) => s,
 }));
 
-import { maybeRegenerateSynthTitle } from '../clusterRecompute';
+import { maybeRegenerateSynthTitle } from '../regenerateSynthTitle';
 
 function makeCluster(overrides: Partial<Statement> = {}): Statement {
 	return {
