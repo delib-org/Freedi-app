@@ -296,6 +296,18 @@ const nl: Record<string, string> = {
 	'mainHub.hidden.unhide': 'Tonen aan deelnemers',
 	'mainHub.hidden.hideAria': '{{name}} verbergen voor deelnemers',
 	'mainHub.hidden.unhideAria': '{{name}} tonen aan deelnemers',
+	'mainHub.delete.title': 'Deze vraag verwijderen?',
+	'mainHub.delete.aria': 'Vraag {{name}} verwijderen',
+	'mainHub.delete.tooltip': 'Vraag verwijderen',
+	'mainHub.delete.message':
+		'“{{name}}” en alles eronder wordt definitief verwijderd. Antwoorden die ook verdwijnen: {{count}}. Dit kan niet ongedaan worden gemaakt.',
+	'mainHub.delete.counting': 'De te verwijderen antwoorden worden geteld…',
+	'mainHub.delete.countFailed':
+		'De antwoorden konden niet worden geteld. Sluit dit venster en probeer het opnieuw.',
+	'mainHub.delete.failed': 'De vraag kon niet worden verwijderd. Probeer het opnieuw.',
+	'mainHub.delete.cancel': 'Annuleren',
+	'mainHub.delete.confirm': 'Verwijderen',
+	'mainHub.delete.busy': 'Bezig met verwijderen…',
 	'nav.back': 'Terug',
 	'facilitator.action.followMe': 'Volg mij',
 	'facilitator.action.followMe.stop': 'Stoppen met volgen',

@@ -21,6 +21,7 @@ import { QRShare } from '@/components/QRShare';
 import { SummarySection } from '@/components/SummarySection';
 import { EditableTitle } from '@/components/EditableTitle';
 import { TitleUndoRedo } from '@/components/TitleUndoRedo';
+import { DeleteSubQuestionModal } from '@/components/DeleteSubQuestionModal';
 import { SubQuestionCard, getStatementBody } from '@/components/SubQuestionCard';
 import { SplashLoader } from '@/views/Splash';
 import { createDragReorder } from '@/lib/dragReorder';
@@ -36,6 +37,9 @@ let subUnsub: Unsubscribe | null = null;
 let createInput = '';
 let creating = false;
 let createError: string | null = null;
+
+// --- Admin-only delete confirmation (the sub-question awaiting a yes/no) -----
+let pendingDelete: Statement | null = null;
 
 // --- Admin-only drag-and-drop reorder ---------------------------------------
 // The controller owns the draggingId / dropTargetId / pendingOrder state and
@@ -54,6 +58,7 @@ export const MainHub: m.Component = {
 		createInput = '';
 		creating = false;
 		createError = null;
+		pendingDelete = null;
 		subQuestionReorder.reset();
 
 		const mainId = m.route.param('mid');
@@ -200,6 +205,9 @@ export const MainHub: m.Component = {
 										canNavigate,
 										currentIds,
 										reorder: subQuestionReorder,
+										onDelete: (question: Statement) => {
+											pendingDelete = question;
+										},
 									}),
 								),
 							),
@@ -214,6 +222,15 @@ export const MainHub: m.Component = {
 				m(WizColFooter),
 			]),
 			m(FacilitatorPanel),
+			admin && pendingDelete
+				? m(DeleteSubQuestionModal, {
+						question: pendingDelete,
+						onClose: () => {
+							pendingDelete = null;
+							m.redraw();
+						},
+					})
+				: null,
 		]);
 	},
 };

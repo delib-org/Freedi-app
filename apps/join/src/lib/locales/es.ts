@@ -300,6 +300,18 @@ const es: Record<string, string> = {
 	'mainHub.hidden.unhide': 'Mostrar a los participantes',
 	'mainHub.hidden.hideAria': 'Ocultar {{name}} a los participantes',
 	'mainHub.hidden.unhideAria': 'Mostrar {{name}} a los participantes',
+	'mainHub.delete.title': '¿Eliminar esta pregunta?',
+	'mainHub.delete.aria': 'Eliminar la pregunta {{name}}',
+	'mainHub.delete.tooltip': 'Eliminar pregunta',
+	'mainHub.delete.message':
+		'“{{name}}” y todo lo que hay debajo se eliminarán de forma permanente. Respuestas que también se eliminarán: {{count}}. No se puede deshacer.',
+	'mainHub.delete.counting': 'Contando las respuestas que se eliminarían…',
+	'mainHub.delete.countFailed':
+		'No se pudieron contar las respuestas. Cierra esta ventana e inténtalo de nuevo.',
+	'mainHub.delete.failed': 'No se pudo eliminar la pregunta. Inténtalo de nuevo.',
+	'mainHub.delete.cancel': 'Cancelar',
+	'mainHub.delete.confirm': 'Eliminar',
+	'mainHub.delete.busy': 'Eliminando…',
 	'nav.back': 'Atrás',
 	'facilitator.action.followMe': 'Síganme',
 	'facilitator.action.followMe.stop': 'Dejar de seguir',

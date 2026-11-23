@@ -2468,6 +2468,18 @@
   margin: 0;
 }
 
+// Delete reuses the hide button's chrome; only the hover colour says "danger".
+.main-hub__question-card-delete {
+  &:hover,
+  &:focus-visible {
+    color: var(--danger);
+  }
+}
+
+.delete-subquestion__error {
+  color: var(--danger);
+}
+
 // Rename affordance on a sub-question title (EditableTitle adds --editable).
 .main-hub__question-title--editable {
   cursor: text;

@@ -98,7 +98,30 @@ const EyeOffIcon = (): m.Vnode =>
 		],
 	);
 
+const TrashIcon = (): m.Vnode =>
+	m(
+		'svg',
+		{
+			viewBox: '0 0 24 24',
+			fill: 'none',
+			stroke: 'currentColor',
+			'stroke-width': '2',
+			'stroke-linecap': 'round',
+			'stroke-linejoin': 'round',
+			'aria-hidden': 'true',
+			focusable: 'false',
+		},
+		[
+			m('path', { d: 'M3 6h18' }),
+			m('path', { d: 'M8 6V4h8v2' }),
+			m('path', { d: 'M19 6l-1 14H6L5 6' }),
+			m('path', { d: 'M10 11v6M14 11v6' }),
+		],
+	);
+
 export interface SubQuestionCardAttrs {
+	/** Asks the hub to open the delete confirmation for this question. */
+	onDelete: (question: Statement) => void;
 	question: Statement;
 	mainId: string;
 	admin: boolean;
@@ -108,7 +131,7 @@ export interface SubQuestionCardAttrs {
 }
 
 function renderCard(attrs: SubQuestionCardAttrs): m.Vnode {
-	const { question: q, mainId, admin, canNavigate, currentIds, reorder } = attrs;
+	const { question: q, mainId, admin, canNavigate, currentIds, reorder, onDelete } = attrs;
 	const isHidden = q.hide === true;
 	const dragging = admin && reorder.isDragging(q.statementId);
 	const isDropTarget = admin && reorder.isDropTarget(q.statementId);
@@ -203,6 +226,21 @@ function renderCard(attrs: SubQuestionCardAttrs): m.Vnode {
 							},
 						},
 						isHidden ? EyeIcon() : EyeOffIcon(),
+					)
+				: null,
+			admin
+				? m(
+						'button.main-hub__question-card-hide.main-hub__question-card-delete.main-hub__question-card-control',
+						{
+							type: 'button',
+							'aria-label': t('mainHub.delete.aria', { name: q.statement }),
+							title: t('mainHub.delete.tooltip'),
+							onclick: (e: MouseEvent) => {
+								e.stopPropagation();
+								onDelete(q);
+							},
+						},
+						TrashIcon(),
 					)
 				: null,
 		],

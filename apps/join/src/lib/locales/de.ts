@@ -305,6 +305,18 @@ const de: Record<string, string> = {
 	'mainHub.hidden.unhide': 'Für Teilnehmende anzeigen',
 	'mainHub.hidden.hideAria': '{{name}} vor Teilnehmenden ausblenden',
 	'mainHub.hidden.unhideAria': '{{name}} für Teilnehmende anzeigen',
+	'mainHub.delete.title': 'Diese Frage löschen?',
+	'mainHub.delete.aria': 'Frage {{name}} löschen',
+	'mainHub.delete.tooltip': 'Frage löschen',
+	'mainHub.delete.message':
+		'„{{name}}“ und alles darunter wird endgültig gelöscht. Mitgelöschte Antworten: {{count}}. Das lässt sich nicht rückgängig machen.',
+	'mainHub.delete.counting': 'Die zu löschenden Antworten werden gezählt…',
+	'mainHub.delete.countFailed':
+		'Die Antworten konnten nicht gezählt werden. Schließe dieses Fenster und versuche es erneut.',
+	'mainHub.delete.failed': 'Die Frage konnte nicht gelöscht werden. Versuche es erneut.',
+	'mainHub.delete.cancel': 'Abbrechen',
+	'mainHub.delete.confirm': 'Löschen',
+	'mainHub.delete.busy': 'Wird gelöscht…',
 	'nav.back': 'Zurück',
 	'facilitator.action.followMe': 'Folgt mir',
 	'facilitator.action.followMe.stop': 'Folgen beenden',
