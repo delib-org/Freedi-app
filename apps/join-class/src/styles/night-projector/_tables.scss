@@ -115,3 +115,71 @@
 #{$wall} .projector-table-questions__table {
   color: var(--night-card-primary-ink);
 }
+
+// A long question takes two lines and no more; the table's name never wraps.
+#{$wall} .projector-table-questions__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+}
+
+// With the questions under them the counts step back, so both stay on the wall:
+// a count is one short row (number beside its label), not a tall tile.
+@supports selector(:has(*)) {
+  #{$wall} .projector-step--table-talk:has(.projector-table-questions) {
+    gap: rs(28);
+  }
+
+  #{$wall} .projector-step--table-talk:has(.projector-table-questions) .projector-count-tile {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: rs(16);
+    padding: rs(12) rs(24) rs(20);
+    @include room-card(var(--night-radius-button), var(--night-lip-sm));
+  }
+
+  #{$wall}
+    .projector-step--table-talk:has(.projector-table-questions)
+    .projector-count-tile__value {
+    font-size: rs(72);
+    line-height: 1;
+  }
+
+  #{$wall}
+    .projector-step--table-talk:has(.projector-table-questions)
+    .projector-count-tile__label {
+    font-size: rs(36);
+  }
+
+  // Four tables or more: two columns, a size down, so eight tables still fit.
+  #{$wall} .projector-table-questions__list:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: rs(12) rs(28);
+  }
+
+  #{$wall} .projector-table-questions__list:has(> :nth-child(4)) .projector-table-questions__row {
+    gap: rs(18);
+    padding: rs(10) rs(26) rs(18);
+    font-size: rs(36);
+    @include room-card(var(--night-radius-button), var(--night-lip-sm));
+  }
+
+  #{$wall} .projector-step--table-talk:has(.projector-table-questions__list > :nth-child(4)) {
+    gap: rs(20);
+  }
+
+  #{$wall}
+    .projector-step--table-talk:has(.projector-table-questions__list > :nth-child(4))
+    .projector-table-questions__heading {
+    margin-block-end: rs(14);
+  }
+
+  // Nine tables or more: one line each.
+  #{$wall} .projector-table-questions__list:has(> :nth-child(9)) .projector-table-questions__text {
+    -webkit-line-clamp: 1;
+  }
+}
