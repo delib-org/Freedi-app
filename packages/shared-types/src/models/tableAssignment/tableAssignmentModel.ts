@@ -1,7 +1,6 @@
 import {
 	array,
 	boolean,
-	check,
 	InferOutput,
 	integer,
 	maxLength,
@@ -12,13 +11,12 @@ import {
 	object,
 	optional,
 	picklist,
-	pick,
 	pipe,
 	regex,
 	string,
 } from 'valibot';
 import { SideValueSchema } from '../classroom/classroomModel';
-import { SurveyExplanationPageSchema } from '../survey/surveyModel';
+import type { SurveyExplanationPage } from '../survey/surveyModel';
 import { TableAssignmentClosenessSchema } from './tableAssignmentCloseness';
 
 /**
@@ -54,6 +52,8 @@ export const TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH = 2000;
 export const TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH = 200;
 /** Longest explanation-page text (markdown, pictures included as links). */
 export const TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH = 20000;
+/** A stored picture's address: https, no whitespace. */
+export const TABLE_ASSIGNMENT_EXPLANATION_IMAGE_URL_PATTERN = /^https:\/\/\S+$/;
 /** Largest picture an explanation page takes, in bytes (also enforced by storage.rules). */
 export const TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /** Where the host's explanation-page pictures live in Storage: `${prefix}/${sessionId}/explanation/${file}`. */
@@ -128,23 +128,24 @@ export type TableAssignmentEvent = InferOutput<typeof TableAssignmentEventSchema
  * inline images, optional hero image), minus its position and order: here it always sits
  * before the name step. Zero or one per session.
  */
-export const TableAssignmentExplanationPageSchema = pipe(
-	pick(SurveyExplanationPageSchema, ['title', 'content', 'heroImageUrl']),
-	check(
-		(page) =>
-			page.title.length >= 1 &&
-			page.title.length <= TABLE_ASSIGNMENT_TITLE_MAX_LENGTH &&
-			page.content.length <= TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH,
-		'Explanation page title or content has the wrong length',
-	),
-	check(
-		(page) => page.heroImageUrl === undefined || /^https:\/\/\S+$/.test(page.heroImageUrl),
-		'The hero image must be an https link',
-	),
-);
+export const TableAssignmentExplanationPageSchema = object({
+	title: TitleSchema,
+	/** Markdown with rich text and inline pictures, as in MC. May be empty. */
+	content: pipe(string(), maxLength(TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH)),
+	/** Optional hero picture: an https address (the host drops a file, the app stores it). */
+	heroImageUrl: optional(pipe(string(), regex(TABLE_ASSIGNMENT_EXPLANATION_IMAGE_URL_PATTERN))),
+});
 export type TableAssignmentExplanationPage = InferOutput<
 	typeof TableAssignmentExplanationPageSchema
 >;
+
+/** Compile-time guard: the page keeps the same props as MC's explanation page (title, content, heroImageUrl). */
+type SameProps<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+const explanationPropsMatchMc: SameProps<
+	TableAssignmentExplanationPage,
+	Pick<SurveyExplanationPage, 'title' | 'content' | 'heroImageUrl'>
+> = true;
+void explanationPropsMatchMc;
 
 export const TableAssignmentSettingsSchema = object({
 	tableSize: optional(
