@@ -1011,7 +1011,7 @@ export async function loadQuestion(questionId: string): Promise<void> {
 	// so the first paint already knows whether to show admin-only UI. The
 	// same call also resolves any delegate record for the current user, so
 	// delegates see edit affordances on the first paint too.
-	await checkAdminStatus(questionId, question.creatorId);
+	await checkAdminStatus(questionId, question.creatorId, [question.parentId, question.topParentId]);
 
 	// Live-watch the user's own delegate record so a freshly accepted invite
 	// (or a revocation) takes effect without a refresh. Tear down any prior
