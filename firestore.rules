@@ -2342,10 +2342,83 @@ service cloud.firestore {
     // that names an Agora session. Nothing here looks at the option, so anyone,
     // anonymous included, can evaluate an option somebody else wrote.
     match /evaluations/{evaluationDocId} {
-      // Cross-user reads stay open: Odyssey's opinion map reads the whole
-      // game's evaluations, and Agora derives its "who rated when" timeline
-      // the same way.
-      allow read: if request.auth != null;
+      // READING RATINGS. A rating says who thought what of whose words. For
+      // every app but Class, any signed-in session still reads any rating:
+      // Odyssey's opinion map reads the whole game's evaluations, Agora derives
+      // its "who rated when" timeline the same way, and the main app's results
+      // read every rating under a question.
+      //
+      // A rating under a CLASS LESSON (school students, R2) is read only by its
+      // rater and by the lesson's teachers (the question's creator, an admin of
+      // the question, of its lesson or of the class home above it), or a system
+      // admin. Students read only their own (join-class userEvaluations and
+      // c3Data both filter evaluatorId == me); the teacher's all-ratings view
+      // queries parentId == the challenge.
+      //
+      // A list is judged from what the query filters on, so a query must name
+      // evaluatorId == me, agoraSessionId, odysseyGameId or parentId; a query
+      // that names none of them is a system admin's only (the admin dashboard).
+      // Class ratings carry neither agoraSessionId nor odysseyGameId (a student
+      // who stamps one on their own rating exposes only their own rating).
+      //
+      // Cost: own, Agora and Odyssey reads pay nothing. A read by parentId pays
+      // one get (the question), a second only when the question sits directly
+      // under a top-level statement (an old top-level lesson is found that way),
+      // and the admin lookups only under a class lesson.
+      function classSettingsOf(data) {
+        return data.get('statementSettings', null) is map ? data.statementSettings : {};
+      }
+      function isClassLessonDoc(data) {
+        return classSettingsOf(data).get('lessonPlan', null) != null &&
+               classSettingsOf(data).get('classHome', null) == null;
+      }
+      function isClassLessonId(id) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(id)));
+        return exists(path) && isClassLessonDoc(get(path).data);
+      }
+      // The question a rating sits under belongs to a Class lesson: it is the
+      // lesson, carries a class role (only join-class writes classRole), sits
+      // under a class or teacher home, or is a question of an old top-level
+      // lesson (its parent is its top, and that top has a lesson plan).
+      function isInClassLesson(question) {
+        let top = question.get('topParentId', '');
+        let parent = question.get('parentId', 'top');
+        return isClassLessonDoc(question) ||
+               classSettingsOf(question).get('classRole', '') != '' ||
+               (top is string && top.matches('^jc(Class|Teacher)_.*')) ||
+               (parent is string && parent != 'top' && parent == top && isClassLessonId(parent));
+      }
+      function isEvaluationsAdminOf(id) {
+        let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(id)));
+        return exists(path) && get(path).data.get('role', '') in ['admin', 'statement-creator', 'creator'];
+      }
+      function isClassTeacherOf(parentId, question) {
+        return question.get('creatorId', '') == request.auth.uid ||
+               isEvaluationsAdminOf(parentId) ||
+               isEvaluationsAdminOf(question.get('parentId', 'none')) ||
+               isEvaluationsAdminOf(question.get('topParentId', 'none')) ||
+               isSystemAdminUser();
+      }
+      function mayReadRatingsUnder(parentId) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(parentId)));
+        let question = exists(path) ? get(path).data : null;
+        return question == null ||
+               !isInClassLesson(question) ||
+               isClassTeacherOf(parentId, question);
+      }
+      function mayReadEvaluation() {
+        return resource.data.evaluatorId == request.auth.uid ||
+               resource.data.agoraSessionId is string ||
+               resource.data.odysseyGameId is string ||
+               mayReadRatingsUnder(resource.data.parentId) ||
+               isSystemAdminUser();
+      }
+
+      // A get of a missing doc is answered (as before): it says only that the
+      // id is not there.
+      allow get: if request.auth != null &&
+                    (resource == null || mayReadEvaluation());
+      allow list: if request.auth != null && mayReadEvaluation();
 
       function hasEvaluationShape() {
         return request.resource.data.keys().hasAll(['evaluationId', 'parentId', 'statementId', 'evaluatorId', 'evaluation', 'updatedAt'])
