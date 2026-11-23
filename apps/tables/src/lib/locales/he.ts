@@ -353,6 +353,17 @@ const he: Record<string, string> = {
 	'tableAssignment.closeness.close': 'קרוב לחדר',
 	'tableAssignment.closeness.notEnough': 'אין מספיק תשובות',
 	'tableAssignment.preview.fullData': 'הנתונים המלאים',
+	'tableAssignment.demand': 'הבחירות לפי נושא',
+	'tableAssignment.demand.topic': 'נושא',
+	'tableAssignment.demand.rank1': 'דירגו ראשון',
+	'tableAssignment.demand.rank2': 'דירגו שני',
+	'tableAssignment.demand.rank3': 'דירגו שלישי',
+	'tableAssignment.demand.total': 'דירגו את הנושא',
+	'tableAssignment.demand.noPreference.other': 'לא דירגו: {{count}}',
+	'tableAssignment.demand.none': 'עוד אין בחירות. כשהנרשמים ידרגו נושאים, הספירה תופיע כאן.',
+	'tableAssignment.demand.loading': 'הבחירות נטענות',
+	'tableAssignment.demand.error': 'הבחירות לא נטענו.',
+	'tableAssignment.demand.refresh': 'עדכון',
 	// Hebrew from here to the plurals below is NOT in the approved design (Phase 3).
 	'tableAssignment.count.withPreferences': 'דירגו נושאים',
 	'tableAssignment.participants.privacy':

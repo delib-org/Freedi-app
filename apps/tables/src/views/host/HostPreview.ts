@@ -15,8 +15,10 @@ import type { PreviewVerdict } from '@/logic/previewVerdict';
 import { publishedRunOf, unseatedSincePublished } from '@/logic/latecomers';
 import { latestRun } from '@/logic/runs';
 import { isSplitSession } from '@/logic/topicPicker';
+import { showsChoicesByTopic } from '@/logic/choicesByTopic';
 import { canPublish, isDraftStale } from '@/logic/stale';
 import { ChoiceSummary } from '@/components/ChoiceSummary';
+import { ChoicesByTopic } from '@/components/ChoicesByTopic';
 import { HostFrame } from '@/components/HostFrame';
 import type { HostContext } from '@/components/HostFrame';
 import { MetricsPanel } from '@/components/MetricsPanel';
@@ -136,6 +138,14 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 			m(TableCards, { tables: previewTableViews(run, topics, nameByUid(participants)) }),
 			m(MetricsPanel, {
 				unusedTopics: topics.filter((topic) => !seatedTopics.has(topic.topicId)),
+				demand: showsChoicesByTopic(session, topics)
+					? m(ChoicesByTopic, {
+							sessionId,
+							topics,
+							registered: participants.length,
+							headingless: true,
+						})
+					: null,
 			}),
 		];
 	}

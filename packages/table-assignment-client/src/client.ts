@@ -27,6 +27,8 @@ import type {
 	TablesSaveSettingsResponse,
 	TablesSaveTopicsRequest,
 	TablesSaveTopicsResponse,
+	TablesChoicesRequest,
+	TablesChoicesResponse,
 	TablesSeatLinkRequest,
 	TablesSeatLinkResponse,
 	TablesSetStatusRequest,
@@ -50,6 +52,7 @@ export const TABLES_CALLABLES = {
 	fixDetails: 'tablesFixDetails',
 	deleteSession: 'tablesDeleteSession',
 	seatLink: 'tablesSeatLink',
+	choices: 'tablesChoices',
 } as const;
 
 export interface TablesClient {
@@ -74,6 +77,7 @@ export interface TablesClient {
 	fixDetails(request: TablesFixDetailsRequest): Promise<TablesFixDetailsResponse>;
 	deleteSession(request: TablesDeleteSessionRequest): Promise<TablesDeleteSessionResponse>;
 	seatLink(request: TablesSeatLinkRequest): Promise<TablesSeatLinkResponse>;
+	choices(request: TablesChoicesRequest): Promise<TablesChoicesResponse>;
 }
 
 /**
@@ -104,5 +108,6 @@ export function createTablesClient(functions: Functions): TablesClient {
 		fixDetails: (request) => call(TABLES_CALLABLES.fixDetails, request),
 		deleteSession: (request) => call(TABLES_CALLABLES.deleteSession, request),
 		seatLink: (request) => call(TABLES_CALLABLES.seatLink, request),
+		choices: (request) => call(TABLES_CALLABLES.choices, request),
 	};
 }

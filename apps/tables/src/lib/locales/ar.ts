@@ -366,6 +366,18 @@ const ar: Record<string, string> = {
 	'tableAssignment.closeness.close': 'قريبة من القاعة',
 	'tableAssignment.closeness.notEnough': 'لا توجد إجابات كافية',
 	'tableAssignment.preview.fullData': 'البيانات الكاملة',
+	'tableAssignment.demand': 'الاختيارات حسب الموضوع',
+	'tableAssignment.demand.topic': 'الموضوع',
+	'tableAssignment.demand.rank1': 'رتّبوه أولًا',
+	'tableAssignment.demand.rank2': 'رتّبوه ثانيًا',
+	'tableAssignment.demand.rank3': 'رتّبوه ثالثًا',
+	'tableAssignment.demand.total': 'رتّبوا الموضوع',
+	'tableAssignment.demand.noPreference.other': 'لم يرتّبوا: {{count}}',
+	'tableAssignment.demand.none':
+		'لا توجد اختيارات بعد. عندما يرتّب المسجّلون المواضيع ستظهر الأعداد هنا.',
+	'tableAssignment.demand.loading': 'جارٍ تحميل الاختيارات',
+	'tableAssignment.demand.error': 'لم يتم تحميل الاختيارات.',
+	'tableAssignment.demand.refresh': 'تحديث',
 	'tableAssignment.autosave.failed': 'لم يُحفظ. يبقى النص هنا، وسنحاول مجددًا.',
 	'tableAssignment.strictness.custom.text':
 		'حُفظت هنا قيمة أخرى. يمكن إبقاؤها أو اختيار أحد الخيارات.',

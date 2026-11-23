@@ -300,3 +300,25 @@ export interface TablesDeleteSessionRequest {
 export interface TablesDeleteSessionResponse {
 	deleted: true;
 }
+
+/**
+ * `tablesChoices` (host): how many registered people ranked each topic, as
+ * counts only. Never a name, a uid or any per-person answer: the host still
+ * never sees which guest chose what. Ranked sessions only; refused with
+ * `failed-precondition` for "sit where you like", which keeps `chosenCount`.
+ */
+export interface TablesChoicesRequest {
+	sessionId: string;
+}
+/** One topic's demand: `ranked[0..2]` = people who put it 1st / 2nd / 3rd; `total` = all of them. */
+export interface TablesTopicDemand {
+	topicId: string;
+	ranked: [number, number, number];
+	total: number;
+}
+export interface TablesChoicesResponse {
+	/** Every topic of the session, in setup order, including topics nobody ranked. */
+	topics: TablesTopicDemand[];
+	/** Registered people who ranked nothing. */
+	noPreference: number;
+}

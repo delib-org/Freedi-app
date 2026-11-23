@@ -33,10 +33,11 @@ describe('createTablesClient', () => {
 		jest.clearAllMocks();
 	});
 
-	it('covers all fifteen callables with their deployed names', () => {
+	it('covers all sixteen callables with their deployed names', () => {
 		expect(Object.values(TABLES_CALLABLES).sort()).toEqual(
 			[
 				'tablesCancelRegistration',
+				'tablesChoices',
 				'tablesComputePreview',
 				'tablesCreateSession',
 				'tablesDeleteSession',
