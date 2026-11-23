@@ -16,6 +16,7 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { logError } from '../utils/errorHandling';
 import { RATE_BUDGETS } from '../config/rateBudgets';
 import { enforceClassRateLimit } from './classroomRateLimit';
 import { checkLanguage } from '../fn_profanityChecker';
@@ -81,6 +82,41 @@ async function unreadCount(
 		.filter((s) => s.classReply !== undefined);
 
 	return Math.max(1, unreadForAuthor(list, authorUid, readAt));
+}
+
+interface PushTarget {
+	mainId: string;
+	proposalId: string;
+	authorUid: string;
+	main: Statement;
+}
+
+/**
+ * The "someone replied" push, after the reply is committed. Never throws: the
+ * reply is saved, so a failed unread count or send must not answer the student
+ * with an error (they would send it again).
+ */
+async function pushAfterCommit(
+	firestore: Firestore,
+	devices: readonly ReplyDevice[],
+	{ mainId, proposalId, authorUid, main }: PushTarget,
+	deps: PostReplyDeps,
+): Promise<void> {
+	try {
+		const count = await unreadCount(firestore, mainId, proposalId, authorUid);
+		await sendReplyPush(
+			firestore,
+			devices,
+			{ mainId, proposalId, lessonTitle: main.statement, count },
+			deps.send,
+		);
+	} catch (error) {
+		logError(error, {
+			operation: 'classroom.classPostReply.push',
+			statementId: proposalId,
+			metadata: { mainId, devices: devices.length },
+		});
+	}
 }
 
 export async function postReply(
@@ -177,19 +213,8 @@ export async function postReply(
 		return decision.send;
 	});
 
-	if (push) {
-		await sendReplyPush(
-			firestore,
-			devices,
-			{
-				mainId,
-				proposalId,
-				lessonTitle: main.statement,
-				count: await unreadCount(firestore, mainId, proposalId, authorUid),
-			},
-			deps.send,
-		);
-	}
+	if (push)
+		await pushAfterCommit(firestore, devices, { mainId, proposalId, authorUid, main }, deps);
 
 	return { ok: true, replyId };
 }

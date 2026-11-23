@@ -1,3 +1,4 @@
+import type { Firestore } from 'firebase-admin/firestore';
 import type { Message } from 'firebase-admin/messaging';
 import { CLASS_LANGUAGE_FLAGS_COLLECTION, CLASS_REPLY_MAX_LENGTH } from '@freedi/shared-types';
 import type { ClassPostReplyRequest } from '@freedi/shared-types';
@@ -270,6 +271,44 @@ describe('classPostReply', () => {
 			replyPushBody('en', 3),
 		);
 		expect(fake.read(`statements/${PROPOSAL}`)).toMatchObject({ replyPushCount: 2 });
+	});
+
+	it('answers sent when the unread count fails after the reply is saved', async () => {
+		const fake = seedLesson();
+		device(fake, 'tok-a');
+		const base = fake.asFirestore();
+		let committed = false;
+		// Every read after the commit fails, as a Firestore outage would.
+		const flaky = new Proxy(base, {
+			get(target, prop, receiver) {
+				if (prop === 'runTransaction') {
+					return async (fn: Parameters<Firestore['runTransaction']>[0]) => {
+						const result = await target.runTransaction(fn);
+						committed = true;
+
+						return result;
+					};
+				}
+				if (prop === 'collection' && committed) {
+					return () => {
+						throw new Error('unavailable');
+					};
+				}
+
+				return Reflect.get(target, prop, receiver);
+			},
+		});
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const h = harness();
+		const request = req();
+		await expect(postReply(flaky, CLASSMATE, request, h.deps)).resolves.toEqual({
+			ok: true,
+			replyId: request.replyId,
+		});
+		expect(fake.read(`statements/${request.replyId}`)).toBeDefined();
+		expect(h.sent).toHaveLength(0);
+		expect(consoleError).toHaveBeenCalled();
+		consoleError.mockRestore();
 	});
 
 	it('never pushes the author about their own reply, and drops invalid devices', async () => {
