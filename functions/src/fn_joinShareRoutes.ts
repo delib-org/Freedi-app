@@ -22,7 +22,13 @@
 import { onRequest, Request } from 'firebase-functions/v2/https';
 import type { Response } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
-import { Collections, Statement, StatementType, functionConfig } from '@freedi/shared-types';
+import {
+	Access,
+	Collections,
+	Statement,
+	StatementType,
+	functionConfig,
+} from '@freedi/shared-types';
 import { logError } from './utils/errorHandling';
 
 const db = getFirestore();
@@ -179,6 +185,35 @@ export function buildDescription(statement: Statement, subQuestions: Statement[]
 
 /** Visible (non-hidden) question children, in the same admin-controlled order
  *  the hub renders them in: `order` first, then creation time. */
+/** Access levels whose link anyone may open: a preview of these reveals nothing the link does not. */
+const PREVIEWABLE_ACCESS: ReadonlyArray<string> = [Access.public, Access.open, Access.openToAll];
+
+/** Class lessons, their questions and proposals are for the classroom, never for a link card. */
+function isClassStatement(statement: Statement | undefined): boolean {
+	const settings = statement?.statementSettings;
+
+	return (
+		!!statement?.classTable ||
+		settings?.classRole !== undefined ||
+		settings?.lessonPlan !== undefined
+	);
+}
+
+/**
+ * Whether a crawler may be told this statement's title and sub-questions: not hidden, not
+ * invitation-only or moderated, and not part of a class lesson. A statement with no membership
+ * set has never been restricted. `top` is the statement's top parent, when it is another one.
+ */
+export function isPreviewable(statement: Statement, top?: Statement): boolean {
+	if (statement.hide === true) return false;
+	const access = statement.membership?.access;
+	if (access !== undefined && !PREVIEWABLE_ACCESS.includes(access)) return false;
+	if (isClassStatement(statement) || isClassStatement(top)) return false;
+	if (top?.hide === true) return false;
+
+	return true;
+}
+
 async function fetchSubQuestions(statementId: string): Promise<Statement[]> {
 	const snap = await db
 		.collection(Collections.statements)
@@ -393,6 +428,16 @@ export async function handleShareRequest(req: Request, res: Response): Promise<v
 		}
 
 		const statement = doc.data() as Statement;
+		let top: Statement | undefined;
+		if (statement.topParentId && statement.topParentId !== statementId) {
+			const topDoc = await db.collection(Collections.statements).doc(statement.topParentId).get();
+			top = topDoc.exists ? (topDoc.data() as Statement) : undefined;
+		}
+		if (!isPreviewable(statement, top)) {
+			fallback();
+
+			return;
+		}
 		const subQuestions = await fetchSubQuestions(statementId);
 
 		res.send(

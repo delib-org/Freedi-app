@@ -126,6 +126,13 @@ export async function copySeating(
 	}
 	const { run, topicTitles, names } = await loadRegistrationTables(firestore, connected);
 	const seatsPerTable = connected.session.settings.tableSize;
+	// Without a size every comparison `taken >= seatsPerTable` is false: one table would take every walk-in.
+	if (!Number.isInteger(seatsPerTable) || seatsPerTable < 1) {
+		throw new ClassroomError(
+			'failed-precondition',
+			'The registration has no table size to seat people by',
+		);
+	}
 
 	const subsQuery = firestore
 		.collection(Collections.statementsSubscribe)
