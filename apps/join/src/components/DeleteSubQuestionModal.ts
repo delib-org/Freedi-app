@@ -47,6 +47,8 @@ async function confirmDelete(question: Statement, onClose: () => void): Promise<
 			operation: 'DeleteSubQuestionModal.confirmDelete',
 			statementId: question.statementId,
 		});
+		// Show what is really left (a long cascade can partly succeed).
+		await loadPlan(question);
 	} finally {
 		deleting = false;
 		m.redraw();
@@ -92,7 +94,7 @@ export const DeleteSubQuestionModal: m.Component<DeleteSubQuestionModalAttrs> = 
 					? m(
 							'p.modal__text.delete-subquestion__error',
 							{ role: 'alert' },
-							t('mainHub.delete.failed'),
+							t('mainHub.delete.failed', { count: plan?.answers ?? 0 }),
 						)
 					: null,
 				m('.modal__actions', [
