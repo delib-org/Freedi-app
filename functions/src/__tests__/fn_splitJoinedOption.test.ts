@@ -23,7 +23,7 @@ jest.mock('../index', () => ({
 			};
 
 			return b;
-		}) as typeof real.batch;
+		}) as unknown as typeof real.batch;
 
 		return real;
 	},

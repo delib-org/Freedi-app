@@ -541,10 +541,19 @@ describe('classFreezeBallot + classCloseBallot', () => {
 			statementSettings: { classRole: 'challenge', ballot: { candidateIds: ['p1', 'p2'] } },
 		});
 
-		fake.seed('statements/ch', {
-			...fake.read('statements/ch'),
-			selections: { p1: 1, p2: 3, none: 2, p3: 9 },
-		});
+		// The tally is counted from the vote docs: withdrawals (none) and non-candidates (p3) do not count.
+		const cast: Array<[string, string]> = [
+			['a', 'p1'],
+			['b', 'p2'],
+			['c', 'p2'],
+			['d', 'p2'],
+			['e', 'none'],
+			['f', 'none'],
+			['g', 'p3'],
+		];
+		cast.forEach(([uid, option]) =>
+			fake.seed(`votes/${uid}--ch`, { voteId: `${uid}--ch`, parentId: 'ch', statementId: option }),
+		);
 		const closed = await closeBallot(db, TEACHER, { mainId: MAIN });
 		expect(closed.decisionId).toBe('p2');
 		expect(fake.read('statements/ch')).toMatchObject({

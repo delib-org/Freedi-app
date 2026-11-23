@@ -72,6 +72,36 @@ async function supportWrites(firestore: Firestore, mainId: string): Promise<Batc
 	}));
 }
 
+/**
+ * Stops new votes before anything is deleted: an open ballot is paused (the votes rule refuses
+ * every vote while pausedAt is set), inside a transaction that also re-checks the reset is
+ * allowed on the ballot as it is right now. A vote cast between the teacher's first look and
+ * this write would otherwise survive the delete.
+ */
+async function stopVotes(firestore: Firestore, mainId: string, challengeId: string): Promise<void> {
+	const mainRef = firestore.collection(Collections.statements).doc(mainId);
+	const challengeRef = firestore.collection(Collections.statements).doc(challengeId);
+	await firestore.runTransaction(async (tx) => {
+		const [mainSnap, challengeSnap] = await Promise.all([tx.get(mainRef), tx.get(challengeRef)]);
+		const main = mainSnap.exists ? (mainSnap.data() as Statement) : null;
+		const ballot = (challengeSnap.data() as Statement | undefined)?.statementSettings?.ballot;
+		assertVoteResettable(ballot, main);
+		if (typeof ballot.closedAt === 'number' || typeof ballot.pausedAt === 'number') return;
+		const pausedAt = Date.now();
+		tx.update(challengeRef, { 'statementSettings.ballot.pausedAt': pausedAt, lastUpdate: pausedAt });
+	});
+}
+
+async function clearChallenge(firestore: Firestore, challengeId: string): Promise<void> {
+	await firestore.collection(Collections.statements).doc(challengeId).update({
+		selections: FieldValue.delete(),
+		topVotedOption: FieldValue.delete(),
+		// No ballot = the vote is not opened (Trello VFeJLdnh): the teacher opens it again or skips it.
+		'statementSettings.ballot': FieldValue.delete(),
+		lastUpdate: Date.now(),
+	});
+}
+
 export async function resetVote(
 	firestore: Firestore,
 	actorUid: string,
@@ -81,24 +111,27 @@ export async function resetVote(
 	const main = await assertWorkspaceAdmin(firestore, mainId, actorUid);
 	assertLessonNotEnded(main);
 	const challenge = await loadChallenge(firestore, mainId);
-	const ballot = challenge.statementSettings?.ballot;
-	assertVoteResettable(ballot, main);
+	assertVoteResettable(challenge.statementSettings?.ballot, main);
+
+	// 1) no new votes, 2) delete the votes, 3) clear what they tallied, 4) sweep again.
+	await stopVotes(firestore, mainId, challenge.statementId);
 
 	const votes = await voteWrites(firestore, challenge.statementId);
 	await commitInBatches(firestore, votes);
 	await commitInBatches(firestore, await isVotedWrites(firestore, challenge.statementId));
 	await commitInBatches(firestore, await supportWrites(firestore, mainId));
+	await clearChallenge(firestore, challenge.statementId);
 
-	const now = Date.now();
-	await firestore.collection(Collections.statements).doc(challenge.statementId).update({
-		selections: FieldValue.delete(),
-		topVotedOption: FieldValue.delete(),
-		// No ballot = the vote is not opened (Trello VFeJLdnh): the teacher opens it again or skips it.
-		'statementSettings.ballot': FieldValue.delete(),
-		lastUpdate: now,
-	});
+	// A vote that was still being written when the first sweep ran (or a trigger that tallied
+	// late) is removed here, and the tally cleared again.
+	const stragglers = await voteWrites(firestore, challenge.statementId);
+	if (stragglers.length > 0) {
+		await commitInBatches(firestore, stragglers);
+		await commitInBatches(firestore, await isVotedWrites(firestore, challenge.statementId));
+		await clearChallenge(firestore, challenge.statementId);
+	}
 
-	return { votesDeleted: votes.length };
+	return { votesDeleted: votes.length + stragglers.length };
 }
 
 export const classResetVote = onCall(

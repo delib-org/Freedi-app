@@ -28,6 +28,8 @@ export type ClassroomErrorReason =
 	| 'proposal-id-taken'
 	| 'not-no-device'
 	| 'vote-paused'
+	/** The vote's proposals cannot change once a vote is cast. */
+	| 'votes-cast'
 	| 'not-a-candidate'
 	| 'own-questions-off'
 	| 'turns-done'
