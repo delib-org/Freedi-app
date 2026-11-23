@@ -63,12 +63,12 @@ function seedLesson(ballot = false, limit?: 'one' | 'unlimited'): FakeFirestore 
 }
 
 function deps(flagged = false): PostProposalDeps {
-	return { detect: async () => flagged, now: () => NOW };
+	return { detect: async () => (flagged ? 'offensive' : 'clean'), now: () => NOW };
 }
 
 function failing(): PostProposalDeps {
-	// containsBadLanguage fails open: a broken detector answers "fine", never throws.
-	return { detect: async () => false, now: () => NOW };
+	// checkLanguage never throws: a broken detector answers "unchecked".
+	return { detect: async () => 'unchecked', now: () => NOW };
 }
 
 function flags(fake: FakeFirestore): Record<string, unknown>[] {
@@ -120,7 +120,7 @@ describe('classPostProposal', () => {
 		});
 	});
 
-	it('passes the text when the detector is down (it fails open)', async () => {
+	it('publishes the text for the teacher to look at when the detector is down', async () => {
 		const fake = seedLesson();
 		const res = await postWithPen(
 			fake,
@@ -129,7 +129,20 @@ describe('classPostProposal', () => {
 			failing(),
 		);
 		expect(res.ok).toBe(true);
+		// Not an accusation: no refused-attempt flag, only a mark on the item.
 		expect(flags(fake)).toHaveLength(0);
+		expect(fake.read('statements/p1')).toMatchObject({ classLanguageUncheckedAt: NOW });
+	});
+
+	it('leaves no unchecked mark on a checked proposal', async () => {
+		const fake = seedLesson();
+		await postWithPen(
+			fake,
+			STUDENT,
+			{ mainId: MAIN, proposalId: 'p1', text: 'Plant trees' },
+			deps(),
+		);
+		expect(fake.read('statements/p1')).not.toHaveProperty('classLanguageUncheckedAt');
 	});
 
 	it('does not check the teacher', async () => {
@@ -263,7 +276,7 @@ describe('the proposal limit (statementSettings.proposalLimit)', () => {
 			detect: async () => {
 				await send(fake, STUDENT, 'first');
 
-				return false;
+				return 'clean';
 			},
 		};
 		await expect(send(fake, STUDENT, 'second', racing)).rejects.toMatchObject({
@@ -311,13 +324,35 @@ describe('classEditProposal', () => {
 			fake.asFirestore(),
 			STUDENT,
 			{ mainId: MAIN, proposalId: 'p1', text: 'Plant more trees' },
-			{ detect: async () => false, now: () => NOW + 5 },
+			{ detect: async () => 'clean', now: () => NOW + 5 },
 		);
 		expect(res).toEqual({ ok: true, proposalId: 'p1' });
 		expect(fake.read('statements/p1')).toMatchObject({
 			statement: 'Plant more trees',
 			lastUpdate: NOW + 5,
 		});
+	});
+
+	it('an unchecked edit is saved with the mark; a checked edit later removes it', async () => {
+		const fake = await withProposal();
+		await editProposal(
+			fake.asFirestore(),
+			STUDENT,
+			{ mainId: MAIN, proposalId: 'p1', text: 'Plant many trees' },
+			{ detect: async () => 'unchecked', now: () => NOW + 5 },
+		);
+		expect(fake.read('statements/p1')).toMatchObject({
+			statement: 'Plant many trees',
+			classLanguageUncheckedAt: NOW + 5,
+		});
+		expect(flags(fake)).toHaveLength(0);
+		await editProposal(
+			fake.asFirestore(),
+			STUDENT,
+			{ mainId: MAIN, proposalId: 'p1', text: 'Plant more trees' },
+			{ detect: async () => 'clean', now: () => NOW + 6 },
+		);
+		expect(fake.read('statements/p1')).not.toHaveProperty('classLanguageUncheckedAt');
 	});
 
 	it('refused words keep the old text and flag the teacher with the proposal id', async () => {
@@ -349,6 +384,57 @@ describe('classEditProposal', () => {
 			reason: 'vote-running',
 		});
 	});
+
+	it('refuses when the vote opens while the language check runs', async () => {
+		const fake = await withProposal();
+		const slowCheck: PostProposalDeps = {
+			now: () => NOW + 5,
+			// The check takes seconds: the teacher opens the vote meanwhile.
+			detect: async () => {
+				fake.seed('statements/ch', {
+					statementId: 'ch',
+					parentId: MAIN,
+					statementType: 'question',
+					statementSettings: {
+						classRole: 'challenge',
+						ballot: { candidateIds: ['p1'], frozenAt: NOW + 1 },
+					},
+				});
+
+				return 'clean';
+			},
+		};
+		await expect(
+			editProposal(
+				fake.asFirestore(),
+				STUDENT,
+				{ mainId: MAIN, proposalId: 'p1', text: 'Plant other trees' },
+				slowCheck,
+			),
+		).rejects.toMatchObject({ reason: 'vote-running' });
+		expect(fake.read('statements/p1')).toMatchObject({ statement: 'Plant trees' });
+	});
+
+	it('refuses when the teacher hides the proposal while the language check runs', async () => {
+		const fake = await withProposal();
+		const slowCheck: PostProposalDeps = {
+			now: () => NOW + 5,
+			detect: async () => {
+				fake.seed('statements/p1', { ...fake.read('statements/p1'), hide: true });
+
+				return 'clean';
+			},
+		};
+		await expect(
+			editProposal(
+				fake.asFirestore(),
+				STUDENT,
+				{ mainId: MAIN, proposalId: 'p1', text: 'Plant other trees' },
+				slowCheck,
+			),
+		).rejects.toMatchObject({ code: 'permission-denied' });
+		expect(fake.read('statements/p1')).toMatchObject({ statement: 'Plant trees' });
+	});
 });
 
 describe('a refused reply flags the teacher', () => {
@@ -367,7 +453,7 @@ describe('a refused reply flags the teacher', () => {
 			fake.asFirestore(),
 			STUDENT,
 			{ mainId: MAIN, proposalId: 'p1', replyId: 'r1', text: 'idiots' },
-			{ detect: async () => true, now: () => NOW },
+			{ detect: async () => 'offensive', now: () => NOW },
 		);
 		expect(res).toEqual({ ok: false, reason: 'language' });
 		expect(fake.read('statements/r1')).toBeUndefined();
@@ -384,7 +470,7 @@ describe('language flags: only the last three texts are kept', () => {
 				fake,
 				STUDENT,
 				{ mainId: MAIN, proposalId: `p${i}`, text },
-				{ detect: async () => true, now: () => NOW + i },
+				{ detect: async () => 'offensive', now: () => NOW + i },
 			);
 		}
 		const kept = flags(fake);
@@ -400,7 +486,7 @@ describe('language flags: only the last three texts are kept', () => {
 				fake,
 				uid,
 				{ mainId: MAIN, proposalId: `p-${uid}`, text: 'bad' },
-				{ detect: async () => true, now: () => NOW },
+				{ detect: async () => 'offensive', now: () => NOW },
 			);
 		}
 		expect(flags(fake)).toHaveLength(2);

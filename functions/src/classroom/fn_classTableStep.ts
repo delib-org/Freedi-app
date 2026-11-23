@@ -18,6 +18,8 @@ import type {
 } from '@freedi/shared-types';
 import { safeParse } from 'valibot';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
 import {
 	isSubQuestionOf,
 	isWorkspaceAdmin,
@@ -225,6 +227,13 @@ export const classTableStep = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classTableStep,
+				uid,
+				request.data?.tableId,
+				'tableId',
+			);
 
 			return await tableStep(db, uid, request.data);
 		} catch (error) {

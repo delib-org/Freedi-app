@@ -288,6 +288,13 @@ export const ClassReplyStatementFieldsSchema = {
 	replyPushAt: optional(number()),
 	/** Pushes sent to the author about this proposal (cap per lesson). */
 	replyPushCount: optional(number()),
+	/**
+	 * Server-written on a student's proposal or reply published while the AI
+	 * language check could not answer (model down, unreadable answer): when it
+	 * was published, in ms. Asks the teacher to look; it is NOT a verdict on the
+	 * student. A later edit that passes the check removes it.
+	 */
+	classLanguageUncheckedAt: optional(number()),
 };
 
 /** IA 24.3: the longest proposal a student sends, in characters (callables + phone). */
