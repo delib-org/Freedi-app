@@ -138,6 +138,8 @@ const de: Record<string, string> = {
 	'admin.crowd_section': 'Vorschläge der Teilnehmenden',
 	'admin.edit_title': 'Klicken zum Bearbeiten, Enter zum Speichern',
 	'admin.edit_title_aria': 'Fragentitel bearbeiten: {{name}}',
+	'admin.title_undo': 'Titeländerung rückgängig machen',
+	'admin.title_redo': 'Titeländerung wiederherstellen',
 	'common.anonymous': 'Anonym',
 	poweredByWizCol: 'Smarte Entscheidungen mit WizCol',
 	shareMessage:

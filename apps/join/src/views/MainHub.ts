@@ -21,6 +21,7 @@ import { BackButton } from '@/components/BackButton';
 import { QRShare } from '@/components/QRShare';
 import { SummarySection } from '@/components/SummarySection';
 import { EditableTitle } from '@/components/EditableTitle';
+import { TitleUndoRedo } from '@/components/TitleUndoRedo';
 import { SplashLoader } from '@/views/Splash';
 import { createDragReorder } from '@/lib/dragReorder';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -177,6 +178,7 @@ export const MainHub: m.Component = {
 				as: 'h1',
 				className: 'main-hub__title',
 			}),
+			m(TitleUndoRedo, { statementId: main.statementId, canEdit: admin }),
 			(() => {
 				const body = getStatementBody(main);
 

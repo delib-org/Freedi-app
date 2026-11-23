@@ -41,6 +41,7 @@ import { BackButton } from '@/components/BackButton';
 import { QRShare } from '@/components/QRShare';
 import { WizColFooter } from '@/components/WizColFooter';
 import { EditableTitle } from '@/components/EditableTitle';
+import { TitleUndoRedo } from '@/components/TitleUndoRedo';
 import { SplashLoader } from '@/views/Splash';
 import { captureFlipPositions, playFlipAnimation } from '@/lib/flipAnimate';
 import type { Unsubscribe } from '@/lib/firebase';
@@ -300,6 +301,7 @@ export const Solutions: m.Component = {
 					as: 'h1',
 					className: 'solutions__title',
 				}),
+				m(TitleUndoRedo, { statementId: question.statementId, canEdit: isAdmin() }),
 				getMyHelperPoints().total > 0
 					? m(
 							'.solutions__points-pill',

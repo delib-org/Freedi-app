@@ -132,6 +132,8 @@ const nl: Record<string, string> = {
 	'admin.crowd_section': 'Voorstellen van deelnemers',
 	'admin.edit_title': 'Klik om te bewerken, druk op Enter om op te slaan',
 	'admin.edit_title_aria': 'Vraagtitel bewerken: {{name}}',
+	'admin.title_undo': 'Titelwijziging ongedaan maken',
+	'admin.title_redo': 'Titelwijziging opnieuw toepassen',
 	'common.anonymous': 'Anoniem',
 	poweredByWizCol: 'Slimme beslissingen met WizCol',
 	shareMessage: 'Ontdek een nieuwe manier voor organisaties om samen beslissingen te nemen',

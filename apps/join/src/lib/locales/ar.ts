@@ -153,6 +153,8 @@ const ar: Record<string, string> = {
 	'admin.crowd_section': 'اقتراحات الجمهور',
 	'admin.edit_title': 'انقر للتعديل، اضغط Enter للحفظ',
 	'admin.edit_title_aria': 'تعديل عنوان السؤال: {{name}}',
+	'admin.title_undo': 'التراجع عن تغيير العنوان',
+	'admin.title_redo': 'إعادة تغيير العنوان',
 	'common.anonymous': 'مجهول',
 	poweredByWizCol: 'قرارات ذكية بواسطة WizCol',
 	shareMessage: 'اكتشف طريقة جديدة للمؤسسات لاتخاذ القرارات معاً',

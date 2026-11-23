@@ -153,6 +153,8 @@ const he: Record<string, string> = {
 	'admin.crowd_section': 'הצעות הקהל',
 	'admin.edit_title': 'לחצו לעריכה, Enter לשמירה',
 	'admin.edit_title_aria': 'עריכת כותרת השאלה: {{name}}',
+	'admin.title_undo': 'ביטול שינוי הכותרת',
+	'admin.title_redo': 'שחזור שינוי הכותרת',
 	'common.anonymous': 'אנונימי',
 	poweredByWizCol: 'החלטות חכמות על ידי WizCol',
 	shareMessage: 'גלו דרך חדשה לארגונים לקבל החלטות ביחד',

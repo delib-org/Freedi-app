@@ -135,6 +135,8 @@ const es: Record<string, string> = {
 	'admin.crowd_section': 'Propuestas del público',
 	'admin.edit_title': 'Haz clic para editar, pulsa Enter para guardar',
 	'admin.edit_title_aria': 'Editar título de la pregunta: {{name}}',
+	'admin.title_undo': 'Deshacer el cambio de título',
+	'admin.title_redo': 'Rehacer el cambio de título',
 	'common.anonymous': 'Anónimo',
 	poweredByWizCol: 'Decisiones inteligentes con WizCol',
 	shareMessage: 'Descubre una nueva forma para que las organizaciones tomen decisiones juntas',

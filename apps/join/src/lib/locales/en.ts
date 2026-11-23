@@ -162,6 +162,8 @@ const en: Record<string, string> = {
 	'admin.crowd_section': 'Crowd proposals',
 	'admin.edit_title': 'Click to edit, press Enter to save',
 	'admin.edit_title_aria': 'Edit question title: {{name}}',
+	'admin.title_undo': 'Undo title change',
+	'admin.title_redo': 'Redo title change',
 	'common.anonymous': 'Anonymous',
 	poweredByWizCol: 'Smart decisions by WizCol',
 	shareMessage: 'Discover a new way for organizations to make decisions together',

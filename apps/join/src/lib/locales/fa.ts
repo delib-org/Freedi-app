@@ -123,6 +123,8 @@ const fa: Record<string, string> = {
 	'admin.crowd_section': 'پیشنهادهای مردم',
 	'admin.edit_title': 'برای ویرایش کلیک کنید، Enter را برای ذخیره فشار دهید',
 	'admin.edit_title_aria': 'ویرایش عنوان پرسش: {{name}}',
+	'admin.title_undo': 'واگرد تغییر عنوان',
+	'admin.title_redo': 'بازگرداندن تغییر عنوان',
 	'common.anonymous': 'ناشناس',
 	poweredByWizCol: 'تصمیمات هوشمند با WizCol',
 	shareMessage: 'راهی نو برای تصمیم‌گیری مشترک سازمان‌ها را کشف کنید',

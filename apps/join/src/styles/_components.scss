@@ -2451,6 +2451,52 @@
   }
 }
 
+// Undo / redo through the titles saved this visit (TitleUndoRedo). Shown to
+// editors only, under a title or beside a sub-question card's hide button.
+.title-history {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs, 4px);
+  margin: 0 auto var(--space-sm);
+}
+
+.title-history__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted, #78716c);
+  cursor: pointer;
+  transition: background-color var(--dur-quick, 140ms) var(--ease-out);
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    display: block;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--paper-soft, #faf7f2);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
 .main-hub__title {
   margin: 0 0 var(--space-sm);
   font-family: var(--font-display, var(--font-body));
