@@ -3,7 +3,8 @@ import type { Statement } from '@freedi/shared-types';
 import type { Unsubscribe } from '@/lib/firebase';
 import { setEvaluation } from '@/lib/userEvaluations';
 import { t } from '@/lib/i18n';
-import { listenClassOptions, listenMates, listenMyRatings, matesOf } from '@/lib/classroom/c3Data';
+import { listenMates, listenMyRatings, matesOf } from '@/lib/classroom/c3Data';
+import { subscribeClassOptions } from '@/lib/classroom/classOptionsStore';
 import type { Mate } from '@/lib/classroom/c3Logic';
 
 /**
@@ -38,12 +39,18 @@ export class FlowFeed {
 		tableId: string | null,
 		ratingParents: readonly string[],
 		withMates = true,
+		withOptions = true,
 	): void {
-		if (mainId !== this.lessonId) {
+		// Only the steps that show proposals read the options (Table talk does not).
+		const optionsLesson = withOptions ? mainId : null;
+		if (optionsLesson !== this.lessonId) {
 			this.optionsStop?.();
-			this.lessonId = mainId;
+			this.optionsStop = null;
+			this.lessonId = optionsLesson;
 			this.optionsLoaded = false;
-			this.optionsStop = listenClassOptions(
+		}
+		if (withOptions && !this.optionsStop) {
+			this.optionsStop = subscribeClassOptions(
 				mainId,
 				(options) => {
 					this.options = options;

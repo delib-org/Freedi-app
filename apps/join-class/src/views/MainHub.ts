@@ -30,6 +30,8 @@ let failed = false;
 let homeId = false;
 let mainUnsub: Unsubscribe | null = null;
 let subUnsub: Unsubscribe | null = null;
+/** Bumped by every init and by removal: an init that wakes up under an older number stops there. */
+let generation = 0;
 
 function teardown(): void {
 	if (mainUnsub) {
@@ -63,6 +65,8 @@ function focusHeading(vnode: m.VnodeDOM): void {
 
 export const MainHub: m.Component = {
 	async oninit() {
+		const mine = ++generation;
+		const stale = (): boolean => mine !== generation;
 		setFollowLessonLanguage(true);
 		failed = false;
 		homeId = false;
@@ -87,9 +91,13 @@ export const MainHub: m.Component = {
 		if (!loading) m.redraw();
 		try {
 			await ensureUser();
+			if (stale()) return;
 			if (loading) await loadMainStatement(mainId);
+			if (stale()) return;
 			const main = getMainStatement();
 			if (main) await checkAdminStatus(mainId, main.creatorId);
+			// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
+			if (stale()) return;
 			if (main && sendsToConsole(main)) {
 				m.route.set(`/t/${mainId}`, undefined, { replace: true });
 
@@ -99,15 +107,19 @@ export const MainHub: m.Component = {
 			mainUnsub = subscribeMainStatement(mainId);
 			subUnsub = subscribeSubQuestions(mainId);
 		} catch (err) {
+			if (stale()) return;
 			console.error('[MainHub] Failed to load:', err);
 			failed = true;
 		} finally {
-			loading = false;
-			m.redraw();
+			if (!stale()) {
+				loading = false;
+				m.redraw();
+			}
 		}
 	},
 
 	onremove() {
+		generation++;
 		teardown();
 	},
 

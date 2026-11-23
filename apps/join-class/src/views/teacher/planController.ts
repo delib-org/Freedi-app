@@ -407,16 +407,22 @@ function resetState(): void {
 	reorder.reset();
 }
 
+/** Bumped by every open and teardown: an open that wakes up under an older number stops there. */
+let generation = 0;
+
 /** Open the screen for a workspace. Non-admins get the "not your lesson" state, never a redirect. */
 export async function openPlan(id: string): Promise<void> {
 	teardownPlan();
+	const mine = generation;
 	resetState();
 	mainId = id;
 	load = 'loading';
 	m.redraw();
 	try {
 		await ensureUser();
+		if (mine !== generation) return;
 		if (getMainStatement()?.statementId !== id) await loadMainStatement(id);
+		if (mine !== generation) return;
 		const main = getMainStatement();
 		if (!main || main.statementId !== id) {
 			load = 'error';
@@ -424,6 +430,7 @@ export async function openPlan(id: string): Promise<void> {
 			return;
 		}
 		await checkAdminStatus(id, main.creatorId);
+		if (mine !== generation) return;
 		if (!isAdmin()) {
 			load = 'denied';
 
@@ -442,7 +449,8 @@ export async function openPlan(id: string): Promise<void> {
 		load = 'ready';
 	} catch (err) {
 		captureException(err, { operation: 'planScreen.openPlan', mainId: id });
-		load = 'error';
+		// A stale open (the teacher left or opened another lesson) must not mark the new one failed.
+		if (mine === generation) load = 'error';
 	} finally {
 		m.redraw();
 	}
@@ -459,6 +467,7 @@ function settle(next: PlanLoad): void {
 
 export async function openGame(planId: string, gameId: string): Promise<void> {
 	teardownPlan();
+	const mine = generation;
 	resetState();
 	mainId = gameId;
 	gamePlanTitle = '';
@@ -466,6 +475,8 @@ export async function openGame(planId: string, gameId: string): Promise<void> {
 	m.redraw();
 	try {
 		await ensureUser();
+		// Left or reopened while waiting: attach no listener (it would never be released).
+		if (mine !== generation) return;
 		gameUnsub = watchGame(planId, gameId, {
 			onPlanTitle: (title) => {
 				gamePlanTitle = title;
@@ -480,11 +491,12 @@ export async function openGame(planId: string, gameId: string): Promise<void> {
 		});
 	} catch (err) {
 		captureException(err, { operation: 'planScreen.openGame', planId, gameId });
-		settle('error');
+		if (mine === generation) settle('error');
 	}
 }
 
 export function teardownPlan(): void {
+	generation++;
 	gameUnsub?.();
 	gameUnsub = null;
 	setGame(null);

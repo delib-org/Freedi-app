@@ -6,6 +6,7 @@ import { AllProposalsStep } from './steps/AllProposalsStep';
 import { setStudentStage } from '@/lib/studentStage';
 import { classState, watchClass } from '@/lib/classroom/classState';
 import { studentGateOf } from '@/lib/classroom/studentGate';
+import { stopClassOptions } from '@/lib/classroom/classOptionsStore';
 import { gateMemory } from '@/lib/classroom/arrivalActions';
 import { isConnectedLesson } from '@/lib/classroom/registrationLogic';
 import { getCustomDisplayName } from '@/lib/store';
@@ -110,6 +111,8 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		state.removed = true;
 		state.stop?.();
 		state.stopReplies?.();
+		// The shared options listener belongs to the student stage: it ends with it.
+		stopClassOptions();
 	},
 
 	view({ attrs }) {
