@@ -31,6 +31,7 @@ import {
 	where,
 	documentId,
 	limit,
+	orderBy,
 } from './firebase';
 import type { Unsubscribe } from './firebase';
 import { resilientOnSnapshot } from './resilientListeners';
@@ -56,6 +57,9 @@ export interface ClassLessonEntry {
 
 /** Firestore `in` queries take at most 30 ids; a teacher rarely has more than one chunk. */
 const IN_QUERY_MAX = 30;
+
+/** The most lessons one teacher's list reads: the most recently opened ones (the home shows no more). */
+export const CLASS_LESSONS_LIMIT = 200;
 
 function buildSubId(userId: string, statementId: string): string {
 	return (
@@ -249,6 +253,8 @@ export function subscribeToClassLessons(
 			collection(db, Collections.statementsSubscribe),
 			where('userId', '==', userId),
 			where('openedInClass', '>', 0),
+			orderBy('openedInClass', 'desc'),
+			limit(CLASS_LESSONS_LIMIT),
 		),
 		(snap) => {
 			// Lessons sit under a class or teacher home now (or still at the top, if not yet

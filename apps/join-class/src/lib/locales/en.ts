@@ -630,6 +630,19 @@ const en: Record<string, string> = {
 	'console.ratings_one': '1 rating',
 	'summary.too_few': 'Too few students to show',
 	'side.locked': 'Sides were locked after the vote',
+	'identity.replaced':
+		'This phone signed in again as a new student, so the lesson is loading again for you',
+	'console.held_paused': 'The lesson is paused. Resume it to do this',
+	'console.held_ended': 'The lesson has ended, so this cannot change any more',
+	'console.projector_standing': 'The lesson is paused or ended: the projector does not change',
+	'console.act_class_code': 'Create the join code',
+	'lesson.unavailable': 'This lesson is not available to you right now',
+	'lesson.load_failed': 'We could not open the lesson. Check the connection and try again',
+	'lesson.retry': 'Try again',
+	'console.votes_cast': 'Votes were already cast. Reset the vote first to change the shortlist',
+	'share.whatsapp': 'Share on WhatsApp',
+	'share.linkedin': 'Share on LinkedIn',
+	'share.copy_link': 'Copy link',
 };
 
 export default en;

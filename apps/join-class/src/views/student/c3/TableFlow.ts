@@ -80,7 +80,8 @@ export const TableFlow: m.ClassComponent<TableFlowAttrs> = {
 		const questions = getSubQuestions();
 		const challenge = getChallengeQuestion(questions);
 		const questionIds = questions.map((q) => q.statementId);
-		self.feed.sync(main, main.statementId, table.tableId, questionIds);
+		// Table talk shows no proposals, so it does not read the lesson's options.
+		self.feed.sync(main, main.statementId, table.tableId, questionIds, true, kind !== 'tableTalk');
 		const liveId = challenge?.statementId ?? table.questionId ?? null;
 		if (liveId && liveId !== self.liveFor) {
 			self.liveFor = liveId;

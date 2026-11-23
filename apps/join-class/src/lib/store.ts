@@ -215,7 +215,7 @@ function buildCreator(): Creator | null {
 		displayName,
 		photoURL: user.photoURL,
 		isAnonymous: user.isAnonymous,
-		email: user.email,
+		// No email: a creator is copied onto statements the whole class can read.
 	};
 }
 
@@ -512,19 +512,31 @@ export async function updateQuestionTitle(statementId: string, text: string): Pr
 	);
 }
 
-export function subscribeMainStatement(mainId: string): Unsubscribe {
-	return resilientOnSnapshot('mainStatement', doc(db, Collections.statements, mainId), (snap) => {
-		if (!snap.exists()) {
-			mainStatement = null;
-			applyThemeStyleToDOM();
-			m.redraw();
+/** `onError` hears a read the server refused or lost for good (the lesson cannot be shown). */
+export function subscribeMainStatement(
+	mainId: string,
+	onError?: (error: Error) => void,
+): Unsubscribe {
+	return resilientOnSnapshot(
+		'mainStatement',
+		doc(db, Collections.statements, mainId),
+		(snap) => {
+			if (!snap.exists()) {
+				mainStatement = null;
+				applyThemeStyleToDOM();
+				m.redraw();
 
-			return;
-		}
-		mainStatement = snap.data() as Statement;
-		syncMainStatementLanguage();
-		m.redraw();
-	});
+				return;
+			}
+			mainStatement = snap.data() as Statement;
+			syncMainStatementLanguage();
+			m.redraw();
+		},
+		(error) => {
+			console.error('[store] the main statement listener failed:', mainId, error);
+			onError?.(error);
+		},
+	);
 }
 
 export function subscribeSubQuestions(mainId: string): Unsubscribe {

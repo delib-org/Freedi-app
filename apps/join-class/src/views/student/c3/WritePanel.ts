@@ -15,7 +15,7 @@ import {
 	sendProposal,
 	type ProposalResult,
 } from '@/lib/classroom/proposals';
-import { clearDraft, readDraft, writeDraft } from '@/lib/classroom/c3Draft';
+import { clearDraft, clearForeignDrafts, readDraft, writeDraft } from '@/lib/classroom/c3Draft';
 import { myProposals } from '@/lib/classroom/c3Logic';
 import {
 	otherOwnProposals,
@@ -122,6 +122,8 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 	oninit(vnode) {
 		const self = new PanelState();
 		(vnode.state as { self?: PanelState }).self = self;
+		// A shared phone: the previous student's words are gone before this student's box opens.
+		clearForeignDrafts(vnode.attrs.uid);
 		if (vnode.attrs.mode !== 'pen') return;
 		// A phone that goes to the background or closes gives the pen back; this is best effort (see the Trello notes).
 		self.onLeave = () => {
@@ -160,12 +162,12 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 			self.proposalId = null;
 			if ((self.edit ?? '').trim() === landed.statement) {
 				self.edit = undefined;
-				clearDraft(mainId, 'proposal');
+				clearDraft(uid, mainId, 'proposal');
 				self.state = 'idle';
 			}
 		}
 		const newDraft =
-			self.proposalScope === mainId ? (self.edit ?? '') : readDraft(mainId, 'proposal');
+			self.proposalScope === mainId ? (self.edit ?? '') : readDraft(uid, mainId, 'proposal');
 		// The pen writes a new proposal; the edit box changes one that was sent.
 		const target = pen
 			? ({ kind: 'new' } as const)
@@ -179,7 +181,7 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 		if (proposalScope !== self.scope) {
 			self.scope = proposalScope;
 			self.proposalScope = proposalScope;
-			self.edit = readDraft(proposalScope, 'proposal') || undefined;
+			self.edit = readDraft(uid, proposalScope, 'proposal') || undefined;
 			self.state = 'idle';
 		}
 		const limitReached =
@@ -206,11 +208,13 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 			if (!isBroadcasting()) void startBroadcast(valueOf());
 		}
 		const onInput = (text: string): void => {
+			// A send is in flight: the box is read-only, and nothing may reset it or its id.
+			if (self.sending) return;
 			self.edit = text;
 			self.state = 'idle';
 			// Changed words are a new send: the server answers "sent" for a known id without writing.
 			self.proposalId = null;
-			writeDraft(proposalScope, 'proposal', text);
+			writeDraft(uid, proposalScope, 'proposal', text);
 			if (!pen) return;
 			self.liveStarted = true;
 			if (isBroadcasting()) updateBroadcastText(text);
@@ -242,9 +246,12 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 					return;
 				}
 				self.proposalId = null;
-				clearDraft(proposalScope, 'proposal');
-				self.edit = undefined;
-				self.state = 'sent';
+				// Only what was sent is cleared: words typed meanwhile stay (and stay a draft).
+				if ((self.edit ?? '').trim() === text) {
+					clearDraft(uid, proposalScope, 'proposal');
+					self.edit = undefined;
+					self.state = 'sent';
+				} else self.state = 'idle';
 				if (pen) self.penReturned = true;
 			} catch (error) {
 				if (refusalReason(error) === 'already-proposed') {
@@ -301,7 +308,7 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 						label: t('proposal.mine'),
 						value: valueOf(),
 						onInput,
-						readOnly: a.locked,
+						readOnly: a.locked || busySend,
 						state: stateOf(),
 						placeholder: t('proposal.placeholder'),
 						testId: 'proposal-box',

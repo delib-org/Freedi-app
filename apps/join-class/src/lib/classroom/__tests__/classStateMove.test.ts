@@ -41,7 +41,12 @@ vi.mock('../listeners', () => ({
 }));
 vi.mock('../studentWrites', () => ({ ensureMemberSubscription: () => Promise.resolve() }));
 vi.mock('../serverClock', () => ({ initServerClock: () => Promise.resolve() }));
-vi.mock('../studentNotices', () => ({ startStudentNotices: () => () => undefined }));
+vi.mock('../studentNotices', () => ({
+	startStudentNotices: () => () => undefined,
+	showStudentNotice: vi.fn(),
+}));
+vi.mock('../../user', () => ({ onUserReplaced: () => () => undefined }));
+vi.mock('../../i18n', () => ({ t: (key: string) => key }));
 vi.mock('../../store', () => ({ getMainStatement: () => null, getSubQuestions: () => [] }));
 vi.mock('../../lessonCore', () => ({
 	getChallengeQuestion: () => null,

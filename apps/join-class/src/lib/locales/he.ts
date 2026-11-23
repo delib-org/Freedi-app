@@ -617,6 +617,18 @@ const he: Record<string, string> = {
 	'console.ratings_one': 'דירוג אחד',
 	'summary.too_few': 'מעט מדי תלמידים כדי להציג',
 	'side.locked': 'הצדדים ננעלו אחרי ההצבעה',
+	'identity.replaced': 'הטלפון הזה התחבר מחדש כתלמיד חדש, ולכן השיעור נטען שוב בשבילך',
+	'console.held_paused': 'השיעור מושהה. אפשר להמשיך אותו כדי לבצע את הפעולה',
+	'console.held_ended': 'השיעור הסתיים, ולכן אי אפשר לשנות יותר',
+	'console.projector_standing': 'השיעור מושהה או הסתיים: המקרן לא משתנה',
+	'console.act_class_code': 'יצירת קוד ההצטרפות',
+	'lesson.unavailable': 'השיעור הזה לא זמין לך כרגע',
+	'lesson.load_failed': 'לא הצלחנו לפתוח את השיעור. כדאי לבדוק את החיבור ולנסות שוב',
+	'lesson.retry': 'לנסות שוב',
+	'console.votes_cast': 'כבר הצביעו. צריך לאפס את ההצבעה קודם כדי לשנות את הרשימה הקצרה',
+	'share.whatsapp': 'שיתוף בוואטסאפ',
+	'share.linkedin': 'שיתוף בלינקדאין',
+	'share.copy_link': 'העתקת הקישור',
 };
 
 export default he;

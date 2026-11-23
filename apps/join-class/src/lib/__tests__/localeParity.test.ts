@@ -16,13 +16,10 @@ describe('locale parity', () => {
 		expect(missingFrom(he)).toEqual([]);
 	});
 
-	it('reports the gap of the other locales (English fills it at runtime; not translated yet)', () => {
-		const gaps = { ar, de, es, fa, nl };
-		for (const [lang, dictionary] of Object.entries(gaps)) {
-			console.info(
-				`[localeParity] ${lang} lacks ${missingFrom(dictionary).length} of ${Object.keys(en).length} keys`,
-			);
+	it('every other locale has every English key too', () => {
+		const others = { ar, de, es, fa, nl };
+		for (const [lang, dictionary] of Object.entries(others)) {
+			expect({ lang, missing: missingFrom(dictionary) }).toEqual({ lang, missing: [] });
 		}
-		expect(Object.keys(gaps)).toHaveLength(5);
 	});
 });

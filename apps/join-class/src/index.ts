@@ -107,7 +107,8 @@ i18nReady.then(() => {
 		// Unknown paths (the old /q/*, /m/:mid/q/*, /invite) fall to this default route.
 		'/': frontDoor,
 		'/login': Login,
-		'/m/:mid': MainHub,
+		// Keyed by the lesson id: a route change from one lesson to another remounts the hub (re-inits).
+		'/m/:mid': { render: () => m(MainHub, { key: m.route.param('mid') }) },
 		// Teacher routes (classroom). Lazy, so students never download them.
 		'/t': teacherRoute(() => import('@/views/teacher/TeacherHome').then((mod) => mod.TeacherHome)),
 		// The plan screens come before '/t/:mid...', which would take 'plans' for a lesson id.

@@ -31,23 +31,35 @@ interface DecisionCache {
 	id: string;
 	text: string | null;
 	loading: boolean;
+	/** When the last read failed (ms); a failed read is tried again after DECISION_RETRY_MS. */
+	failedAt: number | null;
 }
+
+/** A failed read of the decision waits this long before the next try (not on every redraw). */
+export const DECISION_RETRY_MS = 5000;
 
 let decision: DecisionCache | null = null;
 
-/** The decided proposal's text, fetched once per decision (a get, not a listener). */
+/** The decided proposal's text, fetched once per decision (a get, not a listener); a failure is retried. */
 function decisionText(): string | null {
 	const id = getChallengeQuestion(getSubQuestions())?.statementSettings?.ballot?.decisionId;
 	if (!id) return null;
-	if (decision?.id === id) return decision.text;
-	const cache: DecisionCache = { id, text: null, loading: true };
+	if (decision?.id === id) {
+		const failed = decision.failedAt;
+		const retryDue = failed !== null && Date.now() - failed >= DECISION_RETRY_MS;
+		if (!retryDue) return decision.text;
+	}
+	const cache: DecisionCache = { id, text: null, loading: true, failedAt: null };
 	decision = cache;
 	getDoc(doc(db, Collections.statements, id))
 		.then((snap) => {
 			cache.text = snap.exists() ? ((snap.data() as Statement).statement ?? null) : null;
 		})
 		.catch((err: unknown) => {
+			cache.failedAt = Date.now();
 			console.error('[LessonState] reading the decision failed:', err);
+			// Nothing redraws by itself after the wait: ask for one so the next view tries again.
+			setTimeout(() => m.redraw(), DECISION_RETRY_MS);
 		})
 		.finally(() => {
 			cache.loading = false;

@@ -1,3 +1,4 @@
+import m from 'mithril';
 import type {
 	ClassProposalLimit,
 	ClassTableAction,
@@ -68,10 +69,25 @@ function refusalReason(error: unknown): string | undefined {
  * A teacher action that moves the room. Refused while the lesson is paused or
  * ended (the callables refuse too; this keeps the click from ever leaving).
  */
-function guardedAct(key: string, label: string, run: () => Promise<unknown>): Promise<boolean> {
-	if (consoleState.held) return Promise.resolve(false);
+function guardedAct(
+	key: string,
+	label: string,
+	run: () => Promise<unknown>,
+	explain?: (error: unknown) => string | undefined,
+): Promise<boolean> {
+	if (consoleState.held) {
+		// Not a silent no-op: the teacher is told why nothing moved, and the line has a retry for after resume.
+		consoleState.failure = {
+			label,
+			message: t(consoleState.ended ? 'console.held_ended' : 'console.held_paused'),
+			retry: () => void guardedAct(key, label, run, explain),
+		};
+		m.redraw();
 
-	return act(key, label, run);
+		return Promise.resolve(false);
+	}
+
+	return act(key, label, run, explain);
 }
 
 const PLENUM_PATCH = {
@@ -156,7 +172,7 @@ export async function goToStep(mainId: string, index: number): Promise<boolean> 
 async function setProjectorVideo(mainId: string, videoId: string | null): Promise<void> {
 	const status = lessonStatusOfMain(getMainStatement());
 	if (isLessonStanding(status)) {
-		throw new Error(`The lesson is ${status}: the projector does not change`);
+		throw new Error(t('console.projector_standing'));
 	}
 	await updateDoc(doc(db, Collections.statements, mainId), {
 		'statementSettings.lessonPlan.projectorVideoId': videoId,
@@ -243,7 +259,13 @@ export function startPlenum(challengeId: string): Promise<boolean> {
 }
 
 export function freezeBallot(mainId: string): Promise<boolean> {
-	return guardedAct('freeze', t('console.open_vote'), () => classFreezeBallot({ mainId }));
+	return guardedAct(
+		'freeze',
+		t('console.open_vote'),
+		() => classFreezeBallot({ mainId }),
+		// Re-freezing after votes exist would change the shortlist under them: say what to do first.
+		(error) => (refusalReason(error) === 'votes-cast' ? t('console.votes_cast') : undefined),
+	);
 }
 
 /** Pause the vote (votes locked, kept) or resume it; closing stays the one final end. */
