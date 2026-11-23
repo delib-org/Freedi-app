@@ -64,6 +64,7 @@ import { ChallengeNeeded } from './ChallengeNeeded';
 import { ChallengeDialog } from './ChallengeDialog';
 import { CopySeating } from './CopySeating';
 import { RegistrationStrip } from './RegistrationStrip';
+import { SeatClaimsPanel } from './SeatClaimsPanel';
 // >>> allProposals BEGIN
 import {
 	allRatedState,
@@ -206,6 +207,7 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 					])
 				: null,
 			registration ? m(RegistrationStrip, { mid, registration }) : null,
+			registration ? m(SeatClaimsPanel) : null,
 			m(LessonBanner, {
 				status,
 				onReopen: () => void changeLessonStatus(mid, 'reopen'),

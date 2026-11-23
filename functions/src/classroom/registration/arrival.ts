@@ -127,7 +127,7 @@ function withoutReservedSeat(table: ClassTable, seatId: string, now: number): Cl
 function withoutNoDevice(table: ClassTable, id: string, now: number): ClassTable {
 	return {
 		...table,
-		noDeviceMembers: table.noDeviceMembers.filter((m) => m.id !== id),
+		noDeviceMembers: (table.noDeviceMembers ?? []).filter((m) => m.id !== id),
 		updatedAt: now,
 	};
 }
@@ -231,7 +231,7 @@ export async function arriveOnRegistration(
 					(target.reservedSeats?.some((s) => s.seatId === ledger?.seatId) ||
 						(previous && target.memberUids.includes(previous)) ||
 						target.memberUids.includes(callerUid) ||
-						target.noDeviceMembers.some((m) => m.id === ledger?.noDeviceId)),
+						(target.noDeviceMembers ?? []).some((m) => m.id === ledger?.noDeviceId)),
 			);
 			if (!target || (!ownSeat && takenSeatsOf(target) >= seatsPerTable)) {
 				const all = await tx.get(
@@ -251,13 +251,16 @@ export async function arriveOnRegistration(
 		}
 		const noDeviceLeft = Boolean(
 			ledger?.noDeviceId &&
-				tables.all().some((t) => t.noDeviceMembers.some((m) => m.id === ledger.noDeviceId)),
+				tables.all().some((t) => (t.noDeviceMembers ?? []).some((m) => m.id === ledger.noDeviceId)),
 		);
 		for (const table of tables.all()) {
 			if (ledger?.seatId && table.reservedSeats?.some((s) => s.seatId === ledger.seatId)) {
 				tables.edit(table.tableId, (t) => withoutReservedSeat(t, ledger.seatId, now));
 			}
-			if (ledger?.noDeviceId && table.noDeviceMembers.some((m) => m.id === ledger.noDeviceId)) {
+			if (
+				ledger?.noDeviceId &&
+				(table.noDeviceMembers ?? []).some((m) => m.id === ledger.noDeviceId)
+			) {
 				tables.edit(table.tableId, (t) => withoutNoDevice(t, ledger.noDeviceId as string, now));
 			}
 		}

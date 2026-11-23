@@ -885,6 +885,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // join-class: "it's me" requests, classSeatClaims/{requesterUid}--{mainId}
+    // (audit S1). Written ONLY by classArriveByName / classResolveSeatClaim
+    // (Admin SDK). Read by the requester (their own doc, a get; a get of their
+    // own missing doc answers "missing" so the waiting screen's listener settles)
+    // and by an admin of the lesson; the console's list query filters on
+    // mainId == X, which is what lets the rule resolve resource.data.mainId.
+    match /classSeatClaims/{claimId} {
+      function isSeatClaimAdmin(mainId) {
+        let subPath = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(mainId)));
+        return exists(subPath) &&
+               get(subPath).data.get('role', '') in ['admin', 'statement-creator', 'creator'];
+      }
+
+      allow get: if request.auth != null &&
+                    (resource == null
+                      ? claimId.split('--')[0] == request.auth.uid
+                      : (resource.data.requesterUid == request.auth.uid ||
+                         isSeatClaimAdmin(resource.data.mainId)));
+      allow list: if request.auth != null && isSeatClaimAdmin(resource.data.mainId);
+      allow write: if false;
+    }
+
     // join-class: a student's side, classSides/{uid}--{mainId} (Trello
     // btMVQMM5). PRIVATE: only the student reads or writes it; the teacher,
     // other students and admins never do (the functions read it with the Admin

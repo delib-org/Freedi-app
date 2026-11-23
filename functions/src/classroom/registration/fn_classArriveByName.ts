@@ -21,6 +21,7 @@ import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { arriveOnRegistration, joinWithoutRegistration } from './arrival';
 import { loadConnectedLesson, registrationSeatRef } from './registrationAccess';
 import type { ConnectedLesson, RegistrationSeatDoc } from './registrationAccess';
+import { fileSeatClaim, isSeatHeldByOther, withdrawSeatClaim } from './seatClaims';
 
 /** Three results are enough to know a name is shared. */
 const NAME_MATCH_LIMIT = 3;
@@ -108,6 +109,11 @@ function choicesOf(matches: readonly NameMatch[]): ClassNameChoice[] {
  * "זה אתם?"; two matches choose by table (or wait for the tables); none offers
  * to fix the name or join without registration. Nobody becomes a walk-in
  * without saying so.
+ *
+ * A name is not a secret (audit S1): "it's me" (or a pick) on a seat that a
+ * device still in the lesson holds, or that the teacher gave someone without
+ * a device, only files a request (`awaitingTeacher`). The seated student stays
+ * until the teacher approves it on the console.
  */
 export async function arriveByName(
 	firestore: Firestore,
@@ -119,20 +125,29 @@ export async function arriveByName(
 	const typed = requireFullName(req?.fullName);
 	const answer = parseAnswer(req?.answer);
 	const connected = await loadConnectedLesson(firestore, mainId);
-	const join = async (): Promise<ClassArriveByNameResponse> => ({
-		outcome: 'joined',
-		...(await joinWithoutRegistration(firestore, connected, callerUid, typed, now)),
-	});
-	const seat = async (match: NameMatch): Promise<ClassArriveByNameResponse> => ({
-		outcome: 'seated',
-		...(await arriveOnRegistration(firestore, {
+	const join = async (): Promise<ClassArriveByNameResponse> => {
+		const arrival = await joinWithoutRegistration(firestore, connected, callerUid, typed, now);
+		await withdrawSeatClaim(firestore, callerUid, mainId);
+
+		return { outcome: 'joined', ...arrival };
+	};
+	const seat = async (match: NameMatch): Promise<ClassArriveByNameResponse> => {
+		if (match.ledger && (await isSeatHeldByOther(firestore, mainId, match.ledger, callerUid))) {
+			await fileSeatClaim(firestore, { mainId, callerUid, ledger: match.ledger, now });
+
+			return { outcome: 'awaitingTeacher' };
+		}
+		const arrival = await arriveOnRegistration(firestore, {
 			connected,
 			registrationUid: match.registrationUid,
 			fullName: match.fullName,
 			callerUid,
 			now,
-		})),
-	});
+		});
+		await withdrawSeatClaim(firestore, callerUid, mainId);
+
+		return { outcome: 'seated', ...arrival };
+	};
 
 	if (answer?.kind === 'joinWithout' || answer?.kind === 'someoneElse') return join();
 	const matches = await findRegistrations(firestore, connected, tableAssignmentNameKey(typed));

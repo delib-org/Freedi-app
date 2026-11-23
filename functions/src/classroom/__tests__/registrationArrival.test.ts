@@ -219,7 +219,7 @@ describe('classArriveByName (full name as the fallback)', () => {
 		expect(subOf(fake, 'phone')).toBeUndefined();
 	});
 
-	it('asks "is it you?" when another device holds the name: yes moves it, no joins as a walk-in', async () => {
+	it('asks "is it you?" when another device holds the name: no joins as a walk-in, yes asks the teacher', async () => {
 		const fake = await copiedRoom();
 		const db = fake.asFirestore();
 		await arriveByName(db, 'phone', { mainId: MAIN, fullName: 'Dana Levi' }, NOW);
@@ -242,9 +242,12 @@ describe('classArriveByName (full name as the fallback)', () => {
 			{ mainId: MAIN, fullName: 'Dana Levi', answer: { kind: 'itsMe' } },
 			NOW + 1,
 		);
-		expect(yes).toMatchObject({ outcome: 'seated', tableN: 1, movedFromAnotherDevice: true });
-		expect(tableAt(fake, 1).memberUids).toEqual(['laptop']);
-		expect(subOf(fake, 'phone').seatMovedAt).toBe(NOW + 1);
+		// A name alone moves nobody (audit S1): the seated student stays.
+		expect(yes).toEqual({ outcome: 'awaitingTeacher' });
+		expect(tableAt(fake, 1).memberUids).toEqual(['phone']);
+		expect(subOf(fake, 'phone').seatMovedAt).toBeUndefined();
+		expect(subOf(fake, 'phone').tableId).toBe(`${MAIN}--1`);
+		expect(subOf(fake, 'laptop')).toBeUndefined();
 	});
 
 	it('lets two people of one name choose by table and topic, nothing else', async () => {

@@ -11,6 +11,8 @@ import type {
 	ClassDisconnectRegistrationResponse,
 	ClassRegistrationSupportRequest,
 	ClassRegistrationSupportResponse,
+	ClassResolveSeatClaimRequest,
+	ClassResolveSeatClaimResponse,
 	ClassSeatByCodeRequest,
 	ClassSeatByCodeResponse,
 	ClassSupportBySideRequest,
@@ -249,6 +251,13 @@ export function classArriveByName(
 	req: ClassArriveByNameRequest,
 ): Promise<ClassArriveByNameResponse> {
 	return call('classArriveByName', req);
+}
+
+/** Admin: approve or deny an "it's me" request (the seat moves only on approve). */
+export function classResolveSeatClaim(
+	req: ClassResolveSeatClaimRequest,
+): Promise<ClassResolveSeatClaimResponse> {
+	return call('classResolveSeatClaim', req);
 }
 
 /** Admin (or a member when the challenge shows support to everyone): support by the registration's poles. */

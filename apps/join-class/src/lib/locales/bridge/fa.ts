@@ -70,6 +70,17 @@ const bridge: Record<string, string> = {
 	'opening.name_not_found': 'ثبت‌نامی با این نام پیدا نکردیم.',
 	'opening.name_not_found.fix': 'اصلاح نام',
 	'opening.name_not_found.join_new': 'پیوستن بدون ثبت‌نام',
+	'opening.name_claim.waiting':
+		'از معلم خواستیم تأیید کند که خودتان هستید. در همین صفحه بمانید: وقتی پاسخ دهد خودش باز می‌شود.',
+	'opening.name_claim.denied':
+		'معلم تأیید نکرد. اگر شخص دیگری با همین نام هستید، با نام خودتان بپیوندید.',
+	'console.seat_claims.title': 'در انتظار تأیید شما',
+	'console.seat_claims.line': '{{name}} می‌خواهد از دستگاه جدیدی ادامه دهد',
+	'console.seat_claims.hint':
+		'فقط اگر همان دانش‌آموز است تأیید کنید. دستگاهی که اکنون در این جا نشسته از آن خارج می‌شود.',
+	'console.seat_claims.approve': 'تأیید',
+	'console.seat_claims.deny': 'رد',
+	'console.seat_claims.failed': 'انجام نشد. دوباره تلاش کنید.',
 	'opening.name_taken': 'کسی قبلاً با این نام وارد شده است. شما هستید، از دستگاه دیگر؟',
 	'opening.name_taken.yes': 'بله، خودم هستم',
 	'opening.name_taken.no': 'نه، من کس دیگری هستم',

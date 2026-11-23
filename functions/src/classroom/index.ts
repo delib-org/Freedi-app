@@ -39,4 +39,5 @@ export { classCopySeating } from './registration/fn_classCopySeating';
 export { classCloseRegistration } from './registration/fn_classCloseRegistration';
 export { classSeatByCode } from './registration/fn_classSeatByCode';
 export { classArriveByName } from './registration/fn_classArriveByName';
+export { classResolveSeatClaim } from './registration/fn_classResolveSeatClaim';
 export { classRegistrationSupport } from './registration/fn_classRegistrationSupport';

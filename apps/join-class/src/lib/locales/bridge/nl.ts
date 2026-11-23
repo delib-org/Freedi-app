@@ -77,6 +77,17 @@ const bridge: Record<string, string> = {
 	'opening.name_not_found': 'We vonden geen aanmelding onder deze naam.',
 	'opening.name_not_found.fix': 'Naam verbeteren',
 	'opening.name_not_found.join_new': 'Meedoen zonder aanmelding',
+	'opening.name_claim.waiting':
+		'We hebben je leraar gevraagd te bevestigen dat jij het bent. Blijf op dit scherm: het opent vanzelf zodra die antwoordt.',
+	'opening.name_claim.denied':
+		'Je leraar heeft het niet bevestigd. Ben je iemand anders met dezelfde naam, doe dan mee als jezelf.',
+	'console.seat_claims.title': 'Wacht op jouw bevestiging',
+	'console.seat_claims.line': '{{name}} wil verdergaan op een nieuw apparaat',
+	'console.seat_claims.hint':
+		'Bevestig alleen als het dezelfde leerling is. Het apparaat dat nu op die plek zit, verlaat hem.',
+	'console.seat_claims.approve': 'Bevestigen',
+	'console.seat_claims.deny': 'Weigeren',
+	'console.seat_claims.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
 	'opening.name_taken':
 		'Er is al iemand binnen onder deze naam. Ben jij dat, op een ander apparaat?',
 	'opening.name_taken.yes': 'Ja, dat ben ik',

@@ -7,6 +7,7 @@ import {
 	initialGateState,
 	isDeferredPick,
 	requestOf,
+	stepOfClaim,
 	stepOfResponse,
 } from '../arrival';
 
@@ -96,5 +97,30 @@ describe('the gate around the outcomes', () => {
 			'opening.name_twice.choice',
 		);
 		expect(choiceLabelKey({ seatId: 's', tableN: 1 })).toBe('opening.name_twice.choice_plain');
+	});
+});
+
+describe('stepOfClaim (the "it\'s me" request, audit S1)', () => {
+	const waiting = { kind: 'awaitingTeacher' } as const;
+
+	it('awaitingTeacher from the server waits for the teacher', () => {
+		expect(stepOfResponse({ outcome: 'awaitingTeacher' })).toEqual(waiting);
+	});
+
+	it('approved while waiting finishes the gate; denied says so', () => {
+		expect(stepOfClaim(waiting, 'approved')).toEqual({ kind: 'done' });
+		expect(stepOfClaim(waiting, 'denied')).toEqual({ kind: 'claimDenied' });
+	});
+
+	it('a request that vanished while waiting goes back to the field', () => {
+		expect(stepOfClaim(waiting, null)).toEqual({ kind: 'ask' });
+	});
+
+	it('a pending request found on the field resumes the wait; old answers change nothing', () => {
+		expect(stepOfClaim({ kind: 'ask' }, 'pending')).toEqual(waiting);
+		expect(stepOfClaim({ kind: 'ask' }, 'approved')).toBeNull();
+		expect(stepOfClaim({ kind: 'ask' }, 'denied')).toBeNull();
+		expect(stepOfClaim({ kind: 'notFound' }, 'pending')).toBeNull();
+		expect(stepOfClaim(waiting, 'pending')).toBeNull();
 	});
 });
