@@ -1543,6 +1543,17 @@ service cloud.firestore {
                     isSystemAdmin();
       allow list: if true;
 
+      // The `creator` a statement carries is who the apps show as its author
+      // (join-class table answers show creator.displayName). creatorId was
+      // already pinned; the creator object must name the writer too (R6), so
+      // nobody writes an answer as a classmate. A statement with no creator
+      // object (Flow writes some) is unaffected. Server writes (Admin SDK) are
+      // not judged here.
+      function createsAsSelf() {
+        let c = request.resource.data.get('creator', null);
+        return c == null || (c is map && c.get('uid', null) == request.auth.uid);
+      }
+
       // You may only create a statement as yourself. isCreator() cannot be
       // reused here: it reads `resource`, which is null at create time.
       // Full-document merge-overwrites of other people's statements
@@ -1558,6 +1569,7 @@ service cloud.firestore {
                        !createsClassHomeOrLesson() &&
                        classEnteredByOf(request.resource.data) == null &&
                        request.resource.data.creatorId == request.auth.uid &&
+                       createsAsSelf() &&
                        // A student the teacher removed writes nothing more
                        // into that lesson (see agoraRemovedFrom)
                        (request.resource.data.get('agoraSessionId', null) == null ||
@@ -1935,6 +1947,7 @@ service cloud.firestore {
       function classCreateOk() {
         let d = request.resource.data;
         return classFieldValuesOk() && !('tableId' in d) &&
+               d.get('renameRequested', false) != true &&
                (!('side' in d || 'camp' in d || 'decisionSupport' in d) ||
                 classLessonWritable(d.statementId));
       }
@@ -1944,7 +1957,39 @@ service cloud.firestore {
                !changed.hasAny(['tableId']) &&
                (changed.hasAny(['side', 'camp', 'decisionSupport'])
                  ? classLessonWritable(resource.data.statementId)
+                 : true) &&
+               (changed.hasAny(['user', 'renameRequested'])
+                 ? classRenameOk()
                  : true);
+      }
+
+      // RENAMING IN A CLASS LESSON (R6). The name on a lesson subscription is
+      // what the teacher's board and the table chips show, so a student does
+      // not rename themselves (as a classmate, say) whenever they like:
+      //  - renameRequested is raised only by the server (classRequestRename)
+      //    or the lesson's admins (the admin branch). The student may only
+      //    clear it: saveMyName writes renameRequested: false with the name.
+      //  - user.displayName changes only while there is no name yet (the first
+      //    name, ensureMemberSubscription / saveMyName) or while the teacher
+      //    has asked for a new one (renameRequested == true).
+      // Subscriptions of every other statement are untouched. Runs only in
+      // the subscriber branch, and only when `user` or `renameRequested`
+      // changes; the statement get is the one getAccess() already pays for.
+      function subNameOf(d) {
+        return d.get('user', null) is map ? d.user.get('displayName', '') : '';
+      }
+      function hasNoSubName(d) {
+        let name = subNameOf(d);
+        return !(name is string) || name.trim() == '';
+      }
+      function classRenameOk() {
+        let lesson = statementDataOf(resource.data.get('statementId', 'none'));
+        return !isClassLessonData(lesson) ||
+               (!(request.resource.data.get('renameRequested', false) == true &&
+                  resource.data.get('renameRequested', false) != true) &&
+                (subNameOf(request.resource.data) == subNameOf(resource.data) ||
+                 resource.data.get('renameRequested', false) == true ||
+                 hasNoSubName(resource.data)));
       }
 
       // THE SIDE IS PRIVATE (Trello btMVQMM5). The teacher reads every
@@ -2342,10 +2387,83 @@ service cloud.firestore {
     // that names an Agora session. Nothing here looks at the option, so anyone,
     // anonymous included, can evaluate an option somebody else wrote.
     match /evaluations/{evaluationDocId} {
-      // Cross-user reads stay open: Odyssey's opinion map reads the whole
-      // game's evaluations, and Agora derives its "who rated when" timeline
-      // the same way.
-      allow read: if request.auth != null;
+      // READING RATINGS. A rating says who thought what of whose words. For
+      // every app but Class, any signed-in session still reads any rating:
+      // Odyssey's opinion map reads the whole game's evaluations, Agora derives
+      // its "who rated when" timeline the same way, and the main app's results
+      // read every rating under a question.
+      //
+      // A rating under a CLASS LESSON (school students, R2) is read only by its
+      // rater and by the lesson's teachers (the question's creator, an admin of
+      // the question, of its lesson or of the class home above it), or a system
+      // admin. Students read only their own (join-class userEvaluations and
+      // c3Data both filter evaluatorId == me); the teacher's all-ratings view
+      // queries parentId == the challenge.
+      //
+      // A list is judged from what the query filters on, so a query must name
+      // evaluatorId == me, agoraSessionId, odysseyGameId or parentId; a query
+      // that names none of them is a system admin's only (the admin dashboard).
+      // Class ratings carry neither agoraSessionId nor odysseyGameId (a student
+      // who stamps one on their own rating exposes only their own rating).
+      //
+      // Cost: own, Agora and Odyssey reads pay nothing. A read by parentId pays
+      // one get (the question), a second only when the question sits directly
+      // under a top-level statement (an old top-level lesson is found that way),
+      // and the admin lookups only under a class lesson.
+      function classSettingsOf(data) {
+        return data.get('statementSettings', null) is map ? data.statementSettings : {};
+      }
+      function isClassLessonDoc(data) {
+        return classSettingsOf(data).get('lessonPlan', null) != null &&
+               classSettingsOf(data).get('classHome', null) == null;
+      }
+      function isClassLessonId(id) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(id)));
+        return exists(path) && isClassLessonDoc(get(path).data);
+      }
+      // The question a rating sits under belongs to a Class lesson: it is the
+      // lesson, carries a class role (only join-class writes classRole), sits
+      // under a class or teacher home, or is a question of an old top-level
+      // lesson (its parent is its top, and that top has a lesson plan).
+      function isInClassLesson(question) {
+        let top = question.get('topParentId', '');
+        let parent = question.get('parentId', 'top');
+        return isClassLessonDoc(question) ||
+               classSettingsOf(question).get('classRole', '') != '' ||
+               (top is string && top.matches('^jc(Class|Teacher)_.*')) ||
+               (parent is string && parent != 'top' && parent == top && isClassLessonId(parent));
+      }
+      function isEvaluationsAdminOf(id) {
+        let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(id)));
+        return exists(path) && get(path).data.get('role', '') in ['admin', 'statement-creator', 'creator'];
+      }
+      function isClassTeacherOf(parentId, question) {
+        return question.get('creatorId', '') == request.auth.uid ||
+               isEvaluationsAdminOf(parentId) ||
+               isEvaluationsAdminOf(question.get('parentId', 'none')) ||
+               isEvaluationsAdminOf(question.get('topParentId', 'none')) ||
+               isSystemAdminUser();
+      }
+      function mayReadRatingsUnder(parentId) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(parentId)));
+        let question = exists(path) ? get(path).data : null;
+        return question == null ||
+               !isInClassLesson(question) ||
+               isClassTeacherOf(parentId, question);
+      }
+      function mayReadEvaluation() {
+        return resource.data.evaluatorId == request.auth.uid ||
+               resource.data.agoraSessionId is string ||
+               resource.data.odysseyGameId is string ||
+               mayReadRatingsUnder(resource.data.parentId) ||
+               isSystemAdminUser();
+      }
+
+      // A get of a missing doc is answered (as before): it says only that the
+      // id is not there.
+      allow get: if request.auth != null &&
+                    (resource == null || mayReadEvaluation());
+      allow list: if request.auth != null && mayReadEvaluation();
 
       function hasEvaluationShape() {
         return request.resource.data.keys().hasAll(['evaluationId', 'parentId', 'statementId', 'evaluatorId', 'evaluation', 'updatedAt'])
