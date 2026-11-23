@@ -88,7 +88,10 @@ async function stopVotes(firestore: Firestore, mainId: string, challengeId: stri
 		assertVoteResettable(ballot, main);
 		if (typeof ballot.closedAt === 'number' || typeof ballot.pausedAt === 'number') return;
 		const pausedAt = Date.now();
-		tx.update(challengeRef, { 'statementSettings.ballot.pausedAt': pausedAt, lastUpdate: pausedAt });
+		tx.update(challengeRef, {
+			'statementSettings.ballot.pausedAt': pausedAt,
+			lastUpdate: pausedAt,
+		});
 	});
 }
 

@@ -52,8 +52,8 @@ function vote(fake: FakeFirestore, uid: string, optionId: string): void {
 }
 
 const ballotOf = (fake: FakeFirestore): ClassBallot | undefined =>
-	(fake.read('statements/ch') as { statementSettings?: { ballot?: ClassBallot } })
-		.statementSettings?.ballot;
+	(fake.read('statements/ch') as { statementSettings?: { ballot?: ClassBallot } }).statementSettings
+		?.ballot;
 
 describe('closeBallot counts the vote docs', () => {
 	it('decides from the votes even when selections has not caught up', async () => {
@@ -85,9 +85,9 @@ describe('freezeBallot after votes exist', () => {
 		const fake = seed(OPEN);
 		vote(fake, 'a', 'p1');
 
-		await expect(
-			freezeBallot(fake.asFirestore(), TEACHER, { mainId: MAIN }),
-		).rejects.toMatchObject({ code: 'failed-precondition', reason: 'votes-cast' });
+		await expect(freezeBallot(fake.asFirestore(), TEACHER, { mainId: MAIN })).rejects.toMatchObject(
+			{ code: 'failed-precondition', reason: 'votes-cast' },
+		);
 		expect(ballotOf(fake)?.candidateIds).toEqual(['p1', 'p2']);
 	});
 

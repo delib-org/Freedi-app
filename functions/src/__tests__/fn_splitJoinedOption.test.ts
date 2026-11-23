@@ -66,7 +66,9 @@ async function press(body: Record<string, unknown>): Promise<Reply> {
 		},
 	} as unknown as Response;
 	await splitJoinedOption(
-		{ body: { optionStatementId: OPTION, parentStatementId: PARENT, roomSize: 5, ...body } } as Request,
+		{
+			body: { optionStatementId: OPTION, parentStatementId: PARENT, roomSize: 5, ...body },
+		} as Request,
 		res,
 		'admin',
 	);
