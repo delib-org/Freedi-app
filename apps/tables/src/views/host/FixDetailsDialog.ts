@@ -14,6 +14,7 @@ import {
 import type { SetupDraft } from '@/logic/setupDraft';
 import { FixDetailsRegistration } from '@/views/host/FixDetailsRegistration';
 import { SetupEvent } from '@/views/host/SetupEvent';
+import { SetupExplanation } from '@/views/host/SetupExplanation';
 
 export interface FixDetailsDialogAttrs {
 	session: TableAssignment;
@@ -22,7 +23,7 @@ export interface FixDetailsDialogAttrs {
 }
 
 /**
- * "Fix details": the name, topic titles and event at any stage; while registration is open also
+ * "Fix details": the name, topic titles, event and explanation page at any stage; while registration is open also
  * table size, expected people, return by name and the question's wording. Never the topics
  * themselves, the question's ends or anyone's answers, so choices and seats are untouched.
  */
@@ -105,6 +106,12 @@ export const FixDetailsDialog: m.ClosureComponent<FixDetailsDialogAttrs> = ({ at
 							),
 						]),
 						m(SetupEvent, { draft: setup, onChange: change }),
+						m(SetupExplanation, {
+							draft: setup,
+							onChange: change,
+							sessionId,
+							idPrefix: 'fix',
+						}),
 						atOpen
 							? m(FixDetailsRegistration, {
 									session: attrs.session,

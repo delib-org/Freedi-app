@@ -10,6 +10,7 @@ import { t } from '@/lib/i18n';
 import { checkIcon } from '@/components/icons';
 import type { ParticipantContext } from '@/components/ParticipantFrame';
 import { EventNote } from '@/components/EventNote';
+import { ExplanationLink } from '@/components/ExplanationLink';
 import { StateBox } from '@/components/StateBox';
 import { CancelParticipation } from '@/views/participant/CancelDialog';
 import { participantScreenPath } from '@/paths';
@@ -182,6 +183,7 @@ export const ParticipantWaiting: m.Component<{ context: ParticipantContext }> = 
 							: null,
 					),
 			m(EventNote, { session }),
+			m(ExplanationLink, { session }),
 			detailsCard(context, me, editTo),
 			isLate ? latecomerNote() : whatHappensNow(isOpen),
 			isOpen || isLate

@@ -275,6 +275,39 @@ const en: Record<string, string> = {
 	'tableAssignment.setup.event.date': 'Date',
 	'tableAssignment.setup.event.time': 'Time',
 	'tableAssignment.setup.event.place': 'Place',
+	'tableAssignment.explanation': 'Explanation page',
+	'tableAssignment.explanation.reopen': 'Read the explanation again',
+	'tableAssignment.setup.explanation': 'Explanation page',
+	'tableAssignment.setup.explanation.lead':
+		'Add one page that people read before they register: a title, formatted text and pictures. Leave it out if you do not need it.',
+	'tableAssignment.setup.explanation.add': 'Add explanation page',
+	'tableAssignment.setup.explanation.remove': 'Remove explanation page',
+	'tableAssignment.setup.explanation.removeAsk':
+		'Remove the explanation page? Its title, text and pictures will be deleted from the page.',
+	'tableAssignment.setup.explanation.removeConfirm': 'Yes, remove it',
+	'tableAssignment.setup.explanation.removeKeep': 'Keep it',
+	'tableAssignment.setup.explanation.title': 'Page title',
+	'tableAssignment.setup.explanation.hero': 'Top picture',
+	'tableAssignment.setup.explanation.content': 'Text',
+	'tableAssignment.setup.explanation.contentHint':
+		'You can format: **bold**, lists starting with -, links. Drag a picture into the box, paste it, or press "Add a picture".',
+	'tableAssignment.setup.explanation.edit': 'Edit',
+	'tableAssignment.setup.explanation.preview': 'Preview',
+	'tableAssignment.setup.explanation.addPicture': 'Add a picture',
+	'tableAssignment.setup.explanation.dropPicture': 'Drag a picture here, or press to choose one',
+	'tableAssignment.setup.explanation.replacePicture':
+		'Drag another picture here, or press to replace it',
+	'tableAssignment.setup.explanation.removePicture': 'Remove the picture',
+	'tableAssignment.setup.explanation.pictureHint': 'A picture (PNG, JPEG, WebP or GIF) up to 5MB.',
+	'tableAssignment.setup.explanation.needName': 'To add pictures, first give the gathering a name.',
+	'tableAssignment.setup.explanation.uploading': 'Uploading the picture…',
+	'tableAssignment.setup.explanation.error.size': 'The picture is too large. The limit is 5MB.',
+	'tableAssignment.setup.explanation.error.type':
+		'Only PNG, JPEG, WebP or GIF pictures can be added.',
+	'tableAssignment.setup.explanation.error.upload':
+		'The picture did not upload. Your text is kept; try again.',
+	'tableAssignment.setup.problem.explanation':
+		'Not saved yet: the explanation page needs a title (and the text must not be too long). You can also remove the page.',
 	'tableAssignment.event.line.d': 'See you on {{date}}.',
 	'tableAssignment.event.line.t': 'See you at {{time}}.',
 	'tableAssignment.event.line.p': 'See you at {{place}}.',

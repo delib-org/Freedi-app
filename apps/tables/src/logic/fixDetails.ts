@@ -3,6 +3,7 @@ import type {
 	TableAssignmentTopic,
 	TablesFixDetailsRequest,
 } from '@freedi/shared-types';
+import { explanationPatch, explanationProblem } from '@/logic/explanation';
 import {
 	eventFromDraft,
 	parseExpected,
@@ -24,7 +25,13 @@ export interface FixDetailsDraft {
 }
 
 /** Why the fix cannot be saved yet. */
-export type FixDetailsProblem = 'name' | 'topics' | 'question' | 'seats' | 'expected';
+export type FixDetailsProblem =
+	| 'name'
+	| 'topics'
+	| 'question'
+	| 'seats'
+	| 'expected'
+	| 'explanation';
 
 export function fixDetailsDraft(
 	session: TableAssignment,
@@ -68,6 +75,7 @@ export function fixDetailsProblem(
 
 	if (!isFilled(setup.title)) return 'name';
 	if (!draft.topics.every((field) => isFilled(field.title))) return 'topics';
+	if (explanationProblem(setup.explanation) !== null) return 'explanation';
 	if (!canFixRegistration(session)) return null;
 	if (!isTableSizeFixed(session) && parseSeats(setup.seats, setup.legacySeats) === null) {
 		return 'seats';
@@ -133,6 +141,7 @@ export function fixDetailsRequest(
 		title: setup.title.trim(),
 		topics: draft.topics.map((field) => ({ ...field, title: field.title.trim() })),
 		...eventPatch(session, setup),
+		...explanationPatch(session, setup.explanation),
 		...(canFixRegistration(session) ? registrationPatch(session, setup) : {}),
 	};
 }

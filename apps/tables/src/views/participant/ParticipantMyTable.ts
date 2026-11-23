@@ -15,6 +15,7 @@ import { ParticipantFrame } from '@/components/ParticipantFrame';
 import type { ParticipantContext } from '@/components/ParticipantFrame';
 import { EnterDiscussion } from '@/components/EnterDiscussion';
 import { EventNote } from '@/components/EventNote';
+import { ExplanationLink } from '@/components/ExplanationLink';
 import { Redirect } from '@/components/Redirect';
 import { StateBox } from '@/components/StateBox';
 import { MyTableArt } from '@/components/TableArt';
@@ -57,7 +58,7 @@ function matesCard(mates: readonly string[]): m.Vnode | null {
 
 function seatScreen(
 	seat: Seat,
-	session: Pick<TableAssignment, 'settings'>,
+	session: Pick<TableAssignment, 'settings' | 'status' | 'tableAssignmentId'>,
 	extra?: m.Children,
 ): m.Vnode {
 	return m('.screen.my-table', [
@@ -78,6 +79,7 @@ function seatScreen(
 				: null,
 		]),
 		m(EventNote, { session }),
+		m(ExplanationLink, { session }),
 		matesCard(seat.mates),
 		extra,
 	]);
@@ -203,6 +205,7 @@ const MyTableBody: m.ClosureComponent<{ context: ParticipantContext }> = (initia
 				m('p.my-table__note', t('tableAssignment.myTable.numberLater')),
 			]),
 			m(EventNote, { session }),
+			m(ExplanationLink, { session }),
 			canEditPreferences(session.status)
 				? m(
 						m.route.Link,

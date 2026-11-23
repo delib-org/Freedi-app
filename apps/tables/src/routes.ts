@@ -34,6 +34,11 @@ export const ROUTES: readonly RouteDef[] = [
 	},
 	{ path: '/sessions/:id', titleKey: 'tableAssignment.session', role: 'participant' },
 	{ path: '/sessions/:id/name', titleKey: 'tableAssignment.editDetails', role: 'participant' },
+	{
+		path: '/sessions/:id/explanation',
+		titleKey: 'tableAssignment.explanation',
+		role: 'participant',
+	},
 	{ path: '/sessions/:id/preferences', titleKey: 'tableAssignment.rank', role: 'participant' },
 	{ path: '/sessions/:id/position', titleKey: 'tableAssignment.position', role: 'participant' },
 	{
