@@ -7,6 +7,7 @@ import evaluation4 from '@/assets/evaluation/evaluation4.svg';
 import evaluation5 from '@/assets/evaluation/evaluation5.svg';
 import { setEvaluation, getEffectiveEvaluation, getQuestion } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import { showStudentNotice } from '@/lib/classroom/studentNotices';
 
 interface EvaluationThumb {
 	id: 'a' | 'b' | 'c' | 'd' | 'e';
@@ -178,9 +179,7 @@ function renderThumb(option: Statement, thumb: RenderThumb, frozen: boolean): m.
 			onclick: (e: Event) => {
 				e.stopPropagation();
 				if (frozen) return;
-				setEvaluation(option, thumb.evaluation).catch((error: unknown) => {
-					console.error('[Evaluation] rating failed:', error);
-				});
+				rateOrSay(option, thumb.evaluation);
 			},
 		},
 		thumb.content,
@@ -193,6 +192,17 @@ function renderThumb(option: Statement, thumb: RenderThumb, frozen: boolean): m.
 
 interface EvaluationAttrs {
 	option: Statement;
+}
+
+/** Save a rating; a failure is said out loud, with a retry (the face has already rolled back). */
+function rateOrSay(option: Statement, score: number): void {
+	setEvaluation(option, score).catch((error: unknown) => {
+		console.error('[Evaluation] rating failed:', error);
+		showStudentNotice(t('rate.failed'), {
+			label: t('turn.retry'),
+			run: () => rateOrSay(option, score),
+		});
+	});
 }
 
 export const Evaluation: m.Component<EvaluationAttrs> = {
