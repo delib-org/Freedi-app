@@ -179,11 +179,48 @@ describe('liveDrafts', () => {
 			expect(set?.path).toBe('liveDrafts/q1/me-uid');
 			expect(set?.data).toMatchObject({
 				userId: 'me-uid',
-				displayName: 'Dana',
 				text: 'first words',
 			});
+			// R8: the student's name is not published, the table resolves it from its roster.
+			expect((set?.data as { displayName: string }).displayName).not.toBe('Dana');
 			expect(disconnects).toHaveLength(1);
 			expect(disconnects[0].remove).toHaveBeenCalled();
+		});
+
+		it('shares one start between two calls (single-flight)', async () => {
+			initLiveDrafts('q1');
+			await Promise.all([startBroadcast('a'), startBroadcast('ab')]);
+
+			expect(writes.filter((w) => w.op === 'set')).toHaveLength(1);
+			expect(disconnects).toHaveLength(1);
+		});
+
+		it('a stop during a start leaves no draft and no heartbeat behind', async () => {
+			initLiveDrafts('q1');
+			const starting = startBroadcast('a');
+			const stopping = stopBroadcast();
+			await Promise.all([starting, stopping]);
+
+			expect(isBroadcasting()).toBe(false);
+			// Either nothing was written, or what was written was taken down again.
+			expect(writes.filter((w) => w.op === 'set')).toHaveLength(
+				writes.filter((w) => w.op === 'remove').length,
+			);
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it('a stop after the draft was written but before onDisconnect finished removes it', async () => {
+			initLiveDrafts('q1');
+			const starting = startBroadcast('a');
+			await vi.advanceTimersByTimeAsync(0);
+			const stopping = stopBroadcast();
+			await Promise.all([starting, stopping]);
+
+			expect(isBroadcasting()).toBe(false);
+			expect(writes.filter((w) => w.op === 'set')).toHaveLength(
+				writes.filter((w) => w.op === 'remove').length,
+			);
+			expect(vi.getTimerCount()).toBe(0);
 		});
 
 		it('debounces rapid text updates into a single write', async () => {
@@ -294,7 +331,8 @@ describe('liveDrafts', () => {
 
 			const set = writes.find((w) => w.op === 'set');
 			expect(set?.path).toBe('liveDrafts/q1/other-uid/reactions/me-uid');
-			expect(set?.data).toMatchObject({ emoji: '👍', displayName: 'Dana' });
+			expect(set?.data).toMatchObject({ emoji: '👍' });
+			expect((set?.data as { displayName: string }).displayName).not.toBe('Dana');
 		});
 
 		it('throttles rapid reactions to one per second', async () => {
