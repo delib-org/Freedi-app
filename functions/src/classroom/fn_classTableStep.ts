@@ -1,5 +1,5 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import {
 	Collections,
 	WritingModeSchema,
@@ -167,21 +167,37 @@ export async function tableStep(
 
 	// Writing is only possible with a challenge question and a ballot that has not opened (the
 	// conditions classPostProposal enforces): nobody takes a pen they could not use.
-	let writeBlocked: 'vote-running' | 'no-challenge' | undefined;
+	// The challenge is found outside (a query); whether its ballot has opened is read again inside
+	// the transaction, so a vote that opens between the lookup and the pen write is seen.
+	let noChallenge = false;
+	let challengeRef: DocumentReference | undefined;
 	if (challengeRead) {
 		if (challengeRead.error) throw challengeRead.error;
-		writeBlocked = challengeRead.challenge
-			? challengeRead.challenge.statementSettings?.ballot !== undefined
-				? 'vote-running'
-				: undefined
-			: 'no-challenge';
+		if (challengeRead.challenge) {
+			challengeRef = firestore
+				.collection(Collections.statements)
+				.doc(challengeRead.challenge.statementId);
+		} else {
+			noChallenge = true;
+		}
 	}
 
 	const mainRef = firestore.collection(Collections.statements).doc(mainId);
 
 	return firestore.runTransaction(async (tx) => {
-		const [snap, mainSnap] = await Promise.all([tx.get(ref), tx.get(mainRef)]);
+		const [snap, mainSnap, challengeSnap] = await Promise.all([
+			tx.get(ref),
+			tx.get(mainRef),
+			challengeRef ? tx.get(challengeRef) : Promise.resolve(null),
+		]);
 		if (!snap.exists) throw new ClassroomError('not-found', 'Table not found');
+		let writeBlocked: 'vote-running' | 'no-challenge' | undefined;
+		if (noChallenge || (challengeSnap && !challengeSnap.exists)) writeBlocked = 'no-challenge';
+		else if (
+			(challengeSnap?.data() as Statement | undefined)?.statementSettings?.ballot !== undefined
+		) {
+			writeBlocked = 'vote-running';
+		}
 		// Read in the same transaction, so a pause landing between two taps is seen.
 		const main = mainSnap.exists ? (mainSnap.data() as Statement) : null;
 		assertLessonRunning(main);

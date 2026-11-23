@@ -41,6 +41,17 @@ import {
  * Not reversible closing: a closed ballot is neither paused nor resumed.
  */
 
+/** Votes per option id, from the vote docs. */
+function countVotes(votes: ReadonlyArray<{ statementId?: unknown }>): Record<string, number> {
+	const counts: Record<string, number> = {};
+	for (const vote of votes) {
+		if (typeof vote.statementId !== 'string') continue;
+		counts[vote.statementId] = (counts[vote.statementId] ?? 0) + 1;
+	}
+
+	return counts;
+}
+
 async function loadOptions(firestore: Firestore, challengeId: string): Promise<Statement[]> {
 	const snap = await firestore
 		.collection(Collections.statements)
@@ -96,6 +107,22 @@ export async function freezeBallot(
 		if (typeof current?.closedAt === 'number') {
 			throw new ClassroomError('failed-precondition', 'The vote is already closed');
 		}
+		// A re-freeze after votes exist would swap the candidates under cast votes.
+		if (current) {
+			const cast = await tx.get(
+				firestore
+					.collection(Collections.votes)
+					.where('parentId', '==', challenge.statementId)
+					.limit(1),
+			);
+			if (!cast.empty) {
+				throw new ClassroomError(
+					'failed-precondition',
+					'Votes were already cast; reset the vote before changing its proposals',
+					'votes-cast',
+				);
+			}
+		}
 		const frozenAt = Date.now();
 		// A re-freeze while the vote is paused keeps it paused.
 		const pausedAt = current?.pausedAt;
@@ -138,10 +165,12 @@ export async function closeBallot(
 			if (s.exists) consensus[s.id] = (s.data() as Statement).consensus ?? 0;
 		});
 		const existing = ballot.candidateIds.filter((id) => id in consensus);
-		const tally = tallyCandidates(
-			existing,
-			challenge.selections as Record<string, number> | undefined,
+		// Count the vote docs themselves: challenge.selections is written later, by the
+		// vote trigger, so a vote cast a moment ago may not be in it yet.
+		const voteSnap = await tx.get(
+			firestore.collection(Collections.votes).where('parentId', '==', challengeId),
 		);
+		const tally = tallyCandidates(existing, countVotes(voteSnap.docs.map((d) => d.data())));
 		const decisionId = decideFromTally(tally, consensus);
 
 		const closedAt = Date.now();

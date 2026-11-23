@@ -21,6 +21,11 @@ import { gameRef, planRef } from './classPlanAccess';
  * migration. No `db` import here, so scripts can use it with their own Firestore.
  */
 
+/** One past the highest order in use (0 for the first game). */
+export function nextGameOrder(orders: ReadonlyArray<number | undefined>): number {
+	return orders.reduce<number>((max, o) => (typeof o === 'number' && o > max ? o : max), -1) + 1;
+}
+
 /** A plan or game title: one line, capped; `fallback` when empty. */
 export function cleanTitle(value: unknown, fallback: string): string {
 	if (value !== undefined && value !== null && typeof value !== 'string') {
@@ -98,7 +103,8 @@ export async function writeGameFromLesson(
 			planId: input.planId,
 			ownerUid: input.ownerUid,
 			title: input.title,
-			order: games.size,
+			// After the last one, not games.size: a removed or restored game leaves a gap, and a count would repeat an order.
+			order: nextGameOrder(games.docs.map((g) => (g.data() as Partial<ClassGame>).order)),
 			snapshot: input.snapshot,
 			sourceMainId: input.sourceMainId,
 			createdAt: input.now,

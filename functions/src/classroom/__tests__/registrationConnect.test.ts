@@ -174,6 +174,18 @@ describe('classCopySeating', () => {
 		);
 	});
 
+	it('refuses a registration with no table size instead of seating everyone at one table', async () => {
+		const fake = connectedRoom();
+		fake.seed(`tableAssignments/${SID}`, {
+			...(fake.read(`tableAssignments/${SID}`) ?? {}),
+			settings: { balanceTolerance: 0.3 },
+		});
+		await expectRefusal(
+			copySeating(fake.asFirestore(), TEACHER, { mainId: MAIN }),
+			'failed-precondition',
+		);
+	});
+
 	it('needs published tables', async () => {
 		const fake = new FakeFirestore();
 		seedLesson(fake, TABLES_STEP, { tableAssignmentId: SID, connectedAt: NOW });

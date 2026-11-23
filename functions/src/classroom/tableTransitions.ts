@@ -402,7 +402,7 @@ function applyAction(
 		}
 		case 'nextSpeaker': {
 			const { uid } = action;
-			const noDevice = table.noDeviceMembers.some((m) => m.id === uid);
+			const noDevice = (table.noDeviceMembers ?? []).some((m) => m.id === uid);
 			if (!table.memberUids.includes(uid) && !(noDevice && isTableTalk(table, ctx.lessonStep))) {
 				throw new ClassroomError('invalid-argument', 'The next speaker must sit at this table');
 			}
