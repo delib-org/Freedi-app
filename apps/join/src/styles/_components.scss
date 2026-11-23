@@ -2461,6 +2461,25 @@
   margin: 0 auto var(--space-sm);
 }
 
+// Inside a sub-question card the pair sits inline with the hide button.
+.title-history--card {
+  flex: 0 0 auto;
+  align-self: center;
+  margin: 0;
+}
+
+// Rename affordance on a sub-question title (EditableTitle adds --editable).
+.main-hub__question-title--editable {
+  cursor: text;
+  border-radius: var(--radius-sm);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--paper-soft);
+    outline: none;
+  }
+}
+
 .title-history__btn {
   display: inline-flex;
   align-items: center;
