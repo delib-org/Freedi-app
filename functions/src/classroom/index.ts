@@ -29,6 +29,7 @@ export { classSetLessonStatus } from './fn_classSetLessonStatus';
 export { classSetLessonRemoved } from './fn_classSetLessonRemoved';
 export { classCloneLesson } from './fn_classCloneLesson';
 export { classStartLesson } from './fn_classStartLesson';
+export { classResolveCode } from './fn_classResolveCode';
 export { classSnapshotGame } from './fn_classSnapshotGame';
 // Tables-Class bridge (IA tables-class-bridge): a lesson that seats a Tables registration.
 export {
@@ -39,4 +40,5 @@ export { classCopySeating } from './registration/fn_classCopySeating';
 export { classCloseRegistration } from './registration/fn_classCloseRegistration';
 export { classSeatByCode } from './registration/fn_classSeatByCode';
 export { classArriveByName } from './registration/fn_classArriveByName';
+export { classResolveSeatClaim } from './registration/fn_classResolveSeatClaim';
 export { classRegistrationSupport } from './registration/fn_classRegistrationSupport';

@@ -79,6 +79,17 @@ export const RATE_BUDGETS = {
 	generateDialecticalRevision: budget('generateDialecticalRevision', 30, 3000, SCHOOL_IP_HOUR),
 	getCluster: budget('getCluster', 10, 200, SCHOOL_IP_HOUR),
 
+	// join-class arrival and lesson start (audit S3, R9, S9). The uid counter of
+	// the arrival budgets is keyed per uid AND lesson (the callable passes
+	// `uid--mainId`), so one student moving between lessons is never throttled.
+	// No IP budget on arrival: a whole class arrives at once from one address
+	// (a hot spot), and the lesson's walk-in cap bounds a flood of fresh uids.
+	// Resolving a code keeps one: it is what slows walking the code space.
+	classArriveByName: budget('classArriveByName', 20, 100000),
+	classWalkIn: budget('classWalkIn', 5, 50000),
+	classResolveCode: budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR),
+	classStartLesson: budget('classStartLesson', 30, 20000),
+
 	addEmailSubscriber: emailBudget('addEmailSubscriber', 10, 5000, EMAIL_IP_HOUR),
 	addFeedback: emailBudget('addFeedback', 5, 200, EMAIL_IP_HOUR),
 	sendEmailToSubscribers: emailBudget('sendEmailToSubscribers', 5, 100),

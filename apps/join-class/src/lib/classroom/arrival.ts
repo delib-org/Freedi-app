@@ -21,6 +21,10 @@ export type GateStep =
 	| { kind: 'twice'; choices: ClassNameChoice[] }
 	/** "We did not find a registration under this name": fix it, or join without. */
 	| { kind: 'notFound' }
+	/** "It's me" on a seat someone is in: waiting for the teacher to confirm (audit S1). */
+	| { kind: 'awaitingTeacher' }
+	/** The teacher did not confirm: join as someone else, or fix the name. */
+	| { kind: 'claimDenied' }
 	/** In the lesson: the gate is finished, the stage takes over. */
 	| { kind: 'done' };
 
@@ -50,6 +54,8 @@ export function stepOfResponse(response: ClassArriveByNameResponse): GateStep {
 			return { kind: 'twice', choices: response.choices };
 		case 'notFound':
 			return { kind: 'notFound' };
+		case 'awaitingTeacher':
+			return { kind: 'awaitingTeacher' };
 		case 'seated':
 		case 'joined':
 		case 'nameTwiceLater':
@@ -83,7 +89,29 @@ export function backToAsk(state: GateState): GateState {
 	return { ...state, step: { kind: 'ask' }, failed: false, saving: false };
 }
 
-/** The label key of one table choice (topic only when the registration has several). */
-export function choiceLabelKey(choice: ClassNameChoice): string {
-	return choice.topic ? 'opening.name_twice.choice' : 'opening.name_twice.choice_plain';
+/**
+ * The label of one choice when two registrations share a name: its place in
+ * the list (1-based). The server sends no table or topic (audit S3).
+ */
+export function choiceLabelParams(index: number): { key: string; n: number } {
+	return { key: 'opening.name_twice.choice', n: index + 1 };
+}
+
+/**
+ * The gate's next step when the student's own request changes (audit S1).
+ * Only a request seen while waiting can finish the wait: an old answer found on
+ * opening the gate is history. A pending request found on opening resumes the
+ * wait (the student reloaded). `null`: the step stays.
+ */
+export function stepOfClaim(
+	current: GateStep,
+	status: 'pending' | 'approved' | 'denied' | null,
+): GateStep | null {
+	if (status === 'pending') return current.kind === 'ask' ? { kind: 'awaitingTeacher' } : null;
+	if (current.kind !== 'awaitingTeacher') return null;
+	if (status === 'approved') return { kind: 'done' };
+	if (status === 'denied') return { kind: 'claimDenied' };
+
+	// The request vanished (the student came in another way, on another tab): ask again.
+	return { kind: 'ask' };
 }

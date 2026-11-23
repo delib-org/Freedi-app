@@ -242,7 +242,7 @@ const en: Record<string, string> = {
 	'tableAssignment.returnByName.title':
 		'Someone named {{name}} has already registered. Is that you?',
 	'tableAssignment.returnByName.body':
-		'If that is you, you will answer again and the new answers will replace the old ones. The old answers will not be shown, to protect privacy.',
+		'If that is you, you start a new registration and answer again. The host sees both and removes the old one. The old answers are not shown, to protect privacy.',
 	'tableAssignment.returnByName.yes': 'Yes, that is me',
 	'tableAssignment.returnByName.no': 'No, I am someone else',
 	'tableAssignment.myTable.me': 'Me',

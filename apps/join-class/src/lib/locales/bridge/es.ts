@@ -75,12 +75,23 @@ const bridge: Record<string, string> = {
 	'opening.name_not_found': 'No encontramos una inscripción con este nombre.',
 	'opening.name_not_found.fix': 'Corregir el nombre',
 	'opening.name_not_found.join_new': 'Unirme sin inscripción',
+	'opening.name_claim.waiting':
+		'Le pedimos a tu docente que confirme que eres tú. Quédate en esta pantalla: se abrirá sola cuando responda.',
+	'opening.name_claim.denied':
+		'Tu docente no lo confirmó. Si eres otra persona con el mismo nombre, únete como tú.',
+	'console.seat_claims.title': 'Esperando tu confirmación',
+	'console.seat_claims.line': '{{name}} quiere continuar en un dispositivo nuevo',
+	'console.seat_claims.hint':
+		'Aprueba solo si es el mismo estudiante. El dispositivo que ocupa ese lugar ahora lo dejará.',
+	'console.seat_claims.approve': 'Aprobar',
+	'console.seat_claims.deny': 'Rechazar',
+	'console.seat_claims.failed': 'No funcionó. Inténtalo de nuevo.',
 	'opening.name_taken': 'Alguien ya entró con este nombre. ¿Eres tú, en otro dispositivo?',
 	'opening.name_taken.yes': 'Sí, soy yo',
 	'opening.name_taken.no': 'No, soy otra persona',
-	'opening.name_twice': 'Dos personas se inscribieron con este nombre. ¿Cuál es tu mesa?',
-	'opening.name_twice.choice': 'Mesa {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'Mesa {{n}}',
+	'opening.name_twice':
+		'Dos personas se inscribieron con este nombre. ¿Cuál es tu inscripción? Si no estás seguro, pregunta a tu docente.',
+	'opening.name_twice.choice': 'Inscripción {{n}}',
 	'opening.name_twice_later':
 		'Dos personas se inscribieron con este nombre. Elegirás tu mesa cuando lleguen las mesas.',
 	'table.pick_mine': 'Elegir mi mesa',

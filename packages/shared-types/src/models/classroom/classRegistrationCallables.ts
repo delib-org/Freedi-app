@@ -26,7 +26,18 @@ export type ClassRegistrationErrorReason =
 	/** The personal link is not active (unknown, cancelled, ended, disconnected). One answer for all. */
 	| 'seat-link-inactive'
 	/** The reserved seat is gone (the person arrived, or the seating was copied again). */
-	| 'seat-taken';
+	| 'seat-taken'
+	/** The "it's me" request was answered already (or withdrawn): nothing left to approve. */
+	| 'seat-claim-resolved'
+	/** The lesson took CLASS_WALK_INS_MAX people without registration: the teacher adds more by hand. */
+	| 'walk-ins-full';
+
+/**
+ * Most people one connected lesson lets in without registration (audit R9): a
+ * flood of fresh anonymous accounts cannot fill a lesson's tables with
+ * strangers. Roomy for a real event (registrations come in by name, not here).
+ */
+export const CLASS_WALK_INS_MAX = 200;
 
 /**
  * `classConnectRegistration` (admin, who must also host the registration with
@@ -130,18 +141,22 @@ export type ClassNameAnswer =
 	/** "להצטרף בלי הרשמה". */
 	| { kind: 'joinWithout' };
 
-/** One registration a shared name could be, by table only. */
+/**
+ * One registration a shared name could be. Opaque on purpose (audit S3): a
+ * name is not a secret, so typing one never tells where that person sits or
+ * which topic they chose. The screen labels the choices by their order.
+ */
 export interface ClassNameChoice {
 	seatId: string;
-	tableN: number;
-	topic?: string;
 }
 
 /**
  * `classArriveByName` (any signed-in caller) on a connected lesson's name gate
  * ("כתבו שם מלא, כמו בהרשמה"). Matching is tableAssignmentNameKey, no fuzzy.
  * Outcomes (IA 5.2): one match nobody holds → `seated`; one match another
- * device holds → `nameTaken` (answer itsMe / someoneElse); two matches after
+ * device holds → `nameTaken` (answer itsMe / someoneElse); "it's me" while that
+ * device is still in the lesson → `awaitingTeacher` (a ClassSeatClaim the
+ * teacher approves or denies; the seated student stays until then); two matches after
  * copying → `nameTwice` with `choices` (answer pick); before copying →
  * `nameTwiceLater` (the caller is in, without a seat; ask again once tables
  * arrive); no match → `notFound` (fix the name, or answer joinWithout).
@@ -159,6 +174,7 @@ export type ClassArriveByNameResponse =
 	| { outcome: 'nameTaken' }
 	| { outcome: 'nameTwice'; choices: ClassNameChoice[] }
 	| { outcome: 'nameTwiceLater' }
+	| { outcome: 'awaitingTeacher' }
 	| { outcome: 'notFound' };
 
 /**
@@ -175,4 +191,62 @@ export interface ClassRegistrationSupportResponse {
 	poleA: string;
 	poleB: string;
 	support: ShownSupportBySide;
+}
+
+/** Collection of "it's me" requests: `classSeatClaims/{requesterUid}--{mainId}` (see ClassSeatClaim). */
+export const CLASS_SEAT_CLAIMS_COLLECTION = 'classSeatClaims';
+
+export type ClassSeatClaimStatus = 'pending' | 'approved' | 'denied';
+
+/**
+ * A device asking for a seat another device (or a "no device" seat) holds:
+ * "it's me" on the name gate. Nobody's seat moves on a name alone; the teacher
+ * approves (the seat moves, as the press used to do) or denies. Written ONLY by
+ * the server; read by the requester (their own doc) and the lesson's admins.
+ * Holds nothing the requester did not type: no table, no other uid.
+ */
+export interface ClassSeatClaim {
+	claimId: string;
+	mainId: string;
+	requesterUid: string;
+	/** The registration's full name (what the requester typed, as registered). */
+	fullName: string;
+	/** Opaque seat id of the registration asked for (the ledger's). */
+	seatId: string;
+	status: ClassSeatClaimStatus;
+	createdAt: number;
+	lastUpdate: number;
+	resolvedAt?: number;
+}
+
+export function classSeatClaimId(requesterUid: string, mainId: string): string {
+	return `${requesterUid}--${mainId}`;
+}
+
+/**
+ * `classResolveSeatClaim` (admin): approve moves the seat to the requester (the
+ * device that held it is told "the discussion continues on another device");
+ * deny leaves everyone where they are. Refused with reason
+ * `seat-claim-resolved` when the request is no longer pending.
+ */
+export interface ClassResolveSeatClaimRequest {
+	mainId: string;
+	requesterUid: string;
+	approve: boolean;
+}
+export interface ClassResolveSeatClaimResponse {
+	status: Exclude<ClassSeatClaimStatus, 'pending'>;
+}
+
+/**
+ * `classResolveCode` (any signed-in caller): the lesson behind a six-digit
+ * class code (`/c/:code`). Rate limited per account and address, so the code
+ * space cannot be walked (audit S9); `classCodes` is no longer readable by
+ * students. `mainId` null: no such code.
+ */
+export interface ClassResolveCodeRequest {
+	code: string;
+}
+export interface ClassResolveCodeResponse {
+	mainId: string | null;
 }

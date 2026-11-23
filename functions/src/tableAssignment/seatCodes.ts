@@ -15,7 +15,7 @@ const SEAT_CODES_COLLECTION = 'tableAssignmentSeatCodes';
 /** Where one code leads. Never sent to a client. */
 export interface SeatCodeDoc {
 	sessionId: string;
-	/** The registration's owner (Tables uid). Moves with a claim by full name. */
+	/** The registration's owner (Tables uid). Never moves: a claim by name gets its own code. */
 	uid: string;
 	createdAt: number;
 }
@@ -49,17 +49,4 @@ export function forgetSeatCode(
 	participant: Pick<TableAssignmentParticipant, 'seatCode'>,
 ): void {
 	if (participant.seatCode) tx.delete(seatCodeRef(firestore, participant.seatCode));
-}
-
-/** A claim by full name moved the registration to `uid`: the link moves with it. */
-export function repointSeatCode(
-	tx: Transaction,
-	firestore: Firestore,
-	participant: Pick<TableAssignmentParticipant, 'seatCode' | 'sessionId'>,
-	uid: string,
-	now: number,
-): void {
-	if (!participant.seatCode) return;
-	const doc: SeatCodeDoc = { sessionId: participant.sessionId, uid, createdAt: now };
-	tx.set(seatCodeRef(firestore, participant.seatCode), doc);
 }

@@ -68,12 +68,22 @@ const bridge: Record<string, string> = {
 	'opening.name_not_found': 'لم نجد تسجيلًا بهذا الاسم.',
 	'opening.name_not_found.fix': 'تصحيح الاسم',
 	'opening.name_not_found.join_new': 'الانضمام بلا تسجيل',
+	'opening.name_claim.waiting':
+		'طلبنا من المعلم أن يؤكد أنك أنت. ابقَ على هذه الشاشة: ستفتح وحدها عندما يجيب.',
+	'opening.name_claim.denied': 'لم يؤكد المعلم. إذا كنت شخصًا آخر بالاسم نفسه، فانضم باسمك.',
+	'console.seat_claims.title': 'بانتظار تأكيدك',
+	'console.seat_claims.line': '{{name}} يريد المتابعة من جهاز جديد',
+	'console.seat_claims.hint':
+		'وافق فقط إذا كان الطالب نفسه. الجهاز الذي يشغل المقعد الآن سيخرج منه.',
+	'console.seat_claims.approve': 'موافقة',
+	'console.seat_claims.deny': 'رفض',
+	'console.seat_claims.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
 	'opening.name_taken': 'دخل شخص بهذا الاسم بالفعل. هل هو أنتم من جهاز آخر؟',
 	'opening.name_taken.yes': 'نعم، هذا أنا',
 	'opening.name_taken.no': 'لا، أنا شخص آخر',
-	'opening.name_twice': 'سجّل شخصان بهذا الاسم. أيّ طاولة هي طاولتكم؟',
-	'opening.name_twice.choice': 'الطاولة {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'الطاولة {{n}}',
+	'opening.name_twice':
+		'سجّل شخصان بهذا الاسم. أيّ تسجيل هو تسجيلكم؟ إن لم تكونوا متأكدين، فاسألوا المعلم.',
+	'opening.name_twice.choice': 'التسجيل {{n}}',
 	'opening.name_twice_later': 'سجّل شخصان بهذا الاسم. ستختارون طاولتكم عندما تصل الطاولات.',
 	'table.pick_mine': 'اختيار طاولتي',
 	'table.alone':

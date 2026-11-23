@@ -9,6 +9,8 @@ import type {
 	User,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceCallableRateLimit } from '../utils/rateLimit';
 import { requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { classHomeTarget, classRef, classTargetFromDoc, teacherHomeTarget } from './classHome';
@@ -69,6 +71,12 @@ export async function startLesson(
 	const gameId = requireId(req?.gameId, 'gameId');
 	const newMainId = requireId(req?.newMainId, 'newMainId');
 	const classId = requireClassId(req?.classId);
+	// Teachers start lessons from a Google account (the teacher routes require
+	// one); an anonymous account must not mint lessons, homes and class codes
+	// (audit S9).
+	if (actor.isAnonymous === true) {
+		throw new ClassroomError('permission-denied', 'Sign in with a teacher account first');
+	}
 
 	if (classId) {
 		if (!deps.assertApprovedTeacher) {
@@ -127,6 +135,7 @@ export const classStartLesson = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceCallableRateLimit(request, RATE_BUDGETS.classStartLesson, uid);
 
 			return await startLesson(db, actorUserOf(request, uid), request.data, {
 				assertApprovedTeacher: async () => {

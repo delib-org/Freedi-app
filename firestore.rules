@@ -748,9 +748,11 @@ service cloud.firestore {
 	}
 
     // join-class: the six-digit class code -> workspace lookup behind /c/:code.
-    // Any signed-in user (anonymous students included) resolves a code; only an
-    // admin of the workspace the code points at may create or re-point it.
-    // Codes are never deleted from a client.
+    // Students resolve a code through the rate-limited classResolveCode callable
+    // (audit S9: plain gets let anyone walk all million codes). Only an admin of
+    // the workspace a code points at reads, creates or re-points it; a get of a
+    // missing code answers "missing" (the teacher's free-code probe). Codes are
+    // never deleted from a client.
     match /classCodes/{code} {
       function isClassCodeAdmin(mainId) {
         let subPath = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(mainId)));
@@ -765,8 +767,9 @@ service cloud.firestore {
                request.resource.data.createdAt is number;
       }
 
-      // get only: a code can be resolved, never enumerated.
-      allow get: if request.auth.uid != null;
+      // get only, never a list.
+      allow get: if request.auth.uid != null &&
+                    (resource == null || isClassCodeAdmin(resource.data.mainId));
       allow create: if request.auth.uid != null &&
                        isValidClassCode() &&
                        isClassCodeAdmin(request.resource.data.mainId);
@@ -882,6 +885,28 @@ service cloud.firestore {
       // it reveals nothing but the absence of a guessable id.
       allow get: if request.auth != null && (resource == null || mayReadClassTable());
       allow list: if request.auth != null && mayReadClassTable();
+      allow write: if false;
+    }
+
+    // join-class: "it's me" requests, classSeatClaims/{requesterUid}--{mainId}
+    // (audit S1). Written ONLY by classArriveByName / classResolveSeatClaim
+    // (Admin SDK). Read by the requester (their own doc, a get; a get of their
+    // own missing doc answers "missing" so the waiting screen's listener settles)
+    // and by an admin of the lesson; the console's list query filters on
+    // mainId == X, which is what lets the rule resolve resource.data.mainId.
+    match /classSeatClaims/{claimId} {
+      function isSeatClaimAdmin(mainId) {
+        let subPath = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(mainId)));
+        return exists(subPath) &&
+               get(subPath).data.get('role', '') in ['admin', 'statement-creator', 'creator'];
+      }
+
+      allow get: if request.auth != null &&
+                    (resource == null
+                      ? claimId.split('--')[0] == request.auth.uid
+                      : (resource.data.requesterUid == request.auth.uid ||
+                         isSeatClaimAdmin(resource.data.mainId)));
+      allow list: if request.auth != null && isSeatClaimAdmin(resource.data.mainId);
       allow write: if false;
     }
 

@@ -1154,6 +1154,17 @@ export type {
   ClassArriveByNameResponse,
   ClassRegistrationSupportRequest,
   ClassRegistrationSupportResponse,
+  ClassSeatClaim,
+  ClassSeatClaimStatus,
+  ClassResolveSeatClaimRequest,
+  ClassResolveSeatClaimResponse,
+  ClassResolveCodeRequest,
+  ClassResolveCodeResponse,
+} from './models/classroom/classRegistrationCallables';
+export {
+  CLASS_SEAT_CLAIMS_COLLECTION,
+  CLASS_WALK_INS_MAX,
+  classSeatClaimId,
 } from './models/classroom/classRegistrationCallables';
 export {
   campOf,

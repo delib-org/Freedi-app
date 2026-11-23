@@ -77,13 +77,24 @@ const bridge: Record<string, string> = {
 	'opening.name_not_found': 'We vonden geen aanmelding onder deze naam.',
 	'opening.name_not_found.fix': 'Naam verbeteren',
 	'opening.name_not_found.join_new': 'Meedoen zonder aanmelding',
+	'opening.name_claim.waiting':
+		'We hebben je leraar gevraagd te bevestigen dat jij het bent. Blijf op dit scherm: het opent vanzelf zodra die antwoordt.',
+	'opening.name_claim.denied':
+		'Je leraar heeft het niet bevestigd. Ben je iemand anders met dezelfde naam, doe dan mee als jezelf.',
+	'console.seat_claims.title': 'Wacht op jouw bevestiging',
+	'console.seat_claims.line': '{{name}} wil verdergaan op een nieuw apparaat',
+	'console.seat_claims.hint':
+		'Bevestig alleen als het dezelfde leerling is. Het apparaat dat nu op die plek zit, verlaat hem.',
+	'console.seat_claims.approve': 'Bevestigen',
+	'console.seat_claims.deny': 'Weigeren',
+	'console.seat_claims.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
 	'opening.name_taken':
 		'Er is al iemand binnen onder deze naam. Ben jij dat, op een ander apparaat?',
 	'opening.name_taken.yes': 'Ja, dat ben ik',
 	'opening.name_taken.no': 'Nee, ik ben iemand anders',
-	'opening.name_twice': 'Twee mensen meldden zich aan onder deze naam. Welke tafel is van jou?',
-	'opening.name_twice.choice': 'Tafel {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'Tafel {{n}}',
+	'opening.name_twice':
+		'Twee mensen meldden zich aan onder deze naam. Welke aanmelding is van jou? Weet je het niet zeker, vraag het je leraar.',
+	'opening.name_twice.choice': 'Aanmelding {{n}}',
 	'opening.name_twice_later':
 		'Twee mensen meldden zich aan onder deze naam. Je kiest je tafel zodra de tafels er zijn.',
 	'table.pick_mine': 'Mijn tafel kiezen',

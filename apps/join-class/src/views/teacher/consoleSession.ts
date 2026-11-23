@@ -11,6 +11,7 @@ import { ensureClassCode } from '@/lib/lesson';
 import { markOpenedInClass } from '@/lib/joinSubscriptions';
 import { watchClass } from '@/lib/classroom/classState';
 import { watchLanguageFlags } from '@/lib/classroom/languageFlags';
+import { watchSeatClaims } from '@/lib/classroom/seatClaims';
 import type { Unsubscribe } from '@/lib/firebase';
 import { resetConsoleState, stopWatchingOptions } from './consoleState';
 import { showUnsavedClassSize } from './classSizeActions';
@@ -153,6 +154,7 @@ async function openConsole(mainId: string): Promise<void> {
 			subscribeMainStatement(mainId),
 			subscribeSubQuestions(mainId),
 			watchLanguageFlags(mainId),
+			watchSeatClaims(mainId),
 		];
 		stopClass = watchClass(mainId, 'teacher');
 		tick = window.setInterval(() => m.redraw(), TICK_MS);

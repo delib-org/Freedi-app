@@ -77,14 +77,24 @@ const bridge: Record<string, string> = {
 	'opening.name_not_found': 'Wir haben keine Anmeldung unter diesem Namen gefunden.',
 	'opening.name_not_found.fix': 'Namen korrigieren',
 	'opening.name_not_found.join_new': 'Ohne Anmeldung beitreten',
+	'opening.name_claim.waiting':
+		'Wir haben deine Lehrkraft gebeten zu bestätigen, dass du es bist. Bleib auf diesem Bildschirm: Er öffnet sich von selbst, sobald sie antwortet.',
+	'opening.name_claim.denied':
+		'Deine Lehrkraft hat es nicht bestätigt. Wenn du jemand anderes mit demselben Namen bist, tritt als du selbst bei.',
+	'console.seat_claims.title': 'Wartet auf deine Bestätigung',
+	'console.seat_claims.line': '{{name}} möchte auf einem neuen Gerät weitermachen',
+	'console.seat_claims.hint':
+		'Bestätige nur, wenn es dieselbe Person ist. Das Gerät, das den Platz jetzt hat, verlässt ihn.',
+	'console.seat_claims.approve': 'Bestätigen',
+	'console.seat_claims.deny': 'Ablehnen',
+	'console.seat_claims.failed': 'Das hat nicht geklappt. Versuch es noch einmal.',
 	'opening.name_taken':
 		'Unter diesem Namen ist schon jemand drin. Bist du das, auf einem anderen Gerät?',
 	'opening.name_taken.yes': 'Ja, das bin ich',
 	'opening.name_taken.no': 'Nein, ich bin jemand anderes',
 	'opening.name_twice':
-		'Zwei Personen haben sich unter diesem Namen angemeldet. Welcher Tisch ist deiner?',
-	'opening.name_twice.choice': 'Tisch {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'Tisch {{n}}',
+		'Zwei Personen haben sich unter diesem Namen angemeldet. Welche Anmeldung ist deine? Wenn du unsicher bist, frag deine Lehrkraft.',
+	'opening.name_twice.choice': 'Anmeldung {{n}}',
 	'opening.name_twice_later':
 		'Zwei Personen haben sich unter diesem Namen angemeldet. Du wählst deinen Tisch, sobald die Tische da sind.',
 	'table.pick_mine': 'Meinen Tisch wählen',

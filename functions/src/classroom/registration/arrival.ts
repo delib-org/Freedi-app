@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { DocumentSnapshot, Firestore, Transaction } from 'firebase-admin/firestore';
 import {
 	CLASS_TABLES_COLLECTION,
+	CLASS_WALK_INS_MAX,
 	Collections,
 	Role,
 	classTableId,
@@ -127,7 +128,7 @@ function withoutReservedSeat(table: ClassTable, seatId: string, now: number): Cl
 function withoutNoDevice(table: ClassTable, id: string, now: number): ClassTable {
 	return {
 		...table,
-		noDeviceMembers: table.noDeviceMembers.filter((m) => m.id !== id),
+		noDeviceMembers: (table.noDeviceMembers ?? []).filter((m) => m.id !== id),
 		updatedAt: now,
 	};
 }
@@ -153,12 +154,14 @@ function bumpLessonCounters(
 	tx: Transaction,
 	firestore: Firestore,
 	mainId: string,
-	counters: { arrived?: boolean; noDeviceLeft?: boolean },
+	counters: { arrived?: boolean; noDeviceLeft?: boolean; walkIn?: boolean },
 ): void {
-	if (!counters.arrived && !counters.noDeviceLeft) return;
+	if (!counters.arrived && !counters.noDeviceLeft && !counters.walkIn) return;
 	const statementSettings: Record<string, unknown> = {};
 	if (counters.arrived)
 		statementSettings.classRegistration = { arrivedCount: FieldValue.increment(1) };
+	if (counters.walkIn)
+		statementSettings.classRegistration = { walkInCount: FieldValue.increment(1) };
 	if (counters.noDeviceLeft) statementSettings.noDeviceCount = FieldValue.increment(-1);
 	tx.set(
 		firestore.collection(Collections.statements).doc(mainId),
@@ -231,7 +234,7 @@ export async function arriveOnRegistration(
 					(target.reservedSeats?.some((s) => s.seatId === ledger?.seatId) ||
 						(previous && target.memberUids.includes(previous)) ||
 						target.memberUids.includes(callerUid) ||
-						target.noDeviceMembers.some((m) => m.id === ledger?.noDeviceId)),
+						(target.noDeviceMembers ?? []).some((m) => m.id === ledger?.noDeviceId)),
 			);
 			if (!target || (!ownSeat && takenSeatsOf(target) >= seatsPerTable)) {
 				const all = await tx.get(
@@ -251,13 +254,16 @@ export async function arriveOnRegistration(
 		}
 		const noDeviceLeft = Boolean(
 			ledger?.noDeviceId &&
-				tables.all().some((t) => t.noDeviceMembers.some((m) => m.id === ledger.noDeviceId)),
+				tables.all().some((t) => (t.noDeviceMembers ?? []).some((m) => m.id === ledger.noDeviceId)),
 		);
 		for (const table of tables.all()) {
 			if (ledger?.seatId && table.reservedSeats?.some((s) => s.seatId === ledger.seatId)) {
 				tables.edit(table.tableId, (t) => withoutReservedSeat(t, ledger.seatId, now));
 			}
-			if (ledger?.noDeviceId && table.noDeviceMembers.some((m) => m.id === ledger.noDeviceId)) {
+			if (
+				ledger?.noDeviceId &&
+				(table.noDeviceMembers ?? []).some((m) => m.id === ledger.noDeviceId)
+			) {
 				tables.edit(table.tableId, (t) => withoutNoDevice(t, ledger.noDeviceId as string, now));
 			}
 		}
@@ -304,6 +310,10 @@ export async function arriveOnRegistration(
  * me"): in under the name typed. Once the seating is copied, the walk-in sits
  * at the table with the fewest taken seats that has a free one; with none
  * free they wait for the teacher. Before copying they are seated with the copy.
+ *
+ * `walkIn`: a new member who chose to come in without registration counts
+ * toward the lesson's CLASS_WALK_INS_MAX (audit R9); past it they are refused
+ * (`walk-ins-full`). Someone already in the lesson is never refused.
  */
 export async function joinWithoutRegistration(
 	firestore: Firestore,
@@ -311,6 +321,7 @@ export async function joinWithoutRegistration(
 	callerUid: string,
 	fullName: string,
 	now: number,
+	options: { walkIn?: boolean } = {},
 ): Promise<ClassArrival> {
 	const { main, registration } = connected;
 	const mainId = main.statementId;
@@ -321,6 +332,14 @@ export async function joinWithoutRegistration(
 		const callerSnap = await tx.get(subscriptionRef(firestore, mainId, callerUid));
 		const callerSub = callerSnap.data() as StatementSubscription | undefined;
 		assertMayJoin(callerSub);
+		const newWalkIn = options.walkIn === true && !callerSnap.exists;
+		if (newWalkIn && (registration.walkInCount ?? 0) >= CLASS_WALK_INS_MAX) {
+			throw new ClassroomError(
+				'resource-exhausted',
+				'This lesson has let in all it can without registration',
+				'walk-ins-full',
+			);
+		}
 		let tables = new TableEdits([]);
 		let targetId = callerSub?.tableId;
 		if (copied) {
@@ -340,6 +359,7 @@ export async function joinWithoutRegistration(
 		const target = tables.get(targetId);
 		const tableN = target ? target.n : null;
 		writeCallerSubscription(tx, firestore, main, callerUid, callerSnap, fullName, tableN, now);
+		bumpLessonCounters(tx, firestore, mainId, { walkIn: newWalkIn });
 
 		return {
 			mainId,

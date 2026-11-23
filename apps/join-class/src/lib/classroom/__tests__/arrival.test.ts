@@ -3,10 +3,11 @@ import type { ClassArrival, ClassArriveByNameResponse } from '@freedi/shared-typ
 import {
 	arrivedName,
 	backToAsk,
-	choiceLabelKey,
+	choiceLabelParams,
 	initialGateState,
 	isDeferredPick,
 	requestOf,
+	stepOfClaim,
 	stepOfResponse,
 } from '../arrival';
 
@@ -33,10 +34,7 @@ describe('stepOfResponse (every outcome of the name gate)', () => {
 	});
 
 	it('nameTwice: lets the student pick by table, with the choices the server sent', () => {
-		const choices = [
-			{ seatId: 's1', tableN: 2, topic: 'Transport' },
-			{ seatId: 's2', tableN: 5 },
-		];
+		const choices = [{ seatId: 's1' }, { seatId: 's2' }];
 		expect(stepOfResponse({ outcome: 'nameTwice', choices })).toEqual({ kind: 'twice', choices });
 	});
 
@@ -91,10 +89,33 @@ describe('the gate around the outcomes', () => {
 		});
 	});
 
-	it('labels a table choice with its topic only when it has one', () => {
-		expect(choiceLabelKey({ seatId: 's', tableN: 1, topic: 'A' })).toBe(
-			'opening.name_twice.choice',
-		);
-		expect(choiceLabelKey({ seatId: 's', tableN: 1 })).toBe('opening.name_twice.choice_plain');
+	it('labels a choice by its place in the list only (audit S3: no table, no topic)', () => {
+		expect(choiceLabelParams(0)).toEqual({ key: 'opening.name_twice.choice', n: 1 });
+		expect(choiceLabelParams(1)).toEqual({ key: 'opening.name_twice.choice', n: 2 });
+	});
+});
+
+describe('stepOfClaim (the "it\'s me" request, audit S1)', () => {
+	const waiting = { kind: 'awaitingTeacher' } as const;
+
+	it('awaitingTeacher from the server waits for the teacher', () => {
+		expect(stepOfResponse({ outcome: 'awaitingTeacher' })).toEqual(waiting);
+	});
+
+	it('approved while waiting finishes the gate; denied says so', () => {
+		expect(stepOfClaim(waiting, 'approved')).toEqual({ kind: 'done' });
+		expect(stepOfClaim(waiting, 'denied')).toEqual({ kind: 'claimDenied' });
+	});
+
+	it('a request that vanished while waiting goes back to the field', () => {
+		expect(stepOfClaim(waiting, null)).toEqual({ kind: 'ask' });
+	});
+
+	it('a pending request found on the field resumes the wait; old answers change nothing', () => {
+		expect(stepOfClaim({ kind: 'ask' }, 'pending')).toEqual(waiting);
+		expect(stepOfClaim({ kind: 'ask' }, 'approved')).toBeNull();
+		expect(stepOfClaim({ kind: 'ask' }, 'denied')).toBeNull();
+		expect(stepOfClaim({ kind: 'notFound' }, 'pending')).toBeNull();
+		expect(stepOfClaim(waiting, 'pending')).toBeNull();
 	});
 });

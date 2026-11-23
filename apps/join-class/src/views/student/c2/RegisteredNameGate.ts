@@ -1,19 +1,23 @@
 import m from 'mithril';
 import '@/styles/student-c2.scss';
 import '@/styles/night/c2.scss';
-import type { ClassNameAnswer, ClassNameChoice } from '@freedi/shared-types';
+import type { ClassNameAnswer, ClassSeatClaim } from '@freedi/shared-types';
 import { StudentFrame } from '@/components/StudentFrame';
 import { t } from '@/lib/i18n';
 import { classState } from '@/lib/classroom/classState';
-import { getCustomDisplayName } from '@/lib/store';
+import { getCustomDisplayName, setCustomDisplayName } from '@/lib/store';
+import { getUserState } from '@/lib/user';
 import {
 	backToAsk,
-	choiceLabelKey,
+	choiceLabelParams,
 	initialGateState,
+	stepOfClaim,
 	stepOfResponse,
 } from '@/lib/classroom/arrival';
 import type { GateState } from '@/lib/classroom/arrival';
-import { arriveByName } from '@/lib/classroom/arrivalActions';
+import { arriveByName, gateMemory, rememberDeferredPick } from '@/lib/classroom/arrivalActions';
+import { watchMySeatClaim } from '@/lib/classroom/seatClaims';
+import type { Unsubscribe } from '@/lib/firebase';
 
 /**
  * The name gate of a connected lesson (IA tables-class-bridge 5.2, 7). It is not a
@@ -21,9 +25,11 @@ import { arriveByName } from '@/lib/classroom/arrivalActions';
  * arrived. One field, "write your full name, as you registered", and the four
  * answers the server can give besides "you are in":
  *   nameTaken  -> "is it you, on another device?"  (yes / someone else)
- *   nameTwice  -> pick your table (by number and topic, nothing else)
+ *   nameTwice  -> pick your registration (by its order only: no table, no topic)
  *   notFound   -> fix the name, or join without registering
- * Nobody becomes a walk-in silently.
+ * Nobody becomes a walk-in silently. "Yes, it's me" on a seat someone is in
+ * waits for the teacher to confirm (audit S1): the screen follows the
+ * student's own request and lets them in, or says the teacher did not confirm.
  */
 
 export interface RegisteredNameGateAttrs {
@@ -32,6 +38,21 @@ export interface RegisteredNameGateAttrs {
 
 interface GateInstance {
 	gate: GateState;
+	stopClaim?: Unsubscribe;
+}
+
+/** The student's own request changed: maybe the wait is over. */
+function onClaim(state: GateInstance, mainId: string, claim: ClassSeatClaim | null): void {
+	const next = stepOfClaim(state.gate.step, claim?.status ?? null);
+	if (!next) return;
+	if (next.kind === 'done' && claim) {
+		// The teacher approved: in under the registered name, as a direct arrival would be.
+		setCustomDisplayName(claim.fullName);
+		rememberDeferredPick(mainId, false);
+		gateMemory.reenter = false;
+	}
+	state.gate = { ...state.gate, step: next, saving: false, failed: false };
+	m.redraw();
 }
 
 async function submit(
@@ -66,8 +87,10 @@ function button(
 	);
 }
 
-function choiceLabel(choice: ClassNameChoice): string {
-	return t(choiceLabelKey(choice), { n: choice.tableN, topic: choice.topic ?? '' });
+function choiceLabel(index: number): string {
+	const { key, n } = choiceLabelParams(index);
+
+	return t(key, { n });
 }
 
 function failedLine(gate: GateState): m.Children {
@@ -157,7 +180,7 @@ function body(state: GateInstance, mainId: string): m.Children {
 		return questionBlock(
 			t('opening.name_twice'),
 			'name-twice',
-			step.choices.map((choice) =>
+			step.choices.map((choice, index) =>
 				m(
 					'button.btn.btn--secondary.name-gate__action',
 					{
@@ -167,7 +190,7 @@ function body(state: GateInstance, mainId: string): m.Children {
 						disabled: busy,
 						onclick: () => void submit(state, mainId, { kind: 'pick', seatId: choice.seatId }),
 					},
-					choiceLabel(choice),
+					choiceLabel(index),
 				),
 			),
 			gate,
@@ -196,6 +219,44 @@ function body(state: GateInstance, mainId: string): m.Children {
 			gate,
 		);
 	}
+	if (step.kind === 'awaitingTeacher') {
+		return questionBlock(
+			t('opening.name_claim.waiting'),
+			'name-claim-waiting',
+			[
+				button(
+					t('opening.name_taken.no'),
+					() => void submit(state, mainId, { kind: 'someoneElse' }),
+					'secondary',
+					busy,
+				),
+			],
+			gate,
+		);
+	}
+	if (step.kind === 'claimDenied') {
+		return questionBlock(
+			t('opening.name_claim.denied'),
+			'name-claim-denied',
+			[
+				button(
+					t('opening.name_taken.no'),
+					() => void submit(state, mainId, { kind: 'someoneElse' }),
+					'primary',
+					busy,
+				),
+				button(
+					t('opening.name_not_found.fix'),
+					() => {
+						state.gate = backToAsk(gate);
+					},
+					'secondary',
+					busy,
+				),
+			],
+			gate,
+		);
+	}
 	if (step.kind === 'done') {
 		return m('p.name-entry__hint', { role: 'status' }, t('opening.name_saving_short'));
 	}
@@ -209,6 +270,14 @@ export const RegisteredNameGate: m.Component<RegisteredNameGateAttrs> = {
 		// A returning student sees the name they last used; the field is theirs to change.
 		const known = classState.mySubscription?.user?.displayName?.trim() || getCustomDisplayName();
 		state.gate = initialGateState(known ?? '');
+		const uid = getUserState().user?.uid;
+		const mainId = vnode.attrs.mainId;
+		if (uid)
+			state.stopClaim = watchMySeatClaim(mainId, uid, (claim) => onClaim(state, mainId, claim));
+	},
+
+	onremove(vnode) {
+		(vnode.state as unknown as GateInstance).stopClaim?.();
 	},
 
 	view(vnode) {

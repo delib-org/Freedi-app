@@ -112,7 +112,7 @@ describe('tablesSeatLink', () => {
 		expect(fake.read(codePath(seatCode))).toBeUndefined();
 	});
 
-	it('keeps the link with a registration continued on another browser by full name', async () => {
+	it("never moves a person's link to someone who typed their name; the claimant gets a new one (audit S2)", async () => {
 		const fake = connectedRoom();
 		const { seatCode } = await seatLink(fake.asFirestore(), 'u1', { sessionId: SID });
 		await register(
@@ -122,8 +122,13 @@ describe('tablesSeatLink', () => {
 			NOW,
 		);
 
-		expect(fake.read(participantPath('u2'))).toMatchObject({ seatCode, claimedByName: true });
-		expect(fake.read(codePath(seatCode))).toMatchObject({ sessionId: SID, uid: 'u2' });
+		expect(fake.read(participantPath('u2'))).toMatchObject({ claimedByName: true });
+		expect(fake.read(participantPath('u2'))).not.toHaveProperty('seatCode');
+		expect(fake.read(participantPath('u1'))).toMatchObject({ seatCode });
+		expect(fake.read(codePath(seatCode))).toMatchObject({ sessionId: SID, uid: 'u1' });
+		const own = await seatLink(fake.asFirestore(), 'u2', { sessionId: SID });
+		expect(own.seatCode).not.toBe(seatCode);
+		expect(fake.read(codePath(own.seatCode))).toMatchObject({ uid: 'u2' });
 	});
 
 	it('removes every code of the session when it ends', async () => {

@@ -223,7 +223,7 @@ const he: Record<string, string> = {
 		'ההרשמה המשיכה במכשיר אחר לפי השם המלא, או שהמארח הסיר אותה. אם זו טעות, כדאי לדבר איתו.',
 	'tableAssignment.returnByName.title': 'כבר נרשם מישהו בשם {{name}}. זה אתם?',
 	'tableAssignment.returnByName.body':
-		'אם זה אתם, תענו מחדש והתשובות החדשות יחליפו את הקודמות. התשובות הקודמות לא יוצגו, כדי לשמור על הפרטיות.',
+		'אם זה אתם, תתחילו הרשמה חדשה ותענו מחדש. המארח יראה את שתי ההרשמות ויסיר את הישנה. התשובות הקודמות לא יוצגו, כדי לשמור על הפרטיות.',
 	'tableAssignment.returnByName.yes': 'כן, זה אני',
 	'tableAssignment.returnByName.no': 'לא, אני מישהו אחר',
 	'tableAssignment.myTable.me': 'אני',
