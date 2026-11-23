@@ -42,6 +42,17 @@ function expectRefusal(fn: () => unknown, code: string): void {
 	throw new Error('expected a refusal');
 }
 
+describe('applyTableAction — a table doc from before noDeviceMembers existed', () => {
+	it('refuses a speaker who is not seated instead of crashing', () => {
+		const legacy = table({ step: 'talk', questionId: 'q' });
+		delete (legacy as Partial<ClassTable>).noDeviceMembers;
+		expectRefusal(
+			() => applyTableAction(legacy, { action: 'nextSpeaker', uid: 'nobody' }, admin),
+			'invalid-argument',
+		);
+	});
+});
+
 describe('applyTableAction — actors', () => {
 	it('refuses someone who is not at the table and not an admin', () => {
 		expectRefusal(

@@ -23,6 +23,20 @@ async function expectCode(promise: Promise<unknown>, code: string): Promise<void
 	await expect(promise).rejects.toMatchObject({ code });
 }
 
+/** The lesson's plan moved to another step (the tests above sit at Table talk, index 4). */
+function moveLessonTo(fake: FakeFirestore, stepIndex: number): void {
+	const main = fake.read(`statements/${MAIN}`) as {
+		statementSettings: { lessonPlan: Record<string, unknown> };
+	};
+	fake.seed(`statements/${MAIN}`, {
+		...main,
+		statementSettings: {
+			...main.statementSettings,
+			lessonPlan: { ...main.statementSettings.lessonPlan, stepIndex },
+		},
+	});
+}
+
 function seedLesson(fake: FakeFirestore, students = 12, tableSize?: number): string[] {
 	fake.seed(`statements/${MAIN}`, {
 		statementId: MAIN,
@@ -404,6 +418,7 @@ describe('classTableStep + classAllTablesTo', () => {
 	it('lets the teacher move one table and all tables', async () => {
 		const { fake, table } = await seated();
 		const db = fake.asFirestore();
+		moveLessonTo(fake, 5); // Proposals: "talk" is the proposals turn
 		expect((await tableStep(db, TEACHER, { tableId: table.tableId, action: 'toRate' })).step).toBe(
 			'rate',
 		);
@@ -429,9 +444,33 @@ describe('classTableStep + classAllTablesTo', () => {
 		);
 	});
 
+	it('at Table talk, all tables to talk sends a table with no question to the pick and clears presses', async () => {
+		const { fake } = await seated();
+		const db = fake.asFirestore();
+		const [with1, without] = fake.list('classTables').map((t) => t.tableId as string);
+		fake.seed(`classTables/${with1}`, {
+			...(fake.read(`classTables/${with1}`) ?? {}),
+			step: 'pick',
+			questionId: 'q1',
+			moveOnUids: ['x'],
+		});
+		fake.seed(`classTables/${without}`, {
+			...(fake.read(`classTables/${without}`) ?? {}),
+			step: 'talk',
+			spokenUids: ['x'],
+			moveOnUids: ['x'],
+		});
+		await allTablesTo(db, TEACHER, { mainId: MAIN, step: 'talk' });
+		expect(fake.read(`classTables/${with1}`)).toMatchObject({ step: 'talk', questionId: 'q1' });
+		expect(fake.read(`classTables/${with1}`)).not.toHaveProperty('moveOnUids');
+		expect(fake.read(`classTables/${without}`)).toMatchObject({ step: 'pick', spokenUids: [] });
+		expect(fake.read(`classTables/${without}`)).not.toHaveProperty('moveOnUids');
+	});
+
 	it('"another turn, all tables" with the turns the console saw advances each table once', async () => {
 		const { fake } = await seated();
 		const db = fake.asFirestore();
+		moveLessonTo(fake, 5);
 		await allTablesTo(db, TEACHER, { mainId: MAIN, step: 'talk' });
 		const [t1, t2] = fake.list('classTables').map((t) => t.tableId as string);
 		// table 1 got a turn on its own: the tables are at different turns

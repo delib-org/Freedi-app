@@ -45,7 +45,7 @@ function seedStaleTable(fake: FakeFirestore, n: number): void {
 }
 
 describe('classEnterTableTalk', () => {
-	it('puts every table on talk with no pen and no speaker, and stamps updatedAt', async () => {
+	it('puts every table on the pick with no pen, no speaker, and stamps updatedAt', async () => {
 		const fake = new FakeFirestore();
 		seed(fake, 4);
 		seedStaleTable(fake, 1);
@@ -55,7 +55,7 @@ describe('classEnterTableTalk', () => {
 		expect(res).toEqual({ reset: 2 });
 		for (const n of [1, 2]) {
 			const table = fake.read(`classTables/${MAIN}--${n}`) as unknown as ClassTable;
-			expect(table.step).toBe('talk');
+			expect(table.step).toBe('pick');
 			expect(table.updatedAt).toBeGreaterThanOrEqual(before);
 			for (const gone of ['writerUid', 'writtenUids', 'speakerUid', 'speakerEndsAt', 'speakerMs']) {
 				expect(table).not.toHaveProperty(gone);
@@ -63,17 +63,32 @@ describe('classEnterTableTalk', () => {
 		}
 	});
 
-	it('keeps what Table talk shares with Proposals, and the members', async () => {
+	it('also drops the turn a going-back table had: spoken, passed, question, asker, move-on presses', async () => {
+		const fake = new FakeFirestore();
+		seed(fake, 4);
+		seedStaleTable(fake, 1);
+		fake.seed(`classTables/${MAIN}--1`, {
+			...(fake.read(`classTables/${MAIN}--1`) ?? {}),
+			passedSpeakingUids: ['s2'],
+			askerUid: 's1',
+			moveOnUids: ['s1'],
+		});
+		await enterTableTalk(fake.asFirestore(), TEACHER, { mainId: MAIN });
+		const table = fake.read(`classTables/${MAIN}--1`) as unknown as ClassTable;
+		expect(table).toMatchObject({ spokenUids: [], askerUid: null, turn: 1, usedQuestionIds: [] });
+		for (const gone of ['questionId', 'passedSpeakingUids', 'moveOnUids']) {
+			expect(table).not.toHaveProperty(gone);
+		}
+	});
+
+	it('keeps the members', async () => {
 		const fake = new FakeFirestore();
 		seed(fake, 4);
 		seedStaleTable(fake, 1);
 		await enterTableTalk(fake.asFirestore(), TEACHER, { mainId: MAIN });
 		expect(fake.read(`classTables/${MAIN}--1`)).toMatchObject({
 			proposalsTurn: 2,
-			spokenUids: ['s1'],
 			memberUids: ['s1', 's2'],
-			turn: 3,
-			questionId: 'q1',
 		});
 	});
 

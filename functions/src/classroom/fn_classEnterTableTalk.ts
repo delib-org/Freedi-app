@@ -14,31 +14,24 @@ import {
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { assertLessonNotEnded, lessonStepOf } from './lessonStatusGuard';
 import { commitInBatches } from './batchedWrites';
+import { turnResetPatch } from './resetTurnsLogic';
 
 /**
  * `classEnterTableTalk` (admin): the teacher's step change is a client write of
  * `lessonPlan.stepIndex`, so the server hears about it from this call, made
  * right after the move to Table talk. Every table doc then starts the step
- * clean: step 'talk', no pen (writerUid, writtenUids), no speaker, a fresh
- * `updatedAt`. Going back from Investigation (or later) otherwise left 'rate',
- * a stale pen and a running minute on the docs.
+ * clean, as a reset of the table's turns does (`turnResetPatch`): on the pick,
+ * with no question, asker, speaker, pen or spoken list, and no "move on"
+ * presses. Going back from Investigation or Proposals otherwise left 'rate', a
+ * stale pen, a running minute, and a table that had "already spoken".
  *
- * Not `classAllTablesTo('talk')`: that one resets `proposalsTurn` and
- * `spokenUids`, which Table talk shares with Proposals, so they stay here.
- * Repeating the call is harmless: every field is set or cleared.
+ * The lesson's members and `proposalsTurn` stay. Repeating the call is
+ * harmless: every field is set or cleared.
  */
 
 /** The fields a table doc gets on entering Table talk. */
 export function enterTableTalkPatch(now: number): Record<string, unknown> {
-	return {
-		step: 'talk',
-		writerUid: FieldValue.delete(),
-		writtenUids: FieldValue.delete(),
-		speakerUid: FieldValue.delete(),
-		speakerEndsAt: FieldValue.delete(),
-		speakerMs: FieldValue.delete(),
-		updatedAt: now,
-	};
+	return { ...turnResetPatch(now), moveOnUids: FieldValue.delete() };
 }
 
 export async function enterTableTalk(
