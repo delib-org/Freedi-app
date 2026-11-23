@@ -18,6 +18,8 @@ import type {
 	TableAssignmentParticipant,
 } from '@freedi/shared-types';
 import { db } from '../../db';
+import { RATE_BUDGETS } from '../../config/rateBudgets';
+import { enforceClassRateLimit } from '../classroomRateLimit';
 import {
 	isWorkspaceAdmin,
 	loadChallenge,
@@ -101,6 +103,13 @@ export const classRegistrationSupport = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classRegistrationSupport,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
 			return await registrationSupport(db, uid, request.data);
 		} catch (error) {

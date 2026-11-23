@@ -8,6 +8,8 @@ import type {
 	Statement,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
 import { checkLanguage } from '../fn_profanityChecker';
 import type { LanguageVerdict } from '../fn_profanityChecker';
 import { loadChallenge, loadMain, requireId, requireUid } from './classroomAccess';
@@ -88,6 +90,13 @@ export const classEditProposal = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classEditProposal,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
 			return await editProposal(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {

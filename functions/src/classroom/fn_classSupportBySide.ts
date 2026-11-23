@@ -9,6 +9,8 @@ import type {
 	SupportSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
 import {
 	ADMIN_ROLES,
 	isWorkspaceAdmin,
@@ -88,6 +90,13 @@ export const classSupportBySide = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classSupportBySide,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
 			return await lessonSupportBySide(db, uid, request.data);
 		} catch (error) {

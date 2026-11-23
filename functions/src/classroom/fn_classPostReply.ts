@@ -16,6 +16,8 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
 import { checkLanguage } from '../fn_profanityChecker';
 import type { LanguageVerdict } from '../fn_profanityChecker';
 import { loadMain, requireId, requireUid, subscriptionRef } from './classroomAccess';
@@ -198,6 +200,13 @@ export const classPostReply = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classPostReply,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
 			return await postReply(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {

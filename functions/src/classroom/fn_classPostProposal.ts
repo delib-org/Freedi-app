@@ -18,6 +18,8 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
 import { checkLanguage } from '../fn_profanityChecker';
 import type { LanguageVerdict } from '../fn_profanityChecker';
 import {
@@ -254,6 +256,13 @@ export const classPostProposal = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classPostProposal,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
 			return await postProposal(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {

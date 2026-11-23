@@ -82,6 +82,26 @@ describe('reserveRateBudget', () => {
 		expect(docsMatching('__ip__')).toEqual([]);
 	});
 
+	it('counts a scoped budget per uid AND scope', async () => {
+		const lesson: RateBudget = { name: 'lesson', perUidPerHour: 1 };
+		await reserveRateBudget(lesson, 'u1', undefined, 1000, 'lessonA');
+		// Another lesson has its own counter.
+		await reserveRateBudget(lesson, 'u1', undefined, 1000, 'lessonB');
+
+		await expect(reserveRateBudget(lesson, 'u1', undefined, 1000, 'lessonA')).rejects.toMatchObject(
+			{ code: 'resource-exhausted' },
+		);
+		expect(docsMatching('lesson__uid__u1__lessonA')).toHaveLength(1);
+	});
+
+	it('keeps no global counter for a budget without a daily ceiling', async () => {
+		const lesson: RateBudget = { name: 'noglobal', perUidPerHour: 5 };
+		await reserveRateBudget(lesson, 'u1', '1.1.1.1', 1000, 'lessonA');
+
+		expect(docsMatching('__global__')).toEqual([]);
+		expect(docsMatching('__ip__')).toEqual([]);
+	});
+
 	it('resets a window once it has passed', async () => {
 		await reserveRateBudget(budget, 'u1', undefined, 1000);
 		await reserveRateBudget(budget, 'u1', undefined, 1000);
