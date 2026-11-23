@@ -4,6 +4,7 @@ import type {
 	TableAssignmentParticipant,
 	TableAssignmentPositionQuestion,
 	TableAssignmentEvent,
+	TableAssignmentExplanationPage,
 	TableAssignmentSettings,
 	TableAssignmentStatus,
 	TableAssignmentTopicCount,
@@ -67,6 +68,8 @@ export interface TablesSaveSettingsRequest {
 	allowReturnByName?: boolean;
 	/** When and where the gathering is. `null` removes it; empty parts are dropped by the server. */
 	event?: TableAssignmentEvent | null;
+	/** The explanation page guests read first. `null` removes it. */
+	explanationPage?: TableAssignmentExplanationPage | null;
 	/**
 	 * Draft only. 'one' replaces the topics with one topic named after the
 	 * session and makes the mode `ranked`; 'several' keeps the topics as they
@@ -200,6 +203,8 @@ export interface TablesFixDetailsRequest {
 	title?: string;
 	topics?: TablesFixDetailsTopic[];
 	event?: TableAssignmentEvent | null;
+	/** Any stage; `null` removes the explanation page. */
+	explanationPage?: TableAssignmentExplanationPage | null;
 	tableSize?: number;
 	expectedParticipants?: number | null;
 	allowReturnByName?: boolean;

@@ -84,11 +84,38 @@ export function normalizeEvent(raw: unknown): unknown {
 	return Object.keys(event).length === 0 ? undefined : event;
 }
 
+type ExplanationInput = { title?: unknown; content?: unknown; heroImageUrl?: unknown };
+
+/**
+ * The explanation page the host wrote, ready for the schema: the title is cleaned (it is shown
+ * to other people) and an empty hero picture is dropped. The text stays as typed: it is
+ * markdown, sanitised where it is rendered. Anything that is not an object is passed on so the
+ * schema can refuse it.
+ */
+export function normalizeExplanationPage(raw: unknown): unknown {
+	if (raw === null || raw === undefined) return undefined;
+	if (typeof raw !== 'object') return raw;
+	const { title, content, heroImageUrl } = raw as ExplanationInput;
+
+	return withoutUndefined({
+		title: typeof title === 'string' ? cleanText(title) : title,
+		content,
+		heroImageUrl: heroImageUrl === '' ? undefined : heroImageUrl,
+	});
+}
+
 /** Validate settings with the shared schema; missing fields get the contract defaults. */
 export function parseSettings(raw: unknown): TableAssignmentSettings {
-	const hasEvent = typeof raw === 'object' && raw !== null && 'event' in raw;
-	const input = hasEvent
-		? { ...raw, event: normalizeEvent((raw as EventInput & { event?: unknown }).event) }
+	const fields =
+		typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : undefined;
+	const input = fields
+		? {
+				...fields,
+				...('event' in fields && { event: normalizeEvent(fields.event) }),
+				...('explanationPage' in fields && {
+					explanationPage: normalizeExplanationPage(fields.explanationPage),
+				}),
+			}
 		: raw;
 	const result = safeParse(TableAssignmentSettingsSchema, input ?? {});
 	if (!result.success) {

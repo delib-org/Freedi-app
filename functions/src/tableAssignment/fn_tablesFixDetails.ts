@@ -57,6 +57,7 @@ function changesFixedAtOpenRegistration(
 function hasSettingsPart(req: TablesFixDetailsRequest): boolean {
 	return (
 		req.event !== undefined ||
+		req.explanationPage !== undefined ||
 		req.tableSize !== undefined ||
 		req.expectedParticipants !== undefined ||
 		req.allowReturnByName !== undefined ||
@@ -95,6 +96,7 @@ function fixedSettings(
 		expectedParticipants: req.expectedParticipants,
 		allowReturnByName: req.allowReturnByName,
 		event: req.event,
+		explanationPage: req.explanationPage,
 		positionQuestion: reworded(current, positionLabel),
 	});
 	if (settings.tableSize !== current.tableSize) {
@@ -155,7 +157,7 @@ function sortedTopicDocs(docs: QueryDocumentSnapshot[]): QueryDocumentSnapshot[]
 
 /**
  * `tablesFixDetails` (host): one save that corrects the gathering name, topic
- * titles and event (any stage until it ends) and, while registration is open,
+ * titles, event and explanation page (any stage until it ends) and, while registration is open,
  * the table size, expected people, return by name and the question's wording.
  * Titles, the event and wording are not part of the inputHash, so a ready
  * preview stays publishable and choices keep pointing at the same topics.

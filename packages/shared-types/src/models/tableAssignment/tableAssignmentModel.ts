@@ -1,6 +1,7 @@
 import {
 	array,
 	boolean,
+	check,
 	InferOutput,
 	integer,
 	maxLength,
@@ -11,11 +12,13 @@ import {
 	object,
 	optional,
 	picklist,
+	pick,
 	pipe,
 	regex,
 	string,
 } from 'valibot';
 import { SideValueSchema } from '../classroom/classroomModel';
+import { SurveyExplanationPageSchema } from '../survey/surveyModel';
 import { TableAssignmentClosenessSchema } from './tableAssignmentCloseness';
 
 /**
@@ -49,6 +52,12 @@ export const TABLE_ASSIGNMENT_TITLE_MAX_LENGTH = 200;
 export const TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH = 2000;
 /** Longest place of the event (free text). */
 export const TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH = 200;
+/** Longest explanation-page text (markdown, pictures included as links). */
+export const TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH = 20000;
+/** Largest picture an explanation page takes, in bytes (also enforced by storage.rules). */
+export const TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/** Where the host's explanation-page pictures live in Storage: `${prefix}/${sessionId}/explanation/${file}`. */
+export const TABLE_ASSIGNMENT_EXPLANATION_STORAGE_PREFIX = 'tableAssignments';
 /** The event date: a calendar day, 'YYYY-MM-DD'. Not a timestamp. */
 export const TABLE_ASSIGNMENT_EVENT_DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** The event time: wall-clock 'HH:MM', 24 hours. Not a timestamp. */
@@ -113,6 +122,30 @@ export const TableAssignmentEventSchema = object({
 });
 export type TableAssignmentEvent = InferOutput<typeof TableAssignmentEventSchema>;
 
+/**
+ * The host's explanation page (דף הסבר), shown to guests before the name screen.
+ * Same props as Mass Consensus's survey explanation page (title, markdown content with
+ * inline images, optional hero image), minus its position and order: here it always sits
+ * before the name step. Zero or one per session.
+ */
+export const TableAssignmentExplanationPageSchema = pipe(
+	pick(SurveyExplanationPageSchema, ['title', 'content', 'heroImageUrl']),
+	check(
+		(page) =>
+			page.title.length >= 1 &&
+			page.title.length <= TABLE_ASSIGNMENT_TITLE_MAX_LENGTH &&
+			page.content.length <= TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH,
+		'Explanation page title or content has the wrong length',
+	),
+	check(
+		(page) => page.heroImageUrl === undefined || /^https:\/\/\S+$/.test(page.heroImageUrl),
+		'The hero image must be an https link',
+	),
+);
+export type TableAssignmentExplanationPage = InferOutput<
+	typeof TableAssignmentExplanationPageSchema
+>;
+
 export const TableAssignmentSettingsSchema = object({
 	tableSize: optional(
 		pipe(
@@ -136,6 +169,8 @@ export const TableAssignmentSettingsSchema = object({
 	topicCount: optional(string()),
 	/** When and where the gathering is; shown to participants once they registered. Absent on older sessions. */
 	event: optional(TableAssignmentEventSchema),
+	/** The page guests read before the name screen. Absent means none. */
+	explanationPage: optional(TableAssignmentExplanationPageSchema),
 });
 export type TableAssignmentSettings = InferOutput<typeof TableAssignmentSettingsSchema>;
 
