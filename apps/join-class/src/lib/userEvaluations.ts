@@ -46,7 +46,7 @@ function buildCreator(): Creator | null {
 	return {
 		uid: user.uid,
 		displayName: user.displayName ?? '',
-		email: user.email ?? null,
+		// No email: the evaluation doc is readable by the whole class.
 		photoURL: user.photoURL ?? null,
 		isAnonymous: user.isAnonymous ?? false,
 	};
@@ -69,11 +69,13 @@ export async function setEvaluation(option: Statement, score: number): Promise<v
 	const reactionRange = getEvaluationRange('reactions');
 	const min = Math.min(adRange.min, reactionRange.min);
 	const max = Math.max(adRange.max, reactionRange.max);
-	if (score < min || score > max) return;
-	if (!option.parentId) return;
+	// A write that cannot happen must say so: the caller shows its retry line (a silent return
+	// left the tapped face lit as if it was saved).
+	if (score < min || score > max) throw new Error(`setEvaluation: score ${score} is out of range`);
+	if (!option.parentId) throw new Error('setEvaluation: the option has no parent question');
 
 	const creator = buildCreator();
-	if (!creator) return;
+	if (!creator) throw new Error('setEvaluation: no signed-in user');
 
 	// Optimistic: paint the chosen face immediately so click → highlight has
 	// no perceptible lag.

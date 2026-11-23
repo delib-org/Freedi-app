@@ -633,6 +633,15 @@ const es: Record<string, string> = {
 	'console.ratings_one': '1 valoración',
 	'summary.too_few': 'Muy pocos estudiantes para mostrarlo',
 	'side.locked': 'Las posturas se cerraron tras la votación',
+	'identity.replaced':
+		'Este teléfono volvió a iniciar sesión como un estudiante nuevo, así que la lección se carga de nuevo para ti',
+	'console.held_paused': 'La lección está en pausa. Reanúdala para hacer esto',
+	'console.held_ended': 'La lección ha terminado, así que ya no se puede cambiar',
+	'console.projector_standing': 'La lección está en pausa o terminada: el proyector no cambia',
+	'console.act_class_code': 'Crear el código para unirse',
+	'lesson.unavailable': 'Esta lección no está disponible para ti ahora',
+	'lesson.load_failed': 'No pudimos abrir la lección. Comprueba la conexión e inténtalo de nuevo',
+	'lesson.retry': 'Intentar de nuevo',
 };
 
 export default es;

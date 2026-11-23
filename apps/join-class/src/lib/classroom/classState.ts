@@ -10,7 +10,7 @@ import { ensureMemberSubscription } from './studentWrites';
 import { initServerClock } from './serverClock';
 import { getMainStatement, getSubQuestions } from '../store';
 import { getChallengeQuestion, lessonStepOf } from '../lessonCore';
-import { startStudentNotices } from './studentNotices';
+import { showStudentNotice, startStudentNotices } from './studentNotices';
 import type { NoticeSnapshot } from './noticeLogic';
 import {
 	listenMySide,
@@ -25,6 +25,8 @@ import type { RosterSubscription } from './rosterPrivacy';
 import { OptimisticOverlay } from './optimisticOverlay';
 import type { TableChange } from './tableOptimism';
 import { captureException } from '../sentry';
+import { onUserReplaced } from '../user';
+import { t } from '../i18n';
 
 /**
  * Module-level classroom state that views read (Join's store pattern: plain
@@ -180,6 +182,27 @@ export function watchClass(
 	mainId: string,
 	role: ClassWatchRole,
 	options: ClassWatchOptions = {},
+): () => void {
+	let stopInner = startWatching(mainId, role, options);
+	if (role !== 'student') return stopInner;
+	// The phone was signed in again as another anonymous student: every listener above belongs
+	// to the old uid, so they start again for the new one and the student is told.
+	const stopUserWatch = onUserReplaced(() => {
+		stopInner();
+		stopInner = startWatching(mainId, role, options);
+		showStudentNotice(t('identity.replaced'));
+	});
+
+	return () => {
+		stopUserWatch();
+		stopInner();
+	};
+}
+
+function startWatching(
+	mainId: string,
+	role: ClassWatchRole,
+	options: ClassWatchOptions,
 ): () => void {
 	resetClassState(mainId);
 	void initServerClock();

@@ -1,3 +1,4 @@
+import m from 'mithril';
 import type {
 	ClassProposalLimit,
 	ClassTableAction,
@@ -69,7 +70,17 @@ function refusalReason(error: unknown): string | undefined {
  * ended (the callables refuse too; this keeps the click from ever leaving).
  */
 function guardedAct(key: string, label: string, run: () => Promise<unknown>): Promise<boolean> {
-	if (consoleState.held) return Promise.resolve(false);
+	if (consoleState.held) {
+		// Not a silent no-op: the teacher is told why nothing moved, and the line has a retry for after resume.
+		consoleState.failure = {
+			label,
+			message: t(consoleState.ended ? 'console.held_ended' : 'console.held_paused'),
+			retry: () => void guardedAct(key, label, run),
+		};
+		m.redraw();
+
+		return Promise.resolve(false);
+	}
 
 	return act(key, label, run);
 }
@@ -156,7 +167,7 @@ export async function goToStep(mainId: string, index: number): Promise<boolean> 
 async function setProjectorVideo(mainId: string, videoId: string | null): Promise<void> {
 	const status = lessonStatusOfMain(getMainStatement());
 	if (isLessonStanding(status)) {
-		throw new Error(`The lesson is ${status}: the projector does not change`);
+		throw new Error(t('console.projector_standing'));
 	}
 	await updateDoc(doc(db, Collections.statements, mainId), {
 		'statementSettings.lessonPlan.projectorVideoId': videoId,

@@ -54,6 +54,16 @@ export class VoteCaster {
 		void this.drain();
 	}
 
+	/**
+	 * The screen is going away: a pick the server does not hold yet (a failed write, or one that
+	 * never started) is written now, once, so leaving the step does not drop the student's vote.
+	 */
+	flush(): void {
+		if (this.busy || !this.pending || !this.wanted || !this.options.canCast(this.wanted)) return;
+		this.failed = false;
+		void this.drain();
+	}
+
 	retry(): void {
 		this.failed = false;
 		this.options.onChange();

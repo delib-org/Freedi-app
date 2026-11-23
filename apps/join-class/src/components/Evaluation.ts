@@ -178,7 +178,9 @@ function renderThumb(option: Statement, thumb: RenderThumb, frozen: boolean): m.
 			onclick: (e: Event) => {
 				e.stopPropagation();
 				if (frozen) return;
-				void setEvaluation(option, thumb.evaluation);
+				setEvaluation(option, thumb.evaluation).catch((error: unknown) => {
+					console.error('[Evaluation] rating failed:', error);
+				});
 			},
 		},
 		thumb.content,

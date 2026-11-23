@@ -179,4 +179,30 @@ describe('VoteCaster', () => {
 		expect(sent).toEqual(['a']);
 		expect(caster.written).toBe('a');
 	});
+
+	it('flush on leaving sends a pick that failed, once', async () => {
+		const { caster, calls, sent } = setup();
+		caster.pick('a');
+		await flush();
+		calls[0].reject(new Error('offline'));
+		await flush();
+		expect(caster.failed).toBe(true);
+		caster.flush();
+		await flush();
+		expect(sent).toEqual(['a', 'a']);
+		calls[1].resolve();
+		await flush();
+		expect(caster.written).toBe('a');
+	});
+
+	it('flush does nothing when the server already holds the pick', async () => {
+		const { caster, calls, sent } = setup();
+		caster.pick('a');
+		await flush();
+		calls[0].resolve();
+		await flush();
+		caster.flush();
+		await flush();
+		expect(sent).toEqual(['a']);
+	});
 });

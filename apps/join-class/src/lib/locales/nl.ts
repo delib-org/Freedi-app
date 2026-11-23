@@ -632,6 +632,16 @@ const nl: Record<string, string> = {
 	'console.ratings_one': '1 beoordeling',
 	'summary.too_few': 'Te weinig leerlingen om te tonen',
 	'side.locked': 'De kanten zijn na de stemming vastgezet',
+	'identity.replaced':
+		'Deze telefoon is opnieuw ingelogd als nieuwe leerling, daarom wordt de les opnieuw voor je geladen',
+	'console.held_paused': 'De les is gepauzeerd. Hervat de les om dit te doen',
+	'console.held_ended': 'De les is afgelopen, dus dit kan niet meer veranderen',
+	'console.projector_standing': 'De les is gepauzeerd of afgelopen: de beamer verandert niet',
+	'console.act_class_code': 'De deelnamecode maken',
+	'lesson.unavailable': 'Deze les is nu niet beschikbaar voor jou',
+	'lesson.load_failed':
+		'We konden de les niet openen. Controleer de verbinding en probeer het opnieuw',
+	'lesson.retry': 'Probeer opnieuw',
 };
 
 export default nl;

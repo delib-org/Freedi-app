@@ -637,6 +637,17 @@ const de: Record<string, string> = {
 	'console.ratings_one': '1 Bewertung',
 	'summary.too_few': 'Zu wenige Schüler, um es zu zeigen',
 	'side.locked': 'Die Seiten sind seit der Abstimmung gesperrt',
+	'identity.replaced':
+		'Dieses Handy wurde erneut als neuer Schüler angemeldet, deshalb wird die Stunde für dich neu geladen',
+	'console.held_paused': 'Die Stunde ist pausiert. Setze sie fort, um das zu tun',
+	'console.held_ended': 'Die Stunde ist beendet, daher lässt sich das nicht mehr ändern',
+	'console.projector_standing':
+		'Die Stunde ist pausiert oder beendet: Der Beamer ändert sich nicht',
+	'console.act_class_code': 'Den Beitrittscode erstellen',
+	'lesson.unavailable': 'Diese Stunde ist für dich gerade nicht verfügbar',
+	'lesson.load_failed':
+		'Wir konnten die Stunde nicht öffnen. Prüfe die Verbindung und versuche es erneut',
+	'lesson.retry': 'Erneut versuchen',
 };
 
 export default de;

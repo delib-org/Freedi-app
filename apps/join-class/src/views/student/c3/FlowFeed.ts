@@ -3,7 +3,7 @@ import type { Statement } from '@freedi/shared-types';
 import type { Unsubscribe } from '@/lib/firebase';
 import { setEvaluation } from '@/lib/userEvaluations';
 import { t } from '@/lib/i18n';
-import { listenMates, listenMyRatings, matesOf } from '@/lib/classroom/c3Data';
+import { currentUid, listenMates, listenMyRatings, matesOf } from '@/lib/classroom/c3Data';
 import { subscribeClassOptions } from '@/lib/classroom/classOptionsStore';
 import type { Mate } from '@/lib/classroom/c3Logic';
 
@@ -77,7 +77,8 @@ export class FlowFeed {
 				);
 			}
 		}
-		const key = [...ratingParents].sort().join('|');
+		// The uid is part of the key: a phone signed in again as another student reads that student's ratings.
+		const key = `${currentUid() ?? ''}:${[...ratingParents].sort().join('|')}`;
 		if (key !== this.ratingKey) {
 			this.ratingsStop?.();
 			this.ratingKey = key;

@@ -34,6 +34,16 @@ interface SideState {
 	writeSeq: number;
 	/** A thumb move waits for its debounced write. */
 	pending: boolean;
+	/** The writes run one after another, so an older value never lands after a newer one. */
+	chain?: Promise<void>;
+}
+
+/** Queue one write behind the ones before it; a failed write does not stop the queue. */
+function queueWrite(state: SideState, write: () => Promise<void>): Promise<void> {
+	const run = (state.chain ?? Promise.resolve()).then(write);
+	state.chain = run.catch(() => undefined);
+
+	return run;
 }
 
 async function save(state: SideState, mainId: string): Promise<void> {
@@ -43,7 +53,11 @@ async function save(state: SideState, mainId: string): Promise<void> {
 	state.status = 'saving';
 	m.redraw();
 	try {
-		await setMySide(mainId, state.value);
+		await queueWrite(state, async () => {
+			// A newer move is queued behind this one and writes the latest value: skip this one.
+			if (seq !== state.writeSeq) return;
+			await setMySide(mainId, state.value);
+		});
 		if (seq === state.writeSeq) state.status = 'saved';
 	} catch (error) {
 		console.error('[SideStep] save failed:', error);
@@ -98,9 +112,12 @@ export const SideView: m.Component<StepAttrs> = {
 		// (setMySide drops it when the sides are frozen by then)
 		if (state.pending) {
 			state.pending = false;
-			setMySide(vnode.attrs.main.statementId, state.value).catch((error: unknown) => {
-				console.error('[SideStep] flush on leave failed:', error);
-			});
+			const flushed = state.value;
+			queueWrite(state, () => setMySide(vnode.attrs.main.statementId, flushed)).catch(
+				(error: unknown) => {
+					console.error('[SideStep] flush on leave failed:', error);
+				},
+			);
 		}
 	},
 

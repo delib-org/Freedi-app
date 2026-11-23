@@ -618,6 +618,14 @@ const ar: Record<string, string> = {
 	'console.ratings_one': 'تقييم واحد',
 	'summary.too_few': 'عدد الطلاب قليل جدًا للعرض',
 	'side.locked': 'أُغلقت الجوانب بعد التصويت',
+	'identity.replaced': 'سجّل هذا الهاتف الدخول من جديد كطالب جديد، لذلك يُحمَّل الدرس مرة أخرى لك',
+	'console.held_paused': 'الدرس متوقف مؤقتًا. استأنفه لتنفيذ ذلك',
+	'console.held_ended': 'انتهى الدرس، لذلك لم يعد ممكنًا التغيير',
+	'console.projector_standing': 'الدرس متوقف مؤقتًا أو منتهٍ: لن يتغير ما يظهر على جهاز العرض',
+	'console.act_class_code': 'إنشاء رمز الانضمام',
+	'lesson.unavailable': 'هذا الدرس غير متاح لك الآن',
+	'lesson.load_failed': 'تعذّر علينا فتح الدرس. تحقّق من الاتصال وحاول مرة أخرى',
+	'lesson.retry': 'حاول مرة أخرى',
 };
 
 export default ar;

@@ -26,6 +26,8 @@ import type { Unsubscribe } from '@/lib/firebase';
 
 let loading = true;
 let failed = false;
+/** The lesson cannot be read (refused or gone for good): not "not a lesson", and not a retry either. */
+let unavailable = false;
 /** The id is a class or teacher home (teachers only): never a lesson, never loaded. */
 let homeId = false;
 let mainUnsub: Unsubscribe | null = null;
@@ -59,63 +61,88 @@ function notALesson(): m.Vnode {
 	]);
 }
 
+/** A lesson that could not be opened: its own words, and a Retry when trying again can help. */
+function lessonScreen(messageKey: string, withRetry: boolean): m.Vnode {
+	return m('main.door', [
+		m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+		m('h1.door__title', { tabindex: '-1', role: 'alert', oncreate: focusHeading }, t(messageKey)),
+		withRetry
+			? m(
+					'button.btn.btn--primary.door__enter',
+					{ type: 'button', 'data-testid': 'lesson-retry', onclick: () => void startHub() },
+					t('lesson.retry'),
+				)
+			: m(m.route.Link, { class: 'btn btn--primary door__enter', href: '/' }, t('login.have_code')),
+	]);
+}
+
 function focusHeading(vnode: m.VnodeDOM): void {
 	(vnode.dom as HTMLElement).focus();
 }
 
-export const MainHub: m.Component = {
-	async oninit() {
-		const mine = ++generation;
-		const stale = (): boolean => mine !== generation;
-		setFollowLessonLanguage(true);
-		failed = false;
-		homeId = false;
-		const mainId = m.route.param('mid');
-		if (!mainId) {
-			loading = false;
-			m.route.set('/', undefined, { replace: true });
+async function startHub(): Promise<void> {
+	const mine = ++generation;
+	const stale = (): boolean => mine !== generation;
+	setFollowLessonLanguage(true);
+	failed = false;
+	unavailable = false;
+	homeId = false;
+	const mainId = m.route.param('mid');
+	if (!mainId) {
+		loading = false;
+		m.route.set('/', undefined, { replace: true });
+
+		return;
+	}
+	if (isHomeId(mainId)) {
+		// the rules refuse a student the home anyway; say "not a lesson" without asking
+		homeId = true;
+		loading = false;
+		m.redraw();
+
+		return;
+	}
+	// A repeat visit finds the same statement in the store: render at once and
+	// re-attach the listeners behind it.
+	loading = getMainStatement()?.statementId !== mainId;
+	if (!loading) m.redraw();
+	try {
+		await ensureUser();
+		if (stale()) return;
+		if (loading) await loadMainStatement(mainId);
+		if (stale()) return;
+		const main = getMainStatement();
+		if (main) await checkAdminStatus(mainId, main.creatorId);
+		// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
+		if (stale()) return;
+		if (main && sendsToConsole(main)) {
+			m.route.set(`/t/${mainId}`, undefined, { replace: true });
 
 			return;
 		}
-		if (isHomeId(mainId)) {
-			// the rules refuse a student the home anyway; say "not a lesson" without asking
-			homeId = true;
+		teardown();
+		mainUnsub = subscribeMainStatement(mainId, () => {
+			if (stale()) return;
+			unavailable = true;
+			m.redraw();
+		});
+		subUnsub = subscribeSubQuestions(mainId);
+	} catch (err) {
+		if (stale()) return;
+		console.error('[MainHub] Failed to load:', err);
+		if ((err as { code?: unknown } | null)?.code === 'permission-denied') unavailable = true;
+		else failed = true;
+	} finally {
+		if (!stale()) {
 			loading = false;
 			m.redraw();
-
-			return;
 		}
-		// A repeat visit finds the same statement in the store: render at once and
-		// re-attach the listeners behind it.
-		loading = getMainStatement()?.statementId !== mainId;
-		if (!loading) m.redraw();
-		try {
-			await ensureUser();
-			if (stale()) return;
-			if (loading) await loadMainStatement(mainId);
-			if (stale()) return;
-			const main = getMainStatement();
-			if (main) await checkAdminStatus(mainId, main.creatorId);
-			// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
-			if (stale()) return;
-			if (main && sendsToConsole(main)) {
-				m.route.set(`/t/${mainId}`, undefined, { replace: true });
+	}
+}
 
-				return;
-			}
-			teardown();
-			mainUnsub = subscribeMainStatement(mainId);
-			subUnsub = subscribeSubQuestions(mainId);
-		} catch (err) {
-			if (stale()) return;
-			console.error('[MainHub] Failed to load:', err);
-			failed = true;
-		} finally {
-			if (!stale()) {
-				loading = false;
-				m.redraw();
-			}
-		}
+export const MainHub: m.Component = {
+	oninit() {
+		void startHub();
 	},
 
 	onremove() {
@@ -126,7 +153,8 @@ export const MainHub: m.Component = {
 	view() {
 		if (homeId) return notALesson();
 		if (loading) return m(SplashLoader);
-		if (failed) return m('.main-hub', m('.main-hub__empty', t('solutions.error.failed')));
+		if (unavailable) return lessonScreen('lesson.unavailable', false);
+		if (failed) return lessonScreen('lesson.load_failed', true);
 
 		const main = getMainStatement();
 		if (!main?.statementSettings?.lessonPlan || isClassHome(main)) return notALesson();
