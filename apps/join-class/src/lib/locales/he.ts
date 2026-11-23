@@ -625,6 +625,10 @@ const he: Record<string, string> = {
 	'lesson.unavailable': 'השיעור הזה לא זמין לך כרגע',
 	'lesson.load_failed': 'לא הצלחנו לפתוח את השיעור. כדאי לבדוק את החיבור ולנסות שוב',
 	'lesson.retry': 'לנסות שוב',
+	'console.votes_cast': 'כבר הצביעו. צריך לאפס את ההצבעה קודם כדי לשנות את הרשימה הקצרה',
+	'share.whatsapp': 'שיתוף בוואטסאפ',
+	'share.linkedin': 'שיתוף בלינקדאין',
+	'share.copy_link': 'העתקת הקישור',
 };
 
 export default he;

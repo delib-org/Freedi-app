@@ -626,6 +626,10 @@ const ar: Record<string, string> = {
 	'lesson.unavailable': 'هذا الدرس غير متاح لك الآن',
 	'lesson.load_failed': 'تعذّر علينا فتح الدرس. تحقّق من الاتصال وحاول مرة أخرى',
 	'lesson.retry': 'حاول مرة أخرى',
+	'console.votes_cast': 'تم الإدلاء بأصوات بالفعل. أعد ضبط التصويت أولًا لتغيير القائمة المختصرة',
+	'share.whatsapp': 'المشاركة عبر واتساب',
+	'share.linkedin': 'المشاركة عبر لينكدإن',
+	'share.copy_link': 'نسخ الرابط',
 };
 
 export default ar;

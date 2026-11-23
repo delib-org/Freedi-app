@@ -133,7 +133,7 @@ export const WizColFooter: m.Component = {
 					{
 						type: 'button',
 						onclick: openWhatsApp,
-						'aria-label': 'Share on WhatsApp',
+						'aria-label': t('share.whatsapp'),
 					},
 					WhatsAppIcon(),
 				),
@@ -142,7 +142,7 @@ export const WizColFooter: m.Component = {
 					{
 						type: 'button',
 						onclick: openLinkedIn,
-						'aria-label': 'Share on LinkedIn',
+						'aria-label': t('share.linkedin'),
 					},
 					LinkedInIcon(),
 				),
@@ -151,7 +151,7 @@ export const WizColFooter: m.Component = {
 					{
 						type: 'button',
 						onclick: copyLink,
-						'aria-label': 'Copy link',
+						'aria-label': t('share.copy_link'),
 					},
 					copied ? null : LinkIcon(),
 				),

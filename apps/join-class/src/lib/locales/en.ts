@@ -639,6 +639,10 @@ const en: Record<string, string> = {
 	'lesson.unavailable': 'This lesson is not available to you right now',
 	'lesson.load_failed': 'We could not open the lesson. Check the connection and try again',
 	'lesson.retry': 'Try again',
+	'console.votes_cast': 'Votes were already cast. Reset the vote first to change the shortlist',
+	'share.whatsapp': 'Share on WhatsApp',
+	'share.linkedin': 'Share on LinkedIn',
+	'share.copy_link': 'Copy link',
 };
 
 export default en;

@@ -642,6 +642,15 @@ const nl: Record<string, string> = {
 	'lesson.load_failed':
 		'We konden de les niet openen. Controleer de verbinding en probeer het opnieuw',
 	'lesson.retry': 'Probeer opnieuw',
+	'console.votes_cast':
+		'Er zijn al stemmen uitgebracht. Zet de stemming eerst terug om de shortlist te wijzigen',
+	'splash.title': 'WizCol',
+	'splash.tagline': 'Collectieve beslissingen krachtiger maken',
+	'splash.status': 'Je werkruimte wordt geladen...',
+	'solutions.error.failed': 'De vraag kon niet worden geladen',
+	'share.whatsapp': 'Delen via WhatsApp',
+	'share.linkedin': 'Delen via LinkedIn',
+	'share.copy_link': 'Link kopiëren',
 };
 
 export default nl;

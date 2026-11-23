@@ -642,6 +642,15 @@ const es: Record<string, string> = {
 	'lesson.unavailable': 'Esta lección no está disponible para ti ahora',
 	'lesson.load_failed': 'No pudimos abrir la lección. Comprueba la conexión e inténtalo de nuevo',
 	'lesson.retry': 'Intentar de nuevo',
+	'console.votes_cast':
+		'Ya se emitieron votos. Reinicia primero la votación para cambiar la lista corta',
+	'splash.title': 'WizCol',
+	'splash.tagline': 'Potenciando las decisiones colectivas',
+	'splash.status': 'Cargando tu espacio de trabajo...',
+	'solutions.error.failed': 'No se pudo cargar la pregunta',
+	'share.whatsapp': 'Compartir por WhatsApp',
+	'share.linkedin': 'Compartir en LinkedIn',
+	'share.copy_link': 'Copiar enlace',
 };
 
 export default es;

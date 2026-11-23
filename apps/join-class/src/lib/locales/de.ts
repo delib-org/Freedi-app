@@ -648,6 +648,15 @@ const de: Record<string, string> = {
 	'lesson.load_failed':
 		'Wir konnten die Stunde nicht öffnen. Prüfe die Verbindung und versuche es erneut',
 	'lesson.retry': 'Erneut versuchen',
+	'console.votes_cast':
+		'Es wurden bereits Stimmen abgegeben. Setze die Abstimmung zuerst zurück, um die Auswahl zu ändern',
+	'splash.title': 'WizCol',
+	'splash.tagline': 'Kollektive Entscheidungen stärken',
+	'splash.status': 'Dein Arbeitsbereich wird geladen...',
+	'solutions.error.failed': 'Die Frage konnte nicht geladen werden',
+	'share.whatsapp': 'Über WhatsApp teilen',
+	'share.linkedin': 'Auf LinkedIn teilen',
+	'share.copy_link': 'Link kopieren',
 };
 
 export default de;

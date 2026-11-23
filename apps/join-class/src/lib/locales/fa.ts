@@ -627,6 +627,21 @@ const fa: Record<string, string> = {
 	'lesson.unavailable': 'این درس الان برای تو در دسترس نیست',
 	'lesson.load_failed': 'نتوانستیم درس را باز کنیم. اتصال را بررسی کن و دوباره امتحان کن',
 	'lesson.retry': 'دوباره امتحان کن',
+	'console.votes_cast':
+		'رأی‌ها قبلاً ثبت شده‌اند. برای تغییر فهرست کوتاه، ابتدا رأی‌گیری را بازنشانی کن',
+	'splash.title': 'WizCol',
+	'splash.tagline': 'تصمیم‌های جمعی را توانمند می‌کنیم',
+	'splash.status': 'فضای کار شما در حال بارگذاری است...',
+	'solutions.error.failed': 'بارگذاری پرسش ناموفق بود',
+	'evaluation.aria_label': 'به این پیشنهاد امتیاز بده',
+	'evaluation.like': 'می‌پسندم',
+	'evaluation.half_like': 'تا حدی می‌پسندم',
+	'evaluation.neutral': 'بی‌طرف',
+	'evaluation.half_dislike': 'تا حدی نمی‌پسندم',
+	'evaluation.dislike': 'نمی‌پسندم',
+	'share.whatsapp': 'اشتراک‌گذاری در واتس‌اپ',
+	'share.linkedin': 'اشتراک‌گذاری در لینکدین',
+	'share.copy_link': 'کپی پیوند',
 };
 
 export default fa;
