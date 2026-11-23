@@ -1,12 +1,13 @@
 import { CLASS_LANGUAGE_FLAGS_COLLECTION } from '@freedi/shared-types';
-import { containsBadLanguage } from '../../fn_profanityChecker';
+import { checkLanguage } from '../../fn_profanityChecker';
 import { postWithPen } from './penSeed';
 import { FakeFirestore } from './fakeFirestore';
 
 /**
- * IA 24.3: "a failure must never accuse a child". The real detector, with the
- * model service down, answers "fine", and the proposal is published with no
- * flag for the teacher.
+ * IA 24.3: "a failure must never accuse a child", and it must not let words
+ * through unseen either. The real check, with the model service down, answers
+ * `unchecked`: the proposal is published with a mark for the teacher, and no
+ * refused-attempt flag names the student.
  */
 
 jest.mock('../../config/gemini', () => ({
@@ -20,12 +21,14 @@ jest.mock('../../config/gemini', () => ({
 	}),
 }));
 
+const NOW = 1_000;
+
 describe('the language check when the detector is down', () => {
-	it('containsBadLanguage answers false, not an accusation', async () => {
-		await expect(containsBadLanguage('anything at all')).resolves.toBe(false);
+	it('checkLanguage answers unchecked, not an accusation', async () => {
+		await expect(checkLanguage('anything at all')).resolves.toBe('unchecked');
 	});
 
-	it('a proposal goes through and nobody is flagged', async () => {
+	it('a proposal goes through, marked for the teacher, and nobody is flagged', async () => {
 		const fake = new FakeFirestore();
 		fake.seed('statements/m', {
 			statementId: 'm',
@@ -52,9 +55,10 @@ describe('the language check when the detector is down', () => {
 			fake,
 			's',
 			{ mainId: 'm', proposalId: 'p', text: 'A fine idea' },
-			{ detect: containsBadLanguage },
+			{ detect: checkLanguage, now: () => NOW },
 		);
 		expect(res).toEqual({ ok: true, proposalId: 'p' });
 		expect(fake.list(CLASS_LANGUAGE_FLAGS_COLLECTION)).toHaveLength(0);
+		expect(fake.read('statements/p')).toMatchObject({ classLanguageUncheckedAt: NOW });
 	});
 });

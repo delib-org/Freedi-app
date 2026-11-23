@@ -1,4 +1,5 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import { CLASS_PROPOSAL_MAX_LENGTH, Collections, functionConfig } from '@freedi/shared-types';
 import type {
@@ -7,7 +8,8 @@ import type {
 	Statement,
 } from '@freedi/shared-types';
 import { db } from '../db';
-import { containsBadLanguage } from '../fn_profanityChecker';
+import { checkLanguage } from '../fn_profanityChecker';
+import type { LanguageVerdict } from '../fn_profanityChecker';
 import { loadChallenge, loadMain, requireId, requireUid } from './classroomAccess';
 import { loadMembership } from './classroomMembers';
 import { toHttpsError } from './classroomErrors';
@@ -23,8 +25,11 @@ import { assertBallotNotFrozen, assertEditableProposal, cleanProposalText } from
  */
 
 export interface EditProposalDeps {
-	/** True when the text should be refused. Fails open (see containsBadLanguage). */
-	detect: (text: string) => Promise<boolean>;
+	/**
+	 * The language check; never throws (see checkLanguage). `unchecked` saves the
+	 * text with `classLanguageUncheckedAt` for the teacher to look at.
+	 */
+	detect: (text: string) => Promise<LanguageVerdict>;
 	now?: () => number;
 }
 
@@ -49,7 +54,8 @@ export async function editProposal(
 	assertEditableProposal(proposal, challenge.statementId, actorUid, teacher);
 
 	const now = (deps.now ?? Date.now)();
-	if (!teacher && (await deps.detect(text))) {
+	const verdict: LanguageVerdict = teacher ? 'clean' : await deps.detect(text);
+	if (verdict === 'offensive') {
 		await writeLanguageFlag(firestore, {
 			mainId,
 			uid: actorUid,
@@ -65,7 +71,11 @@ export async function editProposal(
 	await firestore
 		.collection(Collections.statements)
 		.doc(proposalId)
-		.update({ statement: text, lastUpdate: now });
+		.update({
+			statement: text,
+			lastUpdate: now,
+			classLanguageUncheckedAt: verdict === 'unchecked' ? now : FieldValue.delete(),
+		});
 
 	return { ok: true, proposalId };
 }
@@ -79,7 +89,7 @@ export const classEditProposal = onCall(
 		try {
 			uid = requireUid(request);
 
-			return await editProposal(db, uid, request.data, { detect: containsBadLanguage });
+			return await editProposal(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {
 			// Never the text: it is a child's words, and this is Cloud Logging.
 			throw toHttpsError(error, {

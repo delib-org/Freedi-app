@@ -62,7 +62,7 @@ function seed(tableOverrides: Partial<ClassTable> = {}): FakeFirestore {
 	return fake;
 }
 
-const deps: PostProposalDeps = { detect: async () => false, now: () => NOW };
+const deps: PostProposalDeps = { detect: async () => 'clean', now: () => NOW };
 const send = (fake: FakeFirestore, uid: string, id: string) =>
 	postProposal(fake.asFirestore(), uid, { mainId: MAIN, proposalId: id, text: 'An idea' }, deps);
 

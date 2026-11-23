@@ -16,7 +16,8 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
-import { containsBadLanguage } from '../fn_profanityChecker';
+import { checkLanguage } from '../fn_profanityChecker';
+import type { LanguageVerdict } from '../fn_profanityChecker';
 import { loadMain, requireId, requireUid, subscriptionRef } from './classroomAccess';
 import { creatorOf, loadMembership } from './classroomMembers';
 import { writeLanguageFlag } from './languageFlags';
@@ -47,8 +48,11 @@ import type { ReplyDevice, ReplyPushSender } from './replyPush';
  */
 
 export interface PostReplyDeps {
-	/** True when the text should be refused. Fails open (see containsBadLanguage). */
-	detect: (text: string) => Promise<boolean>;
+	/**
+	 * The language check; never throws (see checkLanguage). `unchecked` publishes
+	 * the reply with `classLanguageUncheckedAt` for the teacher to look at.
+	 */
+	detect: (text: string) => Promise<LanguageVerdict>;
 	send?: ReplyPushSender;
 	now?: () => number;
 }
@@ -98,7 +102,8 @@ export async function postReply(
 	const question = questionSnap?.exists ? (questionSnap.data() as Statement) : undefined;
 	assertReplyTarget(proposal, question, mainId);
 
-	if (!teacher && (await deps.detect(text))) {
+	const verdict: LanguageVerdict = teacher ? 'clean' : await deps.detect(text);
+	if (verdict === 'offensive') {
 		// Not published; the teacher is flagged (IA 24.4). The flag never fails the refusal.
 		await writeLanguageFlag(firestore, {
 			mainId,
@@ -152,7 +157,13 @@ export async function postReply(
 			lastPushAt: current.replyPushAt,
 			pushCount: current.replyPushCount,
 		});
-		tx.set(replyRef, { ...built, createdAt: now, lastUpdate: now, classReply: marker });
+		tx.set(replyRef, {
+			...built,
+			createdAt: now,
+			lastUpdate: now,
+			classReply: marker,
+			...(verdict === 'unchecked' ? { classLanguageUncheckedAt: now } : {}),
+		});
 		tx.update(statementRef(firestore, proposalId), {
 			replyCount: (current.replyCount ?? 0) + 1,
 			lastReplyAt: now,
@@ -188,7 +199,7 @@ export const classPostReply = onCall(
 		try {
 			uid = requireUid(request);
 
-			return await postReply(db, uid, request.data, { detect: containsBadLanguage });
+			return await postReply(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {
 			// Never the text: it is a child's words, and this is Cloud Logging.
 			throw toHttpsError(error, {

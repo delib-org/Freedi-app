@@ -1,5 +1,5 @@
 import type { Message } from 'firebase-admin/messaging';
-import { CLASS_REPLY_MAX_LENGTH } from '@freedi/shared-types';
+import { CLASS_LANGUAGE_FLAGS_COLLECTION, CLASS_REPLY_MAX_LENGTH } from '@freedi/shared-types';
 import type { ClassPostReplyRequest } from '@freedi/shared-types';
 import { postReply } from '../fn_classPostReply';
 import type { PostReplyDeps } from '../fn_classPostReply';
@@ -99,7 +99,7 @@ function harness(flagged = false, invalid: string[] = []): Harness {
 		sent,
 		clock,
 		deps: {
-			detect: async () => flagged,
+			detect: async () => (flagged ? 'offensive' : 'clean'),
 			send: async (messages) => {
 				sent.push(messages);
 
@@ -152,6 +152,21 @@ describe('classPostReply', () => {
 			classReply: { role: 'author' },
 		});
 		expect(fake.read(`statements/${PROPOSAL}`)).toMatchObject({ replyCount: 2 });
+	});
+
+	it('publishes a reply the check could not judge, marked for the teacher', async () => {
+		const fake = seedLesson();
+		const h = harness();
+		const request = req();
+		const res = await postReply(fake.asFirestore(), CLASSMATE, request, {
+			...h.deps,
+			detect: async () => 'unchecked',
+		});
+		expect(res).toEqual({ ok: true, replyId: request.replyId });
+		expect(fake.read(`statements/${request.replyId}`)).toMatchObject({
+			classLanguageUncheckedAt: NOW,
+		});
+		expect(fake.list(CLASS_LANGUAGE_FLAGS_COLLECTION)).toHaveLength(0);
 	});
 
 	it('refuses hurtful words: nothing written, the client keeps the text', async () => {

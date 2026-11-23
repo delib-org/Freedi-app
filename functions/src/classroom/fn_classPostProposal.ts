@@ -18,7 +18,8 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
-import { containsBadLanguage } from '../fn_profanityChecker';
+import { checkLanguage } from '../fn_profanityChecker';
+import type { LanguageVerdict } from '../fn_profanityChecker';
 import {
 	loadChallenge,
 	loadMain,
@@ -57,15 +58,16 @@ import {
  * name goes on the document.
  *
  * Refused words: nothing is written, the teacher is flagged, the answer is
- * `{ ok: false, reason: 'language' }`. A detector failure passes the text (see
- * containsBadLanguage): a failure must never accuse a child. The teacher's
- * own text is not checked. `proposalId` is the client's, so a retry after a
+ * `{ ok: false, reason: 'language' }`. A detector failure (`unchecked`) publishes
+ * the text with `classLanguageUncheckedAt`, for the teacher to look at: a failure
+ * must never accuse a child, nor let a prompt trick slip through unseen, nor stop
+ * a whole class while the model is down. The teacher's own text is not checked. `proposalId` is the client's, so a retry after a
  * dropped answer is the same write.
  */
 
 export interface PostProposalDeps {
-	/** True when the text should be refused. Fails open (see containsBadLanguage). */
-	detect: (text: string) => Promise<boolean>;
+	/** The language check; never throws (see checkLanguage). */
+	detect: (text: string) => Promise<LanguageVerdict>;
 	now?: () => number;
 }
 
@@ -177,7 +179,8 @@ export async function postProposal(
 	}
 
 	const now = (deps.now ?? Date.now)();
-	if (!teacher && (await deps.detect(text))) {
+	const verdict: LanguageVerdict = teacher ? 'clean' : await deps.detect(text);
+	if (verdict === 'offensive') {
 		await writeLanguageFlag(firestore, {
 			mainId,
 			uid: actorUid,
@@ -216,7 +219,13 @@ export async function postProposal(
 			const penTable = tableSnap?.exists ? (tableSnap.data() as ClassTable) : undefined;
 			if (penTableRef && !penTable) throw noPen();
 			if (penTable) assertHoldsPen(penTable, actorUid);
-			tx.create(ref, { ...built, createdAt: now, lastUpdate: now, classTable: author.marker });
+			tx.create(ref, {
+				...built,
+				createdAt: now,
+				lastUpdate: now,
+				classTable: author.marker,
+				...(verdict === 'unchecked' ? { classLanguageUncheckedAt: now } : {}),
+			});
 			// The send frees the pen and counts the writer; the last one moves the table to rate.
 			if (penTableRef && penTable) tx.set(penTableRef, afterProposalSent(penTable, actorUid, now));
 		});
@@ -246,7 +255,7 @@ export const classPostProposal = onCall(
 		try {
 			uid = requireUid(request);
 
-			return await postProposal(db, uid, request.data, { detect: containsBadLanguage });
+			return await postProposal(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {
 			// Never the text: it is a child's words, and this is Cloud Logging.
 			throw toHttpsError(error, {

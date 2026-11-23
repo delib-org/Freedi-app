@@ -22,7 +22,7 @@ const SECRET_NAME = 'Yael the phoneless';
 const NOW = 2_000_000;
 
 const deps = (flagged = false): PostProposalDeps => ({
-	detect: async () => flagged,
+	detect: async () => (flagged ? 'offensive' : 'clean'),
 	now: () => NOW,
 });
 
