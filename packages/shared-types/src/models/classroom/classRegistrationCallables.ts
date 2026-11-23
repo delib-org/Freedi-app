@@ -28,7 +28,16 @@ export type ClassRegistrationErrorReason =
 	/** The reserved seat is gone (the person arrived, or the seating was copied again). */
 	| 'seat-taken'
 	/** The "it's me" request was answered already (or withdrawn): nothing left to approve. */
-	| 'seat-claim-resolved';
+	| 'seat-claim-resolved'
+	/** The lesson took CLASS_WALK_INS_MAX people without registration: the teacher adds more by hand. */
+	| 'walk-ins-full';
+
+/**
+ * Most people one connected lesson lets in without registration (audit R9): a
+ * flood of fresh anonymous accounts cannot fill a lesson's tables with
+ * strangers. Roomy for a real event (registrations come in by name, not here).
+ */
+export const CLASS_WALK_INS_MAX = 200;
 
 /**
  * `classConnectRegistration` (admin, who must also host the registration with
@@ -132,11 +141,13 @@ export type ClassNameAnswer =
 	/** "להצטרף בלי הרשמה". */
 	| { kind: 'joinWithout' };
 
-/** One registration a shared name could be, by table only. */
+/**
+ * One registration a shared name could be. Opaque on purpose (audit S3): a
+ * name is not a secret, so typing one never tells where that person sits or
+ * which topic they chose. The screen labels the choices by their order.
+ */
 export interface ClassNameChoice {
 	seatId: string;
-	tableN: number;
-	topic?: string;
 }
 
 /**
@@ -225,4 +236,17 @@ export interface ClassResolveSeatClaimRequest {
 }
 export interface ClassResolveSeatClaimResponse {
 	status: Exclude<ClassSeatClaimStatus, 'pending'>;
+}
+
+/**
+ * `classResolveCode` (any signed-in caller): the lesson behind a six-digit
+ * class code (`/c/:code`). Rate limited per account and address, so the code
+ * space cannot be walked (audit S9); `classCodes` is no longer readable by
+ * students. `mainId` null: no such code.
+ */
+export interface ClassResolveCodeRequest {
+	code: string;
+}
+export interface ClassResolveCodeResponse {
+	mainId: string | null;
 }

@@ -92,9 +92,9 @@ const bridge: Record<string, string> = {
 		'Er is al iemand binnen onder deze naam. Ben jij dat, op een ander apparaat?',
 	'opening.name_taken.yes': 'Ja, dat ben ik',
 	'opening.name_taken.no': 'Nee, ik ben iemand anders',
-	'opening.name_twice': 'Twee mensen meldden zich aan onder deze naam. Welke tafel is van jou?',
-	'opening.name_twice.choice': 'Tafel {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'Tafel {{n}}',
+	'opening.name_twice':
+		'Twee mensen meldden zich aan onder deze naam. Welke aanmelding is van jou? Weet je het niet zeker, vraag het je leraar.',
+	'opening.name_twice.choice': 'Aanmelding {{n}}',
 	'opening.name_twice_later':
 		'Twee mensen meldden zich aan onder deze naam. Je kiest je tafel zodra de tafels er zijn.',
 	'table.pick_mine': 'Mijn tafel kiezen',

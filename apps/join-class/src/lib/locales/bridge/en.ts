@@ -89,9 +89,9 @@ const bridge: Record<string, string> = {
 	'opening.name_taken': 'Someone already came in under this name. Is it you, on another device?',
 	'opening.name_taken.yes': 'Yes, it is me',
 	'opening.name_taken.no': 'No, I am someone else',
-	'opening.name_twice': 'Two people registered under this name. Which table is yours?',
-	'opening.name_twice.choice': 'Table {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'Table {{n}}',
+	'opening.name_twice':
+		'Two people registered under this name. Which registration is yours? If you are not sure, ask your teacher.',
+	'opening.name_twice.choice': 'Registration {{n}}',
 	'opening.name_twice_later':
 		'Two people registered under this name. You will pick your table when the tables arrive.',
 	'table.pick_mine': 'Pick my table',

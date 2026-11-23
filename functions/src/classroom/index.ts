@@ -29,6 +29,7 @@ export { classSetLessonStatus } from './fn_classSetLessonStatus';
 export { classSetLessonRemoved } from './fn_classSetLessonRemoved';
 export { classCloneLesson } from './fn_classCloneLesson';
 export { classStartLesson } from './fn_classStartLesson';
+export { classResolveCode } from './fn_classResolveCode';
 export { classSnapshotGame } from './fn_classSnapshotGame';
 // Tables-Class bridge (IA tables-class-bridge): a lesson that seats a Tables registration.
 export {

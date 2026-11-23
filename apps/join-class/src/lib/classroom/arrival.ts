@@ -89,9 +89,12 @@ export function backToAsk(state: GateState): GateState {
 	return { ...state, step: { kind: 'ask' }, failed: false, saving: false };
 }
 
-/** The label key of one table choice (topic only when the registration has several). */
-export function choiceLabelKey(choice: ClassNameChoice): string {
-	return choice.topic ? 'opening.name_twice.choice' : 'opening.name_twice.choice_plain';
+/**
+ * The label of one choice when two registrations share a name: its place in
+ * the list (1-based). The server sends no table or topic (audit S3).
+ */
+export function choiceLabelParams(index: number): { key: string; n: number } {
+	return { key: 'opening.name_twice.choice', n: index + 1 };
 }
 
 /**

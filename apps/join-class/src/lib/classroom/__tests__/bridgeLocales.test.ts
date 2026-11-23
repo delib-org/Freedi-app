@@ -29,7 +29,7 @@ describe('Tables-Class bridge locale keys', () => {
 	});
 
 	it('are really translated: only proper words and numbers may repeat the English', () => {
-		const mayRepeat = new Set(['opening.name_twice.choice_plain', 'opening.name_twice.choice']);
+		const mayRepeat = new Set<string>();
 		for (const [lang, dictionary] of Object.entries(LOCALES)) {
 			if (lang === 'en') continue;
 			for (const key of Object.keys(bridgeEn)) {

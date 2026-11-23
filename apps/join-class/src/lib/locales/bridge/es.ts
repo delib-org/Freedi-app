@@ -89,9 +89,9 @@ const bridge: Record<string, string> = {
 	'opening.name_taken': 'Alguien ya entró con este nombre. ¿Eres tú, en otro dispositivo?',
 	'opening.name_taken.yes': 'Sí, soy yo',
 	'opening.name_taken.no': 'No, soy otra persona',
-	'opening.name_twice': 'Dos personas se inscribieron con este nombre. ¿Cuál es tu mesa?',
-	'opening.name_twice.choice': 'Mesa {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'Mesa {{n}}',
+	'opening.name_twice':
+		'Dos personas se inscribieron con este nombre. ¿Cuál es tu inscripción? Si no estás seguro, pregunta a tu docente.',
+	'opening.name_twice.choice': 'Inscripción {{n}}',
 	'opening.name_twice_later':
 		'Dos personas se inscribieron con este nombre. Elegirás tu mesa cuando lleguen las mesas.',
 	'table.pick_mine': 'Elegir mi mesa',

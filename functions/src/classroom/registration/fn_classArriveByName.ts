@@ -14,6 +14,8 @@ import type {
 	TableAssignmentRosterEntry,
 } from '@freedi/shared-types';
 import { db } from '../../db';
+import { RATE_BUDGETS } from '../../config/rateBudgets';
+import { enforceCallableRateLimit } from '../../utils/rateLimit';
 import { FULL_NAME_MIN_LENGTH } from '../../tableAssignment/constants';
 import { cleanText } from '../../tableAssignment/validation';
 import { requireId, requireUid } from '../classroomAccess';
@@ -87,19 +89,20 @@ async function findRegistrations(
 	}));
 }
 
-/** Two registrations share the name: they choose by table number and topic, nothing else. */
+/**
+ * Two registrations share the name: they choose between opaque seats (audit
+ * S3). No table number, no topic: typing a name must not tell where that
+ * person sits. Ordered by seat id, so the order says nothing about the tables.
+ */
 function choicesOf(matches: readonly NameMatch[]): ClassNameChoice[] {
-	return matches.flatMap(({ ledger }) =>
-		ledger?.tableN === undefined
-			? []
-			: [
-					{
-						seatId: ledger.seatId,
-						tableN: ledger.tableN,
-						...(ledger.topic ? { topic: ledger.topic } : {}),
-					},
-				],
-	);
+	return matches
+		.flatMap(({ ledger }) => (ledger?.tableN === undefined ? [] : [{ seatId: ledger.seatId }]))
+		.sort((a, b) => a.seatId.localeCompare(b.seatId));
+}
+
+/** Without registration: the gate's "join without" and "someone else". */
+function isWalkIn(answer: ClassNameAnswer | undefined): boolean {
+	return answer?.kind === 'joinWithout' || answer?.kind === 'someoneElse';
 }
 
 /**
@@ -126,7 +129,9 @@ export async function arriveByName(
 	const answer = parseAnswer(req?.answer);
 	const connected = await loadConnectedLesson(firestore, mainId);
 	const join = async (): Promise<ClassArriveByNameResponse> => {
-		const arrival = await joinWithoutRegistration(firestore, connected, callerUid, typed, now);
+		const arrival = await joinWithoutRegistration(firestore, connected, callerUid, typed, now, {
+			walkIn: true,
+		});
 		await withdrawSeatClaim(firestore, callerUid, mainId);
 
 		return { outcome: 'joined', ...arrival };
@@ -149,7 +154,7 @@ export async function arriveByName(
 		return { outcome: 'seated', ...arrival };
 	};
 
-	if (answer?.kind === 'joinWithout' || answer?.kind === 'someoneElse') return join();
+	if (isWalkIn(answer)) return join();
 	const matches = await findRegistrations(firestore, connected, tableAssignmentNameKey(typed));
 	if (matches.length === 0) return { outcome: 'notFound' };
 
@@ -186,6 +191,13 @@ export const classArriveByName = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			// Per uid AND lesson (audit S3, R9): the name gate cannot be used to probe a
+			// class list, nor walk-ins to flood a lesson.
+			const budgetKey = `${uid}--${requireId(request.data?.mainId, 'mainId')}`;
+			await enforceCallableRateLimit(request, RATE_BUDGETS.classArriveByName, budgetKey);
+			if (isWalkIn(request.data?.answer)) {
+				await enforceCallableRateLimit(request, RATE_BUDGETS.classWalkIn, budgetKey);
+			}
 
 			return await arriveByName(db, uid, request.data);
 		} catch (error) {

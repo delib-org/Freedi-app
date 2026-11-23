@@ -1,7 +1,7 @@
 import m from 'mithril';
 import '@/styles/student-c2.scss';
 import '@/styles/night/c2.scss';
-import type { ClassNameAnswer, ClassNameChoice, ClassSeatClaim } from '@freedi/shared-types';
+import type { ClassNameAnswer, ClassSeatClaim } from '@freedi/shared-types';
 import { StudentFrame } from '@/components/StudentFrame';
 import { t } from '@/lib/i18n';
 import { classState } from '@/lib/classroom/classState';
@@ -9,7 +9,7 @@ import { getCustomDisplayName, setCustomDisplayName } from '@/lib/store';
 import { getUserState } from '@/lib/user';
 import {
 	backToAsk,
-	choiceLabelKey,
+	choiceLabelParams,
 	initialGateState,
 	stepOfClaim,
 	stepOfResponse,
@@ -25,7 +25,7 @@ import type { Unsubscribe } from '@/lib/firebase';
  * arrived. One field, "write your full name, as you registered", and the four
  * answers the server can give besides "you are in":
  *   nameTaken  -> "is it you, on another device?"  (yes / someone else)
- *   nameTwice  -> pick your table (by number and topic, nothing else)
+ *   nameTwice  -> pick your registration (by its order only: no table, no topic)
  *   notFound   -> fix the name, or join without registering
  * Nobody becomes a walk-in silently. "Yes, it's me" on a seat someone is in
  * waits for the teacher to confirm (audit S1): the screen follows the
@@ -87,8 +87,10 @@ function button(
 	);
 }
 
-function choiceLabel(choice: ClassNameChoice): string {
-	return t(choiceLabelKey(choice), { n: choice.tableN, topic: choice.topic ?? '' });
+function choiceLabel(index: number): string {
+	const { key, n } = choiceLabelParams(index);
+
+	return t(key, { n });
 }
 
 function failedLine(gate: GateState): m.Children {
@@ -178,7 +180,7 @@ function body(state: GateInstance, mainId: string): m.Children {
 		return questionBlock(
 			t('opening.name_twice'),
 			'name-twice',
-			step.choices.map((choice) =>
+			step.choices.map((choice, index) =>
 				m(
 					'button.btn.btn--secondary.name-gate__action',
 					{
@@ -188,7 +190,7 @@ function body(state: GateInstance, mainId: string): m.Children {
 						disabled: busy,
 						onclick: () => void submit(state, mainId, { kind: 'pick', seatId: choice.seatId }),
 					},
-					choiceLabel(choice),
+					choiceLabel(index),
 				),
 			),
 			gate,

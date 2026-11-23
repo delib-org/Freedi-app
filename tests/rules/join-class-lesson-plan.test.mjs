@@ -256,9 +256,10 @@ describe('join-class lesson plans and homes', () => {
 	});
 
 	describe('a student with the code', () => {
-		it('resolves the code and reads the lesson, its questions and the list of them', async () => {
+		it('reads the lesson, its questions and the list of them (the code resolves through classResolveCode)', async () => {
 			const db = as(STUDENT);
-			await assertSucceeds(getDoc(doc(db, 'classCodes', CODE)));
+			// Audit S9: students resolve codes through the rate-limited callable, never a get.
+			await assertFails(getDoc(doc(db, 'classCodes', CODE)));
 			await assertSucceeds(getDoc(doc(db, 'statements', LESSON)));
 			await assertSucceeds(getDoc(doc(db, 'statements', Q)));
 			const scope = where('accessScope', 'in', ['open', LESSON]);

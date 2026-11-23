@@ -81,9 +81,9 @@ const bridge: Record<string, string> = {
 	'opening.name_taken': 'دخل شخص بهذا الاسم بالفعل. هل هو أنتم من جهاز آخر؟',
 	'opening.name_taken.yes': 'نعم، هذا أنا',
 	'opening.name_taken.no': 'لا، أنا شخص آخر',
-	'opening.name_twice': 'سجّل شخصان بهذا الاسم. أيّ طاولة هي طاولتكم؟',
-	'opening.name_twice.choice': 'الطاولة {{n}} · {{topic}}',
-	'opening.name_twice.choice_plain': 'الطاولة {{n}}',
+	'opening.name_twice':
+		'سجّل شخصان بهذا الاسم. أيّ تسجيل هو تسجيلكم؟ إن لم تكونوا متأكدين، فاسألوا المعلم.',
+	'opening.name_twice.choice': 'التسجيل {{n}}',
 	'opening.name_twice_later': 'سجّل شخصان بهذا الاسم. ستختارون طاولتكم عندما تصل الطاولات.',
 	'table.pick_mine': 'اختيار طاولتي',
 	'table.alone':

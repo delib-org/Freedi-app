@@ -24,6 +24,7 @@ vi.mock('../firebase', () => ({
 
 vi.mock('../classroom/api', () => ({
 	classStartLesson: vi.fn(),
+	classResolveCode: vi.fn(),
 	classEnterTableTalk: (...args: unknown[]) => mockEnterTableTalk(...args),
 }));
 
@@ -222,6 +223,22 @@ describe('ensureClassCode', () => {
 		mockRunTransaction.mockResolvedValueOnce(null).mockResolvedValueOnce('111222');
 		await expect(ensureClassCode('m1')).resolves.toBe('111222');
 		expect(mockRunTransaction).toHaveBeenCalledTimes(2);
+	});
+
+	it("treats a refused read of the candidate as taken (another workspace's code)", async () => {
+		mockRunTransaction
+			.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }))
+			.mockResolvedValueOnce('333444');
+		await expect(ensureClassCode('m1')).resolves.toBe('333444');
+		expect(mockRunTransaction).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not retry other failures', async () => {
+		mockRunTransaction.mockRejectedValueOnce(
+			Object.assign(new Error('x'), { code: 'unavailable' }),
+		);
+		await expect(ensureClassCode('m1')).rejects.toThrow('x');
+		expect(mockRunTransaction).toHaveBeenCalledTimes(1);
 	});
 
 	it('gives up after the attempt limit', async () => {

@@ -90,15 +90,12 @@ describe('the registered name gate', () => {
 		const { state, vnode } = mounted();
 		reach(state, {
 			outcome: 'nameTwice',
-			choices: [
-				{ seatId: 's1', tableN: 2, topic: 'Transport' },
-				{ seatId: 's2', tableN: 5 },
-			],
+			choices: [{ seatId: 's1' }, { seatId: 's2' }],
 		});
 		const text = shown(vnode);
 		expect(text).toContain('opening.name_twice');
-		expect(text).toContain('opening.name_twice.choice {"n":2,"topic":"Transport"}');
-		expect(text).toContain('opening.name_twice.choice_plain {"n":5,"topic":""}');
+		expect(text).toContain('opening.name_twice.choice {"n":1}');
+		expect(text).toContain('opening.name_twice.choice {"n":2}');
 	});
 
 	it('notFound: fix the name, or join without registering', () => {

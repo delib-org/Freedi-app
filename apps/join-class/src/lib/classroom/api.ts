@@ -13,6 +13,8 @@ import type {
 	ClassRegistrationSupportResponse,
 	ClassResolveSeatClaimRequest,
 	ClassResolveSeatClaimResponse,
+	ClassResolveCodeRequest,
+	ClassResolveCodeResponse,
 	ClassSeatByCodeRequest,
 	ClassSeatByCodeResponse,
 	ClassSupportBySideRequest,
@@ -251,6 +253,11 @@ export function classArriveByName(
 	req: ClassArriveByNameRequest,
 ): Promise<ClassArriveByNameResponse> {
 	return call('classArriveByName', req);
+}
+
+/** Anyone signed in: the lesson behind a six-digit class code (rate limited; null = no such code). */
+export function classResolveCode(req: ClassResolveCodeRequest): Promise<ClassResolveCodeResponse> {
+	return call('classResolveCode', req);
 }
 
 /** Admin: approve or deny an "it's me" request (the seat moves only on approve). */

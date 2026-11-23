@@ -15,8 +15,10 @@ import { makeEnv, seed } from './helpers.mjs';
 
 /**
  * `classCodes/{code}` is join-class's six-digit class code -> workspace lookup
- * behind /c/:code. Any signed-in user reads it (students are anonymous); only
- * an admin of the workspace it points at creates or updates it; nobody deletes.
+ * behind /c/:code. Students resolve codes through the rate-limited
+ * classResolveCode callable (audit S9), so only an admin of the workspace a code
+ * points at reads it; a missing code reads as missing (the free-code probe).
+ * Only that admin creates or updates it; nobody deletes.
  */
 describe('classCodes', () => {
 	let env;
@@ -57,8 +59,17 @@ describe('classCodes', () => {
 		await env?.cleanup();
 	});
 
-	it('lets any signed-in user resolve a code', async () => {
-		await assertSucceeds(getDoc(doc(env.authenticatedContext(STUDENT).firestore(), 'classCodes', CODE)));
+	it("lets the workspace's admin read its code, and nobody else (audit S9)", async () => {
+		await assertSucceeds(getDoc(doc(env.authenticatedContext(TEACHER).firestore(), 'classCodes', CODE)));
+		await assertFails(getDoc(doc(env.authenticatedContext(STUDENT).firestore(), 'classCodes', CODE)));
+		await assertFails(getDoc(doc(env.authenticatedContext(OTHER_TEACHER).firestore(), 'classCodes', CODE)));
+	});
+
+	it('answers "missing" for a free code, so a teacher can probe a candidate', async () => {
+		const snap = await assertSucceeds(
+			getDoc(doc(env.authenticatedContext(OTHER_TEACHER).firestore(), 'classCodes', '999999')),
+		);
+		if (snap.exists()) throw new Error('expected a missing code');
 	});
 
 	it('refuses listing the collection, even when signed in', async () => {

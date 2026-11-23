@@ -3,7 +3,7 @@ import type { ClassArrival, ClassArriveByNameResponse } from '@freedi/shared-typ
 import {
 	arrivedName,
 	backToAsk,
-	choiceLabelKey,
+	choiceLabelParams,
 	initialGateState,
 	isDeferredPick,
 	requestOf,
@@ -34,10 +34,7 @@ describe('stepOfResponse (every outcome of the name gate)', () => {
 	});
 
 	it('nameTwice: lets the student pick by table, with the choices the server sent', () => {
-		const choices = [
-			{ seatId: 's1', tableN: 2, topic: 'Transport' },
-			{ seatId: 's2', tableN: 5 },
-		];
+		const choices = [{ seatId: 's1' }, { seatId: 's2' }];
 		expect(stepOfResponse({ outcome: 'nameTwice', choices })).toEqual({ kind: 'twice', choices });
 	});
 
@@ -92,11 +89,9 @@ describe('the gate around the outcomes', () => {
 		});
 	});
 
-	it('labels a table choice with its topic only when it has one', () => {
-		expect(choiceLabelKey({ seatId: 's', tableN: 1, topic: 'A' })).toBe(
-			'opening.name_twice.choice',
-		);
-		expect(choiceLabelKey({ seatId: 's', tableN: 1 })).toBe('opening.name_twice.choice_plain');
+	it('labels a choice by its place in the list only (audit S3: no table, no topic)', () => {
+		expect(choiceLabelParams(0)).toEqual({ key: 'opening.name_twice.choice', n: 1 });
+		expect(choiceLabelParams(1)).toEqual({ key: 'opening.name_twice.choice', n: 2 });
 	});
 });
 

@@ -252,6 +252,8 @@ export const ClassRegistrationSchema = object({
 	seatsPerTable: optional(number()),
 	/** Registrations a device arrived on (first arrival only; a move to another device does not count). */
 	arrivedCount: optional(number()),
+	/** People who joined without registration (first join only), capped at CLASS_WALK_INS_MAX. */
+	walkInCount: optional(number()),
 });
 export type ClassRegistration = InferOutput<typeof ClassRegistrationSchema>;
 

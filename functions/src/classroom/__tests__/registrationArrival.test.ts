@@ -1,3 +1,4 @@
+import { CLASS_WALK_INS_MAX } from '@freedi/shared-types';
 import { seatLink } from '../../tableAssignment/fn_tablesSeatLink';
 import { cancelRegistration } from '../../tableAssignment/fn_tablesCancelRegistration';
 import { ClassroomError } from '../classroomErrors';
@@ -250,7 +251,7 @@ describe('classArriveByName (full name as the fallback)', () => {
 		expect(subOf(fake, 'laptop')).toBeUndefined();
 	});
 
-	it('lets two people of one name choose by table and topic, nothing else', async () => {
+	it('lets two people of one name choose between opaque seats: no table, no topic (audit S3)', async () => {
 		const fake = connectedRoom();
 		seedRegistration(fake, { contextStatementId: MAIN }, [
 			...REGISTRANTS.slice(0, 4),
@@ -262,15 +263,13 @@ describe('classArriveByName (full name as the fallback)', () => {
 			fullName: 'Dana Levi',
 		});
 
+		const roadsSeat = ledgerOf(fake, 'r5').seatId;
 		expect(asked).toEqual({
 			outcome: 'nameTwice',
-			choices: expect.arrayContaining([
-				{ seatId: expect.any(String), tableN: 1, topic: 'Water' },
-				{ seatId: expect.any(String), tableN: 2, topic: 'Roads' },
-			]),
+			choices: [ledgerOf(fake, 'r1').seatId, roadsSeat].sort().map((seatId) => ({ seatId })),
 		});
-		const choices = (asked as { choices: { seatId: string; tableN: number }[] }).choices;
-		const roads = choices.find((c) => c.tableN === 2) as { seatId: string };
+		expect(JSON.stringify(asked)).not.toMatch(/Water|Roads|tableN|topic/);
+		const roads = { seatId: roadsSeat };
 		const picked = await arriveByName(
 			fake.asFirestore(),
 			'phone',
@@ -322,6 +321,61 @@ describe('classArriveByName (full name as the fallback)', () => {
 		// Table 1 holds three reserved seats, table 2 two: the walk-in goes to 2.
 		expect(joined).toMatchObject({ outcome: 'joined', tableN: 2, fullName: 'Guest Person' });
 		expect(tableAt(fake, 2).memberUids).toEqual(['new']);
+	});
+
+	it('counts walk-ins and refuses new ones past the lesson cap; members already in still pass (audit R9)', async () => {
+		const fake = await copiedRoom();
+		const db = fake.asFirestore();
+		await arriveByName(
+			db,
+			'g1',
+			{ mainId: MAIN, fullName: 'Guest One', answer: { kind: 'joinWithout' } },
+			NOW,
+		);
+		expect(lessonOf(fake).statementSettings?.classRegistration?.walkInCount).toBe(1);
+		// The same device again adds nobody.
+		await arriveByName(
+			db,
+			'g1',
+			{ mainId: MAIN, fullName: 'Guest One', answer: { kind: 'joinWithout' } },
+			NOW,
+		);
+		expect(lessonOf(fake).statementSettings?.classRegistration?.walkInCount).toBe(1);
+
+		const lesson = lessonOf(fake) as unknown as {
+			statementSettings: { classRegistration: Record<string, unknown> };
+		};
+		fake.seed(`statements/${MAIN}`, {
+			...lesson,
+			statementSettings: {
+				...lesson.statementSettings,
+				classRegistration: {
+					...lesson.statementSettings.classRegistration,
+					walkInCount: CLASS_WALK_INS_MAX,
+				},
+			},
+		});
+		await expectRefusal(
+			arriveByName(db, 'g2', {
+				mainId: MAIN,
+				fullName: 'Guest Two',
+				answer: { kind: 'someoneElse' },
+			}),
+			'resource-exhausted',
+			'walk-ins-full',
+		);
+		expect(subOf(fake, 'g2')).toBeUndefined();
+		await expect(
+			arriveByName(db, 'g1', {
+				mainId: MAIN,
+				fullName: 'Guest One',
+				answer: { kind: 'joinWithout' },
+			}),
+		).resolves.toMatchObject({ outcome: 'joined' });
+		// A registered name still comes in.
+		await expect(
+			arriveByName(db, 'p', { mainId: MAIN, fullName: 'Avi Cohen' }),
+		).resolves.toMatchObject({ outcome: 'seated' });
 	});
 
 	it('leaves a walk-in without a table when no seat is free', async () => {
