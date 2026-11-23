@@ -2492,7 +2492,13 @@
   }
 }
 
+.title-history__notice {
+  font-size: var(--font-size-sm, 0.875rem);
+  color: var(--text-muted);
+}
+
 .title-history__btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2510,6 +2516,13 @@
     width: 1.125rem;
     height: 1.125rem;
     display: block;
+  }
+
+  // 44px touch target around the 32px visual.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 
   &:hover:not(:disabled),
@@ -2711,6 +2724,7 @@
 // Inline-end action button: hide / unhide a sub-question. Admins only —
 // participants never see hidden cards, so they don't need this control.
 .main-hub__question-card-hide {
+  position: relative;
   flex: 0 0 auto;
   align-self: center;
   display: inline-flex;
@@ -2731,6 +2745,12 @@
     width: 1.125rem;
     height: 1.125rem;
     display: block;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 
   &:hover,

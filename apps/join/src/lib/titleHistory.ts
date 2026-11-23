@@ -46,6 +46,18 @@ export function stepTitle(statementId: string, step: TitleStep): string | null {
 	return timeline.titles[target];
 }
 
+/** The title this history believes is saved right now, or null with no history. */
+export function currentHistoryTitle(statementId: string): string | null {
+	const timeline = timelines.get(statementId);
+
+	return timeline ? timeline.titles[timeline.index] : null;
+}
+
+/** Forget one question's history (someone else changed the title). */
+export function resetTitleHistory(statementId: string): void {
+	timelines.delete(statementId);
+}
+
 /** Test helper / sign-out reset. */
 export function clearTitleHistory(): void {
 	timelines.clear();

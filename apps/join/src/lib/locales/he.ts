@@ -155,6 +155,7 @@ const he: Record<string, string> = {
 	'admin.edit_title_aria': 'עריכת כותרת השאלה: {{name}}',
 	'admin.title_undo': 'ביטול שינוי הכותרת',
 	'admin.title_redo': 'שחזור שינוי הכותרת',
+	'admin.title_conflict': 'הכותרת שונתה על ידי מישהו אחר.',
 	'common.anonymous': 'אנונימי',
 	poweredByWizCol: 'החלטות חכמות על ידי WizCol',
 	shareMessage: 'גלו דרך חדשה לארגונים לקבל החלטות ביחד',
@@ -346,7 +347,8 @@ const he: Record<string, string> = {
 		'“{{name}}” וכל מה שמתחתיה יימחקו לצמיתות. תשובות שיימחקו גם הן: {{count}}. אי אפשר לבטל את הפעולה.',
 	'mainHub.delete.counting': 'סופרים את התשובות שיימחקו…',
 	'mainHub.delete.countFailed': 'לא הצלחנו לספור את התשובות. סגרו את החלון ונסו שוב.',
-	'mainHub.delete.failed': 'לא הצלחנו למחוק את השאלה. נסו שוב.',
+	'mainHub.delete.failed':
+		'לא ניתן היה למחוק חלק מהתשובות, ולכן השאלה נשמרה. תשובות שנותרו תחתיה: {{count}}.',
 	'mainHub.delete.cancel': 'ביטול',
 	'mainHub.delete.confirm': 'מחיקה',
 	'mainHub.delete.busy': 'מוחקים…',

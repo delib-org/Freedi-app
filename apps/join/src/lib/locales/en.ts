@@ -164,6 +164,7 @@ const en: Record<string, string> = {
 	'admin.edit_title_aria': 'Edit question title: {{name}}',
 	'admin.title_undo': 'Undo title change',
 	'admin.title_redo': 'Redo title change',
+	'admin.title_conflict': 'The title was changed by someone else.',
 	'common.anonymous': 'Anonymous',
 	poweredByWizCol: 'Smart decisions by WizCol',
 	shareMessage: 'Discover a new way for organizations to make decisions together',
@@ -370,7 +371,8 @@ const en: Record<string, string> = {
 		'“{{name}}” and everything under it will be deleted for good. Answers that will be deleted too: {{count}}. This cannot be undone.',
 	'mainHub.delete.counting': 'Counting the answers that would be deleted…',
 	'mainHub.delete.countFailed': 'Could not count the answers. Close this window and try again.',
-	'mainHub.delete.failed': 'Could not delete the question. Try again.',
+	'mainHub.delete.failed':
+		'Some answers could not be deleted, so the question was kept. Answers still under it: {{count}}.',
 	'mainHub.delete.cancel': 'Cancel',
 	'mainHub.delete.confirm': 'Delete',
 	'mainHub.delete.busy': 'Deleting…',

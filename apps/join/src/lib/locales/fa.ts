@@ -125,6 +125,7 @@ const fa: Record<string, string> = {
 	'admin.edit_title_aria': 'ویرایش عنوان پرسش: {{name}}',
 	'admin.title_undo': 'واگرد تغییر عنوان',
 	'admin.title_redo': 'بازگرداندن تغییر عنوان',
+	'admin.title_conflict': 'عنوان را شخص دیگری تغییر داده است.',
 	'common.anonymous': 'ناشناس',
 	poweredByWizCol: 'تصمیمات هوشمند با WizCol',
 	shareMessage: 'راهی نو برای تصمیم‌گیری مشترک سازمان‌ها را کشف کنید',
@@ -280,7 +281,8 @@ const fa: Record<string, string> = {
 		'«{{name}}» و هر چه زیر آن است برای همیشه حذف می‌شود. پاسخ‌هایی که همراه آن حذف می‌شوند: {{count}}. این کار قابل بازگشت نیست.',
 	'mainHub.delete.counting': 'در حال شمارش پاسخ‌هایی که حذف می‌شوند…',
 	'mainHub.delete.countFailed': 'شمارش پاسخ‌ها انجام نشد. این پنجره را ببندید و دوباره تلاش کنید.',
-	'mainHub.delete.failed': 'حذف پرسش انجام نشد. دوباره تلاش کنید.',
+	'mainHub.delete.failed':
+		'برخی پاسخ‌ها حذف نشدند، بنابراین پرسش نگه داشته شد. پاسخ‌های باقی‌مانده زیر آن: {{count}}.',
 	'mainHub.delete.cancel': 'انصراف',
 	'mainHub.delete.confirm': 'حذف',
 	'mainHub.delete.busy': 'در حال حذف…',

@@ -1,8 +1,9 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
-import { updateQuestionTitle } from '@/lib/store';
+import { readQuestionTitle, saveQuestionTitleStrict } from '@/lib/store';
 import { logError } from '@/lib/logError';
-import { canUndoTitle, canRedoTitle, stepTitle, type TitleStep } from '@/lib/titleHistory';
+import { canUndoTitle, canRedoTitle, type TitleStep } from '@/lib/titleHistory';
+import { applyTitleStep } from '@/lib/titleStep';
 
 interface TitleUndoRedoAttrs {
 	statementId: string;
@@ -11,20 +12,32 @@ interface TitleUndoRedoAttrs {
 	className?: string;
 }
 
+/** How long the "changed by someone else" notice stays up. */
+const NOTICE_MS = 6000;
+
 let busyId: string | null = null;
+let conflictId: string | null = null;
 
 async function applyStep(statementId: string, step: TitleStep): Promise<void> {
 	if (busyId) return;
-	const title = stepTitle(statementId, step);
-	if (title === null) return;
 	busyId = statementId;
+	conflictId = null;
 	m.redraw();
 	try {
-		// A real edit: the previous/next title is written back to Firestore.
-		await updateQuestionTitle(statementId, title);
+		// A real edit: the previous/next title is written back to Firestore, but
+		// only if nobody else renamed the question since this history last saved.
+		const result = await applyTitleStep(statementId, step, {
+			readTitle: readQuestionTitle,
+			writeTitle: saveQuestionTitleStrict,
+		});
+		if (result === 'conflict') {
+			conflictId = statementId;
+			setTimeout(() => {
+				if (conflictId === statementId) conflictId = null;
+				m.redraw();
+			}, NOTICE_MS);
+		}
 	} catch (err) {
-		// Put the cursor back so the button still offers the same step.
-		stepTitle(statementId, step === 'undo' ? 'redo' : 'undo');
 		logError(err, { operation: 'TitleUndoRedo.applyStep', statementId, metadata: { step } });
 	} finally {
 		busyId = null;
@@ -90,11 +103,15 @@ export const TitleUndoRedo: m.Component<TitleUndoRedoAttrs> = {
 		const { statementId, canEdit, className } = vnode.attrs;
 		const undoable = canUndoTitle(statementId);
 		const redoable = canRedoTitle(statementId);
-		if (!canEdit || (!undoable && !redoable)) return null;
+		const conflict = conflictId === statementId;
+		if (!canEdit || (!undoable && !redoable && !conflict)) return null;
 
 		return m('.title-history', { class: className, role: 'group' }, [
-			renderButton(statementId, 'undo', undoable),
-			renderButton(statementId, 'redo', redoable),
+			undoable || redoable ? renderButton(statementId, 'undo', undoable) : null,
+			undoable || redoable ? renderButton(statementId, 'redo', redoable) : null,
+			conflict
+				? m('span.title-history__notice', { role: 'status' }, t('admin.title_conflict'))
+				: null,
 		]);
 	},
 };

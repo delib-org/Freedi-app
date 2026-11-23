@@ -134,6 +134,7 @@ const nl: Record<string, string> = {
 	'admin.edit_title_aria': 'Vraagtitel bewerken: {{name}}',
 	'admin.title_undo': 'Titelwijziging ongedaan maken',
 	'admin.title_redo': 'Titelwijziging opnieuw toepassen',
+	'admin.title_conflict': 'De titel is door iemand anders gewijzigd.',
 	'common.anonymous': 'Anoniem',
 	poweredByWizCol: 'Slimme beslissingen met WizCol',
 	shareMessage: 'Ontdek een nieuwe manier voor organisaties om samen beslissingen te nemen',
@@ -304,7 +305,8 @@ const nl: Record<string, string> = {
 	'mainHub.delete.counting': 'De te verwijderen antwoorden worden geteld…',
 	'mainHub.delete.countFailed':
 		'De antwoorden konden niet worden geteld. Sluit dit venster en probeer het opnieuw.',
-	'mainHub.delete.failed': 'De vraag kon niet worden verwijderd. Probeer het opnieuw.',
+	'mainHub.delete.failed':
+		'Een aantal antwoorden kon niet worden verwijderd, daarom is de vraag bewaard. Antwoorden die er nog onder staan: {{count}}.',
 	'mainHub.delete.cancel': 'Annuleren',
 	'mainHub.delete.confirm': 'Verwijderen',
 	'mainHub.delete.busy': 'Bezig met verwijderen…',

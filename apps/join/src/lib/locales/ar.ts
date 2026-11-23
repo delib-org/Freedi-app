@@ -155,6 +155,7 @@ const ar: Record<string, string> = {
 	'admin.edit_title_aria': 'تعديل عنوان السؤال: {{name}}',
 	'admin.title_undo': 'التراجع عن تغيير العنوان',
 	'admin.title_redo': 'إعادة تغيير العنوان',
+	'admin.title_conflict': 'تم تغيير العنوان من قبل شخص آخر.',
 	'common.anonymous': 'مجهول',
 	poweredByWizCol: 'قرارات ذكية بواسطة WizCol',
 	shareMessage: 'اكتشف طريقة جديدة للمؤسسات لاتخاذ القرارات معاً',
@@ -318,7 +319,8 @@ const ar: Record<string, string> = {
 		'سيتم حذف «{{name}}» وكل ما تحته نهائيًا. الإجابات التي ستُحذف أيضًا: {{count}}. لا يمكن التراجع عن ذلك.',
 	'mainHub.delete.counting': 'جارٍ عدّ الإجابات التي ستُحذف…',
 	'mainHub.delete.countFailed': 'تعذّر عدّ الإجابات. أغلق هذه النافذة وحاول مرة أخرى.',
-	'mainHub.delete.failed': 'تعذّر حذف السؤال. حاول مرة أخرى.',
+	'mainHub.delete.failed':
+		'تعذّر حذف بعض الإجابات، لذلك بقي السؤال. الإجابات المتبقية تحته: {{count}}.',
 	'mainHub.delete.cancel': 'إلغاء',
 	'mainHub.delete.confirm': 'حذف',
 	'mainHub.delete.busy': 'جارٍ الحذف…',

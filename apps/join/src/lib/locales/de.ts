@@ -140,6 +140,7 @@ const de: Record<string, string> = {
 	'admin.edit_title_aria': 'Fragentitel bearbeiten: {{name}}',
 	'admin.title_undo': 'Titeländerung rückgängig machen',
 	'admin.title_redo': 'Titeländerung wiederherstellen',
+	'admin.title_conflict': 'Der Titel wurde von jemand anderem geändert.',
 	'common.anonymous': 'Anonym',
 	poweredByWizCol: 'Smarte Entscheidungen mit WizCol',
 	shareMessage:
@@ -313,7 +314,8 @@ const de: Record<string, string> = {
 	'mainHub.delete.counting': 'Die zu löschenden Antworten werden gezählt…',
 	'mainHub.delete.countFailed':
 		'Die Antworten konnten nicht gezählt werden. Schließe dieses Fenster und versuche es erneut.',
-	'mainHub.delete.failed': 'Die Frage konnte nicht gelöscht werden. Versuche es erneut.',
+	'mainHub.delete.failed':
+		'Einige Antworten konnten nicht gelöscht werden, deshalb wurde die Frage behalten. Noch darunter liegende Antworten: {{count}}.',
 	'mainHub.delete.cancel': 'Abbrechen',
 	'mainHub.delete.confirm': 'Löschen',
 	'mainHub.delete.busy': 'Wird gelöscht…',

@@ -137,6 +137,7 @@ const es: Record<string, string> = {
 	'admin.edit_title_aria': 'Editar título de la pregunta: {{name}}',
 	'admin.title_undo': 'Deshacer el cambio de título',
 	'admin.title_redo': 'Rehacer el cambio de título',
+	'admin.title_conflict': 'Alguien más cambió el título.',
 	'common.anonymous': 'Anónimo',
 	poweredByWizCol: 'Decisiones inteligentes con WizCol',
 	shareMessage: 'Descubre una nueva forma para que las organizaciones tomen decisiones juntas',
@@ -308,7 +309,8 @@ const es: Record<string, string> = {
 	'mainHub.delete.counting': 'Contando las respuestas que se eliminarían…',
 	'mainHub.delete.countFailed':
 		'No se pudieron contar las respuestas. Cierra esta ventana e inténtalo de nuevo.',
-	'mainHub.delete.failed': 'No se pudo eliminar la pregunta. Inténtalo de nuevo.',
+	'mainHub.delete.failed':
+		'No se pudieron eliminar algunas respuestas, así que se conservó la pregunta. Respuestas que siguen debajo: {{count}}.',
 	'mainHub.delete.cancel': 'Cancelar',
 	'mainHub.delete.confirm': 'Eliminar',
 	'mainHub.delete.busy': 'Eliminando…',
