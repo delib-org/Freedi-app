@@ -384,6 +384,57 @@ describe('classEditProposal', () => {
 			reason: 'vote-running',
 		});
 	});
+
+	it('refuses when the vote opens while the language check runs', async () => {
+		const fake = await withProposal();
+		const slowCheck: PostProposalDeps = {
+			now: () => NOW + 5,
+			// The check takes seconds: the teacher opens the vote meanwhile.
+			detect: async () => {
+				fake.seed('statements/ch', {
+					statementId: 'ch',
+					parentId: MAIN,
+					statementType: 'question',
+					statementSettings: {
+						classRole: 'challenge',
+						ballot: { candidateIds: ['p1'], frozenAt: NOW + 1 },
+					},
+				});
+
+				return 'clean';
+			},
+		};
+		await expect(
+			editProposal(
+				fake.asFirestore(),
+				STUDENT,
+				{ mainId: MAIN, proposalId: 'p1', text: 'Plant other trees' },
+				slowCheck,
+			),
+		).rejects.toMatchObject({ reason: 'vote-running' });
+		expect(fake.read('statements/p1')).toMatchObject({ statement: 'Plant trees' });
+	});
+
+	it('refuses when the teacher hides the proposal while the language check runs', async () => {
+		const fake = await withProposal();
+		const slowCheck: PostProposalDeps = {
+			now: () => NOW + 5,
+			detect: async () => {
+				fake.seed('statements/p1', { ...fake.read('statements/p1'), hide: true });
+
+				return 'clean';
+			},
+		};
+		await expect(
+			editProposal(
+				fake.asFirestore(),
+				STUDENT,
+				{ mainId: MAIN, proposalId: 'p1', text: 'Plant other trees' },
+				slowCheck,
+			),
+		).rejects.toMatchObject({ code: 'permission-denied' });
+		expect(fake.read('statements/p1')).toMatchObject({ statement: 'Plant trees' });
+	});
 });
 
 describe('a refused reply flags the teacher', () => {

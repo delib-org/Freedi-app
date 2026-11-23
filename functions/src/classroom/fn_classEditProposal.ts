@@ -24,6 +24,8 @@ import { assertBallotNotFrozen, assertEditableProposal, cleanProposalText } from
  * until the vote opens. The same language check as a new proposal runs first
  * (the rules refuse a client text update there): refused words leave the old
  * text as it was, flag the teacher, and answer `{ ok: false, reason: 'language' }`.
+ * The ballot and the proposal are checked again inside the transaction that
+ * writes, after the (slow) language check.
  */
 
 export interface EditProposalDeps {
@@ -51,7 +53,10 @@ export async function editProposal(
 
 	const challenge = await loadChallenge(firestore, mainId);
 	assertBallotNotFrozen(challenge);
-	const snap = await firestore.collection(Collections.statements).doc(proposalId).get();
+	const statements = firestore.collection(Collections.statements);
+	const proposalRef = statements.doc(proposalId);
+	const challengeRef = statements.doc(challenge.statementId);
+	const snap = await proposalRef.get();
 	const proposal = snap.exists ? (snap.data() as Statement) : undefined;
 	assertEditableProposal(proposal, challenge.statementId, actorUid, teacher);
 
@@ -70,14 +75,27 @@ export async function editProposal(
 
 		return { ok: false, reason: 'language' };
 	}
-	await firestore
-		.collection(Collections.statements)
-		.doc(proposalId)
-		.update({
+	// The language check takes seconds: the teacher may have opened the vote, or
+	// hidden the proposal, meanwhile. Check both again in the transaction that
+	// writes, so no text changes under a ballot the class is already voting on.
+	await firestore.runTransaction(async (tx) => {
+		const [freshChallenge, freshProposal] = await Promise.all([
+			tx.get(challengeRef),
+			tx.get(proposalRef),
+		]);
+		assertBallotNotFrozen((freshChallenge.data() as Statement | undefined) ?? challenge);
+		assertEditableProposal(
+			freshProposal.exists ? (freshProposal.data() as Statement) : undefined,
+			challenge.statementId,
+			actorUid,
+			teacher,
+		);
+		tx.update(proposalRef, {
 			statement: text,
 			lastUpdate: now,
 			classLanguageUncheckedAt: verdict === 'unchecked' ? now : FieldValue.delete(),
 		});
+	});
 
 	return { ok: true, proposalId };
 }
