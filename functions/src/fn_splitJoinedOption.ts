@@ -11,6 +11,8 @@ import {
 	DemographicTag,
 } from '@freedi/shared-types';
 import { db } from '.';
+import { logError } from './utils/errorHandling';
+import { chunk, commitInBatches, type BatchedWrite } from './classroom/batchedWrites';
 import { requireStatementAdmin } from './utils/httpAuth';
 import {
 	ParticipantWithDemographics,
@@ -19,6 +21,16 @@ import {
 	MIN_PEOPLE_TO_SPLIT,
 	scrambleIntoRooms,
 } from './rooms/scrambleIntoRooms';
+import {
+	IN_QUERY_LIMIT,
+	MAX_ROOM_SIZE,
+	MIN_ROOM_SIZE,
+	SPLIT_LOCK_TTL_MS,
+	highestRoomNumber,
+	isValidRoomSize,
+	parseScrambleQuestions,
+	uniqueJoinedMembers,
+} from './rooms/splitInput';
 
 export interface SplitJoinedOptionRequest {
 	optionStatementId: string;
@@ -29,21 +41,34 @@ export interface SplitJoinedOptionRequest {
 }
 
 /**
- * Get all active room settings IDs for a parent statement
- * Used to find the highest room number across all options
+ * Active room settings IDs for a parent statement, minus the ones about to be
+ * archived. Used to find the highest room number across all options.
  */
-async function getActiveSettingsIdsForParent(parentStatementId: string): Promise<string[]> {
+async function getActiveSettingsIdsForParent(
+	parentStatementId: string,
+	excludedIds: ReadonlySet<string>,
+): Promise<string[]> {
 	const settingsSnapshot = await db
 		.collection(Collections.roomsSettings)
 		.where('topParentId', '==', parentStatementId)
 		.where('status', '==', 'active')
 		.get();
 
-	if (settingsSnapshot.empty) {
-		return ['__none__']; // Return dummy value for 'in' query (Firestore requires non-empty array)
-	}
+	return settingsSnapshot.docs.map((doc) => doc.id).filter((id) => !excludedIds.has(id));
+}
 
-	return settingsSnapshot.docs.map((doc) => doc.id);
+/** Takes the per-option split lock; false when another press is still running. */
+async function acquireSplitLock(lockId: string, now: number): Promise<boolean> {
+	const lockRef = db.collection(Collections.roomsSettings).doc(lockId);
+
+	return db.runTransaction(async (tx) => {
+		const lock = await tx.get(lockRef);
+		const lockedAt = lock.exists ? (lock.data()?.lockedAt as number | undefined) : undefined;
+		if (typeof lockedAt === 'number' && now - lockedAt < SPLIT_LOCK_TTL_MS) return false;
+		tx.set(lockRef, { lockedAt: now });
+
+		return true;
+	});
 }
 
 /**
@@ -56,7 +81,7 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 			req.body as SplitJoinedOptionRequest;
 
 		// Validate input
-		if (!optionStatementId || !parentStatementId || !roomSize) {
+		if (!optionStatementId || !parentStatementId || roomSize === undefined || roomSize === null) {
 			res.status(400).json({
 				error: 'Missing required fields: optionStatementId, parentStatementId, roomSize',
 			});
@@ -64,8 +89,17 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 			return;
 		}
 
-		if (roomSize < 2) {
-			res.status(400).json({ error: 'Room size must be at least 2' });
+		if (!isValidRoomSize(roomSize)) {
+			res.status(400).json({
+				error: `Room size must be a whole number from ${MIN_ROOM_SIZE} to ${MAX_ROOM_SIZE}`,
+			});
+
+			return;
+		}
+
+		const questionsToScramble = parseScrambleQuestions(scrambleByQuestions);
+		if (questionsToScramble === null) {
+			res.status(400).json({ error: 'scrambleByQuestions must be a short list of question ids' });
 
 			return;
 		}
@@ -78,7 +112,6 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 		);
 		if (!parent) return;
 
-		const questionsToScramble = scrambleByQuestions || [];
 		const useRandomAssignment = questionsToScramble.length === 0;
 
 		logger.info(
@@ -101,7 +134,7 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 
 			return;
 		}
-		const joinedMembers: Creator[] = optionData?.joined || [];
+		const joinedMembers: Creator[] = uniqueJoinedMembers(optionData?.joined || []);
 
 		if (joinedMembers.length === 0) {
 			res.status(400).json({ error: 'No members have joined this option' });
@@ -134,12 +167,16 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 			}
 		} else {
 			// 2. Get demographic questions
-			const questionsSnapshot = await db
-				.collection(Collections.userDemographicQuestions)
-				.where('userQuestionId', 'in', questionsToScramble)
-				.get();
-
-			const questions = questionsSnapshot.docs.map((doc) => doc.data() as UserDemographicQuestion);
+			const questions: UserDemographicQuestion[] = [];
+			for (const questionIds of chunk(questionsToScramble, IN_QUERY_LIMIT)) {
+				const questionsSnapshot = await db
+					.collection(Collections.userDemographicQuestions)
+					.where('userQuestionId', 'in', questionIds)
+					.get();
+				questionsSnapshot.docs.forEach((doc) =>
+					questions.push(doc.data() as UserDemographicQuestion),
+				);
+			}
 
 			// 3. Get demographic answers for all joined members
 			const participantIds = joinedMembers.map((m) => m.uid);
@@ -147,8 +184,7 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 			// Query in batches of 30 (Firestore limit for 'in' queries)
 			const userAnswersMap = new Map<string, UserDemographicQuestion[]>();
 
-			for (let i = 0; i < participantIds.length; i += 30) {
-				const batchIds = participantIds.slice(i, i + 30);
+			for (const batchIds of chunk(participantIds, IN_QUERY_LIMIT)) {
 				const answersSnapshot = await db
 					.collection(Collections.usersData)
 					.where('userId', 'in', batchIds)
@@ -217,122 +253,155 @@ export async function splitJoinedOption(req: Request, res: Response, uid: string
 			return;
 		}
 
-		// 6. Archive any existing active room settings for this option
-		const existingSettingsSnapshot = await db
-			.collection(Collections.roomsSettings)
-			.where('statementId', '==', optionStatementId)
-			.where('status', '==', 'active')
-			.get();
-
-		// 7. Find the highest room number used across all options for this parent
-		// This ensures global room numbering (Room 1, 2 for Topic A, Room 3 for Topic B, etc.)
-		const allRoomsSnapshot = await db
-			.collection(Collections.rooms)
-			.where('settingsId', 'in', await getActiveSettingsIdsForParent(parentStatementId))
-			.get();
-
-		let maxRoomNumber = 0;
-		allRoomsSnapshot.docs.forEach((doc) => {
-			const roomNum = doc.data().roomNumber || 0;
-			if (roomNum > maxRoomNumber) {
-				maxRoomNumber = roomNum;
-			}
-		});
-
-		logger.info(`Highest existing room number for parent ${parentStatementId}: ${maxRoomNumber}`);
-
-		// 8. Save to Firestore using batch
-		const batch = db.batch();
-		const settingsId = getRandomUID();
+		// Double press: a second run while the first is still writing would make two
+		// active sets of rooms for the same option.
 		const now = Date.now();
+		const lockId = `splitLock--${optionStatementId}`;
+		if (!(await acquireSplitLock(lockId, now))) {
+			res.status(409).json({ error: 'A split of this option is already running' });
 
-		// Archive existing settings
-		for (const doc of existingSettingsSnapshot.docs) {
-			batch.update(doc.ref, { status: 'archived', lastUpdate: now });
-			logger.info(`Archiving old room settings: ${doc.id}`);
+			return;
 		}
 
-		// Create room settings document
-		const roomSettings: RoomSettings = {
-			settingsId,
-			statementId: optionStatementId,
-			topParentId: parentStatementId,
-			roomSize,
-			scrambleByQuestions: questionsToScramble,
-			createdAt: now,
-			lastUpdate: now,
-			createdBy: { uid, displayName: adminName || 'Admin' },
-			status: 'active',
-			totalRooms: scrambleResult.totalRooms,
-			totalParticipants: scrambleResult.totalParticipants,
-			notificationSent: false,
-		};
+		try {
+			// 6. Existing active room settings for this option (archived at the very end)
+			const existingSettingsSnapshot = await db
+				.collection(Collections.roomsSettings)
+				.where('statementId', '==', optionStatementId)
+				.where('status', '==', 'active')
+				.get();
+			const ownSettingsIds = new Set(existingSettingsSnapshot.docs.map((doc) => doc.id));
 
-		batch.set(db.collection(Collections.roomsSettings).doc(settingsId), roomSettings);
+			// 7. Highest room number used across the OTHER options of this parent, so
+			// numbering is global (Room 1, 2 for Topic A, Room 3 for Topic B, ...). This
+			// option's own rooms are about to be archived and must not push the numbers up.
+			const otherSettingsIds = await getActiveSettingsIdsForParent(
+				parentStatementId,
+				ownSettingsIds,
+			);
+			const otherRooms: Array<{ settingsId?: string; roomNumber?: number }> = [];
+			for (const ids of chunk(otherSettingsIds, IN_QUERY_LIMIT)) {
+				const roomsSnapshot = await db
+					.collection(Collections.rooms)
+					.where('settingsId', 'in', ids)
+					.get();
+				roomsSnapshot.docs.forEach((doc) => otherRooms.push(doc.data()));
+			}
+			const maxRoomNumber = highestRoomNumber(otherRooms, ownSettingsIds);
 
-		// Create room documents and participant documents
-		// Apply global room number offset so room numbers continue across all options
-		const roomsCreated: Array<{ roomId: string; roomNumber: number; participantCount: number }> =
-			[];
+			logger.info(`Highest existing room number for parent ${parentStatementId}: ${maxRoomNumber}`);
 
-		for (const room of scrambleResult.rooms) {
-			const globalRoomNumber = room.roomNumber + maxRoomNumber; // Apply offset for global numbering
-			const roomId = getRandomUID();
-			const roomDoc: Room = {
-				roomId,
-				settingsId,
-				statementId: optionStatementId,
-				roomNumber: globalRoomNumber,
-				participants: room.participants.map((p) => p.userId),
-				createdAt: now,
-			};
+			const settingsId = getRandomUID();
+			const roomsCreated: Array<{ roomId: string; roomNumber: number; participantCount: number }> =
+				[];
+			const roomWrites: BatchedWrite[] = [];
 
-			batch.set(db.collection(Collections.rooms).doc(roomId), roomDoc);
-
-			roomsCreated.push({
-				roomId,
-				roomNumber: globalRoomNumber,
-				participantCount: room.participants.length,
-			});
-
-			// Create participant documents
-			for (const participant of room.participants) {
-				const participantId = `${settingsId}--${participant.userId}`;
-				const participantDoc: RoomParticipant = {
-					participantId,
+			for (const room of scrambleResult.rooms) {
+				const globalRoomNumber = room.roomNumber + maxRoomNumber;
+				const roomId = getRandomUID();
+				const roomDoc: Room = {
+					roomId,
 					settingsId,
 					statementId: optionStatementId,
-					roomId,
 					roomNumber: globalRoomNumber,
-					userId: participant.userId,
-					userName: participant.userName,
-					demographicTags: participant.demographicTags,
-					assignedAt: now,
-					notified: false,
+					participants: room.participants.map((p) => p.userId),
+					createdAt: now,
 				};
 
-				batch.set(db.collection(Collections.roomParticipants).doc(participantId), participantDoc);
+				roomWrites.push({
+					kind: 'set',
+					ref: db.collection(Collections.rooms).doc(roomId),
+					data: roomDoc as unknown as Record<string, unknown>,
+				});
+
+				roomsCreated.push({
+					roomId,
+					roomNumber: globalRoomNumber,
+					participantCount: room.participants.length,
+				});
+
+				for (const participant of room.participants) {
+					const participantId = `${settingsId}--${participant.userId}`;
+					const participantDoc: RoomParticipant = {
+						participantId,
+						settingsId,
+						statementId: optionStatementId,
+						roomId,
+						roomNumber: globalRoomNumber,
+						userId: participant.userId,
+						userName: participant.userName,
+						demographicTags: participant.demographicTags,
+						assignedAt: now,
+						notified: false,
+					};
+
+					roomWrites.push({
+						kind: 'set',
+						ref: db.collection(Collections.roomParticipants).doc(participantId),
+						data: participantDoc as unknown as Record<string, unknown>,
+					});
+				}
 			}
+
+			// New rooms first: if this stops half way the old rooms are still the active
+			// ones and the half-written new ones belong to no active settings.
+			await commitInBatches(db, roomWrites);
+
+			// Then, in one atomic batch, make the new settings active and archive the old.
+			const roomSettings: RoomSettings = {
+				settingsId,
+				statementId: optionStatementId,
+				topParentId: parentStatementId,
+				roomSize,
+				scrambleByQuestions: questionsToScramble,
+				createdAt: now,
+				lastUpdate: now,
+				createdBy: { uid, displayName: adminName || 'Admin' },
+				status: 'active',
+				totalRooms: scrambleResult.totalRooms,
+				totalParticipants: scrambleResult.totalParticipants,
+				notificationSent: false,
+			};
+			const swap = db.batch();
+			swap.set(db.collection(Collections.roomsSettings).doc(settingsId), roomSettings);
+			for (const doc of existingSettingsSnapshot.docs) {
+				swap.update(doc.ref, { status: 'archived', lastUpdate: now });
+				logger.info(`Archiving old room settings: ${doc.id}`);
+			}
+			await swap.commit();
+
+			logger.info(
+				`Created ${scrambleResult.totalRooms} rooms for ${scrambleResult.totalParticipants} joined members of option ${optionStatementId}`,
+			);
+
+			res.status(200).json({
+				success: true,
+				settingsId,
+				optionStatementId,
+				optionTitle: optionData?.statement || '',
+				totalRooms: scrambleResult.totalRooms,
+				totalParticipants: scrambleResult.totalParticipants,
+				balanceScore: scrambleResult.balanceScore,
+				rooms: roomsCreated,
+			});
+		} finally {
+			await db
+				.collection(Collections.roomsSettings)
+				.doc(lockId)
+				.delete()
+				.catch((lockError: unknown) =>
+					logError(lockError, {
+						operation: 'splitJoinedOption.releaseLock',
+						statementId: optionStatementId,
+					}),
+				);
 		}
-
-		await batch.commit();
-
-		logger.info(
-			`Created ${scrambleResult.totalRooms} rooms for ${scrambleResult.totalParticipants} joined members of option ${optionStatementId}`,
-		);
-
-		res.status(200).json({
-			success: true,
-			settingsId,
-			optionStatementId,
-			optionTitle: optionData?.statement || '',
-			totalRooms: scrambleResult.totalRooms,
-			totalParticipants: scrambleResult.totalParticipants,
-			balanceScore: scrambleResult.balanceScore,
-			rooms: roomsCreated,
-		});
 	} catch (error) {
-		logger.error('Error splitting joined option:', error);
+		logError(error, {
+			operation: 'splitJoinedOption.splitJoinedOption',
+			userId: uid,
+			statementId: req.body?.optionStatementId,
+		});
 		res.status(500).json({ error: 'Failed to split joined option' });
 	}
 }
