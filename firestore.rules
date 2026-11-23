@@ -1543,6 +1543,17 @@ service cloud.firestore {
                     isSystemAdmin();
       allow list: if true;
 
+      // The `creator` a statement carries is who the apps show as its author
+      // (join-class table answers show creator.displayName). creatorId was
+      // already pinned; the creator object must name the writer too (R6), so
+      // nobody writes an answer as a classmate. A statement with no creator
+      // object (Flow writes some) is unaffected. Server writes (Admin SDK) are
+      // not judged here.
+      function createsAsSelf() {
+        let c = request.resource.data.get('creator', null);
+        return c == null || (c is map && c.get('uid', null) == request.auth.uid);
+      }
+
       // You may only create a statement as yourself. isCreator() cannot be
       // reused here: it reads `resource`, which is null at create time.
       // Full-document merge-overwrites of other people's statements
@@ -1558,6 +1569,7 @@ service cloud.firestore {
                        !createsClassHomeOrLesson() &&
                        classEnteredByOf(request.resource.data) == null &&
                        request.resource.data.creatorId == request.auth.uid &&
+                       createsAsSelf() &&
                        // A student the teacher removed writes nothing more
                        // into that lesson (see agoraRemovedFrom)
                        (request.resource.data.get('agoraSessionId', null) == null ||
@@ -1935,6 +1947,7 @@ service cloud.firestore {
       function classCreateOk() {
         let d = request.resource.data;
         return classFieldValuesOk() && !('tableId' in d) &&
+               d.get('renameRequested', false) != true &&
                (!('side' in d || 'camp' in d || 'decisionSupport' in d) ||
                 classLessonWritable(d.statementId));
       }
@@ -1944,7 +1957,39 @@ service cloud.firestore {
                !changed.hasAny(['tableId']) &&
                (changed.hasAny(['side', 'camp', 'decisionSupport'])
                  ? classLessonWritable(resource.data.statementId)
+                 : true) &&
+               (changed.hasAny(['user', 'renameRequested'])
+                 ? classRenameOk()
                  : true);
+      }
+
+      // RENAMING IN A CLASS LESSON (R6). The name on a lesson subscription is
+      // what the teacher's board and the table chips show, so a student does
+      // not rename themselves (as a classmate, say) whenever they like:
+      //  - renameRequested is raised only by the server (classRequestRename)
+      //    or the lesson's admins (the admin branch). The student may only
+      //    clear it: saveMyName writes renameRequested: false with the name.
+      //  - user.displayName changes only while there is no name yet (the first
+      //    name, ensureMemberSubscription / saveMyName) or while the teacher
+      //    has asked for a new one (renameRequested == true).
+      // Subscriptions of every other statement are untouched. Runs only in
+      // the subscriber branch, and only when `user` or `renameRequested`
+      // changes; the statement get is the one getAccess() already pays for.
+      function subNameOf(d) {
+        return d.get('user', null) is map ? d.user.get('displayName', '') : '';
+      }
+      function hasNoSubName(d) {
+        let name = subNameOf(d);
+        return !(name is string) || name.trim() == '';
+      }
+      function classRenameOk() {
+        let lesson = statementDataOf(resource.data.get('statementId', 'none'));
+        return !isClassLessonData(lesson) ||
+               (!(request.resource.data.get('renameRequested', false) == true &&
+                  resource.data.get('renameRequested', false) != true) &&
+                (subNameOf(request.resource.data) == subNameOf(resource.data) ||
+                 resource.data.get('renameRequested', false) == true ||
+                 hasNoSubName(resource.data)));
       }
 
       // THE SIDE IS PRIVATE (Trello btMVQMM5). The teacher reads every
