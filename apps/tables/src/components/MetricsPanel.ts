@@ -6,15 +6,19 @@ import { t } from '@/lib/i18n';
 export interface MetricsPanelAttrs {
 	/** Topics that got no table in this seating. */
 	unusedTopics: readonly TableAssignmentTopic[];
+	/** "Choices by topic" (counts only), shown first inside; null when it does not apply. */
+	demand?: m.Children;
 }
 
 export const MetricsPanel: m.Component<MetricsPanelAttrs> = {
 	view({ attrs }) {
-		if (attrs.unusedTopics.length === 0) return null;
+		if (attrs.unusedTopics.length === 0 && !attrs.demand) return null;
 
 		return m('details.full-data', [
 			m('summary.full-data__summary', t('tableAssignment.preview.fullData')),
 			m('.full-data__body', [
+				attrs.demand ? m('h3.full-data__heading', t('tableAssignment.demand')) : null,
+				attrs.demand,
 				attrs.unusedTopics.map((topic) =>
 					m(
 						'p',

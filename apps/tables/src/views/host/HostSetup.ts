@@ -30,6 +30,7 @@ import type { TopicDraft } from '@/logic/topics';
 import { HostGate } from '@/components/HostGate';
 import { Shell } from '@/components/Shell';
 import { SetupEvent } from '@/views/host/SetupEvent';
+import { SetupExplanation } from '@/views/host/SetupExplanation';
 import { SetupPosition } from '@/views/host/SetupPosition';
 import { SetupSummary } from '@/views/host/SetupSummary';
 import { SetupTopics } from '@/views/host/SetupTopics';
@@ -376,6 +377,7 @@ export const SetupBody: m.ClosureComponent<SetupBodyAttrs> = ({ attrs: first }) 
 							}),
 						]),
 						m(SetupEvent, { draft, onChange: changeSettings }),
+						m(SetupExplanation, { draft, onChange: changeSettings, sessionId }),
 						m('section.setup__card', [
 							m('h2.setup__heading', t('tableAssignment.setup.topicCount')),
 							m('.setup__modes', TOPIC_COUNTS.map(topicCountCard)),

@@ -1,0 +1,218 @@
+// The explanation page (דף הסבר): the host's editor in Setup and the guest's own screen.
+
+// Rendered markdown: the only place the host's formatted text reaches the page.
+.rich-text {
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-relaxed);
+
+  > :first-child {
+    margin-block-start: 0;
+  }
+
+  > :last-child {
+    margin-block-end: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin-block: var(--space-md) var(--space-sm);
+    font-family: var(--font-display);
+    line-height: var(--line-height-tight);
+  }
+
+  p,
+  ul,
+  ol,
+  blockquote {
+    margin-block: 0 var(--space-12);
+  }
+
+  ul,
+  ol {
+    padding-inline-start: var(--space-lg);
+  }
+
+  a {
+    color: var(--brand-strong);
+    text-decoration: underline;
+  }
+
+  img {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    margin-block: var(--space-12);
+    border-radius: var(--radius);
+  }
+
+  blockquote {
+    padding-inline-start: var(--space-md);
+    border-inline-start: 4px solid var(--paper-line);
+    color: var(--ink-muted);
+  }
+
+  code,
+  pre {
+    padding: 0 var(--space-xs);
+    border-radius: var(--radius-sm);
+    background: var(--paper-soft);
+    font-size: var(--font-size-sm);
+  }
+
+  pre {
+    padding: var(--space-sm);
+    overflow-x: auto;
+  }
+}
+
+// Setup: the card where the host writes the page.
+.explanation-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+
+  &__toggle {
+    display: inline-flex;
+    gap: var(--space-xs);
+  }
+
+  &__tab {
+    min-block-size: var(--tap-target);
+    padding: var(--space-sm) var(--space-md);
+    border: var(--hairline) solid var(--border-medium);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand-strong);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  &__text {
+    min-block-size: 12rem;
+    resize: vertical;
+    line-height: var(--line-height-normal);
+
+    &--over {
+      border-style: dashed;
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+  }
+
+  &__pick {
+    align-self: flex-start;
+  }
+
+  &__preview {
+    min-block-size: 12rem;
+    padding: var(--space-md);
+    border: var(--hairline) solid var(--paper-line);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  &__remove {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border-radius: var(--radius);
+    background: var(--danger-soft);
+    color: var(--ink);
+  }
+}
+
+// A picture well: drop a file on it, or press it to pick one.
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+
+  &__well {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    min-block-size: 8rem;
+    padding: var(--space-md);
+    border: 2px dashed var(--border-medium);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+
+    &--over {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+
+  &__image {
+    max-inline-size: 100%;
+    max-block-size: 12rem;
+    border-radius: var(--radius-sm);
+  }
+
+  &__hint {
+    color: var(--ink-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+}
+
+// The guest's screen.
+.explanation-page {
+  &__hero {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 16rem;
+    border-radius: var(--radius-card);
+    object-fit: cover;
+  }
+
+  &__body {
+    inline-size: 100%;
+    text-align: start;
+  }
+}
+
+// The quiet link from Waiting and My table back to the page.
+.explanation-link {
+  align-self: flex-start;
+}

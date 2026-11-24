@@ -18,6 +18,12 @@ import type {
 } from '@freedi/shared-types';
 import { DEFAULT_TABLES_PER_TOPIC } from '@/logic/directTables';
 import {
+	explanationDraftFrom,
+	explanationFromDraft,
+	explanationProblem,
+} from '@/logic/explanation';
+import type { ExplanationDraft } from '@/logic/explanation';
+import {
 	draftFromTopic,
 	draftToInput,
 	emptyDraft,
@@ -47,6 +53,8 @@ export interface SetupDraft {
 	eventDate: string;
 	eventTime: string;
 	eventPlace: string;
+	/** The explanation page guests read first; null when there is none. */
+	explanation: ExplanationDraft | null;
 }
 
 /** What a copy of the page saved before the event fields existed is read with. */
@@ -56,8 +64,11 @@ export const EMPTY_EVENT_DRAFT: Pick<SetupDraft, 'eventDate' | 'eventTime' | 'ev
 	eventPlace: '',
 };
 
+/** What a copy of the page saved before the explanation page existed is read with. */
+export const EMPTY_EXPLANATION_DRAFT: Pick<SetupDraft, 'explanation'> = { explanation: null };
+
 /** Why something cannot be saved or opened yet. */
-export type SetupProblem = 'name' | 'topics' | 'question' | 'seats' | 'expected';
+export type SetupProblem = 'name' | 'topics' | 'question' | 'seats' | 'expected' | 'explanation';
 
 const DEFAULT_MODE: TableAssignmentMode = 'ranked';
 
@@ -76,6 +87,7 @@ export function emptySetupDraft(): SetupDraft {
 		seats: String(TABLE_ASSIGNMENT_TABLE_SIZE_DEFAULT),
 		allowReturn: false,
 		...EMPTY_EVENT_DRAFT,
+		...EMPTY_EXPLANATION_DRAFT,
 	};
 }
 
@@ -107,6 +119,7 @@ export function setupDraftFromSession(
 		eventDate: settings.event?.date ?? '',
 		eventTime: settings.event?.time ?? '',
 		eventPlace: settings.event?.place ?? '',
+		explanation: explanationDraftFrom(settings.explanationPage),
 	};
 }
 
@@ -193,6 +206,7 @@ function isPositionPartial(draft: SetupDraft): boolean {
 export function settingsProblem(draft: SetupDraft): SetupProblem | null {
 	if (parseSeats(draft.seats, draft.legacySeats) === null) return 'seats';
 	if (Number.isNaN(parseExpected(draft.expected))) return 'expected';
+	if (explanationProblem(draft.explanation) !== null) return 'explanation';
 
 	return isPositionPartial(draft) ? 'question' : null;
 }
@@ -225,6 +239,7 @@ export function settingsRequest(
 		expectedParticipants: parseExpected(draft.expected),
 		allowReturnByName: draft.allowReturn,
 		event: eventFromDraft(draft),
+		explanationPage: explanationFromDraft(draft.explanation),
 	};
 }
 

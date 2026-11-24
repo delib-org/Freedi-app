@@ -37,6 +37,8 @@ const STATEMENT_ADMIN = 'statement-admin';
 const STATEMENT = 'statement-1';
 const SIGN_DOC = 'sign-doc-1';
 const PACKAGE = 'topic-package-1';
+const TABLES_HOST = 'tables-host';
+const TABLES_SESSION = 'tables-session-1';
 
 describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT is not set' }, () => {
 	let env;
@@ -69,6 +71,10 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 			});
 			await setDoc(doc(db, 'documentCollaborators', SIGN_DOC, 'collaborators', SIGN_VIEWER), {
 				permissionLevel: 'viewer',
+			});
+			await setDoc(doc(db, 'tableAssignments', TABLES_SESSION), {
+				tableAssignmentId: TABLES_SESSION,
+				hostUid: TABLES_HOST,
 			});
 			await setDoc(doc(db, 'agoraTopicPackages', PACKAGE), { topicPackageId: PACKAGE, creatorId: TEACHER });
 		});
@@ -136,6 +142,42 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 			await assertFails(upload(ANON, `logos/${SIGN_DOC}/existing.png`));
 			await assertFails(upload(SIGN_VIEWER, `logos/${SIGN_DOC}/4.png`));
 			await assertFails(upload(SIGN_ADMIN, 'logos/no-such-doc/5.png'));
+		});
+	});
+
+	describe('Tables explanation pictures', () => {
+		const path = (name) => `tableAssignments/${TABLES_SESSION}/explanation/${name}`;
+
+		it('lets the session host upload a picture and a guest read it', async () => {
+			await assertSucceeds(upload(TABLES_HOST, path(`${RUN}-a.png`)));
+			await assertSucceeds(upload(TABLES_HOST, path(`${RUN}-b.webp`), { contentType: 'image/webp' }));
+			await assertSucceeds(getBytes(ref(storageOf(ANON), path(`${RUN}-a.png`))));
+		});
+
+		it('rejects a guest, another user and a signed-out visitor writing', async () => {
+			await assertFails(upload(ANON, path(`${RUN}-c.png`)));
+			await assertFails(upload(ME, path(`${RUN}-d.png`)));
+			const unauth = env.unauthenticatedContext().storage();
+			await assertFails(uploadBytes(ref(unauth, path(`${RUN}-e.png`)), BYTES, PNG));
+		});
+
+		it('rejects an SVG, a non-image and a picture over 5MB, even from the host', async () => {
+			await assertFails(upload(TABLES_HOST, path(`${RUN}-f.svg`), SVG));
+			await assertFails(upload(TABLES_HOST, path(`${RUN}-g.pdf`), PDF));
+			const big = new Uint8Array(5 * 1024 * 1024 + 1);
+			await assertFails(uploadBytes(ref(storageOf(TABLES_HOST), path(`${RUN}-h.png`)), big, PNG));
+		});
+
+		it('rejects replacing a picture and a write for a session that does not exist', async () => {
+			await assertFails(upload(TABLES_HOST, path(`${RUN}-a.png`)));
+			await assertFails(
+				upload(TABLES_HOST, `tableAssignments/no-such-session/explanation/${RUN}-i.png`),
+			);
+		});
+
+		it('keeps reading to signed-in users', async () => {
+			const unauth = env.unauthenticatedContext().storage();
+			await assertFails(getBytes(ref(unauth, path(`${RUN}-a.png`))));
 		});
 	});
 

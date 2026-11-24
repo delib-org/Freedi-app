@@ -1334,6 +1334,10 @@ export {
   TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH,
   TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH,
   TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH,
+  TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH,
+  TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES,
+  TABLE_ASSIGNMENT_EXPLANATION_STORAGE_PREFIX,
+  TableAssignmentExplanationPageSchema,
   TABLE_ASSIGNMENT_EVENT_DATE_PATTERN,
   TABLE_ASSIGNMENT_EVENT_TIME_PATTERN,
   TableAssignmentEventSchema,
@@ -1367,6 +1371,7 @@ export type {
   TableAssignmentMode,
   TableAssignmentPositionQuestion,
   TableAssignmentEvent,
+  TableAssignmentExplanationPage,
   TableAssignmentSettings,
   TableAssignment,
   TableAssignmentTopic,
@@ -1415,6 +1420,9 @@ export type {
   TablesDeleteSessionResponse,
   TablesSeatLinkRequest,
   TablesSeatLinkResponse,
+  TablesChoicesRequest,
+  TablesChoicesResponse,
+  TablesTopicDemand,
 } from './models/tableAssignment/tableAssignmentCallables';
 export { TABLE_ASSIGNMENT_REMOVE_BATCH_MAX } from './models/tableAssignment/tableAssignmentCallables';
 

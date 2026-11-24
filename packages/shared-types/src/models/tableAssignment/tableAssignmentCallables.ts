@@ -4,6 +4,7 @@ import type {
 	TableAssignmentParticipant,
 	TableAssignmentPositionQuestion,
 	TableAssignmentEvent,
+	TableAssignmentExplanationPage,
 	TableAssignmentSettings,
 	TableAssignmentStatus,
 	TableAssignmentTopicCount,
@@ -67,6 +68,8 @@ export interface TablesSaveSettingsRequest {
 	allowReturnByName?: boolean;
 	/** When and where the gathering is. `null` removes it; empty parts are dropped by the server. */
 	event?: TableAssignmentEvent | null;
+	/** The explanation page guests read first. `null` removes it. */
+	explanationPage?: TableAssignmentExplanationPage | null;
 	/**
 	 * Draft only. 'one' replaces the topics with one topic named after the
 	 * session and makes the mode `ranked`; 'several' keeps the topics as they
@@ -200,6 +203,8 @@ export interface TablesFixDetailsRequest {
 	title?: string;
 	topics?: TablesFixDetailsTopic[];
 	event?: TableAssignmentEvent | null;
+	/** Any stage; `null` removes the explanation page. */
+	explanationPage?: TableAssignmentExplanationPage | null;
 	tableSize?: number;
 	expectedParticipants?: number | null;
 	allowReturnByName?: boolean;
@@ -294,4 +299,26 @@ export interface TablesDeleteSessionRequest {
 }
 export interface TablesDeleteSessionResponse {
 	deleted: true;
+}
+
+/**
+ * `tablesChoices` (host): how many registered people ranked each topic, as
+ * counts only. Never a name, a uid or any per-person answer: the host still
+ * never sees which guest chose what. Ranked sessions only; refused with
+ * `failed-precondition` for "sit where you like", which keeps `chosenCount`.
+ */
+export interface TablesChoicesRequest {
+	sessionId: string;
+}
+/** One topic's demand: `ranked[0..2]` = people who put it 1st / 2nd / 3rd; `total` = all of them. */
+export interface TablesTopicDemand {
+	topicId: string;
+	ranked: [number, number, number];
+	total: number;
+}
+export interface TablesChoicesResponse {
+	/** Every topic of the session, in setup order, including topics nobody ranked. */
+	topics: TablesTopicDemand[];
+	/** Registered people who ranked nothing. */
+	noPreference: number;
 }

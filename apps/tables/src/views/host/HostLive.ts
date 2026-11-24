@@ -7,9 +7,11 @@ import { goTo } from '@/lib/navigate';
 import { closeAndSplit, computeActionFor } from '@/lib/tableAssignment/closeAndSplit';
 import { tablesApi } from '@/lib/tableAssignment/client';
 import { subscribeCounter } from '@/lib/tableAssignment/data';
+import { showsChoicesByTopic } from '@/logic/choicesByTopic';
 import { rememberCloseFlags } from '@/logic/closeFlags';
 import { deriveDirectTables, seatCountsFromParticipants } from '@/logic/directTables';
 import { isSplitSession } from '@/logic/topicPicker';
+import { ChoicesByTopic } from '@/components/ChoicesByTopic';
 import { CopyLink } from '@/components/CopyLink';
 import type { HostContext } from '@/components/HostFrame';
 import { QrCode } from '@/components/QrCode';
@@ -191,6 +193,9 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 				]),
 				countBlock(registered, session.settings.tableSize ?? 1),
 				isOpen ? joinCard(url) : null,
+				isOpen && showsChoicesByTopic(session, topics)
+					? m(ChoicesByTopic, { sessionId, topics, registered })
+					: null,
 				actionBlock(context),
 				session.mode === 'direct' ? freeTables(context) : null,
 				fixing

@@ -158,3 +158,101 @@
     }
   }
 }
+
+// "Choices by topic": per topic, how many ranked it 1st, 2nd, 3rd and in all. Counts only.
+.demand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-md);
+  border: var(--hairline) solid var(--paper-line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+
+  &__heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: var(--space-sm) var(--space-10);
+      border-block-end: var(--hairline) solid var(--paper-line);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    thead th {
+      color: var(--ink-muted);
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  &__topic {
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  &__number {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__total {
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__rest,
+  &__empty {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  &__state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    align-items: flex-start;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__placeholders {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+
+  &__placeholder {
+    display: block;
+    block-size: 1.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--paper-soft);
+  }
+}
+
+.full-data__heading {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}

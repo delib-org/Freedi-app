@@ -2,6 +2,7 @@ import m from 'mithril';
 import type { TableAssignment } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { safeStorage } from '@/lib/safeStorage';
+import { hasSeenExplanation, showsExplanationFirst } from '@/logic/explanation';
 import { forgetRegistration, loadMemory } from '@/logic/localDraft';
 import { participantStage } from '@/logic/participantStage';
 import { isSplitSession } from '@/logic/topicPicker';
@@ -127,6 +128,17 @@ const HomeBody: m.ClosureComponent<{ context: ParticipantContext }> = () => {
 				case 'notOpen':
 					return notOpen(context);
 				case 'name':
+					// The host's page comes first, once; browser back from the name form returns to it.
+					if (
+						showsExplanationFirst({
+							session,
+							stage: 'name',
+							seen: hasSeenExplanation(id, safeStorage),
+						})
+					) {
+						return m(Redirect, { to: participantScreenPath(id, 'explanation') });
+					}
+
 					return m(
 						NameForm,
 						{
