@@ -1,5 +1,6 @@
 import { FakeFirestore } from '../../classroom/__tests__/fakeFirestore';
 import { aggregateChoices } from '../choicesByTopic';
+import { MIN_REGISTRANTS_FOR_PREVIEW } from '../constants';
 import { choicesByTopic } from '../fn_tablesChoices';
 import {
 	HOST,
@@ -59,7 +60,10 @@ describe('aggregateChoices', () => {
 });
 
 describe('tablesChoices', () => {
-	function seeded(mode: 'ranked' | 'direct' = 'ranked'): FakeFirestore {
+	function seeded(
+		mode: 'ranked' | 'direct' = 'ranked',
+		registered: number = MIN_REGISTRANTS_FOR_PREVIEW,
+	): FakeFirestore {
 		const fake = new FakeFirestore();
 
 		seedSession(fake, { mode });
@@ -67,6 +71,7 @@ describe('tablesChoices', () => {
 		seedRegistration(fake, 'u1', { preferences: ['b', 'a'] });
 		seedRegistration(fake, 'u2', { preferences: ['b'] });
 		seedRegistration(fake, 'u3');
+		for (let extra = 4; extra <= registered; extra++) seedRegistration(fake, `u${extra}`);
 
 		return fake;
 	}
@@ -79,9 +84,34 @@ describe('tablesChoices', () => {
 				{ topicId: 'a', ranked: [0, 1, 0], total: 1 },
 				{ topicId: 'b', ranked: [2, 0, 0], total: 2 },
 			],
-			noPreference: 1,
+			noPreference: 3,
 		});
 		expect(JSON.stringify(result)).not.toMatch(/u1|u2|u3|Name/);
+	});
+
+	it('gives no number at all one registrant short of the preview threshold', async () => {
+		const result = await choicesByTopic(
+			seeded('ranked', MIN_REGISTRANTS_FOR_PREVIEW - 1).asFirestore(),
+			HOST,
+			{ sessionId: SID },
+		);
+
+		expect(result).toEqual({
+			belowThreshold: true,
+			minRegistrants: MIN_REGISTRANTS_FOR_PREVIEW,
+		});
+		expect(result).not.toHaveProperty('topics');
+		expect(result).not.toHaveProperty('noPreference');
+	});
+
+	it('gives the counts at exactly the threshold', async () => {
+		const result = await choicesByTopic(
+			seeded('ranked', MIN_REGISTRANTS_FOR_PREVIEW).asFirestore(),
+			HOST,
+			{ sessionId: SID },
+		);
+
+		expect(result).toHaveProperty('topics');
 	});
 
 	it('refuses anyone who is not the host', async () => {

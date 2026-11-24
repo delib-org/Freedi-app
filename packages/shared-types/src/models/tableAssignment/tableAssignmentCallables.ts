@@ -316,9 +316,18 @@ export interface TablesTopicDemand {
 	ranked: [number, number, number];
 	total: number;
 }
-export interface TablesChoicesResponse {
+/** The counts, once enough people have registered for no count to point at one person. */
+export interface TablesChoicesCounts {
+	belowThreshold?: false;
 	/** Every topic of the session, in setup order, including topics nobody ranked. */
 	topics: TablesTopicDemand[];
 	/** Registered people who ranked nothing. */
 	noPreference: number;
 }
+/** Too few people have registered: no per-topic number leaves the server, only the threshold. */
+export interface TablesChoicesWithheld {
+	belowThreshold: true;
+	/** Registered people needed before the counts are shown. */
+	minRegistrants: number;
+}
+export type TablesChoicesResponse = TablesChoicesCounts | TablesChoicesWithheld;

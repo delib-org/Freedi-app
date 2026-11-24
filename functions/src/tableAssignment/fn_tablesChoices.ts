@@ -10,6 +10,7 @@ import type {
 } from '@freedi/shared-types';
 import { db } from '../db';
 import { aggregateChoices } from './choicesByTopic';
+import { MIN_REGISTRANTS_FOR_PREVIEW } from './constants';
 import {
 	actorFrom,
 	assertHost,
@@ -26,6 +27,8 @@ import { TablesError, toHttpsError } from './tablesErrors';
  * 1st / 2nd / 3rd and the count who ranked nothing. Aggregates only: no uid, name or
  * per-person answer leaves this function, and nothing is stored (not on topics, the roster
  * or runs). "Sit where you like" is refused: it keeps the `chosenCount` on its topics.
+ * With fewer than MIN_REGISTRANTS_FOR_PREVIEW people registered a count would point at one
+ * person's choice, so no number is returned at all.
  */
 export async function choicesByTopic(
 	firestore: Firestore,
@@ -49,6 +52,10 @@ export async function choicesByTopic(
 		topicsQuery(firestore, sessionId).get(),
 		participantsQuery(firestore, sessionId).get(),
 	]);
+
+	if (participants.size < MIN_REGISTRANTS_FOR_PREVIEW) {
+		return { belowThreshold: true, minRegistrants: MIN_REGISTRANTS_FOR_PREVIEW };
+	}
 
 	return aggregateChoices(
 		sortTopics(topics.docs.map((doc) => doc.data() as TableAssignmentTopic)).map(
