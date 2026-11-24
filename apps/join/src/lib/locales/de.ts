@@ -138,6 +138,9 @@ const de: Record<string, string> = {
 	'admin.crowd_section': 'Vorschläge der Teilnehmenden',
 	'admin.edit_title': 'Klicken zum Bearbeiten, Enter zum Speichern',
 	'admin.edit_title_aria': 'Fragentitel bearbeiten: {{name}}',
+	'admin.title_undo': 'Titeländerung rückgängig machen',
+	'admin.title_redo': 'Titeländerung wiederherstellen',
+	'admin.title_conflict': 'Der Titel wurde von jemand anderem geändert.',
 	'common.anonymous': 'Anonym',
 	poweredByWizCol: 'Smarte Entscheidungen mit WizCol',
 	shareMessage:
@@ -303,6 +306,19 @@ const de: Record<string, string> = {
 	'mainHub.hidden.unhide': 'Für Teilnehmende anzeigen',
 	'mainHub.hidden.hideAria': '{{name}} vor Teilnehmenden ausblenden',
 	'mainHub.hidden.unhideAria': '{{name}} für Teilnehmende anzeigen',
+	'mainHub.delete.title': 'Diese Frage löschen?',
+	'mainHub.delete.aria': 'Frage {{name}} löschen',
+	'mainHub.delete.tooltip': 'Frage löschen',
+	'mainHub.delete.message':
+		'„{{name}}“ und alles darunter wird endgültig gelöscht. Mitgelöschte Antworten: {{count}}. Das lässt sich nicht rückgängig machen.',
+	'mainHub.delete.counting': 'Die zu löschenden Antworten werden gezählt…',
+	'mainHub.delete.countFailed':
+		'Die Antworten konnten nicht gezählt werden. Schließe dieses Fenster und versuche es erneut.',
+	'mainHub.delete.failed':
+		'Einige Antworten konnten nicht gelöscht werden, deshalb wurde die Frage behalten. Noch darunter liegende Antworten: {{count}}.',
+	'mainHub.delete.cancel': 'Abbrechen',
+	'mainHub.delete.confirm': 'Löschen',
+	'mainHub.delete.busy': 'Wird gelöscht…',
 	'nav.back': 'Zurück',
 	'facilitator.action.followMe': 'Folgt mir',
 	'facilitator.action.followMe.stop': 'Folgen beenden',

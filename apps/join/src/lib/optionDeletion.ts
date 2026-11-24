@@ -62,7 +62,7 @@ function chunk<T>(items: T[], size: number): T[][] {
  * multiply, and Firestore allows 30 combinations, so 15 parents by up to 2
  * scopes. Rules judge the scope, so a long parent list costs them nothing.
  */
-async function findChildIds(parentIds: string[], scopes: string[]): Promise<string[]> {
+export async function findChildIds(parentIds: string[], scopes: string[]): Promise<string[]> {
 	if (parentIds.length === 0) return [];
 
 	const ids: string[] = [];
@@ -89,7 +89,7 @@ async function collectDescendantIds(optionIds: string[], scopes: string[]): Prom
 }
 
 /** Delete statement docs in 500-write batches. */
-async function deleteStatementIds(ids: string[]): Promise<void> {
+export async function deleteStatementIds(ids: string[]): Promise<void> {
 	for (const group of chunk(ids, BATCH_LIMIT)) {
 		const batch = writeBatch(db);
 		for (const id of group) {

@@ -1,6 +1,8 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
 import { updateQuestionTitle } from '@/lib/store';
+import { logError } from '@/lib/logError';
+import { recordTitleSave } from '@/lib/titleHistory';
 
 interface EditableTitleAttrs {
 	statementId: string;
@@ -48,8 +50,9 @@ async function commit(statementId: string, original: string): Promise<void> {
 	m.redraw();
 	try {
 		await updateQuestionTitle(statementId, trimmed);
+		recordTitleSave(statementId, original.trim(), trimmed);
 	} catch (err) {
-		console.error('[EditableTitle] update failed:', err);
+		logError(err, { operation: 'EditableTitle.commit', statementId });
 	} finally {
 		cancelEdit();
 		m.redraw();
@@ -80,7 +83,13 @@ export const EditableTitle: m.Component<EditableTitleAttrs> = {
 				oninput: (e: Event) => {
 					draft = (e.target as HTMLInputElement).value;
 				},
+				// A title can sit inside a clickable, draggable card (hub sub-question
+				// list): keep its clicks and keys from reaching the card.
+				onclick: (e: MouseEvent) => {
+					e.stopPropagation();
+				},
 				onkeydown: (e: KeyboardEvent) => {
+					e.stopPropagation();
 					if (e.key === 'Enter') {
 						e.preventDefault();
 						void commit(statementId, value);
@@ -105,12 +114,14 @@ export const EditableTitle: m.Component<EditableTitleAttrs> = {
 				tabindex: '0',
 				title: t('admin.edit_title'),
 				'aria-label': t('admin.edit_title_aria', { name: value }),
-				onclick: () => {
+				onclick: (e: MouseEvent) => {
+					e.stopPropagation();
 					startEdit(statementId, value);
 				},
 				onkeydown: (e: KeyboardEvent) => {
 					if (e.key === 'Enter' || e.key === ' ') {
 						e.preventDefault();
+						e.stopPropagation();
 						startEdit(statementId, value);
 					}
 				},
