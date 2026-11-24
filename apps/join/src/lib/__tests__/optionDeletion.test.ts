@@ -18,7 +18,12 @@ vi.mock('../firebase', () => ({
 		delete: (...args: unknown[]) => mockBatchDelete(...args),
 		commit: () => mockBatchCommit(),
 	})),
+	functions: { _functions: true },
+	httpsCallable: (_functions: unknown, name: string) => mockHttpsCallable(name),
 }));
+
+const mockCallable = vi.fn();
+const mockHttpsCallable = vi.fn((_name: string) => mockCallable);
 
 const mockIsAdmin = vi.fn(() => true);
 const mockCanEditOption = vi.fn(() => true);
@@ -56,44 +61,35 @@ beforeEach(() => {
 	mockBatchCommit.mockResolvedValue(undefined);
 	mockIsAdmin.mockReturnValue(true);
 	mockCanEditOption.mockReturnValue(true);
+	mockCallable.mockReset();
+	mockHttpsCallable.mockClear();
 });
 
 describe('deleteOption', () => {
-	it('deletes the option and both descendant levels', async () => {
-		// 1st getDocs: children of the option (a paragraph + a chat message).
-		// 2nd getDocs: children of those (the chat message's paragraph).
-		mockGetDocs
-			.mockResolvedValueOnce(snapOf(['para-1', 'chat-1']))
-			.mockResolvedValueOnce(snapOf(['chat-1-para']));
+	it('deletes the option tree through fn_joinDeleteStatementTree', async () => {
+		mockCallable.mockResolvedValueOnce({ data: { deleted: 4 } });
 
 		await deleteOption(optionStub('opt-1'));
 
-		expect(deletedIds()).toEqual(['para-1', 'chat-1', 'chat-1-para', 'opt-1']);
-		expect(mockBatchCommit).toHaveBeenCalledTimes(1);
+		expect(mockHttpsCallable).toHaveBeenCalledWith('fn_joinDeleteStatementTree');
+		expect(mockCallable).toHaveBeenCalledWith({ statementId: 'opt-1' });
+		// The cascade is the server's: nothing is read or deleted from the browser.
+		expect(mockGetDocs).not.toHaveBeenCalled();
+		expect(mockBatchDelete).not.toHaveBeenCalled();
 	});
 
-	it('deletes a childless option without extra writes', async () => {
-		mockGetDocs.mockResolvedValueOnce(snapOf([])).mockResolvedValueOnce(snapOf([]));
+	it('rejects with the server refusal so the card can show its failure message', async () => {
+		const denied = Object.assign(new Error('denied'), { code: 'functions/permission-denied' });
+		mockCallable.mockRejectedValueOnce(denied);
 
-		await deleteOption(optionStub('opt-lonely'));
-
-		expect(deletedIds()).toEqual(['opt-lonely']);
+		await expect(deleteOption(optionStub('opt-1'))).rejects.toBe(denied);
 	});
 
-	it('skips the second-level query when there are no children', async () => {
-		mockGetDocs.mockResolvedValueOnce(snapOf([]));
-
-		await deleteOption(optionStub('opt-lonely'));
-
-		// findChildIds([]) short-circuits, so only the level-1 read happens.
-		expect(mockGetDocs).toHaveBeenCalledTimes(1);
-	});
-
-	it('throws and writes nothing when the user is not authorized', async () => {
+	it('throws and calls nothing when the user is not authorized', async () => {
 		mockCanEditOption.mockReturnValue(false);
 
 		await expect(deleteOption(optionStub('opt-1'))).rejects.toThrow('Not authorized');
-		expect(mockGetDocs).not.toHaveBeenCalled();
+		expect(mockCallable).not.toHaveBeenCalled();
 		expect(mockBatchDelete).not.toHaveBeenCalled();
 	});
 });

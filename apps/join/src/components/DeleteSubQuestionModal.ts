@@ -7,6 +7,7 @@ import {
 	deleteSubQuestion,
 	type SubQuestionDeletionPlan,
 } from '@/lib/subQuestionDeletion';
+import { isPermissionDenied } from '@/lib/statementTreeDeletion';
 
 interface DeleteSubQuestionModalAttrs {
 	question: Statement;
@@ -42,11 +43,14 @@ async function confirmDelete(question: Statement, onClose: () => void): Promise<
 		await deleteSubQuestion(question);
 		onClose();
 	} catch (err) {
+		// permission-denied shows the same failure message; only other errors are reported.
 		deleteFailed = true;
-		logError(err, {
-			operation: 'DeleteSubQuestionModal.confirmDelete',
-			statementId: question.statementId,
-		});
+		if (!isPermissionDenied(err)) {
+			logError(err, {
+				operation: 'DeleteSubQuestionModal.confirmDelete',
+				statementId: question.statementId,
+			});
+		}
 		// Show what is really left (a long cascade can partly succeed).
 		await loadPlan(question);
 	} finally {

@@ -1528,3 +1528,14 @@ export {
 export type { AccessScopeLevel, AccessScopeParent } from "./models/statement/accessScope";
 export { childTopParentId } from "./models/statement/treeFields";
 export type { TreeParent } from "./models/statement/treeFields";
+
+// Join cascade delete callable contract (fn_joinDeleteStatementTree)
+export {
+	JOIN_DELETE_STATEMENT_ID_MAX_LENGTH,
+	JOIN_DELETE_STATEMENT_ID_PATTERN,
+	JoinDeleteStatementTreeRequestSchema,
+} from './models/statement/joinDeleteStatementTree';
+export type {
+	JoinDeleteStatementTreeRequest,
+	JoinDeleteStatementTreeResponse,
+} from './models/statement/joinDeleteStatementTree';
