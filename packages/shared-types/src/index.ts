@@ -1422,6 +1422,8 @@ export type {
   TablesSeatLinkResponse,
   TablesChoicesRequest,
   TablesChoicesResponse,
+  TablesChoicesCounts,
+  TablesChoicesWithheld,
   TablesTopicDemand,
 } from './models/tableAssignment/tableAssignmentCallables';
 export { TABLE_ASSIGNMENT_REMOVE_BATCH_MAX } from './models/tableAssignment/tableAssignmentCallables';

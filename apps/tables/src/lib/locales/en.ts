@@ -384,6 +384,7 @@ const en: Record<string, string> = {
 	'tableAssignment.demand.total': 'Ranked this topic',
 	'tableAssignment.demand.noPreference.other': 'Did not rank: {{count}}',
 	'tableAssignment.demand.none': 'No choices yet. When people rank topics, the counts appear here.',
+	'tableAssignment.demand.belowThreshold': 'Counts appear once {{n}} people have registered',
 	'tableAssignment.demand.loading': 'Loading the choices',
 	'tableAssignment.demand.error': 'The choices did not load.',
 	'tableAssignment.demand.refresh': 'Update',

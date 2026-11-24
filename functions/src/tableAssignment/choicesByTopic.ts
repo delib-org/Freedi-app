@@ -1,5 +1,5 @@
 import { TABLE_ASSIGNMENT_MAX_PREFERENCES } from '@freedi/shared-types';
-import type { TablesChoicesResponse, TablesTopicDemand } from '@freedi/shared-types';
+import type { TablesChoicesCounts, TablesTopicDemand } from '@freedi/shared-types';
 
 /**
  * Choices by topic (הבחירות לפי נושא): how many people ranked each topic 1st, 2nd and 3rd, and
@@ -9,7 +9,7 @@ import type { TablesChoicesResponse, TablesTopicDemand } from '@freedi/shared-ty
 export function aggregateChoices(
 	topicIds: readonly string[],
 	preferencesOfEveryone: readonly (readonly string[])[],
-): TablesChoicesResponse {
+): TablesChoicesCounts {
 	const demand = new Map<string, TablesTopicDemand>(
 		topicIds.map((topicId) => [topicId, { topicId, ranked: [0, 0, 0], total: 0 }]),
 	);

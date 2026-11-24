@@ -361,6 +361,7 @@ const he: Record<string, string> = {
 	'tableAssignment.demand.total': 'דירגו את הנושא',
 	'tableAssignment.demand.noPreference.other': 'לא דירגו: {{count}}',
 	'tableAssignment.demand.none': 'עוד אין בחירות. כשהנרשמים ידרגו נושאים, הספירה תופיע כאן.',
+	'tableAssignment.demand.belowThreshold': 'הספירה תופיע אחרי ש-{{n}} אנשים יירשמו',
 	'tableAssignment.demand.loading': 'הבחירות נטענות',
 	'tableAssignment.demand.error': 'הבחירות לא נטענו.',
 	'tableAssignment.demand.refresh': 'עדכון',

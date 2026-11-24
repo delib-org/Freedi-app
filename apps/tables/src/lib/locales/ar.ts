@@ -375,6 +375,7 @@ const ar: Record<string, string> = {
 	'tableAssignment.demand.noPreference.other': 'لم يرتّبوا: {{count}}',
 	'tableAssignment.demand.none':
 		'لا توجد اختيارات بعد. عندما يرتّب المسجّلون المواضيع ستظهر الأعداد هنا.',
+	'tableAssignment.demand.belowThreshold': 'ستظهر الأعداد بعد أن يسجّل {{n}} أشخاص',
 	'tableAssignment.demand.loading': 'جارٍ تحميل الاختيارات',
 	'tableAssignment.demand.error': 'لم يتم تحميل الاختيارات.',
 	'tableAssignment.demand.refresh': 'تحديث',

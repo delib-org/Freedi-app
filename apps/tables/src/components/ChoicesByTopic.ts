@@ -109,6 +109,9 @@ export const ChoicesByTopic: m.ClosureComponent<ChoicesByTopicAttrs> = () => {
 				),
 			);
 		}
+		if (data.belowThreshold) {
+			return m('p.demand__empty', t(`${KEY}.belowThreshold`, { n: data.minRegistrants }));
+		}
 		if (!hasAnyChoices(data)) return m('p.demand__empty', t(`${KEY}.none`));
 
 		return [

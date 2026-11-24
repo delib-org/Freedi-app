@@ -1,7 +1,7 @@
 import type {
 	TableAssignment,
 	TableAssignmentTopic,
-	TablesChoicesResponse,
+	TablesChoicesCounts,
 } from '@freedi/shared-types';
 import { isOneTopic } from '@/logic/steps';
 
@@ -35,7 +35,7 @@ export function showsChoicesByTopic(
 /** The rows for the topics as they are now: a topic the answer lacks counts zero, a gone one is left out. */
 export function demandRows(
 	topics: readonly TableAssignmentTopic[],
-	response: TablesChoicesResponse,
+	response: TablesChoicesCounts,
 ): DemandRow[] {
 	const byTopic = new Map(response.topics.map((demand) => [demand.topicId, demand]));
 
@@ -54,7 +54,7 @@ export function demandRows(
 }
 
 /** False while nobody has ranked a topic yet: the panel says so instead of showing a table of zeros. */
-export function hasAnyChoices(response: TablesChoicesResponse): boolean {
+export function hasAnyChoices(response: TablesChoicesCounts): boolean {
 	return response.topics.some((demand) => demand.total > 0);
 }
 
