@@ -19,6 +19,8 @@ import {
 	JoinRole,
 } from '@/lib/store';
 import { getUserState } from '@/lib/user';
+import { logError } from '@/lib/logError';
+import { isPermissionDenied } from '@/lib/statementTreeDeletion';
 import { t } from '@/lib/i18n';
 import {
 	hasCelebrated,
@@ -79,7 +81,13 @@ async function handleDeleteOption(option: Statement): Promise<void> {
 	try {
 		await deleteOption(option);
 	} catch (err) {
-		console.error('[SolutionCard] deleteOption failed:', err);
+		// A refusal is an answer, not a bug: same message, no Sentry report.
+		if (!isPermissionDenied(err)) {
+			logError(err, {
+				operation: 'SolutionCard.handleDeleteOption',
+				statementId: option.statementId,
+			});
+		}
 		window.alert(t('admin.delete_error'));
 	} finally {
 		deletingOptions.delete(option.statementId);
