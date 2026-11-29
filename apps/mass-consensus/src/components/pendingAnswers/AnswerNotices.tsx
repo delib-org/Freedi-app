@@ -32,14 +32,14 @@ function needsParticipant(answer: PendingAnswer): boolean {
 export default function AnswerNotices({ queue, pathname }: AnswerNoticesProps) {
   const translator = useTranslation();
   const [choiceId, setChoiceId] = useState<string | null>(null);
-  const [editId, setEditId] = useState<string | null>(null);
+  // A copy, not an id: the edit goes on even if the original leaves the list meanwhile
+  const [editing, setEditing] = useState<PendingAnswer | null>(null);
 
   const { answers } = queue;
   const inProgressCount = answers.filter(isInProgress).length;
   const notices = answers.filter(needsParticipant);
   const findAnswer = (id: string | null): PendingAnswer | null =>
     answers.find((answer) => answer.id === id) ?? null;
-  const editing = findAnswer(editId);
 
   const closeChoiceThen = <Args extends unknown[]>(act: (...args: Args) => void) => {
     return (...args: Args) => {
@@ -50,10 +50,16 @@ export default function AnswerNotices({ queue, pathname }: AnswerNoticesProps) {
 
   const handleEdit = (id: string) => {
     setChoiceId(null);
-    setEditId(id);
+    setEditing(findAnswer(id));
+    queue.beginEdit(id);
   };
 
-  if (answers.length === 0) return null;
+  const handleEditEnd = () => {
+    setEditing(null);
+    queue.endEdit();
+  };
+
+  if (answers.length === 0 && !editing) return null;
 
   return (
     <>
@@ -94,8 +100,8 @@ export default function AnswerNotices({ queue, pathname }: AnswerNoticesProps) {
       {editing && (
         <SolutionPromptModal
           isOpen
-          onClose={() => setEditId(null)}
-          onSubmitted={() => setEditId(null)}
+          onClose={handleEditEnd}
+          onSubmitted={handleEditEnd}
           question={editing.question}
           author={editing.author}
           settings={editing.settings}

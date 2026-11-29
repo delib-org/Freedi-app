@@ -13,35 +13,13 @@ import type {
   AnswerRequest,
   PendingAnswer,
   PendingAnswerDraft,
-  PendingAnswerResult,
   PendingAnswerStatus,
 } from '@/lib/pendingAnswers/types';
 import { logError } from '@/lib/utils/errorHandling';
 import type { SplitSuggestion } from '@/types/api';
+import type { AnswerStep, PendingAnswersQueue, QueueOptions } from './pendingAnswersQueueTypes';
 
-type AnswerStep = (answer: PendingAnswer, request: AnswerRequest) => Promise<AnswerOutcome>;
-
-interface QueueOptions {
-  /** Called when an answer is saved; it has already left the list. */
-  onAdded: (answer: PendingAnswer, result: PendingAnswerResult) => void;
-}
-
-export interface PendingAnswersQueue {
-  answers: PendingAnswer[];
-  submitAnswer: (draft: PendingAnswerDraft, pathname: string) => void;
-  splitChosen: (id: string, pieces: SplitSuggestion[]) => void;
-  keepAsOneChosen: (id: string) => void;
-  mergeChosen: (id: string, targetStatementId: string) => void;
-  addAsNewChosen: (id: string) => void;
-  retry: (id: string) => void;
-  dismiss: (id: string) => void;
-  /**
-   * Decision 2 of the spec: a choice the participant did not make is saved as
-   * written. `unloading` sends it at once with `keepalive`, because a page
-   * that is going away cannot wait its turn in the queue.
-   */
-  saveOpenChoicesAsWritten: (options?: { unloading: boolean }) => void;
-}
+export type { PendingAnswersQueue } from './pendingAnswersQueueTypes';
 
 const KEEPALIVE: RequestInit = { keepalive: true };
 
@@ -59,7 +37,7 @@ function toRequest(answer: PendingAnswer): AnswerRequest {
  * works through them. Order matters: the per-user answer limit is counted per
  * request, so two answers saved together would race it.
  */
-export function usePendingAnswersQueue({ onAdded }: QueueOptions): PendingAnswersQueue {
+export function usePendingAnswersQueue({ onAdded, pathname }: QueueOptions): PendingAnswersQueue {
   const [answers, setAnswers] = useState<PendingAnswer[]>([]);
   // Read by event handlers and queued jobs, which must not see a stale render
   const answersRef = useRef<PendingAnswer[]>([]);
@@ -67,6 +45,15 @@ export function usePendingAnswersQueue({ onAdded }: QueueOptions): PendingAnswer
   const nextIdRef = useRef(0);
   const onAddedRef = useRef(onAdded);
   onAddedRef.current = onAdded;
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+  const editingIdRef = useRef<string | null>(null);
+  /**
+   * Answers waiting their turn to be added as written. A page that is
+   * unloading sends these at once and takes them out, so the queue does not
+   * send them a second time.
+   */
+  const queuedAddsRef = useRef<Set<string>>(new Set());
 
   const commit = useCallback((next: PendingAnswer[]) => {
     answersRef.current = next;
@@ -85,6 +72,58 @@ export function usePendingAnswersQueue({ onAdded }: QueueOptions): PendingAnswer
     [commit],
   );
 
+  const isListed = useCallback(
+    (id: string) => answersRef.current.some((answer) => answer.id === id),
+    [],
+  );
+
+  /**
+   * Run one step now and record where it left the answer. An answer that has
+   * left the list meanwhile (replaced by its edit) is skipped, so it is not
+   * saved next to the text that replaced it.
+   */
+  const runStep = useCallback(
+    async (answer: PendingAnswer, step: AnswerStep): Promise<AnswerOutcome | null> => {
+      if (!isListed(answer.id)) return null;
+
+      try {
+        return await step(answer, toRequest(answer));
+      } catch (error) {
+        // The pipeline never rejects; this only guards the queue against a bug in it
+        logError(error, {
+          operation: 'usePendingAnswersQueue.runStep',
+          userId: answer.author.userId,
+          questionId: answer.question.questionId,
+        });
+
+        return { status: 'notAdded', refusal: { reason: 'network' } };
+      }
+    },
+    [isListed],
+  );
+
+  /** Queue the text as one new answer: no split, no merge, nothing asked. */
+  const saveAsWritten = useCallback(
+    (answer: PendingAnswer) => {
+      patch(answer.id, { status: 'saving', refusal: undefined });
+      queuedAddsRef.current.add(answer.id);
+      queueRef.current = queueRef.current.then(async () => {
+        // Already sent by an unloading page
+        if (!queuedAddsRef.current.delete(answer.id)) return;
+        const outcome = await runStep(answer, (_answer, request) => addAnswerAsNew(request));
+        if (outcome) applyOutcomeRef.current(answer, outcome);
+      });
+    },
+    [patch, runStep],
+  );
+
+  /** A choice can only be made on the page of its own question (or while its edit is open). */
+  const canAskHere = useCallback(
+    (answer: PendingAnswer) =>
+      answer.pathname === pathnameRef.current || editingIdRef.current === answer.id,
+    [],
+  );
+
   const applyOutcome = useCallback(
     (answer: PendingAnswer, outcome: AnswerOutcome) => {
       if (outcome.status === 'added') {
@@ -93,39 +132,40 @@ export function usePendingAnswersQueue({ onAdded }: QueueOptions): PendingAnswer
 
         return;
       }
-      if (outcome.status === 'needsChoice') {
-        patch(answer.id, { status: 'needsChoice', choice: outcome.choice });
+      if (outcome.status === 'notAdded') {
+        patch(answer.id, { status: 'notAdded', refusal: outcome.refusal, choice: undefined });
 
         return;
       }
-      patch(answer.id, { status: 'notAdded', refusal: outcome.refusal, choice: undefined });
-    },
-    [patch, remove],
-  );
+      // The participant already moved on: no later navigation is certain to
+      // come (they may be on /complete), so nothing waits for a choice
+      if (!canAskHere(answer)) {
+        saveAsWritten(answer);
 
-  const runStep = useCallback(
-    async (answer: PendingAnswer, step: AnswerStep) => {
-      try {
-        applyOutcome(answer, await step(answer, toRequest(answer)));
-      } catch (error) {
-        // The pipeline never rejects; this only guards the queue against a bug in it
-        logError(error, {
-          operation: 'usePendingAnswersQueue.runStep',
-          userId: answer.author.userId,
-          questionId: answer.question.questionId,
-        });
-        applyOutcome(answer, { status: 'notAdded', refusal: { reason: 'network' } });
+        return;
       }
+      patch(answer.id, { status: 'needsChoice', choice: outcome.choice });
     },
-    [applyOutcome],
+    [canAskHere, patch, remove, saveAsWritten],
+  );
+  // saveAsWritten and applyOutcome call each other; the ref breaks the cycle
+  const applyOutcomeRef = useRef(applyOutcome);
+  applyOutcomeRef.current = applyOutcome;
+
+  const runAndApply = useCallback(
+    async (answer: PendingAnswer, step: AnswerStep) => {
+      const outcome = await runStep(answer, step);
+      if (outcome) applyOutcomeRef.current(answer, outcome);
+    },
+    [runStep],
   );
 
   /** Run `step` on the answer when its turn comes. */
   const enqueue = useCallback(
     (answer: PendingAnswer, step: AnswerStep) => {
-      queueRef.current = queueRef.current.then(() => runStep(answer, step));
+      queueRef.current = queueRef.current.then(() => runAndApply(answer, step));
     },
-    [runStep],
+    [runAndApply],
   );
 
   /** Move an answer on from `from`, then run `step` when its turn comes. */
@@ -187,26 +227,53 @@ export function usePendingAnswersQueue({ onAdded }: QueueOptions): PendingAnswer
   );
 
   const addAsNewChosen = useCallback(
-    (id: string) => advance(id, 'needsChoice', 'saving', (_answer, request) => addAnswerAsNew(request)),
-    [advance],
+    (id: string) => {
+      const answer = answersRef.current.find((candidate) => candidate.id === id);
+      if (answer?.status === 'needsChoice') saveAsWritten(answer);
+    },
+    [saveAsWritten],
   );
 
   const retry = useCallback((id: string) => advance(id, 'notAdded', 'checking', check), [advance, check]);
 
+  /** The page is going away: send now, with keepalive, everything that only needs adding. */
+  const sendNowAsWritten = useCallback(() => {
+    const queued = queuedAddsRef.current;
+    const toSend = answersRef.current.filter(
+      (answer) => answer.status === 'needsChoice' || queued.has(answer.id),
+    );
+    for (const answer of toSend) {
+      queued.delete(answer.id);
+      patch(answer.id, { status: 'saving' });
+      void runAndApply(answer, (_answer, request) => addAnswerAsNew(request, KEEPALIVE));
+    }
+  }, [patch, runAndApply]);
+
   const saveOpenChoicesAsWritten = useCallback(
     (options?: { unloading: boolean }) => {
-      const open = answersRef.current.filter((answer) => answer.status === 'needsChoice');
-      for (const answer of open) {
-        if (!options?.unloading) {
-          addAsNewChosen(answer.id);
-          continue;
-        }
-        patch(answer.id, { status: 'saving' });
-        void runStep(answer, (_answer, request) => addAnswerAsNew(request, KEEPALIVE));
+      if (options?.unloading) {
+        sendNowAsWritten();
+
+        return;
       }
+      answersRef.current
+        // The answer being edited is about to be replaced; saving it too would add both
+        .filter((answer) => answer.status === 'needsChoice' && answer.id !== editingIdRef.current)
+        .forEach(saveAsWritten);
     },
-    [addAsNewChosen, patch, runStep],
+    [saveAsWritten, sendNowAsWritten],
   );
+
+  const beginEdit = useCallback((id: string) => {
+    editingIdRef.current = id;
+  }, []);
+
+  const endEdit = useCallback(() => {
+    const edited = answersRef.current.find((answer) => answer.id === editingIdRef.current);
+    editingIdRef.current = null;
+    // Cancelled after the participant moved on: its choice can no longer be asked
+    if (edited?.status === 'needsChoice' && !canAskHere(edited)) saveAsWritten(edited);
+  }, [canAskHere, saveAsWritten]);
 
   return {
     answers,
@@ -217,6 +284,8 @@ export function usePendingAnswersQueue({ onAdded }: QueueOptions): PendingAnswer
     addAsNewChosen,
     retry,
     dismiss: remove,
+    beginEdit,
+    endEdit,
     saveOpenChoicesAsWritten,
   };
 }

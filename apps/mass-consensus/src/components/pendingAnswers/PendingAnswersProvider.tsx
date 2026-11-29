@@ -71,7 +71,7 @@ export function PendingAnswersProvider({ children }: { children: ReactNode }) {
       duration: UI.PENDING_ANSWER_TOAST_MS,
     });
   };
-  const queue = usePendingAnswersQueue({ onAdded: announceAdded });
+  const queue = usePendingAnswersQueue({ onAdded: announceAdded, pathname });
 
   useLeaveWarning(queue.answers.some(isUnfinished));
   useSaveIgnoredChoices(queue, pathname);

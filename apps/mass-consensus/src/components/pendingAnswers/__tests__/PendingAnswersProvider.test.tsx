@@ -2,13 +2,19 @@
  * @jest-environment jsdom
  */
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Statement } from '@freedi/shared-types';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Toast } from '@/components/shared/Toast';
 import * as pipeline from '@/lib/pendingAnswers/answerPipeline';
-import type { AnswerOutcome, PendingAnswerDraft } from '@/lib/pendingAnswers/types';
-import { PendingAnswersProvider } from '../PendingAnswersProvider';
-import { usePendingAnswers } from '../pendingAnswersContext';
+import type { AnswerOutcome } from '@/lib/pendingAnswers/types';
+import {
+  ADDED,
+  SIMILAR_CHOICE,
+  SPLIT_CHOICE,
+  deferred,
+  navigate,
+  renderProvider,
+  submit,
+} from './providerTestKit';
 
 const mockShowToast = jest.fn<void, [Omit<Toast, 'id'>]>();
 let mockPathname = '/s/survey/q/0';
@@ -37,66 +43,6 @@ jest.mock('@/lib/pendingAnswers/answerPipeline', () => ({
 }));
 
 const mocked = jest.mocked(pipeline);
-
-const ADDED: AnswerOutcome = { status: 'added', result: { kind: 'added' } };
-const SIMILAR = { statementId: 'existing-1', statement: 'Build a park' } as Statement;
-const SIMILAR_CHOICE: AnswerOutcome = {
-  status: 'needsChoice',
-  choice: { type: 'similar', similarStatements: [SIMILAR] },
-};
-const SPLIT_CHOICE: AnswerOutcome = {
-  status: 'needsChoice',
-  choice: {
-    type: 'split',
-    pieces: [
-      { id: 'p0', title: 'Park', description: 'Build a park', originalText: 'park', isRemoved: false },
-      { id: 'p1', title: 'Roads', description: 'Fix the roads', originalText: 'roads', isRemoved: false },
-    ],
-    pieceTargets: {},
-    similarStatements: [SIMILAR],
-  },
-};
-
-function draftOf(text: string): PendingAnswerDraft {
-  return {
-    text,
-    question: { questionId: 'q1', questionNumber: 1, questionText: 'What should we build?' },
-    author: { userId: 'u1' },
-    settings: { autoSplitMultiSuggestions: false, autoMergeSimilar: false },
-  };
-}
-
-/** A promise the test settles by hand, to hold an answer in `checking`. */
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-
-  return { promise, resolve };
-}
-
-function SubmitButton({ text }: { text: string }) {
-  const { submitAnswer } = usePendingAnswers();
-
-  return <button onClick={() => submitAnswer(draftOf(text))}>{`submit ${text}`}</button>;
-}
-
-function renderProvider(texts: string[] = ['My answer']) {
-  return render(
-    <PendingAnswersProvider>
-      {texts.map((text) => (
-        <SubmitButton key={text} text={text} />
-      ))}
-    </PendingAnswersProvider>,
-  );
-}
-
-async function submit(text = 'My answer'): Promise<void> {
-  await act(async () => {
-    fireEvent.click(screen.getByText(`submit ${text}`));
-  });
-}
 
 function toastMessages(): string[] {
   return mockShowToast.mock.calls.map(([toast]) => toast.message);
@@ -226,13 +172,7 @@ describe('PendingAnswersProvider', () => {
     await submit();
 
     mockPathname = '/s/survey/complete';
-    await act(async () => {
-      view.rerender(
-        <PendingAnswersProvider>
-          <SubmitButton text="My answer" />
-        </PendingAnswersProvider>,
-      );
-    });
+    await navigate(view);
 
     expect(mocked.addAnswerAsNew).toHaveBeenCalledWith(expect.objectContaining({ text: 'My answer' }));
     expect(mocked.mergeAnswer).not.toHaveBeenCalled();
@@ -313,11 +253,7 @@ describe('PendingAnswersProvider', () => {
     await submit();
 
     mockPathname = '/s/survey/q/1';
-    view.rerender(
-      <PendingAnswersProvider>
-        <SubmitButton text="My answer" />
-      </PendingAnswersProvider>,
-    );
+    await navigate(view);
     await act(async () => check.resolve({ status: 'notAdded', refusal: { reason: 'network' } }));
 
     expect(screen.getByText('mc.pendingAnswer.questionTag {"number":1}')).toBeInTheDocument();
