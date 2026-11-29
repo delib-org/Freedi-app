@@ -367,6 +367,8 @@ const en: Record<string, string> = {
 	'mainHub.delete.title': 'Delete this question?',
 	'mainHub.delete.aria': 'Delete question {{name}}',
 	'mainHub.delete.tooltip': 'Delete question',
+	'mainHub.editTitle.aria': 'Edit the title of {{name}}',
+	'mainHub.editTitle.tooltip': 'Edit title',
 	'mainHub.delete.message':
 		'“{{name}}” and everything under it will be deleted for good. Answers that will be deleted too: {{count}}. This cannot be undone.',
 	'mainHub.delete.counting': 'Counting the answers that would be deleted…',

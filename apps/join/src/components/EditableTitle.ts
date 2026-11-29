@@ -14,6 +14,12 @@ interface EditableTitleAttrs {
 	// drops every other prop, leading to `<undefined class="undefined">`.
 	as: string;
 	className: string;
+	/**
+	 * 'title' (default): clicking the title starts editing.
+	 * 'pencil': the title is plain text; the host renders a pencil button that
+	 * calls `startTitleEdit`. Use it when the title sits inside a navigable card.
+	 */
+	editVia?: 'title' | 'pencil';
 }
 
 // Module-level edit state. Only one title is ever editing at a time across the
@@ -28,6 +34,15 @@ function startEdit(statementId: string, current: string): void {
 	editingId = statementId;
 	draft = current;
 	saving = false;
+}
+
+/** Start editing a title from outside the component (e.g. a pencil button). */
+export function startTitleEdit(statementId: string, current: string): void {
+	startEdit(statementId, current);
+}
+
+export function isTitleEditing(statementId: string): boolean {
+	return editingId === statementId;
 }
 
 function cancelEdit(): void {
@@ -61,10 +76,10 @@ async function commit(statementId: string, original: string): Promise<void> {
 
 export const EditableTitle: m.Component<EditableTitleAttrs> = {
 	view(vnode) {
-		const { statementId, value, canEdit, as, className } = vnode.attrs;
+		const { statementId, value, canEdit, as, className, editVia = 'title' } = vnode.attrs;
 		const isEditing = editingId === statementId;
 
-		if (!canEdit) {
+		if (!canEdit || (editVia === 'pencil' && !isEditing)) {
 			return m(`${as}.${className}`, value);
 		}
 

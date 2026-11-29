@@ -3,10 +3,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Statement, resolveEvaluationScaleKey } from '@freedi/shared-types';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
+import { getRequiredRatingsToAnnounce } from '@/lib/utils/minEvaluations';
 import { resolveCanAddOptions } from '@/lib/utils/participantOptions';
+import { resolveAnswerSettings } from '@/lib/pendingAnswers/answerSettings';
 import { cardColorIntensityStyle } from '@/lib/utils/cardColorIntensity';
 import { getOrCreateAnonymousUser } from '@/lib/utils/user';
-import { ToastProvider } from '@/components/shared/Toast';
 import SolutionCard from './SolutionCard';
 import SocialFeed from './SocialFeed';
 import SolutionPromptModal from './SolutionPromptModal';
@@ -111,7 +112,17 @@ export default function SolutionFeedClient({
   const evaluatedInBatch = solutions.filter(
     s => evaluationScores.has(s.statementId) || allEvaluatedIds.has(s.statementId)
   ).length;
-  const allBatchEvaluated = evaluatedInBatch >= solutions.length && solutions.length > 0;
+  // Same minimum the survey's Next button enforces (0 = nothing to announce)
+  const requiredRatings = mergedSettings
+    ? getRequiredRatingsToAnnounce({
+        minEvaluationsPerQuestion: mergedSettings.minEvaluationsPerQuestion,
+        allowSkipping: mergedSettings.allowSkipping,
+        availableOptionsCount: solutions.length || totalOptionsCount,
+        userSolutionCount,
+        evaluatedCount: allEvaluatedIds.size,
+      })
+    : 0;
+  const allBatchEvaluated =evaluatedInBatch >= solutions.length && solutions.length > 0;
 
   // Check if user has submitted solutions
   useEffect(() => {
@@ -468,9 +479,13 @@ export default function SolutionFeedClient({
   };
 
   /**
-   * Handle solution flow completion
+   * The participant pressed submit in "Add an answer". The answer is still
+   * pending, yet it already counts: it unlocks rating and is included in the
+   * participant's answer count. The cards are refreshed now, as the modal
+   * closes — never later, when the result arrives under the participant's hands.
    */
-  const handleSolutionComplete = async () => {
+  const handleAnswerSubmitted = async () => {
+    setShowSolutionPrompt(false);
     setHasSubmittedSolution(true);
     const newCount = userSolutionCount + 1;
     setUserSolutionCount(newCount);
@@ -501,7 +516,7 @@ export default function SolutionFeedClient({
       }
     } catch (error) {
       logError(error, {
-        operation: 'SolutionFeedClient.handleSolutionComplete',
+        operation: 'SolutionFeedClient.handleAnswerSubmitted',
         metadata: { questionId },
       });
     } finally {
@@ -518,181 +533,46 @@ export default function SolutionFeedClient({
   };
 
   return (
-    <ToastProvider>
-      <div
-        className={styles.feed}
-        style={cardColorIntensityStyle(mergedSettings?.cardColorIntensity)}
-      >
-        {/* Title: the rating ask names the question, so no separate question header here */}
-        <header className={styles.titleBlock}>
-          <h1 className={styles.title}>
-            <span className={styles.titleLead}>
-              {t('Rate the answers others suggested to the question')}
-            </span>
-            <span className={styles.titleQuestion}>
-              <InlineMarkdown text={question.statement} />
-            </span>
-          </h1>
-          {getParagraphsText(question.paragraphs) && (
-            <p className={styles.description}>
-              <InlineMarkdown text={getParagraphsText(question.paragraphs)} />
-            </p>
-          )}
-        </header>
-
-        {/* Error message */}
-        {error && (
-          <div className={styles.error}>
-            <p>{error}</p>
-            <button onClick={() => setError(null)}>{t('Dismiss')}</button>
-          </div>
+    <div
+      className={styles.feed}
+      style={cardColorIntensityStyle(mergedSettings?.cardColorIntensity)}
+    >
+      {/* Title: the rating ask names the question, so no separate question header here */}
+      <header className={styles.titleBlock}>
+        <h1 className={styles.title}>
+          <span className={styles.titleLead}>
+            {requiredRatings === 1 && t('You need to rate at least one answer to the question before moving to the next question')}
+            {requiredRatings > 1 && tWithParams('You need to rate at least {{count}} answers to the question before moving to the next question', { count: requiredRatings })}
+            {requiredRatings === 0 && t('Rate the answers others suggested to the question')}
+          </span>
+          <span className={styles.titleQuestion}>
+            <InlineMarkdown text={question.statement} />
+          </span>
+        </h1>
+        {getParagraphsText(question.paragraphs) && (
+          <p className={styles.description}>
+            <InlineMarkdown text={getParagraphsText(question.paragraphs)} />
+          </p>
         )}
+      </header>
 
-        {/* Empty state */}
-        {hasNoSolutions ? (
-          <div className={styles.emptyState}>
-            <h3>{t(canAdd ? 'No solutions yet' : 'No options yet')}</h3>
-            {canAdd ? (
-              <>
-                <p>{t('Be the first to submit a solution!')}</p>
-                <button
-                  className={styles.addSolutionButtonPrimary}
-                  onClick={() => {
-                    trackAddSolutionClick(questionId, userId);
-                    setShowSolutionPrompt(true);
-                  }}
-                >
-                  {t('mc.addAnswer')}
-                </button>
-              </>
-            ) : (
-              <p>{t('Solutions will appear here once they are added.')}</p>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* Inline evaluation progress */}
-            <EvaluationProgress
-              evaluatedCount={evaluatedInBatch}
-              totalCount={solutions.length}
-            />
+      {/* Error message */}
+      {error && (
+        <div className={styles.error}>
+          <p>{error}</p>
+          <button onClick={() => setError(null)}>{t('Dismiss')}</button>
+        </div>
+      )}
 
-            {/* Solution cards list */}
-            <div className={styles.solutions}>
-              {solutions.map((solution) => (
-                <SolutionCard
-                  key={solution.statementId}
-                  solution={solution}
-                  onEvaluate={handleEvaluate}
-                  currentScore={evaluationScores.get(solution.statementId)}
-                  ratingMode={resolveEvaluationScaleKey(question.statementSettings)}
-                />
-              ))}
-            </div>
-
-            {/* Inline "get more" pill button below solutions */}
-            {inSurveyContext && (
-              <div className={styles.inlineGetMore}>
-                <button
-                  className={`${styles.getMorePill} ${allBatchEvaluated ? styles.getMorePillReady : ''}`}
-                  onClick={() => {
-                    setShowBatchCompleteBanner(false);
-                    handleGetNewBatch();
-                  }}
-                  disabled={
-                    isLoadingBatch ||
-                    !allBatchEvaluated ||
-                    allOptionsEvaluated ||
-                    (isLastBatch && allBatchEvaluated)
-                  }
-                >
-                  {isLoadingBatch
-                    ? t('Loading...')
-                    : allOptionsEvaluated || (isLastBatch && allBatchEvaluated)
-                      ? t('allDoneMessage')
-                      : allBatchEvaluated
-                        ? t('getMoreSuggestions')
-                        : isLastBatch
-                          ? t('rateToFinish')
-                          : tWithParams(
-                              (solutions.length - evaluatedInBatch) <= 2 ? 'rateToUnlockAlmost' : 'rateToUnlock',
-                              { count: solutions.length - evaluatedInBatch }
-                            )
-                  }
-                </button>
-              </div>
-            )}
-
-            {/* Survey context: show banner after all options are rated */}
-            {inSurveyContext ? (
-              showBatchCompleteBanner && (
-                <div className={styles.batchCompleteBanner} ref={bannerRef}>
-                  <span className={styles.bannerEmoji}>🎉</span>
-                  <h3 className={styles.bannerTitle}>{t('batchCompleteTitle')}</h3>
-                  <p className={styles.bannerSubtitle}>
-                    {tWithParams('batchCompleteSubtitle', { count: evaluatedInBatch })}
-                  </p>
-                  <button
-                    className={styles.bannerPrimaryButton}
-                    onClick={handleNextQuestion}
-                  >
-                    {t('goToNextQuestion')}
-                  </button>
-                </div>
-              )
-            ) : (
-              /* Non-survey: show batch controls as before */
-              <div className={styles.batchControls}>
-                {allOptionsEvaluated ? (
-                  <>
-                    <p className={styles.hint}>
-                      {tWithParams('You have evaluated all {{count}} available options', { count: totalOptionsCount })}
-                    </p>
-                    <button
-                      className={styles.batchButton}
-                      onClick={handleViewProgress}
-                    >
-                      {t('View Results')}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      className={`${styles.batchButton} ${!allBatchEvaluated ? styles.disabled : ''}`}
-                      onClick={handleGetNewBatch}
-                      disabled={isLoadingBatch || !allBatchEvaluated}
-                    >
-                      {isLoadingBatch
-                        ? t('Loading...')
-                        : `${t('Get New Suggestions')} (${evaluatedInBatch}/${solutions.length} ${t('evaluated')})`
-                      }
-                    </button>
-                    {!allBatchEvaluated && (
-                      <p className={styles.hint}>
-                        {t('Rate all suggestions above to get new ones')}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Action buttons - only show when NOT in survey context */}
-        {!inSurveyContext && !hasNoSolutions && (
-          <div className={styles.actionButtons}>
-            {allEvaluatedIds.size > 0 && showViewProgressEnabled && (
+      {/* Empty state */}
+      {hasNoSolutions ? (
+        <div className={styles.emptyState}>
+          <h3>{t(canAdd ? 'No solutions yet' : 'No options yet')}</h3>
+          {canAdd ? (
+            <>
+              <p>{t('Be the first to submit a solution!')}</p>
               <button
-                className={styles.viewProgressButton}
-                onClick={handleViewProgress}
-              >
-                {t('View Progress')}
-              </button>
-            )}
-            {canAdd && (
-              <button
-                className={styles.addSolutionButton}
+                className={styles.addSolutionButtonPrimary}
                 onClick={() => {
                   trackAddSolutionClick(questionId, userId);
                   setShowSolutionPrompt(true);
@@ -700,49 +580,179 @@ export default function SolutionFeedClient({
               >
                 {t('mc.addAnswer')}
               </button>
-            )}
+            </>
+          ) : (
+            <p>{t('Solutions will appear here once they are added.')}</p>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Inline evaluation progress */}
+          <EvaluationProgress
+            evaluatedCount={evaluatedInBatch}
+            totalCount={solutions.length}
+          />
+
+          {/* Solution cards list */}
+          <div className={styles.solutions}>
+            {solutions.map((solution) => (
+              <SolutionCard
+                key={solution.statementId}
+                solution={solution}
+                onEvaluate={handleEvaluate}
+                currentScore={evaluationScores.get(solution.statementId)}
+                ratingMode={resolveEvaluationScaleKey(question.statementSettings)}
+              />
+            ))}
           </div>
-        )}
 
-        {/* Social Feed - real-time activity */}
-        <SocialFeed isActive={!hasNoSolutions} />
+          {/* Inline "get more" pill button below solutions */}
+          {inSurveyContext && (
+            <div className={styles.inlineGetMore}>
+              <button
+                className={`${styles.getMorePill} ${allBatchEvaluated ? styles.getMorePillReady : ''}`}
+                onClick={() => {
+                  setShowBatchCompleteBanner(false);
+                  handleGetNewBatch();
+                }}
+                disabled={
+                  isLoadingBatch ||
+                  !allBatchEvaluated ||
+                  allOptionsEvaluated ||
+                  (isLastBatch && allBatchEvaluated)
+                }
+              >
+                {isLoadingBatch
+                  ? t('Loading...')
+                  : allOptionsEvaluated || (isLastBatch && allBatchEvaluated)
+                    ? t('allDoneMessage')
+                    : allBatchEvaluated
+                      ? t('getMoreSuggestions')
+                      : isLastBatch
+                        ? t('rateToFinish')
+                        : tWithParams(
+                            (solutions.length - evaluatedInBatch) <= 2 ? 'rateToUnlockAlmost' : 'rateToUnlock',
+                            { count: solutions.length - evaluatedInBatch }
+                          )
+                }
+              </button>
+            </div>
+          )}
 
-        {/* Solution prompt modal — not mounted at all when adding is blocked */}
-        {canAdd && (
-          <SolutionPromptModal
-            isOpen={showSolutionPrompt}
-            onClose={() => setShowSolutionPrompt(false)}
-            questionId={questionId}
-            userId={userId}
-            onSubmitSuccess={handleSolutionComplete}
-            questionText={question.statement}
-            questionNumber={questionNumber}
-            questionDescription={getParagraphsText(question.paragraphs)}
-            title={requiresSolution && !hasCheckedUserSolutions ? t('mc.addYourAnswerFirst') : t('mc.addAnswer')}
-            suggestionMode={mergedSettings?.suggestionMode}
-            autoSplitMultiSuggestions={
-              mergedSettings?.autoSplitMultiSuggestions ??
-              question.statementSettings?.autoSplitMultiSuggestions
-            }
-            autoMergeSimilar={
-              mergedSettings?.autoMergeSimilar ?? question.statementSettings?.autoMergeSimilar
-            }
-          />
-        )}
+          {/* Survey context: show banner after all options are rated */}
+          {inSurveyContext ? (
+            showBatchCompleteBanner && (
+              <div className={styles.batchCompleteBanner} ref={bannerRef}>
+                <span className={styles.bannerEmoji}>🎉</span>
+                <h3 className={styles.bannerTitle}>{t('batchCompleteTitle')}</h3>
+                <p className={styles.bannerSubtitle}>
+                  {tWithParams('batchCompleteSubtitle', { count: evaluatedInBatch })}
+                </p>
+                <button
+                  className={styles.bannerPrimaryButton}
+                  onClick={handleNextQuestion}
+                >
+                  {t('goToNextQuestion')}
+                </button>
+              </div>
+            )
+          ) : (
+            /* Non-survey: show batch controls as before */
+            <div className={styles.batchControls}>
+              {allOptionsEvaluated ? (
+                <>
+                  <p className={styles.hint}>
+                    {tWithParams('You have evaluated all {{count}} available options', { count: totalOptionsCount })}
+                  </p>
+                  <button
+                    className={styles.batchButton}
+                    onClick={handleViewProgress}
+                  >
+                    {t('View Results')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className={`${styles.batchButton} ${!allBatchEvaluated ? styles.disabled : ''}`}
+                    onClick={handleGetNewBatch}
+                    disabled={isLoadingBatch || !allBatchEvaluated}
+                  >
+                    {isLoadingBatch
+                      ? t('Loading...')
+                      : `${t('Get New Suggestions')} (${evaluatedInBatch}/${solutions.length} ${t('evaluated')})`
+                    }
+                  </button>
+                  {!allBatchEvaluated && (
+                    <p className={styles.hint}>
+                      {t('Rate all suggestions above to get new ones')}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
 
-        {/* Progress/Completion screen */}
-        {showCompletionScreen && (
-          <CompletionScreen
-            questionId={questionId}
-            userId={userId}
-            participantCount={participantCount}
-            solutionsEvaluated={allEvaluatedIds.size}
-            hasSubmittedSolution={hasSubmittedSolution}
-            onClose={handleCompletionClose}
-          />
-        )}
+      {/* Action buttons - only show when NOT in survey context */}
+      {!inSurveyContext && !hasNoSolutions && (
+        <div className={styles.actionButtons}>
+          {allEvaluatedIds.size > 0 && showViewProgressEnabled && (
+            <button
+              className={styles.viewProgressButton}
+              onClick={handleViewProgress}
+            >
+              {t('View Progress')}
+            </button>
+          )}
+          {canAdd && (
+            <button
+              className={styles.addSolutionButton}
+              onClick={() => {
+                trackAddSolutionClick(questionId, userId);
+                setShowSolutionPrompt(true);
+              }}
+            >
+              {t('mc.addAnswer')}
+            </button>
+          )}
+        </div>
+      )}
 
-      </div>
-    </ToastProvider>
+      {/* Social Feed - real-time activity */}
+      <SocialFeed isActive={!hasNoSolutions} />
+
+      {/* Add an answer — not mounted at all when adding is blocked */}
+      {canAdd && (
+        <SolutionPromptModal
+          isOpen={showSolutionPrompt}
+          onClose={() => setShowSolutionPrompt(false)}
+          onSubmitted={handleAnswerSubmitted}
+          question={{
+            questionId,
+            questionNumber,
+            questionText: question.statement,
+            questionDescription: getParagraphsText(question.paragraphs),
+          }}
+          author={{ userId, surveyId }}
+          settings={resolveAnswerSettings(question, mergedSettings)}
+          title={requiresSolution && !hasCheckedUserSolutions ? t('mc.addYourAnswerFirst') : t('mc.addAnswer')}
+        />
+      )}
+
+      {/* Progress/Completion screen */}
+      {showCompletionScreen && (
+        <CompletionScreen
+          questionId={questionId}
+          userId={userId}
+          participantCount={participantCount}
+          solutionsEvaluated={allEvaluatedIds.size}
+          hasSubmittedSolution={hasSubmittedSolution}
+          onClose={handleCompletionClose}
+        />
+      )}
+
+    </div>
   );
 }
