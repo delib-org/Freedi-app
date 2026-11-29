@@ -300,6 +300,8 @@ const nl: Record<string, string> = {
 	'mainHub.delete.title': 'Deze vraag verwijderen?',
 	'mainHub.delete.aria': 'Vraag {{name}} verwijderen',
 	'mainHub.delete.tooltip': 'Vraag verwijderen',
+	'mainHub.editTitle.aria': 'Titel van {{name}} bewerken',
+	'mainHub.editTitle.tooltip': 'Titel bewerken',
 	'mainHub.delete.message':
 		'“{{name}}” en alles eronder wordt definitief verwijderd. Antwoorden die ook verdwijnen: {{count}}. Dit kan niet ongedaan worden gemaakt.',
 	'mainHub.delete.counting': 'De te verwijderen antwoorden worden geteld…',

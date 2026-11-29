@@ -315,6 +315,8 @@ const ar: Record<string, string> = {
 	'mainHub.delete.title': 'حذف هذا السؤال؟',
 	'mainHub.delete.aria': 'حذف السؤال {{name}}',
 	'mainHub.delete.tooltip': 'حذف السؤال',
+	'mainHub.editTitle.aria': 'تعديل عنوان {{name}}',
+	'mainHub.editTitle.tooltip': 'تعديل العنوان',
 	'mainHub.delete.message':
 		'سيتم حذف «{{name}}» وكل ما تحته نهائيًا. الإجابات التي ستُحذف أيضًا: {{count}}. لا يمكن التراجع عن ذلك.',
 	'mainHub.delete.counting': 'جارٍ عدّ الإجابات التي ستُحذف…',

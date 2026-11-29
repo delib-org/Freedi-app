@@ -304,6 +304,8 @@ const es: Record<string, string> = {
 	'mainHub.delete.title': '¿Eliminar esta pregunta?',
 	'mainHub.delete.aria': 'Eliminar la pregunta {{name}}',
 	'mainHub.delete.tooltip': 'Eliminar pregunta',
+	'mainHub.editTitle.aria': 'Editar el título de {{name}}',
+	'mainHub.editTitle.tooltip': 'Editar título',
 	'mainHub.delete.message':
 		'“{{name}}” y todo lo que hay debajo se eliminarán de forma permanente. Respuestas que también se eliminarán: {{count}}. No se puede deshacer.',
 	'mainHub.delete.counting': 'Contando las respuestas que se eliminarían…',

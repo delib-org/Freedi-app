@@ -343,6 +343,8 @@ const he: Record<string, string> = {
 	'mainHub.delete.title': 'למחוק את השאלה?',
 	'mainHub.delete.aria': 'מחיקת השאלה {{name}}',
 	'mainHub.delete.tooltip': 'מחיקת השאלה',
+	'mainHub.editTitle.aria': 'עריכת הכותרת של {{name}}',
+	'mainHub.editTitle.tooltip': 'עריכת כותרת',
 	'mainHub.delete.message':
 		'“{{name}}” וכל מה שמתחתיה יימחקו לצמיתות. תשובות שיימחקו גם הן: {{count}}. אי אפשר לבטל את הפעולה.',
 	'mainHub.delete.counting': 'סופרים את התשובות שיימחקו…',

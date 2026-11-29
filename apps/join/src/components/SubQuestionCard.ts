@@ -3,7 +3,7 @@ import type { Statement } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { setSubQuestionHidden } from '@/lib/store';
 import type { DragReorder } from '@/lib/dragReorder';
-import { EditableTitle } from '@/components/EditableTitle';
+import { EditableTitle, isTitleEditing, startTitleEdit } from '@/components/EditableTitle';
 import { TitleUndoRedo } from '@/components/TitleUndoRedo';
 
 export function getStatementBody(s: Statement): string | null {
@@ -98,6 +98,22 @@ const EyeOffIcon = (): m.Vnode =>
 		],
 	);
 
+const PencilIcon = (): m.Vnode =>
+	m(
+		'svg',
+		{
+			viewBox: '0 0 24 24',
+			fill: 'none',
+			stroke: 'currentColor',
+			'stroke-width': '2',
+			'stroke-linecap': 'round',
+			'stroke-linejoin': 'round',
+			'aria-hidden': 'true',
+			focusable: 'false',
+		},
+		[m('path', { d: 'M12 20h9' }), m('path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' })],
+	);
+
 const TrashIcon = (): m.Vnode =>
 	m(
 		'svg',
@@ -166,6 +182,9 @@ function renderCard(attrs: SubQuestionCardAttrs): m.Vnode {
 				: undefined,
 			onkeydown: canNavigate
 				? (e: KeyboardEvent) => {
+						// Keys pressed on a control inside the card (pencil, hide,
+						// delete) belong to that control, not to the card.
+						if (e.target !== e.currentTarget) return;
 						if (e.key === 'Enter' || e.key === ' ') {
 							e.preventDefault();
 							m.route.set(`/m/${mainId}/q/${q.statementId}`);
@@ -191,13 +210,15 @@ function renderCard(attrs: SubQuestionCardAttrs): m.Vnode {
 				: null,
 			m('span.main-hub__question-card-icon', { 'aria-hidden': 'true' }, QuestionMarkIcon()),
 			m('.main-hub__question-card-body', [
-				// Admins rename right here, without opening the question.
+				// Admins rename right here via the pencil; tapping the title opens
+				// the question like it does for everyone else.
 				m(EditableTitle, {
 					statementId: q.statementId,
 					value: q.statement,
 					canEdit: admin,
 					as: 'div',
 					className: 'main-hub__question-title',
+					editVia: 'pencil',
 				}),
 				(() => {
 					const body = getStatementBody(q);
@@ -211,6 +232,21 @@ function renderCard(attrs: SubQuestionCardAttrs): m.Vnode {
 				canEdit: admin,
 				className: 'title-history--card',
 			}),
+			admin && !isTitleEditing(q.statementId)
+				? m(
+						'button.main-hub__question-card-hide.main-hub__question-card-edit.main-hub__question-card-control',
+						{
+							type: 'button',
+							'aria-label': t('mainHub.editTitle.aria', { name: q.statement }),
+							title: t('mainHub.editTitle.tooltip'),
+							onclick: (e: MouseEvent) => {
+								e.stopPropagation();
+								startTitleEdit(q.statementId, q.statement);
+							},
+						},
+						PencilIcon(),
+					)
+				: null,
 			admin
 				? m(
 						'button.main-hub__question-card-hide.main-hub__question-card-control',

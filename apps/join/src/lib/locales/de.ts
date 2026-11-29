@@ -309,6 +309,8 @@ const de: Record<string, string> = {
 	'mainHub.delete.title': 'Diese Frage löschen?',
 	'mainHub.delete.aria': 'Frage {{name}} löschen',
 	'mainHub.delete.tooltip': 'Frage löschen',
+	'mainHub.editTitle.aria': 'Titel von {{name}} bearbeiten',
+	'mainHub.editTitle.tooltip': 'Titel bearbeiten',
 	'mainHub.delete.message':
 		'„{{name}}“ und alles darunter wird endgültig gelöscht. Mitgelöschte Antworten: {{count}}. Das lässt sich nicht rückgängig machen.',
 	'mainHub.delete.counting': 'Die zu löschenden Antworten werden gezählt…',
