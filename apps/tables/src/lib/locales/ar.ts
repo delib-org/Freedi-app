@@ -17,6 +17,10 @@ const ar: Record<string, string> = {
 	'tableAssignment.placeholder.soon': 'هذه الشاشة قيد الإنشاء',
 	'tableAssignment.signIn.google': 'الدخول بحساب Google',
 	'tableAssignment.signOut': 'تسجيل الخروج',
+	'tableAssignment.install.button': 'تثبيت التطبيق',
+	'tableAssignment.install.dismiss': 'ليس الآن',
+	'tableAssignment.install.iosHint': 'اضغط على «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»',
+	'tableAssignment.install.label': 'تثبيت التطبيق',
 
 	'tableAssignment.back': 'رجوع',
 	'tableAssignment.back.toList': 'العودة إلى توزيعاتي',

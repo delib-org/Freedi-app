@@ -2,6 +2,7 @@ import m from 'mithril';
 import { getAvailableLanguages, getLang, isSupported, setLang, t } from '@/lib/i18n';
 import { isDarkTheme } from '@/lib/a11yPrefs';
 import { AccessibilityTool } from '@/components/AccessibilityTool';
+import { InstallPrompt } from '@/components/InstallPrompt';
 
 /**
  * The page frame of every screen, host and participant: the accessibility
@@ -85,6 +86,8 @@ export const Shell: m.Component<ShellAttrs> = {
 							attrs.backLabel ?? t('tableAssignment.back'),
 						)
 					: null,
+				// Hosts only (they alone get a sign-out): participants see nothing new.
+				attrs.onSignOut && !attrs.room ? m(InstallPrompt) : null,
 				attrs.title ? m('h1.shell__title', attrs.title) : null,
 				children,
 			]),

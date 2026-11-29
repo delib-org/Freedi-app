@@ -17,6 +17,10 @@ const en: Record<string, string> = {
 	'tableAssignment.placeholder.soon': 'This screen is under construction',
 	'tableAssignment.signIn.google': 'Sign in with Google',
 	'tableAssignment.signOut': 'Sign out',
+	'tableAssignment.install.button': 'Install app',
+	'tableAssignment.install.dismiss': 'Not now',
+	'tableAssignment.install.iosHint': 'Tap Share, then Add to Home Screen',
+	'tableAssignment.install.label': 'Install the app',
 
 	'tableAssignment.back': 'Back',
 	'tableAssignment.back.toList': 'Back to my table assignments',
