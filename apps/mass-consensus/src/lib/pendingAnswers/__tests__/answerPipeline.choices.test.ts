@@ -17,7 +17,7 @@ jest.mock('@/lib/utils/errorHandling', () => ({
 
 import type { Statement } from '@freedi/shared-types';
 import { submitRating } from '@/controllers/swipeController';
-import { ADD_OPTION_CODES } from '@/constants/common';
+import { ADD_OPTION_CODES, API } from '@/constants/common';
 import { addAnswerAsNew, keepAnswerAsOne, mergeAnswer, splitAnswer } from '../answerPipeline';
 import type { SplitChoice } from '../types';
 import {
@@ -100,6 +100,53 @@ describe('mergeAnswer', () => {
       status: 'notAdded',
       refusal: { reason: 'network' },
     });
+  });
+
+  it('asks for a rewording when the merge route refuses the text', async () => {
+    stub.reply({ merge: [{ status: 400, body: { error: 'Solution text is too short' } }] });
+
+    const outcome = await mergeAnswer(makeRequest(), 'existing-1');
+
+    expect(outcome.status === 'notAdded' && outcome.refusal.reason).toBe('moderation');
+  });
+});
+
+describe('a request that never answers', () => {
+  /** Hangs like a dead connection: settles only when its signal aborts. */
+  function hangUntilAborted(_url: string, init?: RequestInit): Promise<Response> {
+    return new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+  }
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('is given up after the time limit and reported as a network failure', async () => {
+    stub.mockFetch.mockImplementation(hangUntilAborted);
+    const settled = jest.fn();
+
+    const saving = addAnswerAsNew(makeRequest()).then((outcome) => {
+      settled(outcome);
+    });
+    await jest.advanceTimersByTimeAsync(API.REQUEST_TIMEOUT - 1);
+    expect(settled).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(1);
+    await saving;
+
+    expect(settled).toHaveBeenCalledWith({ status: 'notAdded', refusal: { reason: 'network' } });
+  });
+
+  it('does not let a hung +1 hold a finished merge', async () => {
+    stub.reply({ merge: [{ body: { statementId: 'merged-1' } }] });
+    mockSubmitRating.mockReturnValueOnce(new Promise(() => undefined));
+    const choice: SplitChoice = { type: 'split', pieces: [], pieceTargets: {}, similarStatements: [SIMILAR] };
+
+    const merging = keepAnswerAsOne(makeRequest({ autoMergeSimilar: true }), choice);
+    await jest.advanceTimersByTimeAsync(API.REQUEST_TIMEOUT);
+
+    expect(await merging).toEqual({ status: 'added', result: { kind: 'merged' } });
   });
 });
 

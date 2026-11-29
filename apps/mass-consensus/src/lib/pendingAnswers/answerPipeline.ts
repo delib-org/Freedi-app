@@ -7,9 +7,9 @@
  * Spec: docs/ia/mc-background-idea-submit.md, section 5 rule 3.
  */
 
-import { VALIDATION } from '@/constants/common';
+import { API, VALIDATION } from '@/constants/common';
 import { submitRating } from '@/controllers/swipeController';
-import { logError } from '@/lib/utils/errorHandling';
+import { logError, NetworkError } from '@/lib/utils/errorHandling';
 import { pieceTextOf, piecesMeetSubmissionRules } from '@/lib/utils/splitPieces';
 import type { SplitSuggestion } from '@/types/api';
 import {
@@ -35,6 +35,16 @@ const AUTHOR_AGREEMENT = 1;
 export interface PipelineHooks {
   /** The check is over and the answer is now being saved without asking. */
   onSaving?: () => void;
+}
+
+/** Give up waiting on a call that has no timeout of its own, so the queue behind it moves on. */
+function withTimeout<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new NetworkError('Request timed out')), API.REQUEST_TIMEOUT);
+  });
+
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
 function added(result: PendingAnswerResult): AnswerOutcome {
@@ -87,7 +97,9 @@ async function mergeAndAgree(
 
   const { userId, userName, surveyId } = request.author;
   try {
-    await submitRating(request.questionId, mergedStatementId, AUTHOR_AGREEMENT, userId, userName, surveyId);
+    await withTimeout(
+      submitRating(request.questionId, mergedStatementId, AUTHOR_AGREEMENT, userId, userName, surveyId),
+    );
   } catch (error) {
     logError(error, {
       operation: 'answerPipeline.mergeAndAgree.rate',

@@ -5,7 +5,7 @@
  */
 
 import type { Statement } from '@freedi/shared-types';
-import { ERROR_MESSAGES } from '@/constants/common';
+import { API, ERROR_MESSAGES } from '@/constants/common';
 import { trackSolutionSubmitted } from '@/lib/analytics';
 import { participantFetch } from '@/lib/firebase/participantFetch';
 import { logError, NetworkError } from '@/lib/utils/errorHandling';
@@ -51,13 +51,25 @@ interface RefusalBody {
   error?: string;
 }
 
-function postJson(url: string, body: Record<string, unknown>, init?: RequestInit): Promise<Response> {
-  return participantFetch(url, {
-    ...init,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+/**
+ * POST with a time limit: a request that never answers is aborted, so it
+ * fails as a network error instead of holding up every answer queued behind it.
+ */
+async function postJson(url: string, body: Record<string, unknown>, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API.REQUEST_TIMEOUT);
+
+  try {
+    return await participantFetch(url, {
+      ...init,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** A refusal body, or an empty one when the reply is not JSON (gateway HTML). */
@@ -234,10 +246,12 @@ export async function mergeInto(
   });
 
   if (!response.ok) {
-    const body: unknown = await readRefusalBody(response);
+    const body = await readRefusalBody(response);
     if (isMergeRefusedAsDifferentIdea(response.status, body)) return null;
-    if (isAddDisabledResponse(body)) throw new AnswerRefusedError({ reason: 'addDisabled' });
-    throw new NetworkError((body as RefusalBody).error || ERROR_MESSAGES.MERGE_FAILED);
+    // The merge route refuses a text for the same reasons the submit route does
+    const refusal = submitRefusal(response.status, body);
+    if (refusal) throw new AnswerRefusedError(refusal);
+    throw new NetworkError(body.error || ERROR_MESSAGES.MERGE_FAILED);
   }
 
   const data: { statementId?: string } = await response.json();
