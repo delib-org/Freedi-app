@@ -4,6 +4,11 @@ import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
+import {
+  getEffectiveMinEvaluations,
+  getEvaluatableOptionsCount,
+  isContributorOnlyMode,
+} from '@/lib/utils/minEvaluations';
 import styles from './Survey.module.scss';
 
 interface SurveyNavigationProps {
@@ -57,18 +62,19 @@ export default function SurveyNavigation({
   const isLastQuestion = currentIndex === totalQuestions - 1;
 
   // Calculate evaluatable options (excluding user's own solutions - they can't evaluate their own)
-  const evaluatableOptionsCount = Math.max(0, availableOptionsCount - userSolutionCount);
+  const evaluatableOptionsCount = getEvaluatableOptionsCount(availableOptionsCount, userSolutionCount);
 
   // Detect "contributor-only" mode: user has added solutions but has no others to evaluate
   // In this case, allow them to proceed since they've contributed and can't do more
-  const isContributorOnlyMode = userSolutionCount > 0 && evaluatableOptionsCount === 0;
+  const isContributorOnly = isContributorOnlyMode(availableOptionsCount, userSolutionCount);
 
-  // Calculate effective minimum - can't require more evaluations than evaluatable options
-  // If evaluatableOptionsCount is 0 but user has evaluated some, use evaluatedCount as the known minimum
-  const knownOptionsCount = evaluatableOptionsCount > 0 ? evaluatableOptionsCount : evaluatedCount;
-  const effectiveMinEvaluations = knownOptionsCount > 0
-    ? Math.min(mergedSettings.minEvaluationsPerQuestion, knownOptionsCount)
-    : mergedSettings.minEvaluationsPerQuestion;
+  // Effective minimum - can't require more evaluations than evaluatable options
+  const effectiveMinEvaluations = getEffectiveMinEvaluations({
+    minEvaluationsPerQuestion: mergedSettings.minEvaluationsPerQuestion,
+    availableOptionsCount,
+    userSolutionCount,
+    evaluatedCount,
+  });
 
   // Check if user can proceed to next question
   // Allow proceeding if:
@@ -80,7 +86,7 @@ export default function SurveyNavigation({
   const canProceed = mergedSettings.allowSkipping ||
     evaluatedCount >= effectiveMinEvaluations ||
     hasEvaluatedAllVisible ||
-    isContributorOnlyMode;
+    isContributorOnly;
   const evaluationsNeeded = Math.max(0, effectiveMinEvaluations - evaluatedCount);
 
   const handleBack = useCallback(() => {
@@ -172,7 +178,7 @@ export default function SurveyNavigation({
       </div>
 
       {/* Navigation hint - show different message based on state */}
-      {isContributorOnlyMode ? (
+      {isContributorOnly ? (
         <div className={`${styles.navHint} ${styles.navHintSuccess}`}>
           {t('contributorOnlyMessage')}
         </div>

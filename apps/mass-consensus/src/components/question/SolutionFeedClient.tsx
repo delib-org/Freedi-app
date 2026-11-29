@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Statement, resolveEvaluationScaleKey } from '@freedi/shared-types';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
+import { getRequiredRatingsToAnnounce } from '@/lib/utils/minEvaluations';
 import { resolveCanAddOptions } from '@/lib/utils/participantOptions';
 import { resolveAnswerSettings } from '@/lib/pendingAnswers/answerSettings';
 import { cardColorIntensityStyle } from '@/lib/utils/cardColorIntensity';
@@ -111,7 +112,17 @@ export default function SolutionFeedClient({
   const evaluatedInBatch = solutions.filter(
     s => evaluationScores.has(s.statementId) || allEvaluatedIds.has(s.statementId)
   ).length;
-  const allBatchEvaluated = evaluatedInBatch >= solutions.length && solutions.length > 0;
+  // Same minimum the survey's Next button enforces (0 = nothing to announce)
+  const requiredRatings = mergedSettings
+    ? getRequiredRatingsToAnnounce({
+        minEvaluationsPerQuestion: mergedSettings.minEvaluationsPerQuestion,
+        allowSkipping: mergedSettings.allowSkipping,
+        availableOptionsCount: solutions.length || totalOptionsCount,
+        userSolutionCount,
+        evaluatedCount: allEvaluatedIds.size,
+      })
+    : 0;
+  const allBatchEvaluated =evaluatedInBatch >= solutions.length && solutions.length > 0;
 
   // Check if user has submitted solutions
   useEffect(() => {
@@ -530,7 +541,9 @@ export default function SolutionFeedClient({
       <header className={styles.titleBlock}>
         <h1 className={styles.title}>
           <span className={styles.titleLead}>
-            {t('Rate the answers others suggested to the question')}
+            {requiredRatings === 1 && t('You need to rate at least one answer to the question before moving to the next question')}
+            {requiredRatings > 1 && tWithParams('You need to rate at least {{count}} answers to the question before moving to the next question', { count: requiredRatings })}
+            {requiredRatings === 0 && t('Rate the answers others suggested to the question')}
           </span>
           <span className={styles.titleQuestion}>
             <InlineMarkdown text={question.statement} />

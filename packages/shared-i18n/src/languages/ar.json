@@ -5748,5 +5748,7 @@
   "Back to rating": "العودة إلى التقييم",
   "{n} answers in this question": "{n} إجابة في هذا السؤال",
   "No more answers to rate right now": "لا توجد إجابات أخرى للتقييم الآن",
-  "Could not load everything. Please try again.": "تعذّر تحميل كل شيء. يرجى المحاولة مرة أخرى."
+  "Could not load everything. Please try again.": "تعذّر تحميل كل شيء. يرجى المحاولة مرة أخرى.",
+  "You need to rate at least one answer to the question before moving to the next question": "عليكم تقييم إجابة واحدة على الأقل للسؤال قبل الانتقال إلى السؤال التالي",
+  "You need to rate at least {{count}} answers to the question before moving to the next question": "عليكم تقييم {{count}} إجابات على الأقل للسؤال قبل الانتقال إلى السؤال التالي"
 }
