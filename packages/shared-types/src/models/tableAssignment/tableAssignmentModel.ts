@@ -12,9 +12,11 @@ import {
 	optional,
 	picklist,
 	pipe,
+	regex,
 	string,
 } from 'valibot';
 import { SideValueSchema } from '../classroom/classroomModel';
+import type { SurveyExplanationPage } from '../survey/surveyModel';
 import { TableAssignmentClosenessSchema } from './tableAssignmentCloseness';
 
 /**
@@ -46,12 +48,37 @@ export const TABLE_ASSIGNMENT_MAX_TABLES_PER_TOPIC = 50;
 export const TABLE_ASSIGNMENT_TITLE_MAX_LENGTH = 200;
 /** Longest topic description. */
 export const TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH = 2000;
+/** Longest place of the event (free text). */
+export const TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH = 200;
+/** Longest explanation-page text (markdown, pictures included as links). */
+export const TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH = 20000;
+/** A stored picture's address: https, no whitespace. */
+export const TABLE_ASSIGNMENT_EXPLANATION_IMAGE_URL_PATTERN = /^https:\/\/\S+$/;
+/** Largest picture an explanation page takes, in bytes (also enforced by storage.rules). */
+export const TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/** Where the host's explanation-page pictures live in Storage: `${prefix}/${sessionId}/explanation/${file}`. */
+export const TABLE_ASSIGNMENT_EXPLANATION_STORAGE_PREFIX = 'tableAssignments';
+/** The event date: a calendar day, 'YYYY-MM-DD'. Not a timestamp. */
+export const TABLE_ASSIGNMENT_EVENT_DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/** The event time: wall-clock 'HH:MM', 24 hours. Not a timestamp. */
+export const TABLE_ASSIGNMENT_EVENT_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Longest participant full name. */
 export const TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH = 100;
 /** The balance tolerance behind each strictness choice. Any other stored number is a custom value. */
 export const TABLE_ASSIGNMENT_STRICTNESS = { strict: 0.15, balanced: 0.3, flexible: 0.45 } as const;
 /** The five stops a participant answers the position question on. */
 export const TABLE_ASSIGNMENT_POSITION_STOPS = [0, 25, 50, 75, 100] as const;
+
+/**
+ * How many topics the gathering has (Setup's "כמה נושאים יש במפגש?"). `one`: the
+ * server keeps a single topic named after the event and the mode is `ranked`;
+ * nobody picks a topic. Stored as a plain string (strict-parse trap): read it
+ * through tableAssignmentTopicCountOf.
+ */
+export const TABLE_ASSIGNMENT_TOPIC_COUNTS = ['one', 'several'] as const;
+export type TableAssignmentTopicCount = (typeof TABLE_ASSIGNMENT_TOPIC_COUNTS)[number];
+/** Sessions saved before the question existed have several topics. */
+export const TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT: TableAssignmentTopicCount = 'several';
 
 /** Lifecycle of one TableAssignment: draft, registration open/closed, published, ended. */
 export const TableAssignmentStatusSchema = picklist([
@@ -81,6 +108,45 @@ export type TableAssignmentPositionQuestion = InferOutput<
 	typeof TableAssignmentPositionQuestionSchema
 >;
 
+/**
+ * When and where the gathering is, as the host wants participants to see it.
+ * All three parts are optional and independent. Date and time are wall-clock
+ * strings (the event's own local time), never timestamps.
+ */
+export const TableAssignmentEventSchema = object({
+	date: optional(pipe(string(), regex(TABLE_ASSIGNMENT_EVENT_DATE_PATTERN))),
+	time: optional(pipe(string(), regex(TABLE_ASSIGNMENT_EVENT_TIME_PATTERN))),
+	place: optional(
+		pipe(string(), minLength(1), maxLength(TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH)),
+	),
+});
+export type TableAssignmentEvent = InferOutput<typeof TableAssignmentEventSchema>;
+
+/**
+ * The host's explanation page (דף הסבר), shown to guests before the name screen.
+ * Same props as Mass Consensus's survey explanation page (title, markdown content with
+ * inline images, optional hero image), minus its position and order: here it always sits
+ * before the name step. Zero or one per session.
+ */
+export const TableAssignmentExplanationPageSchema = object({
+	title: TitleSchema,
+	/** Markdown with rich text and inline pictures, as in MC. May be empty. */
+	content: pipe(string(), maxLength(TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH)),
+	/** Optional hero picture: an https address (the host drops a file, the app stores it). */
+	heroImageUrl: optional(pipe(string(), regex(TABLE_ASSIGNMENT_EXPLANATION_IMAGE_URL_PATTERN))),
+});
+export type TableAssignmentExplanationPage = InferOutput<
+	typeof TableAssignmentExplanationPageSchema
+>;
+
+/** Compile-time guard: the page keeps the same props as MC's explanation page (title, content, heroImageUrl). */
+type SameProps<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+const explanationPropsMatchMc: SameProps<
+	TableAssignmentExplanationPage,
+	Pick<SurveyExplanationPage, 'title' | 'content' | 'heroImageUrl'>
+> = true;
+void explanationPropsMatchMc;
+
 export const TableAssignmentSettingsSchema = object({
 	tableSize: optional(
 		pipe(
@@ -100,6 +166,12 @@ export const TableAssignmentSettingsSchema = object({
 	expectedParticipants: optional(pipe(number(), integer(), minValue(1))),
 	/** Lets a person take over a registration by typing the same full name. Absent means off. */
 	allowReturnByName: optional(boolean()),
+	/** 'one' | 'several' (TABLE_ASSIGNMENT_TOPIC_COUNTS), a plain string. Fixed once registration opens. */
+	topicCount: optional(string()),
+	/** When and where the gathering is; shown to participants once they registered. Absent on older sessions. */
+	event: optional(TableAssignmentEventSchema),
+	/** The page guests read before the name screen. Absent means none. */
+	explanationPage: optional(TableAssignmentExplanationPageSchema),
 });
 export type TableAssignmentSettings = InferOutput<typeof TableAssignmentSettingsSchema>;
 
@@ -113,6 +185,13 @@ export const TableAssignmentSchema = object({
 	status: TableAssignmentStatusSchema,
 	settings: TableAssignmentSettingsSchema,
 	publishedRunId: optional(string()),
+	/**
+	 * Direct mode under the bridge rule (IA tables-class-bridge 2.3): a person
+	 * chooses a topic, the system makes the tables, and closing registration
+	 * also publishes them. Set on every session created since; absent on older
+	 * sessions, which finish under the choose-a-table rule (seat counters).
+	 */
+	splitByTopic: optional(boolean()),
 	/** When the answers were erased after the session ended. Absent while they are still stored. */
 	answersErasedAt: optional(MillisSchema),
 	createdAt: MillisSchema,
@@ -135,6 +214,11 @@ export const TableAssignmentTopicSchema = object({
 		pipe(number(), integer(), minValue(1), maxValue(TABLE_ASSIGNMENT_MAX_TABLES_PER_TOPIC)),
 	),
 	order: NonNegativeIntSchema,
+	/**
+	 * Direct mode under splitByTopic: how many people chose this topic. A count,
+	 * no identities; server-written. Absent means nobody yet.
+	 */
+	chosenCount: optional(NonNegativeIntSchema),
 });
 export type TableAssignmentTopic = InferOutput<typeof TableAssignmentTopicSchema>;
 
@@ -161,6 +245,12 @@ export const TableAssignmentParticipantSchema = object({
 	registeredAt: MillisSchema,
 	/** This registration took over another one by full name, so it cannot be cancelled. */
 	claimedByName: optional(boolean()),
+	/**
+	 * The personal link's code (class.wizcol.com/seat/:seatCode), made by
+	 * tablesSeatLink. Lives here because only the owner reads this record; the
+	 * server keeps a hash of it apart to find the registration again.
+	 */
+	seatCode: optional(string()),
 });
 export type TableAssignmentParticipant = InferOutput<typeof TableAssignmentParticipantSchema>;
 
@@ -193,6 +283,36 @@ export type TableAssignmentCounter = InferOutput<typeof TableAssignmentCounterSc
 /** Two spellings of one full name compare equal: spacing, case and Unicode form are ignored. */
 export function tableAssignmentNameKey(fullName: string): string {
 	return fullName.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+}
+
+/** The session's topic count; anything but 'one' reads as several. */
+export function tableAssignmentTopicCountOf(
+	settings: Pick<TableAssignmentSettings, 'topicCount'> | undefined,
+): TableAssignmentTopicCount {
+	return settings?.topicCount === 'one' ? 'one' : TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT;
+}
+
+/** Direct mode where people choose a topic and the tables are made at closing (2.3). */
+export function isTableAssignmentSplitByTopic(
+	session: Pick<TableAssignment, 'mode' | 'splitByTopic'>,
+): boolean {
+	return session.mode === 'direct' && session.splitByTopic === true;
+}
+
+/**
+ * The split rule (IA tables-class-bridge 2.1): `people` who chose one topic at
+ * tables of at most `tableSize` open ceil(people / tableSize) tables whose sizes
+ * differ by at most one, largest first. 70 at 7: ten of 7; 71: five of 7 and six
+ * of 6. With tableSize >= 3 no table of one comes out unless people is 1.
+ */
+export function tableAssignmentTableSizes(people: number, tableSize: number): number[] {
+	if (!Number.isInteger(people) || people <= 0) return [];
+	const size = Math.max(1, Math.floor(tableSize));
+	const tables = Math.ceil(people / size);
+	const base = Math.floor(people / tables);
+	const extra = people % tables;
+
+	return Array.from({ length: tables }, (_, i) => (i < extra ? base + 1 : base));
 }
 
 export function tableAssignmentParticipantId(sessionId: string, uid: string): string {

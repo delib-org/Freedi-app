@@ -14,7 +14,8 @@ export interface RateBudget {
 	name: string;
 	perUidPerHour: number;
 	perIpPerHour?: number;
-	globalPerDay: number;
+	/** Absent: no global counter (see the classroom budgets below for why). */
+	globalPerDay?: number;
 	/**
 	 * Refuse the call when the limiter itself errors. Email only: a burst of mail
 	 * cannot be taken back, while a burst of AI calls is a bill the global ceiling
@@ -36,6 +37,16 @@ const emailBudget = (
 	globalPerDay: number,
 	perIpPerHour?: number,
 ): RateBudget => ({ ...budget(name, perUidPerHour, globalPerDay, perIpPerHour), failClosed: true });
+
+/**
+ * A classroom callable, counted per uid AND lesson (the callable passes the
+ * lesson or table as the scope). Only members of the lesson get past the first
+ * read, so the uid counter is the abuse bound. No IP budget: a whole school sits
+ * behind one address. No global ceiling: one script joining a lesson with fresh
+ * anonymous uids could otherwise spend it and stop every class in the country,
+ * and a busy morning would make its shards a write hot spot.
+ */
+const classBudget = (name: string, perUidPerHour: number): RateBudget => ({ name, perUidPerHour });
 
 /** Roomy enough that a whole school behind one address is not throttled together. */
 const SCHOOL_IP_HOUR = 3000;
@@ -68,9 +79,33 @@ export const RATE_BUDGETS = {
 	generateDialecticalRevision: budget('generateDialecticalRevision', 30, 3000, SCHOOL_IP_HOUR),
 	getCluster: budget('getCluster', 10, 200, SCHOOL_IP_HOUR),
 
+	// join-class arrival and lesson start (audit S3, R9, S9). The uid counter of
+	// the arrival budgets is keyed per uid AND lesson (the callable passes
+	// `uid--mainId`), so one student moving between lessons is never throttled.
+	// No IP budget on arrival: a whole class arrives at once from one address
+	// (a hot spot), and the lesson's walk-in cap bounds a flood of fresh uids.
+	// Resolving a code keeps one: it is what slows walking the code space.
+	classArriveByName: budget('classArriveByName', 20, 100000),
+	classWalkIn: budget('classWalkIn', 5, 50000),
+	classResolveCode: budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR),
+	classStartLesson: budget('classStartLesson', 30, 20000),
+
 	addEmailSubscriber: emailBudget('addEmailSubscriber', 10, 5000, EMAIL_IP_HOUR),
 	addFeedback: emailBudget('addFeedback', 5, 200, EMAIL_IP_HOUR),
 	sendEmailToSubscribers: emailBudget('sendEmailToSubscribers', 5, 100),
+
+	// Class (apps/join-class), per uid + lesson. Each post/edit/reply is an AI language
+	// check; a teacher entering proposals for students without a device spends their own.
+	classPostProposal: classBudget('classPostProposal', 120),
+	classEditProposal: classBudget('classEditProposal', 120),
+	classPostReply: classBudget('classPostReply', 240),
+	// Support by side reads every subscription of the lesson. A screen refreshes it every
+	// 10 s (SUPPORT_REFRESH_MS in join-class), 360 an hour; a teacher's console and
+	// projector share one uid, hence room for two screens and retries.
+	classSupportBySide: classBudget('classSupportBySide', 1200),
+	classRegistrationSupport: classBudget('classRegistrationSupport', 1200),
+	// Taps at a table (pen, speaker, step), per uid + table.
+	classTableStep: classBudget('classTableStep', 600),
 } as const;
 
 /** Addressees across every admin send in a day. One Gmail account carries them all. */

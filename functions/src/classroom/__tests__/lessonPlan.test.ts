@@ -235,6 +235,21 @@ describe('classStartLesson', () => {
 		});
 	});
 
+	it('refuses an anonymous account, even one that owns the plan (audit S9)', async () => {
+		const fake = new FakeFirestore();
+		seedPlanAndGame(fake);
+		await expectCode(
+			startLesson(
+				fake.asFirestore(),
+				{ ...TEACHER, isAnonymous: true },
+				req({ classId: null }),
+				deps(),
+			),
+			'permission-denied',
+		);
+		expect(fake.list('statements')).toHaveLength(0);
+	});
+
 	it("refuses a plan or game that is not the caller's, before anything is written", async () => {
 		const fake = new FakeFirestore();
 		seedPlanAndGame(fake, OTHER);

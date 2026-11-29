@@ -26,6 +26,7 @@ vi.mock('@/lib/classroom/c3Data', () => ({
 		return stops;
 	},
 }));
+vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'teacher' } }) }));
 vi.mock('@/views/student/c3/VoteList', () => ({ VoteList: { view: () => null } }));
 vi.mock('@/views/teacher/consoleState', () => ({ consoleState: { mainId: 'm' } }));
 vi.mock('@/lib/i18n', () => ({

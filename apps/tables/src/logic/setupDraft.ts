@@ -1,18 +1,28 @@
 import {
 	TABLE_ASSIGNMENT_BALANCE_TOLERANCE_DEFAULT,
+	TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT,
+	tableAssignmentTopicCountOf,
 	TABLE_ASSIGNMENT_TABLE_SIZE_DEFAULT,
 	TABLE_ASSIGNMENT_TABLE_SIZE_MAX,
 	TABLE_ASSIGNMENT_TABLE_SIZE_MIN,
 } from '@freedi/shared-types';
 import type {
 	TableAssignment,
+	TableAssignmentEvent,
 	TableAssignmentMode,
 	TableAssignmentPositionQuestion,
 	TableAssignmentTopic,
+	TableAssignmentTopicCount,
 	TablesSaveSettingsRequest,
 	TablesTopicInput,
 } from '@freedi/shared-types';
 import { DEFAULT_TABLES_PER_TOPIC } from '@/logic/directTables';
+import {
+	explanationDraftFrom,
+	explanationFromDraft,
+	explanationProblem,
+} from '@/logic/explanation';
+import type { ExplanationDraft } from '@/logic/explanation';
 import {
 	draftFromTopic,
 	draftToInput,
@@ -25,6 +35,8 @@ import type { TopicDraft } from '@/logic/topics';
 /** Everything on the Setup page. Numbers stay strings while typed. */
 export interface SetupDraft {
 	title: string;
+	/** One topic, or several: asked first, it decides whether the topic list and the mode are asked at all. */
+	topicCount: TableAssignmentTopicCount;
 	mode: TableAssignmentMode;
 	topics: TopicDraft[];
 	askPosition: boolean;
@@ -37,16 +49,33 @@ export interface SetupDraft {
 	/** A size below the current minimum that the session already has: kept while the host does not change it. */
 	legacySeats?: number;
 	allowReturn: boolean;
+	/** When and where, all optional: 'YYYY-MM-DD', 'HH:MM' and free text, '' while empty. */
+	eventDate: string;
+	eventTime: string;
+	eventPlace: string;
+	/** The explanation page guests read first; null when there is none. */
+	explanation: ExplanationDraft | null;
 }
 
+/** What a copy of the page saved before the event fields existed is read with. */
+export const EMPTY_EVENT_DRAFT: Pick<SetupDraft, 'eventDate' | 'eventTime' | 'eventPlace'> = {
+	eventDate: '',
+	eventTime: '',
+	eventPlace: '',
+};
+
+/** What a copy of the page saved before the explanation page existed is read with. */
+export const EMPTY_EXPLANATION_DRAFT: Pick<SetupDraft, 'explanation'> = { explanation: null };
+
 /** Why something cannot be saved or opened yet. */
-export type SetupProblem = 'name' | 'topics' | 'question' | 'seats' | 'expected';
+export type SetupProblem = 'name' | 'topics' | 'question' | 'seats' | 'expected' | 'explanation';
 
 const DEFAULT_MODE: TableAssignmentMode = 'ranked';
 
 export function emptySetupDraft(): SetupDraft {
 	return {
 		title: '',
+		topicCount: TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT,
 		mode: DEFAULT_MODE,
 		topics: [emptyDraft()],
 		askPosition: true,
@@ -57,6 +86,8 @@ export function emptySetupDraft(): SetupDraft {
 		expected: '',
 		seats: String(TABLE_ASSIGNMENT_TABLE_SIZE_DEFAULT),
 		allowReturn: false,
+		...EMPTY_EVENT_DRAFT,
+		...EMPTY_EXPLANATION_DRAFT,
 	};
 }
 
@@ -69,6 +100,7 @@ export function setupDraftFromSession(
 
 	return {
 		title: session.title,
+		topicCount: tableAssignmentTopicCountOf(settings),
 		mode: session.mode,
 		topics: topics.length > 0 ? topics.map(draftFromTopic) : [emptyDraft()],
 		askPosition: settings.positionQuestion !== undefined,
@@ -84,7 +116,35 @@ export function setupDraftFromSession(
 				? settings.tableSize
 				: undefined,
 		allowReturn: settings.allowReturnByName === true,
+		eventDate: settings.event?.date ?? '',
+		eventTime: settings.event?.time ?? '',
+		eventPlace: settings.event?.place ?? '',
+		explanation: explanationDraftFrom(settings.explanationPage),
 	};
+}
+
+/** A copy saved before the question existed has no count: it reads as several. */
+export function isOneTopicDraft(draft: Pick<SetupDraft, 'topicCount'>): boolean {
+	return draft.topicCount === 'one';
+}
+
+/** One topic is always a mix: the mode question is not asked. */
+export function effectiveMode(draft: Pick<SetupDraft, 'topicCount' | 'mode'>): TableAssignmentMode {
+	return isOneTopicDraft(draft) ? DEFAULT_MODE : draft.mode;
+}
+
+/**
+ * The draft after the host picks a topic count. Saving 'one' made the server replace the topics
+ * with its own single topic, so going back to several starts from one empty row: the old rows'
+ * ids no longer exist there.
+ */
+export function withTopicCount(
+	draft: SetupDraft,
+	topicCount: TableAssignmentTopicCount,
+): SetupDraft {
+	if (topicCount === 'one' || !isOneTopicDraft(draft)) return { ...draft, topicCount };
+
+	return { ...draft, topicCount, topics: [emptyDraft()] };
 }
 
 export function filledTopics(draft: Pick<SetupDraft, 'topics'>): TopicDraft[] {
@@ -111,13 +171,29 @@ export function parseExpected(text: string): number | null {
 	return value === undefined ? null : value;
 }
 
+/** The parts the host filled in; null when none, which removes the event on the server. */
+export function eventFromDraft(
+	draft: Pick<SetupDraft, 'eventDate' | 'eventTime' | 'eventPlace'>,
+): TableAssignmentEvent | null {
+	const date = draft.eventDate.trim();
+	const time = draft.eventTime.trim();
+	const place = draft.eventPlace.trim();
+	const event: TableAssignmentEvent = {
+		...(date !== '' && { date }),
+		...(time !== '' && { time }),
+		...(place !== '' && { place }),
+	};
+
+	return Object.keys(event).length === 0 ? null : event;
+}
+
 function positionFields(draft: SetupDraft): TableAssignmentPositionQuestion {
 	return { label: draft.question.trim(), poleA: draft.poleA.trim(), poleB: draft.poleB.trim() };
 }
 
 /** The position question is a ranked-mode feature: in direct mode it is neither checked nor sent. */
 function isRanked(draft: SetupDraft): boolean {
-	return draft.mode === 'ranked';
+	return effectiveMode(draft) === 'ranked';
 }
 
 function isPositionPartial(draft: SetupDraft): boolean {
@@ -130,6 +206,7 @@ function isPositionPartial(draft: SetupDraft): boolean {
 export function settingsProblem(draft: SetupDraft): SetupProblem | null {
 	if (parseSeats(draft.seats, draft.legacySeats) === null) return 'seats';
 	if (Number.isNaN(parseExpected(draft.expected))) return 'expected';
+	if (explanationProblem(draft.explanation) !== null) return 'explanation';
 
 	return isPositionPartial(draft) ? 'question' : null;
 }
@@ -137,7 +214,7 @@ export function settingsProblem(draft: SetupDraft): SetupProblem | null {
 /** The first thing that stops registration from opening. */
 export function openProblem(draft: SetupDraft): SetupProblem | null {
 	if (draft.title.trim() === '') return 'name';
-	if (filledTopics(draft).length === 0) return 'topics';
+	if (!isOneTopicDraft(draft) && filledTopics(draft).length === 0) return 'topics';
 
 	return settingsProblem(draft);
 }
@@ -154,12 +231,15 @@ export function settingsRequest(
 
 	return {
 		sessionId,
-		mode: draft.mode,
+		topicCount: draft.topicCount === 'one' ? 'one' : 'several',
+		mode: effectiveMode(draft),
 		tableSize: seats,
 		balanceTolerance: draft.tolerance,
 		positionQuestion: isRanked(draft) && draft.askPosition && fields.label !== '' ? fields : null,
 		expectedParticipants: parseExpected(draft.expected),
 		allowReturnByName: draft.allowReturn,
+		event: eventFromDraft(draft),
+		explanationPage: explanationFromDraft(draft.explanation),
 	};
 }
 

@@ -27,6 +27,47 @@
   }
 }
 
+.topic-counts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    background: var(--paper-soft);
+  }
+
+  &__title {
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  &__numbers {
+    color: var(--ink-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  &__flag {
+    flex-basis: 100%;
+    margin: 0;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    color: var(--warning);
+    font-size: var(--font-size-note);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
 .live {
   display: flex;
   flex-direction: column;
@@ -122,6 +163,25 @@
     gap: var(--space-6);
   }
 
+  // The setup cards, reused here, sit flat inside the dialog's own card.
+  .setup__card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+  }
+
+  &__heading {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+  }
+
   &__actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -145,8 +205,44 @@
   }
 
   &__name {
+    flex: 1;
     min-inline-size: 0;
     overflow-wrap: anywhere;
+  }
+
+  // A tick box with a full-size touch target around it.
+  &__check,
+  &__select-all {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-sm);
+    min-block-size: var(--tap-target);
+    min-inline-size: var(--tap-target);
+    cursor: pointer;
+
+    input {
+      inline-size: var(--space-lg);
+      block-size: var(--space-lg);
+      margin: 0;
+      accent-color: var(--brand);
+    }
+  }
+
+  &__check {
+    justify-content: center;
+  }
+
+  &__bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    border-block-end: var(--hairline) solid var(--paper-line);
+  }
+
+  &__selected {
+    font-weight: var(--font-weight-semibold);
   }
 
   &__tag {

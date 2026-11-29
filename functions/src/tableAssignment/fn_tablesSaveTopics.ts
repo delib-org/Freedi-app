@@ -23,6 +23,7 @@ import {
 	topicsCollection,
 	topicsQuery,
 } from './tablesAccess';
+import { isOneTopic } from './oneTopic';
 import { TablesError, toHttpsError } from './tablesErrors';
 import { requireTitle, withoutUndefined } from './validation';
 
@@ -97,6 +98,13 @@ export async function saveTopics(
 				'Topics can only be changed before registration opens',
 			);
 		}
+		if (isOneTopic(session.settings)) {
+			throw new TablesError(
+				'failed-precondition',
+				'A one-topic session keeps the one topic the server made',
+				'one-topic',
+			);
+		}
 		const existing = await tx.get(topicsQuery(firestore, sessionId));
 		const existingIds = new Set(existing.docs.map((d) => d.id));
 		for (const id of givenIds) {
@@ -130,7 +138,7 @@ export async function saveTopics(
 }
 
 export const tablesSaveTopics = onCall(
-	{ region: functionConfig.region },
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<TablesSaveTopicsRequest>): Promise<TablesSaveTopicsResponse> => {
 		let uid: string | undefined;
 		try {

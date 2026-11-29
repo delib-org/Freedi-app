@@ -6,6 +6,7 @@ import type { Unsubscribe } from '@/lib/firebase';
 import { t } from '@/lib/i18n';
 import { resilientOnSnapshot } from '@/lib/resilientListeners';
 import { classState } from '@/lib/classroom/classState';
+import { allRatedLineKey } from '@/lib/classroom/classStatus';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import {
 	minRatingsPerProposal,
@@ -73,7 +74,34 @@ export function allRatedBandLine(challenge: Statement | null): string {
 	const uids = rosterStudents(classState.roster).map((s) => s.uid);
 	const line = ratedAllLine(uids, options, challenge?.statementId ?? null, current);
 
-	return t('console.all_rated_line', { n: line.n, m: line.m, k: minRatingsPerProposal(options) });
+	const k = minRatingsPerProposal(options);
+
+	return t(allRatedLineKey(k, line.m), {
+		n: line.n,
+		m: line.m,
+		k,
+	});
+}
+
+/** The same numbers as plain data, for the status line: complete when every student rated everything. */
+export function allRatedState(challenge: Statement | null): {
+	n: number;
+	m: number;
+	k: number;
+	proposals: number;
+	complete: boolean;
+} {
+	const options = proposalsOf(challenge);
+	const uids = rosterStudents(classState.roster).map((s) => s.uid);
+	const line = ratedAllLine(uids, options, challenge?.statementId ?? null, current);
+
+	return {
+		n: line.n,
+		m: line.m,
+		k: minRatingsPerProposal(options),
+		proposals: options.length,
+		complete: line.m > 0 && line.n >= line.m,
+	};
 }
 
 /** A table card's "n/m rated everything". */

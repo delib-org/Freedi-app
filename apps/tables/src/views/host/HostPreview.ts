@@ -14,8 +14,11 @@ import { previewVerdict } from '@/logic/previewVerdict';
 import type { PreviewVerdict } from '@/logic/previewVerdict';
 import { publishedRunOf, unseatedSincePublished } from '@/logic/latecomers';
 import { latestRun } from '@/logic/runs';
+import { isSplitSession } from '@/logic/topicPicker';
+import { showsChoicesByTopic } from '@/logic/choicesByTopic';
 import { canPublish, isDraftStale } from '@/logic/stale';
 import { ChoiceSummary } from '@/components/ChoiceSummary';
+import { ChoicesByTopic } from '@/components/ChoicesByTopic';
 import { HostFrame } from '@/components/HostFrame';
 import type { HostContext } from '@/components/HostFrame';
 import { MetricsPanel } from '@/components/MetricsPanel';
@@ -135,6 +138,14 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 			m(TableCards, { tables: previewTableViews(run, topics, nameByUid(participants)) }),
 			m(MetricsPanel, {
 				unusedTopics: topics.filter((topic) => !seatedTopics.has(topic.topicId)),
+				demand: showsChoicesByTopic(session, topics)
+					? m(ChoicesByTopic, {
+							sessionId,
+							topics,
+							registered: participants.length,
+							headingless: true,
+						})
+					: null,
 			}),
 		];
 	}
@@ -202,7 +213,7 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 			m(
 				m.route.Link,
 				{ href: hostScreenPath(sessionId, 'participants'), class: 'btn btn--text' },
-				t('tableAssignment.screen.participants'),
+				t('tableAssignment.participants.manage'),
 			),
 			m(
 				'button.btn.btn--text',
@@ -237,7 +248,7 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 			const { context } = attrs;
 			const { session } = context;
 
-			if (session.mode === 'direct') return directLive(context);
+			if (session.mode === 'direct' && !isSplitSession(session)) return directLive(context);
 			if (runs.state === 'loading') return m(StateBox, { kind: 'loading' });
 			if (runs.state === 'denied' || runs.state === 'error') {
 				return m(StateBox, { kind: runs.state, onRetry: () => runs.retry() });

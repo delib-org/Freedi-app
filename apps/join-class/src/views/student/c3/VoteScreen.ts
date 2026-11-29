@@ -1,6 +1,7 @@
 import m from 'mithril';
 import type { Statement } from '@freedi/shared-types';
 import '@/styles/student-c3.scss';
+import '@/styles/night/c3.scss';
 import { StudentFrame } from '@/components/StudentFrame';
 import { t } from '@/lib/i18n';
 import { getChallengeQuestion } from '@/lib/lesson';
@@ -73,7 +74,8 @@ export const VoteScreen: m.ClassComponent<VoteScreenAttrs> = {
 		self.caster = new VoteCaster({
 			write: (optionId) => {
 				const { main } = vnode.attrs;
-				const challengeId = getChallengeQuestion(getSubQuestions())?.statementId;
+				// The question the screen listened to: it is still known when the screen is gone (a flush on leaving).
+				const challengeId = self.voteFor ?? getChallengeQuestion(getSubQuestions())?.statementId;
 				if (!challengeId) return Promise.reject(new Error('no challenge'));
 
 				return castVote(main.statementId, challengeId, optionId);
@@ -87,6 +89,8 @@ export const VoteScreen: m.ClassComponent<VoteScreenAttrs> = {
 
 	onremove(vnode) {
 		const self = (vnode.state as { self?: VoteState }).self;
+		// A pick the server does not hold yet is sent before the screen goes.
+		self?.caster?.flush();
 		self?.feed.stop();
 		self?.voteStop?.();
 	},

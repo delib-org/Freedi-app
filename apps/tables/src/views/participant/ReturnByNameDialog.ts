@@ -11,7 +11,7 @@ export interface ReturnByNameDialogAttrs {
 	onClose: () => void;
 }
 
-/** "Is this you?": yes starts over with empty answers, no is a new registration. */
+/** "Is this you?": yes is a new registration the host links up (the old one stays until the host removes it), no is a new registration. */
 export const ReturnByNameDialog: m.Component<ReturnByNameDialogAttrs> = {
 	view({ attrs }) {
 		return m(

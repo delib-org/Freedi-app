@@ -1,4 +1,5 @@
 import { HttpsError, FunctionsErrorCode } from 'firebase-functions/v2/https';
+import type { ClassRegistrationErrorReason } from '@freedi/shared-types';
 import { logError } from '../utils/errorHandling';
 
 /** Refusals the client treats specially instead of showing a generic error. */
@@ -27,11 +28,23 @@ export type ClassroomErrorReason =
 	| 'proposal-id-taken'
 	| 'not-no-device'
 	| 'vote-paused'
+	/** The vote's proposals cannot change once a vote is cast. */
+	| 'votes-cast'
 	| 'not-a-candidate'
 	| 'own-questions-off'
 	| 'turns-done'
 	| 'not-talking'
-	| 'already-moved';
+	| 'already-moved'
+	/** A running, paused or open lesson cannot be removed from the teacher's lists. */
+	| 'lesson-running'
+	/** Proposals pen: someone else took it first / the table is not writing / not the pen holder / already sent. */
+	| 'pen-taken'
+	| 'not-writing'
+	| 'no-pen'
+	| 'already-written'
+	/** The lesson's tables come from its registration (classCopySeating), not from a deal. */
+	| 'registration-connected'
+	| ClassRegistrationErrorReason;
 
 /**
  * A refusal the engine's pure logic raises. It carries the callable error code

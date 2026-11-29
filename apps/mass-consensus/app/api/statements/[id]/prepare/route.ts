@@ -5,6 +5,7 @@ import { logError, ValidationError } from '@/lib/utils/errorHandling';
 import { ERROR_MESSAGES } from '@/constants/common';
 import { getAddOptionRefusal } from '@/lib/firebase/addOptionGuard';
 import { postToCloudFunction } from '@/lib/api/cloudFunction';
+import { resolvePrepareEndpoint } from '@/lib/api/warmCloudFunctions';
 
 /**
  * POST /api/statements/[id]/prepare
@@ -49,13 +50,7 @@ export async function POST(
       return NextResponse.json({ ...refusal.body, ok: false }, { status: refusal.status });
     }
 
-    // Same host as the similarity function; only the function name differs.
-    const similarEndpoint = process.env.CHECK_SIMILARITIES_ENDPOINT;
-    const endpoint =
-      process.env.PREPARE_SUGGESTION_ENDPOINT ||
-      similarEndpoint
-        ?.replace('findSimilarStatements', 'prepareSuggestion')
-        .replace('checkForSimilarStatements', 'prepareSuggestion');
+    const endpoint = resolvePrepareEndpoint(process.env);
 
     if (!endpoint) {
       logError(new ValidationError('CHECK_SIMILARITIES_ENDPOINT not configured'), {

@@ -78,15 +78,18 @@ describe('the registration cap', () => {
 		expect(fake.read(counterPath)).toMatchObject({ registered: 500 });
 	});
 
-	it('still lets a claim through, which adds nobody', async () => {
+	it('counts a claim as the new registration it is: refused at the cap (audit S2)', async () => {
 		const fake = new FakeFirestore();
 
 		seedSession(fake, {}, { allowReturnByName: true });
 		seedRegistration(fake, 'old', { fullName: NAME });
 		seedCounter(fake, 200);
-		await expect(
+		await expectRefusal(
 			register(fake.asFirestore(), 'new', { sessionId: SID, fullName: NAME, nameMatch: 'claim' }),
-		).resolves.toMatchObject({ participant: { claimedByName: true } });
+			'failed-precondition',
+			'registration-full',
+		);
+		expect(fake.read(participantPath('old'))).toBeDefined();
 	});
 
 	it('reads the count outside the transaction, to keep the increment free of contention', async () => {
@@ -334,7 +337,7 @@ describe('return by name', () => {
 		return fake;
 	}
 
-	it('hands the direct-mode seat to the claimant: the seat count does not move', async () => {
+	it('never hands the direct-mode seat to the claimant: the namesake keeps it (audit S2)', async () => {
 		const fake = new FakeFirestore();
 		seedSession(fake, { mode: 'direct' }, RETURN_BY_NAME);
 		seedRegistration(fake, 'old', {
@@ -351,11 +354,13 @@ describe('return by name', () => {
 			nameMatch: 'claim',
 		});
 		expect(fake.read(seatPath(0))).toMatchObject({ count: 1 });
-		expect(result.participant).toMatchObject({ chosenTableIndex: 0, preferences: [] });
+		expect(result.participant).toMatchObject({ preferences: [], claimedByName: true });
+		expect(result.participant).not.toHaveProperty('chosenTableIndex');
 		expect(result.participant).not.toHaveProperty('position');
-		expect(fake.read(rosterPath('new'))).toMatchObject({ chosenTableIndex: 0 });
-		expect(fake.read(participantPath('old'))).toBeUndefined();
-		expect(fake.read(counterPath)).toMatchObject({ registered: 1 });
+		expect(fake.read(rosterPath('new'))).not.toHaveProperty('chosenTableIndex');
+		expect(fake.read(participantPath('old'))).toMatchObject({ chosenTableIndex: 0, position: 75 });
+		expect(fake.read(rosterPath('old'))).toMatchObject({ chosenTableIndex: 0 });
+		expect(fake.read(counterPath)).toMatchObject({ registered: 2 });
 	});
 
 	it('refuses to rename a registration taken over by name', async () => {

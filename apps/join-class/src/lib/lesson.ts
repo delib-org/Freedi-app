@@ -7,17 +7,8 @@ import {
 	getRandomUID,
 	readScopesOfRoot,
 } from '@freedi/shared-types';
-import {
-	db,
-	doc,
-	getDoc,
-	getDocs,
-	collection,
-	query,
-	where,
-	runTransaction,
-	writeBatch,
-} from './firebase';
+import { db, doc, getDocs, collection, query, where, runTransaction, writeBatch } from './firebase';
+import type { DocumentReference } from './firebase';
 import { t } from './i18n';
 import {
 	getMainStatement,
@@ -29,7 +20,9 @@ import {
 } from './store';
 import { markOpenedInClass, waitForCreatorSubscription } from './joinSubscriptions';
 import { getUserState } from './user';
-import { classStartLesson } from './classroom/api';
+import { classEnterTableTalk, classResolveCode, classStartLesson } from './classroom/api';
+import { lockSidesAfterMove } from './classroom/sideLock';
+import { captureException } from '@/lib/sentry';
 import {
 	CLASS_CODES_COLLECTION,
 	LessonStep,
@@ -112,10 +105,27 @@ export async function setLessonStep(mainId: string, index: number): Promise<void
 	if (isLessonStanding(status)) {
 		throw new Error(`The lesson is ${status}: steps do not move`);
 	}
+	// Read before the write: a re-click on the step the lesson is already at must not reset the tables.
+	const previousKey = getLessonStep().key;
 	await setMainStatementSetting(mainId, {
 		statementSettings: { lessonPlan: planStepMove(index, status, Date.now(), steps) },
 	});
 	await setPowerFollowMe(mainId, stepFollowMePath(mainId, steps[index]));
+	if (steps[index] === 'tableTalk' && previousKey !== 'tableTalk') await resetTablesForTalk(mainId);
+	await lockSidesAfterMove(mainId, steps[index]);
+}
+
+/**
+ * Entering Table talk (also by going back): the server gives every table doc a
+ * clean start. The step itself is already written, so a failure here only leaves
+ * the old leftovers on the table docs (the screens hide them); it never blocks the teacher.
+ */
+async function resetTablesForTalk(mainId: string): Promise<void> {
+	try {
+		await classEnterTableTalk({ mainId });
+	} catch (err) {
+		captureException(err, { operation: 'lesson.resetTablesForTalk', mainId });
+	}
 }
 
 /** Set one sub-question's role. Prefer `setChallengeQuestion` for the challenge. */
@@ -165,7 +175,28 @@ export async function ensureClassCode(mainId: string): Promise<string> {
 	const mainRef = doc(db, Collections.statements, mainId);
 	for (let attempt = 0; attempt < CLASS_CODE_MAX_ATTEMPTS; attempt++) {
 		const candidate = generateClassCode();
-		const code = await runTransaction(db, async (tx) => {
+		const code = await claimCodeTransaction(mainRef, mainId, candidate);
+		if (code) return code;
+	}
+	throw new Error(`No free class code after ${CLASS_CODE_MAX_ATTEMPTS} attempts`);
+}
+
+function isPermissionDenied(error: unknown): boolean {
+	return (error as { code?: unknown } | null)?.code === 'permission-denied';
+}
+
+/**
+ * One attempt at a candidate code. Another workspace's code is not readable
+ * (audit S9: only its own admins read a code), so a refused read of the
+ * candidate means "taken": null, try another.
+ */
+async function claimCodeTransaction(
+	mainRef: DocumentReference,
+	mainId: string,
+	candidate: string,
+): Promise<string | null> {
+	try {
+		return await runTransaction(db, async (tx) => {
 			const mainSnap = await tx.get(mainRef);
 			const existing = (mainSnap.data() as Statement | undefined)?.statementSettings?.classCode;
 			if (existing) return existing;
@@ -181,17 +212,18 @@ export async function ensureClassCode(mainId: string): Promise<string> {
 
 			return candidate;
 		});
-		if (code) return code;
+	} catch (error) {
+		if (isPermissionDenied(error)) return null;
+		throw error;
 	}
-	throw new Error(`No free class code after ${CLASS_CODE_MAX_ATTEMPTS} attempts`);
 }
 
-/** The workspace a code points at, or null for an unknown code. */
+/**
+ * The workspace a code points at, or null for an unknown code. Through the
+ * rate-limited `classResolveCode` callable: students cannot read `classCodes`.
+ */
 export async function resolveClassCode(code: string): Promise<string | null> {
-	const snap = await getDoc(doc(db, CLASS_CODES_COLLECTION, code));
-	const mainId = snap.exists() ? (snap.data() as { mainId?: string }).mainId : undefined;
-
-	return mainId ?? null;
+	return (await classResolveCode({ code })).mainId;
 }
 
 /**

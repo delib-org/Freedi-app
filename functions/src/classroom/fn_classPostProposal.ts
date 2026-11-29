@@ -1,5 +1,5 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import {
 	CLASS_PROPOSAL_MAX_LENGTH,
 	Collections,
@@ -11,18 +11,30 @@ import {
 import type {
 	ClassPostProposalRequest,
 	ClassPostProposalResponse,
+	ClassTable,
 	ClassTableMarker,
 	Creator,
 	Statement,
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
-import { containsBadLanguage } from '../fn_profanityChecker';
-import { loadChallenge, loadMain, loadTables, requireId, requireUid } from './classroomAccess';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
+import { checkLanguage } from '../fn_profanityChecker';
+import type { LanguageVerdict } from '../fn_profanityChecker';
+import {
+	loadChallenge,
+	loadMain,
+	loadTables,
+	requireId,
+	requireUid,
+	tableRef,
+} from './classroomAccess';
 import { creatorOf, loadMembership } from './classroomMembers';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { writeLanguageFlag } from './languageFlags';
-import { assertLessonNotEnded, assertLessonRunning } from './lessonStatusGuard';
+import { assertLessonNotEnded, assertLessonRunning, lessonStepOf } from './lessonStatusGuard';
+import { afterProposalSent, assertHoldsPen } from './tablePen';
 import { noDeviceCreator, requireNoDeviceMember } from './noDeviceMembers';
 import {
 	assertBallotNotFrozen,
@@ -48,15 +60,16 @@ import {
  * name goes on the document.
  *
  * Refused words: nothing is written, the teacher is flagged, the answer is
- * `{ ok: false, reason: 'language' }`. A detector failure passes the text (see
- * containsBadLanguage): a failure must never accuse a child. The teacher's
- * own text is not checked. `proposalId` is the client's, so a retry after a
+ * `{ ok: false, reason: 'language' }`. A detector failure (`unchecked`) publishes
+ * the text with `classLanguageUncheckedAt`, for the teacher to look at: a failure
+ * must never accuse a child, nor let a prompt trick slip through unseen, nor stop
+ * a whole class while the model is down. The teacher's own text is not checked. `proposalId` is the client's, so a retry after a
  * dropped answer is the same write.
  */
 
 export interface PostProposalDeps {
-	/** True when the text should be refused. Fails open (see containsBadLanguage). */
-	detect: (text: string) => Promise<boolean>;
+	/** The language check; never throws (see checkLanguage). */
+	detect: (text: string) => Promise<LanguageVerdict>;
 	now?: () => number;
 }
 
@@ -102,6 +115,32 @@ async function resolveAuthor(
 	};
 }
 
+/**
+ * The table whose pen this send needs: a student's own, at the Proposals step. A teacher's
+ * entry needs none. A lesson always deals its students to tables when it starts (there is no
+ * "everyone together" mode), so a student with no table is refused as `no-pen`: the phone shows
+ * "wait for the teacher" instead of a box.
+ */
+function penTableOf(
+	firestore: Firestore,
+	main: Statement,
+	teacher: boolean,
+	sub: StatementSubscription | undefined,
+): DocumentReference | undefined {
+	if (teacher || lessonStepOf(main) !== 'proposals') return undefined;
+	if (!sub?.tableId) throw noPen();
+
+	return tableRef(firestore, sub.tableId);
+}
+
+function noPen(): ClassroomError {
+	return new ClassroomError(
+		'failed-precondition',
+		'Take the pen before sending a proposal',
+		'no-pen',
+	);
+}
+
 export async function postProposal(
 	firestore: Firestore,
 	actorUid: string,
@@ -116,6 +155,7 @@ export async function postProposal(
 	if (teacher) assertLessonNotEnded(main);
 	else assertLessonRunning(main);
 	const author = await resolveAuthor(firestore, actorUid, req, mainId, main, teacher, sub);
+	const penTableRef = penTableOf(firestore, main, teacher, sub);
 
 	const challenge = await loadChallenge(firestore, mainId);
 	assertBallotNotFrozen(challenge);
@@ -132,9 +172,17 @@ export async function postProposal(
 	// A retry after a dropped answer is the same write, whichever of the author's proposals it is.
 	if (held.some((p) => p.statementId === proposalId)) return { ok: true, proposalId };
 	assertMayAddProposal(limit, held.length);
+	// At Proposals a student writes only while holding the table's pen (the phone takes it first).
+	// Checked after the retry answer above (a retry comes after the send freed the pen) and before the language check.
+	if (penTableRef) {
+		const penTable = await penTableRef.get();
+		if (!penTable.exists) throw noPen();
+		assertHoldsPen(penTable.data() as ClassTable, actorUid);
+	}
 
 	const now = (deps.now ?? Date.now)();
-	if (!teacher && (await deps.detect(text))) {
+	const verdict: LanguageVerdict = teacher ? 'clean' : await deps.detect(text);
+	if (verdict === 'offensive') {
 		await writeLanguageFlag(firestore, {
 			mainId,
 			uid: actorUid,
@@ -167,9 +215,21 @@ export async function postProposal(
 				challenge.statementId,
 				author.id,
 			);
+			const tableSnap = penTableRef ? await tx.get(penTableRef) : undefined;
 			if (fresh.some((p) => p.statementId === proposalId)) return;
 			assertMayAddProposal(limit, fresh.length);
-			tx.create(ref, { ...built, createdAt: now, lastUpdate: now, classTable: author.marker });
+			const penTable = tableSnap?.exists ? (tableSnap.data() as ClassTable) : undefined;
+			if (penTableRef && !penTable) throw noPen();
+			if (penTable) assertHoldsPen(penTable, actorUid);
+			tx.create(ref, {
+				...built,
+				createdAt: now,
+				lastUpdate: now,
+				classTable: author.marker,
+				...(verdict === 'unchecked' ? { classLanguageUncheckedAt: now } : {}),
+			});
+			// The send frees the pen and counts the writer; the last one moves the table to rate.
+			if (penTableRef && penTable) tx.set(penTableRef, afterProposalSent(penTable, actorUid, now));
 		});
 	} catch (error) {
 		if ((error as { code?: number }).code !== ALREADY_EXISTS) throw error;
@@ -196,8 +256,15 @@ export const classPostProposal = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classPostProposal,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
-			return await postProposal(db, uid, request.data, { detect: containsBadLanguage });
+			return await postProposal(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {
 			// Never the text: it is a child's words, and this is Cloud Logging.
 			throw toHttpsError(error, {

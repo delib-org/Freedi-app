@@ -19,12 +19,18 @@ import type {
 	TablesRegisterResponse,
 	TablesRemoveParticipantRequest,
 	TablesRemoveParticipantResponse,
+	TablesRemoveParticipantsRequest,
+	TablesRemoveParticipantsResponse,
 	TablesSavePreferencesRequest,
 	TablesSavePreferencesResponse,
 	TablesSaveSettingsRequest,
 	TablesSaveSettingsResponse,
 	TablesSaveTopicsRequest,
 	TablesSaveTopicsResponse,
+	TablesChoicesRequest,
+	TablesChoicesResponse,
+	TablesSeatLinkRequest,
+	TablesSeatLinkResponse,
 	TablesSetStatusRequest,
 	TablesSetStatusResponse,
 } from '@freedi/shared-types';
@@ -42,8 +48,11 @@ export const TABLES_CALLABLES = {
 	publishRun: 'tablesPublishRun',
 	cancelRegistration: 'tablesCancelRegistration',
 	removeParticipant: 'tablesRemoveParticipant',
+	removeParticipants: 'tablesRemoveParticipants',
 	fixDetails: 'tablesFixDetails',
 	deleteSession: 'tablesDeleteSession',
+	seatLink: 'tablesSeatLink',
+	choices: 'tablesChoices',
 } as const;
 
 export interface TablesClient {
@@ -62,8 +71,13 @@ export interface TablesClient {
 	removeParticipant(
 		request: TablesRemoveParticipantRequest,
 	): Promise<TablesRemoveParticipantResponse>;
+	removeParticipants(
+		request: TablesRemoveParticipantsRequest,
+	): Promise<TablesRemoveParticipantsResponse>;
 	fixDetails(request: TablesFixDetailsRequest): Promise<TablesFixDetailsResponse>;
 	deleteSession(request: TablesDeleteSessionRequest): Promise<TablesDeleteSessionResponse>;
+	seatLink(request: TablesSeatLinkRequest): Promise<TablesSeatLinkResponse>;
+	choices(request: TablesChoicesRequest): Promise<TablesChoicesResponse>;
 }
 
 /**
@@ -90,7 +104,10 @@ export function createTablesClient(functions: Functions): TablesClient {
 		publishRun: (request) => call(TABLES_CALLABLES.publishRun, request),
 		cancelRegistration: (request) => call(TABLES_CALLABLES.cancelRegistration, request),
 		removeParticipant: (request) => call(TABLES_CALLABLES.removeParticipant, request),
+		removeParticipants: (request) => call(TABLES_CALLABLES.removeParticipants, request),
 		fixDetails: (request) => call(TABLES_CALLABLES.fixDetails, request),
 		deleteSession: (request) => call(TABLES_CALLABLES.deleteSession, request),
+		seatLink: (request) => call(TABLES_CALLABLES.seatLink, request),
+		choices: (request) => call(TABLES_CALLABLES.choices, request),
 	};
 }

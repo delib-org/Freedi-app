@@ -1,5 +1,6 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import type { PinnedTable } from '@freedi/table-assignment';
+import { isTableAssignmentSplitByTopic } from '@freedi/shared-types';
 import type { TableAssignment, TableAssignmentRun } from '@freedi/shared-types';
 import { runRef } from './tablesAccess';
 
@@ -45,4 +46,53 @@ export function pinnedTablesOf(published: Pick<TableAssignmentRun, 'tables'>): P
 	return [...published.tables]
 		.sort((a, b) => a.index - b.index)
 		.map((table) => ({ topicId: table.topicId, memberIds: table.memberUids }));
+}
+
+/**
+ * Sessions whose seating the host computes and publishes: ranked ones, and a
+ * splitByTopic one once its tables are out, to seat the latecomers whose topic
+ * had no free seat (IA tables-class-bridge 2.3).
+ */
+export function seatsByEngine(
+	session: Pick<TableAssignment, 'mode' | 'splitByTopic' | 'status'>,
+): boolean {
+	return (
+		session.mode === 'ranked' ||
+		(isTableAssignmentSplitByTopic(session) && session.status === 'published')
+	);
+}
+
+/** The published run as stored, or undefined when the session has none or it cannot be read. */
+export async function readPublishedRun(
+	tx: Transaction,
+	firestore: Firestore,
+	session: Pick<TableAssignment, 'publishedRunId'>,
+): Promise<TableAssignmentRun | undefined> {
+	if (!session.publishedRunId) return undefined;
+	const runSnap = await tx.get(runRef(firestore, session.publishedRunId));
+
+	return runSnap.data() as TableAssignmentRun | undefined;
+}
+
+/** Whether the run seats this person at any table. */
+export function runSeats(run: Pick<TableAssignmentRun, 'tables'>, uid: string): boolean {
+	return run.tables.some((table) => table.memberUids.includes(uid));
+}
+
+/**
+ * Takes a person off the published run's seat lists, so the participant view
+ * and the host view stop listing them. The table keeps its index and topic,
+ * so nobody else moves. The run holds no counts of its own to correct.
+ */
+export function unseatFromRun(
+	tx: Transaction,
+	firestore: Firestore,
+	run: Pick<TableAssignmentRun, 'runId' | 'tables'>,
+	uid: string,
+): void {
+	const tables = run.tables.map((table) => ({
+		...table,
+		memberUids: table.memberUids.filter((memberUid) => memberUid !== uid),
+	}));
+	tx.update(runRef(firestore, run.runId), { tables });
 }

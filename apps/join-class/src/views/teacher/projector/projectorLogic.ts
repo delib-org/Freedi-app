@@ -7,6 +7,7 @@ import {
 	type Statement,
 	type StatementSubscription,
 } from '@freedi/shared-types';
+import { questionTextFrom } from '@/lib/classroom/questionLookup';
 
 /**
  * Pure helpers of the projector (UX section 6): counts, tally bars, gate bars,
@@ -101,9 +102,16 @@ export function displayNameOf(sub: StatementSubscription): string {
 	return sub.user?.displayName ?? '';
 }
 
+/** Tables with more people than this use the smaller projector type (up to 20 sit at one table). */
+export const PROJECTOR_MANY_NAMES = 8;
+
 export interface TableTile {
 	n: number;
 	names: string[];
+	/** The table's topic, when the registration has several. */
+	topic?: string;
+	/** Registered people who have not arrived yet (names only). */
+	reserved?: string[];
 }
 
 /** One tile per table in table order: member names from the roster plus "no device" members. */
@@ -114,13 +122,19 @@ export function tableTiles(
 	const nameByUid = new Map<string, string>();
 	for (const sub of roster) nameByUid.set(sub.userId, displayNameOf(sub));
 
-	return tables.map((table) => ({
-		n: table.n,
-		names: [
-			...table.memberUids.map((uid) => nameByUid.get(uid) ?? ''),
-			...table.noDeviceMembers.map((member) => member.name),
-		].filter((name) => name !== ''),
-	}));
+	return tables.map((table) => {
+		const reserved = (table.reservedSeats ?? []).map((seat) => seat.name);
+
+		return {
+			n: table.n,
+			names: [
+				...table.memberUids.map((uid) => nameByUid.get(uid) ?? ''),
+				...table.noDeviceMembers.map((member) => member.name),
+			].filter((name) => name !== ''),
+			...(table.topic ? { topic: table.topic } : {}),
+			...(reserved.length > 0 ? { reserved } : {}),
+		};
+	});
 }
 
 /** Names of students who have no table yet (the "no table" tile). */
@@ -202,4 +216,32 @@ export function topProposals(options: readonly Statement[]): Statement[] {
 /** Proposals of the challenge question: visible options only. */
 export function visibleProposals(options: readonly Statement[]): Statement[] {
 	return options.filter((o) => o.hide !== true);
+}
+
+// ---- the question each table is on -------------------------------------------
+
+export interface TableQuestionRow {
+	n: number;
+	questionId: string;
+	/** The question text; null while it is not loaded yet. */
+	text: string | null;
+}
+
+/**
+ * Table talk: one row per table that has picked a question and is past the pick
+ * (talk, write, rate), in table order. A table still choosing has no question to show.
+ */
+export function tableQuestionRows(
+	tables: readonly ClassTable[],
+	questions: readonly Pick<Statement, 'statementId' | 'statement'>[],
+	fetched: ReadonlyMap<string, string>,
+): TableQuestionRow[] {
+	return [...tables]
+		.filter((table) => table.step !== 'pick' && !!table.questionId)
+		.sort((a, b) => a.n - b.n)
+		.map((table) => {
+			const questionId = table.questionId as string;
+
+			return { n: table.n, questionId, text: questionTextFrom(questions, fetched, questionId) };
+		});
 }

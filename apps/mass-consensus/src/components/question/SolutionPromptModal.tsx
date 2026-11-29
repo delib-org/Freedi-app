@@ -142,6 +142,9 @@ export default function SolutionPromptModal({
   // Reset state when modal opens/closes
   useEffect(() => {
     if (isOpen) {
+      // Boot the suggestion functions while the participant types (cold start ~9 s).
+      // Fire and forget: a failed warm-up only means the submit may start cold.
+      fetch('/api/statements/warm', { method: 'POST' }).catch(() => undefined);
       setText('');
       setFlowState({ step: 'input' });
       setError(null);

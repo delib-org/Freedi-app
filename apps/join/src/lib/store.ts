@@ -1011,7 +1011,7 @@ export async function loadQuestion(questionId: string): Promise<void> {
 	// so the first paint already knows whether to show admin-only UI. The
 	// same call also resolves any delegate record for the current user, so
 	// delegates see edit affordances on the first paint too.
-	await checkAdminStatus(questionId, question.creatorId);
+	await checkAdminStatus(questionId, question.creatorId, [question.parentId, question.topParentId]);
 
 	// Live-watch the user's own delegate record so a freshly accepted invite
 	// (or a revocation) takes effect without a refresh. Tear down any prior
@@ -1284,6 +1284,29 @@ export async function updateQuestionTitle(statementId: string, text: string): Pr
 	if (!isAdmin()) return;
 	const trimmed = text.trim();
 	if (!trimmed) return;
+	await setDoc(
+		doc(db, Collections.statements, statementId),
+		{ statement: trimmed, lastUpdate: Date.now() },
+		{ merge: true },
+	);
+}
+
+/** The title as stored right now, or null when the statement is gone. */
+export async function readQuestionTitle(statementId: string): Promise<string | null> {
+	const snap = await getDoc(doc(db, Collections.statements, statementId));
+	if (!snap.exists()) return null;
+	const title = snap.data()?.statement;
+
+	return typeof title === 'string' ? title : null;
+}
+
+/** Same write as `updateQuestionTitle`, but throws instead of silently doing
+ *  nothing when the user may not edit or the title is empty, so the undo path
+ *  can tell a refused write from a saved one. */
+export async function saveQuestionTitleStrict(statementId: string, text: string): Promise<void> {
+	if (!isAdmin()) throw new Error('Not authorized to edit this title');
+	const trimmed = text.trim();
+	if (!trimmed) throw new Error('Title cannot be empty');
 	await setDoc(
 		doc(db, Collections.statements, statementId),
 		{ statement: trimmed, lastUpdate: Date.now() },

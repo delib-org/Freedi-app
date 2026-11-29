@@ -1,9 +1,11 @@
 import m from 'mithril';
 import '@/styles/teacher.scss';
+import '@/styles/mulberry/index.scss';
 import type { Statement } from '@freedi/shared-types';
 import { getAvailableLanguages, t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
-import { getPlanMain, isGameMode } from './planSource';
+import { getGame, getPlanMain, isGameMode } from './planSource';
+import { renderRemovedStrip, resetRemoveState } from './RemoveControl';
 import { TeacherBackBar, type TeacherBackBarAttrs } from './TeacherBackBar';
 import { createLeaveGuard } from './leaveGuard';
 import { lessonNameOf } from '@/lib/lessonLinks';
@@ -48,6 +50,7 @@ import { MAX_HINT_LENGTH, MAX_QUESTION_LENGTH, hintOf } from './planHelpers';
 import { LANGUAGE_KEY, commitLanguage, savedLessonLanguage } from './planDetails';
 import { renderSides } from './PlanSides';
 import { PlanIntro } from './PlanIntro';
+import { sectionHead } from './planSectionHead';
 import { PlanChallengeWarning, focusChallengeFromRoute } from './PlanChallengeWarning';
 import { enterAddsNext, field, fieldError } from './planFields';
 import {
@@ -239,8 +242,7 @@ function renderChallenge(challenge: Statement | undefined): m.Vnode {
 			oncreate: focusChallengeFromRoute,
 		},
 		[
-			m('h2.plan__section-title', { id: 'plan-challenge-title' }, label),
-			m('p.plan__help', t('plan.challenge.help')),
+			sectionHead('plan-challenge-title', label, t('plan.challenge.help')),
 			m('.plan-card.plan-card--challenge', [m('.plan-card__main', [input, fieldError(errorKey)])]),
 		],
 	);
@@ -271,7 +273,7 @@ function languageField(): m.Vnode {
 
 function renderDetails(): m.Vnode {
 	return m('section.plan__details', { 'aria-labelledby': 'plan-details-title' }, [
-		m('h2.plan__section-title', { id: 'plan-details-title' }, t('plan.details.title')),
+		sectionHead('plan-details-title', t('plan.details.title'), t('plan.details.help')),
 		m('.plan-card.plan-details', [
 			m('.plan-card__main', [
 				// First: it changes every student screen and the projector.
@@ -324,8 +326,7 @@ function renderTables(guiding: Statement[]): m.Vnode {
 	const total = guiding.length + extra.length;
 
 	return m('section.plan__tables', { 'aria-labelledby': 'plan-tables-title' }, [
-		m('h2.plan__section-title', { id: 'plan-tables-title' }, t('plan.tables.title')),
-		m('p.plan__help', t('plan.tables.help')),
+		sectionHead('plan-tables-title', t('plan.tables.title'), t('plan.tables.help')),
 		total === 0 ? m('p.plan__empty', t('plan.empty')) : null,
 		m('ul.plan__list', reorder.listAttrs(), [
 			...guiding.map((q, i) => renderGuidingCard(q, i, ids)),
@@ -471,6 +472,7 @@ const leaveGuard = createLeaveGuard({
 export const PlanScreen: m.Component = {
 	oninit() {
 		leaveGuard.reset();
+		resetRemoveState();
 		setFollowLessonLanguage(false);
 		closeClassForm();
 		const game = routeGame();
@@ -508,8 +510,16 @@ export const PlanScreen: m.Component = {
 			m('header.plan__header', [
 				m('h1.plan__title', t('plan.title')),
 				ready && getTitle() ? m('p.plan__lesson', getTitle()) : null,
+				m('p.plan__help', t('plan.help')),
 			]),
 			m('main.plan__body', [
+				game && ready && typeof getGame()?.removedAt === 'number'
+					? renderRemovedStrip(
+							'game.removed',
+							{ kind: 'game', planId: game.planId, gameId: game.gameId },
+							getTitle() || t('plan.title'),
+						)
+					: null,
 				game && ready && isClassFormOpen(game.gameId)
 					? m(ClassForm, { planId: game.planId, gameId: game.gameId })
 					: null,

@@ -1,5 +1,7 @@
-import { LessonStepKey, Role, campOf } from '@freedi/shared-types';
-import type { Camp, ClassTable, Statement, StatementSubscription } from '@freedi/shared-types';
+import { LessonStepKey, Role } from '@freedi/shared-types';
+import type { ClassTable, Statement } from '@freedi/shared-types';
+import { sideChosen } from './rosterPrivacy';
+import type { RosterSubscription } from './rosterPrivacy';
 
 /**
  * Pure helpers of the teacher console (no Firebase, no DOM): the step rail,
@@ -84,14 +86,16 @@ export function forwardControl(currentIndex: number, stepCount: number): Forward
 		: { kind: 'end' };
 }
 
-/** "hh:mm:ss" lesson clock text. */
+/** Lesson clock text: "12:28" under an hour, "1:02:28" from an hour on. */
 export function formatClock(elapsedMs: number): string {
 	const total = Math.max(0, Math.floor(elapsedMs / MS_PER_SECOND));
 	const hours = Math.floor(total / SECONDS_PER_HOUR);
 	const minutes = Math.floor((total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
 	const seconds = total % SECONDS_PER_MINUTE;
 
-	return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
+	const mmss = [minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
+
+	return hours > 0 ? `${hours}:${mmss}` : mmss;
 }
 
 /** "0:42" for the speaker timer. */
@@ -161,23 +165,24 @@ export function gateRows(options: readonly Statement[], gate: number): GateRow[]
 
 // ---- roster ----------------------------------------------------------------
 
+/** A student as the teacher views get them: whether they chose a side, never which (Trello btMVQMM5). */
 export interface RosterStudent {
 	uid: string;
 	name: string;
-	camp: Camp | null;
+	chosen: boolean;
 	tableId: string | null;
 }
 
 const SHORT_UID_LENGTH = 4;
 
 /** Joined students (the teacher and other admins are not students). */
-export function rosterStudents(roster: readonly StatementSubscription[]): RosterStudent[] {
+export function rosterStudents(roster: readonly RosterSubscription[]): RosterStudent[] {
 	return roster
 		.filter((sub) => sub.role !== Role.admin && sub.role !== Role.creator)
 		.map((sub) => ({
 			uid: sub.userId,
 			name: sub.user?.displayName?.trim() || sub.userId.slice(0, SHORT_UID_LENGTH),
-			camp: sub.camp ?? (typeof sub.side === 'number' ? campOf(sub.side) : null),
+			chosen: sideChosen(sub),
 			tableId: sub.tableId ?? null,
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name) || a.uid.localeCompare(b.uid));
@@ -215,5 +220,7 @@ export function timerLine(table: ClassTable, remaining: number | null, totalMs: 
 
 /** i18n key of the table's "now" line. */
 export function tableStepKey(table: ClassTable, plenum: boolean): string {
-	return plenum ? 'console.now_plenum' : `console.now_${table.step}`;
+	if (plenum) return 'console.now_plenum';
+
+	return `console.now_${table.step}`;
 }

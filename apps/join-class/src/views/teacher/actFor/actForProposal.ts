@@ -18,7 +18,7 @@ import {
 	type ProposalResult,
 } from '@/lib/classroom/proposals';
 import { refusalReason } from '@/lib/classroom/turnMoment';
-import { draftScopeOf, type StudentSlot } from './actForState';
+import { draftScopeOf, draftUidOf, type StudentSlot } from './actForState';
 
 /**
  * The proposal part of the act-for sheet, for one student's slot. The same box rules
@@ -78,7 +78,7 @@ async function send(input: ActForProposalInput, target: WriteTarget, text: strin
 			assertSent(await sendProposal(mainId, slot.proposalId, text, student.id));
 			slot.proposalId = null;
 			slot.newText = '';
-			clearDraft(draftScopeOf(mainId, student.id), 'proposal');
+			clearDraft(draftUidOf(), draftScopeOf(mainId, student.id), 'proposal');
 			slot.notice = 'sent';
 		}
 	} catch (error) {
@@ -162,7 +162,7 @@ export function actForProposal(input: ActForProposalInput): m.Children {
 			slot.sendFailed = false;
 			if (slot.newText.trim() === landed.statement) {
 				slot.newText = '';
-				clearDraft(draftScopeOf(mainId, student.id), 'proposal');
+				clearDraft(draftUidOf(), draftScopeOf(mainId, student.id), 'proposal');
 			}
 		}
 	}
@@ -213,7 +213,7 @@ export function actForProposal(input: ActForProposalInput): m.Children {
 						// Changed words are a new send: the server answers "sent" for a known id without
 						// writing, so a retry's id would drop them.
 						slot.proposalId = null;
-						writeDraft(draftScopeOf(mainId, student.id), 'proposal', value);
+						writeDraft(draftUidOf(), draftScopeOf(mainId, student.id), 'proposal', value);
 					},
 				}),
 				limitReached

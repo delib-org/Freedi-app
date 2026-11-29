@@ -1,9 +1,13 @@
 import m from 'mithril';
 import type { LessonStepKey } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
+import { isolate } from '@/lib/bidi';
 import { classState } from '@/lib/classroom/classState';
 import { gateOf, sideClaimsOf, sideNamesOf, sideQuestionOf } from '@/lib/classroom/classSettings';
 import { projectorData } from '@/lib/classroom/projectorData';
+import { getFetchedQuestionTexts, requestQuestionText } from '@/lib/classroom/questionText';
+import { ClassmateOrbs } from '@/views/student/c2/classmateOrbs';
+import { CodeTiles } from './CodeTiles';
 import { ProjectorQr, QR_WAITING_SIZE } from './ProjectorBand';
 import { openingStage } from './OpeningStage';
 import { FlipList } from '@/components/FlipList';
@@ -21,6 +25,8 @@ import {
 	readRoundPhase,
 	studentsOf,
 	supportPercent,
+	tableQuestionRows,
+	PROJECTOR_MANY_NAMES,
 	tableTiles,
 	topProposals,
 	unseatedNames,
@@ -49,8 +55,12 @@ function waiting(ctx: StepContext): m.Vnode {
 
 	return m('section.projector-step.projector-step--waiting', [
 		ctx.code ? m('p.projector-code', { dir: 'ltr' }, ctx.code) : null,
+		// the same code as digit tiles: decoration, shown by the night look only
+		ctx.code ? m(CodeTiles, { code: ctx.code }) : null,
 		ctx.joinUrl ? m(ProjectorQr, { url: ctx.joinUrl, size: QR_WAITING_SIZE }) : null,
 		m('p.projector-count', { 'aria-live': 'polite' }, t('projector.inClass', { n: count })),
+		// one orb per student who joined: the count above, drawn. Night look only.
+		m(ClassmateOrbs, { count }),
 	]);
 }
 
@@ -93,10 +103,27 @@ function tables(): m.Vnode {
 		m(
 			'ol.projector-grid',
 			tiles.map((tile) =>
-				m('li.projector-tile', { key: tile.n }, [
-					m('h2.projector-tile__title', t('projector.table', { n: tile.n })),
-					m('p.projector-tile__names', tile.names.join(' · ')),
-				]),
+				m(
+					'li.projector-tile',
+					{
+						key: tile.n,
+						class:
+							tile.names.length + (tile.reserved?.length ?? 0) > PROJECTOR_MANY_NAMES
+								? 'projector-tile--many'
+								: '',
+					},
+					[
+						m('h2.projector-tile__title', t('projector.table', { n: tile.n })),
+						tile.topic ? m('p.projector-tile__topic', { dir: 'auto' }, tile.topic) : null,
+						m('p.projector-tile__names', tile.names.join(' · ')),
+						tile.reserved
+							? m('p.projector-tile__reserved', [
+									m('strong', `${t('table.not_arrived')}: `),
+									tile.reserved.join(' · '),
+								])
+							: null,
+					],
+				),
 			),
 		),
 		loose.length > 0
@@ -129,6 +156,31 @@ function tableTalk(): m.Vnode {
 			}),
 		),
 		m('ul.projector-count-tiles', tiles),
+		tableQuestions(),
+	]);
+}
+
+/** Table talk: the question each table is on, so the class sees what every table discusses. */
+function tableQuestions(): m.Vnode | null {
+	const rows = tableQuestionRows(
+		classState.tables,
+		projectorData.questions,
+		getFetchedQuestionTexts(),
+	);
+	if (rows.length === 0) return null;
+	for (const row of rows) if (row.text === null) requestQuestionText(row.questionId);
+
+	return m('section.projector-table-questions', { 'data-testid': 'projector-table-questions' }, [
+		m('h2.projector-table-questions__heading', t('projector.questions_heading')),
+		m(
+			'ul.projector-table-questions__list',
+			rows.map((row) =>
+				m('li.projector-table-questions__row', { key: row.n }, [
+					m('strong.projector-table-questions__table', t('projector.table', { n: row.n })),
+					m('span.projector-table-questions__text', { dir: 'auto' }, row.text ?? ''),
+				]),
+			),
+		),
 	]);
 }
 
@@ -145,7 +197,7 @@ function proposals(): m.Vnode {
 			? m(
 					'h2.projector-ask',
 					{ dir: 'auto', 'data-testid': 'projector-ask' },
-					t('proposals.heading', { question: challenge.statement }),
+					t('proposals.heading', { question: isolate(challenge.statement) }),
 				)
 			: null,
 		m(

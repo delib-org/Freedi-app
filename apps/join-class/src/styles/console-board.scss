@@ -1,4 +1,6 @@
 // Teacher console partial: switch band, failure banner, board, table card. See console.scss for the shared tokens.
+@use 'chevron' as *;
+
 
 // ---- band 2: switch ---------------------------------------------------------
 .switch-band {
@@ -309,6 +311,12 @@
   color: var(--ink-muted);
 }
 
+.table-card__empty {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ink-soft);
+}
+
 .table-card__now,
 .table-card__timer,
 .table-card__asker {
@@ -316,8 +324,61 @@
   font-size: var(--font-size-sm);
 }
 
+// Proposals talk: the floor of one table. Speaking = a filled band with a glyph, words and the time.
+.speaker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  &--speaking {
+    color: var(--teal-700);
+    background: var(--teal-50);
+    border: 1.5px solid var(--teal-600);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &--nobody {
+    color: var(--ink);
+    border: 1.5px dashed var(--ink-soft);
+  }
+
+  &__text {
+    flex: 1;
+  }
+}
+
 .table-card__now {
   font-weight: var(--font-weight-bold);
+}
+
+// Proposals: "Talking › Writing › Rating", read-only, the current part bold. Not a button.
+.table-step-marker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: var(--font-size-sm);
+
+  &__part {
+    cursor: default;
+
+    &:not(:last-child)::after {
+      @include step-chevron;
+    }
+
+    &--current {
+      color: var(--ink);
+      font-weight: var(--font-weight-bold);
+    }
+  }
 }
 
 .table-card__timer {
@@ -356,13 +417,19 @@
   color: var(--ink-muted);
 }
 
-// Table talk: the question being answered, one line.
+// Table talk: the question this table is on, labelled, up to two lines.
 .table-card__question {
+  display: -webkit-box;
   margin: 0;
   overflow: hidden;
   font-size: var(--font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+
+  &-label {
+    color: var(--ink-muted);
+    font-weight: var(--font-weight-bold, 700);
+  }
 }
 
 // "Waiting for ..." with the time since the table last changed; a stuck table gets a clock glyph and a warning colour.

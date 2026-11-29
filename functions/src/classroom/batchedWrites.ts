@@ -4,6 +4,7 @@ import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 export const BATCH_WRITE_LIMIT = 500;
 
 export type BatchedWrite =
+	| { kind: 'set'; ref: DocumentReference; data: Record<string, unknown> }
 	| { kind: 'update'; ref: DocumentReference; data: Record<string, unknown> }
 	| { kind: 'delete'; ref: DocumentReference };
 
@@ -26,6 +27,7 @@ export async function commitInBatches(
 		const batch = firestore.batch();
 		run.forEach((w) => {
 			if (w.kind === 'delete') batch.delete(w.ref);
+			else if (w.kind === 'set') batch.set(w.ref, w.data);
 			else batch.update(w.ref, w.data);
 		});
 		await batch.commit();

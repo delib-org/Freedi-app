@@ -52,6 +52,26 @@ service firebase.storage {
              firestore.get(packagePath).data.creatorId == request.auth.uid;
     }
 
+    // Who hosts a Tables session: the hostUid on its session document (one document).
+    function isTablesHost(sessionId) {
+      let sessionPath = /databases/(default)/documents/tableAssignments/$(sessionId);
+      return firestore.exists(sessionPath) &&
+             firestore.get(sessionPath).data.hostUid == request.auth.uid;
+    }
+
+    // Tables explanation-page pictures: written by the session's host only, as
+    // a PNG, JPEG, WebP or GIF under 5MB (never an SVG: it can carry script),
+    // under a fresh name each time. Guests, who sign in anonymously, read them.
+    match /tableAssignments/{sessionId}/explanation/{file} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null &&
+                      request.resource.size < 5 * 1024 * 1024 &&
+                      request.resource.contentType in
+                        ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] &&
+                      isNewObject() &&
+                      isTablesHost(sessionId);
+    }
+
     // Option, chat and question pictures. Participants attach pictures here, so
     // any signed-in user may add one, but nobody can replace an existing file.
     // The only SVG path is an anchor icon, which only a statement admin sets.

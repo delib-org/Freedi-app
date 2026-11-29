@@ -24,6 +24,7 @@ const CONCRETE_PATHS: ReadonlyArray<[string, string]> = [
 	[`/host/sessions/${SAMPLE_ID}/assignment`, 'tableAssignment.screen.assignment'],
 	[`/sessions/${SAMPLE_ID}`, 'tableAssignment.session'],
 	[`/sessions/${SAMPLE_ID}/name`, 'tableAssignment.editDetails'],
+	[`/sessions/${SAMPLE_ID}/explanation`, 'tableAssignment.explanation'],
 	[`/sessions/${SAMPLE_ID}/preferences`, 'tableAssignment.rank'],
 	[`/sessions/${SAMPLE_ID}/position`, 'tableAssignment.position'],
 	[`/sessions/${SAMPLE_ID}/topics`, 'tableAssignment.session'],

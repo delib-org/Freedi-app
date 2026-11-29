@@ -12,6 +12,10 @@ vi.mock('../dragController', () => ({
 	targetName: vi.fn(() => ''),
 }));
 
+import { Role } from '@freedi/shared-types';
+import type { StatementSubscription } from '@freedi/shared-types';
+import { rosterStudents } from '@/lib/classroom/consoleHelpers';
+import { toRosterSubscription } from '@/lib/classroom/rosterPrivacy';
 import { MemberChip } from '../MemberChip';
 import { TablesBoard } from '../TablesBoard';
 import { resetConsoleState } from '../consoleState';
@@ -24,6 +28,7 @@ import { resetConsoleState } from '../consoleState';
 
 type Camp = 'a' | 'b' | 'center';
 const CAMPS: readonly Camp[] = ['a', 'b', 'center'];
+const SIDE_OF: Record<Camp, number> = { a: 10, b: 90, center: 50 };
 
 function flatten(node: m.Children, out: m.Vnode[] = []): m.Vnode[] {
 	if (Array.isArray(node)) node.forEach((c) => flatten(c, out));
@@ -55,7 +60,16 @@ function boardTree(camp: Camp | null): m.Vnode {
 		attrs: {
 			mainId: 'x',
 			tables: [],
-			students: [{ uid: 'u1', name: 'Dana', camp, tableId: null }],
+			// Through the data layer, as the console gets it: a legacy subscription that still holds a side.
+			students: rosterStudents([
+				toRosterSubscription({
+					userId: 'u1',
+					role: Role.member,
+					user: { displayName: 'Dana' },
+					lastUpdate: 1,
+					...(camp ? { camp, side: SIDE_OF[camp] } : {}),
+				} as StatementSubscription),
+			]),
 			plenum: false,
 			tableTalk: false,
 			showSides: true,
@@ -89,6 +103,19 @@ describe('no teacher surface reveals the side of a named student', () => {
 		expect(chipButtonAttrs(true).title).toBe('Dana');
 	});
 
+	it('a chip that chose is marked by a check and words, a chip that did not by a circle and words', () => {
+		const chose = JSON.stringify(chipTree(true));
+		const none = JSON.stringify(chipTree(false));
+
+		expect(chose).toContain('member-chip--chose');
+		expect(chose).toContain('console.side_chose');
+		expect(chose).toContain('\u2713');
+		expect(chose).not.toContain('console.side_none');
+		expect(none).toContain('member-chip--no-side');
+		expect(none).toContain('console.side_none');
+		expect(none).not.toContain('console.side_chose');
+	});
+
 	it('a student with no side says so, and the label names no side', () => {
 		expect(chipButtonAttrs(false)['aria-label']).toBe('Dana, console.side_none');
 	});
@@ -105,10 +132,9 @@ describe('no teacher surface reveals the side of a named student', () => {
 		expect(chips[0]).toMatchObject({ chosen: true });
 	});
 
-	it('the board shows the count of who chose and has no control to reveal sides', () => {
+	it('the board has no control to reveal sides (the count of who chose lives in the status line)', () => {
 		const ids = testIds(boardTree('a'));
 
-		expect(ids).toContain('console-sides-count');
 		expect(ids).not.toContain('console-sides-toggle');
 		expect(JSON.stringify(boardTree('a'))).not.toContain('sides_show');
 	});

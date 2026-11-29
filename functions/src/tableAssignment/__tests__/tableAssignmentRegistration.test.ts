@@ -111,7 +111,7 @@ describe('tablesRegister: return by full name', () => {
 		expect(result.outcome).toBe('nameExists');
 	});
 
-	it("'claim' leaves no trace of the old answers, keeps the count and flags the record", async () => {
+	it("'claim' takes nothing from the namesake: a new, flagged registration of its own (audit S2)", async () => {
 		const fake = sessionWithNamesake();
 		const result = await register(
 			fake.asFirestore(),
@@ -128,10 +128,11 @@ describe('tablesRegister: return by full name', () => {
 			registeredAt: NOW + 9,
 			claimedByName: true,
 		});
-		expect(fake.read(participantPath('old'))).toBeUndefined();
-		expect(fake.read(rosterPath('old'))).toBeUndefined();
-		expect(fake.list('tableAssignmentParticipants')).toHaveLength(1);
-		expect(fake.read(counterPath)).toMatchObject({ registered: 1 });
+		// The namesake keeps everything: answers, card, place in the count.
+		expect(fake.read(participantPath('old'))).toMatchObject({ preferences: ['a'], position: 80 });
+		expect(fake.read(rosterPath('old'))).toBeDefined();
+		expect(fake.list('tableAssignmentParticipants')).toHaveLength(2);
+		expect(fake.read(counterPath)).toMatchObject({ registered: 2 });
 	});
 
 	it('puts the claim flag on the name card, so the host can see it', async () => {
@@ -329,7 +330,7 @@ describe('tablesCancelRegistration', () => {
 			'claimed-by-name',
 		);
 		expect(fake.read(participantPath('new'))).toBeDefined();
-		expect(fake.read(counterPath)).toMatchObject({ registered: 1 });
+		expect(fake.read(counterPath)).toMatchObject({ registered: 2 });
 	});
 
 	it('still refuses after the claimant sends their name again', async () => {

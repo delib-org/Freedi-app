@@ -17,6 +17,13 @@ const allProposals: Record<string, string> = {
 	'console.table_rated_all': '{{n}}/{{m}} lo valoraron todo',
 	'projector.allProposals': 'Todas las propuestas · {{n}} propuestas',
 	'projector.allProposals_min': 'Cada propuesta tiene al menos {{k}} valoraciones',
+	'console.all_rated_line_one':
+		'{{n}} de {{m}} estudiantes lo valoraron todo · cada propuesta tiene al menos 1 valoración',
+	'projector.allProposals_min_one': 'Cada propuesta tiene al menos 1 valoración',
+	'console.all_rated_line_solo':
+		'{{n}} de 1 estudiante lo valoró todo · cada propuesta tiene al menos {{k}} valoraciones',
+	'console.all_rated_line_solo_one':
+		'{{n}} de 1 estudiante lo valoró todo · cada propuesta tiene al menos 1 valoración',
 };
 
 export default allProposals;

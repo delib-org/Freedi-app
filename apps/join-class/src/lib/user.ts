@@ -29,6 +29,20 @@ const authReadyPromise = new Promise<void>((resolve) => {
 	_resolveAuthReady = resolve;
 });
 
+type UserReplacedListener = () => void;
+const userReplacedListeners = new Set<UserReplacedListener>();
+
+/**
+ * Called when the signed-in account is replaced by another one (a cleared browser session
+ * signs the phone in again as a NEW anonymous student). Listeners tied to the old uid are
+ * dead then; whoever holds some restarts them. Returns the stop function.
+ */
+export function onUserReplaced(listener: UserReplacedListener): () => void {
+	userReplacedListeners.add(listener);
+
+	return () => userReplacedListeners.delete(listener);
+}
+
 export function getUserState(): Readonly<UserState> {
 	return state;
 }
@@ -105,6 +119,7 @@ export function initAuth(): void {
 	let authStateSettled = false;
 
 	onAuthStateChanged(auth, (user: User | null) => {
+		const previousUid = state.user?.uid;
 		state.user = user;
 		state.loading = false;
 
@@ -117,6 +132,16 @@ export function initAuth(): void {
 		if (!authStateSettled) {
 			authStateSettled = true;
 			_resolveAuthReady();
+		}
+
+		if (previousUid && user && user.uid !== previousUid) {
+			for (const listener of [...userReplacedListeners]) {
+				try {
+					listener();
+				} catch (error) {
+					console.error('[user] a user-replaced listener failed:', error);
+				}
+			}
 		}
 
 		m.redraw();

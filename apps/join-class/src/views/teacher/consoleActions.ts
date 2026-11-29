@@ -1,3 +1,4 @@
+import m from 'mithril';
 import type {
 	ClassProposalLimit,
 	ClassTableAction,
@@ -28,7 +29,14 @@ import { db, doc, updateDoc } from '@/lib/firebase';
 import { getLessonStep, getLessonSteps, setLessonStep } from '@/lib/lesson';
 import { isLessonStanding, lessonStatusOfMain } from '@/lib/lessonCore';
 import { clearsTableClocksOnEnter, splitsTablesOnEnter } from '@/lib/classroom/consoleHelpers';
-import { classState } from '@/lib/classroom/classState';
+import { classState, trackTableChange } from '@/lib/classroom/classState';
+import {
+	predictAllTablesTo,
+	predictMoveStudent,
+	predictTableAction,
+} from '@/lib/classroom/tableOptimism';
+import { serverNow } from '@/lib/classroom/serverClock';
+import { getUserState } from '@/lib/user';
 import {
 	getMainStatement,
 	getSubQuestions,
@@ -37,6 +45,11 @@ import {
 } from '@/lib/store';
 import { isStartBlockedByMissingChallenge } from '@/lib/challengeGate';
 import { t } from '@/lib/i18n';
+import {
+	refusalKeyOf,
+	registrationReasonOf,
+	isConnectedLesson,
+} from '@/lib/classroom/registrationLogic';
 import { act, consoleState } from './consoleState';
 
 /** The machine-readable cause a classroom callable attached to its refusal, if any. */
@@ -56,10 +69,25 @@ function refusalReason(error: unknown): string | undefined {
  * A teacher action that moves the room. Refused while the lesson is paused or
  * ended (the callables refuse too; this keeps the click from ever leaving).
  */
-function guardedAct(key: string, label: string, run: () => Promise<unknown>): Promise<boolean> {
-	if (consoleState.held) return Promise.resolve(false);
+function guardedAct(
+	key: string,
+	label: string,
+	run: () => Promise<unknown>,
+	explain?: (error: unknown) => string | undefined,
+): Promise<boolean> {
+	if (consoleState.held) {
+		// Not a silent no-op: the teacher is told why nothing moved, and the line has a retry for after resume.
+		consoleState.failure = {
+			label,
+			message: t(consoleState.ended ? 'console.held_ended' : 'console.held_paused'),
+			retry: () => void guardedAct(key, label, run, explain),
+		};
+		m.redraw();
 
-	return act(key, label, run);
+		return Promise.resolve(false);
+	}
+
+	return act(key, label, run, explain);
 }
 
 const PLENUM_PATCH = {
@@ -110,12 +138,18 @@ export async function goToStep(mainId: string, index: number): Promise<boolean> 
 	let splits = false;
 	const moved = await guardedAct(`step:${index}`, t('console.act_step'), async () => {
 		const from = getLessonStep().index;
-		splits = splitsTablesOnEnter(from, index, getLessonSteps(), classState.tables.length > 0);
+		// A connected lesson brings its tables from the registration (classAssignTables is refused there).
+		splits =
+			!isConnectedLesson(getMainStatement()) &&
+			splitsTablesOnEnter(from, index, getLessonSteps(), classState.tables.length > 0);
 		await setLessonStep(mainId, index);
+		consoleState.stepEnteredAt = serverNow();
 		if (!clearsTableClocksOnEnter(from, index, getLessonSteps())) return;
 		// The step has moved; a failure here only leaves the old clock on the tables, so it must not undo the move.
 		try {
-			await classAllTablesTo({ mainId, step: 'talk' });
+			await trackTableChange(predictAllTablesTo('talk'), () =>
+				classAllTablesTo({ mainId, step: 'talk' }),
+			);
 		} catch (error) {
 			console.error(
 				'[Console] clearing the table clocks failed',
@@ -138,7 +172,7 @@ export async function goToStep(mainId: string, index: number): Promise<boolean> 
 async function setProjectorVideo(mainId: string, videoId: string | null): Promise<void> {
 	const status = lessonStatusOfMain(getMainStatement());
 	if (isLessonStanding(status)) {
-		throw new Error(`The lesson is ${status}: the projector does not change`);
+		throw new Error(t('console.projector_standing'));
 	}
 	await updateDoc(doc(db, Collections.statements, mainId), {
 		'statementSettings.lessonPlan.projectorVideoId': videoId,
@@ -167,7 +201,7 @@ export function assignTables(mainId: string, replace: boolean): Promise<boolean>
 
 export function allTablesTo(mainId: string, step: TableStep): Promise<boolean> {
 	return guardedAct(`all:${step}`, t('console.all_tables_rate'), () =>
-		classAllTablesTo({ mainId, step }),
+		trackTableChange(predictAllTablesTo(step), () => classAllTablesTo({ mainId, step })),
 	);
 }
 
@@ -182,7 +216,9 @@ export function allTablesNewTurn(mainId: string): Promise<boolean> {
 	);
 
 	return guardedAct('all:newTurn', t('console.another_turn_all'), () =>
-		classAllTablesTo({ mainId, step: 'talk', newTurn: true, fromTurns }),
+		trackTableChange(predictAllTablesTo('talk', { newTurn: true, fromTurns }), () =>
+			classAllTablesTo({ mainId, step: 'talk', newTurn: true, fromTurns }),
+		),
 	);
 }
 
@@ -223,7 +259,13 @@ export function startPlenum(challengeId: string): Promise<boolean> {
 }
 
 export function freezeBallot(mainId: string): Promise<boolean> {
-	return guardedAct('freeze', t('console.open_vote'), () => classFreezeBallot({ mainId }));
+	return guardedAct(
+		'freeze',
+		t('console.open_vote'),
+		() => classFreezeBallot({ mainId }),
+		// Re-freezing after votes exist would change the shortlist under them: say what to do first.
+		(error) => (refusalReason(error) === 'votes-cast' ? t('console.votes_cast') : undefined),
+	);
 }
 
 /** Pause the vote (votes locked, kept) or resume it; closing stays the one final end. */
@@ -269,8 +311,14 @@ export function moveStudent(mainId: string, uid: string, toTable: DropTarget): P
 	if (consoleState.ended) return Promise.resolve(false);
 
 	return act(`move:${uid}`, t('console.move'), async () => {
-		await classMoveStudent({ mainId, uid, toTable });
-		consoleState.announce = t('console.moved', { table: toTable ?? t('console.unplaced_name') });
+		// The chip moves at once; a refusal puts it back (the failure line comes from `act`).
+		await trackTableChange(predictMoveStudent(uid, toTable), () =>
+			classMoveStudent({ mainId, uid, toTable }),
+		);
+		consoleState.announce =
+			toTable === null
+				? t('console.moved_out')
+				: t('console.moved', { table: t('console.table_n', { n: toTable }) });
 	});
 }
 
@@ -286,15 +334,43 @@ export function requestNewName(mainId: string, uid: string, name: string): Promi
 	});
 }
 
-export function addNoDevice(mainId: string, n: number, name: string): Promise<boolean> {
-	return guardedAct(`nodevice:${n}`, t('console.add_no_device'), () =>
-		classAddNoDevice({ mainId, n, name: name.trim() }),
+/**
+ * A student without a device at table `n`: by a typed name, or (`seatId`) by
+ * turning one of the table's reserved names into that person (the registered
+ * person is here, without a phone).
+ */
+export function addNoDevice(
+	mainId: string,
+	n: number,
+	name: string,
+	seatId?: string,
+): Promise<boolean> {
+	if (consoleState.held) return Promise.resolve(false);
+
+	return act(
+		`nodevice:${n}`,
+		t('console.add_no_device'),
+		() => classAddNoDevice(seatId ? { mainId, n, seatId } : { mainId, n, name: name.trim() }),
+		(error) => {
+			const key = refusalKeyOf(registrationReasonOf(error));
+
+			return key ? t(key) : undefined;
+		},
 	);
 }
 
 export function tableAction(tableId: string, action: ClassTableAction): Promise<boolean> {
+	const actor = {
+		uid: getUserState().user?.uid ?? '',
+		isAdmin: true,
+		now: serverNow(),
+		lessonStep: getLessonStep().key,
+	};
+
 	return guardedAct(`table:${tableId}:${action.action}`, t('console.table_action'), () =>
-		classTableStep({ tableId, ...action }),
+		trackTableChange(predictTableAction(tableId, action, actor), () =>
+			classTableStep({ tableId, ...action }),
+		),
 	);
 }
 

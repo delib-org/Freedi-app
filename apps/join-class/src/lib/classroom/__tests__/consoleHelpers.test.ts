@@ -76,8 +76,12 @@ describe('rail state', () => {
 	});
 
 	it('formats the lesson clock and the speaker time', () => {
-		expect(formatClock(12 * 60_000 + 40_000)).toBe('00:12:40');
-		expect(formatClock(-5)).toBe('00:00:00');
+		expect(formatClock(12 * 60_000 + 40_000)).toBe('12:40');
+		expect(formatClock(-5)).toBe('00:00');
+		expect(formatClock(5_000)).toBe('00:05');
+		expect(formatClock(59 * 60_000 + 59_000)).toBe('59:59');
+		expect(formatClock(3_600_000)).toBe('1:00:00');
+		expect(formatClock(3_600_000 + 62 * 60_000 + 28_000)).toBe('2:02:28');
 		expect(formatSpeakerTime(42_000)).toBe('0:42');
 		expect(formatSpeakerTime(60_000)).toBe('1:00');
 	});
@@ -125,14 +129,14 @@ describe('roster', () => {
 	const sub = (uid: string, role: Role, extra: object = {}): StatementSubscription =>
 		({ userId: uid, role, user: { displayName: `n-${uid}` }, ...extra }) as StatementSubscription;
 
-	it('drops admins, derives camp from side and finds the unplaced', () => {
+	it('drops admins, says who chose a side (never which) and finds the unplaced', () => {
 		const students = rosterStudents([
 			sub('t', Role.admin),
-			sub('a', Role.member, { side: 10 }),
-			sub('b', Role.member, { camp: 'b', tableId: 'm--1' }),
+			sub('a', Role.member, { sidePickedAt: 10 }),
+			sub('b', Role.member, { tableId: 'm--1' }),
 		]);
 		expect(students.map((s) => s.uid)).toEqual(['a', 'b']);
-		expect(students[0].camp).toBe('a');
+		expect(students.map((s) => s.chosen)).toEqual([true, false]);
 		const unplaced = unplacedStudents(students, [table({ memberUids: ['b'] })]);
 		expect(unplaced.map((s) => s.uid)).toEqual(['a']);
 	});

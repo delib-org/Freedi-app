@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassTable } from '@freedi/shared-types';
-import { hasAnswered, passedAnswer, tableTalkState } from '../tableTalkState';
+import { hasAnswered, passedAnswer, tableTalkNowKey, tableTalkState } from '../tableTalkState';
 
 const NOW = 1_800_000_000_000;
 
@@ -150,5 +150,43 @@ describe('tableTalkState with no question left (own questions off)', () => {
 
 	it('keeps the talk running while the last question is being answered', () => {
 		expect(tableTalkState(talking(), 'dan', NOW, true)).not.toBe('D');
+	});
+});
+
+describe('the teacher card agrees with the students at Table talk', () => {
+	it('a table carrying leftovers of Proposals (rate, old spoken and turn) is choosing a question, as the phones show', () => {
+		const leftover = table({
+			step: 'rate',
+			spokenUids: ['dan', 'tal', 'noa'],
+			proposalsTurn: 3,
+		});
+
+		expect(tableTalkState(leftover, 'dan', NOW)).toBe('P1');
+		expect(tableTalkNowKey(leftover, NOW)).toBe('console.now_pick');
+	});
+
+	it('a table in the middle of a question is talking', () => {
+		const running = table({
+			step: 'talk',
+			askerUid: 'tal',
+			questionId: 'q1',
+			speakerUid: 'dan',
+			speakerEndsAt: NOW + 30_000,
+		});
+
+		expect(tableTalkNowKey(running, NOW)).toBe('console.now_talk');
+	});
+});
+
+describe('tableTalkState: a table at talk with no question (t1)', () => {
+	it('is the pick screen, never "who answers"', () => {
+		const stuck = talking({ questionId: undefined, askedUids: [] });
+		expect(tableTalkState(stuck, 'dan', NOW)).toBe('P1');
+		expect(tableTalkNowKey(stuck, NOW)).toBe('console.now_pick');
+	});
+
+	it('a student who already asked waits (P2)', () => {
+		const stuck = talking({ questionId: undefined, askedUids: ['dan'] });
+		expect(tableTalkState(stuck, 'dan', NOW)).toBe('P2');
 	});
 });

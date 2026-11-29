@@ -2451,6 +2451,96 @@
   }
 }
 
+// Undo / redo through the titles saved this visit (TitleUndoRedo). Shown to
+// editors only, under a title or beside a sub-question card's hide button.
+.title-history {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs, 4px);
+  margin: 0 auto var(--space-sm);
+}
+
+// Inside a sub-question card the pair sits inline with the hide button.
+.title-history--card {
+  flex: 0 0 auto;
+  align-self: center;
+  margin: 0;
+}
+
+// Delete reuses the hide button's chrome; only the hover colour says "danger".
+.main-hub__question-card-delete {
+  &:hover,
+  &:focus-visible {
+    color: var(--danger);
+  }
+}
+
+.delete-subquestion__error {
+  color: var(--danger);
+}
+
+// Rename affordance on a sub-question title (EditableTitle adds --editable).
+.main-hub__question-title--editable {
+  cursor: text;
+  border-radius: var(--radius-sm);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--paper-soft);
+    outline: none;
+  }
+}
+
+.title-history__notice {
+  font-size: var(--font-size-sm, 0.875rem);
+  color: var(--text-muted);
+}
+
+.title-history__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted, #78716c);
+  cursor: pointer;
+  transition: background-color var(--dur-quick, 140ms) var(--ease-out);
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    display: block;
+  }
+
+  // 44px touch target around the 32px visual.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--paper-soft, #faf7f2);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
 .main-hub__title {
   margin: 0 0 var(--space-sm);
   font-family: var(--font-display, var(--font-body));
@@ -2634,6 +2724,7 @@
 // Inline-end action button: hide / unhide a sub-question. Admins only —
 // participants never see hidden cards, so they don't need this control.
 .main-hub__question-card-hide {
+  position: relative;
   flex: 0 0 auto;
   align-self: center;
   display: inline-flex;
@@ -2654,6 +2745,12 @@
     width: 1.125rem;
     height: 1.125rem;
     display: block;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 
   &:hover,

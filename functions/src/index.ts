@@ -250,6 +250,7 @@ import { resolveJoinIntents } from './engagement/joinForm/fn_resolveJoinIntents'
 import { fn_createJoinDelegateInvite } from './engagement/joinDelegate/fn_createJoinDelegateInvite';
 import { fn_acceptJoinDelegateInvite } from './engagement/joinDelegate/fn_acceptJoinDelegateInvite';
 import { fn_revokeJoinDelegate } from './engagement/joinDelegate/fn_revokeJoinDelegate';
+import { fn_joinDeleteStatementTree } from './engagement/joinDelete/fn_joinDeleteStatementTree';
 import { fn_onJoinDelegateInvitationCreated } from './engagement/joinDelegate/fn_onJoinDelegateInvitationCreated';
 import { fn_onCommentVerdictWritten } from './engagement/helperPoints/fn_onCommentVerdictWritten';
 
@@ -1034,6 +1035,8 @@ exports.resolveJoinIntents = resolveJoinIntents;
 exports.fn_createJoinDelegateInvite = fn_createJoinDelegateInvite;
 exports.fn_acceptJoinDelegateInvite = fn_acceptJoinDelegateInvite;
 exports.fn_revokeJoinDelegate = fn_revokeJoinDelegate;
+// Join cascade delete of a sub-question or an answer with everything under it
+exports.fn_joinDeleteStatementTree = fn_joinDeleteStatementTree;
 exports.fn_onJoinDelegateInvitationCreated = fn_onJoinDelegateInvitationCreated;
 // Peer reward: author marks a comment helpful → commenter earns 1 credit
 exports.fn_onCommentVerdictWritten = fn_onCommentVerdictWritten;
@@ -1453,3 +1456,6 @@ export * from './tableAssignment';
 export { deliberation, updateDeliberations } from './deliberation/functions';
 exports.queueDeliberation = legacyStatementTriggers.queueDeliberation;
 export { createAgreementHandoff, redeemAgreementHandoff } from './deliberation/handoff';
+
+// Small WebP copy of each statement image, for cards (region me-central1, with the bucket)
+export { onStatementImageUploaded } from './images/fn_imageThumbnail';

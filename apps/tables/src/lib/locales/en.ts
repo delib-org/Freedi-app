@@ -47,7 +47,7 @@ const en: Record<string, string> = {
 	'tableAssignment.list.create': 'New assignment',
 
 	'tableAssignment.mode.direct.hint':
-		'Everyone picks a table themselves, and whoever comes first takes the seat.',
+		'Everyone picks a topic themselves. Each topic opens as many tables as it needs.',
 	'tableAssignment.mode.ranked.hint':
 		'People rank topics, and the system builds tables that are each a small picture of the room.',
 
@@ -183,7 +183,7 @@ const en: Record<string, string> = {
 	'tableAssignment.rank.removed': '{{topic}} removed.',
 	'tableAssignment.rank.handle': 'Change the place of {{topic}}. Drag it, or use the arrow keys.',
 	'tableAssignment.rank.note':
-		'We will try to seat you at a topic you picked. Sometimes you will sit at another topic, so that each table stays a small picture of the whole room.',
+		'Table seating balances your choice with the need for a mix of views at each table, so you may be placed at a topic that was not your first choice.',
 	'tableAssignment.rank.pickOne': 'Pick at least one topic',
 	'tableAssignment.rank.explain': 'About {{topic}}',
 	'tableAssignment.rank.place': 'Place {{place}}',
@@ -242,7 +242,7 @@ const en: Record<string, string> = {
 	'tableAssignment.returnByName.title':
 		'Someone named {{name}} has already registered. Is that you?',
 	'tableAssignment.returnByName.body':
-		'If that is you, you will answer again and the new answers will replace the old ones. The old answers will not be shown, to protect privacy.',
+		'If that is you, you start a new registration and answer again. The host sees both and removes the old one. The old answers are not shown, to protect privacy.',
 	'tableAssignment.returnByName.yes': 'Yes, that is me',
 	'tableAssignment.returnByName.no': 'No, I am someone else',
 	'tableAssignment.myTable.me': 'Me',
@@ -269,6 +269,52 @@ const en: Record<string, string> = {
 	'tableAssignment.setup.list.placeholder': 'Health, education, security',
 	'tableAssignment.setup.list.hint': 'You can also put one topic on each line.',
 	'tableAssignment.setup.list.addEmpty': 'Add topics',
+	'tableAssignment.setup.event.title': 'When and where?',
+	'tableAssignment.setup.event.lead':
+		'Fill in any part or leave it empty. Participants see it once they have registered.',
+	'tableAssignment.setup.event.date': 'Date',
+	'tableAssignment.setup.event.time': 'Time',
+	'tableAssignment.setup.event.place': 'Place',
+	'tableAssignment.explanation': 'Explanation page',
+	'tableAssignment.explanation.reopen': 'Read the explanation again',
+	'tableAssignment.setup.explanation': 'Explanation page',
+	'tableAssignment.setup.explanation.lead':
+		'Add one page that people read before they register: a title, formatted text and pictures. Leave it out if you do not need it.',
+	'tableAssignment.setup.explanation.add': 'Add explanation page',
+	'tableAssignment.setup.explanation.remove': 'Remove explanation page',
+	'tableAssignment.setup.explanation.removeAsk':
+		'Remove the explanation page? Its title, text and pictures will be deleted from the page.',
+	'tableAssignment.setup.explanation.removeConfirm': 'Yes, remove it',
+	'tableAssignment.setup.explanation.removeKeep': 'Keep it',
+	'tableAssignment.setup.explanation.title': 'Page title',
+	'tableAssignment.setup.explanation.hero': 'Top picture',
+	'tableAssignment.setup.explanation.content': 'Text',
+	'tableAssignment.setup.explanation.contentHint':
+		'You can format: **bold**, lists starting with -, links. Drag a picture into the box, paste it, or press "Add a picture".',
+	'tableAssignment.setup.explanation.edit': 'Edit',
+	'tableAssignment.setup.explanation.preview': 'Preview',
+	'tableAssignment.setup.explanation.addPicture': 'Add a picture',
+	'tableAssignment.setup.explanation.dropPicture': 'Drag a picture here, or press to choose one',
+	'tableAssignment.setup.explanation.replacePicture':
+		'Drag another picture here, or press to replace it',
+	'tableAssignment.setup.explanation.removePicture': 'Remove the picture',
+	'tableAssignment.setup.explanation.pictureHint': 'A picture (PNG, JPEG, WebP or GIF) up to 5MB.',
+	'tableAssignment.setup.explanation.needName': 'To add pictures, first give the gathering a name.',
+	'tableAssignment.setup.explanation.uploading': 'Uploading the picture…',
+	'tableAssignment.setup.explanation.error.size': 'The picture is too large. The limit is 5MB.',
+	'tableAssignment.setup.explanation.error.type':
+		'Only PNG, JPEG, WebP or GIF pictures can be added.',
+	'tableAssignment.setup.explanation.error.upload':
+		'The picture did not upload. Your text is kept; try again.',
+	'tableAssignment.setup.problem.explanation':
+		'Not saved yet: the explanation page needs a title (and the text must not be too long). You can also remove the page.',
+	'tableAssignment.event.line.d': 'See you on {{date}}.',
+	'tableAssignment.event.line.t': 'See you at {{time}}.',
+	'tableAssignment.event.line.p': 'See you at {{place}}.',
+	'tableAssignment.event.line.dt': 'See you on {{date}} at {{time}}.',
+	'tableAssignment.event.line.dp': 'See you on {{date}} at {{place}}.',
+	'tableAssignment.event.line.tp': 'See you at {{time}}, at {{place}}.',
+	'tableAssignment.event.line.dtp': 'See you on {{date}}, {{time}} at {{place}}.',
 	'tableAssignment.setup.position.title': 'What do people disagree about?',
 	'tableAssignment.setup.position.lead':
 		'Everyone answers quietly, and the answer is shown to no one. It helps each table hold all the voices in the room.',
@@ -311,6 +357,13 @@ const en: Record<string, string> = {
 	'tableAssignment.fixDetails.topics': 'Topics',
 	'tableAssignment.fixDetails.note':
 		'Whoever has registered sees the corrected name, and their choices are kept.',
+	'tableAssignment.fixDetails.open.title': 'While registration is open',
+	'tableAssignment.fixDetails.open.locked':
+		'Seats per table, expected people, return by name and the question can only be changed while registration is open.',
+	'tableAssignment.fixDetails.question.ends':
+		'Only the wording changes. The two ends stay "{{poleA}}" and "{{poleB}}", so the answers already given keep their meaning.',
+	'tableAssignment.fixDetails.seats.fixed':
+		'Seats per table are fixed once registration opens when people choose their own table.',
 	'tableAssignment.preview.notPublic': 'Preview. Nobody can see this yet.',
 	'tableAssignment.preview.good.title': 'These tables are good',
 	'tableAssignment.preview.good.lead':
@@ -323,6 +376,18 @@ const en: Record<string, string> = {
 	'tableAssignment.closeness.close': 'Close to the room',
 	'tableAssignment.closeness.notEnough': 'Not enough answers',
 	'tableAssignment.preview.fullData': 'Full data',
+	'tableAssignment.demand': 'Choices by topic',
+	'tableAssignment.demand.topic': 'Topic',
+	'tableAssignment.demand.rank1': 'Ranked it 1st',
+	'tableAssignment.demand.rank2': 'Ranked it 2nd',
+	'tableAssignment.demand.rank3': 'Ranked it 3rd',
+	'tableAssignment.demand.total': 'Ranked this topic',
+	'tableAssignment.demand.noPreference.other': 'Did not rank: {{count}}',
+	'tableAssignment.demand.none': 'No choices yet. When people rank topics, the counts appear here.',
+	'tableAssignment.demand.belowThreshold': 'Counts appear once {{n}} people have registered',
+	'tableAssignment.demand.loading': 'Loading the choices',
+	'tableAssignment.demand.error': 'The choices did not load.',
+	'tableAssignment.demand.refresh': 'Update',
 	'tableAssignment.autosave.failed': 'Not saved. Your text stays here, and we will try again.',
 	'tableAssignment.strictness.custom.text':
 		'A different value is stored here. You can keep it, or pick one of the options.',
@@ -366,6 +431,34 @@ const en: Record<string, string> = {
 	'tableAssignment.remove.keep': 'No, keep',
 	'tableAssignment.remove.seated':
 		'Someone already seated in the published assignment cannot be removed. It is best to talk to them directly.',
+	'tableAssignment.participants.manage': 'Manage people',
+	'tableAssignment.removeMany.selectAll': 'Select all shown',
+	'tableAssignment.removeMany.rowCheck': 'Select {{name}}',
+	'tableAssignment.removeMany.selected.one': '1 selected',
+	'tableAssignment.removeMany.selected.other': '{{count}} selected',
+	'tableAssignment.removeMany.selected.two': '{{count}} selected',
+	'tableAssignment.removeMany.selected.few': '{{count}} selected',
+	'tableAssignment.removeMany.selected.many': '{{count}} selected',
+	'tableAssignment.removeMany.button.one': 'Remove 1 person',
+	'tableAssignment.removeMany.button.other': 'Remove {{count}} people',
+	'tableAssignment.removeMany.button.two': 'Remove {{count}} people',
+	'tableAssignment.removeMany.button.few': 'Remove {{count}} people',
+	'tableAssignment.removeMany.button.many': 'Remove {{count}} people',
+	'tableAssignment.removeMany.title.one': 'Remove 1 person from the list?',
+	'tableAssignment.removeMany.title.other': 'Remove {{count}} people from the list?',
+	'tableAssignment.removeMany.title.two': 'Remove {{count}} people from the list?',
+	'tableAssignment.removeMany.title.few': 'Remove {{count}} people from the list?',
+	'tableAssignment.removeMany.title.many': 'Remove {{count}} people from the list?',
+	'tableAssignment.removeMany.body':
+		'They are taken off the list, and out of the published tables if they are seated there. This cannot be undone.',
+	'tableAssignment.removeMany.confirm': 'Yes, remove',
+	'tableAssignment.removeMany.done.one': 'Removed 1 person',
+	'tableAssignment.removeMany.done.other': 'Removed {{count}} people',
+	'tableAssignment.removeMany.done.two': 'Removed {{count}} people',
+	'tableAssignment.removeMany.done.few': 'Removed {{count}} people',
+	'tableAssignment.removeMany.done.many': 'Removed {{count}} people',
+	'tableAssignment.removeMany.failed': 'Could not remove: {{names}}',
+	'tableAssignment.removeMany.close': 'Done',
 	'tableAssignment.setup.list.add.one': 'Add one topic',
 	'tableAssignment.setup.list.add.two': 'Add {{count}} topics',
 	'tableAssignment.setup.list.add.few': 'Add {{count}} topics',
@@ -451,6 +544,51 @@ const en: Record<string, string> = {
 	'tableAssignment.count.unseated': 'Not seated yet',
 	'tableAssignment.error.tableSizeBelowPublished':
 		'The table size is now smaller than a table that was already published. Set it back, or raise it, then compute again.',
+	'tableAssignment.setup.topicCount': 'How many topics does the gathering have?',
+	'tableAssignment.setup.topicCount.one': 'One topic',
+	'tableAssignment.setup.topicCount.several': 'Several topics',
+	'tableAssignment.setup.topicCount.one.hint':
+		'Everyone talks about the same topic, and nobody has to choose.',
+	'tableAssignment.setup.seats.hint':
+		'The most people at one table. A topic that more people chose opens more tables.',
+	'tableAssignment.setup.summary.tablesAtLeast.one': 'At least one table',
+	'tableAssignment.setup.summary.tablesAtLeast.two': 'At least {{count}} tables',
+	'tableAssignment.setup.summary.tablesAtLeast.few': 'At least {{count}} tables',
+	'tableAssignment.setup.summary.tablesAtLeast.many': 'At least {{count}} tables',
+	'tableAssignment.setup.summary.tablesAtLeast.other': 'At least {{count}} tables',
+	'tableAssignment.setup.summary.splitUnknown': 'How many tables?',
+	'tableAssignment.setup.summary.splitUnknownHint':
+		'Each topic opens as many tables as it needs, by how many chose it.',
+	'tableAssignment.direct.count.one': 'One person chose this topic',
+	'tableAssignment.direct.count.two': '{{count}} people chose this topic',
+	'tableAssignment.direct.count.few': '{{count}} people chose this topic',
+	'tableAssignment.direct.count.many': '{{count}} people chose this topic',
+	'tableAssignment.direct.count.other': '{{count}} people chose this topic',
+	'tableAssignment.live.topicTables.one': 'One table will open',
+	'tableAssignment.live.topicTables.two': '{{count}} tables will open',
+	'tableAssignment.live.topicTables.few': '{{count}} tables will open',
+	'tableAssignment.live.topicTables.many': '{{count}} tables will open',
+	'tableAssignment.live.topicTables.other': '{{count}} tables will open',
+	'tableAssignment.live.close.direct': 'Close registration and set the tables',
+	'tableAssignment.close.oneInTopic': 'One person registered for {{topic}}',
+	'tableAssignment.chooseTopic': 'Choose a topic',
+	'tableAssignment.topic.choose': 'Choose this topic',
+	'tableAssignment.topic.yours': 'Your topic',
+	'tableAssignment.stage.act.topic.button': 'Choose a topic',
+	'tableAssignment.myTable.chooseFirstTopic': 'You have not chosen a topic yet.',
+	'tableAssignment.myTable.chooseAnotherTopic': 'Choose another topic',
+	'tableAssignment.myTable.numberLater':
+		'Your table number will appear here when registration closes.',
+	'tableAssignment.myTable.enter': 'Join the discussion',
+	'tableAssignment.myTable.enter.hint':
+		'This link is personal. It seats you at your table without typing your name.',
+	'tableAssignment.myTable.enter.failed':
+		'You can join with the code on the screen and write your full name.',
+	'tableAssignment.waiting.unfinished.lead.split': 'All that is left is to choose a topic.',
+	'tableAssignment.waiting.unfinished.button.split': 'Choose a topic',
+	'tableAssignment.home.intro.split':
+		'Today we sit at small tables. Choose a topic, and your table number appears when registration closes.',
+	'tableAssignment.home.stepsHint.1': 'One short step, about a minute',
 };
 
 export default en;

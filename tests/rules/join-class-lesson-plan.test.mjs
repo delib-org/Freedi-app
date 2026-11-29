@@ -3,6 +3,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
 	collection,
 	deleteDoc,
+	deleteField,
 	doc,
 	getDoc,
 	getDocs,
@@ -10,6 +11,7 @@ import {
 	setDoc,
 	updateDoc,
 	where,
+	writeBatch,
 } from 'firebase/firestore';
 import { makeEnv, seed } from './helpers.mjs';
 
@@ -192,6 +194,31 @@ describe('join-class lesson plans and homes', () => {
 		});
 	});
 
+	describe('removing and restoring (join-class-remove-lessons.md)', () => {
+		it('lets the owner remove a plan with a ms number and restore it by deleting the field', async () => {
+			const db = as(OWNER);
+			const ref = doc(db, 'classPlans', PLAN);
+			await assertSucceeds(updateDoc(ref, { removedAt: T0 + 5, lastUpdate: T0 + 5 }));
+			await assertSucceeds(updateDoc(ref, { removedAt: deleteField(), lastUpdate: T0 + 6 }));
+		});
+
+		it('refuses a removedAt that is not a number, on a plan and on a game', async () => {
+			const db = as(OWNER);
+			await assertFails(updateDoc(doc(db, 'classPlans', PLAN), { removedAt: 'yesterday' }));
+			await assertFails(updateDoc(doc(db, 'classPlans', PLAN, 'games', GAME), { removedAt: true }));
+		});
+
+		it('lets the owner remove and restore a game, and refuses another teacher', async () => {
+			const ref = doc(as(OWNER), 'classPlans', PLAN, 'games', GAME);
+			await assertSucceeds(updateDoc(ref, { removedAt: T0 + 5, lastUpdate: T0 + 5 }));
+			await assertSucceeds(updateDoc(ref, { removedAt: deleteField(), lastUpdate: T0 + 6 }));
+			await assertFails(updateDoc(doc(as(OTHER), 'classPlans', PLAN), { removedAt: T0 + 7 }));
+			await assertFails(
+				updateDoc(doc(as(OTHER), 'classPlans', PLAN, 'games', GAME), { removedAt: T0 + 7 }),
+			);
+		});
+	});
+
 	describe('classPlans/{planId}/games', () => {
 		it('lets the owner add, read, list and edit games of their plan', async () => {
 			const db = as(OWNER);
@@ -229,9 +256,10 @@ describe('join-class lesson plans and homes', () => {
 	});
 
 	describe('a student with the code', () => {
-		it('resolves the code and reads the lesson, its questions and the list of them', async () => {
+		it('reads the lesson, its questions and the list of them (the code resolves through classResolveCode)', async () => {
 			const db = as(STUDENT);
-			await assertSucceeds(getDoc(doc(db, 'classCodes', CODE)));
+			// Audit S9: students resolve codes through the rate-limited callable, never a get.
+			await assertFails(getDoc(doc(db, 'classCodes', CODE)));
 			await assertSucceeds(getDoc(doc(db, 'statements', LESSON)));
 			await assertSucceeds(getDoc(doc(db, 'statements', Q)));
 			const scope = where('accessScope', 'in', ['open', LESSON]);
@@ -257,9 +285,17 @@ describe('join-class lesson plans and homes', () => {
 			await assertFails(
 				setDoc(doc(db, 'statementsSubscribe', `${STUDENT}--${HOME}`), sub(STUDENT, HOME, 'member')),
 			);
-			await assertSucceeds(
-				updateDoc(doc(db, 'statementsSubscribe', `${STUDENT}--${LESSON}`), { side: 70, camp: 'b' }),
-			);
+			// The side goes to the private classSides doc, the subscription gets only the flag.
+			const batch = writeBatch(db);
+			batch.set(doc(db, 'classSides', `${STUDENT}--${LESSON}`), {
+				userId: STUDENT,
+				mainId: LESSON,
+				side: 70,
+				camp: 'b',
+				lastUpdate: T0,
+			});
+			batch.update(doc(db, 'statementsSubscribe', `${STUDENT}--${LESSON}`), { sidePickedAt: T0 });
+			await assertSucceeds(batch.commit());
 		});
 
 		it('writes a table-talk answer under a guiding question, as today', async () => {

@@ -7,6 +7,7 @@ import { HostList } from '@/views/host/HostList';
 import { HostParticipants } from '@/views/host/HostParticipants';
 import { HostPreview } from '@/views/host/HostPreview';
 import { HostNew } from '@/views/host/HostSetup';
+import { ParticipantExplanation } from '@/views/participant/ParticipantExplanation';
 import { ParticipantHome, LegacyTopicsRedirect } from '@/views/participant/ParticipantHome';
 import { ParticipantMyTable } from '@/views/participant/ParticipantMyTable';
 import { ParticipantName } from '@/views/participant/ParticipantName';
@@ -32,6 +33,7 @@ const VIEWS: Record<string, m.Component> = {
 	'/host/sessions/:id/assignment': routeView(HostAssignment),
 	'/sessions/:id': routeView(ParticipantHome),
 	'/sessions/:id/name': routeView(ParticipantName),
+	'/sessions/:id/explanation': routeView(ParticipantExplanation),
 	'/sessions/:id/preferences': routeView(ParticipantPreferences),
 	'/sessions/:id/position': routeView(ParticipantPosition),
 	'/sessions/:id/topics': routeView(LegacyTopicsRedirect),

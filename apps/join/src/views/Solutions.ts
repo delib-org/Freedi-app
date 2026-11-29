@@ -41,6 +41,7 @@ import { BackButton } from '@/components/BackButton';
 import { QRShare } from '@/components/QRShare';
 import { WizColFooter } from '@/components/WizColFooter';
 import { EditableTitle } from '@/components/EditableTitle';
+import { TitleUndoRedo } from '@/components/TitleUndoRedo';
 import { SplashLoader } from '@/views/Splash';
 import { captureFlipPositions, playFlipAnimation } from '@/lib/flipAnimate';
 import type { Unsubscribe } from '@/lib/firebase';
@@ -300,6 +301,7 @@ export const Solutions: m.Component = {
 					as: 'h1',
 					className: 'solutions__title',
 				}),
+				m(TitleUndoRedo, { statementId: question.statementId, canEdit: isAdmin() }),
 				getMyHelperPoints().total > 0
 					? m(
 							'.solutions__points-pill',
@@ -437,7 +439,10 @@ export const Solutions: m.Component = {
 						])
 					: facilitated
 						? null
-						: renderAdminSignIn(question.statementId, question.creatorId),
+						: renderAdminSignIn(question.statementId, question.creatorId, [
+								question.parentId,
+								question.topParentId,
+							]),
 				// "Someone is writing live" strip — sits right above the add row /
 				// list so it reads as part of the suggestions flow. The banner
 				// renders nothing when no one else is broadcasting.
@@ -597,7 +602,11 @@ export const Solutions: m.Component = {
  *  would match the question need a way to upgrade the session and trigger a
  *  fresh admin check. Hidden once the user has a non-anonymous session to
  *  avoid nagging non-admin Google users. */
-function renderAdminSignIn(questionId: string, creatorId: string): m.Children {
+function renderAdminSignIn(
+	questionId: string,
+	creatorId: string,
+	ancestorIds: ReadonlyArray<string | undefined>,
+): m.Children {
 	const user = getUserState().user;
 	if (!user || !user.isAnonymous) return null;
 
@@ -608,7 +617,7 @@ function renderAdminSignIn(questionId: string, creatorId: string): m.Children {
 				onclick: async () => {
 					try {
 						await signInWithGoogle();
-						await checkAdminStatus(questionId, creatorId);
+						await checkAdminStatus(questionId, creatorId, ancestorIds);
 						m.redraw();
 					} catch (err) {
 						console.error('[Solutions] Admin sign-in failed:', err);
