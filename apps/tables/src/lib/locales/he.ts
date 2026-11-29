@@ -17,6 +17,10 @@ const he: Record<string, string> = {
 	'tableAssignment.placeholder.soon': 'המסך הזה עדיין בבנייה',
 	'tableAssignment.signIn.google': 'כניסה עם Google',
 	'tableAssignment.signOut': 'יציאה',
+	'tableAssignment.install.button': 'התקנת האפליקציה',
+	'tableAssignment.install.dismiss': 'לא עכשיו',
+	'tableAssignment.install.iosHint': 'הקישו על ״שיתוף״ ואז על ״הוספה למסך הבית״',
+	'tableAssignment.install.label': 'התקנת האפליקציה',
 
 	'tableAssignment.back': 'חזרה',
 	'tableAssignment.back.toList': 'חזרה לחלוקות שלי',
