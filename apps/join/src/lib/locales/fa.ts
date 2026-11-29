@@ -277,6 +277,8 @@ const fa: Record<string, string> = {
 	'mainHub.delete.title': 'این پرسش حذف شود؟',
 	'mainHub.delete.aria': 'حذف پرسش {{name}}',
 	'mainHub.delete.tooltip': 'حذف پرسش',
+	'mainHub.editTitle.aria': 'ویرایش عنوان {{name}}',
+	'mainHub.editTitle.tooltip': 'ویرایش عنوان',
 	'mainHub.delete.message':
 		'«{{name}}» و هر چه زیر آن است برای همیشه حذف می‌شود. پاسخ‌هایی که همراه آن حذف می‌شوند: {{count}}. این کار قابل بازگشت نیست.',
 	'mainHub.delete.counting': 'در حال شمارش پاسخ‌هایی که حذف می‌شوند…',
