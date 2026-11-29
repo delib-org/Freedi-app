@@ -156,6 +156,7 @@ export default function SolutionPromptModal({
           rows={2}
           maxLength={VALIDATION.MAX_SOLUTION_LENGTH}
           autoFocus
+          data-autofocus
         />
 
         <div className={styles.charCount}>

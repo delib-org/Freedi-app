@@ -3,6 +3,9 @@
 import { ReactNode, useEffect, useId, useRef } from 'react';
 import styles from './Modal.module.css';
 
+/** React's autoFocus leaves no attribute behind, so a dialog marks its field with data-autofocus. */
+const AUTOFOCUS_SELECTOR = '[autofocus], [data-autofocus]';
+
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,14 +42,22 @@ export default function Modal({ isOpen, onClose, title, ariaLabel, closeLabel, c
 
   // Move focus into the dialog, and hand it back to where it was on close
   useEffect(() => {
-    if (!isOpen) return;
+    const modal = modalRef.current;
+    if (!isOpen || !modal) return;
 
     const previouslyFocused = document.activeElement;
-    // A child with autoFocus already holds the focus; leave it there
-    if (!modalRef.current?.contains(previouslyFocused)) modalRef.current?.focus();
+    // The field the dialog is for (it asks with autoFocus), else the dialog itself
+    const target = modal.querySelector<HTMLElement>(AUTOFOCUS_SELECTOR) ?? modal;
+    if (!target.contains(document.activeElement)) target.focus();
 
     return () => {
-      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+      // When another dialog opened in the same step it already holds the
+      // focus; taking it back here would pull it out of that dialog
+      const active = document.activeElement;
+      const isFocusAdrift = !active || active === document.body || modal.contains(active);
+      if (isFocusAdrift && previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
     };
   }, [isOpen]);
 
