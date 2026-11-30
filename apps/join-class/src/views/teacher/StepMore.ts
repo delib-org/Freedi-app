@@ -294,6 +294,11 @@ export function closeStepMoreOnStepChange(stepKey: LessonStepKey): void {
 }
 
 export const StepMore: m.Component<StepMoreAttrs> = {
+	// A console that opens starts from its own step, not one a previous console showed.
+	oninit({ attrs }) {
+		drawnForStep = attrs.stepKey;
+	},
+
 	view({ attrs }) {
 		closeStepMoreOnStepChange(attrs.stepKey);
 		const content = stepMoreContent(inputOf(attrs));
