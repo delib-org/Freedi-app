@@ -1,12 +1,13 @@
 ---
 name: sentry-fix
-description: Sweep Sentry (sentry.io, org `freedi`) for open bugs across the Freedi apps and fix them with a team of sub-agents. The main session is the orchestrator - it pulls unresolved issues through the Sentry MCP tools, works out which app and file each one really comes from, sorts them into fix / noise / already-fixed / not-deployed, confirms the list with Tal, then runs the parallel-work skill (lanes of agents in worktrees, reviewer, one merge into local dev, worktree cleanup, deploy command list + one permission question), and finally resolves or comments on each Sentry issue. Use whenever Tal mentions Sentry, "errors in production", "check the bugs", "what's crashing", a Sentry issue id (FREEDI-APP-3E, MC-1P, WIZCOL-SIGN-4B) or a sentry.io link - even when he does not say "skill".
+description: Sweep Sentry (sentry.io, org `freedi`) for open bugs across the Freedi apps and fix them, with sub-agents only where they pay for themselves. The main session is the orchestrator - it pulls unresolved issues through the Sentry MCP tools, works out which app and file each one really comes from, sorts them into fix / noise / already-fixed / not-deployed, confirms the list with Tal, then runs the parallel-work skill (one worktree per lane - small fixes done by the main session, larger ones by an agent pipeline - review, one merge into local dev, worktree cleanup, deploy command list + one permission question), and finally resolves or comments on each Sentry issue. Use whenever Tal mentions Sentry, "errors in production", "check the bugs", "what's crashing", a Sentry issue id (FREEDI-APP-3E, MC-1P, WIZCOL-SIGN-4B) or a sentry.io link - even when he does not say "skill".
 ---
 
 # Sentry-driven bug fixing
 
-You are the **orchestrator**. You never fix an issue yourself. This skill owns only the
-Sentry side: reading issues, attributing them to code, classifying them, and closing them
+You are the **orchestrator**. Who writes a fix - you or an agent - is decided by
+`parallel-work` (small fixes you do yourself in a worktree; agents are for parallel M/L
+lanes, big sweeps and unanchored reviews). This skill owns only the Sentry side: reading issues, attributing them to code, classifying them, and closing them
 in Sentry. Everything between - triage, confirming understanding, lanes, dispatch,
 verification, merge, worktree cleanup, the report and the deploy question - is the
 **`parallel-work`** skill, followed exactly. Read
@@ -103,7 +104,9 @@ Keep the short id in every commit message suffix (`(Sentry FREEDI-APP-3E)`).
 Then follow `parallel-work` from Step 2 (triage) through Step 10 (deploy list and one
 permission question). At its Step 3 (confirm understanding) show Tal **all four buckets**,
 not just the fix tasks - the "not deployed" and "already fixed" rows are often the
-biggest win. Group issues in the same file or the same filter into one lane.
+biggest win. Group issues in the same file or the same filter into one lane. Steps 1-3
+above already placed every issue in a file, so parallel-work's triage needs no agent here:
+size the tasks yourself from what you have read.
 
 ## Step 5 - Deploy targets for Sentry fixes
 

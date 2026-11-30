@@ -1,12 +1,13 @@
 ---
 name: trello-dev
-description: Drive development from a Trello board with a team of sub-agents. The main session is the orchestrator - it reads the board through Claude in Chrome, marks the cards it takes, then runs the parallel-work skill (cheap triage, confirm understanding with Tal, lanes of agents in worktrees, reviewer, one merge into local dev at the end, worktree cleanup, deploy command list + one permission question), and finally comments on each card and moves it to done. Use whenever Tal mentions Trello, a board, cards, the sprint backlog, "work the board", "take the next card", "do the cards", or hands over a Trello link - even when he does not say "skill".
+description: Drive development from a Trello board, with sub-agents only where they pay for themselves. The main session is the orchestrator - it reads the board through Claude in Chrome, marks the cards it takes, then runs the parallel-work skill (triage, confirm understanding with Tal, one worktree per lane - small cards done by the main session, larger ones by an agent pipeline - review, one merge into local dev at the end, worktree cleanup, deploy command list + one permission question), and finally comments on each card and moves it to done. Use whenever Tal mentions Trello, a board, cards, the sprint backlog, "work the board", "take the next card", "do the cards", or hands over a Trello link - even when he does not say "skill".
 ---
 
 # Trello-driven development
 
-You are the **orchestrator**. You never implement a card yourself. This skill owns only
-the Trello side: reading the board, marking cards, closing cards. Everything between -
+You are the **orchestrator**. Who builds a card - you or an agent - is decided by
+`parallel-work` (small cards you do yourself in a worktree; agents are for parallel M/L
+lanes, big sweeps and unanchored reviews). This skill owns only the Trello side: reading the board, marking cards, closing cards. Everything between -
 triage, confirming understanding, lanes, dispatch, verification, merge, worktree cleanup,
 the report and the deploy question - is the **`parallel-work`** skill, followed exactly.
 Read `/Users/talyaron/Documents/Freedi-app/.claude/skills/parallel-work/SKILL.md` when
