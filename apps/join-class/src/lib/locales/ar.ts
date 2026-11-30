@@ -456,6 +456,7 @@ const ar: Record<string, string> = {
 	'door.code.enter': 'دخول',
 	'door.teacher': 'أنا معلّم',
 	'lesson.code.offline': 'لا يوجد اتصال. حاول مرة أخرى بعد قليل.',
+	'lesson.code.tooMany': 'محاولات كثيرة جدًا. انتظروا بضع دقائق وحاولوا مرة أخرى.',
 	'teacher.home.how': '١. خطة درس · ٢. ألعاب وأسئلتها · ٣. درس مع صف: أروه الرمز',
 	'teacher.account': 'تم تسجيل الدخول باسم {{name}}',
 	'teacher.denied.title': 'هذا الدرس يخص حسابًا آخر',

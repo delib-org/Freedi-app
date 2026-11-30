@@ -450,6 +450,7 @@ const fa: Record<string, string> = {
 	'door.code.enter': 'ورود',
 	'door.teacher': 'من معلم هستم',
 	'lesson.code.offline': 'اتصال برقرار نیست. چند لحظهٔ دیگر دوباره تلاش کنید.',
+	'lesson.code.tooMany': 'تلاش\u200cهای زیادی انجام شد. چند دقیقه صبر کنید و دوباره امتحان کنید.',
 	'teacher.home.how':
 		'۱. یک طرح درس · ۲. بازی‌ها و پرسش‌هایشان · ۳. درس با یک کلاس: کد را نشانشان دهید',
 	'teacher.account': 'واردشده با نام {{name}}',

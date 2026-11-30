@@ -461,6 +461,7 @@ const es: Record<string, string> = {
 	'door.code.enter': 'Entrar',
 	'door.teacher': 'Soy docente',
 	'lesson.code.offline': 'Sin conexión. Inténtalo de nuevo en un momento.',
+	'lesson.code.tooMany': 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
 	'teacher.home.how':
 		'1. Un plan de clase · 2. Juegos y sus preguntas · 3. Una clase con un grupo: muéstrale el código',
 	'teacher.account': 'Sesión iniciada como {{name}}',

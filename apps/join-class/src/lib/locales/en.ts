@@ -462,6 +462,7 @@ const en: Record<string, string> = {
 	'door.code.enter': 'Enter',
 	'door.teacher': "I'm a teacher",
 	'lesson.code.offline': 'No connection. Try again in a moment.',
+	'lesson.code.tooMany': 'Too many tries. Wait a few minutes and try again.',
 	'teacher.home.how':
 		'1. A lesson plan · 2. Games and their questions · 3. A lesson with a class: show them the code',
 	'teacher.account': 'Signed in as {{name}}',

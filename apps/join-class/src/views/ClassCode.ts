@@ -2,6 +2,7 @@ import m from 'mithril';
 import { ensureUser } from '@/lib/user';
 import { normalizeClassCode, resolveClassCode } from '@/lib/lesson';
 import { SplashLoader } from '@/views/Splash';
+import { isTooManyTries } from '@/lib/tooManyTries';
 import type { DoorError } from '@/views/FrontDoor';
 
 /**
@@ -34,6 +35,11 @@ async function resolve(): Promise<void> {
 		}
 		backToDoor(code, 'unknown');
 	} catch (err) {
+		if (isTooManyTries(err)) {
+			backToDoor(code, 'tooMany');
+
+			return;
+		}
 		console.error('[ClassCode] resolve failed:', err);
 		backToDoor(code, 'offline');
 	}
