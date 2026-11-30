@@ -298,8 +298,11 @@ describe('join-class lesson plans and homes', () => {
 			await assertSucceeds(batch.commit());
 		});
 
-		it('writes a table-talk answer under a guiding question, as today', async () => {
-			await assertSucceeds(
+		// Class pen test M-5: what sits under a lesson's question is written by
+		// the server (classPostProposal, the table step callables), or by a
+		// teacher; no join-class client writes an answer there since 2026-11-19.
+		it('cannot write an answer under a guiding question from a client (class pen test M-5)', async () => {
+			await assertFails(
 				setDoc(doc(as(STUDENT), 'statements', 'ans-1'), {
 					statementId: 'ans-1',
 					statement: 'my answer',
@@ -351,7 +354,8 @@ describe('join-class lesson plans and homes', () => {
 			await assertFails(
 				setDoc(doc(db, 'statements', 's-lesson'), base('s-lesson', { classLesson: { planId: 'p', gameId: 'g', className: '' } })),
 			);
-			await assertSucceeds(setDoc(doc(db, 'statements', 's-plain'), base('s-plain', { lessonPlan })));
+			// Class pen test M-5 [X8]: a lesson plan is a lesson, and lessons come from classStartLesson.
+			await assertFails(setDoc(doc(db, 'statements', 's-plain'), base('s-plain', { lessonPlan })));
 		});
 
 		it('refuses even the teacher changing classHome or classLesson', async () => {

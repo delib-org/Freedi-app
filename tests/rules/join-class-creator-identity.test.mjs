@@ -81,6 +81,8 @@ describe('join-class: creator identity and renaming (R6)', () => {
 	});
 
 	describe('creating a statement', () => {
+		// No table marker: since class pen test M-6 only the server writes a
+		// marked answer (tests/rules/classroom/class-table-answers.test.mjs).
 		const answer = (id, uid, creator) =>
 			statementDoc({
 				statementId: id,
@@ -90,12 +92,13 @@ describe('join-class: creator identity and renaming (R6)', () => {
 					topParentId: LESSON,
 					parents: [LESSON, GUIDING],
 					creator,
-					classTable: { tableId: `${LESSON}--1`, shared: false, coAuthors: [] },
 				},
 			});
 
-		it('a table answer written as yourself is accepted', async () => {
-			await assertSucceeds(
+		// Class pen test M-5: under a lesson's question only the server or a
+		// teacher writes, so even an honest client answer is refused now.
+		it('a table answer from a client is refused, even written as yourself (class pen test M-5)', async () => {
+			await assertFails(
 				setDoc(
 					doc(as(S1), 'statements', 'a-own'),
 					answer('a-own', S1, { uid: S1, displayName: 'name of u-s1', isAnonymous: true }),

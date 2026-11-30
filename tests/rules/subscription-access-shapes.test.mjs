@@ -221,20 +221,26 @@ describe('statementsSubscribe: access, legacy docs and app shapes', () => {
 		});
 	});
 
-	describe('(e) reads of every app\'s shape outside a Class lesson: unchanged (Trello sN881XCU)', () => {
+	describe('(e) reads of every app\'s shape outside a Class lesson (stage 2: members and hosts only)', () => {
 		for (const shape of ['main', 'classStudent', 'sign', 'studio']) {
-			it(`${shape}: any signed-in user gets the doc and lists the statement's subscriptions`, async () => {
+			it(`${shape}: a member and a host get the doc and list the statement's subscriptions; a stranger does not`, async () => {
 				await put(`${S1}--open`, SHAPES[shape](S1, 'open', shape === 'studio' ? 'creator' : 'member'));
+				await put(`${S2}--open`, SHAPES.main(S2, 'open', 'member'));
 				await assertSucceeds(getDoc(ref(S2, `${S1}--open`)));
 				await assertSucceeds(getDocs(query(collection(as(S2), 'statementsSubscribe'), where('statementId', '==', 'open'))));
+				await assertSucceeds(getDocs(query(collection(as(ADMIN), 'statementsSubscribe'), where('statementId', '==', 'open'))));
 				await assertSucceeds(getDocs(query(collection(as(S1), 'statementsSubscribe'), where('userId', '==', S1))));
+				await assertFails(getDoc(ref(NEW, `${S1}--open`)));
+				await assertFails(getDocs(query(collection(as(NEW), 'statementsSubscribe'), where('statementId', '==', 'open'))));
 				await assertFails(getDoc(ref(null, `${S1}--open`)));
+				await drop(`${S2}--open`);
 			});
 		}
 
-		it('a class home and a statement inside one', async () => {
+		it('a class home and a statement inside one: its host reads, a stranger does not', async () => {
 			for (const sid of ['home', 'homeLesson', 'inHome']) {
-				await assertSucceeds(getDocs(query(collection(as(S2), 'statementsSubscribe'), where('statementId', '==', sid))));
+				await assertSucceeds(getDocs(query(collection(as(ADMIN), 'statementsSubscribe'), where('statementId', '==', sid))));
+				await assertFails(getDocs(query(collection(as(NEW), 'statementsSubscribe'), where('statementId', '==', sid))));
 			}
 		});
 	});

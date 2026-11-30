@@ -27,7 +27,9 @@ describe('join-class no-device rules', () => {
 	const PLAIN_QUESTION_2 = 'plain-question-2';
 	const PLAIN_OPTION = 'plain-option';
 	const ND = 'nd_11111111';
-	const T0 = 1_800_000_000_000;
+	// The real clock: since class pen test L-1 a write inside a lesson may not
+	// carry a lastUpdate more than an hour ahead of the server.
+	const T0 = Date.now();
 
 	const as = (uid) => env.authenticatedContext(uid).firestore();
 
@@ -207,8 +209,9 @@ describe('join-class no-device rules', () => {
 
 		it('denies making a non-option under the challenge into an option', async () => {
 			const ref = doc(as(STUDENT), 'statements', 'flip-in-place');
-			await assertSucceeds(
-				setDoc(ref, option('flip-in-place', CH, STUDENT, { statementType: 'statement' })),
+			// seeded: since class pen test M-5 a student creates nothing under the challenge
+			await seed(env, (db) =>
+				setDoc(doc(db, 'statements', 'flip-in-place'), option('flip-in-place', CH, STUDENT, { statementType: 'statement' })),
 			);
 			await assertFails(updateDoc(ref, { statementType: 'option' }));
 			await assertFails(
@@ -218,8 +221,8 @@ describe('join-class no-device rules', () => {
 
 		it('denies the two steps in either order, and both at once', async () => {
 			const moved = doc(as(STUDENT), 'statements', 'move-then-flip');
-			await assertSucceeds(
-				setDoc(moved, option('move-then-flip', GUIDING, STUDENT, { statementType: 'statement' })),
+			await seed(env, (db) =>
+				setDoc(doc(db, 'statements', 'move-then-flip'), option('move-then-flip', GUIDING, STUDENT, { statementType: 'statement' })),
 			);
 			// A move carries the new parent's tree fields, as every client move does.
 			await assertFails(updateDoc(moved, { parentId: CH, parents: [MAIN, CH], statementType: 'option' }));
@@ -309,17 +312,20 @@ describe('join-class no-device rules', () => {
 			await assertSucceeds(updateDoc(ref, { classTable: { tableId: 'x' } }));
 		});
 
-		it('a non-option may still be written under the challenge, and moved inside the lesson', async () => {
+		it('a non-option is no longer written under the challenge by a student (class pen test M-5); an old one moves inside the lesson', async () => {
 			const ref = doc(as(STUDENT), 'statements', 'chat-under-challenge');
-			await assertSucceeds(
+			await assertFails(
 				setDoc(ref, option('chat-under-challenge', CH, STUDENT, { statementType: 'statement' })),
+			);
+			await seed(env, (db) =>
+				setDoc(doc(db, 'statements', 'chat-under-challenge'), option('chat-under-challenge', CH, STUDENT, { statementType: 'statement' })),
 			);
 			await assertSucceeds(updateDoc(ref, { parentId: GUIDING, parents: [MAIN, GUIDING] }));
 		});
 
 		it('moving an option between guiding questions stays open', async () => {
 			const ref = doc(as(STUDENT), 'statements', 'answer-other-q');
-			await assertSucceeds(setDoc(ref, option('answer-other-q', GUIDING, STUDENT)));
+			await seed(env, (db) => setDoc(doc(db, 'statements', 'answer-other-q'), option('answer-other-q', GUIDING, STUDENT)));
 			await assertSucceeds(updateDoc(ref, { parentId: OWN_QUESTION, parents: [MAIN, OWN_QUESTION] }));
 		});
 	});
@@ -342,8 +348,10 @@ describe('join-class no-device rules', () => {
 			);
 		});
 
-		it('still lets a student create an answer with an honest marker', async () => {
-			await assertSucceeds(
+		// Class pen test M-6: a marked answer is the server's to write, honest or
+		// not (no join-class client creates one since 2026-11-19).
+		it('refuses a student\'s marked answer, even an honest one (class pen test M-6)', async () => {
+			await assertFails(
 				setDoc(
 					doc(as(STUDENT), 'statements', 'answer-ok'),
 					option('answer-ok', GUIDING, STUDENT, { classTable: marker() }),

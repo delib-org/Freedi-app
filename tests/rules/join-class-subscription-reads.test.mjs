@@ -19,8 +19,9 @@ import { makeEnv, seed } from './helpers.mjs';
  * the legacy 'creator' role, an admin of its top), a student the
  * subscriptions at their own table, system admins, and while the btMVQMM5
  * rollout window is open anyone holding a subscription to the lesson.
- * Everything else (other apps, homes, a lesson's sub-questions) is unchanged:
- * any signed-in user. The queries are the ones the apps send
+ * Everything else (other apps, homes, a lesson's sub-questions) follows the
+ * stage-2 private-reads rule: a member or host of the statement (or of its top
+ * or private level), never a stranger. The queries are the ones the apps send
  * (apps/join-class/src/lib/classroom/listeners.ts listenRoster,
  * c3Data.ts listenMates, src/controllers/db/membership/*, apps/admin queries.ts).
  */
@@ -148,9 +149,9 @@ describe('join-class: reading a lesson\'s subscriptions (Trello sN881XCU)', () =
 			await assertFails(getCountFromServer(query(subsOf(STRANGER), where('statementId', '==', LESSON))));
 		});
 
-		it('still gets "missing" for an id that is not there (as before)', async () => {
+		it('gets "missing" only for their own id (stage 2: a get of another id says whether that person is in)', async () => {
 			await assertSucceeds(getDoc(docOf(STRANGER, `${STRANGER}--${LESSON}`)));
-			await assertSucceeds(getDoc(docOf(STRANGER, `nobody--${LESSON}`)));
+			await assertFails(getDoc(docOf(STRANGER, `nobody--${LESSON}`)));
 		});
 	});
 
@@ -263,8 +264,8 @@ describe('join-class: reading a lesson\'s subscriptions (Trello sN881XCU)', () =
 
 	describe('no way around it with other filters', () => {
 		it('statementId in [...] holding a lesson is refused; without one it is not', async () => {
-			await assertFails(getDocs(query(subsOf(STRANGER), where('statementId', 'in', [QUESTION, LESSON]))));
-			await assertSucceeds(getDocs(query(subsOf(STRANGER), where('statementId', 'in', [QUESTION]))));
+			await assertFails(getDocs(query(subsOf(S1), where('statementId', 'in', [QUESTION, LESSON]))));
+			await assertSucceeds(getDocs(query(subsOf(S1), where('statementId', 'in', [QUESTION]))));
 		});
 
 		it('a student cannot widen the table filter (in, a range, not-equal)', async () => {
@@ -295,28 +296,33 @@ describe('join-class: reading a lesson\'s subscriptions (Trello sN881XCU)', () =
 		});
 	});
 
-	describe('everything that is not a Class lesson is unchanged', () => {
-		it('another app\'s question: anyone signed in reads a doc, the members list and its count', async () => {
-			await assertSucceeds(getDoc(docOf(STRANGER, `${S1}--${QUESTION}`)));
-			await assertSucceeds(roster(STRANGER, QUESTION));
+	describe('everything that is not a Class lesson: the stage-2 rule', () => {
+		it('another app\'s question: a member reads a doc, the members list and its count; a stranger does not', async () => {
+			await assertFails(getDoc(docOf(STRANGER, `${S1}--${QUESTION}`)));
+			await assertFails(roster(STRANGER, QUESTION));
+			await assertSucceeds(getDoc(docOf(S2, `${S1}--${QUESTION}`)));
+			await assertSucceeds(roster(S1, QUESTION));
 			await assertSucceeds(
 				getCountFromServer(
 					query(
-						subsOf(STRANGER),
+						subsOf(S1),
 						where('statementId', '==', QUESTION),
 						where('statementType', 'in', ['question', 'group']),
 					),
 				),
 			);
 			await assertSucceeds(
-				getDocs(query(subsOf(STRANGER), where('statementId', '==', QUESTION), where('userId', 'in', [S1, S2]))),
+				getDocs(query(subsOf(S2), where('statementId', '==', QUESTION), where('userId', 'in', [S1, S2]))),
 			);
 		});
 
-		it('a class home and a lesson\'s sub-question', async () => {
-			await assertSucceeds(roster(STRANGER, HOME));
-			await assertSucceeds(roster(STRANGER, SUB_QUESTION));
-			await assertSucceeds(getDoc(docOf(STRANGER, `${S1}--${SUB_QUESTION}`)));
+		it('a class home and a lesson\'s sub-question: its host or member, never a stranger', async () => {
+			await assertSucceeds(roster(COTEACHER, HOME));
+			await assertSucceeds(roster(S1, SUB_QUESTION));
+			await assertSucceeds(roster(TEACHER, SUB_QUESTION));
+			await assertFails(roster(STRANGER, HOME));
+			await assertFails(roster(STRANGER, SUB_QUESTION));
+			await assertFails(getDoc(docOf(STRANGER, `${S1}--${SUB_QUESTION}`)));
 		});
 
 		it('a query on one\'s own subscriptions, every shape the apps send', async () => {

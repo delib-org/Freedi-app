@@ -11,6 +11,48 @@ service cloud.firestore {
       return path.split('/').join('_');
     }
 
+    // PRIVATE LEVELS, shared by /statements and the collections tied to a
+    // statement (ratings, votes). `accessScope` is 'open' or the id of the private
+    // level governing a statement; see the /statements list rule.
+    function subRoleAt(id) {
+      let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(id)));
+      return exists(path) ? get(path).data.get('role', '') : '';
+    }
+    function statementPathOf(id) {
+      return /databases/$(database)/documents/statements/$(cleanPath(string(id)));
+    }
+    // Writing inside a private level G: a role at G, or a host role at the top;
+    // no ban or pending request at either. Cheaper than mayReadScope, so a write
+    // stays inside the read limit; a host of a level between G and the top who
+    // holds no role at G writes by naming no such change.
+    function rolesForWriting(scope, level) {
+      let top = level.get('topParentId', 'top');
+      return [subRoleAt(scope), (top == 'top' || top == scope) ? '' : subRoleAt(top)];
+    }
+    function mayWorkInRestrictedScope(scope) {
+      let level = get(statementPathOf(scope)).data;
+      return level.get('accessScope', '') == 'open' ||
+             (request.auth != null && mayWorkWithRoles(rolesForWriting(scope, level)));
+    }
+    function mayWorkWithRoles(roles) {
+      return !('banned' in roles) && !('waiting' in roles) &&
+             (roles[0] in ['member', 'admin', 'statement-creator'] ||
+              roles[1] in ['admin', 'statement-creator']);
+    }
+    function mayWorkInScope(scope) {
+      return scope == 'open' || (scope != 'quarantined' && mayWorkInRestrictedScope(scope));
+    }
+    // A write tied to a statement (a rating of it, a vote under it) needs a way
+    // into the private level governing it, as writing a statement there does. A
+    // statement with no stamp yet counts as open, and so does one that does not
+    // exist (a rating of nothing exposes nothing).
+    function mayActOnStatement(id) {
+      let path = statementPathOf(id);
+      return !exists(path) ||
+             mayWorkInScope(get(path).data.get('accessScope', 'open')) ||
+             isSystemAdminUser();
+    }
+
     // join-class: the students of a lesson write nothing while the teacher has
     // it paused or ended (statementSettings.lessonPlan.status; absent = live).
     // One get() of the main statement. Used ONLY behind a join-class-specific
@@ -20,6 +62,62 @@ service cloud.firestore {
       let path = /databases/$(database)/documents/statements/$(mainId);
       return !exists(path) ||
              !(get(path).data.get('statementSettings', {}).get('lessonPlan', {}).get('status', 'live') in ['paused', 'ended']);
+    }
+
+    // CLASS PEN TEST M-4: pause and ban hold on every student write inside a
+    // lesson, not only on class fields of a subscription and ballot votes. A
+    // statement belongs to a lesson when it carries a table marker or its top
+    // is a class home (jcClass_ / jcTeacher_).
+    // Its lesson is itself, the second entry of `parents` under a home, or its
+    // top for an old top-level lesson. Judged from data the write already has,
+    // so a statement outside Class pays nothing; inside, at most the caller's
+    // role at the lesson, the lesson (classLessonWritable), and the role at the
+    // home for a teacher who holds none at the lesson.
+    function cgIsLessonData(data) {
+      let settings = data.get('statementSettings', null);
+      return settings is map &&
+             settings.get('lessonPlan', null) != null &&
+             settings.get('classHome', null) == null;
+    }
+    function cgTopIsClassHome(data) {
+      return string(data.get('topParentId', '')).matches('^jc(Class|Teacher)_.*');
+    }
+    // Kept to two cheap tests: this runs on EVERY statement update, next to
+    // rules that already come close to the 1000-expression limit. Every lesson
+    // has lived under a class home since the homes migration, so its top says
+    // it; a marked statement of an old top-level lesson says it by its marker.
+    function cgIsClassData(data) {
+      return ('classTable' in data) || cgTopIsClassHome(data);
+    }
+    function cgLessonIdOf(id, data) {
+      let parents = data.get('parents', []);
+      return cgIsLessonData(data)
+        ? id
+        : (cgTopIsClassHome(data)
+            ? ((parents is list && parents.size() > 1 && parents[0] == data.topParentId) ? parents[1] : '')
+            : data.get('topParentId', ''));
+    }
+    // A teacher (an admin of the lesson or of its home) is never held; anyone
+    // else is held while the lesson is paused or ended, and a banned student
+    // always.
+    function cgLessonGateOk(lessonId, top) {
+      let role = subRoleAt(lessonId);
+      return role in ['admin', 'statement-creator'] ||
+             (role != 'banned' && classLessonWritable(lessonId)) ||
+             (top is string && top != lessonId && top != '' && subRoleAt(top) in ['admin', 'statement-creator']) ||
+             isSystemAdminUser();
+    }
+    function classWriteGateOk(id, data) {
+      return !cgIsClassData(data) || cgGateFor(cgLessonIdOf(id, data), data);
+    }
+    function cgGateFor(lessonId, data) {
+      return !(lessonId is string) || lessonId == '' ||
+             cgLessonGateOk(lessonId, data.get('topParentId', ''));
+    }
+    // The same gate for a rating or a vote, judged by the statement it is about.
+    function classWriteGateOnStatement(id) {
+      let path = statementPathOf(id);
+      return !exists(path) || classWriteGateOk(id, get(path).data);
     }
 
     // join-class: the sides are FROZEN at Vote and Summary (Trello btMVQMM5,
@@ -767,12 +865,33 @@ service cloud.firestore {
                request.resource.data.createdAt is number;
       }
 
-      // get only, never a list.
+      // Class pen test M-2 / X8: a client claim (join-class ensureClassCode,
+      // for a lesson the server gave no code) binds the code to ONE class
+      // lesson: an admin of it, a lesson plan and no code on it before this
+      // write, and the same write (the claim transaction) stamps this code on
+      // it. Lessons themselves are server-made (M-5), so nobody can mint
+      // statements to hoard codes. classStartLesson / classCloneLesson write
+      // codes through the Admin SDK.
+      function claimsCodeForCodelessLesson(mainId) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(mainId)));
+        let before = get(path).data.get('statementSettings', {});
+        return before.get('lessonPlan', null) != null &&
+               before.get('classHome', null) == null &&
+               before.get('classCode', null) == null &&
+               getAfter(path).data.get('statementSettings', {}).get('classCode', null) == code;
+      }
+
+      // get only, never a list, and only of a code that exists and is one's
+      // own: a get of a missing code used to succeed, which told anyone which
+      // of the million codes are taken without the classResolveCode limit
+      // (X4b). The claim transaction no longer reads the candidate first.
       allow get: if request.auth.uid != null &&
-                    (resource == null || isClassCodeAdmin(resource.data.mainId));
+                    resource != null &&
+                    isClassCodeAdmin(resource.data.mainId);
       allow create: if request.auth.uid != null &&
                        isValidClassCode() &&
-                       isClassCodeAdmin(request.resource.data.mainId);
+                       isClassCodeAdmin(request.resource.data.mainId) &&
+                       claimsCodeForCodelessLesson(request.resource.data.mainId);
       allow update: if request.auth.uid != null &&
                        isValidClassCode() &&
                        resource.data.mainId == request.resource.data.mainId &&
@@ -947,6 +1066,8 @@ service cloud.firestore {
       allow create: if request.auth != null &&
                        classSideValuesOk(request.resource.data) &&
                        exists(/databases/$(database)/documents/statementsSubscribe/$(sideId)) &&
+                       // Class pen test M-4 [B7]: not by a banned student.
+                       get(/databases/$(database)/documents/statementsSubscribe/$(sideId)).data.get('role', '') != 'banned' &&
                        classLessonWritable(request.resource.data.mainId) &&
                        (!('side' in request.resource.data || 'camp' in request.resource.data) ||
                         !classSidesFrozen(request.resource.data.mainId));
@@ -955,6 +1076,8 @@ service cloud.firestore {
                        request.resource.data.mainId == resource.data.mainId &&
                        classSideValuesOk(request.resource.data) &&
                        classSideKeptOk() &&
+                       (!exists(/databases/$(database)/documents/statementsSubscribe/$(sideId)) ||
+                        get(/databases/$(database)/documents/statementsSubscribe/$(sideId)).data.get('role', '') != 'banned') &&
                        classLessonWritable(resource.data.mainId) &&
                        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['side', 'camp']) ||
                         !classSidesFrozen(resource.data.mainId));
@@ -1159,10 +1282,11 @@ service cloud.firestore {
                (get(topSubPath).data.role == 'admin' || get(topSubPath).data.role == 'statement-creator');
       }
 
-      // Check if user is a system-wide admin (usersV2 document)
+      // Check if user is a system-wide admin (usersV2 document). One read, not
+      // exists() and get(): a write may make ten, and each counts. A missing
+      // document is an error, which an `||` treats as false; never negate this.
       function isSystemAdmin() {
-        return exists(/databases/$(database)/documents/usersV2/$(request.auth.uid)) &&
-               get(/databases/$(database)/documents/usersV2/$(request.auth.uid)).data.systemAdmin == true;
+        return get(/databases/$(database)/documents/usersV2/$(request.auth.uid)).data.get('systemAdmin', false) == true;
       }
 
       // Join-app delegate check. A user listed in `joinDelegates/{qid--uid}`
@@ -1445,12 +1569,184 @@ service cloud.firestore {
                isClassChallenge(request.resource.data.parentId);
       }
       // Its author is the server's to say too, with or without a marker on it.
+      //
+      // Class pen test H-2. Beyond the text, the ballot is built from a
+      // proposal's consensus, evaluation and hide (ballotLogic.ts), and its
+      // author is isCreator(), so isAllowedToUpdate() let them set those, undo a
+      // teacher's hide, or rewrite description / accessScope / classEditedAt.
+      // The join-class client never updates a proposal it wrote (rewording goes
+      // through classEditProposal); only the teacher writes hide / forceShow
+      // (setOptionFlag). So on a proposal, whoever is not a host of it may change
+      // only what any participant may (onlyParticipationFieldsChanged), and no
+      // one the pinned fields. One function, so the update rule pays these
+      // checks once (it runs close to the 1000-expression limit); the challenge
+      // get() is paid only when a non-participation field changes on an option.
+      function classProposalParticipationOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['joined', 'organizers', 'evidence', 'lastUpdate', 'lastChildUpdate']);
+      }
+      // A host of a proposal, as isAuthorized() sees one: an admin of the
+      // challenge (its parent) or of the top (the class home), or a system admin.
+      function isClassProposalHost() {
+        return checkParentAdmin() || checkTopParentAdmin() || isSystemAdminUser();
+      }
       function rewordsClassProposal() {
-        return resource != null &&
-               resource.data.get('statementType', '') == 'option' &&
+        return resource.data.get('statementType', '') == 'option' &&
                resource.data.get('parentId', null) != null &&
-               request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'creatorId', 'creator', 'classTable']) &&
-               isClassChallenge(resource.data.parentId);
+               !classProposalParticipationOnly() &&
+               isClassChallenge(resource.data.parentId) &&
+               (request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'creatorId', 'creator', 'classTable']) ||
+                !isClassProposalHost());
+      }
+      // Class pen test M-6: forged table answers. The table marker (classTable)
+      // says which table wrote something, and its coAuthors get an automatic +1
+      // in their names (autoEvaluations.ts). Table answers and proposals are the
+      // server's (classPostProposal, the table step callables); the only marked
+      // statement a join-class client creates is a table's own question
+      // (createTableQuestion: a question, shared false, no co-authors). So a
+      // client may create a marked statement only in that shape, at the table its
+      // own subscription to the lesson (the question's parent) names. One get(),
+      // paid only by a statement that carries the marker.
+      function myClassTableAt(lessonId) {
+        let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(lessonId)));
+        return exists(path) ? get(path).data.get('tableId', null) : null;
+      }
+      function classTableMarkerCreateOk(d) {
+        let marker = d.get('classTable', null);
+        return marker == null ||
+               (d.get('statementType', '') == 'question' &&
+                marker is map &&
+                marker.keys().hasOnly(['tableId', 'shared', 'coAuthors']) &&
+                marker.get('shared', true) == false &&
+                marker.get('coAuthors', null) is list &&
+                marker.coAuthors.size() == 0 &&
+                marker.get('tableId', '') is string &&
+                marker.tableId == myClassTableAt(d.get('parentId', 'top')));
+      }
+      // ...and nothing created inside a Class lesson arrives with the tallies
+      // the server keeps (the ballot picks by consensus). "Inside": the parent is
+      // a class home, a lesson, a class question (classRole) or a marked
+      // statement (a proposal). The parent is the doc createPlaceOk reads, so
+      // this costs no extra billed read.
+      function classParentOf(parentId) {
+        let path = statementPathOf(parentId);
+        return parentId != 'top' && exists(path) ? get(path).data : {};
+      }
+      function isClassContext(parent) {
+        let settings = parent.get('statementSettings', null);
+        return parent.get('classTable', null) != null ||
+               (settings is map &&
+                (settings.get('classRole', '') != '' ||
+                 settings.get('lessonPlan', null) != null ||
+                 settings.get('classHome', null) != null));
+      }
+      function presetsServerTallies(d) {
+        return d.get('consensus', 0) != 0 ||
+               d.keys().hasAny(['evaluation', 'consensusValid', 'pro', 'con', 'votes', 'voted',
+                                'totalEvaluators', 'selections', 'topVotedOption', 'maxConsensus',
+                                'isVoted', 'PopperHebbianScore']);
+      }
+      // Class pen test M-5 (rules part). Class structure is the teacher's: a
+      // statement that carries a class role or a lesson plan, or that is created
+      // under a class home, a lesson, a class question or a marked statement (a
+      // proposal: its children are replies, which only classPostReply writes),
+      // is created only by an admin of that lesson or home (or a system admin).
+      // The one exception is a student's own table question (createTableQuestion,
+      // its shape below, at the student's own table: classTableMarkerCreateOk).
+      // Lessons and homes themselves come from the server (classStartLesson).
+      function marksClassStructure(d) {
+        let settings = d.get('statementSettings', null);
+        return settings is map &&
+               (settings.get('classRole', null) != null || settings.get('lessonPlan', null) != null);
+      }
+      function isLessonOrHomeData(data) {
+        let settings = data.get('statementSettings', null);
+        return settings is map &&
+               (settings.get('lessonPlan', null) != null || settings.get('classHome', null) != null);
+      }
+      // The roles that make someone a teacher of where this create lands: at the
+      // parent when it is the lesson or home itself, at the parent's parent (the
+      // lesson of a question, the home of a lesson) and at the top (the home).
+      // A role on a class question or a proposal itself counts for nothing: the
+      // server makes every author an admin of what they wrote.
+      function classTeacherRolesFor(parentId, parent) {
+        let up = parent.get('parentId', 'top');
+        let top = parent.get('topParentId', 'top');
+        return [isLessonOrHomeData(parent) ? subRoleAt(parentId) : '',
+                (up is string && up != 'top') ? subRoleAt(up) : '',
+                (top is string && top != 'top' && top != parentId && top != up) ? subRoleAt(top) : ''];
+      }
+      function isStudentTableQuestion(d, parent) {
+        let settings = d.get('statementSettings', null);
+        return d.get('statementType', '') == 'question' &&
+               d.get('classTable', null) != null &&
+               settings is map &&
+               settings.keys().hasOnly(['showEvaluation', 'enableAddEvaluationOption', 'enableAddVotingOption',
+                                        'enableSimilaritiesSearch', 'enableNavigationalElements', 'classRole']) &&
+               settings.get('classRole', '') == 'guiding' &&
+               parent.get('statementSettings', {}).get('lessonPlan', null) != null &&
+               parent.get('statementSettings', {}).get('classHome', null) == null;
+      }
+      // Class pen test L-1: sizes and clocks inside a lesson. A document near
+      // 1 MB breaks later server writes and every listener, so what a client
+      // writes into a lesson is bounded: the text as the apps allow it
+      // (VALIDATION.MAX_STATEMENT_LENGTH 1000, MAX_DESCRIPTION_LENGTH 5000), no
+      // clock more than an hour ahead [A19g], and none of the participation
+      // lists (joined / organizers / evidence), which Class never uses and which
+      // anyone could otherwise fill on a classmate's proposal or the lesson
+      // [A8, A8b, A8c]. On an update only what changes is judged, so an old
+      // longer text does not lock its document.
+      function classTextFieldOk(d, field, max) {
+        return d.get(field, null) == null || (d.get(field, null) is string && d.get(field, '').size() <= max);
+      }
+      function classClockOk(d, field) {
+        return d.get(field, null) == null ||
+               (d.get(field, null) is number && d.get(field, 0) <= request.time.toMillis() + 3600000);
+      }
+      function classCreateShapeOk(d) {
+        return !d.keys().hasAny(['joined', 'organizers', 'evidence']) &&
+               classTextFieldOk(d, 'statement', 1000) &&
+               classTextFieldOk(d, 'description', 5000) &&
+               classClockOk(d, 'lastUpdate') &&
+               classClockOk(d, 'lastChildUpdate');
+      }
+      function classUpdateShapeOk() {
+        let d = request.resource.data;
+        let changed = d.diff(resource.data).affectedKeys();
+        return !changed.hasAny(['joined', 'organizers', 'evidence']) &&
+               (!changed.hasAny(['statement']) || classTextFieldOk(d, 'statement', 1000)) &&
+               (!changed.hasAny(['description']) || classTextFieldOk(d, 'description', 5000)) &&
+               (!changed.hasAny(['lastUpdate']) || classClockOk(d, 'lastUpdate')) &&
+               (!changed.hasAny(['lastChildUpdate']) || classClockOk(d, 'lastChildUpdate'));
+      }
+      // The update rule's whole Class part (M-4 gate, L-1 shape), behind one
+      // cheap test so a statement outside Class pays two checks and no read. A
+      // teacher of the lesson skips the shape: the update rule runs close to
+      // the 1000-expression limit, and the bounds are for students.
+      function classStatementUpdateOk() {
+        return !cgIsClassData(resource.data) ||
+               classUpdateByRoleOk(cgLessonIdOf(statementId, resource.data), resource.data.get('topParentId', ''));
+      }
+      function classUpdateByRoleOk(lessonId, top) {
+        return !(lessonId is string) || lessonId == '' ||
+               subRoleAt(lessonId) in ['admin', 'statement-creator'] ||
+               (subRoleAt(lessonId) != 'banned' && classLessonWritable(lessonId) && classUpdateShapeOk()) ||
+               (top is string && top != lessonId && top != '' && subRoleAt(top) in ['admin', 'statement-creator']) ||
+               isSystemAdminUser();
+      }
+      function classStatementCreateOk() {
+        let d = request.resource.data;
+        let parentId = d.get('parentId', 'top');
+        let parent = classParentOf(parentId);
+        let inClass = isClassContext(parent);
+        return classTableMarkerCreateOk(d) &&
+               (!inClass || !presetsServerTallies(d)) &&
+               classWriteGateOk(statementId, d) &&
+               (!(inClass || cgIsClassData(d)) || classCreateShapeOk(d)) &&
+               ((!inClass && !marksClassStructure(d)) ||
+                isStudentTableQuestion(d, parent) ||
+                classTeacherRolesFor(parentId, parent).hasAny(['admin', 'statement-creator']) ||
+                isSystemAdminUser());
       }
       // An update may not MAKE a proposal either: moving an option under the challenge, or
       // turning a statement already there into an option, would skip the limit and the
@@ -1560,13 +1856,291 @@ service cloud.firestore {
       // join-class HOMES (IA docs/ia/join-class-lesson-plan.md 9.3): a class or
       // teacher home (statementSettings.classHome) is a teachers-only container.
       // `get` of a home needs an admin subscription on it; every other statement
-      // keeps today's open get. `list` stays open until the staged auth gate
-      // above ships (a home's title is a class name, not student content).
+      // keeps today's open get.
       allow get: if resource == null ||
                     !isClassHomeData(resource.data) ||
                     isAdmin() ||
                     isSystemAdmin();
-      allow list: if true;
+
+      // LIST. A list rule cannot look at the results, only at what the query
+      // filters on, and it cannot read the value of `parents array-contains X`.
+      // So every statement carries `accessScope` ('open', or the id of the
+      // statement whose access setting governs it) and a list must name it.
+      //
+      // A field the query does not filter on is an error, which fails that branch
+      // of the `||` and leaves the next to decide. Read the gated field directly. `resource.data.get('x', default)` returns
+      // the default when the query does not filter on x, and passes an open scan.
+      //
+      // Budget, against a limit of ten: at most 1 read of the parent, 1 of the
+      // governing level, 6 subscriptions and 1 of usersV2. That is why a query
+      // may name only one restricted scope.
+      function roleFromEnd(ids, position) {
+        return ids.size() > position ? subRoleAt(ids[ids.size() - 1 - position]) : '';
+      }
+      // The caller's role at a level, its four nearest ancestors, and the top.
+      function rolesAround(id, level) {
+        let ids = level.get('parents', []).removeAll(['top', id]);
+        let top = level.get('topParentId', 'top');
+        return [subRoleAt(id),
+                roleFromEnd(ids, 0), roleFromEnd(ids, 1), roleFromEnd(ids, 2), roleFromEnd(ids, 3),
+                (top == 'top' || top == id) ? '' : subRoleAt(top)];
+      }
+      function hasHostRole(roles) {
+        return roles.hasAny(['admin', 'statement-creator']);
+      }
+      // Into a private level G: a role at G itself, or a host role at G or above.
+      // Banned or waiting anywhere on that chain shuts the door. Who created a
+      // level gives nothing; only roles count, so a statement someone made inside
+      // G, or a role on a level below G, opens nothing.
+      function mayEnterLevel(id, level) {
+        let roles = rolesAround(id, level);
+        return !('banned' in roles) &&
+               !('waiting' in roles) &&
+               (roles[0] in ['member', 'admin', 'statement-creator'] || hasHostRole(roles));
+      }
+      // A level that turns out to be open passes, so a client can name a root
+      // without reading it first. Nothing is stamped with an open level's id.
+      // A missing level is an error here (one read, not exists() and get()), which
+      // the `||` around every use treats as false.
+      function mayReadRestrictedScope(scope) {
+        let level = get(statementPathOf(scope)).data;
+        return level.get('accessScope', '') == 'open' ||
+               (request.auth != null && mayEnterLevel(scope, level));
+      }
+      // 'quarantined' is the stamp of a statement on a loop of parents: it has no
+      // real place, so no one reads it through a scope (system admins excepted).
+      function mayReadScope(scope) {
+        return scope == 'open' || (scope != 'quarantined' && mayReadRestrictedScope(scope));
+      }
+      // Children that cannot be a private level of their own: answers, chat,
+      // paragraphs. These keep their old query shape, judged by the parent.
+      function asksForLeafChildren() {
+        return resource.data.statementType in ['option', 'synthesis', 'statement', 'comment', 'paragraph', 'suggestion', 'evidence'];
+      }
+      function asksForOfficialParagraphs() {
+        return resource.data.doc.isOfficialParagraph == true;
+      }
+      function asksForClusters() {
+        return resource.data.isCluster == true;
+      }
+      function mayReadChildrenOf(parentId) {
+        return exists(statementPathOf(parentId)) &&
+               mayReadScope(get(statementPathOf(parentId)).data.accessScope);
+      }
+      // A host of a level, or of anything above it, with no ban or pending request.
+      function isHostAround(id, level) {
+        let roles = rolesAround(id, level);
+        return !('banned' in roles) && !('waiting' in roles) && hasHostRole(roles);
+      }
+      // Who may list a level's children with no scope named. Under an open level,
+      // or a private level itself: a host of it or above. Under a private level
+      // above it: only a host of that private level or above (a host of the level
+      // itself, who is in the private level too, names the scope instead).
+      function mayHostLevel(id, level) {
+        let scope = level.get('accessScope', 'open');
+        return scope != 'quarantined' &&
+               ((scope == 'open' || scope == id)
+                 ? isHostAround(id, level)
+                 : (exists(statementPathOf(scope)) &&
+                    !(subRoleAt(id) in ['banned', 'waiting']) &&
+                    isHostAround(scope, get(statementPathOf(scope)).data)));
+      }
+
+      // WRITING INSIDE A PRIVATE LEVEL. Every check below runs against the limit
+      // of 1000 expressions per request, next to the rules that decide who may
+      // edit at all; one role read costs about 30 of them. So the parent is read
+      // once and handed down, and the cheap answers come first: an open scope, a
+      // role at the private level or a host role at the top, a host role on one
+      // of the four levels just above it (rule A), and last a system admin.
+      function mayCreateInScope(scope) {
+        return scope == 'open' ||
+               (scope != 'quarantined' && createInRestrictedScope(scope)) ||
+               isSystemAdmin();
+      }
+      function createInRestrictedScope(scope) {
+        return createInLevel(scope, get(statementPathOf(scope)).data);
+      }
+      // The two roles mayWorkWithRoles reads first, then the four nearest
+      // ancestors (rule A: a host role at or above it) without reading the first
+      // two again, and last a system admin. In this order a host four levels up
+      // and a system admin both stay within the ten reads of one write.
+      function createInLevel(scope, level) {
+        let near = rolesForWriting(scope, level);
+        return level.get('accessScope', '') == 'open' ||
+               mayWorkWithRoles(near) ||
+               (!('banned' in near) && !('waiting' in near) && isHostJustAbove(scope, level)) ||
+               isSystemAdmin();
+      }
+      function isHostJustAbove(scope, level) {
+        let ids = level.get('parents', []).removeAll(['top', scope]);
+        let roles = [roleFromEnd(ids, 0), roleFromEnd(ids, 1), roleFromEnd(ids, 2), roleFromEnd(ids, 3)];
+        return !('banned' in roles) && !('waiting' in roles) && hasHostRole(roles);
+      }
+
+      // A move uses the cheaper check: a role at the private level, or a host of
+      // the top. A host of a level between the two moves nothing in.
+      function mayMoveUnder(parentId) {
+        let path = statementPathOf(parentId);
+        return parentId == 'top' ||
+               (exists(path) && mayWorkInScope(get(path).data.get('accessScope', 'open')));
+      }
+
+      // The tree fields must follow the parent, or a statement could claim a place
+      // it does not have (an open statement listed among a private level's) and
+      // members would answer into it. Checked against the parent as it will be
+      // after this write, so a branch moved in one batch stays consistent.
+      // `parents` may be shorter than the full chain (many writers keep only the
+      // top and the parent), but every id in it must be a real ancestor.
+      // No ternary on a value read through getAfter(): the emulator, at least,
+      // fails the whole request instead of evaluating it.
+      function topIdMatches(data, parentData, parentId) {
+        let topId = data.get('topParentId', '');
+        let parentIsTop = parentData.get('parentId', 'top') == 'top';
+        return (parentIsTop && topId == parentId) ||
+               (!parentIsTop && topId == parentData.get('topParentId', parentId));
+      }
+      // A statement is never its own parent, nor its parent's parent: it is judged
+      // by its parent, and on a loop it would be judged by itself (and by whatever
+      // place it claims). A longer loop, made by moving existing statements, is
+      // caught by the stamping trigger, which quarantines it.
+      function followsParent(data, parentId, parentAfter) {
+        return parentId != statementId &&
+               parentAfter.get('parentId', 'top') != statementId &&
+               topIdMatches(data, parentAfter, parentId) &&
+               data.get('parents', []).hasOnly(
+                 parentAfter.get('parents', []).concat([parentId, parentAfter.get('topParentId', parentId), 'top']));
+      }
+      function topFieldsMatch(data) {
+        return data.get('parents', []).hasOnly(['top']) &&
+               data.get('topParentId', 'top') in [statementId, 'top'];
+      }
+
+      // A scope a client sends must be the true one. Absent is accepted: an old
+      // cached client does not know the field, and the create trigger stamps it.
+      function ownScopeOk(data, own) {
+        return own in ['public', 'open', 'openToAll', 'openForRegistered']
+          ? data.accessScope == 'open'
+          : data.accessScope == statementId;
+      }
+      function createScopeOk(data, parent) {
+        let own = data.get('membership', {}).get('access', null);
+        return !('accessScope' in data) ||
+               (own != null && ownScopeOk(data, own)) ||
+               (own == null &&
+                (parent == null
+                  ? data.accessScope == 'open'
+                  : (isClassHomeData(parent) ||
+                     data.accessScope == parent.get('accessScope', data.accessScope))));
+      }
+
+      // Everything a create decides from its parent, with the parent read once.
+      // A parent made in this same batch (a message and its paragraphs, a seeded
+      // game) passes on its own create, but must hang, within two levels, from the
+      // top or from something that existed before; so new statements alone cannot
+      // close a loop (Odyssey seeds a root, its islands and their stances at once).
+      function createPlaceOk(parentId) {
+        let data = request.resource.data;
+        let path = statementPathOf(parentId);
+        return parentId == 'top'
+          ? (topFieldsMatch(data) && createScopeOk(data, null))
+          : (exists(path)
+              ? createUnderParent(data, parentId, get(path).data)
+              : createUnderNewParent(data, parentId, path));
+      }
+      // The parent as it is before this write: a loop through it is caught on the
+      // parent's own update (its new parent may not be its child).
+      function createUnderParent(data, parentId, parent) {
+        return createScopeOk(data, parent) &&
+               mayCreateInScope(parent.get('accessScope', 'open')) &&
+               followsParent(data, parentId, parent);
+      }
+      function isRootedBefore(id) {
+        return id == 'top' || exists(statementPathOf(id));
+      }
+      function createUnderNewParent(data, parentId, path) {
+        return existsAfter(path) &&
+               newParentOk(data, parentId, getAfter(path).data);
+      }
+      function newParentOk(data, parentId, parentAfter) {
+        let grandId = parentAfter.get('parentId', 'top');
+        return followsParent(data, parentId, parentAfter) &&
+               (isRootedBefore(grandId) ||
+                (grandId != statementId &&
+                 existsAfter(statementPathOf(grandId)) &&
+                 isRootedBefore(getAfter(statementPathOf(grandId)).data.get('parentId', 'top'))));
+      }
+
+      // An update's access and place. With no change to either, nothing to check.
+      // A move that keeps its access setting and lands under a parent in the same
+      // scope stays where it was readable, so it needs no more than the right to
+      // edit. Any other change to access or place, inside a private level, needs
+      // a way into it (else an outsider could open members' content or move it
+      // out), and a move into another scope a way into that one too.
+      function updatePlaceOk() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        let scope = resource.data.get('accessScope', 'open');
+        let next = request.resource.data.get('parentId', 'top');
+        return !changed.hasAny(['membership', 'parentId', 'parents', 'topParentId']) ||
+               (placeChangeOk(changed, scope, next) && updateTreeFieldsOk(changed, next));
+      }
+      function placeChangeOk(changed, scope, next) {
+        let movesParent = changed.hasAny(['parentId']);
+        return (!changed.hasAny(['membership']) &&
+                scope != 'quarantined' &&
+                (!movesParent || staysInScope(next, scope))) ||
+               (mayWorkInScope(scope) &&
+                (!movesParent || next == 'top' || mayMoveUnder(next)));
+      }
+      function staysInScope(next, scope) {
+        let path = statementPathOf(next);
+        return next != 'top' && exists(path) && get(path).data.get('accessScope', 'open') == scope;
+      }
+      function updateTreeFieldsOk(changed, parentId) {
+        let parentPath = statementPathOf(parentId);
+        return !changed.hasAny(['parentId', 'parents', 'topParentId']) ||
+               (parentId == 'top' && topFieldsMatch(request.resource.data)) ||
+               (parentId != 'top' &&
+                existsAfter(parentPath) &&
+                followsParent(request.resource.data, parentId, getAfter(parentPath).data));
+      }
+      function isHostOfLevel(id) {
+        return request.auth != null &&
+               exists(statementPathOf(id)) &&
+               mayHostLevel(id, get(statementPathOf(id)).data);
+      }
+
+      // By id: the same exposure as `get`. Range scans on the id do not pass.
+      function asksById() {
+        return statementId.size() > 0 || resource.data.statementId.size() > 0;
+      }
+      // One's own statements.
+      function asksForOwn() {
+        return request.auth != null && resource.data.creatorId == request.auth.uid;
+      }
+      // Leaf children of one parent, judged by the parent.
+      function asksForReadableLeaves() {
+        return (asksForLeafChildren() || asksForOfficialParagraphs() || asksForClusters()) &&
+               mayReadChildrenOf(resource.data.parentId);
+      }
+
+      // No-read shapes first. A host reads every child of what it hosts, and a
+      // whole tree it tops. Studio's console lists by organization.
+      allow list: if asksById() ||
+                     asksForOwn() ||
+                     ('accessScope' in resource.data && resource.data.accessScope == 'open') ||
+                     // Before the costly branches: a system admin's deep list would
+                     // otherwise run them all, and hit the expression limit.
+                     isSystemAdmin() ||
+                     ('accessScope' in resource.data && mayReadScope(resource.data.accessScope)) ||
+                     asksForReadableLeaves() ||
+                     ('parentId' in resource.data && isHostOfLevel(resource.data.parentId)) ||
+                     ('topParentId' in resource.data && isHostOfLevel(resource.data.topParentId)) ||
+                     ('organizationId' in resource.data && isOrgMember(resource.data.organizationId));
+
+      // Written only by the server, which recomputes it when access changes.
+      function changesAccessScope() {
+        return request.resource.data.get('accessScope', null) != resource.data.get('accessScope', null);
+      }
 
       // The `creator` a statement carries is who the apps show as its author
       // (join-class table answers show creator.displayName). creatorId was
@@ -1585,6 +2159,7 @@ service cloud.firestore {
       // (statementSettingsCont.ts:152, promoteOptionToSubQuestion.ts:66) are
       // updates, not creates, so they are unaffected by this pin.
       allow create: if request.auth.uid != null &&
+                       statementId != 'quarantined' &&
                        !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled']) &&
                        !setsCreatorRoleOnCreate() &&
                        !setsOrganizationIdOnCreate() &&
@@ -1592,7 +2167,9 @@ service cloud.firestore {
                        !createsClassProposal() &&
                        !request.resource.data.keys().hasAny(['answerModeration']) &&
                        !createsClassHomeOrLesson() &&
+                       createPlaceOk(request.resource.data.get('parentId', 'top')) &&
                        classEnteredByOf(request.resource.data) == null &&
+                       classStatementCreateOk() &&
                        request.resource.data.creatorId == request.auth.uid &&
                        createsAsSelf() &&
                        // A student the teacher removed writes nothing more
@@ -1609,6 +2186,8 @@ service cloud.firestore {
                        !changesCreatorRole() &&
                        !changesCreatorIdWithoutBeingCreator() &&
                        !changesOrganizationId() &&
+                       !changesAccessScope() &&
+                       updatePlaceOk() &&
                        !isClassReply() &&
                        !changesClassReplyFields() &&
                        !rewordsClassProposal() &&
@@ -1618,6 +2197,7 @@ service cloud.firestore {
                        !claimsNoDeviceAuthor() &&
                        !changesClassHomeOrLesson() &&
                        !homeWriteBlocked() &&
+                       classStatementUpdateOk() &&
                        (isAgoraStatement()
                           ? (isCreator() && agoraServerFieldsUnchanged() &&
                              !agoraRemovedFrom(resource.data.agoraSessionId))
@@ -1627,7 +2207,12 @@ service cloud.firestore {
       // The session teacher inherits an admin subscription on every proposal
       // (setupAdminsForStatement), which used to make isAuthorized() a hard
       // delete with no tombstone and no audit.
-      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot']) && isAuthorized();
+      // Inside a private level, deleting needs a way into it as well: someone who
+      // has left could otherwise delete their question and make it again, open,
+      // over the members' answers still filed under it.
+      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot']) &&
+                       (mayWorkInScope(resource.data.get('accessScope', 'open')) || isSystemAdmin()) &&
+                       isAuthorized();
 
       // Civil Activity Hub — join form submissions subcollection.
       // Scoped to the owning question document. Each user owns their own
@@ -1744,9 +2329,10 @@ service cloud.firestore {
                        (resource == null || resource.data.get('userId', '') == request.auth.uid);
     }
 
+    // Written only by the server (counts per statement); a client could forge them.
     match /statementsMeta/{statementId=**} {
       allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow write: if false;
     }
 
     // Deletion tombstones — written only by Cloud Functions (admin SDK).
@@ -1756,24 +2342,42 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Legacy: no client reads or writes these any more (the survey export reads
+    // them through the Admin SDK). Closed, so nobody lists another group's
+    // marks on statements or forges them.
     match /importance/{importanceId=**} {
-      allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow read, write: if false;
     }
 
-    match /statementViews/{statementId=**} {
-      allow write: if request.auth.uid != null;
-      allow read: if request.auth.uid != null;
+    // One doc per person and question, `{uid}--{statementId}`
+    // (useRecordQuestionView). Only the person's own.
+    match /statementViews/{statementViewId} {
+      function isOwnView() {
+        return request.auth != null && statementViewId.matches('^' + request.auth.uid + '--.+');
+      }
+      // useRecordQuestionView: { statementId, userId, viewed: increment(1), ... }.
+      // The count only ever grows by one.
+      function viewWriteOk() {
+        let d = request.resource.data;
+        let before = resource == null ? 0 : resource.data.get('viewed', 0);
+        return d.get('userId', '') == request.auth.uid &&
+               statementViewId == request.auth.uid + '--' + d.get('statementId', '') &&
+               d.get('viewed', 0) is int &&
+               d.viewed >= 1 &&
+               d.viewed <= before + 1;
+      }
+      allow read, delete: if isOwnView();
+      allow create, update: if isOwnView() && viewWriteOk();
     }
 
     match /statementSegments/{segementId=**} {
-      allow write: if request.auth.uid != null;
-      allow read: if request.auth.uid != null;
+      allow read, write: if false;
     }
 
+    // Sign's approvals: written and read by its server (Admin SDK) only.
     match /approval/{approvalId=**} {
       allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow write: if false;
     }
     
     match /documentsSigns/{documentsSignId=**} {
@@ -1789,8 +2393,7 @@ service cloud.firestore {
     }
     
     match /agrees/{agreeId=**} {
-      allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow read, write: if false;
     }
     
     // Numeric PIN invitations (main app, InvitePanel). A PIN resolves to a
@@ -1858,12 +2461,20 @@ service cloud.firestore {
                data.statementSettings.get('classHome', null) != null;
       }
 
-      // The access that judges a subscription: the statement's own; else, when the
+      // The access that judges a subscription: that of the level `accessScope`
+      // names, so a child of a private level is never judged by an open top.
+      // Without a named level: the statement's own; else, when the
       // top parent is a join-class HOME (secret, teachers only), the access of the
       // lesson, parents[1]; else the top parent's (IA join-class-lesson-plan 9.3).
       // At most three gets: the statement, its top parent, the lesson.
       function getAccess() {
         let statement = statementDataOf(getStatementId());
+        let scope = statement == null ? '' : statement.get('accessScope', '');
+        return (scope != '' && scope != 'open' && scope != getStatementId())
+          ? accessOf(statementDataOf(scope))
+          : getUnscopedAccess(statement);
+      }
+      function getUnscopedAccess(statement) {
         let own = accessOf(statement);
         let topId = statement == null ? null : statement.get('topParentId', null);
         let top = (own != null || topId == null) ? null : statementDataOf(topId);
@@ -1901,20 +2512,36 @@ service cloud.firestore {
         return !isHomeSubscription() || (isSubscriber() && isRoleUnchanged());
       }
 
-      function isOpenToAll() {
-        return getAccess() == "openToAll";
+      // A child with no setting of its own follows the level governing it.
+      // Someone already in that level may follow a question inside it (the bell,
+      // an auto-subscribe). The governing level is the stamped one, else the top.
+      function isMemberUnderOwnTop() {
+        let statement = statementDataOf(getStatementId());
+        let scope = statement == null ? '' : statement.get('accessScope', '');
+        let topId = statement == null ? null : statement.get('topParentId', null);
+        let governingId = (scope != '' && scope != 'open') ? scope : topId;
+        let governingSub = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(governingId)));
+        return isMemberRole() &&
+               accessOf(statement) == null &&
+               governingId != null &&
+               exists(governingSub) &&
+               get(governingSub).data.role in ['member', 'admin', 'statement-creator'];
       }
-      
-      function isOpenForRegistered() {
-        return getAccess() == "openForRegistered";
+
+      // The access is read once per request and passed in: getAccess() costs up to
+      // three reads and many expressions, and calling it once per setting hit the
+      // 1000-expression limit on a moderated level that names itself.
+      function isOpenSetting(access) {
+        return access in ['public', 'openToAll', 'openForRegistered'];
       }
-      
-      function isModerated() {
-        return getAccess() == "moderated";
+      function maySelfJoin(access) {
+        return isOpenSetting(access) ||
+               isMemberUnderOwnTop() ||
+               (access == 'moderated' && isWaitingRole());
       }
-      
-      function isPublic() {
-        return getAccess() == "public";
+      function maySelfChangeRole(access) {
+        return (access == 'moderated' && isWaitingRole()) ||
+               (isOpenSetting(access) && isMemberRole());
       }
       
       function isWaitingRole() {
@@ -2118,9 +2745,10 @@ service cloud.firestore {
                (userUidOf(after) == userUidOf(before) || userUidOf(after) == afterUser);
       }
 
-      // PUSH TOKENS ARE LEAVING THIS COLLECTION. Any signed-in user can read a
-      // subscription and rules cannot hide one field, so a device's token now
-      // lives in the owner-only pushNotifications collection. The tokens field
+      // PUSH TOKENS ARE LEAVING THIS COLLECTION. A subscription is read by more
+      // people than its owner (those in the statement, hosts) and rules cannot
+      // hide one field, so a device's token now lives in the owner-only
+      // pushNotifications collection. The tokens field
       // here may only shrink: new app versions never write it, and old cached
       // ones are refused when they try to add to it (those updates are
       // best-effort, and the device is already registered in pushNotifications).
@@ -2173,17 +2801,8 @@ service cloud.firestore {
       // tests/rules/join-class-side-privacy.test.mjs fails if a refused write
       // runs out of budget again.
       //
-      // getAccess() walks up to three statement docs; the old chains
-      // isPublic() || isOpenToAll() || ... walked them once per alternative.
-      // These take the access ONCE, as an argument. Same answers as the chains.
-      function selfJoinAccessOk(access) {
-        return access in ['public', 'openToAll', 'openForRegistered'] ||
-               (access == 'moderated' && isWaitingRole());
-      }
-      function selfRoleMoveOk(access) {
-        return (access == 'moderated' && isWaitingRole()) ||
-               (access in ['public', 'openToAll', 'openForRegistered'] && isMemberRole());
-      }
+      // getAccess() walks up to three statement docs, so it is read ONCE and
+      // passed to maySelfJoin / maySelfChangeRole (defined above).
 
       // The whole update rule over ONE diff of the doc (it used to be computed
       // three times: tokens, class fields, side fields). Who may write comes
@@ -2192,7 +2811,7 @@ service cloud.firestore {
       function subscriptionUpdateOk(changed) {
         return ((isSubscriber() &&
                  classUpdateOk(changed) &&
-                 (isRoleUnchanged() || (!isBanned() && selfRoleMoveOk(getAccess())))) ||
+                 (isRoleUnchanged() || (!isBanned() && maySelfChangeRole(getAccess())))) ||
                 isAdminOrCreator()) &&
                sideFieldsUpdateOk(changed) &&
                !isTryingToBanProtectedUser() &&
@@ -2203,8 +2822,8 @@ service cloud.firestore {
 
       // READING A SUBSCRIPTION (Trello sN881XCU). A subscription carries its
       // owner's name, role, and in a join-class lesson their table (tableId)
-      // and renameRequested. Any signed-in user used to read any of them; for
-      // every app but Class that stays so. A CLASS LESSON's subscriptions
+      // and renameRequested. Outside Class the stage-2 rule below decides. A
+      // CLASS LESSON's subscriptions
       // (statementSettings.lessonPlan, not a home) are read only by:
       //  - the owner (their own doc, or a query on userId == them);
       //  - the lesson's teacher: its creator (creatorId or creator.uid, as the
@@ -2219,8 +2838,7 @@ service cloud.firestore {
       //    opened before the change that still list the whole lesson;
       //  - system admins.
       // Server code (Admin SDK) is not affected. A get of a missing doc is
-      // answered (as before): it says only that the id is not there.
-      // A query that names neither userId nor statementId (admin dashboards)
+      // answered only for one's own id. A query that names neither userId nor statementId (admin dashboards)
       // is a system admin's only.
       // One get (the statement) for a read of another person's subscription;
       // the owner's own reads cost nothing; the lookups after the first only
@@ -2252,16 +2870,50 @@ service cloud.firestore {
                (topId is string && topId != statementId && adminSubscriptionOf(topId));
       }
 
-      function subscriptionReadOk() {
-        let statementId = resource.data.statementId;
-        let lesson = statementDataOf(statementId);
-        return !isClassLessonData(lesson) || classLessonReadOk(statementId, lesson);
+      // READING SUBSCRIPTIONS ELSEWHERE (private-level reads, stage 2). A
+      // subscription carries a copy of its statement, so outside a Class lesson
+      // it is read by the person it belongs to, by those already in the
+      // statement (a member, a host: people screens), by a host of its top or of
+      // the private level governing it, and by system admins. Not by anyone else
+      // signed in. A list must filter `userId == <own uid>` or `statementId == X`.
+      function ownsSubscription() {
+        return resource.data.get('userId', statementSubId.split('--')[0]) == request.auth.uid;
+      }
+      function isInStatement(sid) {
+        let role = subRoleAt(sid);
+        return role in ['member', 'admin', 'statement-creator'];
+      }
+      // A host of the statement's top, or of the private level governing it, so
+      // a host of a group sees the people of a question under it on which they
+      // hold no subscription of their own.
+      function hostsAbove(sid, level) {
+        let top = level.get('topParentId', 'top');
+        let scope = level.get('accessScope', 'open');
+        return (top != 'top' && top != sid && subRoleAt(top) in ['admin', 'statement-creator']) ||
+               (scope != 'open' && scope != 'quarantined' && scope != sid &&
+                subRoleAt(scope) in ['admin', 'statement-creator']);
+      }
+      // The statement is read once (statementDataOf); a Class lesson keeps its
+      // own, narrower rule (the table only), everything else the stage-2 one.
+      function subscriptionReadOk(statementId) {
+        let statement = statementDataOf(statementId);
+        return isClassLessonData(statement)
+          ? classLessonReadOk(statementId, statement)
+          : (isInStatement(statementId) ||
+             (statement != null && hostsAbove(statementId, statement)));
       }
 
-      allow read: if request.auth != null &&
-                     (resource == null ||
-                      resource.data.userId == request.auth.uid ||
-                      subscriptionReadOk() ||
+      // No `resource == null` pass: whether a get finds a document is itself an
+      // answer (is this person in that group, waiting, banned?). Only one's own
+      // id may be asked for before it exists.
+      allow get: if request.auth.uid != null &&
+                    (statementSubId.split('--')[0] == request.auth.uid ||
+                     ownsSubscription() ||
+                     subscriptionReadOk(resource.data.get('statementId', '')) ||
+                     isSystemAdminUser());
+      allow list: if request.auth.uid != null &&
+                     (resource.data.userId == request.auth.uid ||
+                      subscriptionReadOk(resource.data.statementId) ||
                       isSystemAdminUser());
 
       // For create
@@ -2281,7 +2933,7 @@ service cloud.firestore {
                      homeSubscriptionWriteOk() &&
                      ((isSelfGrantableRole() &&
                        classCreateOk() &&
-                       selfJoinAccessOk(getAccess())) ||
+                       maySelfJoin(getAccess())) ||
                       isAdminOrCreator());
 
       // For update
@@ -2292,10 +2944,20 @@ service cloud.firestore {
                      subscriptionUpdateOk(request.resource.data.diff(resource.data).affectedKeys());
       
       // For delete
+      // Class pen test M-8: a student who deletes their own subscription to a
+      // Class lesson and makes it again sheds the rename lock (a classmate's
+      // name) and sidePickedAt after the sides are frozen [A21, F4]. No
+      // join-class client deletes a subscription, so a lesson's is deleted only
+      // by an admin of the lesson (or its creator) or the server. One get (the
+      // statement), paid only by a subscriber deleting their own.
+      function isClassLessonSubscription() {
+        let sid = resource.data.get('statementId', '');
+        return sid is string && sid != '' && isClassLessonData(statementDataOf(sid));
+      }
       allow delete: if request.auth.uid != null &&
                      (!isHomeSubscription() || isSubscriber()) &&
                      (isAdminOrCreator() ||
-                      (isSubscriber() && !isBanned()));
+                      (isSubscriber() && !isBanned() && !isClassLessonSubscription()));
     }
 
     // Home activity feed — one doc per (user, top-level discussion), written
@@ -2324,8 +2986,7 @@ service cloud.firestore {
     }
     
     match /statementsSignatures/{signatureId=**} {
-      allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow read, write: if false;
     }
 
     match /massConsensusMembers/{userId=**} {
@@ -2340,8 +3001,7 @@ service cloud.firestore {
     }
 
     match /statementRoomsAsked/{requestId=**} {
-      allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow read, write: if false;
     }
 
     // No client writes this. A write fires updateResultsSettings.
@@ -2408,9 +3068,10 @@ service cloud.firestore {
     //
     // Everything below judges only the incoming document: a vote stays a direct
     // client write with no added lookup, because every get() here is paid on
-    // every vote. The one lookup is notRemovedAgoraRater, and only for a rating
-    // that names an Agora session. Nothing here looks at the option, so anyone,
-    // anonymous included, can evaluate an option somebody else wrote.
+    // every vote. The lookups: the rated statement and, inside a private level,
+    // the caller's way into it (mayActOnStatement); notRemovedAgoraRater only for
+    // a rating that names an Agora session. An open option can be rated by
+    // anyone, anonymous included; one inside a private level only by those in it.
     match /evaluations/{evaluationDocId} {
       // READING RATINGS. A rating says who thought what of whose words. For
       // every app but Class, any signed-in session still reads any rating:
@@ -2462,11 +3123,25 @@ service cloud.firestore {
         let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(id)));
         return exists(path) && get(path).data.get('role', '') in ['admin', 'statement-creator', 'creator'];
       }
+      // Class pen test M-7: the question's own creator, or an admin of the
+      // question itself, is NOT a teacher of it: a student who writes a table
+      // question (and the server makes every author an admin of what they
+      // wrote) would read classmates' ratings under it. A teacher is an admin
+      // of the lesson (the question's parent, or the question itself when it is
+      // the lesson) or of the class home above it (its top), the LESSON's
+      // creator (as the server's isCreatorOf), or a system admin.
+      function isLessonCreatedByMe(id) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(id)));
+        let lesson = exists(path) ? get(path).data : null;
+        return lesson != null && isClassLessonDoc(lesson) &&
+               (lesson.get('creatorId', '') == request.auth.uid ||
+                (lesson.get('creator', null) is map && lesson.creator.get('uid', '') == request.auth.uid));
+      }
       function isClassTeacherOf(parentId, question) {
-        return question.get('creatorId', '') == request.auth.uid ||
-               isEvaluationsAdminOf(parentId) ||
-               isEvaluationsAdminOf(question.get('parentId', 'none')) ||
+        let lessonId = isClassLessonDoc(question) ? parentId : question.get('parentId', 'none');
+        return isEvaluationsAdminOf(lessonId) ||
                isEvaluationsAdminOf(question.get('topParentId', 'none')) ||
+               isLessonCreatedByMe(lessonId) ||
                isSystemAdminUser();
       }
       function mayReadRatingsUnder(parentId) {
@@ -2521,7 +3196,44 @@ service cloud.firestore {
                !agoraRemovedFrom(request.resource.data.agoraSessionId);
       }
 
-      allow create: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater();
+      // Rating an answer inside a private level needs a way into that level, the
+      // same as writing there: an outsider, someone waiting or banned, or an
+      // anonymous visitor cannot rate members' answers.
+      // Class pen test L-1 [A13b]: a rating inside a lesson carries only the
+      // fields join-class and the main app write, with bounded strings and
+      // clock, so nobody parks a 900 KB field in the class's ratings.
+      function classEvaluatorOk(e) {
+        return e is map &&
+               e.keys().hasOnly(['uid', 'displayName', 'photoURL', 'isAnonymous', 'email', 'advanceUser',
+                                 'systemAdmin', 'defaultLanguage', 'fontSize', 'color', 'role']) &&
+               (e.get('displayName', null) == null || (e.displayName is string && e.displayName.size() <= 100)) &&
+               (e.get('photoURL', null) == null || (e.photoURL is string && e.photoURL.size() <= 2048)) &&
+               (e.get('email', null) == null || (e.email is string && e.email.size() <= 320)) &&
+               (e.get('defaultLanguage', null) == null || (e.defaultLanguage is string && e.defaultLanguage.size() <= 16)) &&
+               (e.get('color', null) == null || (e.color is string && e.color.size() <= 32)) &&
+               (e.get('role', null) == null || (e.role is string && e.role.size() <= 32));
+      }
+      function classRatingShapeOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['evaluationId', 'parentId', 'statementId', 'evaluatorId', 'evaluation',
+                                 'updatedAt', 'evaluator', 'demographicAnchorId']) &&
+               d.updatedAt <= request.time.toMillis() + 3600000 &&
+               (d.get('evaluator', null) == null || classEvaluatorOk(d.evaluator)) &&
+               (d.get('demographicAnchorId', null) == null ||
+                (d.demographicAnchorId is string && d.demographicAnchorId.size() <= 200));
+      }
+      // Class pen test M-4 and L-1, judged by the rated option (the doc
+      // mayActOnStatement reads): not while the lesson is paused or ended, never
+      // by a banned student, and in the shape above. Outside Class: no read.
+      function classRatingOk(optionId) {
+        let path = statementPathOf(optionId);
+        let option = exists(path) ? get(path).data : {};
+        return !cgIsClassData(option) ||
+               (cgGateFor(cgLessonIdOf(optionId, option), option) && classRatingShapeOk());
+      }
+      allow create: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater() &&
+                       mayActOnStatement(request.resource.data.statementId) &&
+                       classRatingOk(request.resource.data.statementId);
 
       // On update both sides must be the caller: the existing document to stop
       // one student overwriting another's rating, and the incoming one to stop
@@ -2529,6 +3241,8 @@ service cloud.firestore {
       // parentId are pinned so a rating cannot be moved onto a different
       // proposal after the fact.
       allow update: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater()
+                    && mayActOnStatement(request.resource.data.statementId)
+                    && classRatingOk(request.resource.data.statementId)
                     && resource.data.evaluatorId == request.auth.uid
                     && request.resource.data.statementId == resource.data.statementId
                     && request.resource.data.parentId == resource.data.parentId
@@ -2620,14 +3334,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /approval/{approvalId=**} {
-      allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
-    }
 
     match /statementEvaluators/{statementEvaluatorsId=**} {
-      allow read: if request.auth.uid != null;
-      allow write: if request.auth.uid != null;
+      allow read, write: if false;
     }
 
     // One vote per user per question, and the doc id says whose it is:
@@ -2657,13 +3366,24 @@ service cloud.firestore {
       // the lesson needs another student's ballot, so a teacher gets the
       // counters like everyone else. Reached only through `parentId`, which is
       // what forces a query to be scoped to one question.
+      // Class pen test M-7: inside a Class lesson (a class question, or one
+      // whose top is a class home) neither the question's creator nor an admin
+      // of the question itself sees the ballots: a student's own table question
+      // would make them its "teacher". There only an admin of the lesson (its
+      // parent) or of the home (its top) does. No extra read.
+      function isClassBallotQuestion(question) {
+        let top = question.get('topParentId', '');
+        return question.get('statementSettings', {}).get('classRole', '') != '' ||
+               (top is string && top.matches('^jc(Class|Teacher)_.*'));
+      }
       function mayReadQuestionBallots(parentId) {
         let path = /databases/$(database)/documents/statements/$(cleanPath(string(parentId)));
         let question = exists(path) ? get(path).data : null;
         return question != null &&
                question.get('statementSettings', {}).get('classRole', '') != 'challenge' &&
-               (question.get('creatorId', '') == request.auth.uid ||
-                isAdminOfStatement(parentId) ||
+               ((!isClassBallotQuestion(question) &&
+                 (question.get('creatorId', '') == request.auth.uid ||
+                  isAdminOfStatement(parentId))) ||
                 isAdminOfStatement(question.get('parentId', 'none')) ||
                 isAdminOfStatement(question.get('topParentId', 'none')));
       }
@@ -2719,10 +3439,15 @@ service cloud.firestore {
       allow list: if request.auth != null &&
                      (resource.data.userId == request.auth.uid ||
                       mayReadQuestionBallots(resource.data.parentId));
+      // A vote on a question inside a private level needs a way into that level.
       allow create, update: if request.auth.uid != null &&
+                               mayActOnStatement(request.resource.data.parentId) &&
                                agreementBallotOpen(request.resource.data.parentId, request.resource.data.statementId) &&
                                notRemovedAgoraVoter(request.resource.data.parentId) &&
                                classBallotOpen(request.resource.data.parentId, request.resource.data.statementId) &&
+                               // Class pen test M-4: a vote on a class question
+                               // with no ballot yet is held by pause and ban too.
+                               classWriteGateOnStatement(request.resource.data.parentId) &&
                                request.resource.data.userId == request.auth.uid &&
                                // join-class: only classCastVoteFor (Admin SDK) says who entered a vote.
                                !('enteredByUid' in request.resource.data) &&

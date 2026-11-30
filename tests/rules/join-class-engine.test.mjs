@@ -36,7 +36,9 @@ describe('join-class engine rules', () => {
 	const T2 = `${MAIN}--2`;
 	const CH = 'challenge-1';
 	const PLAIN_Q = 'plain-q';
-	const T0 = 1_800_000_000_000;
+	// The real clock: since class pen test L-1 a write inside a lesson may not
+	// carry a lastUpdate more than an hour ahead of the server.
+	const T0 = Date.now();
 
 	const tableDoc = (n, memberUids) => ({
 		tableId: `${MAIN}--${n}`,
