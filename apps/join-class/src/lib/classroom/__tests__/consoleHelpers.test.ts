@@ -96,10 +96,10 @@ describe('gate maths', () => {
 		expect(rows[2]).toMatchObject({ consensus: 0, gap: 0.6 });
 	});
 
-	it('hides hidden options and clamps the fill', () => {
+	it('hides hidden options', () => {
 		const rows = gateRows([opt('a', 1.4), opt('h', 0.9, { hide: true })], 0.6);
 		expect(rows).toHaveLength(1);
-		expect(rows[0].fill).toBe(1);
+		expect(rows[0].passed).toBe(true);
 	});
 
 	it('reads plenum and ballot flags', () => {

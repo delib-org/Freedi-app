@@ -10,7 +10,7 @@ import {
 	getLessonSteps,
 } from '@/lib/lesson';
 import { classState } from '@/lib/classroom/classState';
-import { gateOf } from '@/lib/classroom/classSettings';
+import { readLessonGate, writeLessonGate } from '@/lib/classroom/gateControl';
 import { decisionOf, showsDecision } from '@/lib/classroom/decision';
 import {
 	gateRows,
@@ -113,7 +113,8 @@ export function board(
 		});
 	}
 	const proposals = challenge ? (consoleState.options.get(challenge.statementId) ?? []) : [];
-	const gate = gateOf(challenge, main);
+	// The draft while the slider is dragged, else the stored gate (live from the lesson listeners).
+	const gate = readLessonGate();
 	const showGate =
 		challenge !== null &&
 		(stepKey === 'proposals' ||
@@ -155,7 +156,9 @@ export function board(
 			ratedLineOf:
 				stepKey === 'allProposals' ? (table) => tableRatedText(table, challenge) : undefined, // >>> allProposals
 		}),
-		showGate ? m(GatePanel, { rows: gateRows(proposals, gate), gate }) : null,
+		showGate
+			? m(GatePanel, { rows: gateRows(proposals, gate), gate, onGate: writeLessonGate })
+			: null,
 		stepKey === 'summary' && main
 			? m(SupportPanel, { main, challenge, shownToClass: supportVisibleToClass(challenge) })
 			: null,
