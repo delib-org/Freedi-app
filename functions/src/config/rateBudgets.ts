@@ -99,6 +99,8 @@ export const RATE_BUDGETS = {
 	classWalkIn: budget('classWalkIn', 5, 50000, WALK_IN_IP_HOUR),
 	classResolveCode: budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR),
 	classStartLesson: budget('classStartLesson', 30, 20000, START_LESSON_IP_HOUR),
+	// Old-client copy of a lesson; every clone takes a class code (class pentest M-2).
+	classCloneLesson: budget('classCloneLesson', 20, 5000, START_LESSON_IP_HOUR),
 
 	addEmailSubscriber: emailBudget('addEmailSubscriber', 10, 5000, EMAIL_IP_HOUR),
 	addFeedback: emailBudget('addFeedback', 5, 200, EMAIL_IP_HOUR),

@@ -15,7 +15,7 @@ import { requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { classHomeTarget, classRef, classTargetFromDoc, teacherHomeTarget } from './classHome';
 import { requireApprovedTeacher } from '../agora/libraryAccess';
-import { actorUserOf, loadOwnGame, loadOwnPlan } from './classPlanAccess';
+import { actorUserOf, loadOwnGame, loadOwnPlan, requireTeacherAccount } from './classPlanAccess';
 import { requireGameSnapshot } from './cloneLesson';
 import { startLessonUnderHome } from './startLesson';
 import type { StartLessonDeps } from './startLesson';
@@ -43,13 +43,6 @@ export function lessonNameOf(raw: unknown, gameTitle: string, className: string)
 	const title = gameTitle.trim();
 
 	return cleanLessonName(cls ? `${title} ${LESSON_NAME_WITH} ${cls}` : title);
-}
-
-/** Teachers start lessons from a Google account; an anonymous account must not mint lessons (audit S9). */
-export function requireTeacherAccount(actor: User): void {
-	if (actor.isAnonymous === true) {
-		throw new ClassroomError('permission-denied', 'Sign in with a teacher account first');
-	}
 }
 
 function requireStartIds(req: ClassStartLessonRequest | undefined): void {

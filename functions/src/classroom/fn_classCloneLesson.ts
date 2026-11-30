@@ -9,10 +9,12 @@ import type {
 	User,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceCallableRateLimit } from '../utils/rateLimit';
 import { isWorkspaceAdmin, loadMain, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { teacherHomeTarget } from './classHome';
-import { actorUserOf } from './classPlanAccess';
+import { actorUserOf, requireTeacherAccount } from './classPlanAccess';
 import { isLesson, lessonSnapshot } from './cloneLesson';
 import { loadLessonChildren } from './gameWrites';
 import { startLessonUnderHome } from './startLesson';
@@ -78,6 +80,8 @@ export async function cloneLesson(
 ): Promise<ClassCloneLessonResponse> {
 	const underHome = deps.underHome ?? CLONE_UNDER_HOME;
 	const actorUser: User = typeof actor === 'string' ? { uid: actor, displayName: '' } : actor;
+	// A clone takes a class code: an anonymous account must not mint them (class pentest M-2).
+	requireTeacherAccount(actorUser);
 	const sourceId = requireId(req?.sourceMainId, 'sourceMainId');
 	const newMainId = requireId(req?.newMainId, 'newMainId');
 	const title = optionalTitle(req?.title);
@@ -126,8 +130,15 @@ export const classCloneLesson = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			const actor = actorUserOf(request, uid);
+			// Cheap refusals before the counters (class pentest M-2, H-3): endless clones
+			// would each take one of the million class codes.
+			requireTeacherAccount(actor);
+			requireId(request.data?.sourceMainId, 'sourceMainId');
+			requireId(request.data?.newMainId, 'newMainId');
+			await enforceCallableRateLimit(request, RATE_BUDGETS.classCloneLesson, uid);
 
-			return await cloneLesson(db, actorUserOf(request, uid), request.data);
+			return await cloneLesson(db, actor, request.data);
 		} catch (error) {
 			throw toHttpsError(error, {
 				operation: 'classroom.classCloneLesson',
