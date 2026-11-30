@@ -15,6 +15,7 @@ import { captureException } from '../sentry';
 import {
 	RECALCULATE_CONCURRENCY,
 	RECALCULATE_TIMEOUT_MS,
+	DEFAULT_CLASS_SIZE,
 	classSizePatch,
 	parseClassSize,
 } from './classSize';
@@ -175,4 +176,14 @@ export async function writeClassSizeOnNewLesson(mainId: string, raw: unknown): P
 	}
 
 	return size;
+}
+
+/**
+ * A lesson that never got a number (made before the default existed, or by a
+ * path that skipped it) counts as the default: write it on the lesson and its
+ * questions, then rescore what was already rated, so the server scores with
+ * the same N the screens show. Resolves to the written N.
+ */
+export async function fillDefaultClassSize(mainId: string): Promise<number> {
+	return saveClassSize(mainId, await questionIdsOfLesson(mainId), DEFAULT_CLASS_SIZE);
 }

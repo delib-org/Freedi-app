@@ -42,6 +42,11 @@ export function storedClassSize(statement: Statement | null | undefined): number
 	return positiveWhole(statement?.evaluationSettings?.targetPopulation);
 }
 
+/** The N a lesson or question counts with: its own number, or the default when it has none. */
+export function classSizeOf(statement: Statement | null | undefined): number {
+	return storedClassSize(statement) ?? DEFAULT_CLASS_SIZE;
+}
+
 /**
  * The fields to merge onto the lesson and each question. Never 0 or null.
  * `evaluationSettings.evaluationUI` is required by the Statement schema that

@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import type { Statement } from '@freedi/shared-types';
-import { DEFAULT_CLASS_SIZE, classSizePatch, parseClassSize, storedClassSize } from '../classSize';
+import {
+	DEFAULT_CLASS_SIZE,
+	classSizeOf,
+	classSizePatch,
+	parseClassSize,
+	storedClassSize,
+} from '../classSize';
 
 describe('parseClassSize', () => {
 	it('is 40 by default, from one named constant', () => {
@@ -30,6 +36,22 @@ describe('storedClassSize', () => {
 		expect(storedClassSize({} as Statement)).toBeUndefined();
 		expect(storedClassSize(null)).toBeUndefined();
 		expect(storedClassSize(withN(0))).toBeUndefined();
+	});
+});
+
+describe('classSizeOf', () => {
+	const withN = (n: unknown): Statement =>
+		({ evaluationSettings: { targetPopulation: n } }) as unknown as Statement;
+
+	it('is the stored number when there is one', () => {
+		expect(classSizeOf(withN(28))).toBe(28);
+	});
+
+	it('is the default of 40 for a lesson without a number', () => {
+		expect(DEFAULT_CLASS_SIZE).toBe(40);
+		expect(classSizeOf({} as Statement)).toBe(DEFAULT_CLASS_SIZE);
+		expect(classSizeOf(null)).toBe(DEFAULT_CLASS_SIZE);
+		expect(classSizeOf(withN(0))).toBe(DEFAULT_CLASS_SIZE);
 	});
 });
 
