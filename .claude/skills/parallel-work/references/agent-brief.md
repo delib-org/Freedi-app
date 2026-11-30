@@ -149,14 +149,17 @@ isolation) so the first attempt's commits are there to build on or reset.
 
 ## Choosing type and model (summary)
 
-- Bug with clear repro, small UI change, i18n, a function tweak → `sonnet`,
-  `react-firebase-engineer` (UI) or `backend-security-engineer` (functions/rules).
+- Up to three S tasks (bug with clear repro, small UI change, i18n, a function tweak) → no
+  agent: the orchestrator does them in its own worktree. Four or more, or an M task →
+  `sonnet`, `react-firebase-engineer` (UI) or `backend-security-engineer` (functions/rules).
 - Styling-only → `sonnet`, `scss-architect`.
 - New screen or flow → `information-architect` (opus) first for the IA spec, then a
   `sonnet` implementer with the spec pasted in, then the reviewer.
 - Security, privacy, rules → `opus`, `backend-security-engineer` or `privacy-guardian`.
-- Triage, "where is X", reading a thread → `haiku`, `Explore`, `effort: "low"`.
-- Review → `sonnet`, `qa-code-auditor`, `effort: "low"`.
+- Triage of four or more tasks, a sweep across many files → `haiku`, `Explore`,
+  `effort: "low"`. A lookup whose target you know, or up to three tasks → do it yourself.
+- Review of L tasks, of M tasks on rules/security/privacy/shared types/several apps or with
+  a large diff → `sonnet`, `qa-code-auditor`, `effort: "low"`. Other M diffs → read yourself.
 - Second attempt after a sonnet failure → `opus`, same type, `effort: "high"`, failure included.
 - Every custom agent file declares `model: fable`; pass `model:` explicitly on every
   `Agent` call or you pay the top tier for triage.
