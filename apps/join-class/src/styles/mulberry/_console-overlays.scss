@@ -68,6 +68,10 @@
 }
 
 // ---- settings in the panel ----------------------------------------------------------
+#{$mulberry} .console__settings-slider {
+  accent-color: var(--mul-primary);
+}
+
 #{$mulberry} :is(.console__class-size-input, .table-settings__select) {
   @include field;
 }

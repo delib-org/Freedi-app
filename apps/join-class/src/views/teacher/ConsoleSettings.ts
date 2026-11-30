@@ -3,10 +3,11 @@ import { t } from '@/lib/i18n';
 import { bindOutsideClose, popoverKeydown, unbindOutsideClose } from './barPopover';
 import { ConsoleTableSettings } from './ConsoleTableSettings';
 import { ConsoleClassSize } from './ConsoleClassSize';
+import { ConsoleGateSetting } from './ConsoleGateSetting';
 import { LessonLookSettings } from './LessonLookSettings';
 
 /**
- * The console's small settings popover: class size, tables and the lesson's look (the gate moved to the gate board, Trello OM3NH29f). A native <details> (opens and closes with
+ * The console's small settings popover: the gate (also live on the gate board), class size, tables and the lesson's look. A native <details> (opens and closes with
  * the keyboard); Escape and a click elsewhere close it too.
  */
 
@@ -44,6 +45,7 @@ export const ConsoleSettings: m.Component = {
 				m('summary.btn.btn--tertiary.console__settings-toggle', t('console.settings')),
 				m('.console__settings-panel', [
 					m('p.console__settings-scope', t('console.settings_scope')),
+					m(ConsoleGateSetting),
 					m(ConsoleClassSize),
 					m(ConsoleTableSettings),
 					m(LessonLookSettings),

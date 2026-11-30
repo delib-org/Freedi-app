@@ -90,6 +90,7 @@ $tap: 44px;
     padding-block-end: max(var(--space-md), env(safe-area-inset-bottom));
   }
 
+  .console__settings-slider,
   .gate-panel__slider {
     block-size: $tap;
   }
