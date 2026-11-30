@@ -1687,6 +1687,53 @@ service cloud.firestore {
                parent.get('statementSettings', {}).get('lessonPlan', null) != null &&
                parent.get('statementSettings', {}).get('classHome', null) == null;
       }
+      // Class pen test L-1: sizes and clocks inside a lesson. A document near
+      // 1 MB breaks later server writes and every listener, so what a client
+      // writes into a lesson is bounded: the text as the apps allow it
+      // (VALIDATION.MAX_STATEMENT_LENGTH 1000, MAX_DESCRIPTION_LENGTH 5000), no
+      // clock more than an hour ahead [A19g], and none of the participation
+      // lists (joined / organizers / evidence), which Class never uses and which
+      // anyone could otherwise fill on a classmate's proposal or the lesson
+      // [A8, A8b, A8c]. On an update only what changes is judged, so an old
+      // longer text does not lock its document.
+      function classTextFieldOk(d, field, max) {
+        return d.get(field, null) == null || (d.get(field, null) is string && d.get(field, '').size() <= max);
+      }
+      function classClockOk(d, field) {
+        return d.get(field, null) == null ||
+               (d.get(field, null) is number && d.get(field, 0) <= request.time.toMillis() + 3600000);
+      }
+      function classCreateShapeOk(d) {
+        return !d.keys().hasAny(['joined', 'organizers', 'evidence']) &&
+               classTextFieldOk(d, 'statement', 1000) &&
+               classTextFieldOk(d, 'description', 5000) &&
+               classClockOk(d, 'lastUpdate') &&
+               classClockOk(d, 'lastChildUpdate');
+      }
+      function classUpdateShapeOk() {
+        let d = request.resource.data;
+        let changed = d.diff(resource.data).affectedKeys();
+        return !changed.hasAny(['joined', 'organizers', 'evidence']) &&
+               (!changed.hasAny(['statement']) || classTextFieldOk(d, 'statement', 1000)) &&
+               (!changed.hasAny(['description']) || classTextFieldOk(d, 'description', 5000)) &&
+               (!changed.hasAny(['lastUpdate']) || classClockOk(d, 'lastUpdate')) &&
+               (!changed.hasAny(['lastChildUpdate']) || classClockOk(d, 'lastChildUpdate'));
+      }
+      // The update rule's whole Class part (M-4 gate, L-1 shape), behind one
+      // cheap test so a statement outside Class pays two checks and no read. A
+      // teacher of the lesson skips the shape: the update rule runs close to
+      // the 1000-expression limit, and the bounds are for students.
+      function classStatementUpdateOk() {
+        return !cgIsClassData(resource.data) ||
+               classUpdateByRoleOk(cgLessonIdOf(statementId, resource.data), resource.data.get('topParentId', ''));
+      }
+      function classUpdateByRoleOk(lessonId, top) {
+        return !(lessonId is string) || lessonId == '' ||
+               subRoleAt(lessonId) in ['admin', 'statement-creator'] ||
+               (subRoleAt(lessonId) != 'banned' && classLessonWritable(lessonId) && classUpdateShapeOk()) ||
+               (top is string && top != lessonId && top != '' && subRoleAt(top) in ['admin', 'statement-creator']) ||
+               isSystemAdminUser();
+      }
       function classStatementCreateOk() {
         let d = request.resource.data;
         let parentId = d.get('parentId', 'top');
@@ -1695,6 +1742,7 @@ service cloud.firestore {
         return classTableMarkerCreateOk(d) &&
                (!inClass || !presetsServerTallies(d)) &&
                classWriteGateOk(statementId, d) &&
+               (!(inClass || cgIsClassData(d)) || classCreateShapeOk(d)) &&
                ((!inClass && !marksClassStructure(d)) ||
                 isStudentTableQuestion(d, parent) ||
                 classTeacherRolesFor(parentId, parent).hasAny(['admin', 'statement-creator']) ||
@@ -2149,7 +2197,7 @@ service cloud.firestore {
                        !claimsNoDeviceAuthor() &&
                        !changesClassHomeOrLesson() &&
                        !homeWriteBlocked() &&
-                       classWriteGateOk(statementId, resource.data) &&
+                       classStatementUpdateOk() &&
                        (isAgoraStatement()
                           ? (isCreator() && agoraServerFieldsUnchanged() &&
                              !agoraRemovedFrom(resource.data.agoraSessionId))
@@ -3151,11 +3199,41 @@ service cloud.firestore {
       // Rating an answer inside a private level needs a way into that level, the
       // same as writing there: an outsider, someone waiting or banned, or an
       // anonymous visitor cannot rate members' answers.
-      // Class pen test M-4: not while the lesson is paused or ended, never
-      // by a banned student (the option is the doc mayActOnStatement reads).
+      // Class pen test L-1 [A13b]: a rating inside a lesson carries only the
+      // fields join-class and the main app write, with bounded strings and
+      // clock, so nobody parks a 900 KB field in the class's ratings.
+      function classEvaluatorOk(e) {
+        return e is map &&
+               e.keys().hasOnly(['uid', 'displayName', 'photoURL', 'isAnonymous', 'email', 'advanceUser',
+                                 'systemAdmin', 'defaultLanguage', 'fontSize', 'color', 'role']) &&
+               (e.get('displayName', null) == null || (e.displayName is string && e.displayName.size() <= 100)) &&
+               (e.get('photoURL', null) == null || (e.photoURL is string && e.photoURL.size() <= 2048)) &&
+               (e.get('email', null) == null || (e.email is string && e.email.size() <= 320)) &&
+               (e.get('defaultLanguage', null) == null || (e.defaultLanguage is string && e.defaultLanguage.size() <= 16)) &&
+               (e.get('color', null) == null || (e.color is string && e.color.size() <= 32)) &&
+               (e.get('role', null) == null || (e.role is string && e.role.size() <= 32));
+      }
+      function classRatingShapeOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['evaluationId', 'parentId', 'statementId', 'evaluatorId', 'evaluation',
+                                 'updatedAt', 'evaluator', 'demographicAnchorId']) &&
+               d.updatedAt <= request.time.toMillis() + 3600000 &&
+               (d.get('evaluator', null) == null || classEvaluatorOk(d.evaluator)) &&
+               (d.get('demographicAnchorId', null) == null ||
+                (d.demographicAnchorId is string && d.demographicAnchorId.size() <= 200));
+      }
+      // Class pen test M-4 and L-1, judged by the rated option (the doc
+      // mayActOnStatement reads): not while the lesson is paused or ended, never
+      // by a banned student, and in the shape above. Outside Class: no read.
+      function classRatingOk(optionId) {
+        let path = statementPathOf(optionId);
+        let option = exists(path) ? get(path).data : {};
+        return !cgIsClassData(option) ||
+               (cgGateFor(cgLessonIdOf(optionId, option), option) && classRatingShapeOk());
+      }
       allow create: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater() &&
                        mayActOnStatement(request.resource.data.statementId) &&
-                       classWriteGateOnStatement(request.resource.data.statementId);
+                       classRatingOk(request.resource.data.statementId);
 
       // On update both sides must be the caller: the existing document to stop
       // one student overwriting another's rating, and the incoming one to stop
@@ -3164,7 +3242,7 @@ service cloud.firestore {
       // proposal after the fact.
       allow update: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater()
                     && mayActOnStatement(request.resource.data.statementId)
-                    && classWriteGateOnStatement(request.resource.data.statementId)
+                    && classRatingOk(request.resource.data.statementId)
                     && resource.data.evaluatorId == request.auth.uid
                     && request.resource.data.statementId == resource.data.statementId
                     && request.resource.data.parentId == resource.data.parentId

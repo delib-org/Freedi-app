@@ -27,7 +27,9 @@ describe('join-class no-device rules', () => {
 	const PLAIN_QUESTION_2 = 'plain-question-2';
 	const PLAIN_OPTION = 'plain-option';
 	const ND = 'nd_11111111';
-	const T0 = 1_800_000_000_000;
+	// The real clock: since class pen test L-1 a write inside a lesson may not
+	// carry a lastUpdate more than an hour ahead of the server.
+	const T0 = Date.now();
 
 	const as = (uid) => env.authenticatedContext(uid).firestore();
 
