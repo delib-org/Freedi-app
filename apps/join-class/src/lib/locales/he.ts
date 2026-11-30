@@ -456,6 +456,7 @@ const he: Record<string, string> = {
 	'door.code.enter': 'כניסה',
 	'door.teacher': 'אני מורה',
 	'lesson.code.offline': 'אין חיבור. נסו שוב בעוד רגע.',
+	'lesson.code.tooMany': 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.',
 	'teacher.home.how': '1. מערך שיעור · 2. משחקים ושאלות · 3. שיעור עם כיתה: מראים לה את הקוד',
 	'teacher.account': 'מחוברים כ־{{name}}',
 	'teacher.denied.title': 'השיעור הזה שייך לחשבון אחר',

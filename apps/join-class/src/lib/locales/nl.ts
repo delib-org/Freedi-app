@@ -459,6 +459,7 @@ const nl: Record<string, string> = {
 	'door.code.enter': 'Binnengaan',
 	'door.teacher': 'Ik ben leraar',
 	'lesson.code.offline': 'Geen verbinding. Probeer het zo opnieuw.',
+	'lesson.code.tooMany': 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.',
 	'teacher.home.how':
 		'1. Een lesplan · 2. Spellen en hun vragen · 3. Een les met een klas: laat de klas de code zien',
 	'teacher.account': 'Ingelogd als {{name}}',
