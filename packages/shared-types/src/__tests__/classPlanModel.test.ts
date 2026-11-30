@@ -212,6 +212,44 @@ describe('snapshotFromLesson', () => {
 	});
 });
 
+describe('lessonLook in a game snapshot', () => {
+	it('is read from a lesson that chose solid, and an unknown value falls back to game', () => {
+		const solid = snapshotFromLesson(
+			{ ...source, statementSettings: { ...source.statementSettings, lessonLook: 'solid' } },
+			children,
+		);
+		expect(solid.settings.lessonLook).toBe('solid');
+		expect(checkSnapshot(solid).ok).toBe(true);
+	});
+
+	it('is copied into a new lesson, and left out when the game never set it', () => {
+		const withLook = snapshotFromLesson(source, children);
+		withLook.settings.lessonLook = 'solid';
+		const built = lessonFromSnapshot({
+			snapshot: withLook,
+			homeId: 'h',
+			lessonId: 'L',
+			title: 'T',
+			creator: TEACHER,
+			classCode: '1',
+			now: NOW,
+			newId: ids(),
+		});
+		expect(built?.main.statementSettings?.lessonLook).toBe('solid');
+		const without = lessonFromSnapshot({
+			snapshot: snapshotFromLesson(source, children),
+			homeId: 'h',
+			lessonId: 'L',
+			title: 'T',
+			creator: TEACHER,
+			classCode: '1',
+			now: NOW,
+			newId: ids(),
+		});
+		expect(without?.main.statementSettings?.lessonLook).toBeUndefined();
+	});
+});
+
 describe('checkSnapshot', () => {
 	const base: ClassGameSnapshot = {
 		questions: [],

@@ -7,7 +7,7 @@ import type { Statement } from '../statement/StatementTypes';
 import type { StatementSettings } from '../statement/StatementSettings';
 import { createParagraphChildStatement, createStatementObject } from '../statement/StatementUtils';
 import type { User } from '../user/User';
-import { proposalLimitOf, proposalsTurnsOf, speakSecondsOf, tableSizeOf } from './classroomLogic';
+import { lessonLookOf, proposalLimitOf, proposalsTurnsOf, speakSecondsOf, tableSizeOf } from './classroomLogic';
 import {
 	CLASS_GAME_MAX_PARAGRAPHS,
 	CLASS_GAME_MAX_QUESTIONS,
@@ -173,6 +173,7 @@ export function snapshotFromLesson(
 			? { allowOwnQuestions: s.allowOwnQuestions }
 			: {}),
 		...(nonEmpty(s?.sideQuestion) ? { sideQuestion: s.sideQuestion } : {}),
+		...(s?.lessonLook !== undefined ? { lessonLook: lessonLookOf({ statementSettings: s }) } : {}),
 		...(nonEmpty(s?.videoUrl) ? { videoUrl: s.videoUrl } : {}),
 	};
 
@@ -261,6 +262,7 @@ function lessonSettings(
 		...(snapshot.sideNames ? { sideNames: { ...snapshot.sideNames } } : {}),
 		...(nonEmpty(g.sideQuestion) ? { sideQuestion: g.sideQuestion } : {}),
 		...(snapshot.sideClaims ? { sideClaims: { ...snapshot.sideClaims } } : {}),
+		...(g.lessonLook !== undefined ? { lessonLook: lessonLookOf(holder) } : {}),
 		...(g.speakSeconds !== undefined ? { speakSeconds: speakSecondsOf(holder) } : {}),
 		...(g.proposalsTurns !== undefined ? { proposalsTurns: proposalsTurnsOf(holder) } : {}),
 		...(g.proposalLimit !== undefined ? { proposalLimit: proposalLimitOf(holder) } : {}),
