@@ -1,7 +1,7 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
 import { getMainStatement } from '@/lib/store';
-import { DEFAULT_CLASS_SIZE, storedClassSize } from '@/lib/classroom/classSize';
+import { DEFAULT_CLASS_SIZE, classSizeOf } from '@/lib/classroom/classSize';
 import { saveClassSizeNow } from './classSizeActions';
 import { isBusy } from './consoleState';
 
@@ -11,11 +11,9 @@ import { isBusy } from './consoleState';
  * rated, with no extra step. Emptying the field means the default.
  */
 
-/** What the field shows: the lesson's number, or empty for a lesson that never had one. */
+/** What the field shows: the lesson's number (the default for a lesson that never had one). */
 function storedText(): string {
-	const stored = storedClassSize(getMainStatement());
-
-	return stored === undefined ? '' : String(stored);
+	return String(classSizeOf(getMainStatement()));
 }
 
 /** The teacher's typing; null = nothing typed, follow the lesson. */
