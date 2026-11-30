@@ -13,7 +13,7 @@ const reply: Record<string, string> = {
 	'reply.by_teacher': 'معلم',
 	'reply.new_n': '{{n}} نظر تازه',
 	'reply.new_one': 'یک نظر تازه',
-	'reply.improve': 'بهتر کردن پیشنهادم',
+	'reply.improve': 'بهتر کردن پیشنهادم با این نظر',
 	'reply.improve_closed': 'پیشنهادها تا باز شدن رأی‌گیری قابل بهتر شدن بودند',
 	'reply.refused':
 		'نظر ارسال نشد: واژه‌هایی دارد که ممکن است آزار بدهد. آن را دوباره و با واژه‌های دیگر بنویسید.',
@@ -47,6 +47,10 @@ const reply: Record<string, string> = {
 	'proposal.refused':
 		'پیشنهاد ارسال نشد: واژه‌هایی دارد که ممکن است آزار بدهد. آن را دوباره و با واژه‌های دیگر بنویسید.',
 	'text.checking': 'در حال بررسی…',
+	'reply.updated_after': 'پس از نظر شما به‌روز شد',
+	'reply.pinned_label': 'نظری که به آن پاسخ می‌دهید',
+	'reply.rewrite_guide': 'روشن‌تر بازنویسی کنید، سپس «ذخیره نسخه جدید» را بزنید',
+	'proposal.save_new_version': 'ذخیره نسخه جدید',
 };
 
 export default reply;

@@ -29,6 +29,8 @@ import { ErrorLine } from './ErrorLine';
 import { ownProposalCards } from './ownProposalCards';
 import { WriteBox, type WriteState } from './WriteBox';
 import { ReplyEntry } from '../replies/ReplyEntry';
+import { PinnedReply } from '../replies/PinnedReply';
+import { clearPinnedReply, replyUi } from '@/lib/classroom/replyUi';
 import { PushAsk } from '../replies/PushAsk';
 
 /**
@@ -140,6 +142,7 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 			window.removeEventListener('pagehide', self.onLeave);
 		}
 		if (isBroadcasting()) void stopBroadcast();
+		clearPinnedReply();
 	},
 
 	view(vnode) {
@@ -247,6 +250,7 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 				}
 				self.proposalId = null;
 				// Only what was sent is cleared: words typed meanwhile stay (and stay a draft).
+				if (sentProposal) clearPinnedReply();
 				if ((self.edit ?? '').trim() === text) {
 					clearDraft(uid, proposalScope, 'proposal');
 					self.edit = undefined;
@@ -302,7 +306,12 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 				})
 			: null;
 
+		const pinned = replyUi.pinned;
+
 		return m('.write-panel', [
+			showBox && sentProposal && pinned?.proposalId === sentProposal.statementId
+				? m(PinnedReply, { reply: pinned.reply })
+				: null,
 			showBox
 				? m(WriteBox, {
 						label: t('proposal.mine'),
@@ -331,6 +340,7 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 							'data-testid': 'proposal-edit-done',
 							onclick: () => {
 								self.editId = null;
+								clearPinnedReply();
 							},
 						},
 						t('proposal.edit_done'),
@@ -354,7 +364,9 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 										disabled: !canSend || undefined,
 										onclick: send,
 									},
-									busySend ? t('text.checking') : t('proposal.send_mine'),
+									busySend
+										? t('text.checking')
+										: t(sentProposal ? 'proposal.save_new_version' : 'proposal.send_mine'),
 								)
 							: null,
 						// The holder can always give the pen back, even when the box is locked (a freeze while writing).

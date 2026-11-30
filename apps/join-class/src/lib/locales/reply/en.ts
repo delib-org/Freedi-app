@@ -13,7 +13,7 @@ const reply: Record<string, string> = {
 	'reply.by_teacher': 'Teacher',
 	'reply.new_n': '{{n}} new replies',
 	'reply.new_one': '1 new reply',
-	'reply.improve': 'Improve my proposal',
+	'reply.improve': 'Improve my proposal using this comment',
 	'reply.improve_closed': 'Proposals could be improved until the vote opened',
 	'reply.refused':
 		'Your reply was not sent: it has words that could hurt. Please write it again in other words.',
@@ -47,6 +47,10 @@ const reply: Record<string, string> = {
 	'proposal.refused':
 		'Your proposal was not sent: it has words that could hurt. Please write it again in other words.',
 	'text.checking': 'Checking…',
+	'reply.updated_after': 'Updated after your comment',
+	'reply.pinned_label': 'The comment you are answering',
+	'reply.rewrite_guide': "Rewrite so it's clearer, then press Save new version",
+	'proposal.save_new_version': 'Save new version',
 };
 
 export default reply;

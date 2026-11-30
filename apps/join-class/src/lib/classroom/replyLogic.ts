@@ -121,3 +121,40 @@ export function threadsToOpen(
 
 	return opening;
 }
+
+/**
+ * "Improve my proposal using this comment" (owner only): a visible comment by
+ * somebody else on the viewer's own proposal, while the proposal can still change.
+ */
+export function canImproveFromReply(
+	reply: Statement,
+	proposal: Statement,
+	viewerUid: string,
+	ballotFrozen: boolean,
+): boolean {
+	return (
+		!ballotFrozen &&
+		isReply(reply) &&
+		proposal.creatorId === viewerUid &&
+		reply.creatorId !== viewerUid &&
+		reply.hide !== true
+	);
+}
+
+/**
+ * The commenter's own reply was answered: the author saved a new version after
+ * it was written. Uses the server's `classEditedAt` (a rating moves `lastUpdate`,
+ * so that field cannot say "the text changed").
+ */
+export function updatedAfterReply(
+	reply: Statement,
+	proposal: Statement,
+	viewerUid: string,
+): boolean {
+	return (
+		isReply(reply) &&
+		reply.creatorId === viewerUid &&
+		proposal.creatorId !== viewerUid &&
+		(proposal.classEditedAt ?? 0) > (reply.createdAt ?? 0)
+	);
+}

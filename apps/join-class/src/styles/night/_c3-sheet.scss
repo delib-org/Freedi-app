@@ -112,6 +112,28 @@
   font-size: 17px;
 }
 
+#{$night} .reply__updated {
+  color: var(--night-card-ink);
+  font-size: 15px;
+}
+
+// The comment pinned above the edit box: a lilac card, so the white write box stays the focus.
+#{$night} .pinned-reply {
+  padding: 12px 16px;
+  @include night-card;
+}
+
+#{$night} .pinned-reply__label,
+#{$night} .pinned-reply__guide {
+  color: var(--night-card-ink);
+  font-size: 17px;
+}
+
+#{$night} .pinned-reply__text {
+  color: var(--night-card-ink);
+  font-size: 18px;
+}
+
 // ---- the composer, pinned at the foot of the sheet -------------------------------------------
 #{$night} .reply-composer {
   gap: 10px;

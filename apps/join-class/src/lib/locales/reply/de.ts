@@ -13,7 +13,7 @@ const reply: Record<string, string> = {
 	'reply.by_teacher': 'Lehrkraft',
 	'reply.new_n': '{{n}} neue Kommentare',
 	'reply.new_one': '1 neuer Kommentar',
-	'reply.improve': 'Meinen Vorschlag verbessern',
+	'reply.improve': 'Meinen Vorschlag mit diesem Kommentar verbessern',
 	'reply.improve_closed': 'Vorschläge konnten bis zum Start der Abstimmung verbessert werden',
 	'reply.refused':
 		'Der Kommentar wurde nicht gesendet: Er enthält Wörter, die verletzen könnten. Schreibt ihn bitte neu, mit anderen Worten.',
@@ -48,6 +48,10 @@ const reply: Record<string, string> = {
 	'proposal.refused':
 		'Der Vorschlag wurde nicht gesendet: Er enthält Wörter, die verletzen könnten. Schreibt ihn bitte neu, mit anderen Worten.',
 	'text.checking': 'Wird geprüft…',
+	'reply.updated_after': 'Nach deinem Kommentar aktualisiert',
+	'reply.pinned_label': 'Der Kommentar, auf den du antwortest',
+	'reply.rewrite_guide': 'Schreibe ihn klarer um und tippe dann auf „Neue Version speichern“',
+	'proposal.save_new_version': 'Neue Version speichern',
 };
 
 export default reply;

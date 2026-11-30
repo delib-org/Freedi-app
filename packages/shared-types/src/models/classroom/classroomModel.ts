@@ -297,6 +297,12 @@ export const ClassReplyStatementFieldsSchema = {
 	 * student. A later edit that passes the check removes it.
 	 */
 	classLanguageUncheckedAt: optional(number()),
+	/**
+	 * Server-written (classEditProposal) when the author rewrites a sent
+	 * proposal, in ms. A rating also moves `lastUpdate`, so only this field says
+	 * "the text changed": a reply older than it was answered by a newer version.
+	 */
+	classEditedAt: optional(number()),
 };
 
 /** IA 24.3: the longest proposal a student sends, in characters (callables + phone). */
