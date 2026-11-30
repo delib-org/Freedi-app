@@ -330,6 +330,7 @@ describe('classEditProposal', () => {
 		expect(fake.read('statements/p1')).toMatchObject({
 			statement: 'Plant more trees',
 			lastUpdate: NOW + 5,
+			classEditedAt: NOW + 5,
 		});
 	});
 
@@ -365,6 +366,7 @@ describe('classEditProposal', () => {
 		);
 		expect(res).toEqual({ ok: false, reason: 'language' });
 		expect(fake.read('statements/p1')).toMatchObject({ statement: 'Plant trees' });
+		expect(fake.read('statements/p1')).not.toHaveProperty('classEditedAt');
 		expect(flags(fake)[0]).toMatchObject({ kind: 'proposal', targetId: 'p1', text: 'idiots' });
 	});
 
