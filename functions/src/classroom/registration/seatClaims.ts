@@ -2,6 +2,7 @@ import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { CLASS_SEAT_CLAIMS_COLLECTION, classSeatClaimId } from '@freedi/shared-types';
 import type { ClassSeatClaim } from '@freedi/shared-types';
 import { subscriptionRef } from '../classroomAccess';
+import { registrationSeatsQuery } from './registrationAccess';
 import type { RegistrationSeatDoc } from './registrationAccess';
 
 /**
@@ -73,4 +74,22 @@ export async function withdrawSeatClaim(
 	mainId: string,
 ): Promise<void> {
 	await seatClaimRef(firestore, callerUid, mainId).delete();
+}
+
+/**
+ * The registration seat this device already holds in the lesson, if any (class
+ * pentest M-1). One device sits at one seat: a second name from the same device
+ * is a claim for the teacher, not a second seat. Two equalities, so no composite index.
+ */
+export async function seatHeldByCaller(
+	firestore: Firestore,
+	mainId: string,
+	callerUid: string,
+): Promise<RegistrationSeatDoc | undefined> {
+	const held = await registrationSeatsQuery(firestore, mainId)
+		.where('classUid', '==', callerUid)
+		.limit(1)
+		.get();
+
+	return held.docs[0]?.data() as RegistrationSeatDoc | undefined;
 }

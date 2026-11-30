@@ -23,7 +23,12 @@ import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { arriveOnRegistration, joinWithoutRegistration } from './arrival';
 import { loadConnectedLesson, registrationSeatRef } from './registrationAccess';
 import type { ConnectedLesson, RegistrationSeatDoc } from './registrationAccess';
-import { fileSeatClaim, isSeatHeldByOther, withdrawSeatClaim } from './seatClaims';
+import {
+	fileSeatClaim,
+	isSeatHeldByOther,
+	seatHeldByCaller,
+	withdrawSeatClaim,
+} from './seatClaims';
 
 /** Three results are enough to know a name is shared. */
 const NAME_MATCH_LIMIT = 3;
@@ -146,6 +151,17 @@ export async function arriveByName(
 		return { outcome: 'joined', ...arrival };
 	};
 	const seat = async (match: NameMatch): Promise<ClassArriveByNameResponse> => {
+		// One device, one seat per lesson (class pentest M-1): a second, different name
+		// goes to the teacher and reveals no table or topic. Typing the same name again
+		// is not a second seat.
+		const own = await seatHeldByCaller(firestore, mainId, callerUid);
+		if (own && own.registrationUid !== match.registrationUid) {
+			// Before the seating is copied the seat has no ledger to file a claim on.
+			if (!match.ledger) return { outcome: 'nameTaken' };
+			await fileSeatClaim(firestore, { mainId, callerUid, ledger: match.ledger, now });
+
+			return { outcome: 'awaitingTeacher' };
+		}
 		if (match.ledger && (await isSeatHeldByOther(firestore, mainId, match.ledger, callerUid))) {
 			await fileSeatClaim(firestore, { mainId, callerUid, ledger: match.ledger, now });
 
