@@ -186,9 +186,10 @@ function isPermissionDenied(error: unknown): boolean {
 }
 
 /**
- * One attempt at a candidate code. Another workspace's code is not readable
- * (audit S9: only its own admins read a code), so a refused read of the
- * candidate means "taken": null, try another.
+ * One attempt at a candidate code. The candidate is not read first: no code is
+ * readable unless it is one's own, a missing one included (class pen test
+ * X4b), so the claim is the test. Writing over another lesson's code is an
+ * update the rules refuse: permission-denied means "taken", null, try another.
  */
 async function claimCodeTransaction(
 	mainRef: DocumentReference,
@@ -201,7 +202,6 @@ async function claimCodeTransaction(
 			const existing = (mainSnap.data() as Statement | undefined)?.statementSettings?.classCode;
 			if (existing) return existing;
 			const codeRef = doc(db, CLASS_CODES_COLLECTION, candidate);
-			if ((await tx.get(codeRef)).exists()) return null;
 			const now = Date.now();
 			tx.set(codeRef, { mainId, createdAt: now });
 			tx.set(

@@ -865,12 +865,33 @@ service cloud.firestore {
                request.resource.data.createdAt is number;
       }
 
-      // get only, never a list.
+      // Class pen test M-2 / X8: a client claim (join-class ensureClassCode,
+      // for a lesson the server gave no code) binds the code to ONE class
+      // lesson: an admin of it, a lesson plan and no code on it before this
+      // write, and the same write (the claim transaction) stamps this code on
+      // it. Lessons themselves are server-made (M-5), so nobody can mint
+      // statements to hoard codes. classStartLesson / classCloneLesson write
+      // codes through the Admin SDK.
+      function claimsCodeForCodelessLesson(mainId) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(mainId)));
+        let before = get(path).data.get('statementSettings', {});
+        return before.get('lessonPlan', null) != null &&
+               before.get('classHome', null) == null &&
+               before.get('classCode', null) == null &&
+               getAfter(path).data.get('statementSettings', {}).get('classCode', null) == code;
+      }
+
+      // get only, never a list, and only of a code that exists and is one's
+      // own: a get of a missing code used to succeed, which told anyone which
+      // of the million codes are taken without the classResolveCode limit
+      // (X4b). The claim transaction no longer reads the candidate first.
       allow get: if request.auth.uid != null &&
-                    (resource == null || isClassCodeAdmin(resource.data.mainId));
+                    resource != null &&
+                    isClassCodeAdmin(resource.data.mainId);
       allow create: if request.auth.uid != null &&
                        isValidClassCode() &&
-                       isClassCodeAdmin(request.resource.data.mainId);
+                       isClassCodeAdmin(request.resource.data.mainId) &&
+                       claimsCodeForCodelessLesson(request.resource.data.mainId);
       allow update: if request.auth.uid != null &&
                        isValidClassCode() &&
                        resource.data.mainId == request.resource.data.mainId &&
