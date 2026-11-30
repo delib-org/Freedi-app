@@ -2940,11 +2940,25 @@ service cloud.firestore {
         let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(id)));
         return exists(path) && get(path).data.get('role', '') in ['admin', 'statement-creator', 'creator'];
       }
+      // Class pen test M-7: the question's own creator, or an admin of the
+      // question itself, is NOT a teacher of it: a student who writes a table
+      // question (and the server makes every author an admin of what they
+      // wrote) would read classmates' ratings under it. A teacher is an admin
+      // of the lesson (the question's parent, or the question itself when it is
+      // the lesson) or of the class home above it (its top), the LESSON's
+      // creator (as the server's isCreatorOf), or a system admin.
+      function isLessonCreatedByMe(id) {
+        let path = /databases/$(database)/documents/statements/$(cleanPath(string(id)));
+        let lesson = exists(path) ? get(path).data : null;
+        return lesson != null && isClassLessonDoc(lesson) &&
+               (lesson.get('creatorId', '') == request.auth.uid ||
+                (lesson.get('creator', null) is map && lesson.creator.get('uid', '') == request.auth.uid));
+      }
       function isClassTeacherOf(parentId, question) {
-        return question.get('creatorId', '') == request.auth.uid ||
-               isEvaluationsAdminOf(parentId) ||
-               isEvaluationsAdminOf(question.get('parentId', 'none')) ||
+        let lessonId = isClassLessonDoc(question) ? parentId : question.get('parentId', 'none');
+        return isEvaluationsAdminOf(lessonId) ||
                isEvaluationsAdminOf(question.get('topParentId', 'none')) ||
+               isLessonCreatedByMe(lessonId) ||
                isSystemAdminUser();
       }
       function mayReadRatingsUnder(parentId) {
@@ -3135,13 +3149,24 @@ service cloud.firestore {
       // the lesson needs another student's ballot, so a teacher gets the
       // counters like everyone else. Reached only through `parentId`, which is
       // what forces a query to be scoped to one question.
+      // Class pen test M-7: inside a Class lesson (a class question, or one
+      // whose top is a class home) neither the question's creator nor an admin
+      // of the question itself sees the ballots: a student's own table question
+      // would make them its "teacher". There only an admin of the lesson (its
+      // parent) or of the home (its top) does. No extra read.
+      function isClassBallotQuestion(question) {
+        let top = question.get('topParentId', '');
+        return question.get('statementSettings', {}).get('classRole', '') != '' ||
+               (top is string && top.matches('^jc(Class|Teacher)_.*'));
+      }
       function mayReadQuestionBallots(parentId) {
         let path = /databases/$(database)/documents/statements/$(cleanPath(string(parentId)));
         let question = exists(path) ? get(path).data : null;
         return question != null &&
                question.get('statementSettings', {}).get('classRole', '') != 'challenge' &&
-               (question.get('creatorId', '') == request.auth.uid ||
-                isAdminOfStatement(parentId) ||
+               ((!isClassBallotQuestion(question) &&
+                 (question.get('creatorId', '') == request.auth.uid ||
+                  isAdminOfStatement(parentId))) ||
                 isAdminOfStatement(question.get('parentId', 'none')) ||
                 isAdminOfStatement(question.get('topParentId', 'none')));
       }
