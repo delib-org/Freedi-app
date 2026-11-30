@@ -14,6 +14,12 @@ The emulator port is **8081** (from `firebase.json`), not Firebase's default
 8080. Pointing this harness at 8080 quietly starts a second emulator with no
 rules loaded, and then every assertion passes for the wrong reason.
 
+`classroom/class-live-drafts.test.mjs` tests `database.rules.json` and needs the
+Database emulator. `npm run test:rules:exec` starts it, and `firebase emulators:exec`
+announces it in `FIREBASE_DATABASE_EMULATOR_HOST`; against an emulator you already
+run, set `DATABASE_EMULATOR_PORT` (9000 in `firebase.json`). Without either that
+suite is skipped.
+
 `storage.test.mjs` also needs the Storage emulator, because `storage.rules`
 reads Firestore. Start both together on a `demo-` project and tell the harness
 the Storage port; without `STORAGE_EMULATOR_PORT` that suite is skipped:
