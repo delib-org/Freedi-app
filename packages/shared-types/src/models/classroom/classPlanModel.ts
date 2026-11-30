@@ -86,6 +86,8 @@ export const ClassGameSettingsSchema = object({
 	tableSize: optional(number()),
 	allowOwnQuestions: optional(boolean()),
 	sideQuestion: optional(string()),
+	/** The lesson look ('game' | 'solid') new lessons start with. Plain string (strict-parse trap); read through `lessonLookOf`. */
+	lessonLook: optional(string()),
 	/** @deprecated single video of old lessons; `introVideos` supersedes it. */
 	videoUrl: optional(string()),
 });

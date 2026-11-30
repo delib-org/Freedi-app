@@ -70,7 +70,7 @@ function content(attrs: LessonMoreAttrs, close: () => void): m.Children {
 			close,
 			'console-student-screen',
 		),
-		linkItem(`/t/${mid}/plan`, t('teacher.row.plan'), close, 'console-plan-link'),
+		linkItem(`/t/${mid}/plan`, t('plan.title_lesson'), close, 'console-plan-link'),
 		m(ConsoleSettings),
 		showsRegistration
 			? linkItem(

@@ -171,6 +171,25 @@ describe('classStartLesson', () => {
 		expect(fake.read('classCodes/222222')).toEqual({ mainId: NEW, createdAt: NOW });
 	});
 
+	it("copies the game's lesson look into the new lesson (solid kept, absent stays absent)", async () => {
+		const solid = new FakeFirestore();
+		seedPlanAndGame(solid, TEACHER.uid, {
+			...SNAPSHOT,
+			settings: { ...SNAPSHOT.settings, lessonLook: 'solid' },
+		});
+		seedClass(solid);
+		await startLesson(solid.asFirestore(), TEACHER, req(), deps());
+		const copied = solid.read(`statements/${NEW}`) as unknown as Statement;
+		expect(copied.statementSettings?.lessonLook).toBe('solid');
+
+		const plain = new FakeFirestore();
+		seedPlanAndGame(plain);
+		seedClass(plain);
+		await startLesson(plain.asFirestore(), TEACHER, req(), deps());
+		const none = plain.read(`statements/${NEW}`) as unknown as Statement;
+		expect(none.statementSettings?.lessonLook).toBeUndefined();
+	});
+
 	it('is idempotent on newMainId and reuses the home on the next lesson', async () => {
 		const fake = new FakeFirestore();
 		seedPlanAndGame(fake);

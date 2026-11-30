@@ -12,6 +12,7 @@ import actFor from './actFor/nl';
 import bridge from './bridge/nl';
 import consoleUi from './consoleUi/nl';
 import frontDoor from './frontDoor/nl';
+import planSettings from './planSettings/nl';
 
 const nl: Record<string, string> = {
 	...vote,
@@ -72,25 +73,19 @@ const nl: Record<string, string> = {
 	// Delegates
 	// /invite
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'De vragen plannen',
-	'plan.details.help':
-		'Algemene instellingen van de les: taal, de stap met de kanten en de limieten voor spreektijd en voorstellen.',
 	'plan.help':
 		'Bereid de les voor in de volgorde waarin ze verloopt: details, de op te lossen vraag, de inleiding en de tafelvragen.',
 	'plan.sides.help':
 		'In deze stap geeft elke leerling aan naar welke kant hij of zij neigt. Zo kunnen we aan elke tafel leerlingen van beide kanten plaatsen en ontstaan gemengde tafels.',
-	'plan.sides.title': 'De stap met de kanten',
 	'plan.back': 'De les',
 	'plan.loading': 'Plan wordt geladen',
 	'plan.challenge.title': 'De vraag om op te lossen',
 	'plan.challenge.help':
 		'De hoofdvraag van de les. De hele klas bedenkt er oplossingen voor en stemt erover.',
 	'plan.challenge.placeholder': 'Welke vraag moeten de leerlingen oplossen?',
-	'plan.details.title': 'Details van de les',
 	'plan.details.side_question': 'De vraag die leerlingen op de schuifbalk beantwoorden',
 	'plan.details.claim_a': 'Wat de eerste kant zegt',
 	'plan.details.claim_b': 'Wat de tweede kant zegt',
-	'plan.details.claim.placeholder': 'Optioneel. Eén zin die deze kant beschrijft',
 	'console.gate.label': 'Het doel: hoeveel instemming nodig is om te slagen',
 	'console.gate.value': 'Doel: {{value}}%',
 	'console.gate.help': 'Een voorstel haalt het doel als de instemming dit percentage bereikt.',
@@ -655,6 +650,7 @@ const nl: Record<string, string> = {
 	'share.whatsapp': 'Delen via WhatsApp',
 	'share.linkedin': 'Delen via LinkedIn',
 	'share.copy_link': 'Link kopiëren',
+	...planSettings,
 };
 
 export default nl;
