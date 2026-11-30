@@ -28,8 +28,8 @@ import {
 	subscriptionRef,
 } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
-import { classSideRef } from '../classSides';
-import { gateOf, supportShownToAll } from '../supportAccess';
+import { classSideRef, lockSides } from '../classSides';
+import { gateOf, supportShownToAll, supportStepOpen } from '../supportAccess';
 import { loadMembership } from '../classroomMembers';
 import { loadConnectedLesson, registrationSeatsQuery } from './registrationAccess';
 import type { RegistrationSeatDoc } from './registrationAccess';
@@ -56,10 +56,21 @@ export async function registrationSupport(
 			throw new ClassroomError('permission-denied', 'Support by side is not shown yet');
 		}
 	}
+	// The same two gates as classSupportBySide (class pentest L-5): totals only at the
+	// steps that freeze every side, and the first answer locks the sides for good,
+	// written BEFORE any total leaves, so no total exists that a later change could be
+	// compared with.
+	if (!supportStepOpen(main)) {
+		throw new ClassroomError(
+			'failed-precondition',
+			'Support by side is shown at Vote and Summary only',
+		);
+	}
 	const question = session.settings.positionQuestion;
 	if (!question) {
 		throw new ClassroomError('failed-precondition', 'The registration asked no position');
 	}
+	await lockSides(firestore, mainId);
 
 	const ledger = (await registrationSeatsQuery(firestore, mainId).get()).docs
 		.map((d) => d.data() as RegistrationSeatDoc)

@@ -133,6 +133,23 @@ function penTableOf(
 	return tableRef(firestore, sub.tableId);
 }
 
+/**
+ * The pen exists only at Proposals (tablePen.ts: "The pen is only used at Proposals"), and a
+ * student writes only while holding it. So at any other step of a planned lesson a student has
+ * no pen and no way to write: refuse, instead of letting a direct call skip the pen (class
+ * pentest L-5). A teacher acts for students at any step. A lesson with no plan has no steps,
+ * tables or pen at all (an old top-level lesson), so it is left as it was.
+ */
+function assertProposalsOpenForStudent(main: Statement, teacher: boolean): void {
+	const step = lessonStepOf(main);
+	if (teacher || step === null || step === 'proposals') return;
+	throw new ClassroomError(
+		'failed-precondition',
+		'The pen is only used at Proposals',
+		'not-writing',
+	);
+}
+
 function noPen(): ClassroomError {
 	return new ClassroomError(
 		'failed-precondition',
@@ -172,6 +189,7 @@ export async function postProposal(
 	// A retry after a dropped answer is the same write, whichever of the author's proposals it is.
 	if (held.some((p) => p.statementId === proposalId)) return { ok: true, proposalId };
 	assertMayAddProposal(limit, held.length);
+	assertProposalsOpenForStudent(main, teacher);
 	// At Proposals a student writes only while holding the table's pen (the phone takes it first).
 	// Checked after the retry answer above (a retry comes after the send freed the pen) and before the language check.
 	if (penTableRef) {

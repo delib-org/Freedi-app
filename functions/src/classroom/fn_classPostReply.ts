@@ -183,8 +183,15 @@ export async function postReply(
 			tx.get(replyRef),
 			tx.get(statementRef(firestore, proposalId)),
 		]);
-		// A retry after a dropped answer: the reply is already there.
-		if (existing.exists) return false;
+		if (existing.exists) {
+			// A retry after a dropped answer: only this caller's own reply to this proposal
+			// counts. Any other doc at that id is a collision, answered as one (class pentest
+			// L-5), so ok:true never confirms a write that did not happen.
+			const own = existing.data() as Statement | undefined;
+			if (own?.creatorId === actorUid && own.parentId === proposalId && own.classReply)
+				return false;
+			throw new ClassroomError('already-exists', 'That reply id is taken');
+		}
 		const current = (fresh.data() as Statement | undefined) ?? proposal;
 		const decision = decideReplyPush({
 			now,
