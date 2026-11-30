@@ -175,18 +175,19 @@
   margin-block-start: 20px;
 }
 
+// Agree is sage, disagree the danger ink; the number carries a sign too, so colour is never alone.
+#{$mulberry} .gate-panel {
+  --gate-agree: var(--mul-ready-ink);
+  --gate-disagree: var(--mul-danger-ink);
+  --gate-track-h: 12px;
+}
+
 #{$mulberry} .gate-panel__track {
-  block-size: 12px;
   background: var(--mul-well);
 }
 
-// Not through the gate yet: a neutral fill (4.9:1 on the track); through it: sage.
-#{$mulberry} .gate-panel__fill {
+#{$mulberry} .gate-panel__zero {
   background: var(--mul-ink-soft);
-}
-
-#{$mulberry} .gate-panel__row--passed .gate-panel__fill {
-  background: var(--mul-ready-ink);
 }
 
 #{$mulberry} .gate-panel__line {

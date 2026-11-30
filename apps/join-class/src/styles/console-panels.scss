@@ -1,6 +1,14 @@
 // Teacher console partial: gate panel, what they wrote, vote switches. See console.scss for the shared tokens.
 
 // ---- gate panel -------------------------------------------------------------
+// The gate board: a -1 .. 0 .. +1 scale (Trello XTaTOChc). Every position is measured from the INLINE start
+// (inset-inline-start), so a right-to-left page mirrors bars, axis and gate line together.
+.gate-panel {
+  --gate-agree: var(--agree);
+  --gate-disagree: var(--disagree);
+  --gate-track-h: 14px;
+}
+
 .gate-panel__list {
   display: flex;
   flex-direction: column;
@@ -10,9 +18,10 @@
   list-style: none;
 }
 
-.gate-panel__row {
+.gate-panel__row,
+.gate-panel__axis {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(120px, 3fr) 48px 96px;
+  grid-template-columns: minmax(0, 2fr) minmax(120px, 3fr) 56px 150px;
   align-items: center;
   gap: var(--space-md);
 }
@@ -25,37 +34,60 @@
 
 .gate-panel__track {
   position: relative;
-  height: 14px;
+  height: var(--gate-track-h);
   overflow: visible;
   background: var(--paper-deep);
   border-radius: var(--radius-full);
 }
 
-.gate-panel__fill {
+// The 0 point: a thin mark in the middle of the track.
+.gate-panel__zero {
   position: absolute;
-  inset: 0;
-  background: var(--ink-soft);
-  border-radius: inherit;
-  transform: scaleX(var(--fill, 0));
-  transform-origin: inline-start;
+  inset-block: -2px;
+  inset-inline-start: 50%;
+  width: 2px;
+  background: var(--ink-muted);
+  margin-inline-start: -1px;
+}
 
-  .gate-panel__row--passed & {
-    background: var(--teal-600);
+.gate-panel__bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--from, 0.5) * 100%);
+  inline-size: calc(var(--span, 0) * 100%);
+  border-radius: var(--radius-full);
+
+  &--agree {
+    background: var(--gate-agree);
+  }
+
+  &--disagree {
+    background: var(--gate-disagree);
   }
 }
 
 .gate-panel__line {
   position: absolute;
   inset-block: -4px;
-  inset-inline-start: calc(var(--gate, 0) * 100%);
+  inset-inline-start: calc(var(--at, 0) * 100%);
   width: 3px;
-  background: var(--terra-600);
+  background: var(--ink);
   border-radius: var(--radius-full);
+  margin-inline-start: -1.5px;
 }
 
 .gate-panel__score {
   font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
   text-align: end;
+
+  &--agree {
+    color: var(--gate-agree);
+  }
+
+  &--disagree {
+    color: var(--gate-disagree);
+  }
 }
 
 .gate-panel__note {
@@ -66,6 +98,61 @@
     color: var(--teal-700);
     font-weight: var(--font-weight-bold);
   }
+}
+
+// ---- the axis under the list: -1, 0, +1 and the gate line ------------------------------------
+.gate-panel__axis {
+  margin-block-start: var(--space-xs);
+}
+
+.gate-panel__scale {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.gate-panel__ticks,
+.gate-panel__gate-flag {
+  position: relative;
+  block-size: 1.5em;
+  font-size: var(--font-size-sm);
+}
+
+// A label hung on a point: a zero-width box at the point, the text centred on it (or leaning inward
+// at the two ends). flex-start/flex-end follow the writing direction, so RTL needs no special case.
+.gate-panel__anchor {
+  position: absolute;
+  inset-inline-start: calc(var(--at, 0) * 100%);
+  inline-size: 0;
+  display: flex;
+  justify-content: center;
+
+  &--start {
+    justify-content: flex-start;
+  }
+
+  &--end {
+    justify-content: flex-end;
+  }
+
+  &--agree {
+    color: var(--gate-agree);
+  }
+
+  &--disagree {
+    color: var(--gate-disagree);
+  }
+
+  &--gate {
+    color: var(--ink);
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.gate-panel__anchor-text {
+  flex: none;
+  white-space: nowrap;
 }
 
 // ---- what they wrote --------------------------------------------------------

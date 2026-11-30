@@ -132,10 +132,6 @@ export interface GateRow {
 	passed: boolean;
 	/** How far below the gate (0 when passed). */
 	gap: number;
-	/** Consensus clamped to 0..1 for the bar fill. */
-	fill: number;
-	/** Gate clamped to 0..1 for the gate line. */
-	gateFill: number;
 }
 
 function clamp01(value: number): number {
@@ -156,8 +152,6 @@ export function gateRows(options: readonly Statement[], gate: number): GateRow[]
 				consensus,
 				passed,
 				gap: passed ? 0 : Math.round((gate - consensus) * GATE_ROUNDING) / GATE_ROUNDING,
-				fill: clamp01(consensus),
-				gateFill: clamp01(gate),
 			};
 		})
 		.sort((a, b) => b.consensus - a.consensus || a.id.localeCompare(b.id));

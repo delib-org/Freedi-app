@@ -187,9 +187,14 @@ $tap: 44px;
   }
 
   // gate panel: sentence on its own line, bar + score + note below
-  .gate-panel__row {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .gate-panel__row,
+  .gate-panel__axis {
+    grid-template-columns: minmax(0, 1fr) 56px;
     gap: var(--space-xs) var(--space-sm);
+  }
+
+  .gate-panel__scale {
+    grid-column: 1;
   }
 
   .gate-panel__text {
