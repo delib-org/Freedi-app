@@ -1495,6 +1495,33 @@ service cloud.firestore {
                request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'creatorId', 'creator', 'classTable']) &&
                isClassChallenge(resource.data.parentId);
       }
+      // Class pen test H-2. Beyond the text, the ballot is built from a
+      // proposal's consensus, evaluation and hide (ballotLogic.ts), and its
+      // author is isCreator(), so isAllowedToUpdate() let them set those, undo a
+      // teacher's hide, or rewrite description / accessScope / classEditedAt.
+      // The join-class client never updates a proposal it wrote (rewording goes
+      // through classEditProposal); only the teacher writes hide / forceShow
+      // (setOptionFlag). So on a proposal, whoever is not a host of it may change
+      // only what any participant may (onlyParticipationFieldsChanged). The
+      // get() of the challenge is the one rewordsClassProposal already made, and
+      // it is paid only when a non-participation field changes on an option.
+      function classProposalParticipationOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['joined', 'organizers', 'evidence', 'lastUpdate', 'lastChildUpdate']);
+      }
+      // A host of a proposal, as isAuthorized() sees one: an admin of the
+      // challenge (its parent) or of the top (the class home), or a system admin.
+      function isClassProposalHost() {
+        return checkParentAdmin() || checkTopParentAdmin() || isSystemAdminUser();
+      }
+      function editsClassProposalAsNonHost() {
+        return resource != null &&
+               resource.data.get('statementType', '') == 'option' &&
+               resource.data.get('parentId', null) != null &&
+               !classProposalParticipationOnly() &&
+               isClassChallenge(resource.data.parentId) &&
+               !isClassProposalHost();
+      }
       // An update may not MAKE a proposal either: moving an option under the challenge, or
       // turning a statement already there into an option, would skip the limit and the
       // language check. The get() is paid only when the type or the parent really changes.
@@ -1937,6 +1964,7 @@ service cloud.firestore {
                        !isClassReply() &&
                        !changesClassReplyFields() &&
                        !rewordsClassProposal() &&
+                       !editsClassProposalAsNonHost() &&
                        !makesClassProposal() &&
                        !changesClassAuthor() &&
                        !changesClassEnteredBy() &&
