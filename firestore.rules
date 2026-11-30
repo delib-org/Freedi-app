@@ -1522,6 +1522,59 @@ service cloud.firestore {
                isClassChallenge(resource.data.parentId) &&
                !isClassProposalHost();
       }
+      // Class pen test M-6: forged table answers. The table marker (classTable)
+      // says which table wrote something, and its coAuthors get an automatic +1
+      // in their names (autoEvaluations.ts). Table answers and proposals are the
+      // server's (classPostProposal, the table step callables); the only marked
+      // statement a join-class client creates is a table's own question
+      // (createTableQuestion: a question, shared false, no co-authors). So a
+      // client may create a marked statement only in that shape, at the table its
+      // own subscription to the lesson (the question's parent) names. One get(),
+      // paid only by a statement that carries the marker.
+      function myClassTableAt(lessonId) {
+        let path = /databases/$(database)/documents/statementsSubscribe/$(string(request.auth.uid) + '--' + cleanPath(string(lessonId)));
+        return exists(path) ? get(path).data.get('tableId', null) : null;
+      }
+      function classTableMarkerCreateOk(d) {
+        let marker = d.get('classTable', null);
+        return marker == null ||
+               (d.get('statementType', '') == 'question' &&
+                marker is map &&
+                marker.keys().hasOnly(['tableId', 'shared', 'coAuthors']) &&
+                marker.get('shared', true) == false &&
+                marker.get('coAuthors', null) is list &&
+                marker.coAuthors.size() == 0 &&
+                marker.get('tableId', '') is string &&
+                marker.tableId == myClassTableAt(d.get('parentId', 'top')));
+      }
+      // ...and nothing created inside a Class lesson arrives with the tallies
+      // the server keeps (the ballot picks by consensus). "Inside": the parent is
+      // a class home, a lesson, a class question (classRole) or a marked
+      // statement (a proposal). The parent is the doc createPlaceOk reads, so
+      // this costs no extra billed read.
+      function classParentOf(parentId) {
+        let path = statementPathOf(parentId);
+        return parentId != 'top' && exists(path) ? get(path).data : {};
+      }
+      function isClassContext(parent) {
+        let settings = parent.get('statementSettings', null);
+        return parent.get('classTable', null) != null ||
+               (settings is map &&
+                (settings.get('classRole', '') != '' ||
+                 settings.get('lessonPlan', null) != null ||
+                 settings.get('classHome', null) != null));
+      }
+      function presetsServerTallies(d) {
+        return d.get('consensus', 0) != 0 ||
+               d.keys().hasAny(['evaluation', 'consensusValid', 'pro', 'con', 'votes', 'voted',
+                                'totalEvaluators', 'selections', 'topVotedOption', 'maxConsensus',
+                                'isVoted', 'PopperHebbianScore']);
+      }
+      function classStatementCreateOk() {
+        let d = request.resource.data;
+        return classTableMarkerCreateOk(d) &&
+               (!presetsServerTallies(d) || !isClassContext(classParentOf(d.get('parentId', 'top'))));
+      }
       // An update may not MAKE a proposal either: moving an option under the challenge, or
       // turning a statement already there into an option, would skip the limit and the
       // language check. The get() is paid only when the type or the parent really changes.
@@ -1943,6 +1996,7 @@ service cloud.firestore {
                        !createsClassHomeOrLesson() &&
                        createPlaceOk(request.resource.data.get('parentId', 'top')) &&
                        classEnteredByOf(request.resource.data) == null &&
+                       classStatementCreateOk() &&
                        request.resource.data.creatorId == request.auth.uid &&
                        createsAsSelf() &&
                        // A student the teacher removed writes nothing more

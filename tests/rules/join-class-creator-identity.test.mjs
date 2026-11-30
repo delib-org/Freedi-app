@@ -81,6 +81,8 @@ describe('join-class: creator identity and renaming (R6)', () => {
 	});
 
 	describe('creating a statement', () => {
+		// No table marker: since class pen test M-6 only the server writes a
+		// marked answer (tests/rules/classroom/class-table-answers.test.mjs).
 		const answer = (id, uid, creator) =>
 			statementDoc({
 				statementId: id,
@@ -90,7 +92,6 @@ describe('join-class: creator identity and renaming (R6)', () => {
 					topParentId: LESSON,
 					parents: [LESSON, GUIDING],
 					creator,
-					classTable: { tableId: `${LESSON}--1`, shared: false, coAuthors: [] },
 				},
 			});
 

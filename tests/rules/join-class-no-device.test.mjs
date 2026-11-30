@@ -342,8 +342,10 @@ describe('join-class no-device rules', () => {
 			);
 		});
 
-		it('still lets a student create an answer with an honest marker', async () => {
-			await assertSucceeds(
+		// Class pen test M-6: a marked answer is the server's to write, honest or
+		// not (no join-class client creates one since 2026-11-19).
+		it('refuses a student\'s marked answer, even an honest one (class pen test M-6)', async () => {
+			await assertFails(
 				setDoc(
 					doc(as(STUDENT), 'statements', 'answer-ok'),
 					option('answer-ok', GUIDING, STUDENT, { classTable: marker() }),
