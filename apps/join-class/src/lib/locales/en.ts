@@ -385,7 +385,7 @@ const en: Record<string, string> = {
 	'console.gate_needs': 'needs {{gap}} more to pass',
 	'console.gate_axis_min': '{{value}} disagree',
 	'console.gate_axis_max': '{{value}} agree',
-	'console.gate_line': 'Gate {{value}}',
+	'console.gate_line': 'Goal {{value}}',
 	'console.ratings_n': '{{count}} ratings',
 	'console.hidden_flag': 'Hidden from students',
 	'console.rate_for': 'Rate for {{name}}',

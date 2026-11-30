@@ -27,9 +27,13 @@ let writeTimer: number | null = null;
 
 /** The value the slider is dragged to, shown until the snapshot catches up. */
 let draft: number | null = null;
+/** The lesson the draft belongs to: a draft never follows the teacher into another lesson. */
+let draftFor: string | null = null;
 
 export function readLessonGate(): number {
-	const stored = gateOf(getChallengeQuestion(getSubQuestions()), getMainStatement());
+	const main = getMainStatement();
+	const stored = gateOf(getChallengeQuestion(getSubQuestions()), main);
+	if (draft !== null && draftFor !== main?.statementId) resetGateDraft();
 	if (draft !== null && Math.abs(draft - stored) < GATE_STEP / 2) draft = null;
 
 	return draft ?? stored;
@@ -38,11 +42,17 @@ export function readLessonGate(): number {
 /** Drop the optimistic value (a write failed) so the slider shows what is stored. */
 export function resetGateDraft(): void {
 	draft = null;
+	draftFor = null;
 }
 
-async function writeGateNow(value: number): Promise<void> {
+/** Writes on the lesson the drag started in; if the teacher has moved on, nothing is written. */
+async function writeGateNow(value: number, mainId: string): Promise<void> {
 	const main = getMainStatement();
-	if (!main) return;
+	if (!main || main.statementId !== mainId) {
+		resetGateDraft();
+
+		return;
+	}
 	const patch = { votingSettings: { threshold: value } };
 	await setMainStatementSetting(main.statementId, patch as Partial<typeof main>);
 	const challenge = getChallengeQuestion(getSubQuestions());
@@ -57,15 +67,18 @@ async function writeGateNow(value: number): Promise<void> {
  */
 export function writeLessonGate(value: number): void {
 	if (!Number.isFinite(value)) return;
+	const mainId = getMainStatement()?.statementId;
+	if (!mainId) return;
 	draft = value;
+	draftFor = mainId;
 	if (writeTimer !== null) window.clearTimeout(writeTimer);
 	writeTimer = window.setTimeout(() => {
 		writeTimer = null;
-		writeGateNow(value).catch((error: unknown) => {
+		writeGateNow(value, mainId).catch((error: unknown) => {
 			resetGateDraft();
 			captureException(error, {
 				operation: 'gateControl.writeLessonGate',
-				mainId: getMainStatement()?.statementId,
+				mainId,
 				gate: value,
 			});
 			m.redraw();

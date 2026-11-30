@@ -42,6 +42,19 @@ describe('gate control', () => {
 		vi.unstubAllGlobals();
 	});
 
+	it('a drag never lands on another lesson the teacher switched to', async () => {
+		const first = store.main;
+		writeLessonGate(0.9);
+		store.main = {
+			statementId: 'main-2',
+			votingSettings: { threshold: 0.5 },
+		} as unknown as Statement;
+		expect(readLessonGate()).toBe(0.5);
+		await vi.advanceTimersByTimeAsync(GATE_WRITE_DEBOUNCE_MS);
+		expect(store.setMainStatementSetting).not.toHaveBeenCalled();
+		store.main = first;
+	});
+
 	it('reads the stored gate until the slider is dragged', () => {
 		expect(readLessonGate()).toBe(0.6);
 	});
