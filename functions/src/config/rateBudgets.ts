@@ -17,9 +17,10 @@ export interface RateBudget {
 	/** Absent: no global counter (see the classroom budgets below for why). */
 	globalPerDay?: number;
 	/**
-	 * Refuse the call when the limiter itself errors. Email only: a burst of mail
-	 * cannot be taken back, while a burst of AI calls is a bill the global ceiling
-	 * still bounds, and refusing it would lock a classroom out on contention.
+	 * Refuse the call when the limiter itself errors. Email, and classResolveCode
+	 * (it guards the class-code space): a burst of mail cannot be taken back, while a
+	 * burst of AI calls is a bill the global ceiling still bounds, and refusing it
+	 * would lock a classroom out on contention.
 	 */
 	failClosed?: boolean;
 }
@@ -97,7 +98,9 @@ export const RATE_BUDGETS = {
 	// above): one address cannot spend the global counter for every other school.
 	classArriveByName: budget('classArriveByName', 20, 100000, ARRIVE_IP_HOUR),
 	classWalkIn: budget('classWalkIn', 5, 50000, WALK_IN_IP_HOUR),
-	classResolveCode: budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR),
+	// Fail closed (class pentest M-3): this budget is what slows walking the code space,
+	// so a limiter error must not let the lookup through. A miss is charged twice.
+	classResolveCode: { ...budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR), failClosed: true },
 	classStartLesson: budget('classStartLesson', 30, 20000, START_LESSON_IP_HOUR),
 	// Old-client copy of a lesson; every clone takes a class code (class pentest M-2).
 	classCloneLesson: budget('classCloneLesson', 20, 5000, START_LESSON_IP_HOUR),

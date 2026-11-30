@@ -7,6 +7,10 @@ describe('classResolveCode', () => {
 	function room(): FakeFirestore {
 		const fake = new FakeFirestore();
 		fake.seed('classCodes/123456', { mainId: 'lesson1', createdAt: 1 });
+		fake.seed('statements/lesson1', {
+			statementId: 'lesson1',
+			statementSettings: { lessonPlan: { steps: ['waiting'], stepIndex: 0 } },
+		});
 
 		return fake;
 	}
