@@ -50,6 +50,15 @@ const classBudget = (name: string, perUidPerHour: number): RateBudget => ({ name
 
 /** Roomy enough that a whole school behind one address is not throttled together. */
 const SCHOOL_IP_HOUR = 3000;
+/**
+ * Per-address ceilings for the join-class entry points (class pentest H-3). A school
+ * shares one address: about 40 students, several classes in a row. Arrival is a few
+ * calls per student (name, answer, pick), so 1500 an hour covers five full classes;
+ * walk-ins are the rarer branch. Teachers starting lessons are few.
+ */
+const ARRIVE_IP_HOUR = 1500;
+const WALK_IN_IP_HOUR = 600;
+const START_LESSON_IP_HOUR = 120;
 /** Subscribing happens once per person, so this stays tighter: it limits mailing-list stuffing. */
 const EMAIL_IP_HOUR = 600;
 
@@ -82,13 +91,14 @@ export const RATE_BUDGETS = {
 	// join-class arrival and lesson start (audit S3, R9, S9). The uid counter of
 	// the arrival budgets is keyed per uid AND lesson (the callable passes
 	// `uid--mainId`), so one student moving between lessons is never throttled.
-	// No IP budget on arrival: a whole class arrives at once from one address
-	// (a hot spot), and the lesson's walk-in cap bounds a flood of fresh uids.
-	// Resolving a code keeps one: it is what slows walking the code space.
-	classArriveByName: budget('classArriveByName', 20, 100000),
-	classWalkIn: budget('classWalkIn', 5, 50000),
+	// Arrival and start charge only after the cheap refusals (anonymous, bad input,
+	// unknown lesson), so a script cannot spend the global counters on calls that
+	// could never succeed. Each has a per-address ceiling sized for a school (see
+	// above): one address cannot spend the global counter for every other school.
+	classArriveByName: budget('classArriveByName', 20, 100000, ARRIVE_IP_HOUR),
+	classWalkIn: budget('classWalkIn', 5, 50000, WALK_IN_IP_HOUR),
 	classResolveCode: budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR),
-	classStartLesson: budget('classStartLesson', 30, 20000),
+	classStartLesson: budget('classStartLesson', 30, 20000, START_LESSON_IP_HOUR),
 
 	addEmailSubscriber: emailBudget('addEmailSubscriber', 10, 5000, EMAIL_IP_HOUR),
 	addFeedback: emailBudget('addFeedback', 5, 200, EMAIL_IP_HOUR),
