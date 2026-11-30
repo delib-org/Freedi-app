@@ -1,10 +1,11 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
-import { functionConfig } from '@freedi/shared-types';
+import { Collections, functionConfig, lessonStatusOf } from '@freedi/shared-types';
+import type { Statement } from '@freedi/shared-types';
 import type { ClassResolveCodeRequest, ClassResolveCodeResponse } from '@freedi/shared-types';
 import { db } from '../db';
 import { RATE_BUDGETS } from '../config/rateBudgets';
-import { enforceCallableRateLimit } from '../utils/rateLimit';
+import { enforceCallableRateLimit, isExhausted } from '../utils/rateLimit';
 import { requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { CLASS_CODES_COLLECTION } from './startLesson';
@@ -28,8 +29,40 @@ export async function resolveCode(
 	}
 	const snap = await firestore.collection(CLASS_CODES_COLLECTION).doc(code).get();
 	const mainId = (snap.data() as { mainId?: unknown } | undefined)?.mainId;
+	if (typeof mainId !== 'string' || !mainId) return { mainId: null };
 
-	return { mainId: typeof mainId === 'string' && mainId ? mainId : null };
+	// An ended or removed lesson's code answers exactly as an unknown code (class
+	// pentest M-3): a walked code space must not reveal lessons that once existed.
+	const main = (await firestore.collection(Collections.statements).doc(mainId).get()).data() as
+		| Statement
+		| undefined;
+	if (!main || !isLessonOpenForCode(main)) return { mainId: null };
+
+	return { mainId };
+}
+
+function isLessonOpenForCode(main: Statement): boolean {
+	const removed = main.statementSettings?.lessonRemovedAt;
+	if (typeof removed === 'number') return false;
+
+	return lessonStatusOf(main.statementSettings?.lessonPlan) !== 'ended';
+}
+
+/**
+ * A miss costs a second slot (class pentest M-3): a hit is a student arriving, a
+ * miss is a typo or a guess, and guessing is what the budget is for. Exhaustion
+ * here is not shown, so a miss answers like any other; the NEXT lookup is refused
+ * by the charge made before it.
+ */
+async function chargeMiss(
+	request: CallableRequest<ClassResolveCodeRequest>,
+	uid: string,
+): Promise<void> {
+	try {
+		await enforceCallableRateLimit(request, RATE_BUDGETS.classResolveCode, uid);
+	} catch (error) {
+		if (!isExhausted(error)) throw error;
+	}
 }
 
 export const classResolveCode = onCall(
@@ -39,8 +72,10 @@ export const classResolveCode = onCall(
 		try {
 			uid = requireUid(request);
 			await enforceCallableRateLimit(request, RATE_BUDGETS.classResolveCode, uid);
+			const resolved = await resolveCode(db, request.data);
+			if (resolved.mainId === null) await chargeMiss(request, uid);
 
-			return await resolveCode(db, request.data);
+			return resolved;
 		} catch (error) {
 			throw toHttpsError(error, { operation: 'classroom.classResolveCode', userId: uid });
 		}

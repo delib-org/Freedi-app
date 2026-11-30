@@ -83,6 +83,37 @@ describe('classPostProposal with the pen', () => {
 		await expect(send(fake, 'a', 'p1')).rejects.toMatchObject({ reason: 'no-pen' });
 	});
 
+	it('refuses a student outside the Proposals step, pen or not (class pentest L-5)', async () => {
+		for (const step of ['tableTalk', 'allProposals', 'vote']) {
+			const fake = seed({ writerUid: 'a' });
+			fake.seed(`statements/${MAIN}`, {
+				...fake.read(`statements/${MAIN}`),
+				statementSettings: { lessonPlan: { steps: [step], stepIndex: 0 } },
+			});
+			await expect(send(fake, 'a', 'p1')).rejects.toMatchObject({ reason: 'not-writing' });
+			expect(fake.read('statements/p1')).toBeUndefined();
+		}
+	});
+
+	it('still lets the teacher write for a student at another step', async () => {
+		const fake = seed();
+		fake.seed(`statements/${MAIN}`, {
+			...fake.read(`statements/${MAIN}`),
+			statementSettings: { lessonPlan: { steps: ['tableTalk'], stepIndex: 0 } },
+		});
+		await expect(send(fake, TEACHER, 'p1')).resolves.toEqual({ ok: true, proposalId: 'p1' });
+	});
+
+	it('a retry of an accepted send is still answered ok after the lesson moved on', async () => {
+		const fake = seed({ writerUid: 'a' });
+		await send(fake, 'a', 'p1');
+		fake.seed(`statements/${MAIN}`, {
+			...fake.read(`statements/${MAIN}`),
+			statementSettings: { lessonPlan: { steps: ['vote'], stepIndex: 0 } },
+		});
+		await expect(send(fake, 'a', 'p1')).resolves.toEqual({ ok: true, proposalId: 'p1' });
+	});
+
 	it('writes the proposal, frees the pen and records the writer', async () => {
 		const fake = seed({ writerUid: 'a' });
 		await expect(send(fake, 'a', 'p1')).resolves.toEqual({ ok: true, proposalId: 'p1' });

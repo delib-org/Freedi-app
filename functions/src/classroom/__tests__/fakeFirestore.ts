@@ -156,6 +156,13 @@ function inCollection(path: string, collection: string): boolean {
 
 export class FakeFirestore {
 	readonly docs = new Map<string, Data>();
+	/**
+	 * Opt in: run transactions one after another, which is what Firestore's serializable
+	 * isolation gives (a conflicting transaction is retried against the committed state).
+	 * Off by default: the fake otherwise lets parallel transactions read before either writes.
+	 */
+	serializeTransactions = false;
+	private txQueue: Promise<unknown> = Promise.resolve();
 
 	seed(path: string, data: Data): void {
 		this.docs.set(path, clone(data));
@@ -297,7 +304,16 @@ export class FakeFirestore {
 					},
 				};
 			},
-			runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+			runTransaction: <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+				if (!this.serializeTransactions) return runOnce(fn);
+				const turn = this.txQueue.then(() => runOnce(fn));
+				this.txQueue = turn.catch(() => undefined);
+
+				return turn;
+			},
+		};
+		const runOnce = async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+			{
 				const ops: Op[] = [];
 				const tx = {
 					...makeWriter(ops),
@@ -309,7 +325,7 @@ export class FakeFirestore {
 				ops.forEach((op) => op());
 
 				return result;
-			},
+			}
 		};
 
 		return api as unknown as Firestore;

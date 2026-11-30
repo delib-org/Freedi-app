@@ -14,6 +14,7 @@ import type {
 	User,
 } from '@freedi/shared-types';
 import { ClassroomError } from './classroomErrors';
+import { publicUser } from './creatorPublic';
 
 /**
  * Lesson copies (classCloneLesson, classStartLesson, classSnapshotGame, the
@@ -140,7 +141,7 @@ export function buildLessonCopy(input: LessonCopyInput): LessonCopy {
 		homeId: input.homeId,
 		lessonId: input.newMainId,
 		title,
-		creator: input.creator,
+		creator: publicUser(input.creator),
 		classCode: input.classCode,
 		now: input.now,
 		newId: input.newId,

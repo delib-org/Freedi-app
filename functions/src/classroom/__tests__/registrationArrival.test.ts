@@ -434,9 +434,39 @@ describe('a registered person here without a phone', () => {
 	});
 });
 
+/** Moves the lesson to its last step (Summary), where support by side is shown. */
+function toSummary(fake: FakeFirestore): void {
+	const main = lessonOf(fake);
+	const plan = main.statementSettings?.lessonPlan;
+	fake.seed(`statements/${MAIN}`, {
+		...main,
+		statementSettings: {
+			...main.statementSettings,
+			lessonPlan: { ...plan, stepIndex: (plan?.steps?.length ?? 1) - 1 },
+		},
+	} as unknown as Record<string, unknown>);
+}
+
 describe('classRegistrationSupport (support by side from the registration, IA 2.5)', () => {
+	it('is refused before Vote and Summary, even to the teacher, and locks no side (class pentest L-5)', async () => {
+		const fake = await copiedRoom();
+		await expectRefusal(
+			registrationSupport(fake.asFirestore(), TEACHER, { mainId: MAIN }),
+			'failed-precondition',
+		);
+		expect(fake.read(`classSideLocks/${MAIN}`)).toBeUndefined();
+	});
+
+	it('the first answer locks the sides for good, before any total leaves (class pentest L-5)', async () => {
+		const fake = await copiedRoom();
+		toSummary(fake);
+		await registrationSupport(fake.asFirestore(), TEACHER, { mainId: MAIN });
+		expect(fake.read(`classSideLocks/${MAIN}`)).toMatchObject({ mainId: MAIN });
+	});
+
 	it('gives the teacher totals per camp under the registration poles, never a position', async () => {
 		const fake = await copiedRoom();
+		toSummary(fake);
 		const db = fake.asFirestore();
 		for (const [uid, name, support] of [
 			['p1', 'Dana Levi', 1],
@@ -478,6 +508,7 @@ describe('classRegistrationSupport (support by side from the registration, IA 2.
 
 	it('refuses a student until support by side is shown to everyone', async () => {
 		const fake = await copiedRoom();
+		toSummary(fake);
 		await arriveByName(fake.asFirestore(), 'kid', { mainId: MAIN, fullName: 'Dana Levi' }, NOW);
 		await expectRefusal(
 			registrationSupport(fake.asFirestore(), 'kid', { mainId: MAIN }),

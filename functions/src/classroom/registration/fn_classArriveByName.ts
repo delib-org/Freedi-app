@@ -20,7 +20,7 @@ import { FULL_NAME_MIN_LENGTH } from '../../tableAssignment/constants';
 import { cleanText } from '../../tableAssignment/validation';
 import { requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
-import { arriveOnRegistration, joinWithoutRegistration } from './arrival';
+import { SeatAlreadyHeldError, arriveOnRegistration, joinWithoutRegistration } from './arrival';
 import { loadConnectedLesson, registrationSeatRef } from './registrationAccess';
 import type { ConnectedLesson, RegistrationSeatDoc } from './registrationAccess';
 import { fileSeatClaim, isSeatHeldByOther, withdrawSeatClaim } from './seatClaims';
@@ -105,6 +105,11 @@ function isWalkIn(answer: ClassNameAnswer | undefined): boolean {
 	return answer?.kind === 'joinWithout' || answer?.kind === 'someoneElse';
 }
 
+export interface ArriveByNameHooks {
+	/** Runs once the lesson is known to exist; the callable spends its rate budgets here. */
+	charge?: (walkIn: boolean) => Promise<void>;
+}
+
 /**
  * `classArriveByName` (any signed-in caller): the name gate of a connected
  * lesson, "כתבו שם מלא, כמו בהרשמה" (IA tables-class-bridge 5.2). Four
@@ -123,11 +128,15 @@ export async function arriveByName(
 	callerUid: string,
 	req: ClassArriveByNameRequest,
 	now: number = Date.now(),
+	hooks: ArriveByNameHooks = {},
 ): Promise<ClassArriveByNameResponse> {
 	const mainId = requireId(req?.mainId, 'mainId');
 	const typed = requireFullName(req?.fullName);
 	const answer = parseAnswer(req?.answer);
 	const connected = await loadConnectedLesson(firestore, mainId);
+	// Bad input and unknown lessons were refused above, so they never spend a
+	// counter (class pentest H-3): only a call that reaches a real lesson is charged.
+	await hooks.charge?.(isWalkIn(answer));
 	const join = async (): Promise<ClassArriveByNameResponse> => {
 		const arrival = await joinWithoutRegistration(firestore, connected, callerUid, typed, now, {
 			walkIn: true,
@@ -142,13 +151,25 @@ export async function arriveByName(
 
 			return { outcome: 'awaitingTeacher' };
 		}
-		const arrival = await arriveOnRegistration(firestore, {
-			connected,
-			registrationUid: match.registrationUid,
-			fullName: match.fullName,
-			callerUid,
-			now,
-		});
+		let arrival;
+		try {
+			arrival = await arriveOnRegistration(firestore, {
+				connected,
+				registrationUid: match.registrationUid,
+				fullName: match.fullName,
+				callerUid,
+				now,
+			});
+		} catch (error) {
+			if (!(error instanceof SeatAlreadyHeldError)) throw error;
+			// One device, one seat per lesson (class pentest M-1): a second, different name
+			// goes to the teacher and reveals no table or topic. Before the seating is copied
+			// the seat has no ledger to file a claim on.
+			if (!match.ledger) return { outcome: 'nameTaken' };
+			await fileSeatClaim(firestore, { mainId, callerUid, ledger: match.ledger, now });
+
+			return { outcome: 'awaitingTeacher' };
+		}
 		await withdrawSeatClaim(firestore, callerUid, mainId);
 
 		return { outcome: 'seated', ...arrival };
@@ -191,15 +212,21 @@ export const classArriveByName = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
-			// Per uid AND lesson (audit S3, R9): the name gate cannot be used to probe a
-			// class list, nor walk-ins to flood a lesson.
-			const budgetKey = `${uid}--${requireId(request.data?.mainId, 'mainId')}`;
-			await enforceCallableRateLimit(request, RATE_BUDGETS.classArriveByName, budgetKey);
-			if (isWalkIn(request.data?.answer)) {
-				await enforceCallableRateLimit(request, RATE_BUDGETS.classWalkIn, budgetKey);
-			}
+			const callerUid = uid;
+			const budgetKey = `${callerUid}--${requireId(request.data?.mainId, 'mainId')}`;
 
-			return await arriveByName(db, uid, request.data);
+			// Per uid AND lesson (audit S3, R9), plus per address: the name gate cannot be
+			// used to probe a class list, nor walk-ins to flood a lesson. Charged only after
+			// the lesson is found, so a made-up mainId buys no fresh per-uid budget and no
+			// call spends the global counter (class pentest H-3).
+			return await arriveByName(db, callerUid, request.data, Date.now(), {
+				charge: async (walkIn) => {
+					await enforceCallableRateLimit(request, RATE_BUDGETS.classArriveByName, budgetKey);
+					if (walkIn) {
+						await enforceCallableRateLimit(request, RATE_BUDGETS.classWalkIn, budgetKey);
+					}
+				},
+			});
 		} catch (error) {
 			throw toHttpsError(error, {
 				operation: 'classroom.classArriveByName',
