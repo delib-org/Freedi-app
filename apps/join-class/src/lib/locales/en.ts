@@ -12,6 +12,7 @@ import actFor from './actFor/en';
 import bridge from './bridge/en';
 import consoleUi from './consoleUi/en';
 import frontDoor from './frontDoor/en';
+import planSettings from './planSettings/en';
 
 const en: Record<string, string> = {
 	...vote,
@@ -77,25 +78,19 @@ const en: Record<string, string> = {
 	// /invite accept page
 	// Compact time tokens used by formatRemaining
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'Plan the questions',
-	'plan.details.help':
-		'General settings for the lesson: language, the sides step, and speaking and proposal limits.',
 	'plan.help':
 		'Prepare the lesson in the order it runs: details, the question to solve, the introduction and the table questions.',
 	'plan.sides.help':
 		'In this step each student marks which side they lean toward. That lets us seat students from both sides at every table, so the tables are mixed.',
-	'plan.sides.title': 'The sides step',
 	'plan.back': 'The lesson',
 	'plan.loading': 'Loading the plan',
 	'plan.challenge.title': 'The question to solve',
 	'plan.challenge.help':
 		'The main question of the lesson. The whole class suggests solutions to it and votes on them.',
 	'plan.challenge.placeholder': 'What question do the students need to solve?',
-	'plan.details.title': 'Lesson details',
 	'plan.details.side_question': 'The question students answer on the slider',
 	'plan.details.claim_a': 'What the first side says',
 	'plan.details.claim_b': 'What the second side says',
-	'plan.details.claim.placeholder': 'Optional. One sentence describing this side',
 	'console.gate.label': 'The goal: how much agreement passes',
 	'console.gate.value': 'The goal: {{value}}%',
 	'console.gate.help': 'A proposal passes the goal when its agreement reaches this percent.',
@@ -643,6 +638,7 @@ const en: Record<string, string> = {
 	'share.whatsapp': 'Share on WhatsApp',
 	'share.linkedin': 'Share on LinkedIn',
 	'share.copy_link': 'Copy link',
+	...planSettings,
 };
 
 export default en;

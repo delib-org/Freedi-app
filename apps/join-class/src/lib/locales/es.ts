@@ -12,6 +12,7 @@ import actFor from './actFor/es';
 import bridge from './bridge/es';
 import consoleUi from './consoleUi/es';
 import frontDoor from './frontDoor/es';
+import planSettings from './planSettings/es';
 
 const es: Record<string, string> = {
 	...vote,
@@ -73,25 +74,19 @@ const es: Record<string, string> = {
 	// Delegates
 	// /invite
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'Planificar las preguntas',
-	'plan.details.help':
-		'Ajustes generales de la clase: idioma, el paso de los lados y los límites de tiempo de palabra y de propuestas.',
 	'plan.help':
 		'Prepare la clase en el orden en que se desarrolla: detalles, la pregunta a resolver, la introducción y las preguntas de las mesas.',
 	'plan.sides.help':
 		'En este paso cada alumno marca a qué lado se inclina. Así podemos sentar en cada mesa a alumnos de ambos lados y formar mesas mixtas.',
-	'plan.sides.title': 'El paso de los lados',
 	'plan.back': 'La clase',
 	'plan.loading': 'Cargando el plan',
 	'plan.challenge.title': 'La pregunta a resolver',
 	'plan.challenge.help':
 		'La pregunta principal de la clase. Todo el grupo propone soluciones y vota por ellas.',
 	'plan.challenge.placeholder': '¿Qué pregunta tienen que resolver los estudiantes?',
-	'plan.details.title': 'Detalles de la clase',
 	'plan.details.side_question': 'La pregunta que el alumnado responde en el control deslizante',
 	'plan.details.claim_a': 'Qué dice el primer lado',
 	'plan.details.claim_b': 'Qué dice el segundo lado',
-	'plan.details.claim.placeholder': 'Opcional. Una frase que describe este lado',
 	'console.gate.label': 'La meta: cuánto acuerdo hace falta para pasar',
 	'console.gate.value': 'Meta: {{value}}%',
 	'console.gate.help': 'Una propuesta supera la meta cuando su acuerdo llega a este porcentaje.',
@@ -651,6 +646,7 @@ const es: Record<string, string> = {
 	'share.whatsapp': 'Compartir por WhatsApp',
 	'share.linkedin': 'Compartir en LinkedIn',
 	'share.copy_link': 'Copiar enlace',
+	...planSettings,
 };
 
 export default es;

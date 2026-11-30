@@ -9,6 +9,7 @@ import type {
 	ClassGameQuestion,
 	ClassGameSnapshot,
 	ClassProposalLimit,
+	LessonLook,
 } from '@freedi/shared-types';
 import type { IntroBlock, IntroDiff, SavedBlock } from './introText';
 import type { IntroVideo } from './introVideos';
@@ -50,6 +51,7 @@ export interface GameDetails {
 	speakSeconds?: number;
 	proposalsTurns?: number;
 	proposalLimit?: ClassProposalLimit;
+	lessonLook?: LessonLook;
 }
 
 /** A snapshot with every `undefined` left out (deep, through plain JSON). */

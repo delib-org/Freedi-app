@@ -1,5 +1,4 @@
 import m from 'mithril';
-import '@/styles/teacher-challenge.scss';
 import { t } from '@/lib/i18n';
 
 /**
@@ -28,25 +27,22 @@ export function focusChallengeFromRoute(): void {
 
 export const PlanChallengeWarning: m.Component = {
 	view() {
-		return m(
-			'section.challenge-warning',
-			{ role: 'status', 'aria-labelledby': 'challenge-warning-title' },
-			[
-				m('h2.challenge-warning__title', { id: 'challenge-warning-title' }, [
-					m('span.challenge-warning__mark', { 'aria-hidden': 'true' }, '!'),
-					m('span', t('plan.challenge.missing_title')),
-				]),
-				m('p.challenge-warning__text', t('plan.challenge.missing')),
-				m(
-					'button.btn.btn--primary.btn--small.challenge-warning__action',
-					{
-						type: 'button',
-						'data-testid': 'challenge-warning-action',
-						onclick: focusChallengeInput,
-					},
-					t('plan.challenge.missing_action'),
-				),
-			],
-		);
+		// One line, not a card: it must not push the page down (IA 4, placement rules).
+		return m('.plan-warning', { role: 'status' }, [
+			m('span.plan-warning__mark', { 'aria-hidden': 'true' }, '!'),
+			m('p.plan-warning__text', [
+				m('strong', t('plan.challenge.missing_title')),
+				` · ${t('plan.challenge.missing')}`,
+			]),
+			m(
+				'button.btn.btn--primary.btn--small.plan-warning__action',
+				{
+					type: 'button',
+					'data-testid': 'challenge-warning-action',
+					onclick: focusChallengeInput,
+				},
+				t('plan.challenge.missing_action'),
+			),
+		]);
 	},
 };

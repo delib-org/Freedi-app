@@ -83,6 +83,83 @@
   gap: 12px;
 }
 
+// ---- the four numbered parts, their index, the one-line warning, "more options" --------------
+#{$mulberry} .plan-part {
+  gap: 14px;
+  padding: 24px;
+  @include hairline-card;
+}
+
+// a card inside a part is a field group, not a second raised card
+#{$mulberry} .plan-part .plan-card {
+  box-shadow: none;
+}
+
+#{$mulberry} .plan__sub-title {
+  @include section-label;
+}
+
+#{$mulberry} .plan-part__badge {
+  @include pill(var(--mul-ink-mid), var(--mul-blush), 28px);
+  font-size: 0.875rem;
+}
+
+#{$mulberry} .plan-part__badge--missing {
+  background: var(--mul-attention-bg);
+  color: var(--mul-attention-ink);
+  border: 1px solid var(--mul-attention-line);
+}
+
+#{$mulberry} .plan-index__link {
+  min-block-size: var(--mul-control-height);
+  border: 1.5px solid var(--mul-border-control);
+  border-radius: var(--mul-radius-pill);
+  background: var(--mul-surface);
+  color: var(--mul-ink);
+  font-weight: 600;
+}
+
+#{$mulberry} .plan-index__link:hover {
+  border-color: var(--mul-primary);
+  background: var(--mul-blush);
+}
+
+#{$mulberry} .plan-index__missing {
+  color: var(--mul-attention-ink);
+}
+
+#{$mulberry} .plan-warning {
+  border: 1.5px solid var(--mul-attention-line);
+  border-radius: var(--mul-radius-control);
+  background: var(--mul-attention-bg);
+  color: var(--mul-attention-ink);
+}
+
+#{$mulberry} .plan-warning__mark {
+  background: var(--mul-attention-solid);
+  color: var(--mul-on-attention);
+}
+
+#{$mulberry} .plan-warning__text {
+  color: var(--mul-attention-ink);
+}
+
+#{$mulberry} .plan-more__toggle {
+  border: 1.5px solid var(--mul-border-control);
+  border-radius: var(--mul-radius-control);
+  background: var(--mul-surface);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .plan-more__toggle:hover {
+  border-color: var(--mul-primary);
+  background: var(--mul-blush);
+}
+
+#{$mulberry} .plan-more__summary {
+  color: var(--mul-ink-mid);
+}
+
 // ---- cards ------------------------------------------------------------------------------
 #{$mulberry} .plan-card {
   padding: 18px 20px;
