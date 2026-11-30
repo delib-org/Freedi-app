@@ -64,6 +64,62 @@ service cloud.firestore {
              !(get(path).data.get('statementSettings', {}).get('lessonPlan', {}).get('status', 'live') in ['paused', 'ended']);
     }
 
+    // CLASS PEN TEST M-4: pause and ban hold on every student write inside a
+    // lesson, not only on class fields of a subscription and ballot votes. A
+    // statement belongs to a lesson when it carries a table marker or its top
+    // is a class home (jcClass_ / jcTeacher_).
+    // Its lesson is itself, the second entry of `parents` under a home, or its
+    // top for an old top-level lesson. Judged from data the write already has,
+    // so a statement outside Class pays nothing; inside, at most the caller's
+    // role at the lesson, the lesson (classLessonWritable), and the role at the
+    // home for a teacher who holds none at the lesson.
+    function cgIsLessonData(data) {
+      let settings = data.get('statementSettings', null);
+      return settings is map &&
+             settings.get('lessonPlan', null) != null &&
+             settings.get('classHome', null) == null;
+    }
+    function cgTopIsClassHome(data) {
+      return string(data.get('topParentId', '')).matches('^jc(Class|Teacher)_.*');
+    }
+    // Kept to two cheap tests: this runs on EVERY statement update, next to
+    // rules that already come close to the 1000-expression limit. Every lesson
+    // has lived under a class home since the homes migration, so its top says
+    // it; a marked statement of an old top-level lesson says it by its marker.
+    function cgIsClassData(data) {
+      return ('classTable' in data) || cgTopIsClassHome(data);
+    }
+    function cgLessonIdOf(id, data) {
+      let parents = data.get('parents', []);
+      return cgIsLessonData(data)
+        ? id
+        : (cgTopIsClassHome(data)
+            ? ((parents is list && parents.size() > 1 && parents[0] == data.topParentId) ? parents[1] : '')
+            : data.get('topParentId', ''));
+    }
+    // A teacher (an admin of the lesson or of its home) is never held; anyone
+    // else is held while the lesson is paused or ended, and a banned student
+    // always.
+    function cgLessonGateOk(lessonId, top) {
+      let role = subRoleAt(lessonId);
+      return role in ['admin', 'statement-creator'] ||
+             (role != 'banned' && classLessonWritable(lessonId)) ||
+             (top is string && top != lessonId && top != '' && subRoleAt(top) in ['admin', 'statement-creator']) ||
+             isSystemAdminUser();
+    }
+    function classWriteGateOk(id, data) {
+      return !cgIsClassData(data) || cgGateFor(cgLessonIdOf(id, data), data);
+    }
+    function cgGateFor(lessonId, data) {
+      return !(lessonId is string) || lessonId == '' ||
+             cgLessonGateOk(lessonId, data.get('topParentId', ''));
+    }
+    // The same gate for a rating or a vote, judged by the statement it is about.
+    function classWriteGateOnStatement(id) {
+      let path = statementPathOf(id);
+      return !exists(path) || classWriteGateOk(id, get(path).data);
+    }
+
     // join-class: the sides are FROZEN at Vote and Summary (Trello btMVQMM5,
     // CLASS_SIDE_LOCKED_STEPS in shared-types). Those are the steps where the
     // per-camp totals are shown, so a first pick or a change there would show
@@ -989,6 +1045,8 @@ service cloud.firestore {
       allow create: if request.auth != null &&
                        classSideValuesOk(request.resource.data) &&
                        exists(/databases/$(database)/documents/statementsSubscribe/$(sideId)) &&
+                       // Class pen test M-4 [B7]: not by a banned student.
+                       get(/databases/$(database)/documents/statementsSubscribe/$(sideId)).data.get('role', '') != 'banned' &&
                        classLessonWritable(request.resource.data.mainId) &&
                        (!('side' in request.resource.data || 'camp' in request.resource.data) ||
                         !classSidesFrozen(request.resource.data.mainId));
@@ -997,6 +1055,8 @@ service cloud.firestore {
                        request.resource.data.mainId == resource.data.mainId &&
                        classSideValuesOk(request.resource.data) &&
                        classSideKeptOk() &&
+                       (!exists(/databases/$(database)/documents/statementsSubscribe/$(sideId)) ||
+                        get(/databases/$(database)/documents/statementsSubscribe/$(sideId)).data.get('role', '') != 'banned') &&
                        classLessonWritable(resource.data.mainId) &&
                        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['side', 'camp']) ||
                         !classSidesFrozen(resource.data.mainId));
@@ -1488,13 +1548,7 @@ service cloud.firestore {
                isClassChallenge(request.resource.data.parentId);
       }
       // Its author is the server's to say too, with or without a marker on it.
-      function rewordsClassProposal() {
-        return resource != null &&
-               resource.data.get('statementType', '') == 'option' &&
-               resource.data.get('parentId', null) != null &&
-               request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'creatorId', 'creator', 'classTable']) &&
-               isClassChallenge(resource.data.parentId);
-      }
+      //
       // Class pen test H-2. Beyond the text, the ballot is built from a
       // proposal's consensus, evaluation and hide (ballotLogic.ts), and its
       // author is isCreator(), so isAllowedToUpdate() let them set those, undo a
@@ -1502,9 +1556,10 @@ service cloud.firestore {
       // The join-class client never updates a proposal it wrote (rewording goes
       // through classEditProposal); only the teacher writes hide / forceShow
       // (setOptionFlag). So on a proposal, whoever is not a host of it may change
-      // only what any participant may (onlyParticipationFieldsChanged). The
-      // get() of the challenge is the one rewordsClassProposal already made, and
-      // it is paid only when a non-participation field changes on an option.
+      // only what any participant may (onlyParticipationFieldsChanged), and no
+      // one the pinned fields. One function, so the update rule pays these
+      // checks once (it runs close to the 1000-expression limit); the challenge
+      // get() is paid only when a non-participation field changes on an option.
       function classProposalParticipationOnly() {
         return request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['joined', 'organizers', 'evidence', 'lastUpdate', 'lastChildUpdate']);
@@ -1514,13 +1569,13 @@ service cloud.firestore {
       function isClassProposalHost() {
         return checkParentAdmin() || checkTopParentAdmin() || isSystemAdminUser();
       }
-      function editsClassProposalAsNonHost() {
-        return resource != null &&
-               resource.data.get('statementType', '') == 'option' &&
+      function rewordsClassProposal() {
+        return resource.data.get('statementType', '') == 'option' &&
                resource.data.get('parentId', null) != null &&
                !classProposalParticipationOnly() &&
                isClassChallenge(resource.data.parentId) &&
-               !isClassProposalHost();
+               (request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'creatorId', 'creator', 'classTable']) ||
+                !isClassProposalHost());
       }
       // Class pen test M-6: forged table answers. The table marker (classTable)
       // says which table wrote something, and its coAuthors get an automatic +1
@@ -1618,6 +1673,7 @@ service cloud.firestore {
         let inClass = isClassContext(parent);
         return classTableMarkerCreateOk(d) &&
                (!inClass || !presetsServerTallies(d)) &&
+               classWriteGateOk(statementId, d) &&
                ((!inClass && !marksClassStructure(d)) ||
                 isStudentTableQuestion(d, parent) ||
                 classTeacherRolesFor(parentId, parent).hasAny(['admin', 'statement-creator']) ||
@@ -2066,13 +2122,13 @@ service cloud.firestore {
                        !isClassReply() &&
                        !changesClassReplyFields() &&
                        !rewordsClassProposal() &&
-                       !editsClassProposalAsNonHost() &&
                        !makesClassProposal() &&
                        !changesClassAuthor() &&
                        !changesClassEnteredBy() &&
                        !claimsNoDeviceAuthor() &&
                        !changesClassHomeOrLesson() &&
                        !homeWriteBlocked() &&
+                       classWriteGateOk(statementId, resource.data) &&
                        (isAgoraStatement()
                           ? (isCreator() && agoraServerFieldsUnchanged() &&
                              !agoraRemovedFrom(resource.data.agoraSessionId))
@@ -3064,8 +3120,11 @@ service cloud.firestore {
       // Rating an answer inside a private level needs a way into that level, the
       // same as writing there: an outsider, someone waiting or banned, or an
       // anonymous visitor cannot rate members' answers.
+      // Class pen test M-4: not while the lesson is paused or ended, never
+      // by a banned student (the option is the doc mayActOnStatement reads).
       allow create: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater() &&
-                       mayActOnStatement(request.resource.data.statementId);
+                       mayActOnStatement(request.resource.data.statementId) &&
+                       classWriteGateOnStatement(request.resource.data.statementId);
 
       // On update both sides must be the caller: the existing document to stop
       // one student overwriting another's rating, and the incoming one to stop
@@ -3074,6 +3133,7 @@ service cloud.firestore {
       // proposal after the fact.
       allow update: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater()
                     && mayActOnStatement(request.resource.data.statementId)
+                    && classWriteGateOnStatement(request.resource.data.statementId)
                     && resource.data.evaluatorId == request.auth.uid
                     && request.resource.data.statementId == resource.data.statementId
                     && request.resource.data.parentId == resource.data.parentId
@@ -3276,6 +3336,9 @@ service cloud.firestore {
                                agreementBallotOpen(request.resource.data.parentId, request.resource.data.statementId) &&
                                notRemovedAgoraVoter(request.resource.data.parentId) &&
                                classBallotOpen(request.resource.data.parentId, request.resource.data.statementId) &&
+                               // Class pen test M-4: a vote on a class question
+                               // with no ballot yet is held by pause and ban too.
+                               classWriteGateOnStatement(request.resource.data.parentId) &&
                                request.resource.data.userId == request.auth.uid &&
                                // join-class: only classCastVoteFor (Admin SDK) says who entered a vote.
                                !('enteredByUid' in request.resource.data) &&
