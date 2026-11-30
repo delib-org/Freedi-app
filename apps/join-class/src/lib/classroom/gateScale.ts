@@ -11,6 +11,11 @@
  * labels, the bars and the gate line always agree with each other.
  */
 
+/** The gate slider: the gate is a 0 .. 1 threshold on the consensus scale, moved in 5% steps. */
+export const GATE_MIN = 0;
+export const GATE_MAX = 1;
+export const GATE_STEP = 0.05;
+
 export const SCALE_MIN = -1;
 export const SCALE_MAX = 1;
 const SCALE_SPAN = SCALE_MAX - SCALE_MIN;

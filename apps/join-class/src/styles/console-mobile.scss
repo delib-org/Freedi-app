@@ -90,7 +90,7 @@ $tap: 44px;
     padding-block-end: max(var(--space-md), env(safe-area-inset-bottom));
   }
 
-  .console__settings-slider {
+  .gate-panel__slider {
     block-size: $tap;
   }
 
@@ -187,6 +187,12 @@ $tap: 44px;
   }
 
   // gate panel: sentence on its own line, bar + score + note below
+  .gate-panel__control {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-xs);
+  }
+
   .gate-panel__row,
   .gate-panel__axis {
     grid-template-columns: minmax(0, 1fr) 56px;

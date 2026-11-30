@@ -22,9 +22,13 @@ function row(id: string, consensus: number, gate: number): GateRow {
 	};
 }
 
-function draw(rows: GateRow[], gate: number): { text: string[]; classes: string[] } {
+function draw(
+	rows: GateRow[],
+	gate: number,
+	onGate?: (value: number) => void,
+): { text: string[]; classes: string[] } {
 	const vnode = (GatePanel.view as unknown as (v: { attrs: object }) => m.Vnode)({
-		attrs: { rows, gate },
+		attrs: { rows, gate, onGate },
 	});
 	const drawn = drawVnode(vnode);
 
@@ -66,5 +70,10 @@ describe('GatePanel', () => {
 	it('draws no bar for exactly 0 and no axis when there are no proposals', () => {
 		expect(draw([row('zero', 0, GATE)], GATE).classes).not.toContain('gate-panel__bar--agree');
 		expect(draw([], GATE).classes).not.toContain('gate-panel__axis');
+	});
+
+	it('puts the gate slider on the board only when the teacher can move the gate', () => {
+		expect(draw(rows, GATE).classes).not.toContain('gate-panel__slider');
+		expect(draw(rows, GATE, () => undefined).classes).toContain('gate-panel__slider');
 	});
 });

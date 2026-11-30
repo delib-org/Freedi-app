@@ -182,6 +182,10 @@
   --gate-track-h: 12px;
 }
 
+#{$mulberry} .gate-panel__slider {
+  accent-color: var(--mul-primary);
+}
+
 #{$mulberry} .gate-panel__track {
   background: var(--mul-well);
 }

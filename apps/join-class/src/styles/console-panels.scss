@@ -9,6 +9,25 @@
   --gate-track-h: 14px;
 }
 
+// The live gate control, right under the title.
+.gate-panel__control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-block-end: var(--space-md);
+}
+
+.gate-panel__control-label {
+  flex: none;
+  font-weight: var(--font-weight-bold);
+}
+
+.gate-panel__slider {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  accent-color: var(--terra-600);
+}
+
 .gate-panel__list {
   display: flex;
   flex-direction: column;

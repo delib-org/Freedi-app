@@ -1,3 +1,4 @@
+import m from 'mithril';
 import {
 	getMainStatement,
 	getSubQuestions,
@@ -6,20 +7,21 @@ import {
 } from '@/lib/store';
 import { getChallengeQuestion } from '@/lib/lessonCore';
 import { gateOf } from '@/lib/classroom/classSettings';
+import { GATE_STEP } from '@/lib/classroom/gateScale';
+import { captureException } from '@/lib/sentry';
 
 /**
- * The lesson's gate, as the teacher moves it from the console's cog.
+ * The lesson's gate, as the teacher moves it from the slider on the gate board (Trello OM3NH29f).
  * It is the same field the engine, the console, the projector and the student
  * summary read: `votingSettings.threshold` (challenge question, else the main
  * statement, else DEFAULT_GATE). Writing it on the main statement moves the
  * line for the whole lesson; if the challenge question carries its own value
- * (it wins when reading) that one is moved too, so the cog never goes stale.
+ * (it wins when reading) that one is moved too, so the slider never goes stale.
+ * Every reader gets the new value through the live main-statement / questions
+ * listeners, so the projector and the phones follow at once.
  */
 
-export const GATE_MIN = 0;
-export const GATE_MAX = 1;
-export const GATE_STEP = 0.05;
-const GATE_WRITE_DEBOUNCE_MS = 300;
+export const GATE_WRITE_DEBOUNCE_MS = 300;
 
 let writeTimer: number | null = null;
 
@@ -33,6 +35,11 @@ export function readLessonGate(): number {
 	return draft ?? stored;
 }
 
+/** Drop the optimistic value (a write failed) so the slider shows what is stored. */
+export function resetGateDraft(): void {
+	draft = null;
+}
+
 async function writeGateNow(value: number): Promise<void> {
 	const main = getMainStatement();
 	if (!main) return;
@@ -44,7 +51,10 @@ async function writeGateNow(value: number): Promise<void> {
 	}
 }
 
-/** Debounced write for a dragged slider; errors are logged, the next drag retries. */
+/**
+ * Debounced write for a dragged slider: the screen follows the drag at once (the draft), one write goes out
+ * when the hand rests. A failed write is reported and the slider falls back to the stored value.
+ */
 export function writeLessonGate(value: number): void {
 	if (!Number.isFinite(value)) return;
 	draft = value;
@@ -52,7 +62,13 @@ export function writeLessonGate(value: number): void {
 	writeTimer = window.setTimeout(() => {
 		writeTimer = null;
 		writeGateNow(value).catch((error: unknown) => {
-			console.error('[Gate] write failed:', error);
+			resetGateDraft();
+			captureException(error, {
+				operation: 'gateControl.writeLessonGate',
+				mainId: getMainStatement()?.statementId,
+				gate: value,
+			});
+			m.redraw();
 		});
 	}, GATE_WRITE_DEBOUNCE_MS);
 }

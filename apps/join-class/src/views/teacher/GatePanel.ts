@@ -4,6 +4,9 @@ import type { GateRow } from '@/lib/classroom/consoleHelpers';
 import { FlipList } from '@/components/FlipList';
 import { gatePercent } from '@/lib/classroom/gatePercent';
 import {
+	GATE_MAX,
+	GATE_MIN,
+	GATE_STEP,
 	SCALE_MAX,
 	SCALE_MIN,
 	barGeometry,
@@ -25,6 +28,8 @@ import {
 export interface GatePanelAttrs {
 	rows: readonly GateRow[];
 	gate: number;
+	/** The teacher drags the gate (a 0..1 value); without it the board is read-only. */
+	onGate?: (value: number) => void;
 }
 
 const GAP_DECIMALS = 2;
@@ -108,6 +113,23 @@ function axis(gate: number): m.Vnode {
 	]);
 }
 
+/** The live gate: drag it during the session; the line, the verdicts, the projector and the phones follow. */
+function gateSlider(gate: number, onGate: (value: number) => void): m.Vnode {
+	return m('div.gate-panel__control', [
+		m('label.gate-panel__control-label', { for: 'gate-slider' }, t('console.gate.label')),
+		m('input.gate-panel__slider#gate-slider', {
+			type: 'range',
+			min: String(GATE_MIN),
+			max: String(GATE_MAX),
+			step: String(GATE_STEP),
+			value: String(gate),
+			'data-testid': 'gate-slider',
+			'aria-valuetext': t('console.gate_at', { gate: gatePercent(gate) }),
+			oninput: (event: Event) => onGate(Number((event.target as HTMLInputElement).value)),
+		}),
+	]);
+}
+
 export const GatePanel: m.Component<GatePanelAttrs> = {
 	view({ attrs }) {
 		return m('section.gate-panel', { 'aria-labelledby': 'gate-panel-title' }, [
@@ -115,6 +137,7 @@ export const GatePanel: m.Component<GatePanelAttrs> = {
 				t('console.gate_title'),
 				m('span.gate-panel__gate', ` · ${t('console.gate_at', { gate: gatePercent(attrs.gate) })}`),
 			]),
+			attrs.onGate ? gateSlider(attrs.gate, attrs.onGate) : null,
 			attrs.rows.length === 0
 				? m('p.gate-panel__empty', t('console.gate_empty'))
 				: [
