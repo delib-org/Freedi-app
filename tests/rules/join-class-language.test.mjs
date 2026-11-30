@@ -108,8 +108,9 @@ describe('join-class language rules', () => {
 			);
 		});
 
-		it('still lets a student create and edit a table-talk answer', async () => {
-			await assertSucceeds(setDoc(doc(as(STUDENT), 'statements', 'answer-new'), option('answer-new', GUIDING, STUDENT)));
+		// Creating one is the server's since class pen test M-5; editing an old one stays.
+		it('still lets a student edit a table-talk answer, not create one', async () => {
+			await assertFails(setDoc(doc(as(STUDENT), 'statements', 'answer-new'), option('answer-new', GUIDING, STUDENT)));
 			await assertSucceeds(
 				updateDoc(doc(as(STUDENT), 'statements', ANSWER), { statement: 'better answer', lastUpdate: T0 + 1 }),
 			);

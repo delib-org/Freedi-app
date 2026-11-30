@@ -1570,10 +1570,58 @@ service cloud.firestore {
                                 'totalEvaluators', 'selections', 'topVotedOption', 'maxConsensus',
                                 'isVoted', 'PopperHebbianScore']);
       }
+      // Class pen test M-5 (rules part). Class structure is the teacher's: a
+      // statement that carries a class role or a lesson plan, or that is created
+      // under a class home, a lesson, a class question or a marked statement (a
+      // proposal: its children are replies, which only classPostReply writes),
+      // is created only by an admin of that lesson or home (or a system admin).
+      // The one exception is a student's own table question (createTableQuestion,
+      // its shape below, at the student's own table: classTableMarkerCreateOk).
+      // Lessons and homes themselves come from the server (classStartLesson).
+      function marksClassStructure(d) {
+        let settings = d.get('statementSettings', null);
+        return settings is map &&
+               (settings.get('classRole', null) != null || settings.get('lessonPlan', null) != null);
+      }
+      function isLessonOrHomeData(data) {
+        let settings = data.get('statementSettings', null);
+        return settings is map &&
+               (settings.get('lessonPlan', null) != null || settings.get('classHome', null) != null);
+      }
+      // The roles that make someone a teacher of where this create lands: at the
+      // parent when it is the lesson or home itself, at the parent's parent (the
+      // lesson of a question, the home of a lesson) and at the top (the home).
+      // A role on a class question or a proposal itself counts for nothing: the
+      // server makes every author an admin of what they wrote.
+      function classTeacherRolesFor(parentId, parent) {
+        let up = parent.get('parentId', 'top');
+        let top = parent.get('topParentId', 'top');
+        return [isLessonOrHomeData(parent) ? subRoleAt(parentId) : '',
+                (up is string && up != 'top') ? subRoleAt(up) : '',
+                (top is string && top != 'top' && top != parentId && top != up) ? subRoleAt(top) : ''];
+      }
+      function isStudentTableQuestion(d, parent) {
+        let settings = d.get('statementSettings', null);
+        return d.get('statementType', '') == 'question' &&
+               d.get('classTable', null) != null &&
+               settings is map &&
+               settings.keys().hasOnly(['showEvaluation', 'enableAddEvaluationOption', 'enableAddVotingOption',
+                                        'enableSimilaritiesSearch', 'enableNavigationalElements', 'classRole']) &&
+               settings.get('classRole', '') == 'guiding' &&
+               parent.get('statementSettings', {}).get('lessonPlan', null) != null &&
+               parent.get('statementSettings', {}).get('classHome', null) == null;
+      }
       function classStatementCreateOk() {
         let d = request.resource.data;
+        let parentId = d.get('parentId', 'top');
+        let parent = classParentOf(parentId);
+        let inClass = isClassContext(parent);
         return classTableMarkerCreateOk(d) &&
-               (!presetsServerTallies(d) || !isClassContext(classParentOf(d.get('parentId', 'top'))));
+               (!inClass || !presetsServerTallies(d)) &&
+               ((!inClass && !marksClassStructure(d)) ||
+                isStudentTableQuestion(d, parent) ||
+                classTeacherRolesFor(parentId, parent).hasAny(['admin', 'statement-creator']) ||
+                isSystemAdminUser());
       }
       // An update may not MAKE a proposal either: moving an option under the challenge, or
       // turning a statement already there into an option, would skip the limit and the

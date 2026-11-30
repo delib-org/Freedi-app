@@ -95,8 +95,10 @@ describe('join-class: creator identity and renaming (R6)', () => {
 				},
 			});
 
-		it('a table answer written as yourself is accepted', async () => {
-			await assertSucceeds(
+		// Class pen test M-5: under a lesson's question only the server or a
+		// teacher writes, so even an honest client answer is refused now.
+		it('a table answer from a client is refused, even written as yourself (class pen test M-5)', async () => {
+			await assertFails(
 				setDoc(
 					doc(as(S1), 'statements', 'a-own'),
 					answer('a-own', S1, { uid: S1, displayName: 'name of u-s1', isAnonymous: true }),
