@@ -95,4 +95,20 @@ describe('seat takeover by name (M-1)', () => {
 
 		expect(outcomes).toEqual(['seated', 'seated', 'seated']);
 	});
+
+	it('two parallel calls from one device with different names seat at most one', async () => {
+		const fake = await copiedRoom();
+		// The check runs inside the transaction; the fake must give Firestore's serializable isolation.
+		fake.serializeTransactions = true;
+		const db = fake.asFirestore();
+		const results = await Promise.all([
+			arriveByName(db, 'stranger', { mainId: MAIN, fullName: 'Dana Levi' }, NOW),
+			arriveByName(db, 'stranger', { mainId: MAIN, fullName: 'Avi Cohen' }, NOW),
+		]);
+
+		const seated = results.filter((r) => r.outcome === 'seated');
+		expect(seated.length).toBeLessThanOrEqual(1);
+		const held = ['r1', 'r2'].filter((r) => ledgerOf(fake, r).classUid === 'stranger');
+		expect(held.length).toBeLessThanOrEqual(1);
+	});
 });
