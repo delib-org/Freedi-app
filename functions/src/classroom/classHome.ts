@@ -20,6 +20,7 @@ import type {
 } from '@freedi/shared-types';
 import { safeParse } from 'valibot';
 import { ClassroomError } from './classroomErrors';
+import { publicUser } from './creatorPublic';
 import { subscriptionDocId } from './classroomAccess';
 import { commitInBatches } from './batchedWrites';
 import { genuineSubscriberUid } from '../utils/subscriptionIdentity';
@@ -284,14 +285,14 @@ export function writeHome(args: EnsureHomeArgs): WrittenHome {
 	if (existing && !isHomeOf(existing, target)) {
 		throw new ClassroomError('failed-precondition', 'That home id is taken');
 	}
-	const home = existing ?? buildHomeStatement(target, creator, now);
+	const home = existing ?? buildHomeStatement(target, publicUser(creator), now);
 	if (!existing) {
 		tx.create(firestore.collection(Collections.statements).doc(target.homeId), home);
 	}
 	const subs = firestore.collection(Collections.statementsSubscribe);
 	const revokedUids = revocableAdmins(target, args.existingAdmins, args.systemAdmins);
 	for (const uid of revokedUids) tx.delete(subs.doc(subscriptionDocId(target.homeId, uid)));
-	const known = new Map(args.users.map((u) => [u.uid, u]));
+	const known = new Map(args.users.map((u) => [u.uid, publicUser(u)]));
 	const missing = target.adminUids
 		.filter((uid) => args.existingAdmins.get(uid) !== Role.admin)
 		.slice(0, CLASS_HOME_MAX_NEW_ADMINS);
