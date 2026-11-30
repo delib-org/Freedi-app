@@ -2875,10 +2875,20 @@ service cloud.firestore {
                      subscriptionUpdateOk(request.resource.data.diff(resource.data).affectedKeys());
       
       // For delete
+      // Class pen test M-8: a student who deletes their own subscription to a
+      // Class lesson and makes it again sheds the rename lock (a classmate's
+      // name) and sidePickedAt after the sides are frozen [A21, F4]. No
+      // join-class client deletes a subscription, so a lesson's is deleted only
+      // by an admin of the lesson (or its creator) or the server. One get (the
+      // statement), paid only by a subscriber deleting their own.
+      function isClassLessonSubscription() {
+        let sid = resource.data.get('statementId', '');
+        return sid is string && sid != '' && isClassLessonData(statementDataOf(sid));
+      }
       allow delete: if request.auth.uid != null &&
                      (!isHomeSubscription() || isSubscriber()) &&
                      (isAdminOrCreator() ||
-                      (isSubscriber() && !isBanned()));
+                      (isSubscriber() && !isBanned() && !isClassLessonSubscription()));
     }
 
     // Home activity feed — one doc per (user, top-level discussion), written
