@@ -986,6 +986,27 @@ export default function SurveyForm({ existingSurvey, onSurveyUpdate }: SurveyFor
             onChange={(cardColorIntensity) => setSettings({ ...settings, cardColorIntensity })}
           />
         </div>
+
+        <div className={styles.formGroup}>
+          <div className={styles.testModeToggle}>
+            <label className={styles.toggleSwitch}>
+              <input
+                type="checkbox"
+                aria-labelledby="soundEffectsLabel"
+                aria-describedby="soundEffectsHint"
+                checked={settings.soundEffects !== false}
+                onChange={(e) => setSettings({ ...settings, soundEffects: e.target.checked })}
+              />
+              <span className={styles.toggleSlider}></span>
+            </label>
+            <span id="soundEffectsLabel" className={styles.toggleLabel}>
+              {t('soundEffects')}
+            </span>
+          </div>
+          <p id="soundEffectsHint" className={styles.hint}>
+            {t('soundEffectsHint')}
+          </p>
+        </div>
       </div>
 
       {/* Email Signup Settings */}

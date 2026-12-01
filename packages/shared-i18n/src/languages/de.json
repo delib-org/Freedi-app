@@ -1991,6 +1991,8 @@
   "displayModeClassicDesc": "Kartenstapel mit Wischen nach links/rechts. Zeigt Stapelfortschritt und Kartenvorschau.",
   "cardColorIntensity": "Farbintensität der Karten",
   "cardColorIntensityHint": "Verringern, um den farbigen Hintergrund der Bewertungskarten abzuschwächen. Text, Emojis und Schaltflächen behalten ihre Farben.",
+  "soundEffects": "Soundeffekte",
+  "soundEffectsHint": "Einen kurzen Ton abspielen, wenn Teilnehmende eine Karte wischen oder eine Bewertung antippen. Für ruhige Umgebungen wie Klassenzimmer oder Büros ausschalten.",
   "displayModeDescription": "Wählen Sie, wie Teilnehmer Vorschläge sehen und bewerten",
   "displayModeSwipe": "Wischen (Tinder-Stil)",
   "displayModeSwipeDesc": "Eine Karte nach der anderen. Benutzer wischen oder tippen auf Schaltflächen, um jeden Vorschlag zu bewerten.",

@@ -2550,6 +2550,8 @@
   "displayModeClassicDesc": "Card stack with swipe left/right. Shows batch progress and card stack preview.",
   "cardColorIntensity": "Card color intensity",
   "cardColorIntensityHint": "Lower it to soften the colored background of the evaluation cards. Text, emoji and buttons keep their colors.",
+  "soundEffects": "Sound effects",
+  "soundEffectsHint": "Play a short sound when a participant swipes a card or taps a rating. Turn it off for quiet settings such as classrooms or offices.",
   "displayModeDescription": "Choose how participants see and evaluate answers",
   "displayModeSwipe": "Swipe (Tinder-style)",
   "displayModeSwipeDesc": "One card at a time. Users swipe or tap buttons to rate each answer.",

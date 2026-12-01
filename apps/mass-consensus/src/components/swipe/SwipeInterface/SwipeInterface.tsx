@@ -397,6 +397,7 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
             programmaticThrow={programmaticThrow}
             onCommentClick={handleOpenComment}
             onImageEditClick={cardImages.onImageEditClick}
+            soundEffects={mergedSettings?.soundEffects ?? true}
           />
         </div>
       ) : (
