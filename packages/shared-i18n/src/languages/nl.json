@@ -1993,6 +1993,8 @@
   "displayModeClassicDesc": "Kaartstapel met vegen links/rechts. Toont stapelvoortgang en kaartvoorbeeld.",
   "cardColorIntensity": "Kleurintensiteit van de kaarten",
   "cardColorIntensityHint": "Verlaag dit om de gekleurde achtergrond van de beoordelingskaarten te verzachten. Tekst, emoji en knoppen behouden hun kleur.",
+  "soundEffects": "Geluidseffecten",
+  "soundEffectsHint": "Een kort geluid afspelen wanneer een deelnemer een kaart veegt of op een beoordeling tikt. Zet het uit op stille plekken zoals klaslokalen of kantoren.",
   "displayModeDescription": "Kies hoe deelnemers suggesties zien en beoordelen",
   "displayModeSwipe": "Vegen (Tinder-stijl)",
   "displayModeSwipeDesc": "Eén kaart tegelijk. Gebruikers vegen of tikken op knoppen om elke suggestie te beoordelen.",
