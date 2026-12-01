@@ -17,6 +17,7 @@ import styles from './SolutionFeed.module.css';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { logError } from '@/lib/utils/errorHandling';
 import { getParagraphsText } from '@/lib/utils/paragraphUtils';
+import { appendNewSolutions } from '@/lib/utils/mergeSolutions';
 import InlineMarkdown from '../shared/InlineMarkdown';
 import {
   trackPageView,
@@ -508,9 +509,13 @@ export default function SolutionFeedClient({
 
       if (response.ok) {
         const data = await response.json();
-        if (data.solutions && data.solutions.length > 0) {
-          setSolutions(data.solutions);
-          setEvaluationScores(new Map());
+        // Add to the cards on screen, never replace them: the fresh batch
+        // leaves out what this participant already rated, so replacing would
+        // shrink the list (5 cards → 2) and drop the ratings shown on it.
+        const incoming: Statement[] = data.solutions ?? [];
+        const shownIds = new Set(solutions.map((s) => s.statementId));
+        if (incoming.some((s) => !shownIds.has(s.statementId))) {
+          setSolutions((current) => appendNewSolutions(current, incoming));
           setBatchCount((prev) => prev + 1);
         }
       }
