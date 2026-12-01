@@ -21,6 +21,7 @@ const merged = (overrides: Partial<MergedQuestionSettings> = {}): MergedQuestion
   autoSplitMultiSuggestions: false,
   autoMergeSimilar: false,
   cardColorIntensity: 1,
+  soundEffects: true,
   blockParticipantOptions: false,
   ...overrides,
 });

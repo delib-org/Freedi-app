@@ -587,4 +587,20 @@ describe('settingsUtils', () => {
       expect(merged.cardColorIntensity).toBe(0);
     });
   });
+
+  describe('soundEffects', () => {
+    it('is on for surveys saved before the setting existed', () => {
+      expect(getMergedSettings(createSurveySettings(), undefined).soundEffects).toBe(true);
+    });
+
+    it('is on when the admin turned it on', () => {
+      const merged = getMergedSettings(createSurveySettings({ soundEffects: true }), undefined);
+      expect(merged.soundEffects).toBe(true);
+    });
+
+    it('is off only when the admin turned it off', () => {
+      const merged = getMergedSettings(createSurveySettings({ soundEffects: false }), undefined);
+      expect(merged.soundEffects).toBe(false);
+    });
+  });
 });

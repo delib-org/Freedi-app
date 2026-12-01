@@ -1991,6 +1991,8 @@
   "displayModeClassicDesc": "Pila de tarjetas con deslizamiento izquierda/derecha. Muestra progreso del lote y vista previa de la pila.",
   "cardColorIntensity": "Intensidad del color de las tarjetas",
   "cardColorIntensityHint": "Redúcela para suavizar el fondo de color de las tarjetas de evaluación. El texto, los emojis y los botones conservan sus colores.",
+  "soundEffects": "Efectos de sonido",
+  "soundEffectsHint": "Reproducir un sonido breve cuando un participante desliza una tarjeta o toca una valoración. Desactívalos en lugares silenciosos, como aulas u oficinas.",
   "displayModeDescription": "Elige cómo los participantes ven y evalúan las sugerencias",
   "displayModeSwipe": "Deslizar (estilo Tinder)",
   "displayModeSwipeDesc": "Una tarjeta a la vez. Los usuarios deslizan o tocan botones para calificar cada sugerencia.",
