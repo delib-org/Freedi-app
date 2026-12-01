@@ -1,5 +1,28 @@
 // Admin Components Styles
 
+// Drag handle for dnd-kit lists. Without touch-action: none a phone
+// browser takes the touch as a page scroll and cancels the pointer, so the
+// drag never starts. 44px is the minimum comfortable touch target.
+@mixin drag-handle-touch {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.5rem 0;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
 // ============================================
 // COMMON
 // ============================================
@@ -380,8 +403,8 @@
 
 
 .dragHandle {
+  @include drag-handle-touch;
   color: var(--text-muted, #a0aec0);
-  cursor: grab;
 }
 
 .reorderNumber {
@@ -1795,13 +1818,8 @@
 }
 
 .flowDragHandle {
-  cursor: grab;
+  @include drag-handle-touch;
   color: var(--text-muted, #718096);
-  padding: 0.25rem;
-
-  &:active {
-    cursor: grabbing;
-  }
 }
 
 .flowItemBadge {
