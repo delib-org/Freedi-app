@@ -9,8 +9,15 @@
  * person would use (who rated, out of how many, and the average rating) plus
  * rules for wording them, and is told never to quote the score.
  *
- * Pure: no I/O. The declared N is resolved by the caller with the same walk
- * the consensus code uses (evaluation/resolveQuestionPopulation).
+ * One source for every app whose AI describes what a group answered, rated or
+ * agreed: the main app and Join summaries, agreement drafts, the Sign document
+ * report, the Agora question record and the Mass Consensus feedback. It lives
+ * in shared-types because Mass Consensus builds its prompt outside functions.
+ *
+ * Pure: no I/O. The size of the whole group is resolved by the caller: the
+ * declared N with the same walk the consensus code uses
+ * (resolveStakeholderCount), or what the app itself knows (an Agora session's
+ * students).
  */
 
 /** Thresholds for how a summary may speak about the group. */
@@ -136,50 +143,101 @@ export function describeAnswerRating(answer: AnswerRating): string {
 	return `rated by ${people}, average rating ${signedRating(answer.averageEvaluation)} on a -100 to +100 scale (${ratingLevel(answer.averageEvaluation)}); internal ranking score ${answer.consensus.toFixed(2)}, not for readers`;
 }
 
-function populationLine(facts: GroupFacts): string {
+/**
+ * The words one app uses for the people it counts. The facts and thresholds
+ * are the same everywhere; only the act being counted differs (rating answers
+ * of a question, responding to a document) and how the size of the whole group
+ * is known.
+ */
+export interface GroupWording {
+	/** What the counted people did, after "People who". */
+	acted: string;
+	/** The same act as a bare past-tense verb. */
+	verb: string;
+	/** The counted people as a plural noun. */
+	actors: string;
+	/** What everyone who came did, after "People who". */
+	opened: string;
+	/** What the size of the whole group is called. */
+	population: string;
+	/** What is said when nobody gave that size. */
+	populationUnknown: string;
+	/** How the "everyone took part" example ends, after "all N participants". */
+	unanimousExample: string;
+}
+
+/** A question whose answers people rate: the main app, Join, Mass Consensus. */
+export const QUESTION_GROUP_WORDING: GroupWording = {
+	acted: 'rated at least one answer',
+	verb: 'rated',
+	actors: 'raters',
+	opened: 'opened the question',
+	population: 'Declared group size',
+	populationUnknown: 'Nobody stated how many people this decision is about.',
+	unanimousExample: 'rated this highly',
+};
+
+function populationLine(facts: GroupFacts, wording: GroupWording): string {
 	const { raters, declaredPopulation } = facts;
 	if (declaredPopulation === undefined) {
-		return '- Declared group size: NOT DEFINED. Nobody stated how many people this decision is about.';
+		return `- ${wording.population}: NOT DEFINED. ${wording.populationUnknown}`;
 	}
 	const notYet = Math.max(declaredPopulation - raters, 0);
 
-	return `- Declared group size: ${declaredPopulation} people. ${raters} of ${declaredPopulation} rated; ${notYet} have not rated yet.`;
+	return `- ${wording.population}: ${declaredPopulation} people. ${raters} of ${declaredPopulation} ${wording.verb}; ${notYet} have not ${wording.verb} yet.`;
 }
 
-function coverageRule(facts: GroupFacts): string {
+function coverageRule(facts: GroupFacts, wording: GroupWording): string {
 	const { raters, declaredPopulation } = facts;
+	const { verb } = wording;
 	switch (facts.coverage) {
 		case 'most':
-			return `- Most of the declared group rated, so you may speak about "the group" plainly, with the numbers (for example: "all ${raters} participants rated this highly" when everyone rated, otherwise "${raters} of ${declaredPopulation}").`;
+			return `- Most of the group ${verb}, so you may speak about "the group" plainly, with the numbers (for example: "all ${raters} participants ${wording.unanimousExample}" when everyone ${verb}, otherwise "${raters} of ${declaredPopulation}").`;
 		case 'part':
-			return `- Only part of the declared group rated. Say that ${raters} of ${declaredPopulation} rated and that the rest have not weighed in yet. Do not present the result as the whole group's position.`;
+			return `- Only part of the group ${verb}. Say that ${raters} of ${declaredPopulation} ${verb} and that the rest have not weighed in yet. Do not present the result as the whole group's position.`;
 		case 'sample':
-			return `- The ${raters} raters are a small sample of a population of ${declaredPopulation}. Present the result as an indication from a sample, NOT as the position of the population. Say how many of how many rated.`;
+			return `- The ${raters} ${wording.actors} are a small sample of a population of ${declaredPopulation}. Present the result as an indication from a sample, NOT as the position of the population. Say how many of how many ${verb}.`;
 		default:
-			return `- The group size is not defined. Say that ${raters} people rated and that, because the size of the group is not defined, it is unknown how representative this is. Do not generalise to a wider public, community or population.`;
+			return `- The group size is not defined. Say that ${raters} people ${verb} and that, because the size of the group is not defined, it is unknown how representative this is. Do not generalise to a wider public, community or population.`;
 	}
 }
 
-/** The facts about who rated, one per line, for any prompt that needs them. */
-export function groupFactLines(facts: GroupFacts): string[] {
-	const lines = [`- People who rated at least one answer: ${facts.raters}.`, populationLine(facts)];
+/** The facts about who took part, one per line, for any prompt that needs them. */
+export function groupFactLines(
+	facts: GroupFacts,
+	wording: GroupWording = QUESTION_GROUP_WORDING,
+): string[] {
+	const lines = [`- People who ${wording.acted}: ${facts.raters}.`, populationLine(facts, wording)];
 	if (facts.entered !== undefined) {
 		lines.push(
-			`- People who opened the question: ${facts.entered} (some only looked and did not rate).`,
+			`- People who ${wording.opened}: ${facts.entered} (not all of them ${wording.verb}).`,
 		);
 	}
 	if (facts.isSmallGroup) {
-		lines.push(`- This is a SMALL group (fewer than ${GROUP_SIZE.SMALL_GROUP_MAX_RATERS} raters).`);
+		lines.push(
+			`- This is a SMALL group (fewer than ${GROUP_SIZE.SMALL_GROUP_MAX_RATERS} ${wording.actors}).`,
+		);
 	}
 
 	return lines;
 }
 
 /** The "who is behind these numbers" block of a summary prompt. */
-export function renderGroupFacts(facts: GroupFacts): string {
+export function renderGroupFacts(
+	facts: GroupFacts,
+	wording: GroupWording = QUESTION_GROUP_WORDING,
+): string {
 	return `## Who Took Part
-${groupFactLines(facts).join('\n')}`;
+${groupFactLines(facts, wording).join('\n')}`;
 }
+
+/** The score is a ranking tool. Readers get words, raters and average ratings. */
+export const SCORE_STAYS_INTERNAL_RULE =
+	'- NEVER show the internal ranking score (or any "consensus score" number) to readers. It is discounted for small samples and misleads when quoted. Describe agreement in words, based on the average rating and on how many people rated.';
+
+/** Group size limits how far a result reaches, never how strongly people agree. */
+export const STRENGTH_FROM_RATINGS_RULE =
+	'- Judge the strength of agreement from the average rating: when everyone who rated gave a high or very high rating, that is strong (or unanimous) agreement AMONG THOSE WHO RATED. Never call it "medium", "moderate" or "partial" because the group is small. Group size limits how far the result reaches, not how strongly the raters agree.';
 
 /**
  * The two rules every AI text built on ratings must keep, whatever its genre:
@@ -187,8 +245,8 @@ ${groupFactLines(facts).join('\n')}`;
  * raters agree.
  */
 export const SCORE_AND_STRENGTH_RULES: readonly string[] = [
-	'- NEVER show the internal ranking score (or any "consensus score" number) to readers. It is discounted for small samples and misleads when quoted. Describe agreement in words, based on the average rating and on how many people rated.',
-	'- Judge the strength of agreement from the average rating: when everyone who rated gave a high or very high rating, that is strong (or unanimous) agreement AMONG THOSE WHO RATED. Never call it "medium", "moderate" or "partial" because the group is small. Group size limits how far the result reaches, not how strongly the raters agree.',
+	SCORE_STAYS_INTERNAL_RULE,
+	STRENGTH_FROM_RATINGS_RULE,
 ];
 
 /** Expressions a text about a small group must not use. */
@@ -196,24 +254,43 @@ export const SMALL_GROUP_FORBIDDEN_WORDING =
 	'"broad consensus", "wide agreement", "the public" or "the community" (or their equivalents in the output language)';
 
 /**
- * Wording rules for agreement and group size. Written in English as
- * instructions about meaning, not as phrases to copy, so they hold in whatever
- * language the summary is written in.
+ * How far a result reaches: who may be spoken for, and what a small group may
+ * not be called. For any AI text that speaks about "the group", whether or not
+ * it also describes ratings.
  */
-export function renderAgreementRules(facts: GroupFacts): string {
-	const rules = [
-		...SCORE_AND_STRENGTH_RULES,
-		'- Whenever you describe how strong the agreement is, state how many people rated.',
-		coverageRule(facts),
-	];
+export function groupReachRules(
+	facts: GroupFacts,
+	wording: GroupWording = QUESTION_GROUP_WORDING,
+): string[] {
+	const rules = [coverageRule(facts, wording)];
 	if (facts.isSmallGroup) {
 		rules.push(
 			`- State plainly that this is a small group. Do not use expressions such as ${SMALL_GROUP_FORBIDDEN_WORDING}.`,
 		);
 	}
-	rules.push(
-		'- These rules apply in the output language: express their meaning naturally in it, do not translate the English examples word for word.',
-	);
+
+	return rules;
+}
+
+/** Closes every rule block: the rules are about meaning, not English phrases. */
+export const OUTPUT_LANGUAGE_RULE =
+	'- These rules apply in the output language: express their meaning naturally in it, do not translate the English examples word for word.';
+
+/**
+ * Wording rules for agreement and group size. Written in English as
+ * instructions about meaning, not as phrases to copy, so they hold in whatever
+ * language the summary is written in.
+ */
+export function renderAgreementRules(
+	facts: GroupFacts,
+	wording: GroupWording = QUESTION_GROUP_WORDING,
+): string {
+	const rules = [
+		...SCORE_AND_STRENGTH_RULES,
+		`- Whenever you describe how strong the agreement is, state how many people ${wording.verb}.`,
+		...groupReachRules(facts, wording),
+		OUTPUT_LANGUAGE_RULE,
+	];
 
 	return `**HOW TO TALK ABOUT AGREEMENT AND GROUP SIZE - FOLLOW STRICTLY**:
 ${rules.join('\n')}`;

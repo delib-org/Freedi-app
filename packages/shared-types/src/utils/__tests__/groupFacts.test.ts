@@ -1,8 +1,12 @@
 import {
 	GROUP_SIZE,
+	GroupWording,
+	QUESTION_GROUP_WORDING,
 	buildGroupFacts,
 	countRaters,
 	describeAnswerRating,
+	groupFactLines,
+	groupReachRules,
 	renderAgreementRules,
 	renderGroupFacts,
 } from '../groupFacts';
@@ -176,6 +180,66 @@ describe('groupFacts', () => {
 			});
 			expect(text).toContain(`rated by 1 person, average rating ${shown} `);
 			expect(text).toContain(`(${level})`);
+		});
+	});
+
+	describe('wording of another app', () => {
+		const documentWording: GroupWording = {
+			acted: 'responded to the document',
+			verb: 'responded',
+			actors: 'respondents',
+			opened: 'visited the document',
+			population: 'Declared group size',
+			populationUnknown: 'Nobody stated how many people this document concerns.',
+			unanimousExample: 'responded',
+		};
+
+		it('keeps the facts and swaps only the words', () => {
+			const lines = groupFactLines(
+				buildGroupFacts({ raters: 4, declaredPopulation: 30, entered: 12 }),
+				documentWording,
+			);
+			expect(lines).toEqual([
+				'- People who responded to the document: 4.',
+				'- Declared group size: 30 people. 4 of 30 responded; 26 have not responded yet.',
+				'- People who visited the document: 12 (not all of them responded).',
+				'- This is a SMALL group (fewer than 10 respondents).',
+			]);
+		});
+
+		it('says in its own words that the size is not defined', () => {
+			const lines = groupFactLines(buildGroupFacts({ raters: 20 }), documentWording);
+			expect(lines[1]).toBe(
+				'- Declared group size: NOT DEFINED. Nobody stated how many people this document concerns.',
+			);
+		});
+
+		it('defaults to the wording of a rated question', () => {
+			const facts = buildGroupFacts({ raters: 12, declaredPopulation: 40 });
+			expect(groupFactLines(facts)).toEqual(groupFactLines(facts, QUESTION_GROUP_WORDING));
+		});
+	});
+
+	describe('groupReachRules', () => {
+		it('gives the coverage rule and, for a small group, the small-group rule', () => {
+			const rules = groupReachRules(buildGroupFacts({ raters: 5 }));
+			expect(rules).toHaveLength(2);
+			expect(rules[0]).toContain('The group size is not defined');
+			expect(rules[1]).toContain('State plainly that this is a small group');
+			expect(rules[1]).toContain('"the public"');
+		});
+
+		it('gives only the coverage rule for a larger group', () => {
+			const rules = groupReachRules(buildGroupFacts({ raters: 40, declaredPopulation: 5000 }));
+			expect(rules).toHaveLength(1);
+			expect(rules[0]).toContain('The 40 raters are a small sample of a population of 5000');
+		});
+
+		it('is what the agreement rules are built on', () => {
+			const facts = buildGroupFacts({ raters: 12, declaredPopulation: 40 });
+			for (const rule of groupReachRules(facts)) {
+				expect(renderAgreementRules(facts)).toContain(rule);
+			}
 		});
 	});
 });

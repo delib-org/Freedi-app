@@ -1,7 +1,18 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v1';
-import { Statement, StatementType, Collections, functionConfig } from '@freedi/shared-types';
+import {
+	Statement,
+	StatementType,
+	Collections,
+	functionConfig,
+	GroupFacts,
+	buildGroupFacts,
+	countRaters,
+	describeAnswerRating,
+	renderAgreementRules,
+	renderGroupFacts,
+} from '@freedi/shared-types';
 import { getGeminiModel, getGenAI, LLM_MODEL_HEAVY } from './config/gemini';
 import { ALLOWED_ORIGINS } from './config/cors';
 import { getParagraphsText } from './helpers';
@@ -10,14 +21,6 @@ import { hasAdminSubscription } from './utils/subscriptionIdentity';
 import { stampWorkflowSummary } from './deliberation/records';
 import { filterDividedOptions, summaryCoversDivided } from './utils/dividedOptions';
 import { resolveQuestionPopulation } from './evaluation/resolveQuestionPopulation';
-import {
-	GroupFacts,
-	buildGroupFacts,
-	countRaters,
-	describeAnswerRating,
-	renderAgreementRules,
-	renderGroupFacts,
-} from './summary/groupFacts';
 
 interface SummarizeDiscussionRequest {
 	statementId: string;

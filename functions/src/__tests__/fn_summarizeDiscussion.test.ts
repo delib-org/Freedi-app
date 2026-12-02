@@ -1,4 +1,4 @@
-import { Statement } from '@freedi/shared-types';
+import { Statement, buildGroupFacts } from '@freedi/shared-types';
 import {
 	QuestionNode,
 	countSolutions,
@@ -6,7 +6,6 @@ import {
 	renderQuestionNode,
 	buildTreeSummaryPrompt,
 } from '../fn_summarizeDiscussion';
-import { buildGroupFacts } from '../summary/groupFacts';
 
 function makeStatement(overrides: Partial<Statement> = {}): Statement {
 	return {

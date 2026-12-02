@@ -1,18 +1,18 @@
-import type { Statement } from '@freedi/shared-types';
 import {
-	GroupFacts,
+	OUTPUT_LANGUAGE_RULE,
 	SCORE_AND_STRENGTH_RULES,
 	SMALL_GROUP_FORBIDDEN_WORDING,
 	buildGroupFacts,
 	countRaters,
 	describeAnswerRating,
 	groupFactLines,
-} from '../../summary/groupFacts';
+} from '@freedi/shared-types';
+import type { GroupFacts, Statement } from '@freedi/shared-types';
 
 /**
  * What the draft writer is told about WHO stands behind the suggestions.
  *
- * Same facts and thresholds as the AI summary (summary/groupFacts), worded for
+ * Same facts and thresholds as the AI summary (groupFacts in shared-types), worded for
  * a different text: a draft is a text of agreements, not a report on the
  * ratings. So the facts steer its tone, and may appear only as one short
  * clause where the draft already says where its agreements come from.
@@ -90,9 +90,7 @@ export function renderDraftGroupRules(sources: DraftGroupSource[]): string {
 			`- A SMALL group stands behind these suggestions. Do not use expressions such as ${SMALL_GROUP_FORBIDDEN_WORDING}. If the draft mentions the group at all, it calls it small.`,
 		);
 	}
-	rules.push(
-		'- These rules apply in the output language: express their meaning naturally in it, do not translate the English examples word for word.',
-	);
+	rules.push(OUTPUT_LANGUAGE_RULE);
 
 	return `HOW TO TALK ABOUT AGREEMENT AND GROUP SIZE - FOLLOW STRICTLY:
 ${rules.join('\n')}`;

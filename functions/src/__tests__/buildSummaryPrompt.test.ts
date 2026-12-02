@@ -1,6 +1,5 @@
-import { Statement } from '@freedi/shared-types';
+import { Statement, buildGroupFacts } from '@freedi/shared-types';
 import { buildSummaryPrompt, SUMMARY_MAX_WORDS } from '../fn_summarizeDiscussion';
-import { buildGroupFacts } from '../summary/groupFacts';
 
 interface TestSolution {
 	statementId?: string;
