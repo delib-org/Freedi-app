@@ -5755,5 +5755,18 @@
   "ask.stakeholders.known": "Un número conocido",
   "ask.stakeholders.open": "Un público amplio y abierto",
   "ask.stakeholders.knownHint": "Cuenta a todas las personas a las que afecta, también a quienes no participarán.",
-  "ask.stakeholders.openHint": "Sin número. La puntuación es prudente, como con una muestra pequeña de un público grande. Puedes añadir un número más tarde, en «Personas»."
+  "ask.stakeholders.openHint": "Sin número. La puntuación es prudente, como con una muestra pequeña de un público grande. Puedes añadir un número más tarde, en «Personas».",
+  "phrasing.name": "Ayuda con la redacción",
+  "phrasing.ask": "Ayúdame a redactarlo",
+  "phrasing.loading": "Trabajando en la redacción…",
+  "phrasing.intro": "Una redacción más clara de tu idea. Tú decides.",
+  "phrasing.yours": "Tu redacción",
+  "phrasing.suggested": "Redacción sugerida",
+  "phrasing.use": "Usar esta redacción",
+  "phrasing.edit": "Editar esta redacción",
+  "phrasing.keep": "Mantener mi redacción",
+  "phrasing.same": "Tu redacción ya es clara. No hay nada que cambiar.",
+  "phrasing.error": "No pudimos sugerir una redacción ahora. Tu texto no ha cambiado.",
+  "phrasing.unavailable": "La ayuda con la redacción no está disponible en este momento. Puedes añadir tu respuesta tal como está.",
+  "phrasing.settingDesc": "Los participantes pueden pedir a la IA una redacción más clara de su respuesta. Ellos eligen si la usan."
 }

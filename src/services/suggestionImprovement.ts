@@ -1,6 +1,7 @@
 import firebaseConfig from '@/controllers/db/configKey';
 import { functionConfig } from '@freedi/shared-types';
-import { logError } from '@/utils/errorHandling';
+import { AuthenticationError, logError, NetworkError } from '@/utils/errorHandling';
+import { PHRASING_HELP } from '@/constants/common';
 import { getAuthHeaders } from '@/controllers/db/authHeaders';
 
 // Helper to get environment variables
@@ -119,5 +120,93 @@ export async function improveSuggestionWithTimeout(
 			});
 		}
 		throw error;
+	}
+}
+
+export interface PhrasingHelpRequest {
+	title: string;
+	description?: string;
+	/** The question being answered, as context for the wording. */
+	parentTitle?: string;
+}
+
+/**
+ * 'error' may be tried again. 'unavailable' may not for now: offline, not
+ * signed in, or the rate limit was reached.
+ */
+export type PhrasingHelpResult =
+	| { status: 'ok'; title: string; description: string }
+	| { status: 'error' }
+	| { status: 'unavailable' };
+
+const PHRASING_OPERATION = 'services.suggestionImprovement.requestPhrasingHelp';
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const UNAVAILABLE_STATUSES: readonly number[] = [HTTP_UNAUTHORIZED, HTTP_TOO_MANY_REQUESTS];
+
+function isBrowserOffline(): boolean {
+	return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function readProposal(data: unknown): PhrasingHelpResult {
+	const fields = (data ?? {}) as Record<string, unknown>;
+	const { improvedTitle, improvedDescription } = fields;
+	if (typeof improvedTitle !== 'string' || !improvedTitle.trim()) {
+		throw new NetworkError('Phrasing help returned no wording', { operation: PHRASING_OPERATION });
+	}
+
+	return {
+		status: 'ok',
+		title: improvedTitle.trim(),
+		description: typeof improvedDescription === 'string' ? improvedDescription.trim() : '',
+	};
+}
+
+/**
+ * Asks `improveSuggestion` (mode 'phrasing') for a clearer wording of an answer.
+ * Never throws: the caller shows one of three states. Gives up after
+ * PHRASING_HELP.REQUEST_TIMEOUT_MS; `signal` lets the caller stop waiting earlier.
+ */
+export async function requestPhrasingHelp(
+	request: PhrasingHelpRequest,
+	signal?: AbortSignal,
+): Promise<PhrasingHelpResult> {
+	if (isBrowserOffline()) return { status: 'unavailable' };
+
+	const controller = new AbortController();
+	const abort = () => controller.abort();
+	const timer = setTimeout(abort, PHRASING_HELP.REQUEST_TIMEOUT_MS);
+	signal?.addEventListener('abort', abort);
+
+	try {
+		const response = await fetch(getImproveSuggestionEndpoint(), {
+			method: 'POST',
+			headers: await getAuthHeaders(),
+			body: JSON.stringify({ ...request, mode: 'phrasing' }),
+			signal: controller.signal,
+		});
+		if (UNAVAILABLE_STATUSES.includes(response.status)) return { status: 'unavailable' };
+		if (!response.ok) {
+			throw new NetworkError('Phrasing help request failed', {
+				operation: PHRASING_OPERATION,
+				status: response.status,
+			});
+		}
+
+		return readProposal(await response.json());
+	} catch (error) {
+		if (error instanceof AuthenticationError) return { status: 'unavailable' };
+		// The person stopped waiting; nothing went wrong.
+		if (!signal?.aborted) {
+			logError(error, {
+				operation: PHRASING_OPERATION,
+				metadata: { timedOut: controller.signal.aborted, titleLength: request.title.length },
+			});
+		}
+
+		return { status: 'error' };
+	} finally {
+		clearTimeout(timer);
+		signal?.removeEventListener('abort', abort);
 	}
 }

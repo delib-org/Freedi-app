@@ -21,6 +21,7 @@ import {
 } from '@freedi/shared-types';
 import { Dispatch, SetStateAction } from 'react';
 import { logError } from '@/utils/errorHandling';
+import { isPhrasingHelpEnabled } from '@/helpers/phrasingHelpSetting';
 import { store } from '@/redux/store';
 import { announceAnswerPublished } from '@/controllers/db/subscriptions/answerPublished';
 import { subscribeAuthorToAnswer } from '@/controllers/db/subscriptions/subscribeAuthorToAnswer';
@@ -184,7 +185,8 @@ export const getStatementSettings = (statement: Statement) => {
 		hasChildren: Boolean(statementSettings.hasChildren),
 		joiningEnabled: Boolean(statementSettings.joiningEnabled),
 		enableAddNewSubQuestionsButton: Boolean(statementSettings.enableAddNewSubQuestionsButton),
-		enableAIImprovement: Boolean(statementSettings.enableAIImprovement),
+		// On unless explicitly turned off; Boolean() would read "never set" as off.
+		enableAIImprovement: isPhrasingHelpEnabled(statementSettings),
 		isSubmitMode: Boolean(statementSettings.isSubmitMode),
 	};
 };

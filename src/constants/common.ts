@@ -123,6 +123,16 @@ export const UI = {
 } as const;
 
 /**
+ * Phrasing help: a participant asks AI for a clearer wording of their answer.
+ */
+export const PHRASING_HELP = {
+	// How long a phone waits for a proposal before the request is given up.
+	REQUEST_TIMEOUT_MS: 20 * TIME.SECOND,
+	// Failures in a row after which the help is shown as unavailable for this sheet.
+	MAX_FAILURES_IN_A_ROW: 2,
+} as const;
+
+/**
  * Validation constants
  */
 export const VALIDATION = {
