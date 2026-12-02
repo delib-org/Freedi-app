@@ -18,6 +18,8 @@ jest.mock('@/lib/utils/errorHandling', () => ({
 import type { Statement } from '@freedi/shared-types';
 import { submitRating } from '@/controllers/swipeController';
 import { ADD_OPTION_CODES, API } from '@/constants/common';
+import { moderationMessageKey } from '@/lib/utils/moderationMessage';
+import { pieceTextOf } from '@/lib/utils/splitPieces';
 import { addAnswerAsNew, keepAnswerAsOne, mergeAnswer, splitAnswer } from '../answerPipeline';
 import type { SplitChoice } from '../types';
 import {
@@ -192,6 +194,28 @@ describe('splitAnswer', () => {
 
     expect(stub.callsTo('check-similar')).toHaveLength(1);
     expect(bodyOf(stub.callsTo('merge')[0]).targetStatementId).toBe('existing-1');
+  });
+
+  it('refuses an edited piece that means nothing, even with auto-merge off', async () => {
+    stub.reply({ 'check-similar': [{ status: 400, body: { category: 'meaningless' } }] });
+    const beforeEdit = { p0: { text: 'what the server saw before the edit' } };
+
+    const outcome = await splitAnswer(makeRequest(), [pieces[0]], beforeEdit);
+
+    expect(outcome).toEqual({
+      status: 'notAdded',
+      refusal: { reason: 'moderation', messageKey: moderationMessageKey('meaningless') },
+    });
+    expect(stub.callsTo('submit')).toHaveLength(0);
+  });
+
+  it('does not check an unedited piece again', async () => {
+    stub.reply({ submit: [CREATED] });
+    const asChecked = { p0: { text: pieceTextOf(pieces[0]) } };
+
+    await splitAnswer(makeRequest(), [pieces[0]], asChecked);
+
+    expect(stub.callsTo('check-similar')).toHaveLength(0);
   });
 
   it('adds a piece as new when the similarity lookup fails', async () => {

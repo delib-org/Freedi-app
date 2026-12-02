@@ -262,20 +262,25 @@ export async function mergeInto(
 
 /**
  * The closest existing answer for one piece of text, or null when nothing is
- * similar enough. Any failure counts as "nothing similar" so the piece is
- * still added as a new answer.
+ * similar enough. The server also checks the text's content: that refusal is
+ * thrown. Any other failure counts as "nothing similar" so the piece is still
+ * added as a new answer.
  */
 export async function findMergeTarget(request: AnswerRequest, text: string): Promise<string | null> {
   try {
     const response = await postJson(`/api/statements/${request.questionId}/check-similar`, {
       userInput: text,
     });
+    if (response.status === STATUS_BAD_REQUEST) {
+      throw new AnswerRefusedError(moderationRefusal((await readRefusalBody(response)).category));
+    }
     if (!response.ok) return null;
 
     const data: SimilarCheckResponse = await response.json();
 
     return data.similarStatements?.[0]?.statementId ?? null;
   } catch (error) {
+    if (error instanceof AnswerRefusedError) throw error;
     logError(error, {
       operation: 'answerApi.findMergeTarget',
       userId: request.author.userId,

@@ -1037,6 +1037,12 @@ export {
 	isMeaningfulSuggestion,
 } from './utils/meaningfulText';
 export {
+	MEANINGLESS_CATEGORY,
+	MEANING_CHECK_SYSTEM,
+	buildMeaningCheckInput,
+	parseMeaningVerdict,
+} from './utils/meaningCheck';
+export {
   NON_SEARCHABLE_STATEMENT_TYPES,
   statementToSearchCandidate,
   subscriptionToSearchCandidate,

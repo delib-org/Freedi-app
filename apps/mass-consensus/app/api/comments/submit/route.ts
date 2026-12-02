@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { unauthorizedResponse, verifyParticipant } from '@/lib/auth/requestIdentity';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
-import { Collections, StatementType, createStatementObject, SourceApp } from '@freedi/shared-types';
+import { Collections, MEANINGLESS_CATEGORY, StatementType, createStatementObject, SourceApp } from '@freedi/shared-types';
 import { logError } from '@/lib/utils/errorHandling';
+import { isMeaningless } from '@/lib/ai/meaningCheck';
+import { AI_UID_RATE_LIMIT, checkVerifiedUidLimit } from '@/lib/utils/verifiedUidRateLimit';
 import { COMMENT } from '@/constants/common';
 
 /**
@@ -45,6 +47,19 @@ export async function POST(request: NextRequest) {
     if (!suggestionId) {
       return NextResponse.json(
         { error: 'suggestionId is required' },
+        { status: 400 }
+      );
+    }
+
+    // Cost guard: the check below is an AI call.
+    const uidLimit = await checkVerifiedUidLimit(userId, AI_UID_RATE_LIMIT.submitComment);
+    if (uidLimit) {
+      return uidLimit;
+    }
+
+    if (await isMeaningless(trimmedText, userId)) {
+      return NextResponse.json(
+        { error: 'Comment has no understandable meaning', category: MEANINGLESS_CATEGORY },
         { status: 400 }
       );
     }

@@ -114,13 +114,16 @@ async function mergeAndAgree(
 
 /** One piece of a split: merged when auto-merge is on and something is similar, else added. */
 async function savePiece(request: AnswerRequest, text: string, known?: PieceTarget): Promise<void> {
-  if (request.settings.autoMergeSimilar) {
-    const target = known && known.text === text ? known.target : await findMergeTarget(request, text);
-    if (target) {
-      await mergeAndAgree(request, target, text);
+  const isEdited = known !== undefined && known.text !== text;
+  const { autoMergeSimilar } = request.settings;
+  // Words the participant typed into a piece have had no check yet; the lookup runs it
+  const mustLookUp = isEdited || (autoMergeSimilar && known?.target === undefined);
+  const target = mustLookUp ? await findMergeTarget(request, text) : known?.target;
 
-      return;
-    }
+  if (autoMergeSimilar && target) {
+    await mergeAndAgree(request, target, text);
+
+    return;
   }
 
   await createAnswer(request, text);
@@ -216,12 +219,10 @@ function toSplitChoice(analysis: AnswerAnalysis): SplitChoice {
   const pieces = analysis.multi.suggestions.map((suggestion, index): SplitSuggestion => {
     const id = `suggestion-${index}-${stamp}`;
     const similar = analysis.pieces?.[index];
-    if (similar) {
-      pieceTargets[id] = {
-        text: pieceTextOf(suggestion),
-        target: similar.similarStatements[0]?.statementId ?? null,
-      };
-    }
+    pieceTargets[id] = {
+      text: pieceTextOf(suggestion),
+      target: similar ? (similar.similarStatements[0]?.statementId ?? null) : undefined,
+    };
 
     return { ...suggestion, id, isRemoved: false };
   });

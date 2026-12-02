@@ -51,6 +51,7 @@ const ModerationLog: FC<ModerationLogProps> = ({ statement }) => {
 			sexual_content: t('Sexual Content'),
 			violence_threats: t('Violence/Threats'),
 			spam: t('Spam'),
+			meaningless: t('Not understandable'),
 			other: t('Other'),
 		};
 
