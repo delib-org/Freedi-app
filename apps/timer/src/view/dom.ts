@@ -49,4 +49,6 @@ export const ICONS = {
 	play: ['M7 4.5v15l12-7.5Z'],
 	reset: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5'],
 	close: ['M6 6l12 12', 'M18 6 6 18'],
+	back: ['M15 6l-6 6 6 6'],
+	layers: ['M12 3 3 8l9 5 9-5-9-5Z', 'M3 13l9 5 9-5'],
 } as const;

@@ -3,28 +3,52 @@
 import { isLastStretch } from './logic/clock';
 import { clampTurnLength, stepTurnLength } from './logic/turnLength';
 import { pause, remainingMs, reset, resume, setTurn, start, tick, type Turn } from './logic/turn';
-import { dirFor, pickLang, stringsFor, type Lang } from './lib/i18n';
+import { phaseIndexFor, readLinkPhases, withoutPhaseParams, type Phase } from './logic/phases';
+import { dirFor, pickLang, stringsFor, type Lang, type Strings } from './lib/i18n';
 import {
-	defaultStorage, loadSavedLang, loadTurnSeconds, loadVolume, saveLang, saveTurnSeconds, saveVolume,
+	defaultStorage, loadPhases, loadSavedLang, loadTurnSeconds, loadVolume, saveLang, savePhases, saveTurnSeconds,
+	saveVolume,
 } from './lib/prefs';
 import { playGong, unlockGong } from './lib/gong';
 import { isWakeLockSupported, keepScreenOn, letScreenSleep } from './lib/wakeLock';
 import { createScreen } from './view/screen';
 import { createSettingsDialog } from './view/settingsDialog';
+import { createPhasesSheet } from './view/phasesSheet';
+import { phaseLabel } from './view/phasePicker';
 
 const SECOND_MS = 1000;
 /** A backstop for when animation frames stop (a hidden page) so the gong still fires. */
 const BACKSTOP_MS = 250;
+const NOTICE_MS = 5000;
 
 export function mountApp(host: HTMLElement): void {
 	const storage = defaultStorage();
-	const query = new URLSearchParams(window.location.search).get('lang');
+	const params = new URLSearchParams(window.location.search);
 
-	let lang: Lang = pickLang(query, loadSavedLang(storage), navigator.languages ?? [navigator.language]);
+	let lang: Lang = pickLang(params.get('lang'), loadSavedLang(storage), navigator.languages ?? [navigator.language]);
 	let volume = loadVolume(storage);
 	let turn: Turn = setTurn(loadTurnSeconds(storage) * SECOND_MS);
+	let phases: Phase[] | null = loadPhases(storage);
+	let selectedPhase: number | null = phaseIndexFor(phases, turn.turnMs / SECOND_MS);
+	let notice: keyof Pick<Strings, 'phasesLoaded' | 'linkInvalid'> | null = null;
+	let noticeTimer: number | undefined;
 	let frame = 0;
 	let backstop: number | undefined;
+
+	// A scanned QR: its phases replace this device's, then the link is spent.
+	const fromLink = readLinkPhases(params);
+
+	if (fromLink.kind !== 'none') {
+		if (fromLink.kind === 'loaded') {
+			phases = fromLink.phases;
+			savePhases(storage, phases);
+			selectedPhase = 0;
+			turn = setTurn(phases[0].seconds * SECOND_MS);
+			saveTurnSeconds(storage, phases[0].seconds);
+		}
+		notice = fromLink.kind === 'loaded' ? 'phasesLoaded' : 'linkInvalid';
+		window.history.replaceState(null, '', withoutPhaseParams(window.location.href));
+	}
 
 	const applyLang = (): void => {
 		document.documentElement.lang = lang;
@@ -35,14 +59,21 @@ export function mountApp(host: HTMLElement): void {
 	const render = (): void => {
 		const now = Date.now();
 		const left = remainingMs(turn, now);
+		const strings = stringsFor(lang);
 
 		screen.render({
-			phase: turn.phase,
+			state: turn.state,
 			turnMs: turn.turnMs,
 			remainingMs: left,
-			lastStretch: (turn.phase === 'running' || turn.phase === 'paused') && isLastStretch(left, turn.turnMs),
+			lastStretch: (turn.state === 'running' || turn.state === 'paused') && isLastStretch(left, turn.turnMs),
 			showSleepHint: !isWakeLockSupported(),
-			strings: stringsFor(lang),
+			phases,
+			selectedPhase,
+			phaseLabel: phases && selectedPhase !== null && phases[selectedPhase]
+				? phaseLabel(phases[selectedPhase], selectedPhase, strings)
+				: null,
+			notice: notice ? strings[notice] : null,
+			strings,
 		});
 	};
 
@@ -54,7 +85,7 @@ export function mountApp(host: HTMLElement): void {
 
 	const advance = (): void => {
 		const next = tick(turn, Date.now());
-		const justEnded = turn.phase === 'running' && next.phase === 'timeUp';
+		const justEnded = turn.state === 'running' && next.state === 'timeUp';
 
 		turn = next;
 		if (justEnded) {
@@ -68,7 +99,7 @@ export function mountApp(host: HTMLElement): void {
 
 	const loop = (): void => {
 		advance();
-		if (turn.phase === 'running') frame = requestAnimationFrame(loop);
+		if (turn.state === 'running') frame = requestAnimationFrame(loop);
 	};
 
 	const startLoop = (): void => {
@@ -85,7 +116,34 @@ export function mountApp(host: HTMLElement): void {
 		render();
 	};
 
+	const clearNotice = (): void => {
+		window.clearTimeout(noticeTimer);
+		notice = null;
+	};
+
+	const pickPhase = (index: number): void => {
+		const phase = phases?.[index];
+
+		if (!phase) return;
+		clearNotice();
+		selectedPhase = index;
+		setLength(phase.seconds);
+	};
+
+	/** Phases were edited: keep the selection on the same phase if it still exists. */
+	const changePhases = (next: Phase[]): void => {
+		phases = next.length > 0 ? next : null;
+		savePhases(storage, phases);
+		if (selectedPhase !== null && phases?.[selectedPhase]) {
+			setLength(phases[selectedPhase].seconds);
+		} else {
+			selectedPhase = phaseIndexFor(phases, turn.turnMs / SECOND_MS);
+			render();
+		}
+	};
+
 	const beginTurn = (): void => {
+		clearNotice();
 		unlockGong();
 		keepScreenOn();
 		turn = start(turn, Date.now());
@@ -96,11 +154,11 @@ export function mountApp(host: HTMLElement): void {
 	const togglePause = (): void => {
 		const now = Date.now();
 
-		if (turn.phase === 'running') {
+		if (turn.state === 'running') {
 			turn = pause(turn, now);
 			stopLoop();
 			letScreenSleep();
-		} else if (turn.phase === 'paused') {
+		} else if (turn.state === 'paused') {
 			turn = resume(turn, now);
 			keepScreenOn();
 			startLoop();
@@ -130,13 +188,30 @@ export function mountApp(host: HTMLElement): void {
 			saveLang(storage, next);
 			applyLang();
 			settings.render(stringsFor(lang), lang, volume);
+			phasesSheet.setStrings(stringsFor(lang));
 			render();
 		},
 	});
 
+	const phasesSheet = createPhasesSheet({
+		onChange: changePhases,
+		onClear: () => changePhases([]),
+		currentSeconds: () => turn.turnMs / SECOND_MS,
+	});
+	phasesSheet.root.addEventListener('close', render);
+
 	const screen = createScreen({
-		onStep: (direction) => setLength(stepTurnLength(turn.turnMs / SECOND_MS, direction)),
+		onStep: (direction) => {
+			// A custom length leaves the shared phase; one tap on the phase returns to it.
+			selectedPhase = null;
+			setLength(stepTurnLength(turn.turnMs / SECOND_MS, direction));
+		},
 		onPreset: setLength,
+		onPickPhase: pickPhase,
+		onOpenPhases: () => {
+			clearNotice();
+			phasesSheet.open(phases, stringsFor(lang));
+		},
 		onStart: beginTurn,
 		onTogglePause: togglePause,
 		onReset: backToSet,
@@ -149,18 +224,25 @@ export function mountApp(host: HTMLElement): void {
 
 	// A laptop on the table: Space starts, pauses, continues and starts the next turn.
 	document.addEventListener('keydown', (event) => {
-		if (event.target !== document.body || settings.root.open) return;
+		if (event.target !== document.body || settings.root.open || phasesSheet.root.open) return;
 		if (event.key === ' ' || event.key === 'Enter') {
 			event.preventDefault();
-			if (turn.phase === 'set' || turn.phase === 'timeUp') beginTurn();
+			if (turn.state === 'set' || turn.state === 'timeUp') beginTurn();
 			else togglePause();
-		} else if (turn.phase === 'set' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+		} else if (turn.state === 'set' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
 			event.preventDefault();
+			selectedPhase = null;
 			setLength(stepTurnLength(turn.turnMs / SECOND_MS, event.key === 'ArrowUp' ? 1 : -1));
 		}
 	});
 
 	applyLang();
-	host.replaceChildren(screen.root, settings.root);
+	host.replaceChildren(screen.root, settings.root, phasesSheet.root);
+	if (notice) {
+		noticeTimer = window.setTimeout(() => {
+			notice = null;
+			render();
+		}, NOTICE_MS);
+	}
 	render();
 }

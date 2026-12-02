@@ -1,6 +1,9 @@
-import { DICTIONARY, type Lang, type Strings } from './strings';
+import { DICTIONARY, type BaseStrings, type Lang } from './strings';
+import { PHASE_DICTIONARY, type PhaseStrings } from './stringsPhases';
 
-export type { Lang, Strings };
+export { fill } from './stringsPhases';
+export type { Lang };
+export type Strings = BaseStrings & PhaseStrings;
 
 export const LANGS: readonly Lang[] = ['he', 'en', 'ar', 'fa', 'de', 'es', 'nl'];
 
@@ -31,7 +34,7 @@ export function pickLang(query: string | null, saved: string | null, browser: re
 }
 
 export function stringsFor(lang: Lang): Strings {
-	return DICTIONARY[lang];
+	return { ...DICTIONARY[lang], ...PHASE_DICTIONARY[lang] };
 }
 
 export function dirFor(lang: Lang): 'rtl' | 'ltr' {

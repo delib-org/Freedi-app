@@ -1,5 +1,6 @@
 @use 'tokens';
 @use 'settings';
+@use 'phases';
 
 * { box-sizing: border-box; }
 
@@ -273,6 +274,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		&:hover { color: var(--text-body); }
 	}
 
+	&__step--small {
+		width: 2.75rem;
+		height: 2.75rem;
+
+		.timer__icon { width: 1.25rem; height: 1.25rem; }
+	}
+
+	&__notice {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		border: 1px solid var(--glass-border);
+		border-radius: var(--pill);
+		background: var(--glass-strong);
+		font-size: 0.9rem;
+		animation: notice-in 400ms var(--ease);
+	}
+
+	&__phase {
+		margin: 0;
+		max-width: 90vw;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.1rem;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		color: var(--accent);
+	}
+
+	&__phases-door { color: var(--text-muted); }
+
 	&__hint {
 		margin: 0;
 		font-size: 0.85rem;
@@ -291,7 +323,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 	&__logo {
 		width: auto;
-		height: 2.25rem;
+		height: 3rem;
 	}
 
 	&__slogan {
@@ -301,11 +333,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	}
 
 	// Nothing has drained yet on Set; the line would only repeat "full".
-	&[data-phase='set'] .timer__progress { visibility: hidden; }
+	&[data-state='set'] .timer__progress { visibility: hidden; }
 
 	// While a turn runs, the digits own the screen.
-	&[data-phase='running'],
-	&[data-phase='paused'] {
+	&[data-state='running'],
+	&[data-state='paused'] {
 		.timer__digits {
 			font-size: min(40vw, 58vh);
 			cursor: pointer;
@@ -316,14 +348,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		.timer__footer { opacity: 0.45; }
 	}
 
-	&[data-phase='paused'] {
+	&[data-state='paused'] {
 		.timer__digits { animation: breathe 2.4s ease-in-out infinite; }
 		.timer__status { color: var(--text-body); }
 	}
 
 	// The last stretch: the digits warm to orange-red, and so does the light.
 	&[data-stretch='true'],
-	&[data-phase='timeUp'] {
+	&[data-state='timeUp'] {
 		.timer__digits {
 			color: var(--warn);
 			text-shadow: 0 0 70px rgba(255, 90, 54, 0.35);
@@ -336,7 +368,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		}
 	}
 
-	&[data-phase='timeUp'] {
+	&[data-state='timeUp'] {
 		.timer__digits {
 			font-size: min(36vw, 46vh);
 			animation: breathe 3.2s ease-in-out infinite;
@@ -355,6 +387,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	to { transform: translate(12%, 8%) scale(1.15); }
 }
 
+@keyframes notice-in {
+	from { opacity: 0; transform: translateY(-0.5rem); }
+	to { opacity: 1; transform: none; }
+}
+
 @keyframes breathe {
 	0%, 100% { opacity: 1; }
 	50% { opacity: 0.55; }
@@ -370,23 +407,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		&__logo { height: 1.75rem; }
 
 		// Mid-turn the digits get the height; the footer steps aside.
-		&[data-phase='running'],
-		&[data-phase='paused'] {
+		&[data-state='running'],
+		&[data-state='paused'] {
 			.timer__digits,
 			.timer__digits[data-wide='true'] { font-size: min(36vw, 44vh); }
 
 			.timer__footer { display: none; }
 		}
 
-		&[data-phase='set'] .timer__digits { font-size: min(25vw, 22vh); }
-		&[data-phase='timeUp'] .timer__digits { font-size: min(36vw, 30vh); }
+		&[data-state='set'] .timer__digits { font-size: min(25vw, 22vh); }
+		&[data-state='timeUp'] .timer__digits { font-size: min(36vw, 30vh); }
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.timer__aurora::before,
 	.timer__aurora::after,
-	.timer__digits {
+	.timer__digits,
+	.timer__notice,
+	.sheet[open] {
 		animation: none !important;
 	}
 

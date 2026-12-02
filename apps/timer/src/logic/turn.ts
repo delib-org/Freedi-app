@@ -5,21 +5,21 @@
  */
 
 export type Turn =
-	| { phase: 'set'; turnMs: number }
-	| { phase: 'running'; turnMs: number; endsAt: number }
-	| { phase: 'paused'; turnMs: number; remainingMs: number }
-	| { phase: 'timeUp'; turnMs: number };
+	| { state: 'set'; turnMs: number }
+	| { state: 'running'; turnMs: number; endsAt: number }
+	| { state: 'paused'; turnMs: number; remainingMs: number }
+	| { state: 'timeUp'; turnMs: number };
 
 export function setTurn(turnMs: number): Turn {
-	return { phase: 'set', turnMs };
+	return { state: 'set', turnMs };
 }
 
 export function start(turn: Turn, now: number): Turn {
-	return { phase: 'running', turnMs: turn.turnMs, endsAt: now + turn.turnMs };
+	return { state: 'running', turnMs: turn.turnMs, endsAt: now + turn.turnMs };
 }
 
 export function remainingMs(turn: Turn, now: number): number {
-	switch (turn.phase) {
+	switch (turn.state) {
 		case 'set':
 			return turn.turnMs;
 		case 'running':
@@ -32,21 +32,21 @@ export function remainingMs(turn: Turn, now: number): number {
 }
 
 export function pause(turn: Turn, now: number): Turn {
-	if (turn.phase !== 'running') return turn;
+	if (turn.state !== 'running') return turn;
 
-	return { phase: 'paused', turnMs: turn.turnMs, remainingMs: remainingMs(turn, now) };
+	return { state: 'paused', turnMs: turn.turnMs, remainingMs: remainingMs(turn, now) };
 }
 
 export function resume(turn: Turn, now: number): Turn {
-	if (turn.phase !== 'paused') return turn;
+	if (turn.state !== 'paused') return turn;
 
-	return { phase: 'running', turnMs: turn.turnMs, endsAt: now + turn.remainingMs };
+	return { state: 'running', turnMs: turn.turnMs, endsAt: now + turn.remainingMs };
 }
 
 /** Moves a running turn to timeUp once its end has passed; anything else is unchanged. */
 export function tick(turn: Turn, now: number): Turn {
-	if (turn.phase === 'running' && now >= turn.endsAt) {
-		return { phase: 'timeUp', turnMs: turn.turnMs };
+	if (turn.state === 'running' && now >= turn.endsAt) {
+		return { state: 'timeUp', turnMs: turn.turnMs };
 	}
 
 	return turn;

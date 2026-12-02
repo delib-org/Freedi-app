@@ -7,12 +7,14 @@
 import { formatClock } from '../logic/clock';
 import { PRESET_SECONDS } from '../logic/turnLength';
 import type { Turn } from '../logic/turn';
+import type { Phase } from '../logic/phases';
 import type { Strings } from '../lib/i18n';
 import { ICONS, button, el, icon } from './dom';
+import { createPhasePicker } from './phasePicker';
 
 const SECOND_MS = 1000;
-const LOGO_WIDTH = 320;
-const LOGO_HEIGHT = 214;
+const LOGO_WIDTH = 480;
+const LOGO_HEIGHT = 320;
 
 export interface ScreenHandlers {
 	onStep(direction: 1 | -1): void;
@@ -22,14 +24,21 @@ export interface ScreenHandlers {
 	onReset(): void;
 	onNextTurn(): void;
 	onOpenSettings(): void;
+	onPickPhase(index: number): void;
+	onOpenPhases(): void;
 }
 
 export interface ScreenModel {
-	phase: Turn['phase'];
+	state: Turn['state'];
 	turnMs: number;
 	remainingMs: number;
 	lastStretch: boolean;
 	showSleepHint: boolean;
+	phases: readonly Phase[] | null;
+	selectedPhase: number | null;
+	/** The selected phase's label, shown above the digits mid-turn. */
+	phaseLabel: string | null;
+	notice: string | null;
 	strings: Strings;
 }
 
@@ -59,6 +68,11 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 	settingsBtn.addEventListener('click', handlers.onOpenSettings);
 	top.append(name, settingsBtn);
 
+	const notice = el('p', 'timer__notice');
+
+	notice.setAttribute('role', 'status');
+
+	const phaseTag = el('p', 'timer__phase');
 	const status = el('p', 'timer__status');
 
 	status.setAttribute('aria-live', 'polite');
@@ -71,9 +85,9 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 	less.addEventListener('click', () => handlers.onStep(-1));
 	more.addEventListener('click', () => handlers.onStep(1));
 	digits.addEventListener('click', () => {
-		const phase = root.dataset.phase;
+		const state = root.dataset.state;
 
-		if (phase === 'running' || phase === 'paused') handlers.onTogglePause();
+		if (state === 'running' || state === 'paused') handlers.onTogglePause();
 	});
 
 	const dial = el('div', 'timer__dial');
@@ -124,17 +138,24 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 
 	actions.append(startBtn, nextBtn, pauseBtn, resetBtn, changeBtn);
 
+	const picker = createPhasePicker(handlers.onPickPhase);
+	const phasesBtn = button('timer__ghost timer__phases-door');
+	const phasesText = el('span', '');
+
+	phasesBtn.append(icon(ICONS.layers), phasesText);
+	phasesBtn.addEventListener('click', handlers.onOpenPhases);
+
 	const hint = el('p', 'timer__hint');
 	const main = el('main', 'timer__main');
 
-	main.append(status, dial, progress, presets, actions, hint);
+	main.append(notice, phaseTag, status, dial, progress, presets, picker.root, actions, phasesBtn, hint);
 
 	// The footer is not a link: a stray touch mid-turn must never leave the app.
 	const footer = el('footer', 'timer__footer');
 	const logo = el('img', 'timer__logo');
 	const slogan = el('span', 'timer__slogan');
 
-	logo.src = '/brand/wizcol-logo-dark.webp';
+	logo.src = '/brand/wizcol-logo-glow.webp';
 	logo.alt = 'WizCol';
 	logo.width = LOGO_WIDTH;
 	logo.height = LOGO_HEIGHT;
@@ -142,16 +163,16 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 
 	root.append(aurora, top, main, footer);
 
-	let lastPhase: string | undefined;
+	let lastState: string | undefined;
 
 	return {
 		root,
 		render(model) {
-			const { phase, strings: s } = model;
-			const isSet = phase === 'set';
-			const isActive = phase === 'running' || phase === 'paused';
+			const { state, strings: s } = model;
+			const isSet = state === 'set';
+			const isActive = state === 'running' || state === 'paused';
 
-			root.dataset.phase = phase;
+			root.dataset.state = state;
 			root.dataset.stretch = String(model.lastStretch);
 
 			name.textContent = s.appName;
@@ -163,7 +184,7 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 				running: s.tapToPause,
 				paused: s.paused,
 				timeUp: s.timeUp,
-			}[phase];
+			}[state];
 
 			if (status.textContent !== statusText) status.textContent = statusText;
 
@@ -174,7 +195,7 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 				// "10:00" needs a smaller size than "9:59" to fit the same width.
 				digits.dataset.wide = String(clock.length > 4);
 			}
-			digits.setAttribute('aria-label', isActive ? `${clock} · ${phase === 'running' ? s.pause : s.resume}` : clock);
+			digits.setAttribute('aria-label', isActive ? `${clock} · ${state === 'running' ? s.pause : s.resume}` : clock);
 			digits.tabIndex = isActive ? 0 : -1;
 
 			less.hidden = !isSet;
@@ -186,7 +207,14 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 
 			progressFill.style.transform = `scaleX(${share.toFixed(4)})`;
 
-			presets.hidden = !isSet;
+			presets.hidden = !isSet || model.phases !== null;
+			picker.render(isSet ? model.phases : null, model.selectedPhase, s);
+			phasesText.textContent = s.phasesAndSharing;
+			phasesBtn.hidden = !isSet;
+			phaseTag.textContent = model.phaseLabel ?? '';
+			phaseTag.hidden = isSet || model.phaseLabel === null;
+			notice.textContent = model.notice ?? '';
+			notice.hidden = model.notice === null;
 			presets.setAttribute('aria-label', s.turnLength);
 			for (const chip of presetButtons) {
 				const selected = Number(chip.dataset.seconds) * SECOND_MS === model.turnMs;
@@ -197,14 +225,14 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 			startBtn.textContent = s.start;
 			startBtn.hidden = !isSet;
 			nextBtn.textContent = s.nextTurn;
-			nextBtn.hidden = phase !== 'timeUp';
+			nextBtn.hidden = state !== 'timeUp';
 			pauseBtn.hidden = !isActive;
-			pauseText.textContent = phase === 'paused' ? s.resume : s.pause;
-			if (lastPhase !== phase) pauseIcon.replaceChildren(icon(phase === 'paused' ? ICONS.play : ICONS.pause));
+			pauseText.textContent = state === 'paused' ? s.resume : s.pause;
+			if (lastState !== state) pauseIcon.replaceChildren(icon(state === 'paused' ? ICONS.play : ICONS.pause));
 			resetBtn.hidden = !isActive;
 			resetText.textContent = s.reset;
 			changeBtn.textContent = s.changeTurnLength;
-			changeBtn.hidden = phase !== 'timeUp';
+			changeBtn.hidden = state !== 'timeUp';
 
 			hint.textContent = s.screenMaySleep;
 			hint.hidden = !(isSet && model.showSleepHint);
@@ -212,11 +240,11 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 			slogan.textContent = s.slogan;
 
 			// Keep keyboard focus on the button that now matters.
-			if (lastPhase !== undefined && lastPhase !== phase) {
-				if (phase === 'timeUp') nextBtn.focus();
-				else if (phase === 'set' && root.contains(document.activeElement)) startBtn.focus();
+			if (lastState !== undefined && lastState !== state) {
+				if (state === 'timeUp') nextBtn.focus();
+				else if (state === 'set' && root.contains(document.activeElement)) startBtn.focus();
 			}
-			lastPhase = phase;
+			lastState = state;
 		},
 	};
 }

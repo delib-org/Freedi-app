@@ -20,7 +20,7 @@ export default defineConfig({
 			// Registered by hand in src/index.ts so a browser that refuses
 			// service workers cannot raise an unhandled rejection.
 			injectRegister: false,
-			includeAssets: ['favicon.ico', 'favicon.svg', 'icons/apple-touch-icon.png', 'brand/wizcol-logo-dark.webp'],
+			includeAssets: ['favicon.ico', 'favicon.svg', 'icons/apple-touch-icon.png', 'brand/wizcol-logo-glow.webp'],
 			workbox: {
 				// No backend: the whole app, fonts and logo included, works offline.
 				globPatterns: ['**/*.{js,css,html,woff2,webp,png,svg,ico}'],

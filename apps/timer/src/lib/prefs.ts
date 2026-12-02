@@ -6,6 +6,7 @@
 
 import { DEFAULT_SECONDS, clampTurnLength } from '../logic/turnLength';
 import { isLang, type Lang } from './i18n';
+import { phasesFromJson, type Phase } from '../logic/phases';
 
 export const DEFAULT_VOLUME = 0.7;
 
@@ -13,11 +14,13 @@ const KEYS = {
 	turnSeconds: 'timer.turnSeconds',
 	volume: 'timer.volume',
 	lang: 'timer.lang',
+	phases: 'timer.phases',
 } as const;
 
 export interface StorageLike {
 	getItem(key: string): string | null;
 	setItem(key: string, value: string): void;
+	removeItem(key: string): void;
 }
 
 function read(storage: StorageLike | null, key: string): string | null {
@@ -28,9 +31,10 @@ function read(storage: StorageLike | null, key: string): string | null {
 	}
 }
 
-function write(storage: StorageLike | null, key: string, value: string): void {
+function write(storage: StorageLike | null, key: string, value: string | null): void {
 	try {
-		storage?.setItem(key, value);
+		if (value === null) storage?.removeItem(key);
+		else storage?.setItem(key, value);
 	} catch {
 		// Storage blocked: the choice holds for this visit only.
 	}
@@ -76,4 +80,13 @@ export function loadSavedLang(storage: StorageLike | null): string | null {
 
 export function saveLang(storage: StorageLike | null, lang: Lang): void {
 	if (isLang(lang)) write(storage, KEYS.lang, lang);
+}
+
+export function loadPhases(storage: StorageLike | null): Phase[] | null {
+	return phasesFromJson(read(storage, KEYS.phases));
+}
+
+/** Saves the phases, or forgets them when given null or an empty list. */
+export function savePhases(storage: StorageLike | null, phases: readonly Phase[] | null): void {
+	write(storage, KEYS.phases, phases && phases.length > 0 ? JSON.stringify(phases) : null);
 }

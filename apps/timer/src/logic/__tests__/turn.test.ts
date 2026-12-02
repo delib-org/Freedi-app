@@ -14,7 +14,7 @@ describe('turn', () => {
 	it('keeps the time left across a pause', () => {
 		const paused = pause(start(setTurn(LENGTH), 0), 20_000);
 
-		expect(paused.phase).toBe('paused');
+		expect(paused.state).toBe('paused');
 		expect(remainingMs(paused, 500_000)).toBe(40_000);
 
 		const resumed = resume(paused, 500_000);
@@ -25,8 +25,8 @@ describe('turn', () => {
 	it('reaches timeUp once the end passes', () => {
 		const running = start(setTurn(LENGTH), 0);
 
-		expect(tick(running, 59_999).phase).toBe('running');
-		expect(tick(running, 60_000).phase).toBe('timeUp');
+		expect(tick(running, 59_999).state).toBe('running');
+		expect(tick(running, 60_000).state).toBe('timeUp');
 	});
 
 	it('restarts the same length for the next speaker', () => {
@@ -39,7 +39,7 @@ describe('turn', () => {
 	it('reset returns to Set with the length kept', () => {
 		const back = reset(start(setTurn(LENGTH), 0));
 
-		expect(back).toEqual({ phase: 'set', turnMs: LENGTH });
+		expect(back).toEqual({ state: 'set', turnMs: LENGTH });
 	});
 
 	it('ignores pause and resume in the wrong phase', () => {

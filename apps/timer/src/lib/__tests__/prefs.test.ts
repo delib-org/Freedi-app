@@ -1,4 +1,4 @@
-import { DEFAULT_VOLUME, loadSavedLang, loadTurnSeconds, loadVolume, saveLang, saveTurnSeconds, saveVolume, type StorageLike } from '../prefs';
+import { DEFAULT_VOLUME, loadPhases, loadSavedLang, savePhases, loadTurnSeconds, loadVolume, saveLang, saveTurnSeconds, saveVolume, type StorageLike } from '../prefs';
 import { DEFAULT_SECONDS, MAX_SECONDS } from '../../logic/turnLength';
 
 function memoryStorage(): StorageLike {
@@ -7,12 +7,14 @@ function memoryStorage(): StorageLike {
 	return {
 		getItem: (key) => data.get(key) ?? null,
 		setItem: (key, value) => { data.set(key, value); },
+		removeItem: (key) => { data.delete(key); },
 	};
 }
 
 const blocked: StorageLike = {
 	getItem: () => { throw new Error('blocked'); },
 	setItem: () => { throw new Error('blocked'); },
+	removeItem: () => { throw new Error('blocked'); },
 };
 
 describe('prefs', () => {
@@ -48,5 +50,15 @@ describe('prefs', () => {
 		expect(() => saveVolume(blocked, 0.5)).not.toThrow();
 		expect(loadVolume(blocked)).toBe(DEFAULT_VOLUME);
 		expect(loadTurnSeconds(null)).toBe(DEFAULT_SECONDS);
+	});
+
+	it('remembers phases and forgets them when cleared', () => {
+		const storage = memoryStorage();
+		const phases = [{ name: 'Opening', seconds: 120 }];
+
+		savePhases(storage, phases);
+		expect(loadPhases(storage)).toEqual(phases);
+		savePhases(storage, null);
+		expect(loadPhases(storage)).toBeNull();
 	});
 });
