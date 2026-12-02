@@ -44,6 +44,9 @@ jest.mock('@/controllers/hooks/useFreshMessageCounts', () => ({
 jest.mock('../../hooks/useLazyLoadHomeSubscriptions', () => ({
 	useLazyLoadHomeSubscriptions: () => ({}),
 }));
+jest.mock('../../hooks/useHomeSearch', () => ({
+	useHomeSearch: () => ({ spaces: [], questions: [], searching: false, failed: false }),
+}));
 jest.mock('../HomeOverview', () => ({
 	__esModule: true,
 	default: () => null,

@@ -19,6 +19,7 @@ import {
 } from '@/view/components/atomic/organisms/BottomNav/bottomNavModel';
 import { useLazyLoadHomeSubscriptions } from '../hooks/useLazyLoadHomeSubscriptions';
 import { buildHomeModel } from '../homeModel';
+import { useHomeSearch } from '../hooks/useHomeSearch';
 import HomeOverview, { HomeView } from './HomeOverview';
 import HomeInbox from '../inbox/HomeInbox';
 import PinJoinSheet from '../pin/PinJoinSheet';
@@ -63,6 +64,9 @@ export default function HomeMain() {
 		[subscriptions, statements, user?.uid],
 	);
 
+	const [searchText, setSearchText] = useState('');
+	const search = useHomeSearch(model, searchText);
+
 	// Unread numbers on the cards: one read per shown card, once per visit.
 	useFreshMessageCounts(
 		useMemo(
@@ -106,6 +110,9 @@ export default function HomeMain() {
 				questions={model.questions}
 				loading={loading}
 				locale={currentLanguage}
+				searchText={searchText}
+				onSearchTextChange={setSearchText}
+				search={search}
 				onOpenStatement={(id) => navigate(`/statement/${id}`)}
 				onCreateQuestion={create}
 				onCreateGroup={createGroup}

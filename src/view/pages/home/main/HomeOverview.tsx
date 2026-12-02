@@ -2,17 +2,17 @@ import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import { KeyRound, Plus, Search } from 'lucide-react';
 import SegmentedControl from '@/view/components/atomic/atoms/SegmentedControl/SegmentedControl';
 import ConversationWelcome from '@/view/components/atomic/organisms/ThinkingSpace/ConversationWelcome';
-import {
-	filterHomeQuestions,
-	filterHomeSpaces,
-	HomeQuestion,
-	HomeSpace,
-	Translate,
-} from '../homeModel';
+import { filterHomeQuestions, HomeModel, HomeQuestion, HomeSpace, Translate } from '../homeModel';
 import { QuestionRow, SpaceCard } from './HomeLists';
+import HomeSearchResults from './HomeSearchResults';
 import styles from './HomeOverview.module.scss';
 
 export type HomeView = 'spaces' | 'questions';
+
+export interface HomeSearch extends HomeModel {
+	searching: boolean;
+	failed: boolean;
+}
 
 interface HomeOverviewProps {
 	firstName: string;
@@ -20,6 +20,10 @@ interface HomeOverviewProps {
 	questions: HomeQuestion[];
 	loading: boolean;
 	locale: string;
+	/** The search text, owned by the caller together with its results. */
+	searchText: string;
+	onSearchTextChange: (text: string) => void;
+	search: HomeSearch;
 	/** Opens a space or a question — both are statements with their own screen. */
 	onOpenStatement: (id: string) => void;
 	onCreateQuestion: () => void;
@@ -38,6 +42,9 @@ export default function HomeOverview({
 	questions,
 	loading,
 	locale,
+	searchText,
+	onSearchTextChange,
+	search,
 	onOpenStatement,
 	onCreateQuestion,
 	onCreateGroup,
@@ -47,22 +54,18 @@ export default function HomeOverview({
 	t,
 }: HomeOverviewProps) {
 	const [view, setView] = useState<HomeView>('questions');
-	const [search, setSearch] = useState('');
 	const [hostOnly, setHostOnly] = useState(false);
-	const term = search.trim();
-	const visibleView: HomeView = term ? 'questions' : view;
+	const term = searchText.trim();
 	const now = Date.now();
 
-	useEffect(() => onVisibleViewChange(visibleView), [visibleView, onVisibleViewChange]);
+	useEffect(() => onVisibleViewChange(view), [view, onVisibleViewChange]);
 
 	const shownQuestions = useMemo(
-		() => filterHomeQuestions(questions, { term, hostOnly }),
-		[questions, term, hostOnly],
+		() => filterHomeQuestions(questions, { hostOnly }),
+		[questions, hostOnly],
 	);
-	const shownSpaces = useMemo(() => filterHomeSpaces(spaces, term), [spaces, term]);
 	const hostsAny = questions.some((question) => question.hosting);
 	const isEmpty = !loading && spaces.length === 0 && questions.length === 0;
-	const noResults = !!term && shownQuestions.length === 0;
 
 	// A space is a screen of its own — opening it shows every question inside,
 	// including ones this person has not joined yet.
@@ -88,17 +91,17 @@ export default function HomeOverview({
 					<input
 						type="search"
 						className={styles.search__input}
-						value={search}
-						onChange={(event) => setSearch(event.target.value)}
+						value={searchText}
+						onChange={(event) => onSearchTextChange(event.target.value)}
 						placeholder={t('Search questions and spaces')}
 						aria-label={t('Search questions and spaces')}
 						data-testid="home-search"
 					/>
-					{search && (
+					{searchText && (
 						<button
 							type="button"
 							className={styles.search__clear}
-							onClick={() => setSearch('')}
+							onClick={() => onSearchTextChange('')}
 							data-testid="home-search-clear"
 						>
 							{t('Clear')}
@@ -106,13 +109,18 @@ export default function HomeOverview({
 					)}
 				</div>
 
-				{noResults && (
-					<p className={styles.home__notice} role="status">
-						{t('Nothing found for "{q}".').replace('{q}', term)}
-					</p>
-				)}
-
-				{loading ? (
+				{term ? (
+					<HomeSearchResults
+						term={term}
+						spaces={search.spaces}
+						questions={search.questions}
+						searching={search.searching}
+						failed={search.failed}
+						locale={locale}
+						onOpenStatement={onOpenStatement}
+						t={t}
+					/>
+				) : loading ? (
 					<p className={styles.home__notice} role="status">
 						{t('Gathering your conversations…')}
 					</p>
@@ -140,17 +148,17 @@ export default function HomeOverview({
 						<SegmentedControl
 							variant="track"
 							ariaLabel={t('Your conversations')}
-							activeId={visibleView}
+							activeId={view}
 							onChange={changeView}
 							segments={[
-								{ id: 'spaces', label: t('Spaces'), count: shownSpaces.length },
+								{ id: 'spaces', label: t('Spaces'), count: spaces.length },
 								{ id: 'questions', label: t('Recent questions'), count: shownQuestions.length },
 							]}
 						/>
 
-						{visibleView === 'spaces' ? (
+						{view === 'spaces' ? (
 							<div className={styles.home__stack}>
-								{shownSpaces.map((space) => (
+								{spaces.map((space) => (
 									<SpaceCard key={space.id} space={space} onOpen={openSpace} t={t} />
 								))}
 							</div>
@@ -207,7 +215,7 @@ export default function HomeOverview({
 										))}
 									</ul>
 								)}
-								{!term && shownQuestions.length === 0 && (
+								{shownQuestions.length === 0 && (
 									<p className={styles.home__notice}>{t('No conversations found')}</p>
 								)}
 							</div>

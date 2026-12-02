@@ -1,4 +1,11 @@
-import { Role, Statement, StatementSubscription, StatementType } from '@freedi/shared-types';
+import {
+	isTopLevelSearchCandidate,
+	Role,
+	SearchCandidate,
+	Statement,
+	StatementSubscription,
+	StatementType,
+} from '@freedi/shared-types';
 import {
 	getQuestionStage,
 	QuestionStageIndex,
@@ -18,8 +25,9 @@ export interface HomeSpace {
 	id: string;
 	title: string;
 	tone: SpaceTone;
-	questionCount: number;
-	openCount: number;
+	/** Unknown for a space found by search that home has not loaded yet. */
+	questionCount?: number;
+	openCount?: number;
 	hosting: boolean;
 }
 
@@ -282,4 +290,44 @@ export function filterHomeSpaces(spaces: HomeSpace[], term = ''): HomeSpace[] {
 	const needle = normalise(term);
 
 	return needle ? spaces.filter((space) => normalise(space.title).includes(needle)) : spaces;
+}
+
+/**
+ * Home's loaded lists plus what the full search found beyond them. A loaded
+ * card always wins over a found one: it knows counts, stage and replies.
+ */
+export function mergeFoundIntoHome(
+	loaded: HomeModel,
+	term: string,
+	found: SearchCandidate[],
+): HomeModel {
+	const spaces = filterHomeSpaces(loaded.spaces, term);
+	const questions = filterHomeQuestions(loaded.questions, { term });
+	const shown = new Set([...spaces, ...questions].map(({ id }) => id));
+	const loadedSpaces = new Map(loaded.spaces.map((space) => [space.id, space]));
+	const loadedQuestions = new Map(loaded.questions.map((question) => [question.id, question]));
+
+	for (const candidate of found) {
+		const { statementId: id, title, statementType } = candidate;
+		if (shown.has(id)) continue;
+		const isTopLevel = isTopLevelSearchCandidate(candidate);
+		const isSpace = isTopLevel && statementType === StatementType.group;
+		const isQuestion =
+			statementType === StatementType.question ||
+			(isTopLevel &&
+				statementType !== StatementType.group &&
+				!HIDDEN_TYPES.includes(statementType));
+
+		if (isSpace) {
+			const tone = toneForIndex(spaces.length);
+			spaces.push(loadedSpaces.get(id) ?? { id, title, tone, hosting: false });
+		} else if (isQuestion) {
+			questions.push(loadedQuestions.get(id) ?? { id, title, tone: 'sunken', hosting: false });
+		} else {
+			continue;
+		}
+		shown.add(id);
+	}
+
+	return { spaces, questions };
 }

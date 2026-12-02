@@ -345,6 +345,7 @@ export function useStatementSearch(scope: SearchScope | null, query: string): St
 
 	const waitingForCandidates =
 		subscriptionScope !== undefined && cache === undefined && fetchingScope === subscriptionScope;
+	const waitingForRest = subscriptionScope !== undefined && serverPending;
 	const waitingForTree =
 		rootId !== undefined && (treeMode === 'pending' || (serverRanksLexical && serverPending));
 
@@ -352,7 +353,7 @@ export function useStatementSearch(scope: SearchScope | null, query: string): St
 		query: debounced,
 		lexical,
 		semantic,
-		isLoading: lexical.length === 0 && (waitingForCandidates || waitingForTree),
+		isLoading: lexical.length === 0 && (waitingForCandidates || waitingForRest || waitingForTree),
 		isLoadingTree: rootId !== undefined && loadingTreeId === rootId,
 		isSearchingMeaning: wantsMeaning && serverPending,
 		coverage: serverRanksLexical ? (current?.response?.coverage ?? null) : null,
