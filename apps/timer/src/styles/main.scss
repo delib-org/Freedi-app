@@ -52,6 +52,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 			position: absolute;
 			border-radius: 50%;
 			opacity: 0.55;
+			transition: opacity var(--slow);
 			animation: drift 38s ease-in-out infinite alternate;
 		}
 
@@ -181,6 +182,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		text-align: center;
 
 		&--colon { width: 0.3em; }
+	}
+
+	&__bubbles {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
 	}
 
 	&__progress {
@@ -362,18 +372,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		.timer__status { color: var(--text-body); }
 	}
 
-	// The last stretch: the digits warm to orange-red, and so does the light.
+	// The last stretch: soap bubbles rise (view/bubbles.ts) and the light turns
+	// brown and blue. The digits keep their colour; the bubbles carry the news.
 	&[data-stretch='true'],
 	&[data-state='timeUp'] {
 		.timer__digits {
-			color: var(--warn);
-			text-shadow: 0 0 70px rgba(255, 90, 54, 0.35);
+			text-shadow: 0 0 50px rgba(111, 182, 255, 0.35), 0 0 120px rgba(224, 169, 109, 0.25);
 		}
 
-		.timer__progress-fill { background: var(--warn); }
+		.timer__progress-fill {
+			background: linear-gradient(90deg, var(--bubble-brown), var(--bubble-amber), var(--bubble-blue));
+		}
 
 		.timer__aurora::before {
-			background: radial-gradient(circle, var(--aurora-warm), transparent 70%);
+			background: radial-gradient(circle, var(--aurora-brown), transparent 70%);
+			opacity: 0.8;
+		}
+
+		.timer__aurora::after {
+			background: radial-gradient(circle, var(--aurora-deep-blue), transparent 70%);
+			opacity: 0.8;
 		}
 	}
 
@@ -384,7 +402,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		}
 
 		.timer__status {
-			color: var(--warn);
+			color: var(--stretch-ink);
 			font-size: 1.4rem;
 			font-weight: 500;
 		}

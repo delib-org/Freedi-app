@@ -21,7 +21,7 @@ There are no roles and no login; the audiences differ only in what they do.
 - **Phases** (new): the ordered list of 0 to 6 phases on this device. Saved on the device together with which phase is selected. The list has **no noun of its own** ("plan", "agenda", "setup" are all rejected): the UI only ever says "Phases", which is one word less to learn and to translate. Zero phases = the app behaves exactly as v1.
 - **Selected phase**: zero or one. Choosing a phase sets the turn length to that phase's length. Changing the length with − / + deselects it (a custom length) and does not change the phase itself.
 - **Link** (new): the phases written into a URL; the QR code is the same link as a picture. A link is an **import, not a connection**: opening it copies the phases to the device once. Nothing is synchronised afterwards, and every phone runs its own turns.
-- **Last stretch**, **Gong**, **Language**: unchanged from v1 (last 30 s or last half of a short turn; volume incl. 0; en, he, ar, fa, de, es, nl).
+- **Last stretch**, **Gong**, **Language**: unchanged from v1 (last 30 s or last half of a short turn; volume incl. 0; en, he, ar, fa, de, es, nl). The last stretch is shown by rising soap bubbles (brown, amber, blue) and one soft bip, not by a colour change of the digits.
 
 Statement tree: **no mapping**. Nothing here is a Statement and nothing is written to Firestore.
 

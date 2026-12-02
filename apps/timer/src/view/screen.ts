@@ -11,6 +11,7 @@ import type { Phase } from '../logic/phases';
 import type { Strings } from '../lib/i18n';
 import { ICONS, button, el, icon } from './dom';
 import { createPhasePicker } from './phasePicker';
+import { createBubbles } from './bubbles';
 
 const SECOND_MS = 1000;
 const LOGO_WIDTH = 480;
@@ -65,6 +66,11 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 	const aurora = el('div', 'timer__aurora');
 
 	aurora.setAttribute('aria-hidden', 'true');
+
+	// The last stretch is told by soap bubbles rising, not by a colour change.
+	const bubbles = createBubbles();
+
+	bubbles.canvas.hidden = true;
 
 	const top = el('header', 'timer__top');
 	const name = el('span', 'timer__name');
@@ -166,7 +172,7 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 	logo.height = LOGO_HEIGHT;
 	footer.append(logo, slogan);
 
-	root.append(aurora, top, main, footer);
+	root.append(aurora, bubbles.canvas, top, main, footer);
 
 	let lastState: string | undefined;
 	let shownClock = '';
@@ -180,6 +186,7 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 
 			root.dataset.state = state;
 			root.dataset.stretch = String(model.lastStretch);
+			bubbles.setVisible(model.lastStretch || state === 'timeUp');
 
 			name.textContent = s.appName;
 			settingsBtn.setAttribute('aria-label', s.settings);
