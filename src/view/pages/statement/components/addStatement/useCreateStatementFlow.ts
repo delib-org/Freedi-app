@@ -43,6 +43,8 @@ export interface CreateStatementFlowOptions {
 	origin: AddStatementOrigin;
 	commit?: AddStatementCommit;
 	questionType?: QuestionType;
+	/** The host's number of stakeholders for a new question; absent writes nothing. */
+	stakeholderCount?: number;
 	/** Called once the flow reaches `done` (created ids, or [] when the person supported an existing answer). */
 	onDone?: (createdIds: string[]) => void;
 }
@@ -100,6 +102,7 @@ export function useCreateStatementFlow({
 	origin,
 	commit = 'db',
 	questionType,
+	stakeholderCount,
 	onDone,
 }: CreateStatementFlowOptions): CreateStatementFlow {
 	const dispatch = useDispatch();
@@ -245,6 +248,7 @@ export function useCreateStatementFlow({
 						dispatch,
 						// Announced by this hook once the sheet is done, not mid-write.
 						announceAnswer: false,
+						stakeholderCount: intent === 'question' ? stakeholderCount : undefined,
 						// The sheet closes once the write is local; waiting for the server's
 						// ack kept it open for ~20-30 s on a stale mobile connection.
 						onServerWriteError: (error: unknown) =>

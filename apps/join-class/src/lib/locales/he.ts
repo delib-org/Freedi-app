@@ -12,6 +12,7 @@ import actFor from './actFor/he';
 import bridge from './bridge/he';
 import consoleUi from './consoleUi/he';
 import frontDoor from './frontDoor/he';
+import planSettings from './planSettings/he';
 
 const he: Record<string, string> = {
 	...vote,
@@ -76,23 +77,18 @@ const he: Record<string, string> = {
 	// Delegates
 	// /invite
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'תכנון השאלות',
-	'plan.details.help': 'הגדרות כלליות של השיעור: שפה, שלב הצדדים וזמני הדיבור וההצעות.',
 	'plan.help': 'כאן מכינים את השיעור לפי סדר השלבים: פרטים, השאלה לפתרון, הקדמה ושאלות לשולחנות.',
 	'plan.sides.help':
 		'בשלב הזה כל תלמיד מסמן לאיזה צד הוא קרוב. כך אפשר לשבץ לכל שולחן תלמידים משני הצדדים ולקבל שולחנות מגוונים.',
-	'plan.sides.title': 'שלב הצדדים',
 	'plan.back': 'השיעור',
 	'plan.loading': 'טוענים את התכנון',
 	'plan.challenge.title': 'השאלה לפתרון',
 	'plan.challenge.help':
 		'השאלה שכל הכיתה עובדת עליה בשיעור. התלמידים מציעים לה פתרונות ומצביעים עליהם.',
 	'plan.challenge.placeholder': 'מה השאלה שהתלמידים צריכים לפתור?',
-	'plan.details.title': 'פרטי השיעור',
 	'plan.details.side_question': 'השאלה שהתלמידים עונים עליה בסרגל',
 	'plan.details.claim_a': 'מה אומר הצד הראשון',
 	'plan.details.claim_b': 'מה אומר הצד השני',
-	'plan.details.claim.placeholder': 'לא חובה. משפט אחד שמתאר את הצד',
 	'console.gate.label': 'השער: כמה הסכמה צריך כדי לעבור',
 	'console.gate.value': 'השער: {{value}}%',
 	'console.gate.help': 'הצעה עוברת את השער כשההסכמה אליה מגיעה לאחוז הזה.',
@@ -375,6 +371,10 @@ const he: Record<string, string> = {
 	'console.gate_empty': 'עוד אין הצעות',
 	'console.gate_passed': 'עברה את השער',
 	'console.gate_gap': 'עוד {{gap}}',
+	'console.gate_needs': 'חסר {{gap}} כדי לעבור',
+	'console.gate_axis_min': '{{value}} לא מסכימים',
+	'console.gate_axis_max': '{{value}} מסכימים',
+	'console.gate_line': 'השער {{value}}',
 	'console.ratings_n': '{{count}} דירוגים',
 	'console.hidden_flag': 'מוסתר מהתלמידים',
 	'console.rate_for': 'לדרג בשם {{name}}',
@@ -456,6 +456,7 @@ const he: Record<string, string> = {
 	'door.code.enter': 'כניסה',
 	'door.teacher': 'אני מורה',
 	'lesson.code.offline': 'אין חיבור. נסו שוב בעוד רגע.',
+	'lesson.code.tooMany': 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.',
 	'teacher.home.how': '1. מערך שיעור · 2. משחקים ושאלות · 3. שיעור עם כיתה: מראים לה את הקוד',
 	'teacher.account': 'מחוברים כ־{{name}}',
 	'teacher.denied.title': 'השיעור הזה שייך לחשבון אחר',
@@ -629,6 +630,7 @@ const he: Record<string, string> = {
 	'share.whatsapp': 'שיתוף בוואטסאפ',
 	'share.linkedin': 'שיתוף בלינקדאין',
 	'share.copy_link': 'העתקת הקישור',
+	...planSettings,
 };
 
 export default he;

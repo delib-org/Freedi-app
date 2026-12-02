@@ -64,11 +64,13 @@ describe('createSubQuestion copies the class size from the lesson', () => {
 		});
 	});
 
-	it('a lesson that never had N leaves the new question open-population', async () => {
+	it('a lesson that never had N gives the new question the default of 40', async () => {
 		await openLesson({ statementId: 'm1', topParentId: 'home', parents: ['home'] });
 
 		await createSubQuestion('m1', 'A new question');
 
-		expect(mockSetDoc.mock.calls[0][1]).not.toHaveProperty('evaluationSettings');
+		expect(mockSetDoc.mock.calls[0][1]).toMatchObject({
+			evaluationSettings: { targetPopulation: 40 },
+		});
 	});
 });

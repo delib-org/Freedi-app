@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
-import { Statement } from '@freedi/shared-types';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { Statement, StatementType } from '@freedi/shared-types';
 import AddAnswerSheet from '../AddAnswerSheet';
 import { initialFlowState } from '../../addStatement/createStatementFlow';
 
@@ -23,6 +23,26 @@ jest.mock('../../addStatement/useCreateStatementFlow', () => ({
 		mockOnDone = options.onDone;
 
 		return flow;
+	},
+}));
+const idlePhrasing = {
+	status: 'idle',
+	isVisible: true,
+	canAsk: false,
+	original: null as { title: string; description: string } | null,
+	proposal: null as { title: string; description: string } | null,
+	ask: jest.fn(),
+	cancel: jest.fn(),
+	closeProposal: jest.fn(),
+};
+let phrasing = { ...idlePhrasing };
+let phrasingOptions: { isOffered?: boolean } = {};
+
+jest.mock('../../addStatement/usePhrasingHelp', () => ({
+	usePhrasingHelp: (options: { isOffered: boolean }) => {
+		phrasingOptions = options;
+
+		return phrasing;
 	},
 }));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
@@ -52,6 +72,8 @@ describe('AddAnswerSheet', () => {
 	beforeEach(() => {
 		flow.state = { ...initialFlowState };
 		flow.config = { preCheck: false, multiSplit: false, similarity: false };
+		phrasing = { ...idlePhrasing };
+		jest.clearAllMocks();
 	});
 
 	it('does not promise a similarity check that will not run', () => {
@@ -99,5 +121,92 @@ describe('AddAnswerSheet', () => {
 
 		expect(onAnswerAdded).not.toHaveBeenCalled();
 		expect(onClose).toHaveBeenCalled();
+	});
+
+	describe('phrasing help', () => {
+		const question = (settings?: Record<string, boolean>) =>
+			({
+				statementId: 'q1',
+				statementType: StatementType.question,
+				statementSettings: settings,
+			}) as unknown as Statement;
+		const original = { title: 'close main st to cars', description: '' };
+		const proposal = { title: 'Close Main Street to cars', description: 'On Fridays.' };
+
+		function renderFor(parent: Statement): void {
+			render(<AddAnswerSheet statement={parent} onClose={jest.fn()} onAnswerAdded={jest.fn()} />);
+		}
+
+		it('is offered by default, and not when the host turned it off', () => {
+			renderFor(question());
+			expect(phrasingOptions.isOffered).toBe(true);
+
+			renderFor(question({ enableAIImprovement: false }));
+			expect(phrasingOptions.isOffered).toBe(false);
+		});
+
+		it('is not offered when the structured-debate refinery will rewrite the idea', () => {
+			flow.config = { ...flow.config, preCheck: true };
+			renderFor(question());
+
+			expect(phrasingOptions.isOffered).toBe(false);
+		});
+
+		it('sits in the writing view, between the text and the Add button', () => {
+			renderFor(question());
+
+			const text = screen.getByTestId('add-answer-text');
+			const ask = screen.getByTestId('phrasing-ask');
+			const add = screen.getByTestId('add-answer-submit');
+			expect(text.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(ask.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		});
+
+		it('while loading, the text is read-only and Add is inactive', () => {
+			phrasing = { ...idlePhrasing, status: 'loading' };
+			renderFor(question());
+			fireEvent.change(screen.getByTestId('add-answer-text'), {
+				target: { value: 'close main st to cars' },
+			});
+
+			expect(screen.getByTestId('add-answer-text')).toHaveAttribute('readonly');
+			expect(screen.getByTestId('add-answer-submit')).toBeDisabled();
+		});
+
+		it('the proposal replaces the writing view and publishes nothing', () => {
+			phrasing = { ...idlePhrasing, status: 'proposal', original, proposal };
+			renderFor(question());
+
+			expect(screen.getByTestId('phrasing-proposal')).toBeInTheDocument();
+			expect(screen.queryByTestId('add-answer-text')).not.toBeInTheDocument();
+			expect(screen.queryByTestId('add-answer-submit')).not.toBeInTheDocument();
+
+			fireEvent.click(screen.getByTestId('phrasing-use'));
+
+			expect(flow.setDraft).toHaveBeenCalledWith(proposal);
+			expect(phrasing.closeProposal).toHaveBeenCalled();
+			expect(flow.submit).not.toHaveBeenCalled();
+		});
+
+		it('"Keep my wording" leaves the draft untouched', () => {
+			phrasing = { ...idlePhrasing, status: 'proposal', original, proposal };
+			renderFor(question());
+
+			fireEvent.click(screen.getByTestId('phrasing-keep'));
+
+			expect(flow.setDraft).not.toHaveBeenCalled();
+			expect(flow.submit).not.toHaveBeenCalled();
+		});
+
+		it('an error leaves Add active', () => {
+			phrasing = { ...idlePhrasing, status: 'error' };
+			renderFor(question());
+			fireEvent.change(screen.getByTestId('add-answer-text'), {
+				target: { value: 'close main st to cars' },
+			});
+
+			expect(screen.getByTestId('phrasing-error')).toBeInTheDocument();
+			expect(screen.getByTestId('add-answer-submit')).toBeEnabled();
+		});
 	});
 });

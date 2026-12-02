@@ -1,0 +1,460 @@
+@use 'tokens';
+@use 'settings';
+@use 'phases';
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+	margin: 0;
+	background: var(--bg-deep);
+	color: var(--text-body);
+	font-family: var(--font-ui);
+	-webkit-tap-highlight-color: transparent;
+	overscroll-behavior: none;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+[hidden] { display: none !important; }
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+
+.timer {
+	position: relative;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	isolation: isolate;
+	padding:
+		max(var(--padding), env(safe-area-inset-top))
+		max(var(--padding), env(safe-area-inset-right))
+		max(var(--padding), env(safe-area-inset-bottom))
+		max(var(--padding), env(safe-area-inset-left));
+	background: linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
+
+	// Slow-drifting light behind everything; it warms up as the turn ends.
+	&__aurora {
+		position: absolute;
+		inset: -20%;
+		z-index: -1;
+		pointer-events: none;
+		filter: blur(60px);
+
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			border-radius: 50%;
+			opacity: 0.55;
+			transition: opacity var(--slow);
+			animation: drift 38s ease-in-out infinite alternate;
+		}
+
+		&::before {
+			width: 60%;
+			height: 55%;
+			top: 5%;
+			left: 5%;
+			background: radial-gradient(circle, var(--aurora-teal), transparent 70%);
+		}
+
+		&::after {
+			width: 55%;
+			height: 50%;
+			bottom: 5%;
+			right: 0;
+			background: radial-gradient(circle, var(--aurora-indigo), transparent 70%);
+			animation-duration: 47s;
+			animation-direction: alternate-reverse;
+		}
+	}
+
+	&__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 2.75rem;
+	}
+
+	&__name {
+		font-size: 0.85rem;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	&__icon-btn {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 1px solid var(--glass-border);
+		border-radius: 50%;
+		background: var(--glass);
+		color: var(--text-muted);
+		transition: color var(--fast), background var(--fast);
+
+		&:hover { color: var(--text-body); background: var(--glass-strong); }
+	}
+
+	&__icon {
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	&__main {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(var(--gap) * 1.5);
+		text-align: center;
+	}
+
+	&__status {
+		margin: 0;
+		min-height: 1.5em;
+		font-size: 1.05rem;
+		letter-spacing: 0.04em;
+		color: var(--text-muted);
+	}
+
+	&__dial {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: clamp(0.5rem, 3vw, 1.5rem);
+		width: 100%;
+	}
+
+	&__step {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border: 1px solid var(--glass-border);
+		border-radius: 50%;
+		background: var(--glass);
+		color: var(--text-body);
+		transition: background var(--fast), transform var(--fast) var(--ease);
+
+		&:hover { background: var(--glass-strong); }
+		&:active { transform: scale(0.92); }
+
+		.timer__icon { width: 1.5rem; height: 1.5rem; }
+	}
+
+	&__digits {
+		padding: 0;
+		border: 0;
+		background: none;
+		display: inline-flex;
+		font-family: var(--font-digits);
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0;
+		color: var(--digits);
+		font-size: min(25vw, 30vh);
+		cursor: default;
+		text-shadow: 0 0 60px rgba(143, 224, 207, 0.15);
+
+		&[data-wide='true'] { font-size: min(19vw, 26vh); }
+		transition: color var(--slow) var(--ease), text-shadow var(--slow) var(--ease), font-size 500ms var(--ease);
+	}
+
+	// Fredoka's digits differ in width; equal slots keep the clock from jittering.
+	&__glyph {
+		display: inline-block;
+		width: 0.6em;
+		text-align: center;
+
+		&--colon { width: 0.3em; }
+	}
+
+	&__bubbles {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	&__progress {
+		width: min(100%, 26rem);
+		height: 3px;
+		border-radius: var(--pill);
+		background: var(--track);
+		overflow: hidden;
+	}
+
+	&__progress-fill {
+		display: block;
+		height: 100%;
+		background: var(--accent);
+		transform-origin: left center;
+		transition: background var(--slow) var(--ease);
+	}
+
+	&__presets {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.5rem;
+		max-width: 26rem;
+	}
+
+	&__chip {
+		min-width: 4.25rem;
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border: 1px solid var(--glass-border);
+		border-radius: var(--pill);
+		background: var(--glass);
+		font-family: var(--font-digits);
+		font-size: 1.05rem;
+		font-variant-numeric: tabular-nums;
+		transition: background var(--fast), color var(--fast), border-color var(--fast);
+
+		&:hover { background: var(--glass-strong); }
+
+		&[aria-pressed='true'] {
+			background: var(--accent);
+			border-color: var(--accent);
+			color: var(--accent-ink);
+		}
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--gap);
+	}
+
+	&__primary {
+		min-width: min(16rem, 80vw);
+		min-height: 3.5rem;
+		padding: 0 2rem;
+		border: 0;
+		border-radius: var(--pill);
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-size: 1.2rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		box-shadow: 0 8px 30px rgba(143, 224, 207, 0.22);
+		transition: transform var(--fast) var(--ease), box-shadow var(--fast);
+
+		&:hover { box-shadow: 0 10px 36px rgba(143, 224, 207, 0.35); }
+		&:active { transform: scale(0.97); }
+	}
+
+	&__ghost {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0 1.25rem;
+		border: 1px solid var(--glass-border);
+		border-radius: var(--pill);
+		background: var(--glass);
+		color: var(--text-body);
+		transition: background var(--fast);
+
+		&:hover { background: var(--glass-strong); }
+	}
+
+	&__ghost-icon { display: inline-flex; }
+
+	&__link {
+		min-height: 2.75rem;
+		padding: 0 0.75rem;
+		border: 0;
+		background: none;
+		color: var(--text-muted);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+
+		&:hover { color: var(--text-body); }
+	}
+
+	&__step--small {
+		width: 2.75rem;
+		height: 2.75rem;
+
+		.timer__icon { width: 1.25rem; height: 1.25rem; }
+	}
+
+	&__notice {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		border: 1px solid var(--glass-border);
+		border-radius: var(--pill);
+		background: var(--glass-strong);
+		font-size: 0.9rem;
+		animation: notice-in 400ms var(--ease);
+	}
+
+	&__phase {
+		margin: 0;
+		max-width: 90vw;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.1rem;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		color: var(--accent);
+	}
+
+	&__phases-door { color: var(--text-muted); }
+
+	&__hint {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--text-muted);
+	}
+
+	&__footer {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+		padding-block-start: var(--padding);
+		opacity: 0.85;
+		transition: opacity var(--slow);
+	}
+
+	&__logo {
+		width: auto;
+		height: 3rem;
+	}
+
+	&__slogan {
+		font-size: 0.85rem;
+		letter-spacing: 0.04em;
+		color: var(--text-muted);
+	}
+
+	// Nothing has drained yet on Set; the line would only repeat "full".
+	&[data-state='set'] .timer__progress { visibility: hidden; }
+
+	// While a turn runs, the digits own the screen.
+	&[data-state='running'],
+	&[data-state='paused'] {
+		.timer__digits {
+			font-size: min(40vw, 58vh);
+			cursor: pointer;
+
+			&[data-wide='true'] { font-size: min(31vw, 52vh); }
+		}
+
+		.timer__footer { opacity: 0.45; }
+	}
+
+	&[data-state='paused'] {
+		.timer__digits { animation: breathe 2.4s ease-in-out infinite; }
+		.timer__status { color: var(--text-body); }
+	}
+
+	// The last stretch: soap bubbles rise (view/bubbles.ts) and the light turns
+	// brown and blue. The digits keep their colour; the bubbles carry the news.
+	&[data-stretch='true'],
+	&[data-state='timeUp'] {
+		.timer__digits {
+			text-shadow: 0 0 50px rgba(111, 182, 255, 0.35), 0 0 120px rgba(224, 169, 109, 0.25);
+		}
+
+		.timer__progress-fill {
+			background: linear-gradient(90deg, var(--bubble-brown), var(--bubble-amber), var(--bubble-blue));
+		}
+
+		.timer__aurora::before {
+			background: radial-gradient(circle, var(--aurora-brown), transparent 70%);
+			opacity: 0.8;
+		}
+
+		.timer__aurora::after {
+			background: radial-gradient(circle, var(--aurora-deep-blue), transparent 70%);
+			opacity: 0.8;
+		}
+	}
+
+	&[data-state='timeUp'] {
+		.timer__digits {
+			font-size: min(36vw, 46vh);
+			animation: breathe 3.2s ease-in-out infinite;
+		}
+
+		.timer__status {
+			color: var(--stretch-ink);
+			font-size: 1.4rem;
+			font-weight: 500;
+		}
+	}
+}
+
+@keyframes drift {
+	from { transform: translate(0, 0) scale(1); }
+	to { transform: translate(12%, 8%) scale(1.15); }
+}
+
+@keyframes notice-in {
+	from { opacity: 0; transform: translateY(-0.5rem); }
+	to { opacity: 1; transform: none; }
+}
+
+@keyframes breathe {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.55; }
+}
+
+// Landscape phones: less vertical room, so tighten the stack.
+@media (orientation: landscape) and (max-height: 500px) {
+	.timer {
+		&__main { gap: 0.5rem; }
+		&__top { min-height: 0; }
+		&__presets { max-width: none; flex-wrap: nowrap; }
+		&__footer { padding-block-start: 0.25rem; }
+		&__logo { height: 1.75rem; }
+
+		// Mid-turn the digits get the height; the footer steps aside.
+		&[data-state='running'],
+		&[data-state='paused'] {
+			.timer__digits,
+			.timer__digits[data-wide='true'] { font-size: min(36vw, 44vh); }
+
+			.timer__footer { display: none; }
+		}
+
+		&[data-state='set'] .timer__digits { font-size: min(25vw, 22vh); }
+		&[data-state='timeUp'] .timer__digits { font-size: min(36vw, 30vh); }
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.timer__aurora::before,
+	.timer__aurora::after,
+	.timer__digits,
+	.timer__notice,
+	.sheet[open] {
+		animation: none !important;
+	}
+
+	* { transition-duration: 1ms !important; }
+}

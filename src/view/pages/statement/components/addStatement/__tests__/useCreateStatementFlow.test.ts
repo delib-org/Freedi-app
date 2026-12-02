@@ -113,6 +113,20 @@ describe('useCreateStatementFlow', () => {
 		expect(similar).not.toHaveBeenCalled();
 	});
 
+	it("a new question is created with the host's number of stakeholders; an answer never is", async () => {
+		const asQuestion = setup({}, { intent: 'question', stakeholderCount: 5 });
+		act(() => asQuestion.result.current.setDraft({ title: 'Where to?' }));
+		act(() => asQuestion.result.current.submit());
+		await waitFor(() => expect(asQuestion.result.current.state.step).toBe('done'));
+		expect(createWithSub.mock.calls[0][0].stakeholderCount).toBe(5);
+
+		const asAnswer = setup({}, { stakeholderCount: 5 });
+		act(() => asAnswer.result.current.setDraft({ title: 'Bike lanes' }));
+		act(() => asAnswer.result.current.submit());
+		await waitFor(() => expect(asAnswer.result.current.state.step).toBe('done'));
+		expect(createWithSub.mock.calls[1][0].stakeholderCount).toBeUndefined();
+	});
+
 	it('storeTemp: builds the statement locally and dispatches it, no database write', async () => {
 		const { result } = setup({}, { commit: 'storeTemp' });
 		act(() => result.current.setDraft({ title: 'Temp' }));

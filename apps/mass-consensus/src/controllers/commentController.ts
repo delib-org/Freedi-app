@@ -4,10 +4,18 @@
  * Works for both authenticated and anonymous users
  */
 
-import { Statement } from '@freedi/shared-types';
+import { MEANINGLESS_CATEGORY, Statement } from '@freedi/shared-types';
 import { logError, ValidationError } from '@/lib/utils/errorHandling';
 import { COMMENT } from '@/constants/common';
 import { participantFetch } from '@/lib/firebase/participantFetch';
+
+/** The server could make no sense of the comment; the author is asked to reword it. */
+export class MeaninglessCommentError extends Error {
+  constructor() {
+    super('Comment has no understandable meaning');
+    this.name = 'MeaninglessCommentError';
+  }
+}
 
 interface SubmitCommentParams {
   commentText: string;
@@ -65,6 +73,7 @@ export async function submitComment({
 
     if (!response.ok) {
       const errorData = await response.json();
+      if (errorData.category === MEANINGLESS_CATEGORY) throw new MeaninglessCommentError();
       throw new Error(errorData.error || 'Failed to submit comment');
     }
 
@@ -78,6 +87,8 @@ export async function submitComment({
 
     return { statementId: data.statementId };
   } catch (error) {
+    if (error instanceof MeaninglessCommentError) throw error;
+
     logError(error, {
       operation: 'commentController.submitComment',
       userId,

@@ -281,8 +281,26 @@ function dangerView(danger: StepMoreDanger, attrs: StepMoreAttrs, close: () => v
 	]);
 }
 
+/** The step the panel was last drawn for. */
+let drawnForStep: LessonStepKey | null = null;
+
+/**
+ * The panel belongs to one step: when the lesson moves on, it closes. Left open, its phone
+ * sheet would keep covering the dock, and the dock's primary button, on the next step.
+ */
+export function closeStepMoreOnStepChange(stepKey: LessonStepKey): void {
+	if (drawnForStep !== null && drawnForStep !== stepKey) closeDisclosure(STEP_MORE_ID);
+	drawnForStep = stepKey;
+}
+
 export const StepMore: m.Component<StepMoreAttrs> = {
+	// A console that opens starts from its own step, not one a previous console showed.
+	oninit({ attrs }) {
+		drawnForStep = attrs.stepKey;
+	},
+
 	view({ attrs }) {
+		closeStepMoreOnStepChange(attrs.stepKey);
 		const content = stepMoreContent(inputOf(attrs));
 		if (content.items.length + content.danger.length === 0) return null;
 

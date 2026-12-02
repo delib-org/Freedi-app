@@ -1,4 +1,4 @@
-import { Statement } from '@freedi/shared-types';
+import { Statement, buildGroupFacts } from '@freedi/shared-types';
 import { buildSummaryPrompt, SUMMARY_MAX_WORDS } from '../fn_summarizeDiscussion';
 
 interface TestSolution {
@@ -27,24 +27,26 @@ const divided = {
 	evaluation: { numberOfEvaluators: 10, numberOfProEvaluators: 4, numberOfConEvaluators: 4 },
 } as unknown as Statement;
 
+const group = buildGroupFacts({ raters: 20 });
+
 describe('buildSummaryPrompt', () => {
 	it('states the word limit for the whole summary', () => {
-		const prompt = buildSummaryPrompt(question, solutions, 20, undefined, 'en');
+		const prompt = buildSummaryPrompt(question, solutions, group, undefined, 'en');
 
 		expect(SUMMARY_MAX_WORDS).toBe(150);
 		expect(prompt).toContain(`at most ${SUMMARY_MAX_WORDS} words`);
 	});
 
 	it('keeps the limit when a divided section is added', () => {
-		const prompt = buildSummaryPrompt(question, solutions, 20, undefined, 'en', [divided]);
+		const prompt = buildSummaryPrompt(question, solutions, group, undefined, 'en', [divided]);
 
 		expect(prompt).toContain('including any section on where the group is divided');
 	});
 
 	it('adds the divided section only when dividedOptions is non-empty', () => {
-		const withDivided = buildSummaryPrompt(question, solutions, 20, undefined, 'en', [divided]);
-		const without = buildSummaryPrompt(question, solutions, 20, undefined, 'en');
-		const empty = buildSummaryPrompt(question, solutions, 20, undefined, 'en', []);
+		const withDivided = buildSummaryPrompt(question, solutions, group, undefined, 'en', [divided]);
+		const without = buildSummaryPrompt(question, solutions, group, undefined, 'en');
+		const empty = buildSummaryPrompt(question, solutions, group, undefined, 'en', []);
 
 		expect(without).not.toContain('Where the Group Is Divided');
 		expect(empty).toBe(without);
@@ -54,7 +56,7 @@ describe('buildSummaryPrompt', () => {
 
 	it('marks a divided option that is also selected, matched by statementId', () => {
 		const selected = [{ ...solutions[0], statementId: 'd' }, solutions[1]];
-		const prompt = buildSummaryPrompt(question, selected, 20, undefined, 'en', [divided]);
+		const prompt = buildSummaryPrompt(question, selected, group, undefined, 'en', [divided]);
 
 		expect(prompt).toContain(
 			'(4 for, 4 against, 10 voters) [selected above, but the group is split on it]',
@@ -63,8 +65,36 @@ describe('buildSummaryPrompt', () => {
 	});
 
 	it('does not mark a divided option that is not selected', () => {
-		const prompt = buildSummaryPrompt(question, solutions, 20, undefined, 'en', [divided]);
+		const prompt = buildSummaryPrompt(question, solutions, group, undefined, 'en', [divided]);
 
 		expect(prompt).not.toContain('[selected above');
+	});
+
+	it('gives each answer its raters and average rating, and never asks to quote the score', () => {
+		const prompt = buildSummaryPrompt(question, solutions, group, undefined, 'he');
+
+		expect(prompt).toContain('rated by 12 people, average rating +50 on a -100 to +100 scale');
+		expect(prompt).toContain('## Who Took Part');
+		expect(prompt).toContain('HOW TO TALK ABOUT AGREEMENT AND GROUP SIZE');
+		expect(prompt).not.toMatch(/top score/i);
+		expect(prompt).not.toMatch(/shows (strong|moderate|emerging) consensus/);
+	});
+
+	it('does not label five unanimous maximum ratings as moderate agreement', () => {
+		const unanimous: TestSolution[] = [
+			{ title: 'Plant trees', consensus: 0.33, averageEvaluation: 1, numberOfEvaluators: 5 },
+		];
+		const prompt = buildSummaryPrompt(
+			question,
+			unanimous,
+			buildGroupFacts({ raters: 5 }),
+			undefined,
+			'he',
+		);
+
+		expect(prompt).toContain('rated by 5 people, average rating +100');
+		expect(prompt).toContain('(very high)');
+		expect(prompt).not.toContain('moderate consensus');
+		expect(prompt).toContain('This is a SMALL group');
 	});
 });

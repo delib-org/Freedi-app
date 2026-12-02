@@ -239,6 +239,37 @@ describe('classPostReply', () => {
 		expect(fake.read(`statements/${PROPOSAL}`)).toMatchObject({ replyCount: 1 });
 	});
 
+	it('does not answer ok for a replyId that is any other existing doc (class pentest L-5)', async () => {
+		const fake = seedLesson();
+		const db = fake.asFirestore();
+		const before = fake.read(`statements/${PROPOSAL}`);
+		for (const taken of [PROPOSAL, 'answer', 'ch', MAIN]) {
+			await expect(
+				postReply(
+					db,
+					CLASSMATE,
+					{ mainId: MAIN, proposalId: PROPOSAL, replyId: taken, text: 'Hi' },
+					harness().deps,
+				),
+			).rejects.toMatchObject({ code: 'already-exists' });
+		}
+		expect(fake.read(`statements/${PROPOSAL}`)).toEqual(before);
+	});
+
+	it("does not answer ok for another student's reply id, nor for the same id under another proposal", async () => {
+		const fake = seedLesson();
+		const db = fake.asFirestore();
+		const mine = req();
+		await postReply(db, CLASSMATE, mine, harness().deps);
+		await expect(postReply(db, AUTHOR, mine, harness().deps)).rejects.toMatchObject({
+			code: 'already-exists',
+		});
+		fake.seed('statements/p2', { ...fake.read(`statements/${PROPOSAL}`), statementId: 'p2' });
+		await expect(
+			postReply(db, CLASSMATE, { ...mine, proposalId: 'p2' }, harness().deps),
+		).rejects.toMatchObject({ code: 'already-exists' });
+	});
+
 	it('pushes the author once per window, with no reply text or name in the body', async () => {
 		const fake = seedLesson();
 		device(fake, 'tok-a');

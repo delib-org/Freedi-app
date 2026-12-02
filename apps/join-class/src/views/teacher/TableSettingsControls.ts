@@ -170,8 +170,8 @@ export const ProposalLimitSelect: m.Component<ProposalLimitAttrs> = {
 	view({ attrs }) {
 		return settingsSelect<ClassProposalLimit>({
 			id: `table-settings-proposal-limit-${attrs.scope}`,
-			label: t('console.proposal_limit'),
-			help: t('console.proposal_limit_help'),
+			label: t(`${attrs.scope}.proposal_limit`),
+			help: t(`${attrs.scope}.proposal_limit_help`),
 			value: attrs.limit,
 			options: CLASS_PROPOSAL_LIMITS.map((limit) => ({
 				value: limit,

@@ -290,4 +290,11 @@ $tap: 44px;
       inset-inline: 0;
     }
   }
+
+  // the dock's own sheet opens ABOVE the dock, so its primary button ("continue") is never covered
+  .action-band .disclosure__panel {
+    inset-block-end: var(--console-dock-height, 0px);
+    max-block-size: calc(85dvh - var(--console-dock-height, 0px));
+    padding-block-end: var(--space-md);
+  }
 }

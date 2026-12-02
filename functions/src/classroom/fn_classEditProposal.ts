@@ -93,6 +93,7 @@ export async function editProposal(
 		tx.update(proposalRef, {
 			statement: text,
 			lastUpdate: now,
+			classEditedAt: now,
 			classLanguageUncheckedAt: verdict === 'unchecked' ? now : FieldValue.delete(),
 		});
 	});

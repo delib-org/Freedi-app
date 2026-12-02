@@ -668,6 +668,32 @@ export {
   calcConfidenceIndex,
 } from "./utils/consensusCalculation";
 
+// What an AI text may say about how many people stand behind a result
+export {
+  GROUP_SIZE,
+  RATING_LEVEL,
+  QUESTION_GROUP_WORDING,
+  SCORE_AND_STRENGTH_RULES,
+  SCORE_STAYS_INTERNAL_RULE,
+  STRENGTH_FROM_RATINGS_RULE,
+  SMALL_GROUP_FORBIDDEN_WORDING,
+  OUTPUT_LANGUAGE_RULE,
+  buildGroupFacts,
+  countRaters,
+  describeAnswerRating,
+  groupFactLines,
+  groupReachRules,
+  renderGroupFacts,
+  renderAgreementRules,
+} from "./utils/groupFacts";
+export type {
+  GroupCoverage,
+  GroupFacts,
+  GroupFactsInput,
+  GroupWording,
+  AnswerRating,
+} from "./utils/groupFacts";
+
 // Stakeholder population resolution (N for the finite-population correction)
 export {
   resolveStakeholderCount,
@@ -1010,6 +1036,12 @@ export {
 	countMeaningfulWords,
 	isMeaningfulSuggestion,
 } from './utils/meaningfulText';
+export {
+	MEANINGLESS_CATEGORY,
+	MEANING_CHECK_SYSTEM,
+	buildMeaningCheckInput,
+	parseMeaningVerdict,
+} from './utils/meaningCheck';
 export {
   NON_SEARCHABLE_STATEMENT_TYPES,
   statementToSearchCandidate,

@@ -5,7 +5,14 @@ import '@/styles/student-replies.scss';
 import '@/styles/night/c3.scss';
 import { t } from '@/lib/i18n';
 import type { Unsubscribe } from '@/lib/firebase';
-import { firstUnreadId, newReplyIds, replyRole, visibleReplies } from '@/lib/classroom/replyLogic';
+import {
+	canImproveFromReply,
+	firstUnreadId,
+	newReplyIds,
+	replyRole,
+	updatedAfterReply,
+	visibleReplies,
+} from '@/lib/classroom/replyLogic';
 import {
 	listenProposalReplies,
 	markRepliesRead,
@@ -60,10 +67,11 @@ function tagOf(reply: Statement): string {
 
 function replyView(
 	reply: Statement,
-	uid: string,
+	attrs: RepliesSheetAttrs,
 	newIds: ReadonlySet<string>,
 	firstNewId: string | null,
 ): m.Vnode {
+	const { uid, proposal } = attrs;
 	const hidden = reply.hide === true;
 	const role = replyRole(reply);
 	const isNew = newIds.has(reply.statementId);
@@ -91,6 +99,20 @@ function replyView(
 			]),
 			m('p.reply__text', { dir: 'auto' }, reply.statement),
 			hidden ? m('p.reply__hidden', t('reply.hidden_mine')) : null,
+			updatedAfterReply(reply, proposal, uid)
+				? m('p.reply__updated', { 'data-testid': 'reply-updated' }, t('reply.updated_after'))
+				: null,
+			replyUi.improve && canImproveFromReply(reply, proposal, uid, attrs.ballotFrozen)
+				? m(
+						'button.btn.btn--secondary.btn--small.reply__improve',
+						{
+							type: 'button',
+							'data-testid': 'reply-improve',
+							onclick: () => improveFromReplies(reply),
+						},
+						t('reply.improve'),
+					)
+				: null,
 		],
 	);
 }
@@ -168,22 +190,15 @@ function composer(self: RepliesState, attrs: RepliesSheetAttrs): m.Children {
 }
 
 function authorFooter(attrs: RepliesSheetAttrs): m.Children {
-	if (attrs.ballotFrozen) return m('p.replies__closed', t('reply.improve_closed'));
-	if (!replyUi.improve) return null;
-
-	return m(
-		'button.btn.btn--secondary.btn--small.replies__improve',
-		{ type: 'button', 'data-testid': 'reply-improve', onclick: improveFromReplies },
-		t('reply.improve'),
-	);
+	return attrs.ballotFrozen ? m('p.replies__closed', t('reply.improve_closed')) : null;
 }
 
 /**
  * The replies on one proposal (IA 22.6): oldest first, each tagged with the
  * replier's class name, "the proposal's author" or "Teacher", and a composer
  * at the bottom. On the author's own proposal the sheet writes the read mark,
- * scrolls to the first new reply, and offers "Improve my proposal" (or, once
- * the ballot is frozen, a short line). Replies never close.
+ * scrolls to the first new reply, and puts "Improve my proposal using this comment"
+ * under each comment by others (or, once the ballot is frozen, a short line). Replies never close.
  */
 export const RepliesSheet: m.ClassComponent<RepliesSheetAttrs> = {
 	oninit(vnode) {
@@ -243,7 +258,7 @@ export const RepliesSheet: m.ClassComponent<RepliesSheetAttrs> = {
 		} else {
 			body = m(
 				'ol.replies__list',
-				list.map((r) => replyView(r, uid, newIds, firstNewId)),
+				list.map((r) => replyView(r, vnode.attrs, newIds, firstNewId)),
 			);
 		}
 

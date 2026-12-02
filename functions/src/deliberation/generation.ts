@@ -2,7 +2,9 @@ import { randomUUID } from 'crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { generateAndSaveSummary } from '../fn_summarizeDiscussion';
 import { db } from '../db';
+import { resolveLoadedQuestionPopulation } from '../evaluation/resolveQuestionPopulation';
 import { DraftSource, generateDraft } from '../organizations/studio/draftWriter';
+import { logError } from '../utils/errorHandling';
 import { POLICY, reserveGeneration } from './policy';
 
 import {
@@ -18,6 +20,26 @@ import {
 	statements,
 	workflows,
 } from './records';
+/**
+ * The declared N for the covenant's question (one read, for its top group). A
+ * failed lookup must not cost the agreement: it falls back to "group size not
+ * defined", the cautious wording.
+ */
+async function declaredPopulationOfQuestion(
+	question: AgreementStatement,
+): Promise<number | undefined> {
+	try {
+		return await resolveLoadedQuestionPopulation(db, question.statementId, question);
+	} catch (error) {
+		logError(error, {
+			operation: 'deliberation.generateAgreement.resolvePopulation',
+			statementId: question.statementId,
+		});
+
+		return undefined;
+	}
+}
+
 // A lease serializes AI requests. A failed call is retryable; successful inputs are deduplicated.
 export async function generate(
 	question: AgreementStatement,
@@ -90,14 +112,17 @@ export async function generate(
 			);
 			await ref.set({ summaryAt: saved.generatedAt, summaryHash: hash }, { merge: true });
 		} else {
+			const declaredPopulation = await declaredPopulationOfQuestion(question);
 			const draftSources: DraftSource[] = [
 				{
 					statement: question,
+					...(declaredPopulation !== undefined ? { declaredPopulation } : {}),
 					suggestions: sources.map((s) => ({
 						statementId: s.statementId,
 						sourceId: question.statementId,
 						text: s.statement,
 						consensus: s.consensus,
+						averageEvaluation: s.evaluation?.averageEvaluation || 0,
 						numberOfEvaluators: s.evaluation?.numberOfEvaluators || 0,
 					})),
 				},

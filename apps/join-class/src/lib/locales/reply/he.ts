@@ -13,7 +13,7 @@ const reply: Record<string, string> = {
 	'reply.by_teacher': 'המורה',
 	'reply.new_n': '{{n}} תגובות חדשות',
 	'reply.new_one': 'תגובה חדשה',
-	'reply.improve': 'לשפר את ההצעה',
+	'reply.improve': 'לשפר את ההצעה בעזרת התגובה הזאת',
 	'reply.improve_closed': 'אפשר היה לשפר עד שההצבעה נפתחה',
 	'reply.refused': 'התגובה לא נשלחה: יש בה מילים שעלולות לפגוע. כתבו אותה מחדש, במילים אחרות.',
 	'reply.failed': 'התגובה לא נשלחה. לנסות שוב',
@@ -45,6 +45,10 @@ const reply: Record<string, string> = {
 	'console.flag_target': 'על ההצעה: {{text}}',
 	'proposal.refused': 'ההצעה לא נשלחה: יש בה מילים שעלולות לפגוע. כתבו אותה מחדש, במילים אחרות.',
 	'text.checking': 'בודקים…',
+	'reply.updated_after': 'עודכן אחרי התגובה שלך',
+	'reply.pinned_label': 'התגובה שאתם עונים עליה',
+	'reply.rewrite_guide': 'כתבו מחדש בצורה ברורה יותר, ואז לחצו על ״שמירת גרסה חדשה״',
+	'proposal.save_new_version': 'שמירת גרסה חדשה',
 };
 
 export default reply;

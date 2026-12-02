@@ -93,6 +93,51 @@ describe('buildAutoEvaluation', () => {
 	});
 });
 
+describe('class pentest M-6: forged table markers', () => {
+	it('in each mode a forged coAuthors list earns the author only', () => {
+		const forged = option({
+			classTable: { tableId: TABLE_ID, shared: false, coAuthors: ['s2', 's3'] },
+		});
+		expect(autoEvaluatorUids(forged, table({ writingMode: 'each' }))).toEqual(['s1']);
+	});
+
+	it('a client-written shared flag does not make a table write together', () => {
+		const forged = option({
+			classTable: { tableId: TABLE_ID, shared: true, coAuthors: ['s2', 's3'] },
+		});
+		expect(autoEvaluatorUids(forged, table({ writingMode: 'each' }))).toEqual(['s1']);
+	});
+
+	it('someone not seated at the table cannot lock its writing mode', () => {
+		const outsider = option({
+			creatorId: 'outsider',
+			creator: { uid: 'outsider', displayName: 'X', isAnonymous: true },
+		});
+		expect(autoEvaluatorUids(outsider, table())).toEqual([]);
+		expect(shouldLockWriting(table(), outsider)).toBe(false);
+	});
+
+	it('a student without a device, seated by the teacher, still locks the table', () => {
+		const seatedNoDevice = table({ noDeviceMembers: [{ id: 'nd_1', name: 'Yossi' }] });
+		const own = option({
+			creatorId: 'nd_1',
+			creator: { uid: 'nd_1', displayName: 'Yossi', isAnonymous: true },
+		});
+		expect(shouldLockWriting(seatedNoDevice, own)).toBe(true);
+	});
+
+	it("the trigger leaves an outsider's forged answer without +1s and does not lock the table", async () => {
+		const fake = new FakeFirestore();
+		fake.seed(`classTables/${TABLE_ID}`, table() as unknown as Record<string, unknown>);
+		const outsider = option({
+			creatorId: 'outsider',
+			creator: { uid: 'outsider', displayName: 'X', isAnonymous: true },
+		});
+		expect(await onClassOptionCreated(fake.asFirestore(), outsider)).toBe(0);
+		expect(fake.read(`classTables/${TABLE_ID}`)).toMatchObject({ writingLocked: false });
+	});
+});
+
 describe('shouldLockWriting', () => {
 	it("locks only for an answer to the table's current question", () => {
 		expect(shouldLockWriting(table(), option())).toBe(true);

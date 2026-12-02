@@ -16,8 +16,8 @@ export type PendingAnswerChoice = 'split' | 'similar';
 export interface PieceTarget {
   /** The piece text the server saw; an edited piece no longer matches and is looked up again. */
   text: string;
-  /** Closest existing answer, or null when nothing is similar. */
-  target: string | null;
+  /** Closest existing answer, null when nothing is similar, undefined when not looked up yet. */
+  target?: string | null;
 }
 
 export interface SplitChoice {

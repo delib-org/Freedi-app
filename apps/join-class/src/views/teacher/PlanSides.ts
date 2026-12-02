@@ -13,11 +13,13 @@ import {
 	savedSideQuestion,
 } from './planDetails';
 import { field, fieldError } from './planFields';
+import { MoreOptions, renderPart } from './planParts';
+import { sidesSummary } from './planPartSummaries';
 
-/** The side step's dilemma in "lesson details": the question on the slider and,
- *  per side ("Side A" / "Side B", never a character name), what that side says.
- *  Every field is optional; empty means the translated default (no claim line
- *  for a claim). */
+/** "2. The two sides": what each side says, per side ("Side A" / "Side B", never a
+ *  character name), and behind "more options" the question above the side choice.
+ *  Every field is optional; empty means the translated default (no claim line for
+ *  a claim). */
 
 /** Enough rows for a claim of SIDE_CLAIM_MAX_LENGTH on a phone. */
 const CLAIM_ROWS = 3;
@@ -29,19 +31,23 @@ function labelled(label: string, input: m.Vnode): m.Vnode {
 function questionField(): m.Vnode {
 	const label = t('plan.details.side_question');
 
-	return labelled(
-		label,
-		field({
-			key: SIDE_QUESTION_KEY,
+	return m('.plan-details__field', [
+		labelled(
 			label,
-			value: fieldValue(SIDE_QUESTION_KEY, savedSideQuestion()),
-			placeholder: t('side.title'),
-			max: SIDE_QUESTION_MAX_LENGTH,
-			className: 'plan-card__text',
-			onValue: (v) => onDetailInput(SIDE_QUESTION_KEY, v, SIDE_QUESTION_MAX_LENGTH),
-			onCommit: commitSideQuestion,
-		}),
-	);
+			field({
+				key: SIDE_QUESTION_KEY,
+				label,
+				value: fieldValue(SIDE_QUESTION_KEY, savedSideQuestion()),
+				placeholder: t('side.title'),
+				max: SIDE_QUESTION_MAX_LENGTH,
+				className: 'plan-card__text',
+				onValue: (v) => onDetailInput(SIDE_QUESTION_KEY, v, SIDE_QUESTION_MAX_LENGTH),
+				onCommit: commitSideQuestion,
+			}),
+		),
+		m('p.plan__help', t('plan.details.side_question_help')),
+		fieldError(SIDE_QUESTION_KEY),
+	]);
 }
 
 function sideGroup(side: 'a' | 'b'): m.Vnode {
@@ -56,7 +62,7 @@ function sideGroup(side: 'a' | 'b'): m.Vnode {
 				key: claimKey,
 				label: claimLabel,
 				value: fieldValue(claimKey, savedSideClaim(claimKey)),
-				placeholder: t('plan.details.claim.placeholder'),
+				placeholder: t(`plan.details.claim_${side}.placeholder`),
 				max: SIDE_CLAIM_MAX_LENGTH,
 				rows: CLAIM_ROWS,
 				className: 'plan-card__text plan-details__claim',
@@ -68,13 +74,17 @@ function sideGroup(side: 'a' | 'b'): m.Vnode {
 	]);
 }
 
+/** The part's content: help, the two claims, and the closed group with the side question. */
 export function renderSides(): m.Vnode {
 	return m('.plan-details__sides', [
-		m('h3.plan-details__sides-title', t('plan.sides.title')),
 		m('p.plan__help', t('plan.sides.help')),
-		questionField(),
-		fieldError(SIDE_QUESTION_KEY),
 		sideGroup('a'),
 		sideGroup('b'),
+		m('p.plan__help', t('plan.sides.empty_note')),
+		m(MoreOptions, { id: 'sides', summary: sidesSummary(savedSideQuestion()) }, questionField()),
 	]);
+}
+
+export function renderSidesPart(): m.Vnode {
+	return renderPart('sides', 'optional', renderSides());
 }

@@ -47,6 +47,11 @@ export function rememberUnsavedClassSize(mainId: string, raw: string): void {
 	unsavedAtStart.set(mainId, raw);
 }
 
+/** Whether a number the teacher typed for this new lesson is still waiting to be saved. */
+export function hasUnsavedClassSize(mainId: string): boolean {
+	return unsavedAtStart.has(mainId);
+}
+
 /** Called when the console opens: shows the remembered failure with a retry. */
 export function showUnsavedClassSize(mainId: string): void {
 	const raw = unsavedAtStart.get(mainId);

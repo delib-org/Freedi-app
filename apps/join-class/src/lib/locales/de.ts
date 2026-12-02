@@ -12,6 +12,7 @@ import actFor from './actFor/de';
 import bridge from './bridge/de';
 import consoleUi from './consoleUi/de';
 import frontDoor from './frontDoor/de';
+import planSettings from './planSettings/de';
 
 const de: Record<string, string> = {
 	...vote,
@@ -75,25 +76,19 @@ const de: Record<string, string> = {
 	// Delegates
 	// /invite
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'Fragen planen',
-	'plan.details.help':
-		'Allgemeine Einstellungen der Stunde: Sprache, der Schritt mit den Seiten sowie Sprech- und Vorschlagslimits.',
 	'plan.help':
 		'Bereiten Sie die Stunde in der Reihenfolge ihres Ablaufs vor: Details, die zu lösende Frage, die Einführung und die Tischfragen.',
 	'plan.sides.help':
 		'In diesem Schritt markiert jede Person, welcher Seite sie zuneigt. So können wir an jedem Tisch Lernende beider Seiten zusammensetzen und gemischte Tische bilden.',
-	'plan.sides.title': 'Der Schritt mit den Seiten',
 	'plan.back': 'Die Stunde',
 	'plan.loading': 'Plan wird geladen',
 	'plan.challenge.title': 'Die Frage zur Lösung',
 	'plan.challenge.help':
 		'Die Hauptfrage der Stunde. Die ganze Klasse schlägt Lösungen vor und stimmt darüber ab.',
 	'plan.challenge.placeholder': 'Welche Frage sollen die Schüler lösen?',
-	'plan.details.title': 'Details zur Stunde',
 	'plan.details.side_question': 'Die Frage, die die Lernenden auf dem Schieberegler beantworten',
 	'plan.details.claim_a': 'Was die erste Seite sagt',
 	'plan.details.claim_b': 'Was die zweite Seite sagt',
-	'plan.details.claim.placeholder': 'Optional. Ein Satz, der diese Seite beschreibt',
 	'console.gate.label': 'Das Ziel: wie viel Zustimmung zum Bestehen nötig ist',
 	'console.gate.value': 'Ziel: {{value}}%',
 	'console.gate.help':
@@ -383,6 +378,10 @@ const de: Record<string, string> = {
 	'console.gate_empty': 'Noch keine Vorschläge',
 	'console.gate_passed': 'Tor erreicht',
 	'console.gate_gap': 'noch {{gap}}',
+	'console.gate_needs': 'braucht noch {{gap}} zum Bestehen',
+	'console.gate_axis_min': '{{value}} dagegen',
+	'console.gate_axis_max': '{{value}} dafür',
+	'console.gate_line': 'Tor {{value}}',
 	'console.ratings_n': '{{count}} Bewertungen',
 	'console.hidden_flag': 'Vor den Schülern ausgeblendet',
 	'console.rate_for': 'Bewerten für {{name}}',
@@ -465,6 +464,7 @@ const de: Record<string, string> = {
 	'door.code.enter': 'Beitreten',
 	'door.teacher': 'Ich bin Lehrkraft',
 	'lesson.code.offline': 'Keine Verbindung. Versuche es gleich noch einmal.',
+	'lesson.code.tooMany': 'Zu viele Versuche. Warte ein paar Minuten und versuche es noch einmal.',
 	'teacher.home.how':
 		'1. Ein Unterrichtsplan · 2. Spiele und ihre Fragen · 3. Eine Stunde mit einer Klasse: den Code zeigen',
 	'teacher.account': 'Angemeldet als {{name}}',
@@ -657,6 +657,7 @@ const de: Record<string, string> = {
 	'share.whatsapp': 'Über WhatsApp teilen',
 	'share.linkedin': 'Auf LinkedIn teilen',
 	'share.copy_link': 'Link kopieren',
+	...planSettings,
 };
 
 export default de;

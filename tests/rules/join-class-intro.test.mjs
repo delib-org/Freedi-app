@@ -21,7 +21,9 @@ describe('join-class introduction rules', () => {
 	const CO_TEACHER = 'u-co-teacher';
 	const STUDENT = 'u-student';
 	const MAIN = 'main-intro';
-	const T0 = 1_800_000_000_000;
+	// The real clock: since class pen test L-1 a write inside a lesson may not
+	// carry a lastUpdate more than an hour ahead of the server.
+	const T0 = Date.now();
 
 	const sub = (uid, role) => ({
 		statementsSubscribeId: `${uid}--${MAIN}`,

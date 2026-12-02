@@ -1,6 +1,7 @@
 import { Request, Response } from 'firebase-functions/v1';
 import { logger } from 'firebase-functions';
 import { improveSuggestion } from './services/ai-service';
+import { PHRASING_MAX_INPUT_LENGTH, suggestPhrasing } from './services/phrasing-help';
 
 interface ImproveSuggestionRequest {
 	title: string;
@@ -9,7 +10,15 @@ interface ImproveSuggestionRequest {
 	parentTitle?: string;
 	parentDescription?: string;
 	comments?: { content: string }[];
+	/**
+	 * Absent: the existing modes (comments, instructions, automatic). 'phrasing':
+	 * a clearer wording of the participant's own answer, nothing added
+	 * (services/phrasing-help.ts); `instructions` and `comments` are ignored.
+	 */
+	mode?: string;
 }
+
+const PHRASING_MODE = 'phrasing';
 
 const MAX_COMMENTS = 50;
 const MAX_COMMENT_LENGTH = 2000;
@@ -31,6 +40,28 @@ interface ImproveSuggestionResponse {
 	detectedLanguage: string;
 }
 
+type PhrasingBody = Pick<ImproveSuggestionRequest, 'title' | 'description' | 'parentTitle'>;
+
+/** Phrasing help. The caller has already checked that `title` is a non-empty string. */
+async function handlePhrasing(res: Response, body: PhrasingBody): Promise<void> {
+	const description = typeof body.description === 'string' ? body.description : undefined;
+	const parentTitle = typeof body.parentTitle === 'string' ? body.parentTitle : undefined;
+	const inputLength = body.title.length + (description?.length ?? 0);
+	if (inputLength > PHRASING_MAX_INPUT_LENGTH) {
+		res.status(400).json({ error: 'Text is too long for phrasing help' });
+
+		return;
+	}
+
+	logger.info('Suggesting a phrasing', { inputLength, hasDescription: !!description });
+	const proposal = await suggestPhrasing({
+		title: body.title,
+		description,
+		parentTitle: parentTitle?.slice(0, PHRASING_MAX_INPUT_LENGTH),
+	});
+	res.status(200).json(proposal);
+}
+
 /**
  * HTTP function to improve a suggestion using AI
  * @param req - Request containing the original text and optional instructions
@@ -46,7 +77,7 @@ export async function handleImproveSuggestion(req: Request, res: Response): Prom
 		}
 
 		// Extract and validate request body
-		const { title, description, instructions, parentTitle, parentDescription, comments } =
+		const { title, description, instructions, parentTitle, parentDescription, comments, mode } =
 			req.body as ImproveSuggestionRequest;
 
 		if (!title || typeof title !== 'string' || title.trim().length === 0) {
@@ -57,6 +88,18 @@ export async function handleImproveSuggestion(req: Request, res: Response): Prom
 
 		if (comments !== undefined && !Array.isArray(comments)) {
 			res.status(400).json({ error: 'comments must be an array of { content } objects' });
+
+			return;
+		}
+
+		if (mode !== undefined && mode !== PHRASING_MODE) {
+			res.status(400).json({ error: 'Unknown mode' });
+
+			return;
+		}
+
+		if (mode === PHRASING_MODE) {
+			await handlePhrasing(res, { title, description, parentTitle });
 
 			return;
 		}

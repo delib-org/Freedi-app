@@ -22,7 +22,7 @@ import { subscriptionDocId, subscriptionRef, tableRef } from '../classroomAccess
 import { ClassroomError } from '../classroomErrors';
 import { lessonStepOf } from '../lessonStatusGuard';
 import { addMember, removeMember } from '../tableMembership';
-import { newSeatId, registrationSeatRef } from './registrationAccess';
+import { newSeatId, registrationSeatRef, registrationSeatsQuery } from './registrationAccess';
 import type { ConnectedLesson, RegistrationSeatDoc } from './registrationAccess';
 import { classTableNumberOf, pickWalkInTable } from './registrationSeating';
 
@@ -170,6 +170,18 @@ function bumpLessonCounters(
 	);
 }
 
+/**
+ * Thrown inside arriveOnRegistration's transaction when the device already holds a
+ * different registration seat in this lesson (class pentest M-1). The check lives in the
+ * transaction so two parallel calls from one device cannot both pass it.
+ */
+export class SeatAlreadyHeldError extends Error {
+	constructor() {
+		super('This device already holds a seat in the lesson');
+		this.name = 'SeatAlreadyHeldError';
+	}
+}
+
 export interface ArrivalInput {
 	connected: ConnectedLesson;
 	registrationUid: string;
@@ -200,10 +212,14 @@ export async function arriveOnRegistration(
 	const ledgerRef = registrationSeatRef(firestore, mainId, registrationUid);
 
 	return firestore.runTransaction(async (tx) => {
-		const [ledgerSnap, callerSnap] = await Promise.all([
+		const [ledgerSnap, callerSnap, heldSnap] = await Promise.all([
 			tx.get(ledgerRef),
 			tx.get(subscriptionRef(firestore, mainId, callerUid)),
+			tx.get(registrationSeatsQuery(firestore, mainId).where('classUid', '==', callerUid).limit(1)),
 		]);
+		const deviceSeat = heldSnap.docs[0]?.data() as RegistrationSeatDoc | undefined;
+		if (deviceSeat && deviceSeat.registrationUid !== registrationUid)
+			throw new SeatAlreadyHeldError();
 		const ledger = ledgerSnap.data() as RegistrationSeatDoc | undefined;
 		const callerSub = callerSnap.data() as StatementSubscription | undefined;
 		assertMayJoin(callerSub);

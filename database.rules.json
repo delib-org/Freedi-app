@@ -2,43 +2,38 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "liveEditing": {
       "sessions": {
         "$sessionId": {
           ".read": "auth != null",
-          ".indexOn": ["lastUpdate", "ttl"],
-
+          ".indexOn": [
+            "lastUpdate",
+            "ttl"
+          ],
           "documentId": {
             ".write": "auth != null",
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
           },
-
           "paragraphId": {
             ".write": "auth != null",
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
           },
-
           "draftContent": {
             ".write": "auth != null",
             ".validate": "newData.isString() && newData.val().length <= 50000"
           },
-
           "lastUpdate": {
             ".write": "auth != null",
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000"
           },
-
           "ttl": {
             ".write": "auth != null",
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 1200000"
           },
-
           "activeEditors": {
             "$userId": {
               ".write": "auth != null && auth.uid === $userId",
               ".validate": "newData.hasChildren(['userId', 'displayName', 'cursorPosition', 'lastActive', 'color'])",
-
               "userId": {
                 ".validate": "newData.isString() && newData.val() === $userId"
               },
@@ -49,7 +44,7 @@
                 ".validate": "newData.isNumber() && newData.val() >= 0"
               },
               "lastActive": {
-                ".validate": "newData.isNumber() && newData.val() > 0"
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000"
               },
               "color": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 10"
@@ -59,23 +54,21 @@
               }
             }
           },
-
           "$other": {
             ".validate": false
           }
         }
       }
     },
-
     "liveDrafts": {
       "$questionId": {
-        ".read": "auth != null",
-        ".indexOn": ["lastUpdate"],
-
+        ".read": "auth != null && (!root.child('liveDraftGates').child($questionId).exists() || root.child('liveDraftMembers').child($questionId).child(auth.uid).exists())",
+        ".indexOn": [
+          "lastUpdate"
+        ],
         "$broadcasterId": {
-          ".write": "auth != null && auth.uid === $broadcasterId",
+          ".write": "auth != null && auth.uid === $broadcasterId && (!root.child('liveDraftGates').child($questionId).exists() || (root.child('liveDraftMembers').child($questionId).child(auth.uid).exists() && root.child('liveDraftGates').child($questionId).child('paused').val() !== true))",
           ".validate": "newData.hasChildren(['userId', 'displayName', 'text', 'lastUpdate', 'ttl'])",
-
           "userId": {
             ".validate": "newData.isString() && newData.val() === $broadcasterId"
           },
@@ -89,17 +82,15 @@
             ".validate": "newData.isString() && newData.val().length <= 10000"
           },
           "lastUpdate": {
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000"
           },
           "ttl": {
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 1200000"
           },
-
           "reactions": {
             "$reactorId": {
-              ".write": "auth != null && auth.uid === $reactorId",
+              ".write": "auth != null && auth.uid === $reactorId && (!root.child('liveDraftGates').child($questionId).exists() || (root.child('liveDraftMembers').child($questionId).child(auth.uid).exists() && root.child('liveDraftGates').child($questionId).child('paused').val() !== true))",
               ".validate": "newData.hasChildren(['emoji', 'displayName', 'timestamp'])",
-
               "emoji": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
               },
@@ -107,37 +98,41 @@
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
               },
               "timestamp": {
-                ".validate": "newData.isNumber() && newData.val() > 0"
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000"
               },
               "$other": {
                 ".validate": false
               }
             }
           },
-
           "$other": {
             ".validate": false
           }
         }
       }
     },
-
     "liveDraftWatchers": {
       "$questionId": {
-        ".read": "auth != null",
-
+        ".read": "auth != null && (!root.child('liveDraftGates').child($questionId).exists() || root.child('liveDraftMembers').child($questionId).child(auth.uid).exists())",
         "$watcherId": {
-          ".write": "auth != null && auth.uid === $watcherId",
+          ".write": "auth != null && auth.uid === $watcherId && (!root.child('liveDraftGates').child($questionId).exists() || (root.child('liveDraftMembers').child($questionId).child(auth.uid).exists() && root.child('liveDraftGates').child($questionId).child('paused').val() !== true))",
           ".validate": "newData.hasChildren(['lastActive'])",
-
           "lastActive": {
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000"
           },
           "$other": {
             ".validate": false
           }
         }
       }
+    },
+    "liveDraftGates": {
+      ".read": false,
+      ".write": false
+    },
+    "liveDraftMembers": {
+      ".read": false,
+      ".write": false
     }
   }
 }

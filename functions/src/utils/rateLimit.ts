@@ -116,7 +116,8 @@ function hashIp(ip: string): string {
 	return createHash('sha256').update(ip).digest('hex').slice(0, 32);
 }
 
-function isExhausted(error: unknown): boolean {
+/** True for a plain refusal (the counter is full), false for a limiter failure. */
+export function isExhausted(error: unknown): boolean {
 	return error instanceof HttpsError && error.code === 'resource-exhausted';
 }
 

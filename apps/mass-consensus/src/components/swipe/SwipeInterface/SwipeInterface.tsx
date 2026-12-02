@@ -38,12 +38,13 @@ import {
   selectShowProposalPrompt,
 } from '@/store/slices/swipeSelectors';
 import { submitRating, fetchPreviousEvaluations } from '@/controllers/swipeController';
-import { submitComment } from '@/controllers/commentController';
+import { MeaninglessCommentError, submitComment } from '@/controllers/commentController';
 import { resolveEvaluationScaleKey } from '@freedi/shared-types';
 import { useVisualScale } from '../SwipeCard/visualScale';
 import type { RatingValue } from '../RatingButton';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { logError } from '@/lib/utils/errorHandling';
+import { MEANINGLESS_MESSAGE_KEY } from '@/lib/utils/moderationMessage';
 import { getParagraphsText } from '@/lib/utils/paragraphUtils';
 import { useToast } from '@/components/shared/Toast';
 import {
@@ -365,11 +366,15 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
       });
 
       setShowCommentModal(false);
-    } catch {
+    } catch (error) {
       showToast({
         type: 'error',
         title: t('Submission Failed'),
-        message: t('Failed to submit comment. Please try again.'),
+        message: t(
+          error instanceof MeaninglessCommentError
+            ? MEANINGLESS_MESSAGE_KEY
+            : 'Failed to submit comment. Please try again.',
+        ),
         duration: 5000,
       });
       throw new Error('Comment submission failed');

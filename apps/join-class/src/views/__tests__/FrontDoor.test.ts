@@ -147,4 +147,11 @@ describe('FrontDoor', () => {
 		expect(root.querySelector('.door__error-title')?.textContent).toBe('lesson.code.offline');
 		expect(root.querySelector('.door__error-body')).toBeNull();
 	});
+
+	it('tells a student who tried too many codes to wait', () => {
+		const root = open({ code: '482913', error: 'tooMany' });
+
+		expect(root.querySelector('.door__error-title')?.textContent).toBe('lesson.code.tooMany');
+		expect(root.querySelector('.door__error-body')).toBeNull();
+	});
 });

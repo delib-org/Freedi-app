@@ -1,6 +1,7 @@
 import { Request, Response } from 'firebase-functions/v1';
 import { logger } from 'firebase-functions';
 import { checkForInappropriateContent } from './services/ai-service';
+import { checkMeaningfulSubmission } from './services/submission-check-service';
 import { getCachedParentStatement } from './services/cached-statement-service';
 import { searchSimilarStatements, thresholdFor } from './services/similarity-search-service';
 import { logModerationRejection } from './services/moderation-log-service';
@@ -21,7 +22,8 @@ export async function findSimilarStatements(
 	const startTime = Date.now();
 
 	try {
-		const { statementId, userInput } = request.body;
+		// `requireMeaning`: sent by Mass Consensus, which also refuses gibberish
+		const { statementId, userInput, requireMeaning } = request.body;
 
 		if (!statementId || !userInput || typeof userInput !== 'string') {
 			response.status(400).send({ ok: false, error: 'Missing required fields' });
@@ -35,7 +37,10 @@ export async function findSimilarStatements(
 			creatorId,
 		});
 
-		const moderationPromise = checkForInappropriateContent(userInput);
+		const moderationPromise =
+			requireMeaning === true
+				? checkMeaningfulSubmission(userInput)
+				: checkForInappropriateContent(userInput);
 
 		const parentStatement = await getCachedParentStatement(statementId);
 		if (!parentStatement) {

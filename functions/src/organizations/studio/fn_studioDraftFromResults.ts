@@ -72,9 +72,11 @@ export async function runDraft(input: RunDraftInput): Promise<DraftFromResultsRe
 
 	const topId = document.parentId === 'top' ? document.statementId : document.topParentId;
 	const topSnap = await db.collection(Collections.statements).doc(topId).get();
-	const topQuestion = topSnap.exists ? (topSnap.data() as Statement).statement : document.statement;
+	const top = topSnap.exists ? (topSnap.data() as Statement) : undefined;
+	const topQuestion = top ? top.statement : document.statement;
 
-	const sources = await loadDraftSources(input.sourceStatementIds, input.cutoff);
+	// The top group is passed on so each source can say what N was declared, at no extra read.
+	const sources = await loadDraftSources(input.sourceStatementIds, input.cutoff, top);
 	const total = sources.reduce((n, s) => n + s.suggestions.length, 0);
 	if (total === 0) {
 		throw new HttpsError(

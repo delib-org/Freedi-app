@@ -28,11 +28,12 @@ vi.mock('../../sentry', () => ({ captureException: vi.fn() }));
 import {
 	ClassSizeRecalcError,
 	ClassSizeSaveError,
+	fillDefaultClassSize,
 	saveClassSize,
 	writeClassSize,
 	writeClassSizeOnNewLesson,
 } from '../classSizeApi';
-import { RECALCULATE_CONCURRENCY } from '../classSize';
+import { DEFAULT_CLASS_SIZE, RECALCULATE_CONCURRENCY } from '../classSize';
 
 /** getDocs answers by the queried parent: options of a question, or the lesson's questions. */
 function answerWith(byParent: Record<string, unknown[]>): void {
@@ -211,5 +212,30 @@ describe('saveClassSize (the console settings save path)', () => {
 		expect(failure).toBeInstanceOf(ClassSizeRecalcError);
 		expect((failure as ClassSizeRecalcError).failedQuestionIds).toEqual(['q1', 'q4']);
 		expect(mockCallable).toHaveBeenCalledTimes(4);
+	});
+
+	it('fills a lesson without a number with the default, on the lesson and its questions, and rescores rated ones', async () => {
+		existingDocs = {};
+		answerWith({
+			lesson: [{ statementId: 'q1' }, { statementId: 'q2' }],
+			q1: [rated],
+			q2: [unrated],
+		});
+
+		const size = await fillDefaultClassSize('lesson');
+
+		expect(size).toBe(DEFAULT_CLASS_SIZE);
+		const written = mockBatchSet.mock.calls.map((c) => [
+			(c[0] as { id: string }).id,
+			(c[1] as { evaluationSettings: { targetPopulation: number } }).evaluationSettings
+				.targetPopulation,
+		]);
+		expect(written).toEqual([
+			['lesson', DEFAULT_CLASS_SIZE],
+			['q1', DEFAULT_CLASS_SIZE],
+			['q2', DEFAULT_CLASS_SIZE],
+		]);
+		expect(mockCallable).toHaveBeenCalledTimes(1);
+		expect(mockCallable).toHaveBeenCalledWith({ statementId: 'q1' });
 	});
 });

@@ -6,6 +6,7 @@ import { useAuthentication } from '@/controllers/hooks/useAuthentication';
 import { useUserConfig } from '@/controllers/hooks/useUserConfig';
 import { getDefaultQuestionType } from '@/models/questionTypeDefaults';
 import { textToParagraphs } from '@/view/pages/statement/components/addStatement/useCreateStatementFlow';
+import { useStakeholdersBlock } from '@/view/pages/statement/components/addStatement/useStakeholdersBlock';
 import { logError } from '@/utils/errorHandling';
 import { VALIDATION } from '@/constants/common';
 
@@ -81,6 +82,12 @@ export function useAskInSpace({ spaces, currentSpaceId, onCreated }: UseAskInSpa
 	}, [spaces, createdSpace, currentSpaceId]);
 
 	const isNewSpace = choice === NEW_SPACE;
+	const chosenSpace: Statement | undefined = isNewSpace
+		? undefined
+		: (spaces.find((s) => s.id === choice)?.statement ??
+			(createdSpace?.id === choice ? createdSpace.statement : undefined));
+	// A new space takes the number itself, so the block reads as "nothing above".
+	const stakeholders = useStakeholdersBlock(chosenSpace ?? 'top');
 	const nameOk = !isNewSpace || spaceName.trim().length >= VALIDATION.MIN_TITLE_LENGTH;
 	const textOk = text.trim().length >= VALIDATION.MIN_TITLE_LENGTH;
 	const canSubmit = textOk && nameOk && !busy && !!user;
@@ -108,6 +115,8 @@ export function useAskInSpace({ spaces, currentSpaceId, onCreated }: UseAskInSpa
 					newStatementParent: 'top',
 					title: spaceName.trim(),
 					newStatement: { statementType: StatementType.group },
+					// The number belongs to the new space; the question inherits it.
+					stakeholderCount: stakeholders.count,
 					newStatementQuestionType: getDefaultQuestionType(),
 					currentLanguage,
 					user,
@@ -125,7 +134,7 @@ export function useAskInSpace({ spaces, currentSpaceId, onCreated }: UseAskInSpa
 				parent = created;
 				stage = 'question';
 			} else {
-				parent = spaces.find((s) => s.id === choice)?.statement ?? createdSpace?.statement ?? 'top';
+				parent = chosenSpace ?? 'top';
 			}
 			const { title, description } = splitText(text);
 			const questionId = await createStatementWithSubscription({
@@ -133,6 +142,7 @@ export function useAskInSpace({ spaces, currentSpaceId, onCreated }: UseAskInSpa
 				title,
 				paragraphs: textToParagraphs(description),
 				newStatement: { statementType: StatementType.question },
+				stakeholderCount: isNewSpace ? undefined : stakeholders.count,
 				newStatementQuestionType: getDefaultQuestionType(),
 				currentLanguage,
 				user,
@@ -167,6 +177,7 @@ export function useAskInSpace({ spaces, currentSpaceId, onCreated }: UseAskInSpa
 		busy,
 		error,
 		canSubmit,
+		stakeholders,
 		submit,
 	};
 }

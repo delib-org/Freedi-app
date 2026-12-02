@@ -1,4 +1,4 @@
-import { FC, FormEvent, useEffect, useId, useMemo, useState } from 'react';
+import { FC, FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Statement } from '@freedi/shared-types';
 import Sheet from '@/view/components/atomic/molecules/Sheet/Sheet';
@@ -9,6 +9,10 @@ import { VALIDATION } from '@/constants/common';
 import { uxAnalytics } from '@/services/analytics';
 import IdeaRefineryModal from '../popperHebbian/refinery/IdeaRefineryModal';
 import { useCreateStatementFlow } from '../addStatement/useCreateStatementFlow';
+import type { FlowDraft } from '../addStatement/createStatementFlow';
+import { isPhrasingHelpOffered } from '../addStatement/phrasingHelpState';
+import { usePhrasingHelp } from '../addStatement/usePhrasingHelp';
+import PhrasingHelp, { type PhrasingApplyMode } from '../addStatement/PhrasingHelp';
 import styles from './QuestionScreen.module.scss';
 
 interface AddAnswerSheetProps {
@@ -36,6 +40,8 @@ export function draftFromText(text: string): { title: string; description: strin
  * (structured-debate refinery, split detection, similar answers) → publish.
  * A failed similarity check resolves to "nothing similar", so it never blocks;
  * a moderation refusal is different: it keeps the draft open and publishes nothing.
+ * While writing, the participant may ask for phrasing help; it only ever changes
+ * the text in the field, "Add" stays the one way to publish.
  */
 const AddAnswerSheet: FC<AddAnswerSheetProps> = ({ statement, onClose, onAnswerAdded }) => {
 	const { t } = useTranslation();
@@ -54,6 +60,19 @@ const AddAnswerSheet: FC<AddAnswerSheetProps> = ({ statement, onClose, onAnswerA
 		},
 	});
 	const { state } = flow;
+	const textRef = useRef<HTMLTextAreaElement>(null);
+	const submitRef = useRef<HTMLButtonElement>(null);
+	const [focusAfterWording, setFocusAfterWording] = useState<PhrasingApplyMode | null>(null);
+	const phrasing = usePhrasingHelp({
+		parent: statement,
+		draft: state.draft,
+		isOffered: isPhrasingHelpOffered({
+			parent: statement,
+			intent: 'answer',
+			commit: 'db',
+			hasPreCheck: flow.config.preCheck,
+		}),
+	});
 
 	useEffect(() => {
 		uxAnalytics.addAnswerStarted(statement.statementId, 'fab');
@@ -64,7 +83,16 @@ const AddAnswerSheet: FC<AddAnswerSheetProps> = ({ statement, onClose, onAnswerA
 	const creating = state.pending && state.step === 'create';
 	const showSimilar = state.step === 'similarity' && !state.pending && state.similar.length > 0;
 	const showSplit = state.step === 'multiSplit' && !state.pending && state.splits.length > 1;
-	const writing = !checking && !creating && !showSimilar;
+	const proposing = phrasing.status === 'proposal';
+	const phrasingBusy = phrasing.status === 'loading';
+	const writing = !checking && !creating && !showSimilar && !proposing;
+
+	// Back from the proposal: "edit" lands in the text, "use" on the Add button.
+	useEffect(() => {
+		if (!writing || !focusAfterWording) return;
+		(focusAfterWording === 'edit' ? textRef : submitRef).current?.focus();
+		setFocusAfterWording(null);
+	}, [writing, focusAfterWording]);
 
 	function handleChange(value: string) {
 		setText(value);
@@ -73,7 +101,12 @@ const AddAnswerSheet: FC<AddAnswerSheetProps> = ({ statement, onClose, onAnswerA
 
 	function handleSubmit(event: FormEvent) {
 		event.preventDefault();
-		if (!tooShort && state.step === 'draft') flow.submit();
+		if (!tooShort && !phrasingBusy && state.step === 'draft') flow.submit();
+	}
+
+	function handleApplyWording(wording: FlowDraft, mode: PhrasingApplyMode) {
+		handleChange(wording.description ? `${wording.title}\n${wording.description}` : wording.title);
+		setFocusAfterWording(mode);
 	}
 
 	function handleClose() {
@@ -107,6 +140,8 @@ const AddAnswerSheet: FC<AddAnswerSheetProps> = ({ statement, onClose, onAnswerA
 							</label>
 							<textarea
 								id={textId}
+								ref={textRef}
+								readOnly={phrasingBusy}
 								className={styles.sheet__textarea}
 								value={text}
 								onChange={(event) => handleChange(event.target.value)}
@@ -136,16 +171,20 @@ const AddAnswerSheet: FC<AddAnswerSheetProps> = ({ statement, onClose, onAnswerA
 									</button>
 								</div>
 							)}
+							<PhrasingHelp model={phrasing} onApply={handleApplyWording} />
 							<button
 								type="submit"
+								ref={submitRef}
 								className={styles.primaryButton}
-								disabled={tooShort || state.step !== 'draft'}
+								disabled={tooShort || phrasingBusy || state.step !== 'draft'}
 								data-testid="add-answer-submit"
 							>
 								{t('question.addAnswerCta')}
 							</button>
 						</form>
 					)}
+
+					{proposing && <PhrasingHelp model={phrasing} onApply={handleApplyWording} />}
 
 					{(checking || creating) && (
 						<div className={styles.sheet__checking} role="status">

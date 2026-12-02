@@ -12,6 +12,7 @@ import actFor from './actFor/ar';
 import bridge from './bridge/ar';
 import consoleUi from './consoleUi/ar';
 import frontDoor from './frontDoor/ar';
+import planSettings from './planSettings/ar';
 
 const ar: Record<string, string> = {
 	...vote,
@@ -76,23 +77,18 @@ const ar: Record<string, string> = {
 	// Delegates
 	// /invite
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'تخطيط الأسئلة',
-	'plan.details.help': 'إعدادات عامة للدرس: اللغة، مرحلة الجانبين، وحدود وقت الحديث والاقتراحات.',
 	'plan.help':
 		'جهّزوا الدرس بحسب ترتيب مراحله: التفاصيل، السؤال المطلوب حلّه، المقدمة وأسئلة الطاولات.',
 	'plan.sides.help':
 		'في هذه المرحلة يحدد كل طالب إلى أي جانب يميل. بهذا نوزّع على كل طاولة طلابًا من الجانبين فتكون الطاولات متنوعة.',
-	'plan.sides.title': 'مرحلة الجانبين',
 	'plan.back': 'الدرس',
 	'plan.loading': 'جارٍ تحميل الخطة',
 	'plan.challenge.title': 'السؤال المطلوب حلّه',
 	'plan.challenge.help': 'السؤال الرئيسي في الدرس. يقترح الصف كله حلولًا له ويصوّت عليها.',
 	'plan.challenge.placeholder': 'ما السؤال الذي يحتاج الطلاب إلى حلّه؟',
-	'plan.details.title': 'تفاصيل الدرس',
 	'plan.details.side_question': 'السؤال الذي يجيب عنه الطلاب على المؤشر',
 	'plan.details.claim_a': 'ماذا يقول الجانب الأول',
 	'plan.details.claim_b': 'ماذا يقول الجانب الثاني',
-	'plan.details.claim.placeholder': 'اختياري. جملة واحدة تصف هذا الجانب',
 	'console.gate.label': 'الهدف: كم من الموافقة يلزم للنجاح',
 	'console.gate.value': 'الهدف: {{value}}%',
 	'console.gate.help': 'يجتاز الاقتراح الهدف عندما تصل الموافقة عليه إلى هذه النسبة.',
@@ -375,6 +371,10 @@ const ar: Record<string, string> = {
 	'console.gate_empty': 'لا توجد اقتراحات بعد',
 	'console.gate_passed': 'تجاوز العتبة',
 	'console.gate_gap': 'ينقصه {{gap}}',
+	'console.gate_needs': 'ينقصه {{gap}} ليجتاز',
+	'console.gate_axis_min': '{{value}} لا يوافقون',
+	'console.gate_axis_max': '{{value}} يوافقون',
+	'console.gate_line': 'العتبة {{value}}',
 	'console.ratings_n': '{{count}} تقييمات',
 	'console.hidden_flag': 'مخفي عن الطلاب',
 	'console.rate_for': 'التقييم نيابةً عن {{name}}',
@@ -456,6 +456,7 @@ const ar: Record<string, string> = {
 	'door.code.enter': 'دخول',
 	'door.teacher': 'أنا معلّم',
 	'lesson.code.offline': 'لا يوجد اتصال. حاول مرة أخرى بعد قليل.',
+	'lesson.code.tooMany': 'محاولات كثيرة جدًا. انتظروا بضع دقائق وحاولوا مرة أخرى.',
 	'teacher.home.how': '١. خطة درس · ٢. ألعاب وأسئلتها · ٣. درس مع صف: أروه الرمز',
 	'teacher.account': 'تم تسجيل الدخول باسم {{name}}',
 	'teacher.denied.title': 'هذا الدرس يخص حسابًا آخر',
@@ -630,6 +631,7 @@ const ar: Record<string, string> = {
 	'share.whatsapp': 'المشاركة عبر واتساب',
 	'share.linkedin': 'المشاركة عبر لينكدإن',
 	'share.copy_link': 'نسخ الرابط',
+	...planSettings,
 };
 
 export default ar;

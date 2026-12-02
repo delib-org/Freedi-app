@@ -1,10 +1,7 @@
 import { Request, Response } from 'firebase-functions/v1';
 import { logger } from 'firebase-functions';
-import {
-	checkForInappropriateContent,
-	detectAndSplitMultipleSuggestions,
-	DetectedSuggestion,
-} from './services/ai-service';
+import { detectAndSplitMultipleSuggestions, DetectedSuggestion } from './services/ai-service';
+import { checkMeaningfulSubmission } from './services/submission-check-service';
 import { getCachedParentStatement } from './services/cached-statement-service';
 import {
 	searchSimilarStatements,
@@ -106,7 +103,7 @@ export async function prepareSuggestion(
 			checkPieces: checkPieces === true,
 		});
 
-		const moderationPromise = checkForInappropriateContent(userInput);
+		const moderationPromise = checkMeaningfulSubmission(userInput);
 
 		const parentStatement = await getCachedParentStatement(questionId);
 		if (!parentStatement) {

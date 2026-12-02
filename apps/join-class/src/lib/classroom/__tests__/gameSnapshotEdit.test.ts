@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkSnapshot, CLASS_GAME_MAX_QUESTIONS } from '@freedi/shared-types';
+import {
+	checkSnapshot,
+	CLASS_GAME_MAX_QUESTIONS,
+	lessonFromSnapshot,
+	lessonLookOf,
+} from '@freedi/shared-types';
 import type { ClassGameSnapshot } from '@freedi/shared-types';
 import {
 	addQuestion,
@@ -123,5 +128,31 @@ describe('game snapshot edits', () => {
 		const s = setDetails(withQuestions(), { speakSeconds: 60, sideClaims: { a: 'x', b: 'y' } });
 		expect(checkSnapshot(JSON.parse(JSON.stringify(s)))).toMatchObject({ ok: true });
 		expect(JSON.stringify(s)).not.toContain('undefined');
+	});
+
+	it('keeps the lesson look in the snapshot, and the game default is simply no look', () => {
+		expect(emptySnapshot().settings.lessonLook).toBeUndefined();
+		const solid = setDetails(withQuestions(), { lessonLook: 'solid' });
+		expect(solid.settings.lessonLook).toBe('solid');
+		expect(checkSnapshot(JSON.parse(JSON.stringify(solid)))).toMatchObject({ ok: true });
+		const back = setDetails(solid, { lessonLook: 'game' });
+		expect(back.settings.lessonLook).toBe('game');
+	});
+
+	it('turns the look into the lesson the screen reads (solid kept, absent = game)', () => {
+		const build = (snapshot: ClassGameSnapshot) =>
+			lessonFromSnapshot({
+				snapshot,
+				homeId: 'home',
+				lessonId: 'lesson',
+				title: 'Game',
+				creator: { uid: 't', displayName: '' },
+				classCode: '',
+				now: 1,
+				newId: () => 'id',
+			})?.main;
+
+		expect(lessonLookOf(build(setDetails(withQuestions(), { lessonLook: 'solid' })))).toBe('solid');
+		expect(lessonLookOf(build(withQuestions()))).toBe('game');
 	});
 });

@@ -13,7 +13,7 @@ const reply: Record<string, string> = {
 	'reply.by_teacher': 'المعلم',
 	'reply.new_n': '{{n}} تعليقات جديدة',
 	'reply.new_one': 'تعليق جديد',
-	'reply.improve': 'تحسين اقتراحي',
+	'reply.improve': 'تحسين اقتراحي بمساعدة هذا التعليق',
 	'reply.improve_closed': 'كان يمكن تحسين الاقتراحات حتى فتح التصويت',
 	'reply.refused': 'لم يُرسل التعليق: فيه كلمات قد تجرح. اكتبوه من جديد بكلمات أخرى.',
 	'reply.failed': 'لم يُرسل التعليق. حاولوا مرة أخرى',
@@ -45,6 +45,10 @@ const reply: Record<string, string> = {
 	'console.flag_target': 'على الاقتراح: {{text}}',
 	'proposal.refused': 'لم يُرسل الاقتراح: فيه كلمات قد تجرح. اكتبوه من جديد بكلمات أخرى.',
 	'text.checking': 'جارٍ الفحص…',
+	'reply.updated_after': 'تم التحديث بعد تعليقك',
+	'reply.pinned_label': 'التعليق الذي تجيب عنه',
+	'reply.rewrite_guide': 'أعد الكتابة بشكل أوضح، ثم اضغط على «حفظ نسخة جديدة»',
+	'proposal.save_new_version': 'حفظ نسخة جديدة',
 };
 
 export default reply;

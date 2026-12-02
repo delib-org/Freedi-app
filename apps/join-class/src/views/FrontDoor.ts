@@ -20,7 +20,7 @@ import '@/styles/front-door.scss';
  * keyboard over the sentence the page is there to say.
  */
 
-export type DoorError = 'unknown' | 'offline';
+export type DoorError = 'unknown' | 'offline' | 'tooMany';
 
 const PLACEHOLDER = '·'.repeat(CLASS_CODE_LENGTH);
 const STEPS = [1, 2, 3] as const;
@@ -71,7 +71,13 @@ function errorBlock(): m.Children {
 	return m('.door__error#door-error', { role: 'alert' }, [
 		m(
 			'p.door__error-title',
-			t(error === 'offline' ? 'lesson.code.offline' : 'lesson.code.unknown.title'),
+			t(
+				error === 'offline'
+					? 'lesson.code.offline'
+					: error === 'tooMany'
+						? 'lesson.code.tooMany'
+						: 'lesson.code.unknown.title',
+			),
 		),
 		error === 'unknown' ? m('p.door__error-body', t('lesson.code.unknown.body')) : null,
 	]);
@@ -133,7 +139,8 @@ export const FrontDoor: m.Component = {
 		const code = toCodeDigits(paramOf('code') ?? '');
 		value = code;
 		const flagged = paramOf('error');
-		error = flagged === 'offline' ? 'offline' : flagged === 'unknown' ? 'unknown' : null;
+		error =
+			flagged === 'offline' || flagged === 'unknown' || flagged === 'tooMany' ? flagged : null;
 		armed = code === '';
 		invalidNoMessage = false;
 	},

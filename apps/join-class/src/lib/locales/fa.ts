@@ -12,6 +12,7 @@ import actFor from './actFor/fa';
 import bridge from './bridge/fa';
 import consoleUi from './consoleUi/fa';
 import frontDoor from './frontDoor/fa';
+import planSettings from './planSettings/fa';
 
 const fa: Record<string, string> = {
 	...vote,
@@ -66,23 +67,18 @@ const fa: Record<string, string> = {
 	// Delegates
 	// /invite
 	// Teacher screens: plan the questions, teacher home, console
-	'plan.title': 'برنامه‌ریزی پرسش‌ها',
-	'plan.details.help': 'تنظیمات کلی درس: زبان، مرحلهٔ سمت‌ها و محدودیت زمان صحبت و پیشنهادها.',
 	'plan.help': 'درس را به ترتیب مراحلش آماده کنید: جزئیات، پرسش برای حل، مقدمه و پرسش‌های میزها.',
 	'plan.sides.help':
 		'در این مرحله هر دانش‌آموز مشخص می‌کند به کدام سمت نزدیک‌تر است. به این ترتیب می‌توانیم سر هر میز دانش‌آموزانی از هر دو سمت بنشانیم و میزها متنوع شوند.',
-	'plan.sides.title': 'مرحلهٔ سمت‌ها',
 	'plan.back': 'درس',
 	'plan.loading': 'در حال بارگذاری برنامه',
 	'plan.challenge.title': 'پرسشِ مورد حل',
 	'plan.challenge.help':
 		'پرسش اصلی درس. کل کلاس برایش راه‌حل پیشنهاد می‌دهد و به آن‌ها رأی می‌دهد.',
 	'plan.challenge.placeholder': 'دانش‌آموزان باید کدام پرسش را حل کنند؟',
-	'plan.details.title': 'جزئیات درس',
 	'plan.details.side_question': 'پرسشی که دانش‌آموزان روی نوار لغزنده به آن پاسخ می‌دهند',
 	'plan.details.claim_a': 'سمت اول چه می‌گوید',
 	'plan.details.claim_b': 'سمت دوم چه می‌گوید',
-	'plan.details.claim.placeholder': 'اختیاری. یک جمله که این سمت را توصیف می‌کند',
 	'console.gate.label': 'هدف: چقدر موافقت برای گذشتن لازم است',
 	'console.gate.value': 'هدف: {{value}}%',
 	'console.gate.help': 'پیشنهاد وقتی از هدف می‌گذرد که موافقت با آن به این درصد برسد.',
@@ -369,6 +365,10 @@ const fa: Record<string, string> = {
 	'console.gate_empty': 'هنوز پیشنهادی نیست',
 	'console.gate_passed': 'از آستانه گذشت',
 	'console.gate_gap': '{{gap}} دیگر',
+	'console.gate_needs': 'برای گذشتن {{gap}} دیگر لازم است',
+	'console.gate_axis_min': '{{value}} مخالف',
+	'console.gate_axis_max': '{{value}} موافق',
+	'console.gate_line': 'آستانه {{value}}',
 	'console.ratings_n': '{{count}} امتیاز',
 	'console.hidden_flag': 'پنهان از دانش‌آموزان',
 	'console.rate_for': 'امتیازدهی از طرف {{name}}',
@@ -450,6 +450,7 @@ const fa: Record<string, string> = {
 	'door.code.enter': 'ورود',
 	'door.teacher': 'من معلم هستم',
 	'lesson.code.offline': 'اتصال برقرار نیست. چند لحظهٔ دیگر دوباره تلاش کنید.',
+	'lesson.code.tooMany': 'تلاش\u200cهای زیادی انجام شد. چند دقیقه صبر کنید و دوباره امتحان کنید.',
 	'teacher.home.how':
 		'۱. یک طرح درس · ۲. بازی‌ها و پرسش‌هایشان · ۳. درس با یک کلاس: کد را نشانشان دهید',
 	'teacher.account': 'واردشده با نام {{name}}',
@@ -642,6 +643,7 @@ const fa: Record<string, string> = {
 	'share.whatsapp': 'اشتراک‌گذاری در واتس‌اپ',
 	'share.linkedin': 'اشتراک‌گذاری در لینکدین',
 	'share.copy_link': 'کپی پیوند',
+	...planSettings,
 };
 
 export default fa;

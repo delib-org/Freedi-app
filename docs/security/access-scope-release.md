@@ -44,6 +44,15 @@ statements after that are stamped by the client or, within a second or two, by
 
 ### Stage 2: the rules
 
+**Status (2026-11-30):** stage 2 is built on `fix/class-rules-hardening`
+(class pen test H-1): 7052b33ca reverted on top of dev, the waiting tests moved
+back from `next-rules/` to `tests/rules/`, and dev's later rules kept. A Class
+lesson's subscriptions keep their own narrower read rule (the table only,
+Trello sN881XCU); every other statement's subscriptions follow the stage-2 rule
+(a member or a host). Ratings stay readable by anyone signed in (deferred).
+Deploy only on Tal's yes, after the join-class hosting deploy of the same
+branch.
+
 The rules ship LAST, from `fix/private-statement-reads`, after Tal's separate
 yes, once step 5 (old tabs and installed apps) is satisfied. At that time:
 

@@ -35,9 +35,11 @@ export function SpaceCard({
 				<span className={styles.spaceCard__name} dir="auto">
 					{space.title}
 				</span>
-				<span className={styles.spaceCard__meta}>
-					{formatSpaceMeta(space.questionCount, space.openCount, t)}
-				</span>
+				{space.questionCount !== undefined && (
+					<span className={styles.spaceCard__meta}>
+						{formatSpaceMeta(space.questionCount, space.openCount ?? 0, t)}
+					</span>
+				)}
 			</span>
 			{space.hosting && <span className={styles.hostChip}>{t('Host')}</span>}
 			<UnreadMessagesBadge statementId={space.id} size="medium" />

@@ -62,6 +62,7 @@ export async function POST(
       userInput,
       questionId,
       userId,
+      requireMeaning: true,
     }, { authorization: request.headers.get('authorization') });
 
     if (result.kind === 'unavailable') {

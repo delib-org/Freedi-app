@@ -1,7 +1,7 @@
 import type { ClassTable, LessonStepKey, Statement } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { classState } from '@/lib/classroom/classState';
-import { storedClassSize } from '@/lib/classroom/classSize';
+import { classSizeOf } from '@/lib/classroom/classSize';
 import {
 	isBallotClosed,
 	isBallotFrozen,
@@ -103,7 +103,7 @@ export function liveStatusInput(args: LiveStatusArgs): ClassStatusInput {
 		status: args.status,
 		stepKey: args.stepKey,
 		joined: students.length,
-		classSize: storedClassSize(main) ?? null,
+		classSize: classSizeOf(main),
 		projectorWhat: projectorWords(main),
 		chose,
 		sideTotal: total,
