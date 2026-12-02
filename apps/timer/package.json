@@ -1,0 +1,26 @@
+{
+  "name": "@freedi/timer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3041",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 3041",
+    "typecheck": "tsc --noEmit",
+    "check-all": "npm run typecheck && npm run test && npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.3.0",
+    "@fontsource-variable/rubik": "^5.3.0"
+  },
+  "devDependencies": {
+    "sass": "^1.94.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vite-plugin-pwa": "^0.21.2",
+    "vitest": "^4.0.18"
+  }
+}
