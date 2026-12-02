@@ -22,3 +22,8 @@ export function warnThresholdMs(turnMs: number): number {
 export function isLastStretch(remainingMs: number, turnMs: number): boolean {
 	return remainingMs > 0 && remainingMs <= warnThresholdMs(turnMs);
 }
+
+/** True on the one frame where a running turn enters its last stretch: the moment to bip. */
+export function enteredLastStretch(previousMs: number, remainingMs: number, turnMs: number): boolean {
+	return !isLastStretch(previousMs, turnMs) && isLastStretch(remainingMs, turnMs);
+}

@@ -137,3 +137,37 @@ export function playGong(volume: number): void {
 	strikeNoise(ctx, soften, now);
 	window.setTimeout(() => master.disconnect(), TAIL_SECONDS * 1000);
 }
+
+const BIP_HZ = 1046.5;
+const BIP_SECONDS = 0.45;
+/** Quieter than the gong: a heads-up, not an ending. */
+const BIP_SHARE = 0.55;
+
+/** A small, soft bip: a pure C6 with a faint octave, rounded attack, quick fade. */
+export function playBip(volume: number): void {
+	const level = perceivedGain(volume) * BIP_SHARE;
+	const ctx = getContext();
+
+	if (!ctx || level <= 0) return;
+	if (ctx.state === 'suspended') void ctx.resume();
+
+	const now = ctx.currentTime + 0.01;
+	const master = ctx.createGain();
+
+	master.gain.value = level;
+	master.connect(ctx.destination);
+	for (const [ratio, gain] of [[1, 1], [2, 0.12]] as const) {
+		const osc = ctx.createOscillator();
+		const env = ctx.createGain();
+
+		osc.type = 'sine';
+		osc.frequency.value = BIP_HZ * ratio;
+		env.gain.setValueAtTime(0.0001, now);
+		env.gain.exponentialRampToValueAtTime(gain, now + 0.012);
+		env.gain.exponentialRampToValueAtTime(0.0001, now + BIP_SECONDS);
+		osc.connect(env).connect(master);
+		osc.start(now);
+		osc.stop(now + BIP_SECONDS + 0.05);
+	}
+	window.setTimeout(() => master.disconnect(), (BIP_SECONDS + 0.2) * 1000);
+}

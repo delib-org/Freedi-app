@@ -1,4 +1,4 @@
-import { formatClock, isLastStretch, warnThresholdMs } from '../clock';
+import { enteredLastStretch, formatClock, isLastStretch, warnThresholdMs } from '../clock';
 
 describe('formatClock', () => {
 	it('formats minutes and seconds', () => {
@@ -31,5 +31,17 @@ describe('last stretch', () => {
 		expect(isLastStretch(31_000, 180_000)).toBe(false);
 		expect(isLastStretch(30_000, 180_000)).toBe(true);
 		expect(isLastStretch(0, 180_000)).toBe(false);
+	});
+});
+
+describe('entering the last stretch', () => {
+	it('fires once, on the crossing frame only', () => {
+		expect(enteredLastStretch(30_100, 29_990, 180_000)).toBe(true);
+		expect(enteredLastStretch(29_990, 29_900, 180_000)).toBe(false);
+		expect(enteredLastStretch(40_000, 35_000, 180_000)).toBe(false);
+	});
+
+	it('does not fire at zero', () => {
+		expect(enteredLastStretch(10, 0, 180_000)).toBe(false);
 	});
 });

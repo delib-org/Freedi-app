@@ -47,6 +47,11 @@ export interface Screen {
 	render(model: ScreenModel): void;
 }
 
+/** One fixed-width slot per character, so a narrow "1" does not shift the clock. */
+function clockGlyphs(clock: string): HTMLSpanElement[] {
+	return [...clock].map((char) => el('span', char === ':' ? 'timer__glyph timer__glyph--colon' : 'timer__glyph', char));
+}
+
 function iconButton(className: string, paths: readonly string[]): HTMLButtonElement {
 	const node = button(className);
 
@@ -164,6 +169,7 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 	root.append(aurora, top, main, footer);
 
 	let lastState: string | undefined;
+	let shownClock = '';
 
 	return {
 		root,
@@ -190,8 +196,9 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 
 			const clock = formatClock(model.remainingMs);
 
-			if (digits.textContent !== clock) {
-				digits.textContent = clock;
+			if (shownClock !== clock) {
+				shownClock = clock;
+				digits.replaceChildren(...clockGlyphs(clock));
 				// "10:00" needs a smaller size than "9:59" to fit the same width.
 				digits.dataset.wide = String(clock.length > 4);
 			}

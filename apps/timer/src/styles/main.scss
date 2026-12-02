@@ -160,11 +160,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 		padding: 0;
 		border: 0;
 		background: none;
+		display: inline-flex;
 		font-family: var(--font-digits);
-		font-weight: 250;
-		font-variant-numeric: tabular-nums;
-		line-height: 0.95;
-		letter-spacing: -0.02em;
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0;
 		color: var(--digits);
 		font-size: min(25vw, 30vh);
 		cursor: default;
@@ -172,6 +172,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 		&[data-wide='true'] { font-size: min(19vw, 26vh); }
 		transition: color var(--slow) var(--ease), text-shadow var(--slow) var(--ease), font-size 500ms var(--ease);
+	}
+
+	// Fredoka's digits differ in width; equal slots keep the clock from jittering.
+	&__glyph {
+		display: inline-block;
+		width: 0.6em;
+		text-align: center;
+
+		&--colon { width: 0.3em; }
 	}
 
 	&__progress {

@@ -1,6 +1,6 @@
 /** Wires the turn, the clock, the gong, the wake lock and the screen together. */
 
-import { isLastStretch } from './logic/clock';
+import { enteredLastStretch, isLastStretch } from './logic/clock';
 import { clampTurnLength, stepTurnLength } from './logic/turnLength';
 import { pause, remainingMs, reset, resume, setTurn, start, tick, type Turn } from './logic/turn';
 import { phaseIndexFor, readLinkPhases, withoutPhaseParams, type Phase } from './logic/phases';
@@ -9,7 +9,7 @@ import {
 	defaultStorage, loadPhases, loadSavedLang, loadTurnSeconds, loadVolume, saveLang, savePhases, saveTurnSeconds,
 	saveVolume,
 } from './lib/prefs';
-import { playGong, unlockGong } from './lib/gong';
+import { playBip, playGong, unlockGong } from './lib/gong';
 import { isWakeLockSupported, keepScreenOn, letScreenSleep } from './lib/wakeLock';
 import { createScreen } from './view/screen';
 import { createSettingsDialog } from './view/settingsDialog';
@@ -34,6 +34,7 @@ export function mountApp(host: HTMLElement): void {
 	let noticeTimer: number | undefined;
 	let frame = 0;
 	let backstop: number | undefined;
+	let lastRemainingMs = Number.POSITIVE_INFINITY;
 
 	// A scanned QR: its phases replace this device's, then the link is spent.
 	const fromLink = readLinkPhases(params);
@@ -84,8 +85,18 @@ export function mountApp(host: HTMLElement): void {
 	};
 
 	const advance = (): void => {
-		const next = tick(turn, Date.now());
+		const now = Date.now();
+		const next = tick(turn, now);
 		const justEnded = turn.state === 'running' && next.state === 'timeUp';
+
+		// The heads-up bip as the digits turn orange-red. Compared with the last
+		// frame, so a pause and continue inside the stretch never bips twice.
+		if (next.state === 'running') {
+			const left = remainingMs(next, now);
+
+			if (enteredLastStretch(lastRemainingMs, left, next.turnMs)) playBip(volume);
+			lastRemainingMs = left;
+		}
 
 		turn = next;
 		if (justEnded) {
@@ -147,6 +158,7 @@ export function mountApp(host: HTMLElement): void {
 		unlockGong();
 		keepScreenOn();
 		turn = start(turn, Date.now());
+		lastRemainingMs = turn.turnMs;
 		startLoop();
 		render();
 	};

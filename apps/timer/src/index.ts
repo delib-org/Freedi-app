@@ -1,5 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
-import '@fontsource-variable/outfit';
+import '@fontsource-variable/fredoka';
 import '@fontsource-variable/rubik';
 import './styles/main.scss';
 import { mountApp } from './app';
