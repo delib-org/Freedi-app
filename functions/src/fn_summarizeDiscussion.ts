@@ -9,6 +9,15 @@ import { logError } from './utils/errorHandling';
 import { hasAdminSubscription } from './utils/subscriptionIdentity';
 import { stampWorkflowSummary } from './deliberation/records';
 import { filterDividedOptions, summaryCoversDivided } from './utils/dividedOptions';
+import { resolveQuestionPopulation } from './evaluation/resolveQuestionPopulation';
+import {
+	GroupFacts,
+	buildGroupFacts,
+	countRaters,
+	describeAnswerRating,
+	renderAgreementRules,
+	renderGroupFacts,
+} from './summary/groupFacts';
 
 interface SummarizeDiscussionRequest {
 	statementId: string;
@@ -259,7 +268,7 @@ export function renderQuestionNode(node: QuestionNode, level: number): string {
 			? node.solutions
 					.map(
 						(s) =>
-							`- **${s.title}** (consensus ${s.consensus.toFixed(2)}, ${s.numberOfEvaluators} voters)${
+							`- **${s.title}** (${describeAnswerRating(s)})${
 								s.description ? `\n  ${s.description}` : ''
 							}`,
 					)
@@ -282,7 +291,7 @@ ${childrenText}`;
  */
 export function buildTreeSummaryPrompt(
 	tree: QuestionNode,
-	totalParticipants: number,
+	group: GroupFacts,
 	adminPrompt?: string,
 	language: string = 'en',
 ): string {
@@ -296,9 +305,7 @@ export function buildTreeSummaryPrompt(
 ${tree.solutions
 	.map(
 		(s) =>
-			`- **${s.title}** (consensus ${s.consensus.toFixed(2)}, ${s.numberOfEvaluators} voters)${
-				s.description ? `\n  ${s.description}` : ''
-			}`,
+			`- **${s.title}** (${describeAnswerRating(s)})${s.description ? `\n  ${s.description}` : ''}`,
 	)
 	.join('\n')}
 `
@@ -311,7 +318,9 @@ ${tree.solutions
 ## The Main Question
 "${question.statement}"
 ${questionContext ? `Context: ${questionContext}` : ''}
-${totalParticipants ? `${totalParticipants} participants evaluated proposals on the main question.` : ''}
+
+${renderGroupFacts(group)}
+The numbers above are for the main question. Each sub-question lists its own number of raters, which may be smaller.
 
 ${rootSolutionsText}
 ## Sub-question results
@@ -326,6 +335,8 @@ Write a clear, integrative summary in ${languageName} that:
 2. **Covers each sub-question** - For every sub-question that has agreed answers, state plainly what the group agreed. Group related sub-questions by theme when that reads better.
 3. **Connects the pieces** - Point out where sub-question agreements reinforce or tension with each other, and what that means for the main question.
 4. **Names what is still open** - If some sub-questions have no agreed answers yet, mention them briefly as open points.
+
+${renderAgreementRules(group)}
 
 **CRITICAL FORMATTING RULES - YOU MUST FOLLOW THESE**:
 - Use proper markdown headers for ALL section titles:
@@ -351,7 +362,7 @@ Return ONLY the markdown summary text with proper ## and ### headers. Do not wra
 export function buildSummaryPrompt(
 	question: Statement,
 	solutions: SelectedSolution[],
-	totalParticipants: number,
+	group: GroupFacts,
 	adminPrompt?: string,
 	language: string = 'en',
 	dividedOptions: Statement[] = [],
@@ -364,15 +375,10 @@ export function buildSummaryPrompt(
 			(s, i) => `
 ### Agreement ${i + 1}: ${s.title}
 ${s.description ? `**Details**: ${s.description}` : ''}
-- Consensus Score: ${s.consensus.toFixed(2)} | ${s.numberOfEvaluators} voters
+- ${describeAnswerRating(s)}
 `,
 		)
 		.join('\n');
-
-	// Determine agreement strength descriptions
-	const topSolution = solutions[0];
-	const agreementStrength =
-		topSolution.consensus > 0.5 ? 'strong' : topSolution.consensus > 0.2 ? 'moderate' : 'emerging';
 
 	const selectedIds = new Set(solutions.map((s) => s.statementId).filter(Boolean));
 	const selectedTitles = new Set(solutions.map((s) => s.title.trim()));
@@ -407,8 +413,10 @@ ${dividedOptions
 "${question.statement}"
 ${getParagraphsText(question.paragraphs) ? `Context: ${getParagraphsText(question.paragraphs)}` : ''}
 
-## What the Group Agreed On
-${totalParticipants} participants evaluated the proposals. The following ${solutions.length} solution(s) achieved consensus:
+${renderGroupFacts(group)}
+
+## The Selected Answers
+The following ${solutions.length} solution(s) passed the question's selection cutoff:
 ${solutionsText}
 
 ${dividedText}${adminPrompt ? `## Special Focus Requested\n${adminPrompt}\n` : ''}
@@ -417,7 +425,9 @@ ${dividedText}${adminPrompt ? `## Special Focus Requested\n${adminPrompt}\n` : '
 Write a brief summary in ${languageName} that tells readers:
 
 1. **What was decided** - State each agreed solution in plain language. If there are many, group them and name only the main ones.
-2. **How strong is the agreement?** - This discussion shows ${agreementStrength} consensus (top score: ${topSolution.consensus.toFixed(2)}). One short clause is enough.${dividedTask}
+2. **How strong is the agreement, and among how many?** - In one short sentence, following the agreement and group-size rules below.${dividedTask}
+
+${renderAgreementRules(group)}
 
 **LENGTH - THIS IS THE MOST IMPORTANT RULE**:
 - The WHOLE summary must be at most ${SUMMARY_MAX_WORDS} words, including any section on where the group is divided. A person must be able to read it in one minute or less.
@@ -461,7 +471,7 @@ export async function generateAndSaveSummary(
 	const { adminPrompt, language, includeSubQuestions, includeDivided } = options;
 	const operation = options.operation ?? 'summarizeDiscussion.generate';
 	const db = getFirestore();
-	// 3. Get total participants from parent evaluation
+	// 3. Raters come from the parent evaluation counter the question already carries.
 	const totalParticipants = question.evaluation?.asParentTotalEvaluators || 0;
 
 	// 4. Gather the question tree with its above-cutoff answers.
@@ -485,15 +495,23 @@ export async function generateAndSaveSummary(
 	// Options the group is split on, picked by code from the vote counts.
 	const dividedOptions = includeDivided === true ? await fetchDividedOptions(statementId) : [];
 
+	// Who stands behind the numbers: the declared N (same walk as the consensus
+	// score, one extra read for the top group) and how many actually rated.
+	const group = buildGroupFacts({
+		raters: countRaters(totalParticipants, tree.solutions),
+		declaredPopulation: await resolveDeclaredPopulation(db, statementId, operation),
+		entered: question.numberOfMembers,
+	});
+
 	// 5. Detect language and build prompt
 	const detectedLang = language || detectLanguage(question.statement);
 	const useDeepSummary = maxDepth > 0 && subQuestionsCount > 0;
 	const prompt = useDeepSummary
-		? buildTreeSummaryPrompt(tree, totalParticipants, adminPrompt, detectedLang)
+		? buildTreeSummaryPrompt(tree, group, adminPrompt, detectedLang)
 		: buildSummaryPrompt(
 				question,
 				tree.solutions,
-				totalParticipants,
+				group,
 				adminPrompt,
 				detectedLang,
 				dividedOptions,
@@ -606,6 +624,24 @@ export async function generateAndSaveSummary(
 			userId,
 		});
 		throw new HttpsError('internal', 'Failed to generate summary');
+	}
+}
+
+/**
+ * The declared N for the question. A failed lookup must not cost the admin the
+ * summary: it falls back to "group size not defined", the cautious wording.
+ */
+async function resolveDeclaredPopulation(
+	db: Firestore,
+	statementId: string,
+	operation: string,
+): Promise<number | undefined> {
+	try {
+		return await resolveQuestionPopulation(db, statementId);
+	} catch (error) {
+		logError(error, { operation: `${operation}.resolvePopulation`, statementId });
+
+		return undefined;
 	}
 }
 

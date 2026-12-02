@@ -6,6 +6,7 @@ import {
 	renderQuestionNode,
 	buildTreeSummaryPrompt,
 } from '../fn_summarizeDiscussion';
+import { buildGroupFacts } from '../summary/groupFacts';
 
 function makeStatement(overrides: Partial<Statement> = {}): Statement {
 	return {
@@ -81,10 +82,10 @@ describe('fn_summarizeDiscussion tree helpers', () => {
 			expect(text).toContain('#### Sub-question: Level 2 question?');
 		});
 
-		it('lists each agreed answer with its consensus and voter count', () => {
+		it('lists each agreed answer with its raters and average rating', () => {
 			const text = renderQuestionNode(subQuestion, 1);
-			expect(text).toContain('**Mid answer A** (consensus 0.70, 3 voters)');
-			expect(text).toContain('**Mid answer B** (consensus 0.60, 3 voters)');
+			expect(text).toContain('**Mid answer A** (rated by 3 people, average rating +70');
+			expect(text).toContain('**Mid answer B** (rated by 3 people, average rating +60');
 		});
 
 		it('marks questions without agreed answers as still open', () => {
@@ -95,9 +96,10 @@ describe('fn_summarizeDiscussion tree helpers', () => {
 
 	describe('buildTreeSummaryPrompt', () => {
 		it('includes the main question, root agreements, and all sub-question sections', () => {
-			const prompt = buildTreeSummaryPrompt(root, 12);
+			const prompt = buildTreeSummaryPrompt(root, buildGroupFacts({ raters: 12 }));
 			expect(prompt).toContain('"Main question?"');
-			expect(prompt).toContain('12 participants');
+			expect(prompt).toContain('People who rated at least one answer: 12.');
+			expect(prompt).toContain('HOW TO TALK ABOUT AGREEMENT AND GROUP SIZE');
 			expect(prompt).toContain('## Direct agreements on the main question');
 			expect(prompt).toContain('**Root answer**');
 			expect(prompt).toContain('### Sub-question: Level 1 question?');
@@ -107,13 +109,18 @@ describe('fn_summarizeDiscussion tree helpers', () => {
 
 		it('omits the direct-agreements section when the root has no chosen options', () => {
 			const noRootSolutions = makeNode(makeStatement(), [], [subQuestion]);
-			const prompt = buildTreeSummaryPrompt(noRootSolutions, 0);
+			const prompt = buildTreeSummaryPrompt(noRootSolutions, buildGroupFacts({ raters: 0 }));
 			expect(prompt).not.toContain('## Direct agreements on the main question');
 			expect(prompt).toContain('### Sub-question: Level 1 question?');
 		});
 
 		it('writes in the requested language and includes the admin focus', () => {
-			const prompt = buildTreeSummaryPrompt(root, 5, 'Focus on budget items', 'he');
+			const prompt = buildTreeSummaryPrompt(
+				root,
+				buildGroupFacts({ raters: 5 }),
+				'Focus on budget items',
+				'he',
+			);
 			expect(prompt).toContain('in Hebrew');
 			expect(prompt).toContain('## Special Focus Requested');
 			expect(prompt).toContain('Focus on budget items');
