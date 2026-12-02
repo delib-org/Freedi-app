@@ -7,6 +7,8 @@ import {
   getUserSolutions,
   getAllSolutionsSorted,
 } from '@/lib/firebase/queries';
+import { getDeclaredPopulation } from '@/lib/firebase/declaredPopulation';
+import { buildFeedbackPrompt } from '@/lib/ai/feedbackPrompt';
 import { logError } from '@/lib/utils/errorHandling';
 import { getParagraphsText } from '@/lib/utils/paragraphUtils';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/utils/rateLimit';
@@ -68,36 +70,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Build prompt
-    const prompt = `
-You are an expert facilitator helping people improve their solutions to community questions.
-
-Question: "${question.statement}"
-${getParagraphsText(question.paragraphs) ? `Context: "${getParagraphsText(question.paragraphs)}"` : ''}
-
-The user submitted these solutions:
-${userSolutions
-  .map(
-    (s, i) =>
-      `${i + 1}. "${s.statement}" (Community score: ${(s.consensus || 0).toFixed(2)})`
-  )
-  .join('\n')}
-
-Here are the top-performing solutions from the community:
-${topSolutions
-  .map(
-    (s, i) =>
-      `${i + 1}. "${s.statement}" (Community score: ${(s.consensus || 0).toFixed(2)})`
-  )
-  .join('\n')}
-
-Provide a concise, constructive feedback summary (max 3 paragraphs) with 2-3 actionable tips for improving their solutions. Focus on:
-1. What makes the top solutions successful (patterns, language, approach)
-2. Specific ways the user can improve their solutions
-3. Concrete examples of better phrasing or framing
-
-Be encouraging and specific. Avoid generic advice.
-`;
+    const prompt = buildFeedbackPrompt({
+      question,
+      questionContext: getParagraphsText(question.paragraphs),
+      userSolutions,
+      topSolutions,
+      declaredPopulation: await getDeclaredPopulation(question),
+    });
 
     // Call OpenAI API
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
