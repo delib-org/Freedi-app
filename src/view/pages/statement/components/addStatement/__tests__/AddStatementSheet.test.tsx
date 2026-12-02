@@ -17,7 +17,25 @@ const flow = {
 	abandon: jest.fn(),
 };
 
-jest.mock('../useCreateStatementFlow', () => ({ useCreateStatementFlow: () => flow }));
+let flowOptions: { stakeholderCount?: number } = {};
+const stakeholders = {
+	canSet: true,
+	inherited: { count: undefined, isFromGroup: false },
+	draft: { choice: 'known', isOverride: false, countText: '5' },
+	count: 5,
+	toggleChoice: jest.fn(),
+	setOverride: jest.fn(),
+	setCountText: jest.fn(),
+};
+
+jest.mock('../useCreateStatementFlow', () => ({
+	useCreateStatementFlow: (options: { stakeholderCount?: number }) => {
+		flowOptions = options;
+
+		return flow;
+	},
+}));
+jest.mock('../useStakeholdersBlock', () => ({ useStakeholdersBlock: () => stakeholders }));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
 	useTranslation: () => ({ t: (k: string) => k, dir: 'ltr' }),
 }));
@@ -153,5 +171,32 @@ describe('AddStatementSheet', () => {
 		fireEvent.keyDown(document, { key: 'Escape' });
 		expect(flow.abandon).toHaveBeenCalled();
 		expect(onClose).toHaveBeenCalled();
+	});
+
+	describe('number of stakeholders', () => {
+		it('asks it for a new question and carries the number into the flow', () => {
+			renderSheet({ intent: 'question' });
+
+			expect(screen.getByTestId('stakeholders-block')).toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBe(5);
+		});
+
+		it('does not ask it for an answer or a space', () => {
+			const first = renderSheet({ intent: 'answer' });
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBeUndefined();
+			first.unmount();
+
+			renderSheet({ intent: 'group', parentStatement: 'top' });
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBeUndefined();
+		});
+
+		it('does not ask it for a temp node that never reaches the database', () => {
+			renderSheet({ intent: 'question', commit: 'storeTemp' });
+
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBeUndefined();
+		});
 	});
 });

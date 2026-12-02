@@ -5786,5 +5786,10 @@
   "No more answers to rate right now": "אין כרגע עוד תשובות לדירוג",
   "Could not load everything. Please try again.": "לא הצלחנו לטעון הכול. נסו שוב.",
   "You need to rate at least one answer to the question before moving to the next question": "עליכם לדרג לפחות תשובה אחת לשאלה לפני המעבר לשאלה הבאה",
-  "You need to rate at least {{count}} answers to the question before moving to the next question": "עליכם לדרג לפחות {{count}} תשובות לשאלה לפני המעבר לשאלה הבאה"
+  "You need to rate at least {{count}} answers to the question before moving to the next question": "עליכם לדרג לפחות {{count}} תשובות לשאלה לפני המעבר לשאלה הבאה",
+  "ask.stakeholders.lead": "לכמה אנשים ההחלטה נוגעת?",
+  "ask.stakeholders.known": "מספר ידוע",
+  "ask.stakeholders.open": "ציבור רחב ופתוח",
+  "ask.stakeholders.knownHint": "סופרים את כל מי שההחלטה נוגעת להם, גם מי שלא ישתתפו.",
+  "ask.stakeholders.openHint": "בלי מספר. הציון זהיר, כמו מדגם קטן מציבור גדול. אפשר להוסיף מספר אחר כך, ב\"אנשים\"."
 }

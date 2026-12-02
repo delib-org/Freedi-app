@@ -22,6 +22,8 @@ import type {
 import { INTENT_TO_TYPE } from '@/redux/statements/newStatementSlice';
 import { useCreateStatementFlow } from './useCreateStatementFlow';
 import SimilarAnswersInline from './SimilarAnswersInline';
+import StakeholdersBlock from './StakeholdersBlock';
+import { useStakeholdersBlock } from './useStakeholdersBlock';
 import styles from './AddStatementSheet.module.scss';
 
 export interface AddStatementSheetProps {
@@ -98,12 +100,16 @@ const AddStatementSheet: FC<AddStatementSheetProps> = ({
 		[onCreated, isHome, parentStatement, navigate, onClose],
 	);
 
+	const stakeholders = useStakeholdersBlock(parentStatement);
+	const asksStakeholders = intent === 'question' && commit === 'db';
+
 	const flow = useCreateStatementFlow({
 		parentStatement,
 		intent,
 		origin,
 		commit,
 		questionType,
+		stakeholderCount: asksStakeholders ? stakeholders.count : undefined,
 		onDone: handleDone,
 	});
 	const { state, config } = flow;
@@ -258,6 +264,9 @@ const AddStatementSheet: FC<AddStatementSheetProps> = ({
 						minRows={2}
 						maxRows={8}
 					/>
+					{asksStakeholders && (
+						<StakeholdersBlock model={stakeholders} isDisabled={state.pending} />
+					)}
 
 					<div className={styles.chips} aria-live="polite">
 						{config.preCheck && (

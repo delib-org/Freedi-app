@@ -5748,5 +5748,10 @@
   "No more answers to rate right now": "فعلاً پاسخ دیگری برای امتیازدهی نیست",
   "Could not load everything. Please try again.": "همه موارد بارگیری نشد. لطفاً دوباره تلاش کنید.",
   "You need to rate at least one answer to the question before moving to the next question": "پیش از رفتن به پرسش بعدی، دست‌کم به یک پاسخ این پرسش امتیاز بده",
-  "You need to rate at least {{count}} answers to the question before moving to the next question": "پیش از رفتن به پرسش بعدی، دست‌کم به {{count}} پاسخ این پرسش امتیاز بده"
+  "You need to rate at least {{count}} answers to the question before moving to the next question": "پیش از رفتن به پرسش بعدی، دست‌کم به {{count}} پاسخ این پرسش امتیاز بده",
+  "ask.stakeholders.lead": "این تصمیم به چند نفر مربوط می‌شود؟",
+  "ask.stakeholders.known": "تعداد مشخص",
+  "ask.stakeholders.open": "عموم گسترده و باز",
+  "ask.stakeholders.knownHint": "همهٔ کسانی را که تصمیم به آن‌ها مربوط است بشمارید، حتی کسانی که شرکت نمی‌کنند.",
+  "ask.stakeholders.openHint": "بدون عدد. امتیاز محتاطانه است، مانند نمونه‌ای کوچک از جمعیتی بزرگ. بعداً می‌توانید در «افراد» عددی اضافه کنید."
 }

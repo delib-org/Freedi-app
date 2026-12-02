@@ -5750,5 +5750,10 @@
   "No more answers to rate right now": "Op dit moment geen antwoorden meer te beoordelen",
   "Could not load everything. Please try again.": "Niet alles kon worden geladen. Probeer het opnieuw.",
   "You need to rate at least one answer to the question before moving to the next question": "Beoordeel minstens één antwoord op de vraag voordat je naar de volgende vraag gaat",
-  "You need to rate at least {{count}} answers to the question before moving to the next question": "Beoordeel minstens {{count}} antwoorden op de vraag voordat je naar de volgende vraag gaat"
+  "You need to rate at least {{count}} answers to the question before moving to the next question": "Beoordeel minstens {{count}} antwoorden op de vraag voordat je naar de volgende vraag gaat",
+  "ask.stakeholders.lead": "Hoeveel mensen raakt deze beslissing?",
+  "ask.stakeholders.known": "Een bekend aantal",
+  "ask.stakeholders.open": "Een breed, open publiek",
+  "ask.stakeholders.knownHint": "Tel iedereen die het aangaat, ook mensen die niet meedoen.",
+  "ask.stakeholders.openHint": "Geen aantal. De score is voorzichtig, zoals bij een kleine steekproef uit een groot publiek. Je kunt later een aantal toevoegen, bij \"Mensen\"."
 }

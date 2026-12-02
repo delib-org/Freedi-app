@@ -7,6 +7,7 @@ import { statementSelector } from '@/redux/statements/statementsSlice';
 import { setConfidenceIndexSettings } from '@/controllers/db/evaluation/setEvaluation';
 import { logError } from '@/utils/errorHandling';
 import { fillPlaceholders } from '@/helpers/fillPlaceholders';
+import { parseStakeholderCount } from '@/helpers/stakeholderCountInput';
 import {
 	isStakeholderCountInherited,
 	resolveInheritedStakeholders,
@@ -26,9 +27,7 @@ interface ConfidenceIndexSettingsProps {
 
 /** A typed count, or 0 (= clear the field, so the space inherits again). */
 function parseCount(text: string): number {
-	const value = parseInt(text, 10);
-
-	return isNaN(value) || value <= 0 ? 0 : value;
+	return parseStakeholderCount(text) ?? 0;
 }
 
 /**
