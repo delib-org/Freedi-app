@@ -25,7 +25,9 @@ import { logError } from './utils/errorHandling';
 import {
 	buildNarrativeSystemPrompt,
 	buildNarrativeUserPrompt,
+	documentGroupOf,
 } from './documentReport/narrativePrompt';
+import { resolveQuestionPopulation } from './evaluation/resolveQuestionPopulation';
 
 const db = getFirestore();
 
@@ -70,6 +72,28 @@ function parseSections(rawText: string): NarrativeSection[] {
 	return NARRATIVE_SECTION_IDS.filter((id) => byId.has(id)).map(
 		(id) => byId.get(id) as NarrativeSection,
 	);
+}
+
+/**
+ * The N a human declared on the document or its top group: the same walk the
+ * consensus score and the AI summaries use. A failed lookup must not cost the
+ * report, so it falls back to "group size not defined".
+ */
+async function declaredPopulationOfDocument(
+	docId: string,
+	uid: string,
+): Promise<number | undefined> {
+	try {
+		return await resolveQuestionPopulation(db, docId);
+	} catch (error) {
+		logError(error, {
+			operation: 'fn_documentReport.declaredPopulation',
+			statementId: docId,
+			userId: uid,
+		});
+
+		return undefined;
+	}
 }
 
 export async function generateDocumentReportAI(
@@ -121,10 +145,11 @@ export async function generateDocumentReportAI(
 		typeof language === 'string' && language ? language : report.metadata.language || 'en';
 
 	try {
+		const group = documentGroupOf(report, await declaredPopulationOfDocument(docId, uid));
 		const rawText = await callLLM({
 			model: LLM_MODEL_HEAVY,
-			system: buildNarrativeSystemPrompt(narrativeLanguage),
-			user: buildNarrativeUserPrompt(report),
+			system: buildNarrativeSystemPrompt(narrativeLanguage, group),
+			user: buildNarrativeUserPrompt(report, group),
 			maxTokens: NARRATIVE_MAX_TOKENS,
 			temperature: 0.3,
 			jsonMode: true,

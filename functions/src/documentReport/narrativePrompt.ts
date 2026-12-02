@@ -4,7 +4,14 @@
  * Output: strict JSON with 7 fixed sections, written for decision makers.
  */
 
-import type { DocumentReport } from '@freedi/shared-types';
+import {
+	OUTPUT_LANGUAGE_RULE,
+	STRENGTH_FROM_RATINGS_RULE,
+	buildGroupFacts,
+	groupFactLines,
+	groupReachRules,
+} from '@freedi/shared-types';
+import type { DocumentReport, GroupFacts, GroupWording } from '@freedi/shared-types';
 
 const LANGUAGE_NAMES: Record<string, string> = {
 	en: 'English',
@@ -15,7 +22,57 @@ const LANGUAGE_NAMES: Record<string, string> = {
 	nl: 'Dutch',
 };
 
-export function buildNarrativeSystemPrompt(language: string): string {
+/** A document counts people who responded to it, not raters of answers. */
+export const DOCUMENT_GROUP_WORDING: GroupWording = {
+	acted:
+		'responded to the document (voted on a paragraph or gave a verdict on the whole document; a floor, because the two may be different people)',
+	verb: 'responded',
+	actors: 'respondents',
+	opened: 'visited the document',
+	population: 'Declared group size',
+	populationUnknown: 'Nobody stated how many people this document concerns.',
+	unanimousExample: 'responded',
+};
+
+function countOf(value: number | undefined): number {
+	return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Who stands behind a document report. Paragraph voters and whole-document
+ * responders are counted apart and may overlap, so the larger of the two is
+ * the number of people known to have responded.
+ */
+export function documentGroupOf(report: DocumentReport, declaredPopulation?: number): GroupFacts {
+	const funnel = report.funnel;
+	const signatures = report.documentSignatures;
+	const respondents = Math.max(
+		countOf(funnel?.approvers),
+		countOf(funnel?.signers) + countOf(funnel?.rejecters),
+		countOf(signatures?.satisfactionCount),
+	);
+
+	return buildGroupFacts({
+		raters: respondents,
+		declaredPopulation,
+		entered: countOf(funnel?.uniqueVisitors),
+	});
+}
+
+/** Same reach rules as every AI summary of a group, in the document's words. */
+function renderDocumentGroupRules(group: GroupFacts): string {
+	const rules = [
+		STRENGTH_FROM_RATINGS_RULE,
+		'- Whenever a section says what "the community", "readers" or "the group" think, it rests on the people who responded: say how many they are.',
+		...groupReachRules(group, DOCUMENT_GROUP_WORDING),
+		OUTPUT_LANGUAGE_RULE,
+	];
+
+	return `WHO THIS REPORT MAY SPEAK FOR - FOLLOW STRICTLY (these rules override the section descriptions below wherever they conflict):
+${rules.join('\n')}`;
+}
+
+export function buildNarrativeSystemPrompt(language: string, group: GroupFacts): string {
 	const languageName = LANGUAGE_NAMES[language] || language;
 
 	return `You are an evidence-based behavioral-science analyst. You write engagement reports for the decision makers who own a document that a community has read, commented on, evaluated paragraph-by-paragraph, and responded to as a whole.
@@ -37,6 +94,8 @@ TONE — the reader is the document's author and steward:
 - Avoid judgmental phrasing ("low engagement", "poor results", "failed to..."). Say what the numbers are and what can be built from them.
 - Stay truthful: never inflate numbers, invent positives, or soften a real warning the data supports. Honest + constructive, not flattering.
 
+${renderDocumentGroupRules(group)}
+
 HARD RULES:
 - Every claim must cite a concrete number from the JSON (counts, percentages, paragraph references by their order and short quote of textPreview).
 - Never invent data. If a metric is missing, zero, or suppressed by k-anonymity, say plainly that there is not enough data.
@@ -53,6 +112,9 @@ HARD RULES:
   7. "nextSteps" — a prioritized list of 3-5 actions (e.g., revise specific paragraphs, respond publicly to recurring comment themes, invite readers who have not yet rated the document), each justified by a cited number and phrased as an opportunity with an expected payoff. End by naming what is already working and should be kept.`;
 }
 
-export function buildNarrativeUserPrompt(report: DocumentReport): string {
-	return `Here is the document report JSON:\n\n${JSON.stringify(report)}`;
+export function buildNarrativeUserPrompt(report: DocumentReport, group: GroupFacts): string {
+	return `Who took part:
+${groupFactLines(group, DOCUMENT_GROUP_WORDING).join('\n')}
+
+Here is the document report JSON:\n\n${JSON.stringify(report)}`;
 }
