@@ -1,9 +1,9 @@
 /** What the digits show, and when they turn orange-red. */
 
 const SECOND_MS = 1000;
-const WARN_MIN_MS = 10 * SECOND_MS;
-const WARN_MAX_MS = 30 * SECOND_MS;
-const WARN_SHARE = 0.1;
+export const WARN_MS = 30 * SECOND_MS;
+/** On a short turn, red never covers more than half of it. */
+const WARN_MAX_SHARE = 0.5;
 
 /** m:ss, rounded UP so the clock reads 0:01 until the very end, never 0:00 early. */
 export function formatClock(ms: number): string {
@@ -14,9 +14,9 @@ export function formatClock(ms: number): string {
 	return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
-/** The last 10 s, or the last 10% of a long turn, never more than 30 s. */
+/** The last 30 s; on a turn of a minute or less, the last half. */
 export function warnThresholdMs(turnMs: number): number {
-	return Math.min(WARN_MAX_MS, Math.max(WARN_MIN_MS, turnMs * WARN_SHARE));
+	return Math.min(WARN_MS, turnMs * WARN_MAX_SHARE);
 }
 
 export function isLastStretch(remainingMs: number, turnMs: number): boolean {

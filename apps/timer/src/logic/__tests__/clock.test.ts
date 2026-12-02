@@ -16,22 +16,20 @@ describe('formatClock', () => {
 });
 
 describe('last stretch', () => {
-	it('is 10 seconds on short turns', () => {
-		expect(warnThresholdMs(30_000)).toBe(10_000);
-		expect(warnThresholdMs(60_000)).toBe(10_000);
-	});
-
-	it('is 10% on longer turns', () => {
-		expect(warnThresholdMs(180_000)).toBe(18_000);
-	});
-
-	it('is capped at 30 seconds', () => {
+	it('is the last 30 seconds', () => {
+		expect(warnThresholdMs(60_000)).toBe(30_000);
+		expect(warnThresholdMs(180_000)).toBe(30_000);
 		expect(warnThresholdMs(600_000)).toBe(30_000);
 	});
 
+	it('covers at most half of a short turn', () => {
+		expect(warnThresholdMs(30_000)).toBe(15_000);
+		expect(warnThresholdMs(15_000)).toBe(7_500);
+	});
+
 	it('flags only the end of the turn, not zero', () => {
-		expect(isLastStretch(11_000, 60_000)).toBe(false);
-		expect(isLastStretch(10_000, 60_000)).toBe(true);
-		expect(isLastStretch(0, 60_000)).toBe(false);
+		expect(isLastStretch(31_000, 180_000)).toBe(false);
+		expect(isLastStretch(30_000, 180_000)).toBe(true);
+		expect(isLastStretch(0, 180_000)).toBe(false);
 	});
 });

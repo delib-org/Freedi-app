@@ -14,7 +14,7 @@ Supersedes: none. New standalone PWA at `apps/timer`. No login, no backend, work
 - **Turn**: one speaker's slot. States: `running` → `paused` ⇄ `running` → `timeUp`. Not saved; a reload returns to Set.
 - **Turn length**: the one setting a turn is started with. 0:15 to 30:00 in 15 s steps (bounds are an assumption). Saved on the device.
 - **Preset**: a fixed turn length (0:30, 1:00, 2:00, 3:00, 5:00, 10:00). A length reached with − / + that matches no preset leaves no preset selected.
-- **Last stretch**: the end of a running turn: min(30 s, max(10 s, 10% of turn length)). Derived, never set by the user.
+- **Last stretch**: the end of a running turn: the last 30 s, or the last half of a turn of a minute or less. Derived, never set by the user.
 - **Gong**: the sound at `timeUp`. One property: volume (0 = silent is allowed). Saved on the device.
 - **Language**: en, he, ar, fa, de, es, nl. First run follows the device language, falls back to en. Saved on the device.
 
