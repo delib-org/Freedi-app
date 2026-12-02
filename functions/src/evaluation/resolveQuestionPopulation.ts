@@ -15,7 +15,30 @@ export async function resolveQuestionPopulation(
 	questionId: string,
 ): Promise<number | undefined> {
 	const questionDoc = await firestore.collection(Collections.statements).doc(questionId).get();
-	const question = questionDoc.data() as (StakeholderScope & { topParentId?: string }) | undefined;
+	const question = questionDoc.data() as LoadedQuestion | undefined;
+
+	return resolveLoadedQuestionPopulation(firestore, questionId, question);
+}
+
+type LoadedQuestion = StakeholderScope & { topParentId?: string };
+
+/** The declared N from a question and its top group, both already in memory: no read. */
+export function declaredPopulationOf(
+	question: StakeholderScope | undefined,
+	top: StakeholderScope | undefined,
+): number | undefined {
+	return resolveStakeholderCount(undefined, question, top).count;
+}
+
+/**
+ * Same walk for a caller that already holds the question document: reads only
+ * the top group (one read, none when the question is its own top).
+ */
+export async function resolveLoadedQuestionPopulation(
+	firestore: Firestore,
+	questionId: string,
+	question: LoadedQuestion | undefined,
+): Promise<number | undefined> {
 	const topId = question?.topParentId;
 	const top =
 		topId && topId !== questionId
@@ -24,5 +47,5 @@ export async function resolveQuestionPopulation(
 					| undefined)
 			: question;
 
-	return resolveStakeholderCount(undefined, question, top).count;
+	return declaredPopulationOf(question, top);
 }

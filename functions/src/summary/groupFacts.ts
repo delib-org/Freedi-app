@@ -160,8 +160,8 @@ function coverageRule(facts: GroupFacts): string {
 	}
 }
 
-/** The "who is behind these numbers" block of a summary prompt. */
-export function renderGroupFacts(facts: GroupFacts): string {
+/** The facts about who rated, one per line, for any prompt that needs them. */
+export function groupFactLines(facts: GroupFacts): string[] {
 	const lines = [`- People who rated at least one answer: ${facts.raters}.`, populationLine(facts)];
 	if (facts.entered !== undefined) {
 		lines.push(
@@ -172,9 +172,28 @@ export function renderGroupFacts(facts: GroupFacts): string {
 		lines.push(`- This is a SMALL group (fewer than ${GROUP_SIZE.SMALL_GROUP_MAX_RATERS} raters).`);
 	}
 
-	return `## Who Took Part
-${lines.join('\n')}`;
+	return lines;
 }
+
+/** The "who is behind these numbers" block of a summary prompt. */
+export function renderGroupFacts(facts: GroupFacts): string {
+	return `## Who Took Part
+${groupFactLines(facts).join('\n')}`;
+}
+
+/**
+ * The two rules every AI text built on ratings must keep, whatever its genre:
+ * the score stays internal, and group size never downgrades how strongly the
+ * raters agree.
+ */
+export const SCORE_AND_STRENGTH_RULES: readonly string[] = [
+	'- NEVER show the internal ranking score (or any "consensus score" number) to readers. It is discounted for small samples and misleads when quoted. Describe agreement in words, based on the average rating and on how many people rated.',
+	'- Judge the strength of agreement from the average rating: when everyone who rated gave a high or very high rating, that is strong (or unanimous) agreement AMONG THOSE WHO RATED. Never call it "medium", "moderate" or "partial" because the group is small. Group size limits how far the result reaches, not how strongly the raters agree.',
+];
+
+/** Expressions a text about a small group must not use. */
+export const SMALL_GROUP_FORBIDDEN_WORDING =
+	'"broad consensus", "wide agreement", "the public" or "the community" (or their equivalents in the output language)';
 
 /**
  * Wording rules for agreement and group size. Written in English as
@@ -183,14 +202,13 @@ ${lines.join('\n')}`;
  */
 export function renderAgreementRules(facts: GroupFacts): string {
 	const rules = [
-		'- NEVER show the internal ranking score (or any "consensus score" number) to readers. It is discounted for small samples and misleads when quoted. Describe agreement in words, based on the average rating and on how many people rated.',
-		'- Judge the strength of agreement from the average rating: when everyone who rated gave a high or very high rating, that is strong (or unanimous) agreement AMONG THOSE WHO RATED. Never call it "medium", "moderate" or "partial" because the group is small. Group size limits how far the result reaches, not how strongly the raters agree.',
+		...SCORE_AND_STRENGTH_RULES,
 		'- Whenever you describe how strong the agreement is, state how many people rated.',
 		coverageRule(facts),
 	];
 	if (facts.isSmallGroup) {
 		rules.push(
-			'- State plainly that this is a small group. Do not use expressions such as "broad consensus", "wide agreement", "the public" or "the community" (or their equivalents in the output language).',
+			`- State plainly that this is a small group. Do not use expressions such as ${SMALL_GROUP_FORBIDDEN_WORDING}.`,
 		);
 	}
 	rules.push(
