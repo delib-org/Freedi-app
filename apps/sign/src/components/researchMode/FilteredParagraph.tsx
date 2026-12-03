@@ -1,8 +1,10 @@
 'use client';
 
+import clsx from 'clsx';
 import { matchesFilter } from '@/lib/researchMode/view';
 import { useResearchMode } from './ResearchModeProvider';
 import ParagraphWordings from './ParagraphWordings';
+import styles from './ResearchMode.module.scss';
 
 interface FilteredParagraphProps {
   paragraphId: string;
@@ -19,10 +21,12 @@ export default function FilteredParagraph({ paragraphId, hasWordings, text, chil
   const isFiltered = view !== null && status !== 'off' && show !== 'all' && location.paragraph !== paragraphId;
   if (isFiltered && (!hasWordings || !matchesFilter(view, paragraphId, show))) return null;
 
+  if (!hasWordings || status === 'off') return <>{children}</>;
+
   return (
-    <>
-      {children}
-      {hasWordings && <ParagraphWordings paragraphId={paragraphId} textAbove={text} />}
-    </>
+    <div className={clsx(styles.paper, location.paragraph === paragraphId && styles['paper--open'])}>
+      <div className={styles.paperText}>{children}</div>
+      <ParagraphWordings paragraphId={paragraphId} textAbove={text} />
+    </div>
   );
 }

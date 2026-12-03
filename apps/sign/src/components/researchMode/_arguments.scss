@@ -1,0 +1,230 @@
+.argument {
+  --tone: var(--text-secondary);
+  display: grid;
+  gap: 0.25rem;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 9%, var(--card-default));
+
+  &--strengthen {
+    --tone: var(--agree);
+  }
+
+  &--critique {
+    --tone: var(--disagree);
+  }
+
+  &--focused {
+    box-shadow: inset 0 0 0 2px var(--tone);
+  }
+}
+
+.nested {
+  margin-inline-start: var(--spacing-xs);
+  padding-inline-start: var(--spacing-xs);
+  border-inline-start: 2px solid var(--border-light);
+}
+
+.sign {
+  background: color-mix(in srgb, var(--tone) 30%, var(--card-default));
+  color: var(--text-primary);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.argumentText {
+  margin: 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.verdict {
+  --tone: var(--text-secondary);
+  display: inline-flex;
+  color: var(--text-primary);
+
+  &--stands {
+    --tone: var(--agree);
+  }
+
+  &--falls {
+    --tone: var(--disagree);
+  }
+
+  svg {
+    fill: color-mix(in srgb, var(--tone) 35%, transparent);
+  }
+}
+
+.host {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.parent {
+  margin: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-inline-start: 3px solid var(--border-light);
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.step {
+  --tone: var(--text-secondary);
+  width: 44px;
+  height: 44px;
+  border: 8px solid var(--card-default);
+  background: color-mix(in srgb, var(--tone) 30%, var(--card-default));
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &--strengthen {
+    --tone: var(--agree);
+  }
+
+  &--critique {
+    --tone: var(--disagree);
+  }
+}
+
+.question {
+  width: 100%;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.add,
+.chip,
+.summary,
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--btn-primary);
+  font: inherit;
+  font-size: var(--h6-font-size);
+  text-align: start;
+  cursor: pointer;
+}
+
+.add {
+  justify-self: start;
+  padding-inline: var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--btn-primary) 10%, var(--card-default));
+  font-weight: 600;
+}
+
+.chip {
+  padding-inline: var(--spacing-sm);
+  border-radius: var(--radius-full);
+
+  &[aria-pressed='true'] {
+    background: var(--btn-primary);
+    color: var(--card-default);
+  }
+}
+
+.linkButton {
+  padding: 0;
+  text-decoration: underline;
+}
+
+.summary {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.composer {
+  display: grid;
+  gap: var(--spacing-xs);
+  width: 100%;
+
+  textarea,
+  input[type='url'] {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--spacing-sm);
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-sm);
+    background: var(--card-default);
+    color: var(--text-primary);
+    font: inherit;
+  }
+}
+
+.choice {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.polarity {
+  --tone: var(--agree);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: var(--spacing-xs);
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tone) 10%, var(--card-default));
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &--critique {
+    --tone: var(--disagree);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  &:has(input:checked) {
+    box-shadow: inset 0 0 0 2px var(--tone);
+    font-weight: 700;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--btn-primary);
+    outline-offset: 2px;
+  }
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.bar button,
+.section button {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

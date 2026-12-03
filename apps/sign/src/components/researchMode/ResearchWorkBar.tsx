@@ -1,19 +1,27 @@
 'use client';
 
-import { useId } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { Draft, matchesFilter, orphanDrafts, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
 import FollowingChoice from './FollowingChoice';
 import HowItWorks from './HowItWorks';
+import Icon, { IconName } from './Icon';
+import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
+
+const FILTER_ICON: Record<ShowFilter, IconName> = {
+  all: 'list',
+  waiting: 'hourglass',
+  flagged: 'flag',
+  near: 'target',
+  mine: 'person',
+};
 
 /** What needs the reader, over the whole document. */
 export default function ResearchWorkBar() {
   const { t } = useTranslation();
   const { view, status, location, isLost, go, mayAct, keepDraft, drafts } = useResearchMode();
-  const filterId = useId();
 
   const showDrafts = (unposted: Draft[]): React.ReactNode =>
     unposted.map(({ text }) => (
@@ -58,41 +66,47 @@ export default function ResearchWorkBar() {
           </button>
         </>
       )}
-      <h2 className={styles.barTitle}>{t('researchMode.title')}</h2>
-      <HowItWorks />
-      {canExamine &&
-        (waiting.length > 0 ? (
-          <Button onClick={() => go({ show: location.show, argument: waiting[0].argumentId })}>
-            {t('researchMode.nextWaiting').replace('{n}', String(waiting.length))}
-          </Button>
-        ) : (
-          <p className={styles.help}>{t('researchMode.nothingWaits')}</p>
-        ))}
-      {view.writeBlock === 'signIn' && (
-        <Button onClick={() => mayAct()}>{t('researchMode.signIn')}</Button>
-      )}
-      {view.writeBlock === 'readOnly' && <p className={styles.help}>{t('researchMode.readOnlyHelp')}</p>}
-      <div className={styles.barChoices}>
-        <div className={styles.field}>
-          <label htmlFor={filterId}>{t('researchMode.filter')}</label>
-          <select
-            id={filterId}
-            className={styles.select}
-            value={show}
-            onChange={(event) => go({ show: filters.find((filter) => filter === event.target.value) })}
-          >
-            {filters.map((filter) => (
-              <option key={filter} value={filter}>
-                {t(`researchMode.show.${filter}`)} ({countOf(filter)})
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className={styles.barRow}>
+        <h2 className={styles.barTitle}>
+          <Icon name="flask" /> {t('researchMode.title')}
+        </h2>
+        <HowItWorks />
         <FollowingChoice />
       </div>
+      <div className={styles.barRow}>
+        {canExamine && waiting.length > 0 && (
+          <Button
+            title={t('researchMode.next')}
+            onClick={() => go({ show: location.show, argument: waiting[0].argumentId })}
+          >
+            {t('researchMode.nextWaiting').replace('{n}', String(waiting.length))}
+          </Button>
+        )}
+        {canExamine && waiting.length === 0 && (
+          <span className={styles.ready} title={t('researchMode.nothingWaits')}>
+            <Icon name="check" />
+            <span className={styles.visuallyHidden}>{t('researchMode.nothingWaits')}</span>
+          </span>
+        )}
+        {view.writeBlock === 'signIn' && <Button onClick={() => mayAct()}>{t('researchMode.signIn')}</Button>}
+        <span className={styles.spacer} />
+        <div className={styles.filters} role="group" aria-label={t('researchMode.filter')}>
+          {filters.map((filter) => (
+            <IconButton
+              key={filter}
+              icon={FILTER_ICON[filter]}
+              label={t(`researchMode.show.${filter}`)}
+              count={countOf(filter)}
+              aria-pressed={show === filter}
+              onClick={() => go({ show: filter })}
+            />
+          ))}
+        </div>
+      </div>
+      {view.writeBlock === 'readOnly' && <p className={styles.help}>{t('researchMode.readOnlyHelp')}</p>}
       {show !== 'all' && (
         <p role="status" className={styles.help}>
-          {countOf(show) === 0 && t('researchMode.noMatch')}{' '}
+          <strong>{t(`researchMode.show.${show}`)}</strong> {countOf(show) === 0 && t('researchMode.noMatch')}{' '}
           <button type="button" className={styles.linkButton} onClick={() => go({})}>
             {t('researchMode.showAllParagraphs')}
           </button>

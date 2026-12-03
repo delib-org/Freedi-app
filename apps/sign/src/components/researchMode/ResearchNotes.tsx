@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { logError } from '@/lib/utils/errorHandling';
 import { shortText } from '@/lib/researchMode/view';
+import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
@@ -44,9 +45,9 @@ export default function ResearchNotes({ paragraphId }: { paragraphId: string }) 
   if (notes.length === 0) return null;
 
   return (
-    <details className={styles.notes}>
+    <details>
       <summary className={styles.summary}>
-        {t('researchMode.notes')} ({notes.length})
+        <Icon name="note" /> {t('researchMode.notes')} ({notes.length})
       </summary>
       <ul>
         {notes.map(({ statementId, statement, creatorId }) => (

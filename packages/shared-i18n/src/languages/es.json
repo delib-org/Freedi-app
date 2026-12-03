@@ -5854,7 +5854,6 @@
   "researchMode.earlierWordings": "Redacciones anteriores",
   "researchMode.replacement": "Reemplazo de la redacción actual",
   "researchMode.eligible": "Cumple las condiciones para reemplazar",
-  "researchMode.leading": "Propuesta que lidera: {wording}",
   "researchMode.block.noProposal": "Aún no hay redacción propuesta. Empieza cuando alguien propone una.",
   "researchMode.block.noLeader": "Ninguna propuesta es aún lo bastante deseada",
   "researchMode.block.currentLeads": "La redacción actual lidera",
@@ -5894,10 +5893,6 @@
   "researchMode.evaluationResult.for": "Más a favor que en contra",
   "researchMode.evaluationResult.against": "Más en contra que a favor",
   "researchMode.evaluationResult.even": "Tantos a favor como en contra",
-  "researchMode.withdrawHelp": "Elija de nuevo su respuesta para retirarla.",
-  "researchMode.yourAnswer": "Su respuesta",
-  "researchMode.changeAnswer": "Cambiar",
-  "researchMode.holdsQuestion": "¿Se sostiene ante los argumentos?",
   "researchMode.stateMeaning.untested": "Aún no se ha examinado ningún argumento sobre ella.",
   "researchMode.stateMeaning.early": "Se ha probado demasiado poco para saberlo.",
   "researchMode.stateMeaning.holding": "Fue criticada y examinada, y resistió.",
@@ -5944,5 +5939,10 @@
   "researchMode.email.unsubscribe": "Dejar de recibir estos correos",
   "researchMode.email.unsubscribeAsk": "¿Dejar de recibir correos sobre este documento?",
   "researchMode.email.unsubscribeDone": "Hecho. No recibirá más correos sobre este documento.",
-  "researchMode.email.unsubscribeInvalid": "Este enlace no es válido."
+  "researchMode.email.unsubscribeInvalid": "Este enlace no es válido.",
+  "researchMode.how1.short": "Proponer",
+  "researchMode.how2.short": "Argumentar",
+  "researchMode.how3.short": "Examinar",
+  "researchMode.how4.short": "Evaluar",
+  "researchMode.how5.short": "Reemplazar"
 }

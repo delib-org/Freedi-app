@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
+import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { ancestorsOf, findArgument, shortText, waitingForMe } from '@/lib/researchMode/view';
 import { useAuthorName } from './AuthorName';
 import ArgumentItem from './ArgumentItem';
+import Icon from './Icon';
+import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
@@ -42,44 +45,26 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
 
   return (
     <div className={styles.focus}>
-      <nav className={styles.thread} aria-label={t('researchMode.path')}>
-        <button type="button" className={styles.linkButton} onClick={() => go({ ...base, wording: wording.wordingId })}>
-          {t('researchMode.backToArguments')}
-        </button>
-        {path.length > 1 && (
-          <details>
-            <summary className={styles.summary}>
-              {t('researchMode.path')} ({path.length})
-            </summary>
-            <ol className={styles.path}>
-              <li>
-                <button type="button" className={styles.linkButton} onClick={() => go({ ...base, wording: wording.wordingId })}>
-                  {t(title)}
-                </button>
-              </li>
-              {path.map((each) => (
-                <li key={each.argumentId}>
-                  <button
-                    type="button"
-                    className={styles.linkButton}
-                    onClick={() => go({ ...base, wording: wording.wordingId, argument: each.argumentId })}
-                  >
-                    {t(each.counted === 'critique' ? 'Critique' : 'Strengthen')}:{' '}
-                    <span dir="auto">{each.isDeleted ? '…' : shortText(each.text)}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </details>
-        )}
+      <nav className={styles.trail} aria-label={t('researchMode.path')}>
+        <IconButton icon="back" className={styles.mirrored} label={t('researchMode.backToArguments')} onClick={() => go({ ...base, wording: wording.wordingId })} />
+        {path.map((each) => (
+          <button
+            key={each.argumentId}
+            type="button"
+            className={clsx(styles.step, styles[`step--${each.counted}`])}
+            aria-label={`${t(each.counted === 'critique' ? 'Critique' : 'Strengthen')}: ${each.isDeleted ? '…' : shortText(each.text)}`}
+            title={each.isDeleted ? '…' : shortText(each.text)}
+            onClick={() => go({ ...base, wording: wording.wordingId, argument: each.argumentId })}
+          >
+            <Icon name={each.counted === 'critique' ? 'minus' : 'plus'} />
+          </button>
+        ))}
       </nav>
-      <div className={styles.parent}>
-        <p className={styles.help}>{parent ? about : `${t('researchMode.about')}: ${t(title)}`}</p>
-        <blockquote className={styles.text} dir="auto">
-          {parent ? parent.text || t('researchMode.deletedArgument') : isParagraphText ? shortText(wording.text) : wording.text}
-        </blockquote>
-      </div>
-      <ul className={styles.argumentList}>
+      <blockquote className={styles.parent} dir="auto">
+        <span className={styles.visuallyHidden}>{parent ? about : `${t('researchMode.about')}: ${t(title)}`}: </span>
+        {parent ? parent.text || t('researchMode.deletedArgument') : isParagraphText ? shortText(wording.text) : wording.text}
+      </blockquote>
+      <ul className={styles.plain}>
         <ArgumentItem key={argumentId} wording={wording} argument={argument} level={0} isFocused />
       </ul>
       {next && view.writeBlock === null && (

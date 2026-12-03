@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslation } from '@freedi/shared-i18n/next';
-import { wordStateOf } from '@/lib/researchMode/view';
+import { isWantedNotHolding, wordStateOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import styles from './ResearchMode.module.scss';
 
@@ -19,6 +19,7 @@ function percent(value: number): string {
 export default function WordingNumbers({ wording }: { wording: WordingView }) {
   const { t } = useTranslation();
   const { score, evaluators } = wording;
+  const state = isWantedNotHolding(wording) ? 'wantedNotHolding' : wordStateOf(wording);
   if (!score) return <p className={styles.help}>{t('researchMode.state.untested')}</p>;
 
   const isUntested = wordStateOf(wording) === 'untested';
@@ -34,7 +35,13 @@ export default function WordingNumbers({ wording }: { wording: WordingView }) {
   ];
 
   return (
-    <dl className={styles.numbers}>
+    <div className={styles.numbers}>
+      {/* The icon's meaning in words, where there is no hover */}
+      <p className={styles.now}>
+        <strong>{t(state === 'wantedNotHolding' ? 'researchMode.wantedNotHolding' : `researchMode.state.${state}`)}</strong>
+        {t(`researchMode.stateMeaning.${state}`)}
+      </p>
+      <dl className={styles.numberList}>
       {rows.map(([name, value]) => (
         <div key={name}>
           <dt>{t(`researchMode.${name}`)}</dt>
@@ -44,6 +51,7 @@ export default function WordingNumbers({ wording }: { wording: WordingView }) {
           <dd className={styles.numberHelp}>{t(`researchMode.numberHelp.${name}`)}</dd>
         </div>
       ))}
-    </dl>
+      </dl>
+    </div>
   );
 }

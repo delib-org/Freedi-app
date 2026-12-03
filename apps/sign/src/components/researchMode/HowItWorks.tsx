@@ -2,9 +2,16 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
+import Icon from './Icon';
 import styles from './ResearchMode.module.scss';
 
-const STEPS = ['how1', 'how2', 'how3', 'how4', 'how5'] as const;
+const STEPS = [
+  ['how1', 'pencil'],
+  ['how2', 'chatPlus'],
+  ['how3', 'shieldCheck'],
+  ['how4', 'thumbUp'],
+  ['how5', 'swap'],
+] as const;
 const HIDDEN_KEY = 'researchMode.howHidden';
 
 function wasHidden(): boolean {
@@ -15,7 +22,7 @@ function wasHidden(): boolean {
   }
 }
 
-/** The whole process in five lines: open until the reader closes it. */
+/** The whole process in five steps: open until the reader closes it. */
 export default function HowItWorks() {
   const { t } = useTranslation();
   const [isHidden] = useState(wasHidden);
@@ -32,10 +39,17 @@ export default function HowItWorks() {
         }
       }}
     >
-      <summary className={styles.summary}>{t('researchMode.howTitle')}</summary>
+      <summary className={styles.icon} title={t('researchMode.howTitle')}>
+        <Icon name="help" />
+        <span className={styles.howTitle}>{t('researchMode.howTitle')}</span>
+      </summary>
       <ol className={styles.howSteps}>
-        {STEPS.map((step) => (
-          <li key={step}>{t(`researchMode.${step}`)}</li>
+        {STEPS.map(([step, icon]) => (
+          <li key={step} title={t(`researchMode.${step}`)}>
+            <Icon name={icon} />
+            <span>{t(`researchMode.${step}.short`)}</span>
+            <span className={styles.visuallyHidden}>{t(`researchMode.${step}`)}</span>
+          </li>
         ))}
       </ol>
     </details>

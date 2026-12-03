@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { childrenOf, orderArguments } from '@/lib/researchMode/view';
 import type { Polarity, WordingView } from '@/lib/researchMode/viewTypes';
@@ -27,12 +28,12 @@ export default function ArgumentList({ wording, parentId, level }: ArgumentListP
   return (
     <>
       {siblings.length > FILTER_ABOVE && (
-        <div className={styles.actions} role="group" aria-label={t('researchMode.arguments')}>
+        <div className={styles.group} role="group" aria-label={t('researchMode.arguments')}>
           {(['all', 'strengthen', 'critique'] as const).map((value) => (
             <button
               key={value}
               type="button"
-              className={styles.choiceButton}
+              className={styles.chip}
               aria-pressed={only === value}
               onClick={() => setOnly(value)}
             >
@@ -41,7 +42,7 @@ export default function ArgumentList({ wording, parentId, level }: ArgumentListP
           ))}
         </div>
       )}
-      <ul className={styles.argumentList}>
+      <ul className={clsx(styles.plain, level > 0 && styles.nested)}>
         {shown.map((argument) => (
           <ArgumentItem key={argument.argumentId} wording={wording} argument={argument} level={level} />
         ))}

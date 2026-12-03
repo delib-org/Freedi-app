@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { shortText } from '@/lib/researchMode/view';
 import type { ArgumentView, Polarity } from '@/lib/researchMode/viewTypes';
+import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
@@ -77,9 +79,9 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
       }}
     >
       <fieldset className={styles.choice}>
-        <legend>{t('researchMode.polarityQuestion').replace('{parent}', () => shortText(parentText))}</legend>
+        <legend className={styles.visuallyHidden}>{t('researchMode.polarityQuestion').replace('{parent}', () => shortText(parentText))}</legend>
         {(['strengthen', 'critique'] as const).map((value, index) => (
-          <label key={value} className={styles[`choice--${value}`]}>
+          <label key={value} className={clsx(styles.polarity, styles[`polarity--${value}`])}>
             <input
               ref={index === 0 ? firstRef : undefined}
               type="radio"
@@ -87,12 +89,14 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
               checked={polarity === value}
               onChange={() => setPolarity(value)}
             />
+            <Icon name={value === 'strengthen' ? 'plus' : 'minus'} />
             {t(value === 'strengthen' ? 'Strengthen' : 'Critique')}
           </label>
         ))}
       </fieldset>
-      <label htmlFor={`${id}-text`}>{t('researchMode.argument')}</label>
+      <label htmlFor={`${id}-text`} className={styles.visuallyHidden}>{t('researchMode.argument')}</label>
       <textarea
+        placeholder={t('researchMode.argument')}
         id={`${id}-text`}
         dir="auto"
         rows={3}
@@ -102,7 +106,11 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
           setText(event.target.value);
         }}
       />
-      <label htmlFor={`${id}-source`}>{t('researchMode.sourceLink')}</label>
+      <div className={styles.source}>
+      <label htmlFor={`${id}-source`} title={t('researchMode.sourceLink')}>
+        <Icon name="link" />
+        <span className={styles.visuallyHidden}>{t('researchMode.sourceLink')}</span>
+      </label>
       <input
         id={`${id}-source`}
         type="url"
@@ -111,8 +119,9 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
         value={sourceUrl}
         onChange={(event) => setSourceUrl(event.target.value)}
       />
+      </div>
       {polarity === null && text.trim() !== '' && <p className={styles.help}>{t('researchMode.choosePolarity')}</p>}
-      <div className={styles.actions}>
+      <div className={styles.group}>
         <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}
         </Button>

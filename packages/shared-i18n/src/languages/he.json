@@ -5890,7 +5890,6 @@
   "researchMode.earlierWordings": "נוסחים קודמים",
   "researchMode.replacement": "החלפת הנוסח הנוכחי",
   "researchMode.eligible": "עומד בתנאי ההחלפה",
-  "researchMode.leading": "הנוסח המוצע המוביל: {wording}",
   "researchMode.block.noProposal": "אין עדיין נוסח מוצע. התהליך מתחיל בהצעת נוסח.",
   "researchMode.block.noLeader": "אין עדיין נוסח מוצע רצוי דיו",
   "researchMode.block.currentLeads": "הנוסח הנוכחי מוביל",
@@ -5930,10 +5929,6 @@
   "researchMode.evaluationResult.for": "יותר בעד מנגד",
   "researchMode.evaluationResult.against": "יותר נגד מבעד",
   "researchMode.evaluationResult.even": "מספר שווה בעד ונגד",
-  "researchMode.withdrawHelp": "בחירה חוזרת באותה תשובה מבטלת אותה.",
-  "researchMode.yourAnswer": "התשובה שלך",
-  "researchMode.changeAnswer": "שינוי",
-  "researchMode.holdsQuestion": "האם הוא עומד במבחן הטיעונים?",
   "researchMode.stateMeaning.untested": "אף טיעון עליו עוד לא נבחן.",
   "researchMode.stateMeaning.early": "הבחינה עוד מועטה מכדי לקבוע.",
   "researchMode.stateMeaning.holding": "הוא עמד בביקורת שנבחנה.",
@@ -5980,5 +5975,10 @@
   "researchMode.email.unsubscribe": "להפסקת המיילים האלה",
   "researchMode.email.unsubscribeAsk": "להפסיק את המיילים על המסמך הזה?",
   "researchMode.email.unsubscribeDone": "בוצע. לא יישלחו עוד מיילים על המסמך הזה.",
-  "researchMode.email.unsubscribeInvalid": "הקישור אינו תקף."
+  "researchMode.email.unsubscribeInvalid": "הקישור אינו תקף.",
+  "researchMode.how1.short": "מציעים",
+  "researchMode.how2.short": "טוענים",
+  "researchMode.how3.short": "בוחנים",
+  "researchMode.how4.short": "מעריכים",
+  "researchMode.how5.short": "מחליפים"
 }

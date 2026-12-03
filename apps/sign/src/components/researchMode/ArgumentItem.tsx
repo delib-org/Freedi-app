@@ -3,14 +3,19 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
+import Button from '@/components/shared/Button';
 import { argumentVerdict, childrenOf, isInert, isWaiting, waitsForMe, webLink } from '@/lib/researchMode/view';
 import type { ArgumentView, WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
 import { useAuthorName } from './AuthorName';
-import ExamineControls from './ExamineControls';
+import ExamineControls, { Tally } from './ExamineControls';
+import Icon from './Icon';
+import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
+
+const VERDICT_ICON = { stands: 'shieldCheck', falls: 'shieldCross', undecided: 'shieldEven' } as const;
 
 /** Deeper branches open on their own, so a phone never runs out of width. */
 const LEVELS_SHOWN = 2;
@@ -60,6 +65,12 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
     );
   };
 
+  const relation = t(`researchMode.relation.${counted}.${argument.parentId === wording.wordingId ? 'wording' : 'argument'}`);
+  const isDeep = childLevel >= LEVELS_SHOWN && !isFocused;
+  const openBranch = (): void => {
+    if (isDeep) go({ ...location, wording: wording.wordingId, argument: argumentId });
+    else setIsOpen(!isOpen);
+  };
   const branch = t('researchMode.answers').replace('{n}', String(below.length));
   const waitingNote = waitingBelow > 0 ? ` · ${t('researchMode.waiting')}: ${waitingBelow}` : '';
 
@@ -73,30 +84,34 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         <p className={styles.help}>{t('researchMode.deletedArgument')}</p>
       ) : (
         <>
-          <p className={styles.argumentMeta}>
-            <strong>
-              <span aria-hidden="true">{counted === 'critique' ? '− ' : '+ '}</span>
-              {t(`researchMode.relation.${counted}.${argument.parentId === wording.wordingId ? 'wording' : 'argument'}`)}
-            </strong>
-            <span dir="auto">{authorName(argument)}</span>
+          <div className={styles.head}>
+            <span className={styles.sign} role="img" aria-label={relation} title={relation}>
+              <Icon name={counted === 'critique' ? 'minus' : 'plus'} />
+            </span>
+            <span className={styles.name} dir="auto">{authorName(argument)}</span>
             {isWaiting(wording, argument) && (
-              <span className={clsx(styles.badge, waitsForMe(wording, argument) && styles['badge--strong'])}>
-                {t('researchMode.waiting')}
+              <span
+                className={clsx(styles.pending, waitsForMe(wording, argument) && styles['pending--mine'])}
+                role="img"
+                aria-label={t('researchMode.waiting')}
+                title={t('researchMode.waiting')}
+              >
+                <Icon name="hourglass" />
               </span>
             )}
-            {argument.isScoring && <span role="status">{t('researchMode.scoring')}</span>}
-          </p>
-          <p className={styles.text} dir="auto">{argument.text}</p>
-          {link && (
-            <a
-              className={styles.link}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-            >
-              {t('researchMode.source')}: <bdi dir="ltr">{link.host}</bdi>
-            </a>
-          )}
+            {verdict && (
+              <span
+                className={clsx(styles.verdict, styles[`verdict--${verdict}`])}
+                role="img"
+                aria-label={t(`researchMode.verdict.${verdict}`)}
+                title={t(`researchMode.verdict.${verdict}`)}
+              >
+                <Icon name={VERDICT_ICON[verdict]} />
+              </span>
+            )}
+            {argument.isScoring && <span role="status" className={styles.help}>{t('researchMode.scoring')}</span>}
+          </div>
+          <p className={styles.argumentText} dir="auto">{argument.text}</p>
           {counted !== chosen && (
             <p className={styles.help}>
               {t('researchMode.polarityCorrected')
@@ -104,46 +119,44 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 .replace('{chosen}', t(chosen === 'critique' ? 'Critique' : 'Strengthen'))}
             </p>
           )}
-          {argument.endorsements + argument.rejections + (verdict ? 1 : 0) > 0 && (
-            <p className={styles.help}>
-              {verdict && <strong>{t(`researchMode.verdict.${verdict}`)} · </strong>}
-              {t('researchMode.endorse')}: {argument.endorsements} · {t('researchMode.reject')}: {argument.rejections}
-            </p>
-          )}
-          {isLive && <ExamineControls argument={argument} isFocused={isFocused} />}
-          <div className={styles.actions}>
+          <div className={styles.toolbar}>
+            {isLive ? <ExamineControls argument={argument} isFocused={isFocused} /> : <Tally argument={argument} />}
             {canAnswer && (
-              <button type="button" className={styles.linkButton} onClick={() => mayAct() && setMode('answer')}>
-                {t('researchMode.addArgumentOnThis')}
-              </button>
+              <IconButton icon="chatPlus" label={t('researchMode.addArgumentOnThis')} onClick={() => mayAct() && setMode('answer')} />
             )}
-            {canChange && (
-              <button type="button" className={styles.linkButton} onClick={() => setMode('edit')}>
-                {t('Edit')}
-              </button>
+            {below.length > 0 && (
+              <IconButton
+                icon="chat"
+                label={branch + waitingNote}
+                tone={waitingBelow > 0 ? 'alert' : undefined}
+                count={below.length}
+                aria-expanded={isDeep ? undefined : isOpen}
+                onClick={openBranch}
+              />
             )}
+            {link && (
+              <a className={styles.icon} href={link.href} target="_blank" rel="noopener noreferrer nofollow" title={link.host}>
+                <Icon name="link" />
+                <span className={styles.visuallyHidden}>{t('researchMode.source')}: </span>
+                <bdi className={styles.host} dir="ltr">{link.host}</bdi>
+              </a>
+            )}
+            <span className={styles.spacer} />
+            {canChange && <IconButton icon="pencil" label={t('Edit')} onClick={() => setMode('edit')} />}
             {canDelete && mode !== 'confirmDelete' && (
-              <button type="button" className={styles.linkButton} onClick={() => setMode('confirmDelete')}>
-                {t('Delete')}
-              </button>
-            )}
-            {mode === 'confirmDelete' && (
-              <>
-                <button
-                  type="button"
-                  className={styles.linkButton}
-                  autoFocus
-                  onClick={remove}
-                >
-                  {t('researchMode.confirmDelete')}
-                </button>
-                <button type="button" className={styles.linkButton} onClick={() => setMode(null)}>
-                  {t('Cancel')}
-                </button>
-              </>
+              <IconButton icon="trash" label={t('Delete')} onClick={() => setMode('confirmDelete')} />
             )}
           </div>
+          {mode === 'confirmDelete' && (
+            <div className={styles.group}>
+              <Button size="small" autoFocus onClick={remove}>{t('researchMode.confirmDelete')}</Button>
+              <Button size="small" variant="ghost" onClick={() => setMode(null)}>{t('Cancel')}</Button>
+            </div>
+          )}
         </>
+      )}
+      {isDeleted && below.length > 0 && (
+        <IconButton icon="chat" label={branch + waitingNote} count={below.length} aria-expanded={isDeep ? undefined : isOpen} onClick={openBranch} />
       )}
 
       {mode === 'answer' && (
@@ -165,30 +178,9 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         />
       )}
 
-      {below.length > 0 &&
-        (childLevel >= LEVELS_SHOWN && !isFocused ? (
-          <button
-            type="button"
-            className={styles.disclosure}
-            onClick={() => go({ ...location, wording: wording.wordingId, argument: argumentId })}
-          >
-            {t('researchMode.continueBranch').replace('{n}', String(below.length))}
-            {waitingNote}
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              className={styles.disclosure}
-              aria-expanded={isOpen}
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              {branch}
-              {waitingNote}
-            </button>
-            {isOpen && <ArgumentList wording={wording} parentId={argumentId} level={isFocused ? 1 : childLevel} />}
-          </>
-        ))}
+      {below.length > 0 && isOpen && !isDeep && (
+        <ArgumentList wording={wording} parentId={argumentId} level={isFocused ? 1 : childLevel} />
+      )}
     </li>
   );
 }

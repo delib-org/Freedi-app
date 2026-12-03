@@ -5852,7 +5852,6 @@
   "researchMode.earlierWordings": "متن‌های پیشین",
   "researchMode.replacement": "جایگزینی متن کنونی",
   "researchMode.eligible": "دارای شرایط جایگزینی",
-  "researchMode.leading": "پیشنهاد پیشتاز: {wording}",
   "researchMode.block.noProposal": "هنوز متن پیشنهادی نیست. با پیشنهاد یک متن آغاز می‌شود.",
   "researchMode.block.noLeader": "هنوز هیچ پیشنهادی به‌اندازه کافی خواسته نیست",
   "researchMode.block.currentLeads": "متن کنونی پیشتاز است",
@@ -5892,10 +5891,6 @@
   "researchMode.evaluationResult.for": "موافق بیش از مخالف",
   "researchMode.evaluationResult.against": "مخالف بیش از موافق",
   "researchMode.evaluationResult.even": "موافق و مخالف برابر",
-  "researchMode.withdrawHelp": "انتخاب دوباره همان پاسخ، آن را پس می‌گیرد.",
-  "researchMode.yourAnswer": "پاسخ شما",
-  "researchMode.changeAnswer": "تغییر",
-  "researchMode.holdsQuestion": "آیا در برابر استدلال‌ها پابرجاست؟",
   "researchMode.stateMeaning.untested": "هنوز هیچ استدلالی درباره آن سنجیده نشده.",
   "researchMode.stateMeaning.early": "آزمون هنوز برای نتیجه‌گیری اندک است.",
   "researchMode.stateMeaning.holding": "نقد و سنجیده شد و پابرجا ماند.",
@@ -5942,5 +5937,10 @@
   "researchMode.email.unsubscribe": "توقف این ایمیل‌ها",
   "researchMode.email.unsubscribeAsk": "ایمیل‌های این سند متوقف شود؟",
   "researchMode.email.unsubscribeDone": "انجام شد. دیگر ایمیلی درباره این سند نمی‌آید.",
-  "researchMode.email.unsubscribeInvalid": "این پیوند معتبر نیست."
+  "researchMode.email.unsubscribeInvalid": "این پیوند معتبر نیست.",
+  "researchMode.how1.short": "پیشنهاد",
+  "researchMode.how2.short": "استدلال",
+  "researchMode.how3.short": "سنجش",
+  "researchMode.how4.short": "ارزیابی",
+  "researchMode.how5.short": "جایگزینی"
 }

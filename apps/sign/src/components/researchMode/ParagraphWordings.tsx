@@ -7,11 +7,12 @@ import { orderWordings, wordingsOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import FocusedArgument from './FocusedArgument';
 import EarlierWordings from './EarlierWordings';
+import Icon from './Icon';
 import ReplacementStatus, { ReplacementSummary } from './ReplacementStatus';
 import ResearchNotes from './ResearchNotes';
 import { useResearchMode } from './ResearchModeProvider';
 import { useSeenOrder } from './useSeenOrder';
-import WordingCard, { WordingStatus } from './WordingCard';
+import WordingCard from './WordingCard';
 import WordingComposer from './WordingComposer';
 import styles from './ResearchMode.module.scss';
 
@@ -26,7 +27,7 @@ interface ParagraphWordingsProps {
 /** The status line under a paragraph, and its wordings when opened. */
 export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphWordingsProps) {
   const { t } = useTranslation();
-  const { view, status, location, go, refresh, mayAct } = useResearchMode();
+  const { view, status, location, go, refresh } = useResearchMode();
   const [sort, setSort] = useState<'score' | 'newest'>('score');
   const [showAll, setShowAll] = useState(false);
   const [composing, setComposing] = useState<WordingView | null>(null);
@@ -70,7 +71,6 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
   }
   if (!current) return null;
 
-  const waitingHere = wordings.reduce((sum, { score }) => sum + (score?.pendingCount ?? 0), 0);
   const [currentFirst, ...proposals] = ordered;
   // The wording a link points at is never behind "show more"
   const shown = proposals.filter(
@@ -82,9 +82,6 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       ? go({ show: location.show, paragraph: paragraphId, wording: location.wording })
       : close();
 
-  const isReadOnly = view.writeBlock === 'frozen' || view.writeBlock === 'readOnly';
-  const canPropose = view.canPropose && !isReadOnly;
-  const argumentCount = wordings.reduce((sum, { arguments: all }) => sum + all.filter(({ isDeleted }) => !isDeleted).length, 0);
   const composer = composing && (
     <WordingComposer
       key={composing.wordingId}
@@ -102,11 +99,18 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       current={current}
       siblings={wordings}
       isOpen={location.wording === wording.wordingId}
-      onImprove={setComposing}
+      onImprove={(base) => {
+        setComposing(base);
+        if (!isOpen) go({ show: location.show, paragraph: paragraphId });
+      }}
       textAbove={textAbove}
       composer={!wording.isCurrent && composing?.wordingId === wording.wordingId ? composer : undefined}
     />
   );
+
+  const isInsideWording = location.wording !== undefined;
+  const isCurrentOpen = location.wording === current.wordingId;
+  const isListOpen = isOpen && !isCurrentOpen;
 
   return (
     <section
@@ -117,97 +121,64 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
         if (event.key === 'Escape' && isOpen) goUp();
       }}
     >
-      <button
-        ref={openerRef}
-        type="button"
-        className={`${styles.line} ${styles.disclosure}`}
-        aria-expanded={isOpen}
-        onClick={() => (isOpen ? close() : go({ show: location.show, paragraph: paragraphId }))}
-      >
-        <span>
-          {t('researchMode.wordings')} ({wordings.length})
-        </span>
-        {!isOpen && (
-          <span className={styles.facts}>
-            <span className={styles.status}>
-              {t('researchMode.currentWording')}: <WordingStatus wording={current} />
-            </span>
-            {waitingHere > 0 && (
-              <span>
-                {t('researchMode.waiting')}: {waitingHere}
-              </span>
-            )}
-            <ReplacementSummary paragraphId={paragraphId} />
-          </span>
-        )}
-      </button>
-
-      {/* What can be done here is never behind a click */}
-      {!isOpen && (
-        <div className={styles.actions}>
-          {canPropose && (
-            <button
-              type="button"
-              className={styles.choiceButton}
-              onClick={() => {
-                if (!mayAct()) return;
-                setComposing(current);
-                go({ show: location.show, paragraph: paragraphId });
-              }}
-            >
-              {t('researchMode.proposeWording')}
-            </button>
-          )}
-          <button
-            type="button"
-            className={styles.choiceButton}
-            onClick={() => go({ show: location.show, paragraph: paragraphId, wording: current.wordingId })}
-          >
-            {t('researchMode.arguments')} ({argumentCount})
-          </button>
-        </div>
+      {isOpen && location.argument ? (
+        <FocusedArgument key={location.argument} argumentId={location.argument} />
+      ) : (
+        <ul className={styles.plain}>{card(currentFirst)}</ul>
       )}
+      {composing?.isCurrent && composer}
+      {!location.argument || !isOpen ? (
+        <button
+          ref={openerRef}
+          type="button"
+          className={styles.opener}
+          aria-expanded={isListOpen}
+          onClick={() => (isListOpen ? close() : go({ show: location.show, paragraph: paragraphId }))}
+        >
+          <Icon name="layers" />
+          <span>
+            {t('researchMode.proposedWordings')} <strong>{proposals.length}</strong>
+          </span>
+          <span className={styles.spacer} />
+          {!isListOpen && <ReplacementSummary paragraphId={paragraphId} />}
+          <Icon name="chevron" className={styles.chevron} />
+        </button>
+      ) : null}
 
       {isOpen && status === 'failed' && <p role="status" className={styles.help}>{t('researchMode.statusUnavailable')}</p>}
-      {isOpen &&
-        (location.argument ? (
-          <FocusedArgument key={location.argument} argumentId={location.argument} />
-        ) : (
-          <>
-            {composing?.isCurrent && composer}
-            <ReplacementStatus paragraphId={paragraphId} />
-            <ul className={styles.wordingList}>{card(currentFirst)}</ul>
-            {proposals.length > 0 && (
-              <div className={styles.listHead}>
-                <h4 className={styles.wordingTitle}>
-                  {t('researchMode.proposedWordings')} ({proposals.length})
-                </h4>
-                {proposals.length > 1 && (
-                  <select
-                    className={styles.select}
-                    aria-label={t('researchMode.sort')}
-                    value={sort}
-                    onChange={(event) => setSort(event.target.value === 'newest' ? 'newest' : 'score')}
-                  >
-                    <option value="score">{t('researchMode.sortLeading')}</option>
-                    <option value="newest">{t('Newest')}</option>
-                  </select>
-                )}
-              </div>
-            )}
-            <ul className={styles.wordingList}>{shown.map(card)}</ul>
-            {shown.length < proposals.length && (
+      {isListOpen && !location.argument && (
+        <div className={styles.inside}>
+          {!isInsideWording && <ReplacementStatus paragraphId={paragraphId} />}
+          {proposals.length > 1 && !isInsideWording && (
+            <select
+              className={styles.select}
+              aria-label={t('researchMode.sort')}
+              value={sort}
+              onChange={(event) => setSort(event.target.value === 'newest' ? 'newest' : 'score')}
+            >
+              <option value="score">{t('researchMode.sortLeading')}</option>
+              <option value="newest">{t('Newest')}</option>
+            </select>
+          )}
+          <ul className={styles.plain}>
+            {shown.filter(({ wordingId }) => !isInsideWording || wordingId === location.wording).map(card)}
+          </ul>
+          {isInsideWording ? (
+            <button type="button" className={styles.add} onClick={() => go({ show: location.show, paragraph: paragraphId })}>
+              <Icon name="layers" /> {t('researchMode.proposedWordings')} ({proposals.length})
+            </button>
+          ) : (
+            shown.length < proposals.length && (
               <Button variant="ghost" onClick={() => setShowAll(true)}>
                 {t('researchMode.showMore').replace('{n}', String(proposals.length - shown.length))}
               </Button>
-            )}
-            {canPropose && !composing?.isCurrent && (
-              <Button onClick={() => mayAct() && setComposing(current)}>{t('researchMode.proposeWording')}</Button>
-            )}
-            <EarlierWordings paragraphId={paragraphId} />
-            <ResearchNotes paragraphId={paragraphId} />
-          </>
-        ))}
+            )
+          )}
+          {proposals.length === 0 && !composing && <p className={styles.help}>{t('researchMode.block.noProposal')}</p>}
+          <EarlierWordings paragraphId={paragraphId} />
+          <ResearchNotes paragraphId={paragraphId} />
+        </div>
+      )}
     </section>
   );
 }

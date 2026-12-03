@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
+import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
@@ -29,8 +30,9 @@ export default function FollowingChoice() {
   };
 
   return (
-    <div className={styles.field}>
-      <label htmlFor={id}>{t('researchMode.following')}</label>
+    <div className={styles.field} title={t('researchMode.following')}>
+      <Icon name="bell" />
+      <label htmlFor={id} className={styles.visuallyHidden}>{t('researchMode.following')}</label>
       <select
         id={id}
         className={styles.select}

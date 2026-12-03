@@ -78,7 +78,7 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
         }}
       />
       <p className={styles.help}>{t('researchMode.freshStart')}</p>
-      <div className={styles.actions}>
+      <div className={styles.group}>
         <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}
         </Button>

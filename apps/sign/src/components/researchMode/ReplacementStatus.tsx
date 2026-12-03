@@ -6,34 +6,51 @@ import type { ReplacementBlock } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
-import { isWaiting, replacementOf, replacementSteps, ReplacementStep, shortText, wordingsOf } from '@/lib/researchMode/view';
+import { isWaiting, replacementOf, replacementSteps, ReplacementStep, wordingsOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
+import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
 const PERCENT = 100;
 
-const STEP_SIGN = { met: '✓', open: '○', later: '·' } as const;
+const STEP_ICON = { met: 'check', open: 'target', later: 'clock' } as const;
 
-/** One line for a closed paragraph. */
+/** The conditions as a row: done, missing now, later. */
+function Steps({ steps, label }: { steps: ReplacementStep[]; label: string }) {
+  return (
+    <span className={styles.progress} role="img" aria-label={label} title={label}>
+      {steps.map(({ name, state }) => (
+        <span key={name} className={styles[`progress--${state}`]} />
+      ))}
+    </span>
+  );
+}
+
+function useStepsLabel(): (steps: ReplacementStep[]) => string {
+  const { t } = useTranslation();
+
+  return (steps) =>
+    `${t('researchMode.replacement')}: ${t('researchMode.stepsMet')
+      .replace('{n}', String(steps.filter(({ state }) => state === 'met').length))
+      .replace('{total}', String(steps.length))}`;
+}
+
+/** For a closed paragraph. */
 export function ReplacementSummary({ paragraphId }: { paragraphId: string }) {
   const { t } = useTranslation();
   const { view } = useResearchMode();
+  const labelOf = useStepsLabel();
   const replacement = view ? replacementOf(view, paragraphId) : undefined;
   if (!replacement?.candidateId) return null;
-  if (replacement.isEligible) {
-    return <span className={`${styles.badge} ${styles['badge--strong']}`}>{t('researchMode.eligible')}</span>;
-  }
-
   const steps = replacementSteps(replacement);
 
-  return (
-    <span>
-      {t('researchMode.replacement')}:{' '}
-      {t('researchMode.stepsMet')
-        .replace('{n}', String(steps.filter(({ state }) => state === 'met').length))
-        .replace('{total}', String(steps.length))}
+  return replacement.isEligible ? (
+    <span className={styles.ready}>
+      <Icon name="check" /> {t('researchMode.eligible')}
     </span>
+  ) : (
+    <Steps steps={steps} label={labelOf(steps)} />
   );
 }
 
@@ -42,6 +59,8 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
   const { t } = useTranslation();
   const { view, location, go, write } = useResearchMode();
   const router = useRouter();
+  const labelOf = useStepsLabel();
+  const [isOpen, setIsOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const confirmRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
@@ -136,46 +155,39 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
         cancel();
       }}
     >
-      <h4 className={styles.wordingTitle}>
-        {t('researchMode.replacement')}
-        {isEligible && (
-          <span className={`${styles.badge} ${styles['badge--strong']}`}>{t('researchMode.eligible')}</span>
-        )}
-        {candidate && (
-          <span className={styles.by}>
-            {t('researchMode.stepsMet')
-              .replace('{n}', String(steps.filter(({ state }) => state === 'met').length))
-              .replace('{total}', String(steps.length))}
-          </span>
-        )}
-      </h4>
-      {candidate && (
-        <button
-          type="button"
-          className={styles.linkButton}
-          onClick={() => go({ show: location.show, paragraph: paragraphId, wording: candidate.wordingId })}
-        >
-          {t('researchMode.leading').replace('{wording}', () => shortText(candidate.text))}
-        </button>
-      )}
       {candidate ? (
-        <ol className={styles.steps}>
-          {steps.map((step) => (
-            <li key={step.name} className={styles[`step--${step.state}`]}>
-              <span className={styles.stepSign} aria-hidden="true">{STEP_SIGN[step.state]}</span>
-              <span>
-                <span className={styles.visuallyHidden}>{t(`researchMode.stepState.${step.state}`)}: </span>
-                {t(`researchMode.step.${step.name}`).replace('{total}', String(replacement.totalDays))}
-                {details(step).map((detail, index) => (
-                  <span key={index} className={styles.stepDetail}>{detail}</span>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <details className={styles.conditions} open={isOpen} onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+          <summary className={styles.conditionsHead}>
+            <Icon name="swap" />
+            <span className={styles.visuallyHidden}>{labelOf(steps)}</span>
+            <Steps steps={steps} label={labelOf(steps)} />
+            {isEligible && <span className={styles.ready}>{t('researchMode.eligible')}</span>}
+            <span className={styles.spacer} />
+            <Icon name="chevron" className={styles.chevron} />
+          </summary>
+          <ol className={styles.steps}>
+            {steps.map((step) => (
+              <li key={step.name} className={styles[`step--${step.state}`]}>
+                <Icon name={STEP_ICON[step.state]} />
+                <span>
+                  <span className={styles.visuallyHidden}>{t(`researchMode.stepState.${step.state}`)}: </span>
+                  {t(`researchMode.step.${step.name}`).replace('{total}', String(replacement.totalDays))}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </details>
       ) : (
         <p className={styles.help}>{steps[0].blocks.map((block) => t(`researchMode.block.${block}`)).join(' ')}</p>
       )}
+      {candidate &&
+        steps.flatMap((step) =>
+          details(step).map((detail, index) => (
+            <p key={`${step.name}${index}`} className={styles.now}>
+              <Icon name={step.name === 'stable' ? 'clock' : 'hourglass'} /> {detail}
+            </p>
+          ))
+        )}
       {canConfirm && !isConfirming && (
         <Button onClick={() => setIsConfirming(true)}>
           {t('researchMode.confirmReplacement')}
@@ -185,7 +197,7 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
         <div ref={confirmRef} tabIndex={-1} className={styles.composer} role="group" aria-label={t('researchMode.confirmReplacement')}>
           <DiffView currentText={current.text} proposedText={candidate.text} />
           <p className={styles.help}>{t('researchMode.confirmReplacementHelp')}</p>
-          <div className={styles.actions}>
+          <div className={styles.group}>
             <Button loading={isSaving} disabled={isSaving} onClick={() => void confirm()}>
               {t('researchMode.confirmReplacementYes')}
             </Button>

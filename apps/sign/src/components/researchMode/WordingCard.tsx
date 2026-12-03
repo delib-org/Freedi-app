@@ -3,13 +3,17 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
+import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
 import { sanitizeHTML } from '@/lib/utils/sanitize';
-import { allWordings, childrenOf, earlierOf, isWantedNotHolding, replacementOf, shortText, wordStateOf } from '@/lib/researchMode/view';
+import { allWordings, childrenOf, earlierOf, initialOf, replacementOf, shortText } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
 import { useAuthorName } from './AuthorName';
+import Icon from './Icon';
+import IconButton from './IconButton';
+import { HoldsMeter } from './Meters';
 import { useResearchMode } from './ResearchModeProvider';
 import WordingEvaluation from './WordingEvaluation';
 import WordingNumbers from './WordingNumbers';
@@ -25,20 +29,6 @@ interface WordingCardProps {
   textAbove?: string;
   /** The form for improving this wording. */
   composer?: React.ReactNode;
-}
-
-export function WordingStatus({ wording }: { wording: WordingView }) {
-  const { t } = useTranslation();
-  const state = wordStateOf(wording);
-
-  return (
-    <span className={styles.status}>
-      {isWantedNotHolding(wording) && (
-        <span className={clsx(styles.badge, styles['badge--strong'])}>{t('researchMode.wantedNotHolding')}</span>
-      )}
-      <span className={clsx(styles.badge, styles[`badge--${state}`])}>{t(`researchMode.state.${state}`)}</span>
-    </span>
-  );
 }
 
 export default function WordingCard({ wording, current, siblings, isOpen, onImprove, textAbove, composer }: WordingCardProps) {
@@ -62,138 +52,153 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
   const open = (wordingIdToOpen: string): void =>
     go({ show: location.show, paragraph: wording.paragraphId, wording: wordingIdToOpen });
 
+  const name = authorName(wording);
+  const showText = !isCurrent || wording.text !== textAbove;
+
   return (
-    <li id={`wording-${wordingId}`} className={styles.wording} tabIndex={-1}>
-      <h4 className={styles.wordingTitle}>
-        {t(isCurrent ? 'researchMode.currentWording' : 'researchMode.proposedWording')}
-        {!isCurrent && <span className={styles.by} dir="auto">{authorName(wording)}</span>}
-        {isLeading && <span className={styles.badge}>{t('researchMode.leads')}</span>}
-      </h4>
-      {replacedText?.replacedAt && (
-        <button type="button" className={styles.linkButton} onClick={() => open(replacedText.wordingId)}>
-          {t('researchMode.replaced').replace('{date}', new Date(replacedText.replacedAt).toLocaleDateString(currentLanguage))}
-        </button>
+    <li
+      id={`wording-${wordingId}`}
+      className={clsx(styles.wording, isCurrent && styles['wording--current'], isLeading && styles['wording--leading'])}
+      tabIndex={-1}
+      aria-label={t(isCurrent ? 'researchMode.currentWording' : 'researchMode.proposedWording')}
+    >
+      {!isCurrent && (
+        <div className={styles.head}>
+          <span className={styles.avatar} aria-hidden="true">{initialOf(name)}</span>
+          <span className={styles.name} dir="auto">{name}</span>
+          {isLeading && (
+            <span className={styles.crown} role="img" aria-label={t('researchMode.leads')} title={t('researchMode.leads')}>
+              <Icon name="crown" />
+            </span>
+          )}
+          {improved && (
+            <IconButton
+              icon="branch"
+              label={t('researchMode.improvesOn').replace('{wording}', () => shortText(improved.text))}
+              onClick={() => open(improved.wordingId)}
+            />
+          )}
+          {newer.map((each) => (
+            <IconButton
+              key={each.wordingId}
+              icon="sparkle"
+              label={t('researchMode.improvedBy').replace('{wording}', () => shortText(each.text))}
+              onClick={() => open(each.wordingId)}
+            />
+          ))}
+        </div>
       )}
 
       {showDiff && current ? (
         <DiffView currentText={current.text} proposedText={wording.text} />
-      ) : isCurrent && wording.text === textAbove ? (
-        <p className={styles.help}>{t('researchMode.textAbove')}</p>
+      ) : !showText ? (
+        <span className={styles.visuallyHidden}>{t('researchMode.textAbove')}</span>
       ) : isCurrent ? (
         <div className={styles.wordingText} dir="auto" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         // Researchers write plain text; showing it as text cannot run anything
         <p className={styles.wordingText} dir="auto">{wording.text}</p>
       )}
+      {wording.note && <p className={styles.help} dir="auto">{wording.note}</p>}
 
-      {wording.note && (
-        <p className={styles.help} dir="auto">
-          {t('researchMode.notes')}: {wording.note}
-        </p>
-      )}
-
-      {improved && (
-        <button type="button" className={styles.linkButton} onClick={() => open(improved.wordingId)}>
-          {t('researchMode.improvesOn').replace('{wording}', () => shortText(improved.text))}
-        </button>
-      )}
-      {newer.map((each) => (
-        <button key={each.wordingId} type="button" className={styles.linkButton} onClick={() => open(each.wordingId)}>
-          {t('researchMode.improvedBy').replace('{wording}', () => shortText(each.text))}
-        </button>
-      ))}
-
-      <div className={styles.blocks}>
+      <div className={styles.toolbar}>
         <WordingEvaluation wording={wording} />
-        <div className={styles.block} role="group" aria-label={t('researchMode.holdsQuestion')}>
-          <span className={styles.question}>{t('researchMode.holdsQuestion')}</span>
-          <WordingStatus wording={wording} />
-          <p className={styles.help}>{t(`researchMode.stateMeaning.${isWantedNotHolding(wording) ? 'wantedNotHolding' : wordStateOf(wording)}`)}</p>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.disclosure}
-              aria-expanded={isOpen}
-              onClick={() =>
-                isOpen ? go({ show: location.show, paragraph: wording.paragraphId }) : open(wordingId)
-              }
-            >
-              {t('researchMode.arguments')} ({liveArguments.length})
-              {pending > 0 && ` · ${t('researchMode.waiting')}: ${pending}`}
-            </button>
-            {!isReadOnly && (
-              <button
-                type="button"
-                className={styles.linkButton}
-                onClick={() => {
-                  if (!mayAct()) return;
-                  setIsAdding(true);
-                  if (!isOpen) open(wordingId);
-                }}
-              >
-                {t('researchMode.addArgument')}
-              </button>
-            )}
-          </div>
-      </div>
-      </div>
-      {isAdding && (
-        <ArgumentComposer parentId={wordingId} parentText={wording.text} onClose={() => setIsAdding(false)} />
-      )}
-      {isOpen &&
-        (childrenOf(wording, wordingId).length === 0 ? (
-          <p className={styles.help}>{t('researchMode.noArguments')}</p>
-        ) : (
-          <ArgumentList wording={wording} parentId={wordingId} level={0} />
-        ))}
-
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.linkButton}
-          aria-expanded={showNumbers}
-          onClick={() => setShowNumbers(!showNumbers)}
-        >
-          {t(showNumbers ? 'researchMode.hideNumbers' : 'researchMode.showNumbers')}
-        </button>
-        {!isCurrent && current && (
+        <HoldsMeter wording={wording} />
+        <IconButton
+          icon="chat"
+          label={t('researchMode.arguments')}
+          count={liveArguments.length}
+          aria-expanded={isOpen}
+          onClick={() => (isOpen ? go({ show: location.show, paragraph: wording.paragraphId }) : open(wordingId))}
+        />
+        {pending > 0 && (
+          <span className={styles.pending} role="img" aria-label={`${t('researchMode.waiting')}: ${pending}`} title={t('researchMode.waiting')}>
+            <Icon name="hourglass" /> {pending}
+          </span>
+        )}
+        <span className={styles.spacer} />
+        {!isReadOnly && view?.canPropose && isCurrent && (
           <button
             type="button"
-            className={styles.linkButton}
+            className={styles.add}
+            onClick={() => {
+              if (mayAct()) onImprove(wording);
+            }}
+          >
+            <Icon name="pencil" /> {t('researchMode.proposeWording')}
+          </button>
+        )}
+        {!isReadOnly && view?.canPropose && !isCurrent && (
+          <IconButton
+            icon="pencil"
+            label={t('researchMode.improveWording')}
+            onClick={() => {
+              if (!mayAct()) return;
+              onImprove(wording);
+            }}
+          />
+        )}
+        {!isCurrent && current && (
+          <IconButton
+            icon="compare"
+            label={t('researchMode.showDifferences')}
             aria-pressed={showDiff}
             onClick={() => setShowDiff(!showDiff)}
-          >
-            {t('researchMode.showDifferences')}
-          </button>
+          />
         )}
-        {!isCurrent && view?.canPropose && !isReadOnly && (
-          <button type="button" className={styles.linkButton} onClick={() => mayAct() && onImprove(wording)}>
-            {t('researchMode.improveWording')}
-          </button>
+        <IconButton
+          icon="chart"
+          label={t(showNumbers ? 'researchMode.hideNumbers' : 'researchMode.showNumbers')}
+          aria-expanded={showNumbers}
+          onClick={() => setShowNumbers(!showNumbers)}
+        />
+        {replacedText?.replacedAt && (
+          <IconButton
+            icon="history"
+            label={t('researchMode.replaced').replace('{date}', new Date(replacedText.replacedAt).toLocaleDateString(currentLanguage))}
+            onClick={() => open(replacedText.wordingId)}
+          />
         )}
         {canWithdraw && !isWithdrawing && (
-          <button type="button" className={styles.linkButton} onClick={() => setIsWithdrawing(true)}>
-            {t('Delete')}
-          </button>
-        )}
-        {canWithdraw && isWithdrawing && (
-          <>
-            <button
-              type="button"
-              className={styles.linkButton}
-              autoFocus
-              onClick={() => void write(`/api/suggestions/${wording.paragraphId}`, 'DELETE', { suggestionId: wordingId })}
-            >
-              {t('researchMode.confirmDelete')}
-            </button>
-            <button type="button" className={styles.linkButton} onClick={() => setIsWithdrawing(false)}>
-              {t('Cancel')}
-            </button>
-          </>
+          <IconButton icon="trash" label={t('Delete')} onClick={() => setIsWithdrawing(true)} />
         )}
       </div>
+      {canWithdraw && isWithdrawing && (
+        <div className={styles.group}>
+          <Button
+            size="small"
+            autoFocus
+            onClick={() => void write(`/api/suggestions/${wording.paragraphId}`, 'DELETE', { suggestionId: wordingId })}
+          >
+            {t('researchMode.confirmDelete')}
+          </Button>
+          <Button size="small" variant="ghost" onClick={() => setIsWithdrawing(false)}>
+            {t('Cancel')}
+          </Button>
+        </div>
+      )}
       {showNumbers && <WordingNumbers wording={wording} />}
       {composer}
+      {isOpen && (
+        <>
+          {liveArguments.length === 0 && !isAdding && <p className={styles.help}>{t('researchMode.noArguments')}</p>}
+          {childrenOf(wording, wordingId).length > 0 && <ArgumentList wording={wording} parentId={wordingId} level={0} />}
+          {!isReadOnly && !isAdding && (
+            <button
+              type="button"
+              className={styles.add}
+              onClick={() => {
+                if (mayAct()) setIsAdding(true);
+              }}
+            >
+              <Icon name="chatPlus" /> {t('researchMode.addArgument')}
+            </button>
+          )}
+          {isAdding && (
+            <ArgumentComposer parentId={wordingId} parentText={wording.text} onClose={() => setIsAdding(false)} />
+          )}
+        </>
+      )}
     </li>
   );
 }

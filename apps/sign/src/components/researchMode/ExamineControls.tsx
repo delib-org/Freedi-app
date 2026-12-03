@@ -3,24 +3,43 @@
 import { useId, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import type { ArgumentView } from '@/lib/researchMode/viewTypes';
+import Icon from './Icon';
+import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
 const CHOICES = [
-  { vote: 'endorse', value: 1, sign: '✓' },
-  { vote: 'reject', value: -1, sign: '✗' },
-  { vote: 'cannotJudge', value: 0, sign: '?' },
+  { vote: 'endorse', value: 1, icon: 'check', tone: 'agree' },
+  { vote: 'reject', value: -1, icon: 'cross', tone: 'disagree' },
+  { vote: 'cannotJudge', value: 0, icon: 'question', tone: 'neutral' },
 ] as const;
+
+/** The examinations, where the reader cannot add one. */
+export function Tally({ argument }: { argument: ArgumentView }) {
+  const { t } = useTranslation();
+  const label = `${t('researchMode.endorse')}: ${argument.endorsements} · ${t('researchMode.reject')}: ${argument.rejections}`;
+
+  return (
+    <span className={styles.tally} role="img" aria-label={label} title={label}>
+      <Icon name="check" /> {argument.endorsements} <Icon name="cross" /> {argument.rejections}
+    </span>
+  );
+}
 
 export default function ExamineControls({ argument, isFocused }: { argument: ArgumentView; isFocused: boolean }) {
   const { t } = useTranslation();
   const { view, write, mayAct } = useResearchMode();
   const [isSaving, setIsSaving] = useState(false);
-  const [isChanging, setIsChanging] = useState(false);
   const id = useId();
 
-  if (argument.isMine) return <p className={styles.help}>{t('researchMode.ownArgument')}</p>;
-  if (view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly') return null;
+  if (argument.isMine || view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly') {
+    return (
+      <span className={styles.group} title={argument.isMine ? t('researchMode.ownArgument') : undefined}>
+        {argument.isMine && <span className={styles.visuallyHidden}>{t('researchMode.ownArgument')}</span>}
+        <Tally argument={argument} />
+      </span>
+    );
+  }
 
   const choose = async (vote: string, value: number): Promise<void> => {
     if (!mayAct() || isSaving) return;
@@ -31,38 +50,24 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
     setIsSaving(false);
   };
 
-  const mine = CHOICES.find(({ value }) => value === argument.myVote);
-  // Answered: one line, so the next question stands out
-  if (mine && !isFocused && !isChanging) {
-    return (
-      <p className={styles.argumentMeta}>
-        {t('researchMode.yourAnswer')}: <strong>{t(`researchMode.${mine.vote}`)}</strong>
-        <button type="button" className={styles.linkButton} onClick={() => setIsChanging(true)}>
-          {t('researchMode.changeAnswer')}
-        </button>
-      </p>
-    );
-  }
-
   return (
-    <div className={styles.examine} role="group" aria-labelledby={`${id}-q`} aria-describedby={`${id}-h`}>
-      <span id={`${id}-q`} className={styles.question}>{t('researchMode.examineQuestion')}</span>
-      <div className={styles.actions}>
-        {CHOICES.map(({ vote, value, sign }) => (
-          <button
-            key={vote}
-            type="button"
-            className={styles.choiceButton}
-            aria-pressed={argument.myVote === value}
-            disabled={isSaving}
-            onClick={() => choose(vote, value)}
-          >
-            <span aria-hidden="true">{sign} </span>
-            {t(`researchMode.${vote}`)}
-          </button>
-        ))}
-      </div>
-      <span id={`${id}-h`} className={styles.help}>{t(mine ? 'researchMode.withdrawHelp' : 'researchMode.examineHelp')}</span>
+    <div className={styles.group} role="group" aria-labelledby={`${id}-q`}>
+      <span id={`${id}-q`} className={isFocused ? styles.question : styles.visuallyHidden} title={t('researchMode.examineHelp')}>
+        {t('researchMode.examineQuestion')}
+      </span>
+      {CHOICES.map(({ vote, value, icon, tone }) => (
+        <IconButton
+          key={vote}
+          icon={icon}
+          tone={tone}
+          isBoxed
+          label={t(`researchMode.${vote}`)}
+          count={value === 1 ? argument.endorsements : value === -1 ? argument.rejections : undefined}
+          aria-pressed={argument.myVote === value}
+          disabled={isSaving}
+          onClick={() => choose(vote, value)}
+        />
+      ))}
     </div>
   );
 }

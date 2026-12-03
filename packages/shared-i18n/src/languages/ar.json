@@ -5854,7 +5854,6 @@
   "researchMode.earlierWordings": "الصياغات السابقة",
   "researchMode.replacement": "استبدال الصياغة الحالية",
   "researchMode.eligible": "مؤهلة للاستبدال",
-  "researchMode.leading": "الصياغة المقترحة المتقدمة: {wording}",
   "researchMode.block.noProposal": "لا توجد صياغة مقترحة بعد. يبدأ الأمر باقتراح صياغة.",
   "researchMode.block.noLeader": "لا توجد بعد صياغة مقترحة مرغوبة بما يكفي",
   "researchMode.block.currentLeads": "الصياغة الحالية متقدمة",
@@ -5894,10 +5893,6 @@
   "researchMode.evaluationResult.for": "المؤيدون أكثر من المعارضين",
   "researchMode.evaluationResult.against": "المعارضون أكثر من المؤيدين",
   "researchMode.evaluationResult.even": "المؤيدون والمعارضون متساوون",
-  "researchMode.withdrawHelp": "اختيار الإجابة نفسها مجددًا يلغيها.",
-  "researchMode.yourAnswer": "إجابتك",
-  "researchMode.changeAnswer": "تغيير",
-  "researchMode.holdsQuestion": "هل تصمد أمام الحجج؟",
   "researchMode.stateMeaning.untested": "لم تُفحص أي حجة عنها بعد.",
   "researchMode.stateMeaning.early": "الاختبار أقل من أن يسمح بحكم.",
   "researchMode.stateMeaning.holding": "نُقدت واختُبرت وصمدت.",
@@ -5944,5 +5939,10 @@
   "researchMode.email.unsubscribe": "إيقاف هذه الرسائل",
   "researchMode.email.unsubscribeAsk": "هل تريد إيقاف الرسائل عن هذا المستند؟",
   "researchMode.email.unsubscribeDone": "تم. لن تصلك رسائل أخرى عن هذا المستند.",
-  "researchMode.email.unsubscribeInvalid": "هذا الرابط غير صالح."
+  "researchMode.email.unsubscribeInvalid": "هذا الرابط غير صالح.",
+  "researchMode.how1.short": "اقترح",
+  "researchMode.how2.short": "حاجج",
+  "researchMode.how3.short": "افحص",
+  "researchMode.how4.short": "قيّم",
+  "researchMode.how5.short": "استبدل"
 }

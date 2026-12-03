@@ -5854,7 +5854,6 @@
   "researchMode.earlierWordings": "Frühere Formulierungen",
   "researchMode.replacement": "Ersetzung der aktuellen Formulierung",
   "researchMode.eligible": "Erfüllt die Bedingungen",
-  "researchMode.leading": "Führender Vorschlag: {wording}",
   "researchMode.block.noProposal": "Noch keine vorgeschlagene Formulierung. Es beginnt mit einem Vorschlag.",
   "researchMode.block.noLeader": "Noch ist kein Vorschlag ausreichend gewünscht",
   "researchMode.block.currentLeads": "Die aktuelle Formulierung führt",
@@ -5894,10 +5893,6 @@
   "researchMode.evaluationResult.for": "Mehr dafür als dagegen",
   "researchMode.evaluationResult.against": "Mehr dagegen als dafür",
   "researchMode.evaluationResult.even": "Gleich viele dafür wie dagegen",
-  "researchMode.withdrawHelp": "Dieselbe Antwort noch einmal wählen, um sie zurückzunehmen.",
-  "researchMode.yourAnswer": "Ihre Antwort",
-  "researchMode.changeAnswer": "Ändern",
-  "researchMode.holdsQuestion": "Hält sie den Argumenten stand?",
   "researchMode.stateMeaning.untested": "Noch wurde kein Argument dazu geprüft.",
   "researchMode.stateMeaning.early": "Noch zu wenig geprüft, um etwas zu sagen.",
   "researchMode.stateMeaning.holding": "Sie wurde kritisiert und geprüft und hat standgehalten.",
@@ -5944,5 +5939,10 @@
   "researchMode.email.unsubscribe": "Diese E-Mails beenden",
   "researchMode.email.unsubscribeAsk": "E-Mails zu diesem Dokument beenden?",
   "researchMode.email.unsubscribeDone": "Erledigt. Keine weiteren E-Mails zu diesem Dokument.",
-  "researchMode.email.unsubscribeInvalid": "Dieser Link ist ungültig."
+  "researchMode.email.unsubscribeInvalid": "Dieser Link ist ungültig.",
+  "researchMode.how1.short": "Vorschlagen",
+  "researchMode.how2.short": "Begründen",
+  "researchMode.how3.short": "Prüfen",
+  "researchMode.how4.short": "Bewerten",
+  "researchMode.how5.short": "Ersetzen"
 }

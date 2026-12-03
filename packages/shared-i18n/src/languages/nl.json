@@ -5854,7 +5854,6 @@
   "researchMode.earlierWordings": "Eerdere formuleringen",
   "researchMode.replacement": "Vervanging van de huidige formulering",
   "researchMode.eligible": "Voldoet aan de voorwaarden",
-  "researchMode.leading": "Leidend voorstel: {wording}",
   "researchMode.block.noProposal": "Nog geen voorgestelde formulering. Het begint met een voorstel.",
   "researchMode.block.noLeader": "Nog geen voorstel is voldoende gewenst",
   "researchMode.block.currentLeads": "De huidige formulering leidt",
@@ -5894,10 +5893,6 @@
   "researchMode.evaluationResult.for": "Meer voor dan tegen",
   "researchMode.evaluationResult.against": "Meer tegen dan voor",
   "researchMode.evaluationResult.even": "Evenveel voor als tegen",
-  "researchMode.withdrawHelp": "Kies uw antwoord opnieuw om het in te trekken.",
-  "researchMode.yourAnswer": "Uw antwoord",
-  "researchMode.changeAnswer": "Wijzigen",
-  "researchMode.holdsQuestion": "Houdt ze stand tegen de argumenten?",
   "researchMode.stateMeaning.untested": "Nog geen argument hierover is getoetst.",
   "researchMode.stateMeaning.early": "Nog te weinig getoetst om iets te zeggen.",
   "researchMode.stateMeaning.holding": "Ze is bekritiseerd en getoetst, en hield stand.",
@@ -5944,5 +5939,10 @@
   "researchMode.email.unsubscribe": "Deze e-mails stoppen",
   "researchMode.email.unsubscribeAsk": "E-mails over dit document stoppen?",
   "researchMode.email.unsubscribeDone": "Klaar. U krijgt geen e-mails meer over dit document.",
-  "researchMode.email.unsubscribeInvalid": "Deze link is ongeldig."
+  "researchMode.email.unsubscribeInvalid": "Deze link is ongeldig.",
+  "researchMode.how1.short": "Voorstellen",
+  "researchMode.how2.short": "Argumenteren",
+  "researchMode.how3.short": "Toetsen",
+  "researchMode.how4.short": "Evalueren",
+  "researchMode.how5.short": "Vervangen"
 }

@@ -5837,7 +5837,6 @@
   "researchMode.earlierWordings": "Earlier wordings",
   "researchMode.replacement": "Replacing the current wording",
   "researchMode.eligible": "Eligible to replace",
-  "researchMode.leading": "Leading proposal: {wording}",
   "researchMode.block.noProposal": "No proposed wording yet. It starts when someone proposes one.",
   "researchMode.block.noLeader": "No proposed wording is wanted enough yet",
   "researchMode.block.currentLeads": "The current wording leads",
@@ -5877,10 +5876,6 @@
   "researchMode.evaluationResult.for": "More for than against",
   "researchMode.evaluationResult.against": "More against than for",
   "researchMode.evaluationResult.even": "As many for as against",
-  "researchMode.withdrawHelp": "Choose your answer again to withdraw it.",
-  "researchMode.yourAnswer": "Your answer",
-  "researchMode.changeAnswer": "Change",
-  "researchMode.holdsQuestion": "Does it hold up to arguments?",
   "researchMode.stateMeaning.untested": "No argument about it was examined yet.",
   "researchMode.stateMeaning.early": "Too little testing to say.",
   "researchMode.stateMeaning.holding": "It was critiqued and tested, and it survived.",
@@ -5927,5 +5922,10 @@
   "researchMode.email.unsubscribe": "Stop these emails",
   "researchMode.email.unsubscribeAsk": "Stop emails about this document?",
   "researchMode.email.unsubscribeDone": "Done. No more emails about this document.",
-  "researchMode.email.unsubscribeInvalid": "This link is not valid."
+  "researchMode.email.unsubscribeInvalid": "This link is not valid.",
+  "researchMode.how1.short": "Propose",
+  "researchMode.how2.short": "Argue",
+  "researchMode.how3.short": "Examine",
+  "researchMode.how4.short": "Evaluate",
+  "researchMode.how5.short": "Replace"
 }

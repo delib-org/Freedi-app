@@ -370,3 +370,14 @@ What changed (sections 3-8 hold otherwise):
 - In this mode the reading progress ("x of y reviewed") is absent, since paragraphs are not approved one by one, and the sign/reject footer waits at the end of the document with "When the wordings are agreed, sign or reject the whole document here". Both unchanged with the mode off.
 
 A closed paragraph shows what can be done with it: "Propose a wording" and "Arguments (n)". A page whose mode was turned off offers "Refresh".
+
+## 16. Visual hierarchy (after Tal's review, 2026-12-03)
+
+This replaces the layout parts of section 15; objects, names, flows and links are unchanged.
+
+1. **The text first.** Paragraph and wordings share one white card; the paragraph text is the largest and darkest thing in it.
+2. **One row of actions** under every wording: want it (round thumbs, bar from a middle), holds up (shield, bar), arguments (bubble, count), waiting (hourglass, count). At the end: pencil, differences, numbers.
+3. **Everything else on request.** "Proposed wordings" opens the list with the replacement conditions as six segments; arguments open from the bubble. Opening a wording hides the other proposals.
+4. Only actions that start something keep words: "Propose a wording", "Add an argument", "Examine the next argument".
+5. An icon always has a name (read aloud, shown on hover). The numbers panel and the filter line say the meaning in words, for touch screens.
+6. Colour never stands alone: critique is minus, strengthen is plus, a shield carries its sign, wish is round and examination is square.

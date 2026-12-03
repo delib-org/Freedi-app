@@ -59,14 +59,14 @@ async function open(search = ''): Promise<void> {
       </FilteredParagraph>
     </ResearchModeProvider>,
   );
-  if (view) await screen.findByText(/researchMode.show.all/);
+  if (view) await screen.findByRole('button', { name: /researchMode.show.all/ });
 }
 const button = (name: RegExp) => screen.getAllByRole('button', { name })[0];
 
 describe('Research Mode on the document', () => {
   it('shows words first, numbers on request', async () => {
     await open('?paragraph=p');
-    expect(screen.getAllByText('researchMode.state.untested').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('img', { name: /researchMode.state.untested/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText('researchMode.corroboration')).toBeNull();
     fireEvent.click(button(/showNumbers/));
     expect(screen.getByText('researchMode.corroboration')).toBeTruthy();
@@ -76,7 +76,7 @@ describe('Research Mode on the document', () => {
 
   it('opens in the address and closes with Back', async () => {
     await open();
-    fireEvent.click(button(/researchMode.wordings/));
+    fireEvent.click(button(/researchMode.proposedWordings/));
     expect(window.location.search).toBe('?paragraph=p');
     window.history.back();
     await waitFor(() => expect(window.location.search).toBe(''));
@@ -90,7 +90,7 @@ describe('Research Mode on the document', () => {
 
   it('posts an argument only after a polarity is chosen', async () => {
     await open('?wording=p');
-    fireEvent.click(button(/researchMode.addArgument/));
+    fireEvent.click(button(/researchMode.addArgument$/));
     const form = document.querySelector('form') as HTMLFormElement;
     fireEvent.change(within(form).getByLabelText('researchMode.argument'), { target: { value: 'Because of this' } });
     const post = within(form).getByRole('button', { name: 'Post' }) as HTMLButtonElement;
@@ -104,7 +104,7 @@ describe('Research Mode on the document', () => {
   it('keeps the text when the server refuses', async () => {
     writeStatus = 500;
     await open('?wording=p');
-    fireEvent.click(button(/researchMode.addArgument/));
+    fireEvent.click(button(/researchMode.addArgument$/));
     fireEvent.change(screen.getByLabelText('researchMode.argument'), { target: { value: 'Because of this' } });
     fireEvent.click(screen.getByLabelText('Strengthen'));
     fireEvent.click(screen.getByRole('button', { name: 'Post' }));
@@ -134,7 +134,7 @@ describe('Research Mode on the document', () => {
 
   it('evaluates and proposes an improvement', async () => {
     await open('?paragraph=p');
-    fireEvent.click(button(/researchMode.for$/));
+    fireEvent.click(button(/researchMode.for( |$)/));
     await waitFor(() => expect(calls[0]).toEqual(['/api/suggestion-evaluations/p', 'POST', { evaluation: 1 }]));
     fireEvent.click(button(/researchMode.proposeWording/));
     const area = screen.getByLabelText('researchMode.proposeWording');
@@ -185,15 +185,15 @@ describe('Research Mode on the document', () => {
 
   it('keeps a draft over Escape and shows it again', async () => {
     await open('?wording=p');
-    fireEvent.click(button(/researchMode.addArgument/));
+    fireEvent.click(button(/researchMode.addArgument$/));
     const text = (): HTMLTextAreaElement => screen.getByLabelText('researchMode.argument') as HTMLTextAreaElement;
     fireEvent.change(text(), { target: { value: 'Half a thought' } });
     fireEvent.keyDown(text(), { key: 'Escape' });
     expect(screen.queryByLabelText('researchMode.argument')).toBeNull();
-    fireEvent.click(button(/researchMode.addArgument/));
+    fireEvent.click(button(/researchMode.addArgument$/));
     expect(text().value).toBe('Half a thought');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(button(/researchMode.addArgument/));
+    fireEvent.click(button(/researchMode.addArgument$/));
     expect(text().value).toBe('');
   });
 
@@ -248,7 +248,7 @@ describe('Research Mode on the document', () => {
     await open('?wording=p');
     expect(screen.getByText('Too vague')).toBeTruthy();
     expect(screen.queryByText('researchMode.examineQuestion')).toBeNull();
-    expect(screen.getByText('researchMode.replaced')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'researchMode.replaced' })).toBeTruthy();
   });
 
   it('lets a person delete their own old comment', async () => {
@@ -274,17 +274,16 @@ describe('Research Mode on the document', () => {
     const reply = { ...argument, argumentId: 'k2', parentId: 'k1', counted: 'strengthen' as const, chosen: 'strengthen' as const };
     view = { ...base, wordings: [{ ...base.wordings[0], arguments: [argument, reply] }] };
     await open('?argument=k1');
-    expect(screen.getByText('researchMode.relation.critique.wording')).toBeTruthy();
-    expect(screen.getByText('researchMode.relation.strengthen.argument')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'researchMode.relation.critique.wording' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'researchMode.relation.strengthen.argument' })).toBeTruthy();
   });
 
-  it('an answered argument takes one line in the list, and can be changed', async () => {
+  it('shows the answer the reader gave, and lets them change it', async () => {
     view = { ...base, wordings: [{ ...base.wordings[0], arguments: [{ ...argument, myVote: 1, endorsements: 1 }] }] };
     await open('?wording=p');
-    expect(screen.queryByText('researchMode.examineQuestion')).toBeNull();
-    fireEvent.click(button(/changeAnswer/));
-    expect(screen.getByText('researchMode.examineQuestion')).toBeTruthy();
-    expect(screen.getByText('researchMode.withdrawHelp')).toBeTruthy();
+    expect(button(/researchMode.endorse/).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button(/researchMode.reject/));
+    await waitFor(() => expect(calls[0]).toEqual(['/api/research/arguments/k1/examination', 'POST', { vote: 'reject' }]));
   });
 
   it('does not repeat the text the page shows above it', async () => {
