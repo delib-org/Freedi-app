@@ -395,10 +395,10 @@ This replaces the layout parts of section 15; objects, names, flows and links ar
 
     | Kind | Look | Examples |
     |---|---|---|
-    | Main action | Solid, dark, one per place | Next argument, Post, Confirm |
-    | Key | Light fill, thin edge, raised lower edge; 44px; sinks when pressed | Thumbs, examine, arguments, proposals, propose, filters, choices, Cancel, Delete, folding headings |
-    | Key, chosen | Solid, flat | My vote, the filter that is on, the side chosen |
-    | Key, open | Darker fill, sunk | Arguments or proposals that are open |
+    | Main action | Solid, dark pill, one per place | Next argument, Post, Confirm |
+    | Key | Flat light-blue pill, 44px, no edge or shadow; choices of one question share one pill | Thumbs, examine, arguments, proposals, propose, filters, choices, Cancel, Delete, folding headings |
+    | Key, chosen | Solid: green or red for a vote, dark for a filter | My vote, the filter that is on, the side chosen |
+    | Key, open | Stronger blue | Arguments or proposals that are open |
     | Link | Underlined, no fill | A source outside the document |
-    | Information | Flat: no fill, edge or round shape; help cursor where it explains | Meters, counts, crown, hourglass, verdict, + and − of a side, names, the five steps |
-    | Text field | White, dark line, no raised edge | Argument, source |
+    | Information | No fill, edge or round shape; help cursor where it explains | Meters, counts, crown, hourglass, verdict, + and − of a side, names, the five steps |
+    | Text field | White, dark line | Argument, source |

@@ -72,13 +72,6 @@
   font-weight: 700;
 }
 
-/* The three answers are one thing: together on one ground. */
-.answers {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 .hint {
   position: fixed;
   z-index: 1200;

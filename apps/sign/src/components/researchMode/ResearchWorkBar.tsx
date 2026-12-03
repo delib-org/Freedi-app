@@ -91,7 +91,7 @@ export default function ResearchWorkBar() {
         )}
         {view.writeBlock === 'signIn' && <Button onClick={() => mayAct()}>{t('researchMode.signIn')}</Button>}
         <span className={styles.spacer} />
-        <div className={styles.filters} role="group" aria-label={t('researchMode.filter')}>
+        <div className={clsx(styles.filters, styles.segments)} role="group" aria-label={t('researchMode.filter')}>
           {filters.map((filter) => (
             <IconButton
               key={filter}

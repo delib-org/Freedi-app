@@ -29,11 +29,12 @@ export default function WordingEvaluation({ wording }: { wording: WordingView })
 
   return (
     <div className={styles.group} role="group" aria-label={t('researchMode.evaluateQuestion')}>
-      {!isReadOnly &&
-        !wording.isMine &&
-        ([1, -1] as const).map((value) => (
+      {!isReadOnly && !wording.isMine && (
+        <span className={styles.segments}>
+        {([1, -1] as const).map((value) => (
           <IconButton
             key={value}
+            tone={value === 1 ? 'agree' : 'disagree'}
             icon={value === 1 ? 'thumbUp' : 'thumbDown'}
             label={t(value === 1 ? 'researchMode.for' : 'researchMode.against')}
             more={t(value === 1 ? 'researchMode.hint.for' : 'researchMode.hint.against')}
@@ -42,6 +43,8 @@ export default function WordingEvaluation({ wording }: { wording: WordingView })
             onClick={() => evaluate(value)}
           />
         ))}
+        </span>
+      )}
       <WishMeter wording={wording} />
     </div>
   );

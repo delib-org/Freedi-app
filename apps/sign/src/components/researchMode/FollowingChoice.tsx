@@ -48,6 +48,7 @@ export default function FollowingChoice() {
           </option>
         ))}
       </select>
+      <Icon name="chevron" className={styles.fieldArrow} />
     </div>
   );
 }

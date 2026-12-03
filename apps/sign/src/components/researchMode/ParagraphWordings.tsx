@@ -158,6 +158,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
         <div className={clsx(styles.inside, styles.panel)}>
           {!isInsideWording && <ReplacementStatus paragraphId={paragraphId} />}
           {proposals.length > 1 && !isInsideWording && (
+            <span className={styles.field}>
             <select
               className={styles.select}
               aria-label={t('researchMode.sort')}
@@ -167,6 +168,8 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
               <option value="score">{t('researchMode.sortLeading')}</option>
               <option value="newest">{t('Newest')}</option>
             </select>
+            <Icon name="chevron" className={styles.fieldArrow} />
+            </span>
           )}
           <ul className={styles.plain}>
             {shown.filter(({ wordingId }) => !isInsideWording || wordingId === location.wording).map((wording) => card(wording))}

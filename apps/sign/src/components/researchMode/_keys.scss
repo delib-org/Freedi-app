@@ -1,8 +1,28 @@
 /*
- * One look for what can be pressed, and only for that (docs/ia/sign-research-mode.md, item 13).
- * A key is filled and raised. Its answer given, or its filter on, is the solid one.
- * Information is flat: no fill, no edge, no round shape behind it.
+ * One look for what can be pressed, and only for that (docs/ia/sign-research-mode.md, item 13):
+ * a flat blue pill. Chosen, it is solid. Information has no fill and no shape behind it.
  */
+.bar,
+.section {
+  --key: var(--card-blue);
+  --key-strong: linear-gradient(var(--heat-comments-5), var(--heat-comments-5)), var(--card-blue);
+  --key-ring: none;
+
+  button {
+    border-radius: var(--radius-full);
+  }
+}
+
+/* High contrast: an outline in place of the tint */
+:global(body.a11y-contrast-light) .bar,
+:global(body.a11y-contrast-light) .section,
+:global(body.a11y-contrast-dark) .bar,
+:global(body.a11y-contrast-dark) .section {
+  --key: var(--card-default);
+  --key-strong: color-mix(in srgb, var(--btn-primary) 25%, var(--card-default));
+  --key-ring: inset 0 0 0 2px var(--btn-primary);
+}
+
 .icon,
 .add,
 .opener,
@@ -15,56 +35,53 @@
 .polarity,
 .section .key,
 .bar .key {
-  --tone: var(--btn-primary);
-  --edge: color-mix(in srgb, var(--btn-primary) 55%, var(--card-default));
+  --chosen: var(--btn-primary);
   border: 0;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--btn-primary) 8%, var(--card-default));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--btn-primary) 22%, var(--card-default)),
-    0 2px 0 var(--edge);
+  border-radius: var(--radius-full);
+  background: var(--key);
+  box-shadow: var(--key-ring);
   color: var(--btn-primary);
   font: inherit;
   font-size: var(--h6-font-size);
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
-    box-shadow 0.15s ease,
     transform 0.15s ease;
 
-  &:hover {
-    background: color-mix(in srgb, var(--btn-primary) 18%, var(--card-default));
+  svg {
+    stroke-width: 1.75;
   }
 
-  // Pressed down
+  &:hover {
+    background: var(--key-strong);
+  }
+
   &:active {
-    box-shadow: inset 0 0 0 1px var(--edge);
-    transform: translateY(2px);
+    transform: scale(0.96);
   }
 
   &:focus-visible {
     outline: 2px solid var(--btn-primary);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 
-  // What it opened is open: it stays down
+  // What it opened is open
   &[aria-expanded='true'],
   details[open] > & {
-    background: color-mix(in srgb, var(--btn-primary) 18%, var(--card-default));
-    box-shadow: inset 0 0 0 1px var(--edge);
+    background: var(--key-strong);
   }
 
   &[aria-pressed='true'],
   &:has(input:checked) {
-    background: var(--btn-primary);
+    background: var(--chosen);
     box-shadow: none;
     color: var(--card-default);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &:disabled {
-    box-shadow: none;
     opacity: 0.6;
     cursor: not-allowed;
   }
@@ -76,6 +93,46 @@
       transform: none;
     }
   }
+}
+
+/* Dark enough for what is written on it */
+.icon--agree,
+.polarity {
+  --chosen: color-mix(in srgb, var(--agree) 60%, var(--text-primary));
+}
+
+.icon--disagree,
+.polarity--critique {
+  --chosen: color-mix(in srgb, var(--disagree) 65%, var(--text-primary));
+}
+
+/* Choices of one question share one pill */
+.segments {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--key);
+  box-shadow: var(--key-ring);
+
+  .icon:not([aria-pressed='true'], :hover) {
+    background: transparent;
+  }
+
+  .icon {
+    box-shadow: none;
+  }
+}
+
+/* A solid native arrow would sit on the round end */
+.select {
+  appearance: none;
+  padding-inline: var(--spacing-md);
+}
+
+.fieldArrow {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  pointer-events: none;
 }
 
 /* Leads out of the document: a link, not a key */

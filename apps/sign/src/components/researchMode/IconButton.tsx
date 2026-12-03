@@ -12,7 +12,7 @@ interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElem
   /** A sentence more in the popup. */
   more?: string;
   count?: number;
-  tone?: 'alert';
+  tone?: 'agree' | 'disagree' | 'alert';
 }
 
 /** An action as an icon, with a number when there is one. */

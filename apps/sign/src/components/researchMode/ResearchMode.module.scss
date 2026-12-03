@@ -60,6 +60,7 @@
 
 .field {
   position: relative;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -70,7 +71,7 @@
   justify-self: start;
   min-height: 44px;
   max-width: 11rem;
-  padding-inline: 0.5rem;
+  width: 11rem;
 }
 
 
