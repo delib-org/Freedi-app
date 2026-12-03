@@ -1,0 +1,149 @@
+import { UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
+import {
+  ancestorsOf, buildSearch, hasWordings, isMissing, orphanDrafts, webLink, isWantedNotHolding, isWaiting, keepOrder, matchesFilter, orderArguments,
+  orderWordings, parseLocation, resolveLocation, waitingForMe, wordStateOf,
+} from '../view';
+import type { ArgumentView, ResearchDocumentView, WordingView } from '../viewTypes';
+
+const argument = (argumentId: string, change: Partial<ArgumentView> = {}): ArgumentView => ({
+  argumentId, parentId: 'p', text: argumentId, sourceUrl: null, chosen: 'critique', counted: 'critique', isScoring: false,
+  isDeleted: false, validity: null, endorsements: 0, rejections: 0, myVote: null, createdAt: 1, isMine: false,
+  authorName: 'A', authorNumber: 1, ...change,
+});
+const validity = (stands: number) => ({ alpha: 2, beta: 2, stands, modelVersion: 'x' });
+const wording = (args: ArgumentView[] = [], change: Partial<WordingView> = {}, mean = 0.5, evaluation = 0): WordingView => ({
+  wordingId: 'p', paragraphId: 'p', isCurrent: true, text: 'Text', improvesOn: null, evaluators: 3, myEvaluation: null,
+  score: { ...UNTESTED_RESEARCH_SCORE, mean, evaluation }, createdAt: 1, isMine: false, authorName: null, authorNumber: 0,
+  arguments: args, ...change,
+});
+const view = (...wordings: WordingView[]): ResearchDocumentView => ({
+  documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings,
+});
+const stood = argument('k1', { endorsements: 3, validity: validity(0.9) });
+const failed = argument('k2', { rejections: 3, validity: validity(0.1) });
+const support = (id: string) => argument(id, { endorsements: 3, counted: 'strengthen', validity: validity(0.9) });
+
+describe('word states', () => {
+  it.each([
+    ['untested', [argument('k1')], 0.5],
+    ['early', [stood], 0.3],
+    ['refuted', [stood, failed], 0.31],
+    ['contested', [stood, failed], 0.5],
+    ['holding', [support('s'), failed], 0.64],
+    // Support alone is not a test survived
+    ['early', [support('s1'), support('s2')], 0.7],
+    // Low, but with no standing critique
+    ['contested', [failed, support('s')], 0.35],
+  ] as const)('%s', (state, args, mean) => {
+    expect(wordStateOf(wording([...args], {}, mean))).toBe(state);
+  });
+
+  it('a "cannot judge" does not examine', () => {
+    expect(wordStateOf(wording([argument('k1', { myVote: 0 })]))).toBe('untested');
+  });
+
+  it('flags a wanted wording that does not hold up, only when tested', () => {
+    expect(isWantedNotHolding(wording([stood], {}, 0.3, 0.5))).toBe(true);
+    expect(isWantedNotHolding(wording([stood], { evaluators: 1 }, 0.3, 0.5))).toBe(false);
+    expect(isWantedNotHolding(wording([stood], {}, 0.3, -0.5))).toBe(false);
+    expect(isWantedNotHolding(wording([], {}, 0.3, 0.5))).toBe(false);
+  });
+});
+
+describe('waiting', () => {
+  const below = argument('k2', { parentId: 'k1', endorsements: 1 });
+
+  it('an examined answer, at any depth, examines what is above', () => {
+    expect(isWaiting(wording([argument('k1'), below]), argument('k1'))).toBe(false);
+  });
+
+  it('nothing under a deleted argument waits', () => {
+    const child = argument('k2', { parentId: 'k1' });
+    expect(isWaiting(wording([argument('k1', { isDeleted: true }), child]), child)).toBe(false);
+  });
+
+  it('for me: not mine, and not answered, "cannot judge" included', () => {
+    const args = [argument('mine', { isMine: true }), argument('passed', { myVote: 0 }), argument('open')];
+    expect(waitingForMe(view(wording(args))).map(({ argumentId }) => argumentId)).toEqual(['open']);
+  });
+});
+
+describe('order', () => {
+  const proposal = (wordingId: string, combined: number, createdAt: number) =>
+    wording([], { wordingId, isCurrent: false, createdAt, score: { ...UNTESTED_RESEARCH_SCORE, combined } });
+  const ids = (list: WordingView[]) => list.map(({ wordingId }) => wordingId);
+
+  it('current first, then combined score, then oldest', () => {
+    const all = [proposal('b', 0.1, 3), proposal('c', 0.5, 4), proposal('a', 0.1, 2), wording()];
+    expect(ids(orderWordings(all, 'score'))).toEqual(['p', 'c', 'a', 'b']);
+    expect(ids(orderWordings(all, 'newest'))).toEqual(['p', 'c', 'b', 'a']);
+  });
+
+  it('arguments: waiting first, then most examined', () => {
+    const args = [failed, argument('k9', { endorsements: 5 }), argument('new')];
+    expect(orderArguments(wording(args), args).map(({ argumentId }) => argumentId)).toEqual(['new', 'k9', 'k2']);
+  });
+
+  it('keeps what was seen and adds the new at the end', () => {
+    expect(keepOrder(['b', 'a'], ['a', 'new', 'b'], (id) => id)).toEqual(['b', 'a', 'new']);
+  });
+});
+
+describe('location', () => {
+  const document = view(wording([argument('k1'), argument('k2', { parentId: 'k1' })]));
+
+  it('an argument alone resolves its wording and paragraph', () => {
+    expect(resolveLocation(document, { argument: 'k2' })).toMatchObject({ paragraph: 'p', wording: 'p', argument: 'k2' });
+  });
+
+  it('what is gone falls back to the paragraph', () => {
+    expect(resolveLocation(document, { argument: 'x', wording: 'y', paragraph: 'p' })).toEqual({ paragraph: 'p', show: undefined });
+  });
+
+  it('round-trips and keeps the other parameters', () => {
+    const search = buildSearch('?lang=he&argument=old', { paragraph: 'p', show: 'waiting' });
+    expect(search).toBe('?lang=he&paragraph=p&show=waiting');
+    expect(parseLocation(search)).toMatchObject({ paragraph: 'p', show: 'waiting', argument: undefined });
+    expect(parseLocation('?show=bad').show).toBeUndefined();
+  });
+
+  it('gives the path above an argument', () => {
+    const [current] = document.wordings;
+    expect(ancestorsOf(current, current.arguments[1]).map(({ argumentId }) => argumentId)).toEqual(['k1']);
+  });
+});
+
+it('filters paragraphs', () => {
+  const document = view(wording([argument('k1')]), wording([], { wordingId: 'q', paragraphId: 'q', isMine: true }));
+  expect(matchesFilter(document, 'p', 'waiting')).toBe(true);
+  expect(matchesFilter(document, 'q', 'waiting')).toBe(false);
+  expect(matchesFilter(document, 'q', 'mine')).toBe(true);
+  expect(matchesFilter(document, 'q', 'all')).toBe(true);
+});
+
+it('only discussed paragraphs have wordings', () => {
+  expect(hasWordings({ type: 'paragraph', content: 'x' })).toBe(true);
+  expect(hasWordings({ type: 'h2', content: 'x' })).toBe(false);
+  expect(hasWordings({ content: ' ' })).toBe(false);
+  expect(hasWordings({ content: 'x', isNonInteractive: true })).toBe(false);
+});
+
+it('one examination deep in a branch is one test', () => {
+  const reply = argument('k2', { parentId: 'k1', endorsements: 1 });
+  expect(wordStateOf(wording([argument('k1'), reply]))).toBe('early');
+});
+
+it('knows what is gone, and keeps the text written on it', () => {
+  const document = view(wording([argument('k1')]));
+  expect(isMissing(document, { argument: 'k1' })).toBe(false);
+  expect(isMissing(document, { argument: 'gone' })).toBe(true);
+  expect(isMissing(document, {})).toBe(false);
+  const drafts = new Map([['answer:k1', { text: 'a' }], ['answer:gone', { text: 'b' }]]);
+  expect(orphanDrafts(document, drafts)).toEqual([{ text: 'b' }]);
+});
+
+it('links only to the web', () => {
+  expect(webLink('https://example.com/a')?.host).toBe('example.com');
+  expect(webLink('javascript:alert(1)')).toBeNull();
+  expect(webLink('nonsense')).toBeNull();
+});

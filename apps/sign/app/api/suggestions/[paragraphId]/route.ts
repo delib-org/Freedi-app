@@ -8,7 +8,8 @@ import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentSta
 import { getDemographicName } from '@/lib/firebase/demographicQueries';
 import { Collections, StatementType, Statement, SourceApp } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
-import { guardResearchWrite } from '@/lib/researchMode/access';
+import { findPlace, guardResearchWrite } from '@/lib/researchMode/access';
+import { storedName } from '@/lib/researchMode/names';
 import { requestJob } from '@/lib/researchMode/jobs';
 import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
@@ -22,6 +23,8 @@ interface SuggestionInput {
   reasoning?: string;
   documentId: string;
   originalContent: string;
+  /** Research Mode: the wording this one answers. */
+  improvesOn?: string;
 }
 
 interface EditSuggestionInput {
@@ -178,6 +181,14 @@ export async function POST(
       return NextResponse.json({ error: 'Paragraph not found' }, { status: 404 });
     }
 
+    const improvesOn = researchPlace ? body.improvesOn : undefined;
+    if (improvesOn !== undefined) {
+      const improved = typeof improvesOn === 'string' && improvesOn ? await findPlace(db, improvesOn) : null;
+      if (improved?.wording.statementId !== improvesOn || improved?.paragraph.statementId !== paragraphId) {
+        return NextResponse.json({ error: 'Wording not found' }, { status: 400 });
+      }
+    }
+
     // Check if user is admin (admins can create unlimited suggestions)
     const isAdmin = await isVerifiedDocumentAdmin(db, documentId, await getParticipantIdentity(request));
 
@@ -218,10 +229,12 @@ export async function POST(
 
     // Get display name. Anonymous users (no account name) fall back to the name
     // they entered in the demographic survey before the anonymous pseudo-name.
-    const displayName =
-      (await getParticipantDisplayName(request)) ||
-      (await getDemographicName(documentId, userId)) ||
-      getAnonymousDisplayName(userId);
+    const accountName = await getParticipantDisplayName(request);
+    const displayName = researchPlace
+      ? storedName(researchPlace, { uid: userId, displayName: accountName })
+      : accountName ||
+        (await getDemographicName(documentId, userId)) ||
+        getAnonymousDisplayName(userId);
 
     // Create user object
     const creator = {
@@ -263,6 +276,7 @@ export async function POST(
     await db.collection(Collections.statements).doc(suggestionStatement.statementId).set({
       ...suggestionStatement,
       ...(researchPlace && { researchScore: UNTESTED_RESEARCH_SCORE }),
+      ...(improvesOn && { researchImprovesOn: improvesOn }),
     });
     if (researchPlace) await requestJob(db, 'wording', suggestionStatement.statementId);
 

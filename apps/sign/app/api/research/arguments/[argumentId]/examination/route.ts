@@ -15,11 +15,11 @@ interface RouteContext {
   params: Promise<{ argumentId: string }>;
 }
 
-const VOTE = { endorse: 1, reject: -1 } as const;
+const VOTE = { endorse: 1, reject: -1, cannotJudge: 0 } as const;
 
 function readVote(value: unknown): number {
-  if (value === 'endorse' || value === 'reject') return VOTE[value];
-  throw new Refusal(STATUS.BAD_REQUEST, 'Choose endorse or reject');
+  if (value === 'endorse' || value === 'reject' || value === 'cannotJudge') return VOTE[value];
+  throw new Refusal(STATUS.BAD_REQUEST, 'Choose endorse, reject or cannotJudge');
 }
 
 async function openExamination(
@@ -39,7 +39,7 @@ function voteRef({ db, identity }: ResearchWriter, argumentId: string) {
   return db.collection(Collections.researchExaminations).doc(`${identity.uid}--${argumentId}`);
 }
 
-/** POST { vote: 'endorse' | 'reject' }: say whether the argument is valid. */
+/** POST { vote: 'endorse' | 'reject' | 'cannotJudge' }: say whether the argument is valid. */
 export async function POST(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   return respond('researchApi.examine', async () => {
     const { argumentId } = await params;

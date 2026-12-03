@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Collections, EvidenceStatus, isResearchArgument, Statement } from '@freedi/shared-types';
 import { openForReading, refuse, respond, STATUS } from '@/lib/researchMode/access';
+import { hidesNames } from '@/lib/researchMode/names';
 import { readArguments, readVotes } from '@/lib/researchMode/wordings';
 
 /** GET: a wording with its score, and its arguments as a flat list linked by parentId. */
@@ -16,8 +17,7 @@ export async function GET(
     const { db, place, identity } = reader;
     if (isResearchArgument(place.node)) return refuse(STATUS.NOT_FOUND, 'Not found');
 
-    const { signSettings } = place.document as { signSettings?: { hideUserIdentity?: boolean } };
-    const showNames = signSettings?.hideUserIdentity !== true;
+    const showNames = !hidesNames(place.document);
     const liveArguments = await readArguments(db, wordingId);
     const argumentIds = liveArguments.map(({ statementId }) => statementId);
     const [evaluations, examinations] = await Promise.all([

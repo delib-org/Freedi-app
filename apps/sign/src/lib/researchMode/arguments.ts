@@ -11,13 +11,14 @@ import {
   Statement,
   StatementType,
 } from '@freedi/shared-types';
-import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { ParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { Refusal, STATUS } from './access';
+import { storedName } from './names';
 
 export const ARGUMENT_LIMITS = {
   MIN_LENGTH: 3,
   MAX_LENGTH: 2000,
+  MAX_URL: 500,
   /** Per person under one wording, edited and deleted ones included: each costs an AI call. */
   MAX_PER_WORDING: 60,
   /** Replies to replies: every level is read on every request below it. */
@@ -41,6 +42,20 @@ export function readPolarity(value: unknown): DialogicType {
   throw new Refusal(STATUS.BAD_REQUEST, 'Choose strengthen or critique');
 }
 
+/** An optional web address where others can check the argument. */
+export function readSourceUrl(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const text = typeof value === 'string' ? value.trim() : '';
+  const url = URL.canParse(text) ? new URL(text) : null;
+  const isWeb = url?.protocol === 'https:' || url?.protocol === 'http:';
+  // A name and password in an address belong to nobody else's screen
+  if (!url || !isWeb || url.username || url.password || url.href.length > ARGUMENT_LIMITS.MAX_URL) {
+    throw new Refusal(STATUS.BAD_REQUEST, 'The source must be a web address');
+  }
+
+  return url.href;
+}
+
 /** Body of a request, or an empty one when it is not a JSON object. */
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
   const body: unknown = await request.json().catch(() => null);
@@ -48,20 +63,13 @@ export async function readBody(request: Request): Promise<Record<string, unknown
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
 }
 
-/** Statements can be read without this API, so a hidden name is not stored on one. */
-function shownName(place: ResearchPlace, identity: ParticipantIdentity): string {
-  const { signSettings } = place.document as { signSettings?: { hideUserIdentity?: boolean } };
-  const name = signSettings?.hideUserIdentity === true ? null : identity.displayName;
-
-  return name ?? getAnonymousDisplayName(identity.uid);
-}
-
 export function buildArgument(
   parent: Statement,
   place: ResearchPlace,
   identity: ParticipantIdentity,
   text: string,
-  dialecticType: DialogicType
+  dialecticType: DialogicType,
+  sourceUrl?: string
 ): Statement {
   const argument = createStatementObject({
     statement: text,
@@ -83,7 +91,7 @@ export function buildArgument(
     creatorId: identity.uid,
     creator: {
       uid: identity.uid,
-      displayName: shownName(place, identity),
+      displayName: storedName(place, identity),
       email: '',
       photoURL: '',
       isAnonymous: false,
@@ -98,6 +106,7 @@ export function buildArgument(
     evidenceStatus: EvidenceStatus.pending,
     researchValidity: BETA_PRIOR_VALIDITY,
     researchDocumentId: place.documentId,
+    ...(sourceUrl && { researchSourceUrl: sourceUrl }),
   };
 }
 
@@ -154,7 +163,6 @@ export async function wasTested(
       db
         .collection(Collections.researchExaminations)
         .where('statementId', '==', argumentId)
-        .limit(1)
     ),
     transaction.get(
       db
@@ -169,5 +177,6 @@ export async function wasTested(
     return isResearchArgument(reply) && reply.hide !== true;
   });
 
-  return !votes.empty || hasReply;
+  // "Cannot judge" (0) is not a test
+  return votes.docs.some((doc) => doc.data().evaluation !== 0) || hasReply;
 }

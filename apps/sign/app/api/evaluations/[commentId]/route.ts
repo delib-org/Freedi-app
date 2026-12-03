@@ -152,6 +152,10 @@ export async function POST(
     const denied = await denyWithoutDocumentAccess(db, evalDocumentId, await getParticipantIdentity(request));
     if (denied) return denied;
 
+    if (comment?.parentId && (await findPlace(db, comment.parentId))) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
+    }
+
     if (await isUserBlocked(db, evalDocumentId, effectiveId)) {
       return NextResponse.json(
         { error: 'You are not permitted to contribute to this document' },
@@ -290,6 +294,12 @@ export async function DELETE(
     // Research Mode wordings have their own route
     if (await findPlace(db, commentId)) {
       return NextResponse.json({ error: 'Evaluation not found' }, { status: 404 });
+    }
+
+    const commentSnap = await db.collection(Collections.statements).doc(commentId).get();
+    const parentId = commentSnap.data()?.parentId;
+    if (parentId && (await findPlace(db, parentId))) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
     }
 
     const oldEval = evalSnap.data()?.evaluation || 0;

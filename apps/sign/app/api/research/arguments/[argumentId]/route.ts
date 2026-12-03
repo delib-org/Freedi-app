@@ -14,6 +14,7 @@ import {
   readBody,
   readLive,
   readPolarity,
+  readSourceUrl,
   readText,
   wasTested,
 } from '@/lib/researchMode/arguments';
@@ -27,9 +28,10 @@ const TESTED = 'It was already examined or answered';
 
 async function openArgument(
   request: NextRequest,
-  argumentId: string
+  argumentId: string,
+  underDeleted = false
 ): Promise<ResearchWriter | NextResponse> {
-  const writer = await openForWriting(request, argumentId);
+  const writer = await openForWriting(request, argumentId, underDeleted);
   if (writer instanceof NextResponse) return writer;
 
   return isResearchArgument(writer.place.node) ? writer : refuse(STATUS.NOT_FOUND, 'Not found');
@@ -52,6 +54,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
     const body = await readBody(request);
     const text = readText(body.text);
     const dialecticType = readPolarity(body.dialecticType ?? place.node.dialecticType);
+    const sourceUrl = readSourceUrl(body.sourceUrl ?? place.node.researchSourceUrl);
 
     const edited = await db.runTransaction(async (transaction) => {
       const current = await readLive(transaction, db, argumentId);
@@ -59,7 +62,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
       await checkLimits(transaction, db, place, parent, identity.uid);
       if (await wasTested(transaction, db, argumentId)) throw new Refusal(STATUS.CONFLICT, TESTED);
 
-      const created = buildArgument(parent, place, identity, text, dialecticType);
+      const created = buildArgument(parent, place, identity, text, dialecticType, sourceUrl);
       const statements = db.collection(Collections.statements);
       transaction.set(statements.doc(created.statementId), created);
       transaction.update(statements.doc(argumentId), { hide: true, lastUpdate: Date.now() });
@@ -76,7 +79,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
 export async function DELETE(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   return respond('researchApi.deleteArgument', async () => {
     const { argumentId } = await params;
-    const writer = await openArgument(request, argumentId);
+    const writer = await openArgument(request, argumentId, true);
     if (writer instanceof NextResponse) return writer;
 
     const { db, place, identity, isAdmin } = writer;

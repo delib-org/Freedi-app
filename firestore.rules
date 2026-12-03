@@ -2160,7 +2160,7 @@ service cloud.firestore {
       // updates, not creates, so they are unaffected by this pin.
       allow create: if request.auth.uid != null &&
                        statementId != 'quarantined' &&
-                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore']) &&
+                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn']) &&
                        !setsCreatorRoleOnCreate() &&
                        !setsOrganizationIdOnCreate() &&
                        !createsClassReplyFields() &&
@@ -2187,7 +2187,7 @@ service cloud.firestore {
       // writes, edits or deletes one. researchScore is a wording's score.
       allow update: if request.auth.uid != null &&
                        !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
-                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore']) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn']) &&
                        // A scored proposal keeps its text and place: what was tested stays.
                        // Paragraphs are exempt: the Sign editor saves them from the browser.
                        !(isScoredProposal() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId'])) &&

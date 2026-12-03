@@ -299,3 +299,23 @@ Tal: "Go with what you think is right, and follow the Popperian-Bayesian princip
 - Model defaults: W = 4, 7 days, 0.9. An untested current wording gets no special protection beyond its own wide posterior.
 - Section 1's admins add and delete paragraphs; automatic removal is off. An admin confirms each replacement.
 - Scorer: kept out of the shared scorer registry, because Chat's `getScorer()` takes the last one registered.
+
+## 12. Decisions after the simulation (2026-12-03)
+
+Five AI researchers argued over one paragraph twice. Tal agreed to:
+
+- Examine has a third answer: **Can't judge** / אין לי דרך לשפוט (`researchMode.cannotJudge`). It is stored, removes the argument from "Waiting for me", and counts for nothing: the argument still waits.
+- An argument may carry one source link (`researchMode.sourceLink`), so a claim only its author could check can be checked by others.
+- A proposal says which wording it improves on (`researchMode.improvesOn`, `.improvedBy`). Its tests start from zero and nothing is inherited: the old arguments stay in sight for people to raise again.
+- "Not yet tested" and "Barely tested" stay the words for a wording that has only support (section 11, Q1).
+- Phase 5, changing section 11 (Q11, Q10): a wording is eligible only after at least one critique of it was examined and it survived, and the waiting period restarts whenever a new wording is proposed on the paragraph.
+- Argument text stays as readable as suggestions are.
+- Comments are read-only in the mode, on the server too. Their authors may still delete them.
+
+Phase 4 leaves to Phase 5: replacement status, Earlier wordings, the "Close to replacing" filter.
+
+Also from the Phase 4 review:
+
+- The count behind "Barely tested" is of arguments examined directly: one examination counts once.
+- A person may delete their own proposal while nobody evaluated it or argued on it. There is no editing: propose again.
+- Deferred to Phase 5: deleting one's own old comment from Notes, and showing the reasoning of an old suggestion as a note.

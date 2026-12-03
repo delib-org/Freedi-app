@@ -400,6 +400,8 @@ export const StatementSchema = object({
 	researchScore: optional(ResearchScoreSchema), // on a wording (paragraph/option)
 	researchValidity: optional(ResearchValiditySchema), // on an argument (evidence)
 	researchDocumentId: optional(string()), // on an argument: the Sign document it is in
+	researchSourceUrl: optional(string()), // on an argument: where others can check it
+	researchImprovesOn: optional(string()), // on a proposal: the wording it answers
 	// question aggregates (question nodes only):
 	optionCount: optional(number()),
 	leadingOptionId: optional(string()),

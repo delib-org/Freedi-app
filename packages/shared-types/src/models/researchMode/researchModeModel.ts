@@ -49,7 +49,7 @@ export interface ResearchExamination {
 	statementId: string;
 	documentId: string;
 	evaluatorId: string;
-	/** 1 endorses, -1 rejects. */
+	/** 1 endorses, -1 rejects, 0 cannot judge (counts for nothing). */
 	evaluation: number;
 	updatedAt: number;
 }

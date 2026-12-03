@@ -116,6 +116,11 @@ export async function POST(
       );
     }
 
+    // Research Mode: old comments are read-only notes, new ones are arguments
+    if (await findPlace(db, paragraphId)) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
+    }
+
     // Enforce the document's "require Google login" setting server-side —
     // it is otherwise only a client-side gate, and every visitor carries an
     // anonymous "_uid" cookie minted by middleware.
@@ -279,6 +284,10 @@ export async function PUT(
     // Research Mode: arguments and wordings have their own routes
     if (comment?.researchValidity || (await findPlace(db, commentId))) {
       return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
+    }
+
+    if (comment?.parentId && (await findPlace(db, comment.parentId))) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
     }
 
     // Update the comment

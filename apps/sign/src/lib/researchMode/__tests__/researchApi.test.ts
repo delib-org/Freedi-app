@@ -10,9 +10,10 @@ import { POST as addArgument } from '../../../../app/api/research/arguments/rout
 import { PUT as editArgument, DELETE as deleteArgument } from '../../../../app/api/research/arguments/[argumentId]/route';
 import { POST as examine, DELETE as withdraw } from '../../../../app/api/research/arguments/[argumentId]/examination/route';
 import { GET as readWording } from '../../../../app/api/research/wordings/[wordingId]/route';
+import { GET as readDocument } from '../../../../app/api/research/documents/[documentId]/route';
 import { POST as evaluate } from '../../../../app/api/suggestion-evaluations/[suggestionId]/route';
-import { PUT as editComment, DELETE as deleteComment } from '../../../../app/api/comments/[paragraphId]/route';
-import { PUT as editSuggestion, DELETE as deleteSuggestion } from '../../../../app/api/suggestions/[paragraphId]/route';
+import { POST as addComment, PUT as editComment, DELETE as deleteComment } from '../../../../app/api/comments/[paragraphId]/route';
+import { POST as propose, PUT as editSuggestion, DELETE as deleteSuggestion } from '../../../../app/api/suggestions/[paragraphId]/route';
 import { POST as evaluateComment } from '../../../../app/api/evaluations/[commentId]/route';
 import { PATCH as patchParagraph } from '../../../../app/api/admin/paragraphs/[paragraphId]/route';
 import { POST as manageData } from '../../../../app/api/admin/data-management/[docId]/route';
@@ -120,15 +121,16 @@ const routes: Array<[string, () => Promise<NextResponse>]> = [
   ['delete', () => deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))],
   ['examine', () => examine(call({ vote: 'endorse' }), argumentContext('k1'))],
   ['withdraw', () => withdraw(call(undefined, 'DELETE'), argumentContext('k1'))],
+  ['read document', () => readDocument(call(undefined, 'GET'), { params: Promise.resolve({ documentId: 'doc' }) })],
   ['read', () => readWording(call(undefined, 'GET'), wordingContext('p'))],
 ];
-const writes = routes.filter(([name]) => name !== 'read');
+const writes = routes.filter(([name]) => !name.startsWith('read'));
 
 beforeEach(() => {
   jest.clearAllMocks();
   store = {
     statements: {
-      doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true } },
+      doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true, hideUserIdentity: false } },
       p: { statementId: 'p', parentId: 'doc', topParentId: 'doc', statementType: StatementType.paragraph, statement: 'Text', creatorId: 'owner' },
       k1: {
         statementId: 'k1', parentId: 'p', parents: ['doc', 'p'], statementType: StatementType.evidence, statement: 'Why',
@@ -417,5 +419,123 @@ describe('clearing test data', () => {
     expect(store.statements.k1).toBeUndefined();
     expect(store.researchExaminations).toEqual({});
     expect(jobs()).toEqual(['document--doc']);
+  });
+});
+
+describe('the whole document', () => {
+  const read = async () =>
+    (await readDocument(call(undefined, 'GET'), { params: Promise.resolve({ documentId: 'doc' }) })).json();
+
+  beforeEach(() => {
+    const evidence = store.statements.k1;
+    store.statements.k1 = { ...evidence, researchDocumentId: 'doc', hide: true };
+    store.statements.k2 = { ...evidence, statementId: 'k2', parentId: 'k1', researchDocumentId: 'doc', relation: 'corroborate', statement: 'Reply', creatorId: 'second', createdAt: 2 };
+    store.statements.gone = { ...evidence, statementId: 'gone', researchDocumentId: 'doc', hide: true };
+    store.statements.o = { statementId: 'o', parentId: 'p', statementType: 'option', statement: 'Other', creatorId: 'second', createdAt: 3, researchScore: UNTESTED_RESEARCH_SCORE };
+    store.statements.raw = { statementId: 'raw', parentId: 'p', statementType: 'option', statement: 'Never admitted', creatorId: 'x', createdAt: 4 };
+  });
+
+  it('keeps a deleted argument as a place only while something lives under it, without its text', async () => {
+    const view = await read();
+    const [current, other] = view.wordings;
+    expect(view.wordings).toHaveLength(2);
+    expect(current.arguments.map(({ argumentId }: Fields) => argumentId)).toEqual(['k1', 'k2']);
+    expect(current.arguments[0]).toMatchObject({ isDeleted: true, text: '', authorName: null });
+    expect(current.arguments[1]).toMatchObject({ chosen: 'critique', counted: 'strengthen' });
+    expect(other).toMatchObject({ wordingId: 'o', paragraphId: 'p', isCurrent: false });
+    expect(JSON.stringify(view)).not.toContain('Why');
+  });
+
+  it('counts only evaluations cast in the mode, and names no voter', async () => {
+    store.evaluations = {
+      a: { statementId: 'p', evaluatorId: 'voter', evaluation: 1, source: 'sign', isResearcher: true },
+      b: { statementId: 'p', evaluatorId: 'before', evaluation: 1, source: 'sign' },
+    };
+    const view = await read();
+    expect(view.wordings[0].evaluators).toBe(1);
+    expect(JSON.stringify(view)).not.toContain('voter');
+  });
+
+  it('hides names but keeps one number per person', async () => {
+    settings({ hideUserIdentity: true });
+    const { wordings } = await read();
+    expect(wordings[1].authorName).toBeNull();
+    expect(wordings[1].authorNumber).toBe(wordings[0].arguments[1].authorNumber);
+    expect(JSON.stringify(wordings)).not.toContain('second');
+  });
+
+  it.each([
+    ['a stranger to Firebase', () => (verifyAuthHeader as jest.Mock).mockResolvedValue(null), 'signIn'],
+    ['an anonymous visitor', () => signIn('anon', true), 'signIn'],
+    ['a viewer', () => access('viewer'), 'readOnly'],
+    ['a frozen document', () => settings({ isFrozen: true }), 'frozen'],
+    ['a researcher', () => undefined, null],
+  ])('says why %s cannot write', async (_name, prepare, expected) => {
+    prepare();
+    expect((await read()).writeBlock).toBe(expected);
+  });
+});
+
+describe('after the simulation', () => {
+  it('"cannot judge" is stored as 0 and is not a test', async () => {
+    expect((await examine(call({ vote: 'cannotJudge' }), argumentContext('k1'))).status).toBe(200);
+    expect(store.researchExaminations['reader--k1'].evaluation).toBe(0);
+    signIn('author');
+    expect((await editArgument(call({ text: 'Other text' }, 'PUT'), argumentContext('k1'))).status).toBe(200);
+  });
+
+  it('an argument may carry a source', async () => {
+    const { argumentId } = await (await addArgument(call({ ...newArgument, sourceUrl: ' https://example.com/data ' }))).json();
+    expect(store.statements[argumentId].researchSourceUrl).toBe('https://example.com/data');
+  });
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'not a url', 'https://a:b@example.com', 7, `https://e.com/${'x'.repeat(600)}`])(
+    'refuses the source %p',
+    async (sourceUrl) => expect((await addArgument(call({ ...newArgument, sourceUrl }))).status).toBe(400),
+  );
+
+  const proposal = (improvesOn?: unknown) =>
+    propose(call({ suggestedContent: 'A better text', originalContent: 'Text', documentId: 'doc', improvesOn }), {
+      params: Promise.resolve({ paragraphId: 'p' }),
+    });
+
+  it('a proposal remembers the wording it improves on, in the mode only', async () => {
+    const { suggestion } = await (await proposal('p')).json();
+    expect(store.statements[suggestion.suggestionId].researchImprovesOn).toBe('p');
+    settings({ researchMode: false });
+    signIn('other');
+    const { suggestion: plain } = await (await proposal('p')).json();
+    expect(store.statements[plain.suggestionId].researchImprovesOn).toBeUndefined();
+  });
+
+  it.each(['k1', 'doc', 'missing', 5])('but not %p', async (improvesOn) => {
+    expect((await proposal(improvesOn)).status).toBe(400);
+  });
+
+  it('comments are closed in the mode and open outside it', async () => {
+    const comment = () =>
+      addComment(call({ statement: 'Hello there', documentId: 'doc' }), { params: Promise.resolve({ paragraphId: 'p' }) });
+    expect((await comment()).status).toBe(403);
+    settings({ researchMode: false });
+    expect((await comment()).status).not.toBe(403);
+  });
+});
+
+describe('after the review', () => {
+  it('a document that says nothing about names hides them', async () => {
+    (store.statements.doc.signSettings as Fields).hideUserIdentity = undefined;
+    const body = await (await readWording(call(undefined, 'GET'), wordingContext('p'))).json();
+    expect(body.arguments[0].authorName).toBeNull();
+  });
+
+  it('an admin can delete an argument under a deleted one, and nobody can examine it', async () => {
+    store.statements.k2 = { ...store.statements.k1, statementId: 'k2', parentId: 'k1' };
+    store.statements.k1.hide = true;
+    expect((await examine(call({ vote: 'endorse' }), argumentContext('k2'))).status).toBe(404);
+    expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k2'))).status).toBe(403);
+    access('owner');
+    expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k2'))).status).toBe(200);
+    expect(store.statements.k2.hide).toBe(true);
+    expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))).status).toBe(404);
   });
 });

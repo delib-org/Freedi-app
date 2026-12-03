@@ -8,6 +8,7 @@ import {
   AdminPermissionLevel,
   Collections,
   findResearchPlace,
+  isResearchArgument,
   ResearchPlace,
   Statement,
 } from '@freedi/shared-types';
@@ -52,6 +53,15 @@ export function findPlace(db: Firestore, statementId: string): Promise<ResearchP
       (await db.collection(Collections.statements).doc(id).get()).data() as Statement | undefined,
     statementId
   );
+}
+
+/** An argument under a deleted one has no weight, but an admin must still reach it to delete it. */
+function findPlaceUnderDeleted(db: Firestore, argumentId: string): Promise<ResearchPlace | null> {
+  return findResearchPlace(async (id) => {
+    const statement = (await db.collection(Collections.statements).doc(id).get()).data() as Statement | undefined;
+
+    return statement && id !== argumentId && isResearchArgument(statement) ? { ...statement, hide: false } : statement;
+  }, argumentId);
 }
 
 /** Writers are researchers: a real account, so nobody can vote twice. */
@@ -112,10 +122,11 @@ export async function denyForeignResearchTarget(
 
 export async function openForReading(
   request: NextRequest,
-  statementId: string
+  statementId: string,
+  underDeleted = false
 ): Promise<ResearchReader | NextResponse> {
   const db = getFirestoreAdmin();
-  const place = await findPlace(db, statementId);
+  const place = await (underDeleted ? findPlaceUnderDeleted : findPlace)(db, statementId);
   if (!place) return refuse(STATUS.NOT_FOUND, 'Not found');
 
   const identity = await getParticipantIdentity(request);
@@ -126,9 +137,10 @@ export async function openForReading(
 
 export async function openForWriting(
   request: NextRequest,
-  statementId: string
+  statementId: string,
+  underDeleted = false
 ): Promise<ResearchWriter | NextResponse> {
-  const reader = await openForReading(request, statementId);
+  const reader = await openForReading(request, statementId, underDeleted);
   if (reader instanceof NextResponse) return reader;
 
   const { db, place, identity } = reader;
