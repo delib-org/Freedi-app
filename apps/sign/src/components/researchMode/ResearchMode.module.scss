@@ -284,3 +284,18 @@ button.line,
   margin: 0;
   padding-inline-start: var(--spacing-md);
 }
+
+.select {
+  min-height: 44px;
+  padding-inline: var(--spacing-xs);
+  border: 1px solid var(--text-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--card-default);
+  color: var(--text-primary);
+  font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--btn-primary);
+    outline-offset: 2px;
+  }
+}

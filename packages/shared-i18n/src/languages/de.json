@@ -5872,5 +5872,21 @@
   "researchMode.confirmReplacementHelp": "Der Absatz erhält den vorgeschlagenen Text. Der jetzige Text und seine Argumente kommen zu den früheren Formulierungen.",
   "researchMode.replacementRefused": "Die Bedingungen haben sich geändert oder die Werte werden noch aktualisiert. Bitte gleich noch einmal ansehen.",
   "researchMode.confirmReplacementYes": "Ja, Text ersetzen",
-  "researchMode.show.near": "Kurz vor der Ersetzung"
+  "researchMode.show.near": "Kurz vor der Ersetzung",
+  "researchMode.following": "E-Mail-Updates",
+  "researchMode.following.instant": "Jede neue Formulierung und jedes Argument",
+  "researchMode.following.daily": "Einmal täglich",
+  "researchMode.following.none": "Aus",
+  "researchMode.email.newWording": "Neue vorgeschlagene Formulierung",
+  "researchMode.email.newStrengthen": "Neues stärkendes Argument",
+  "researchMode.email.newCritique": "Neue Kritik",
+  "researchMode.email.replyTo": "Zum Argument",
+  "researchMode.email.open": "In Sign öffnen",
+  "researchMode.email.subject": "Neu in: {document}",
+  "researchMode.email.subjectDaily": "Tagesübersicht: {document}",
+  "researchMode.email.why": "Sie erhalten dies, weil Sie diesem Dokument folgen.",
+  "researchMode.email.unsubscribe": "Diese E-Mails beenden",
+  "researchMode.email.unsubscribeAsk": "E-Mails zu diesem Dokument beenden?",
+  "researchMode.email.unsubscribeDone": "Erledigt. Keine weiteren E-Mails zu diesem Dokument.",
+  "researchMode.email.unsubscribeInvalid": "Dieser Link ist ungültig."
 }

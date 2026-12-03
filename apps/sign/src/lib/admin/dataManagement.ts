@@ -17,7 +17,7 @@
  */
 
 import { Firestore, FieldValue, DocumentData, QuerySnapshot } from 'firebase-admin/firestore';
-import { Collections, currentWordingIdOf, isEarlierWording, Statement, StatementType } from '@freedi/shared-types';
+import { Collections, currentWordingIdOf, isEarlierWording, NotificationFrequency, researchFollowerId, Statement, StatementType } from '@freedi/shared-types';
 import { logger } from '@/lib/utils/logger';
 
 /** Archive of deleted documents, grouped into restorable batches. */
@@ -108,6 +108,16 @@ async function keepDocumentText(db: Firestore, collected: CollectedDoc[]): Promi
 				: item
 		)
 	);
+}
+
+/**
+ * Sign Research Mode: not archived, so a restore cannot undo a later choice.
+ * "Off" stays, or an invited person would get email again.
+ */
+async function stopFollowing(db: Firestore, documentId: string, userId: string): Promise<void> {
+	const ref = db.collection(Collections.researchFollowers).doc(researchFollowerId(documentId, userId));
+	const frequency: unknown = (await ref.get()).data()?.frequency;
+	if (frequency !== undefined && frequency !== NotificationFrequency.NONE) await ref.delete();
 }
 
 /** When every proposal goes, the text a paragraph has starts again as its own. */
@@ -398,6 +408,7 @@ export async function purgeUserData(
 	deletedAt: number
 ): Promise<{ batchId: string; itemCount: number }> {
 	const collected = await keepDocumentText(db, await collectUserDocs(db, documentId, targetUserId));
+	await stopFollowing(db, documentId, targetUserId);
 
 	return archiveAndDelete(
 		db,

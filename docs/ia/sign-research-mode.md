@@ -331,3 +331,12 @@ Also from the Phase 4 review:
 - A job is removed when done; one that remains means something is not counted, and holds a confirmation.
 - Removing a person keeps a text that is or was the document's, without their name.
 - Votes cast before the mode do not count (Tal, 2026-12-03).
+
+## 14. Phase 6: email out (2026-12-03)
+
+- Object: **Email updates** / עדכונים במייל (`researchMode.following`), one per person and document: every new wording and argument, once a day, or off. It is in the work bar, for anyone signed in.
+- People invited to the document (owner, admins, viewers) follow it once a day from the start. Others start off and choose. A removed or banned person, or one who may no longer read the document, gets nothing.
+- An email names nobody (names may be hidden, or removed before it is sent). It shows the current wording beside the proposed one, the argument and what it answers, and opens exactly there. It never carries votes, scores or states.
+- Nobody is written to about their own contribution. Votes, edits and deletions send nothing. Mute and Sign's own email switch in a person's notification settings win.
+- The daily email waits in the notification queue for 06:00 UTC. Before any email goes out the server checks again: mode on, still following, may still read; a text deleted meanwhile is left out, and nothing is sent if nothing is left. Sent texts are removed from the queue.
+- The unsubscribe link asks before it acts (mail scanners open links), needs no sign-in, and works with the mode off.

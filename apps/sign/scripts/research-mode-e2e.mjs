@@ -257,9 +257,34 @@ const now = after.wordings.find(({ isCurrent }) => isCurrent);
 assert.equal(now.text, 'Words from outside the mode.');
 assert.equal(now.score.mean, 0.5);
 assert.deepEqual(after.earlier.map(({ wordingId }) => wordingId).sort(), [A, B].sort());
+await api('r4', 'POST', `/api/suggestion-evaluations/${now.wordingId}`, { evaluation: 1 });
+await until('the new text is scored', async () => {
+  const score = await scoreOf(now.wordingId);
+
+  return { ok: score.combined !== 0, value: score };
+});
 console.info('changed outside the mode: ok');
 
+// Email: queued for followers only while the mode is on
+const queued = async () => (await db.collection('notificationQueue').where('statementId', '==', DOC).get()).docs.map((doc) => doc.data());
+const before = await queued();
+assert.ok(before.every(({ triggerType }) => triggerType === 'research_digest'));
+assert.equal((await api('r1', 'GET', `/api/research/documents/${DOC}`)).following, 'none');
+await api('r1', 'PUT', `/api/research/documents/${DOC}/following`, { frequency: 'instant', language: 'he' });
+await api('r2', 'POST', '/api/research/arguments', { parentId: now.wordingId, dialecticType: 'critique', text: 'Says nothing' });
+const instant = (await queued()).find(({ userId }) => userId === people.r1.uid);
+assert.equal(instant.triggerType, 'research_update');
+assert.ok(instant.unsubscribeUrl);
+await api(null, 'GET', `/api/research/documents/${DOC}`);
+const stopUrl = new URL(instant.unsubscribeUrl);
+assert.equal((await fetch(`${BASE}${stopUrl.pathname}${stopUrl.search}`, { method: 'POST' })).status, 200);
+assert.equal((await api('r1', 'GET', `/api/research/documents/${DOC}`)).following, 'none');
+console.info('email: ok');
+
 await api('author', 'PUT', `/api/admin/settings/${DOC}`, { researchMode: false });
+const emailsBefore = (await queued()).length;
+await api('r3', 'POST', `/api/suggestions/${A}`, { suggestedContent: 'With the mode off.', documentId: DOC, originalContent: 'x' });
+assert.equal((await queued()).filter(({ triggerType }) => triggerType.startsWith('research')).length, emailsBefore);
 await api('r1', 'GET', `/api/research/wordings/${A}`, undefined, 404);
 assert.ok((await db.doc(`statements/${k1}`).get()).exists, 'turning off deleted something');
 const jobsBefore = JSON.stringify(await scoreOf(B));

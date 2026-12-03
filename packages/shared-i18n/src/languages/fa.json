@@ -5870,5 +5870,21 @@
   "researchMode.confirmReplacementHelp": "بند متن پیشنهادی را می‌گیرد و متن کنونی با استدلال‌هایش به متن‌های پیشین می‌رود.",
   "researchMode.replacementRefused": "شرایط تغییر کرده یا امتیازها هنوز به‌روز می‌شوند. کمی بعد دوباره ببینید.",
   "researchMode.confirmReplacementYes": "بله، متن جایگزین شود",
-  "researchMode.show.near": "نزدیک به جایگزینی"
+  "researchMode.show.near": "نزدیک به جایگزینی",
+  "researchMode.following": "به‌روزرسانی با ایمیل",
+  "researchMode.following.instant": "هر متن و استدلال تازه",
+  "researchMode.following.daily": "روزی یک بار",
+  "researchMode.following.none": "خاموش",
+  "researchMode.email.newWording": "متن پیشنهادی تازه",
+  "researchMode.email.newStrengthen": "استدلال تقویتی تازه",
+  "researchMode.email.newCritique": "نقد تازه",
+  "researchMode.email.replyTo": "درباره استدلال",
+  "researchMode.email.open": "باز کردن در Sign",
+  "researchMode.email.subject": "تازه در: {document}",
+  "researchMode.email.subjectDaily": "خلاصه روزانه: {document}",
+  "researchMode.email.why": "این را دریافت می‌کنید چون این سند را دنبال می‌کنید.",
+  "researchMode.email.unsubscribe": "توقف این ایمیل‌ها",
+  "researchMode.email.unsubscribeAsk": "ایمیل‌های این سند متوقف شود؟",
+  "researchMode.email.unsubscribeDone": "انجام شد. دیگر ایمیلی درباره این سند نمی‌آید.",
+  "researchMode.email.unsubscribeInvalid": "این پیوند معتبر نیست."
 }

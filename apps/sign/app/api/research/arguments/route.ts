@@ -5,12 +5,13 @@ import {
   buildArgument,
   checkLimits,
   readBody,
-  readLive,
+  readParent,
   readPolarity,
   readSourceUrl,
   readText,
 } from '@/lib/researchMode/arguments';
 import { queueJob } from '@/lib/researchMode/jobs';
+import { notifyFollowers } from '@/lib/researchMode/notify';
 
 /** POST: add an argument { parentId, text, dialecticType, sourceUrl? } to a wording or an argument. */
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const sourceUrl = readSourceUrl(body.sourceUrl);
 
     const argument = await db.runTransaction(async (transaction) => {
-      const parent = await readLive(transaction, db, parentId);
+      const parent = await readParent(transaction, db, place, parentId);
       await checkLimits(transaction, db, place, parent, identity.uid);
       const created = buildArgument(parent, place, identity, text, dialecticType, sourceUrl);
       transaction.set(db.collection(Collections.statements).doc(created.statementId), created);
@@ -38,6 +39,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       return created;
     });
+
+    await notifyFollowers(db, place, argument);
 
     return NextResponse.json({ success: true, argumentId: argument.statementId });
   });

@@ -19,6 +19,7 @@ import {
 	deliverDigestItem,
 	isLargeQuestionDigestItem,
 } from '../../notifications/largeQuestionDigestDelivery';
+import { deliverResearchEmail, isResearchEmailId } from '../../researchMode/researchEmails';
 import { isRecipientExcluded } from '../../notifications/subscriberDelivery';
 
 const getDb = () => getFirestore();
@@ -39,6 +40,11 @@ export async function processQueueItem(
 ): Promise<void> {
 	if (isLargeQuestionDigestItem(queueItemId)) {
 		await deliverDigestItem(queueItemId);
+
+		return;
+	}
+	if (isResearchEmailId(queueItemId)) {
+		await deliverResearchEmail(queueItemId);
 
 		return;
 	}
@@ -176,7 +182,7 @@ export async function processPendingQueueItems(): Promise<{
 		// Reset stuck items to pending
 		for (const doc of stuckSnapshot.docs) {
 			// Digest items have their own sweep; a reset here would skip its claim.
-			if (isLargeQuestionDigestItem(doc.id)) continue;
+			if (isLargeQuestionDigestItem(doc.id) || isResearchEmailId(doc.id)) continue;
 
 			const data = doc.data() as NotificationQueueItem;
 			const createdAt = data.createdAt || 0;

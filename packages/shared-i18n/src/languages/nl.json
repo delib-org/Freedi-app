@@ -5872,5 +5872,21 @@
   "researchMode.confirmReplacementHelp": "De alinea krijgt de voorgestelde tekst. De huidige tekst en haar argumenten gaan naar Eerdere formuleringen.",
   "researchMode.replacementRefused": "De voorwaarden zijn veranderd of de scores worden nog bijgewerkt. Kijk zo nog eens.",
   "researchMode.confirmReplacementYes": "Ja, tekst vervangen",
-  "researchMode.show.near": "Bijna vervangen"
+  "researchMode.show.near": "Bijna vervangen",
+  "researchMode.following": "E-mailupdates",
+  "researchMode.following.instant": "Elke nieuwe formulering en elk argument",
+  "researchMode.following.daily": "Eén keer per dag",
+  "researchMode.following.none": "Uit",
+  "researchMode.email.newWording": "Nieuwe voorgestelde formulering",
+  "researchMode.email.newStrengthen": "Nieuw versterkend argument",
+  "researchMode.email.newCritique": "Nieuwe kritiek",
+  "researchMode.email.replyTo": "Over het argument",
+  "researchMode.email.open": "Openen in Sign",
+  "researchMode.email.subject": "Nieuw in: {document}",
+  "researchMode.email.subjectDaily": "Dagoverzicht: {document}",
+  "researchMode.email.why": "U ontvangt dit omdat u dit document volgt.",
+  "researchMode.email.unsubscribe": "Deze e-mails stoppen",
+  "researchMode.email.unsubscribeAsk": "E-mails over dit document stoppen?",
+  "researchMode.email.unsubscribeDone": "Klaar. U krijgt geen e-mails meer over dit document.",
+  "researchMode.email.unsubscribeInvalid": "Deze link is ongeldig."
 }

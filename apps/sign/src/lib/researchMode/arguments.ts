@@ -149,6 +149,20 @@ export async function checkNotReplaced(transaction: Transaction, db: Firestore, 
   }
 }
 
+/** Where an argument is added. The text a paragraph has stays, even when its proposal is hidden. */
+export async function readParent(
+  transaction: Transaction,
+  db: Firestore,
+  place: ResearchPlace,
+  parentId: string
+): Promise<Statement> {
+  if (!place.isCurrent || place.wording.statementId !== parentId) return readLive(transaction, db, parentId);
+  const snapshot = await transaction.get(db.collection(Collections.statements).doc(parentId));
+  if (!snapshot.exists) throw new Refusal(STATUS.NOT_FOUND, 'Not found');
+
+  return snapshot.data() as Statement;
+}
+
 /** @throws Refusal when it is gone. Reading it makes a concurrent change retry. */
 export async function readLive(
   transaction: Transaction,

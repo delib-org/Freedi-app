@@ -5872,5 +5872,21 @@
   "researchMode.confirmReplacementHelp": "El párrafo toma el texto propuesto. El texto actual y sus argumentos pasan a Redacciones anteriores.",
   "researchMode.replacementRefused": "Las condiciones cambiaron o las puntuaciones aún se actualizan. Vuelva a mirar en un momento.",
   "researchMode.confirmReplacementYes": "Sí, reemplazar el texto",
-  "researchMode.show.near": "Cerca de reemplazar"
+  "researchMode.show.near": "Cerca de reemplazar",
+  "researchMode.following": "Avisos por correo",
+  "researchMode.following.instant": "Cada redacción y argumento nuevos",
+  "researchMode.following.daily": "Una vez al día",
+  "researchMode.following.none": "Desactivado",
+  "researchMode.email.newWording": "Nueva redacción propuesta",
+  "researchMode.email.newStrengthen": "Nuevo argumento de refuerzo",
+  "researchMode.email.newCritique": "Nueva crítica",
+  "researchMode.email.replyTo": "Sobre el argumento",
+  "researchMode.email.open": "Abrir en Sign",
+  "researchMode.email.subject": "Novedades en: {document}",
+  "researchMode.email.subjectDaily": "Resumen diario: {document}",
+  "researchMode.email.why": "Recibe esto porque sigue este documento.",
+  "researchMode.email.unsubscribe": "Dejar de recibir estos correos",
+  "researchMode.email.unsubscribeAsk": "¿Dejar de recibir correos sobre este documento?",
+  "researchMode.email.unsubscribeDone": "Hecho. No recibirá más correos sobre este documento.",
+  "researchMode.email.unsubscribeInvalid": "Este enlace no es válido."
 }

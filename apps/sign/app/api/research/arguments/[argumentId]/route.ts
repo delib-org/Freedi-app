@@ -13,6 +13,7 @@ import {
   checkLimits,
   readBody,
   readLive,
+  readParent,
   readPolarity,
   readSourceUrl,
   readText,
@@ -58,7 +59,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
 
     const edited = await db.runTransaction(async (transaction) => {
       const current = await readLive(transaction, db, argumentId);
-      const parent = await readLive(transaction, db, current.parentId);
+      const parent = await readParent(transaction, db, place, current.parentId);
       await checkLimits(transaction, db, place, parent, identity.uid);
       if (await wasTested(transaction, db, argumentId)) throw new Refusal(STATUS.CONFLICT, TESTED);
 

@@ -5872,5 +5872,21 @@
   "researchMode.confirmReplacementHelp": "ستأخذ الفقرة النص المقترح، وينتقل النص الحالي وحججه إلى الصياغات السابقة.",
   "researchMode.replacementRefused": "تغيّرت الشروط أو ما زالت الدرجات قيد التحديث. تحقق مجددًا بعد لحظة.",
   "researchMode.confirmReplacementYes": "نعم، استبدل النص",
-  "researchMode.show.near": "قريبة من الاستبدال"
+  "researchMode.show.near": "قريبة من الاستبدال",
+  "researchMode.following": "تحديثات بالبريد",
+  "researchMode.following.instant": "كل صياغة وحجة جديدة",
+  "researchMode.following.daily": "مرة في اليوم",
+  "researchMode.following.none": "إيقاف",
+  "researchMode.email.newWording": "صياغة مقترحة جديدة",
+  "researchMode.email.newStrengthen": "حجة داعمة جديدة",
+  "researchMode.email.newCritique": "نقد جديد",
+  "researchMode.email.replyTo": "عن الحجة",
+  "researchMode.email.open": "فتح في Sign",
+  "researchMode.email.subject": "جديد في: {document}",
+  "researchMode.email.subjectDaily": "الملخص اليومي: {document}",
+  "researchMode.email.why": "وصلتك هذه الرسالة لأنك تتابع هذا المستند.",
+  "researchMode.email.unsubscribe": "إيقاف هذه الرسائل",
+  "researchMode.email.unsubscribeAsk": "هل تريد إيقاف الرسائل عن هذا المستند؟",
+  "researchMode.email.unsubscribeDone": "تم. لن تصلك رسائل أخرى عن هذا المستند.",
+  "researchMode.email.unsubscribeInvalid": "هذا الرابط غير صالح."
 }

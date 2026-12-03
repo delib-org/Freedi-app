@@ -15,6 +15,7 @@ import { Collections, SourceApp, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-
 import { createSuggestionStatement } from '@freedi/shared-types';
 import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
 import { requestJob } from '@/lib/researchMode/jobs';
+import { notifyFollowers } from '@/lib/researchMode/notify';
 import { logger } from '@/lib/utils/logger';
 
 interface MergeRequest {
@@ -105,7 +106,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 		// Write to Firestore — real-time listener will pick it up automatically
 		await db.collection(Collections.statements).doc(statementWithMerge.statementId).set(statementWithMerge);
-		if (researchPlace) await requestJob(db, 'wording', statementWithMerge.statementId);
+		if (researchPlace) {
+			await requestJob(db, 'wording', statementWithMerge.statementId);
+			await notifyFollowers(db, researchPlace, suggestionStatement);
+		}
 
 		logger.info('[Merge API] AI merge published as suggestion', {
 			paragraphId,

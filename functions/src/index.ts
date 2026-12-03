@@ -155,6 +155,7 @@ import {
 } from './engagement/notifications/queueProcessor';
 import { sendDailyDigests, processDailyDigests } from './engagement/scheduled/dailyDigest';
 import { sendWeeklyDigests, processWeeklyDigests } from './engagement/scheduled/weeklyDigest';
+import { sendResearchDigests } from './researchMode/fn_sendResearchDigests';
 import { sendLargeQuestionDigests } from './engagement/scheduled/largeQuestionDigestRun';
 import type { NotificationQueueItem } from '@freedi/shared-types';
 
@@ -1160,6 +1161,7 @@ exports.sendDailyDigests = sendDailyDigests;
 // Scheduled function: weekly digest (daily at 10:00 UTC, checks per-user day preference)
 exports.sendWeeklyDigests = sendWeeklyDigests;
 exports.sendLargeQuestionDigests = sendLargeQuestionDigests;
+exports.sendResearchDigests = sendResearchDigests;
 
 // HTTP endpoint for manual daily digest processing (admin auth required)
 exports.manualDailyDigest = wrapAdminHttpFunction(async (req: Request, res: Response) => {

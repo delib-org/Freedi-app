@@ -5908,5 +5908,21 @@
   "researchMode.confirmReplacementHelp": "הפסקה תקבל את הנוסח המוצע. הנוסח הנוכחי והטיעונים עליו יעברו אל ״נוסחים קודמים״.",
   "researchMode.replacementRefused": "התנאים השתנו, או שהציונים עדיין מתעדכנים. כדאי לבדוק שוב בעוד רגע.",
   "researchMode.confirmReplacementYes": "כן, להחליף את הנוסח",
-  "researchMode.show.near": "קרוב להחלפה"
+  "researchMode.show.near": "קרוב להחלפה",
+  "researchMode.following": "עדכונים במייל",
+  "researchMode.following.instant": "כל נוסח וטיעון חדש",
+  "researchMode.following.daily": "פעם ביום",
+  "researchMode.following.none": "כבוי",
+  "researchMode.email.newWording": "נוסח מוצע חדש",
+  "researchMode.email.newStrengthen": "טיעון מחזק חדש",
+  "researchMode.email.newCritique": "ביקורת חדשה",
+  "researchMode.email.replyTo": "על הטיעון",
+  "researchMode.email.open": "לפתיחה ב-Sign",
+  "researchMode.email.subject": "חדש במסמך: {document}",
+  "researchMode.email.subjectDaily": "סיכום יומי: {document}",
+  "researchMode.email.why": "קיבלת את המייל כי בחרת או הוזמנת לעקוב אחר המסמך.",
+  "researchMode.email.unsubscribe": "להפסקת המיילים האלה",
+  "researchMode.email.unsubscribeAsk": "להפסיק את המיילים על המסמך הזה?",
+  "researchMode.email.unsubscribeDone": "בוצע. לא יישלחו עוד מיילים על המסמך הזה.",
+  "researchMode.email.unsubscribeInvalid": "הקישור אינו תקף."
 }

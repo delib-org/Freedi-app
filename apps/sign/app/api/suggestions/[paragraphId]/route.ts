@@ -11,6 +11,7 @@ import { createSuggestionStatement } from '@freedi/shared-types';
 import { findPlace, guardResearchWrite } from '@/lib/researchMode/access';
 import { storedName } from '@/lib/researchMode/names';
 import { requestJob } from '@/lib/researchMode/jobs';
+import { notifyFollowers } from '@/lib/researchMode/notify';
 import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
@@ -177,7 +178,8 @@ export async function POST(
       paragraphId
     );
     if (researchDenied) return researchDenied;
-    if (researchPlace && researchPlace.documentId !== documentId) {
+    const isParagraph = researchPlace?.paragraph.statementId === paragraphId;
+    if (researchPlace && (researchPlace.documentId !== documentId || !isParagraph)) {
       return NextResponse.json({ error: 'Paragraph not found' }, { status: 404 });
     }
 
@@ -278,7 +280,10 @@ export async function POST(
       ...(researchPlace && { researchScore: UNTESTED_RESEARCH_SCORE }),
       ...(improvesOn && { researchImprovesOn: improvesOn }),
     });
-    if (researchPlace) await requestJob(db, 'wording', suggestionStatement.statementId);
+    if (researchPlace) {
+      await requestJob(db, 'wording', suggestionStatement.statementId);
+      await notifyFollowers(db, researchPlace, suggestionStatement);
+    }
 
     // Research logging — check top-level document's settings
     const topDocForResearch = await db.collection(Collections.statements).doc(documentId).get();

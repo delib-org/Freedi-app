@@ -190,4 +190,6 @@ export enum Collections {
     researchExaminations = 'researchExaminations',
     // Sign Research Mode: how close a paragraph is to a new text (server-only)
     researchReplacements = 'researchReplacements',
+    // Sign Research Mode: how often a person wants email about a document (server-only)
+    researchFollowers = 'researchFollowers',
 }

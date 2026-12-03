@@ -30,6 +30,7 @@ jest.mock('@/lib/admin/blocklist', () => ({ isUserBlocked: jest.fn() }));
 jest.mock('@/lib/utils/adminAccess', () => ({
   checkAdminAccess: jest.fn(),
   checkDocumentAccess: jest.fn(),
+  getDocumentCollaborators: jest.fn(async () => []),
   checkPermission: (level: string | null) => level === 'admin' || level === 'owner',
 }));
 
@@ -645,4 +646,15 @@ describe('replacing a text', () => {
     expect((await edit).status).toBe(409);
     expect(store.statements.p.statement).toBe('Text');
   });
+});
+
+it('takes an argument on the text a paragraph has, though its proposal is hidden', async () => {
+  Object.assign(store.statements.p, { researchCurrentWordingId: 'o', statement: 'New' });
+  store.statements.o = {
+    statementId: 'o', parentId: 'p', parents: ['doc', 'p'], statementType: StatementType.option, statement: 'New', hide: true,
+    creatorId: 'owner', researchScore: UNTESTED_RESEARCH_SCORE,
+  };
+  expect((await addArgument(call({ ...newArgument, parentId: 'o' }))).status).toBe(200);
+  store.statements.p.researchCurrentWordingId = undefined;
+  expect((await addArgument(call({ ...newArgument, parentId: 'o' }))).status).toBe(404);
 });

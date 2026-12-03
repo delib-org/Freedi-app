@@ -77,6 +77,8 @@ export interface ResearchDocumentView {
   earlier: WordingView[];
   /** Only paragraphs the server has looked at. */
   replacements: ReplacementView[];
+  /** How often the reader gets email about the document; null when not signed in. */
+  following: 'instant' | 'daily' | 'none' | null;
   /** The reader's own id, to know their old comments. */
   myId: string | null;
 }

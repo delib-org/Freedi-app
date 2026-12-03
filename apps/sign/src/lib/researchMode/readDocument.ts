@@ -25,6 +25,7 @@ import { checkAdminAccess, checkPermission } from '@/lib/utils/adminAccess';
 import { denyResearchWrite, STATUS } from './access';
 import type { ArgumentView, AuthorView, Polarity, ReplacementView, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
 import { readVotes, VoteDoc } from './wordings';
+import { readFollowing } from './followers';
 import { hidesNames } from './names';
 
 /** Values in one Firestore `in` filter. */
@@ -172,12 +173,13 @@ export async function readResearchDocument(
   const shown = argumentsToShow(allArguments, new Set(wordingIds));
   const byId = new Map(shown.map((argument) => [argument.statementId, argument]));
 
-  const [evaluations, examinations, writeBlock, access, states] = await Promise.all([
+  const [evaluations, examinations, writeBlock, access, states, following] = await Promise.all([
     readVotes(db, Collections.evaluations, wordingIds),
     readVotes(db, Collections.researchExaminations, [...byId.keys()]),
     readWriteBlock(db, documentId, identity),
     identity?.verified ? checkAdminAccess(db, documentId, identity.uid) : null,
     db.collection(Collections.researchReplacements).where('documentId', '==', documentId).get(),
+    readFollowing(db, documentId, identity),
   ]);
   const evaluationsOf = groupVotes(
     evaluations.filter((vote) => vote.source === 'sign' && vote.isResearcher === true)
@@ -271,6 +273,7 @@ export async function readResearchDocument(
   return {
     documentId,
     myId: identity?.uid ?? null,
+    following,
     writeBlock,
     isAdmin: access ? checkPermission(access.permissionLevel, AdminPermissionLevel.admin) : false,
     canPropose: settings.enableSuggestions === true,

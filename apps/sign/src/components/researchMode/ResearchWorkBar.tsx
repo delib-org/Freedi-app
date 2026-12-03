@@ -3,6 +3,7 @@
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { Draft, matchesFilter, orphanDrafts, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
+import FollowingChoice from './FollowingChoice';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
@@ -74,6 +75,7 @@ export default function ResearchWorkBar() {
           </button>
         ))}
       </div>
+      <FollowingChoice />
     </div>
   );
 }

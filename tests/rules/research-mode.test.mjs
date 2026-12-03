@@ -100,6 +100,8 @@ describe('Research Mode', () => {
 		await assertFails(getDoc(vote));
 		await assertFails(getDoc(doc(db(), 'researchReplacements', 'p')));
 		await assertFails(setDoc(doc(db(), 'researchReplacements', 'p'), { accruedMs: 1e12 }));
+		await assertFails(getDoc(doc(db(), 'researchFollowers', `d--${ME}`)));
+		await assertFails(setDoc(doc(db(), 'researchFollowers', `d--${ME}`), { frequency: 'instant' }));
 		await assertFails(setDoc(doc(db(), 'evidenceVerdicts', 'x', 'versions', 'v'), { force: 1 }));
 	});
 });

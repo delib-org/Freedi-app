@@ -5855,5 +5855,21 @@
   "researchMode.confirmReplacementHelp": "The paragraph takes the proposed text. The present text and its arguments move to Earlier wordings.",
   "researchMode.replacementRefused": "The conditions changed, or the scores are still being updated. Look again in a moment.",
   "researchMode.confirmReplacementYes": "Yes, replace the text",
-  "researchMode.show.near": "Close to replacing"
+  "researchMode.show.near": "Close to replacing",
+  "researchMode.following": "Email updates",
+  "researchMode.following.instant": "Every new wording and argument",
+  "researchMode.following.daily": "Once a day",
+  "researchMode.following.none": "Off",
+  "researchMode.email.newWording": "A new proposed wording",
+  "researchMode.email.newStrengthen": "A new strengthening argument",
+  "researchMode.email.newCritique": "A new critique",
+  "researchMode.email.replyTo": "About the argument",
+  "researchMode.email.open": "Open in Sign",
+  "researchMode.email.subject": "New in: {document}",
+  "researchMode.email.subjectDaily": "Today in: {document}",
+  "researchMode.email.why": "You get this because you follow this document.",
+  "researchMode.email.unsubscribe": "Stop these emails",
+  "researchMode.email.unsubscribeAsk": "Stop emails about this document?",
+  "researchMode.email.unsubscribeDone": "Done. No more emails about this document.",
+  "researchMode.email.unsubscribeInvalid": "This link is not valid."
 }
