@@ -34,6 +34,14 @@ export const ResearchValiditySchema = object({
 
 export type ResearchValidity = InferOutput<typeof ResearchValiditySchema>;
 
+/** An argument nobody examined: the model's prior, and no influence. */
+export const BETA_PRIOR_VALIDITY: ResearchValidity = {
+	alpha: 2,
+	beta: 2,
+	stands: 0.5,
+	modelVersion: 'beta-evidence-v1',
+};
+
 export const ResearchModeAdvancedSchema = object({
 	refutationWeight: number(),
 	waitingPeriodDays: number(),
@@ -124,4 +132,15 @@ export function mergeResearchModeSettings(
 	}
 
 	return merged;
+}
+
+/** Scores are out of date when the mode is turned on or its weight changes. */
+export function needsResearchRescore(before: unknown, after: unknown): boolean {
+	const weightOf = (settings: unknown): number =>
+		resolveResearchModeAdvanced(asRecord(settings).researchModeAdvanced).refutationWeight;
+
+	return (
+		isResearchModeOn(after) &&
+		(!isResearchModeOn(before) || weightOf(before) !== weightOf(after))
+	);
 }

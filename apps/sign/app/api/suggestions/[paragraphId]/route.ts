@@ -8,6 +8,9 @@ import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentSta
 import { getDemographicName } from '@/lib/firebase/demographicQueries';
 import { Collections, StatementType, Statement, SourceApp } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
+import { denyResearchWrite, findPlace } from '@/lib/researchMode/access';
+import { requestJob } from '@/lib/researchMode/jobs';
+import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
@@ -164,11 +167,20 @@ export async function POST(
       );
     }
 
+    const researchPlace = await findPlace(db, paragraphId);
+    if (researchPlace) {
+      const identity = await getParticipantIdentity(request);
+      const researchDenied =
+        (await denyWithoutDocumentAccess(db, researchPlace.documentId, identity)) ??
+        (await denyResearchWrite(db, researchPlace.documentId, identity));
+      if (researchDenied) return researchDenied;
+    }
+
     // Check if user is admin (admins can create unlimited suggestions)
     const isAdmin = await isVerifiedDocumentAdmin(db, documentId, await getParticipantIdentity(request));
 
-    // Non-admin users are limited to one suggestion per paragraph
-    if (!isAdmin) {
+    // Non-admin users are limited to one suggestion per paragraph (not in Research Mode)
+    if (!isAdmin && !researchPlace) {
       const existingSuggestionSnapshot = await db
         .collection(Collections.statements)
         .where('parentId', '==', paragraphId)
@@ -230,6 +242,7 @@ export async function POST(
 
     // Write to statements collection (new system)
     await db.collection(Collections.statements).doc(suggestionStatement.statementId).set(suggestionStatement);
+    if (researchPlace) await requestJob(db, 'wording', suggestionStatement.statementId);
 
     // Research logging — check top-level document's settings
     const topDocForResearch = await db.collection(Collections.statements).doc(documentId).get();
@@ -334,6 +347,14 @@ export async function PUT(
       return NextResponse.json(
         { error: 'Not authorized to edit this suggestion' },
         { status: 403 }
+      );
+    }
+
+    // Research Mode: what others tested keeps its text
+    if ((await findPlace(db, suggestionId)) && (await wasWordingTested(db, statement))) {
+      return NextResponse.json(
+        { error: 'This wording was already tested. Propose a new wording instead.' },
+        { status: 409 }
       );
     }
 

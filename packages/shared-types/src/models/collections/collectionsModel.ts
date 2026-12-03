@@ -183,4 +183,7 @@ export enum Collections {
     tableAssignmentRoster = 'tableAssignmentRoster',
     tableAssignmentCounters = 'tableAssignmentCounters',
     tableAssignmentSeats = 'tableAssignmentSeats',
+
+    // Sign Research Mode: score updates to run (server-only)
+    researchModeJobs = 'researchModeJobs',
 }

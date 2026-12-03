@@ -1,0 +1,294 @@
+/**
+ * @jest-environment node
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { BETA_PRIOR_VALIDITY, StatementType } from '@freedi/shared-types';
+import { getFirestoreAdmin, verifyAuthHeader } from '@/lib/firebase/admin';
+import { isUserBlocked } from '@/lib/admin/blocklist';
+import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
+import { POST as addArgument } from '../../../../app/api/research/arguments/route';
+import { PUT as editArgument, DELETE as deleteArgument } from '../../../../app/api/research/arguments/[argumentId]/route';
+import { POST as examine, DELETE as withdraw } from '../../../../app/api/research/arguments/[argumentId]/examination/route';
+import { GET as readWording } from '../../../../app/api/research/wordings/[wordingId]/route';
+import { POST as evaluate } from '../../../../app/api/suggestion-evaluations/[suggestionId]/route';
+
+jest.mock('@/lib/firebase/admin', () => ({
+  verifyAuthHeader: jest.fn(),
+  verifySessionCookieValue: jest.fn(),
+  getFirestoreAdmin: jest.fn(),
+}));
+jest.mock('@/lib/admin/blocklist', () => ({ isUserBlocked: jest.fn() }));
+jest.mock('@/lib/utils/adminAccess', () => ({
+  checkAdminAccess: jest.fn(),
+  checkDocumentAccess: jest.fn(),
+  checkPermission: (level: string | null) => level === 'admin' || level === 'owner',
+}));
+
+type Fields = Record<string, unknown>;
+type Store = Record<string, Record<string, Fields>>;
+let store: Store;
+
+/** Enough Firestore for these routes: equality, `in`, array-contains, limit. */
+function fakeDb(): unknown {
+  const docRef = (name: string, id: string) => ({
+    id,
+    name,
+    get: async () => ({ exists: Boolean(store[name]?.[id]), data: () => store[name]?.[id], ref: docRef(name, id) }),
+    set: async (data: Fields) => { (store[name] ??= {})[id] = data; },
+    update: async (data: Fields) => { store[name][id] = { ...store[name][id], ...data }; },
+    delete: async () => { delete store[name]?.[id]; },
+  });
+  type Test = (row: Fields) => boolean;
+  const query = (name: string, tests: Test[], max = Infinity): Fields => ({
+    where: (field: string, op: string, value: unknown) =>
+      query(name, [...tests, (row) => {
+        const actual = row[field];
+        if (op === 'in') return (value as unknown[]).includes(actual);
+        if (op === 'array-contains') return Array.isArray(actual) && actual.includes(value);
+
+        return actual === value;
+      }], max),
+    limit: (count: number) => query(name, tests, count),
+    get: async () => {
+      const docs = Object.values(store[name] ?? {})
+        .filter((row) => tests.every((test) => test(row)))
+        .slice(0, max)
+        .map((row) => ({ data: () => row }));
+
+      return { docs, size: docs.length, empty: docs.length === 0 };
+    },
+  });
+  const transaction = {
+    get: (target: { get: () => unknown }) => target.get(),
+    set: (target: ReturnType<typeof docRef>, data: Fields) => void target.set(data),
+    update: (target: ReturnType<typeof docRef>, data: Fields) => void target.update(data),
+    delete: (target: ReturnType<typeof docRef>) => void target.delete(),
+  };
+
+  return {
+    collection: (name: string) => ({ ...query(name, []), doc: (id: string) => docRef(name, id) }),
+    runTransaction: (run: (t: typeof transaction) => Promise<unknown>) => run(transaction),
+  };
+}
+
+function call(body?: Fields, method = 'POST'): NextRequest {
+  return new NextRequest('http://localhost/api/research', {
+    method,
+    headers: { authorization: 'Bearer token' },
+    ...(body && { body: JSON.stringify(body) }),
+  });
+}
+
+const argumentContext = (argumentId: string) => ({ params: Promise.resolve({ argumentId }) });
+const wordingContext = (wordingId: string) => ({ params: Promise.resolve({ wordingId }) });
+
+function signIn(uid: string, isAnonymous = false): void {
+  (verifyAuthHeader as jest.Mock).mockResolvedValue({ uid, email: null, displayName: uid, isAnonymous });
+}
+function access(permissionLevel: string | null): void {
+  (checkAdminAccess as jest.Mock).mockResolvedValue({
+    isAdmin: permissionLevel !== null, permissionLevel, isViewer: permissionLevel === 'viewer',
+  });
+}
+function settings(change: Fields): void {
+  store.statements.doc.signSettings = { researchMode: true, ...change };
+}
+const jobs = (): string[] => Object.keys(store.researchModeJobs ?? {}).sort();
+const newArgument = { parentId: 'p', text: 'Too vague', dialecticType: 'critique' };
+
+const routes: Array<[string, () => Promise<NextResponse>]> = [
+  ['add', () => addArgument(call(newArgument))],
+  ['edit', () => editArgument(call({ text: 'Other text' }, 'PUT'), argumentContext('k1'))],
+  ['delete', () => deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))],
+  ['examine', () => examine(call({ vote: 'endorse' }), argumentContext('k1'))],
+  ['withdraw', () => withdraw(call(undefined, 'DELETE'), argumentContext('k1'))],
+  ['read', () => readWording(call(undefined, 'GET'), wordingContext('p'))],
+];
+const writes = routes.filter(([name]) => name !== 'read');
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  store = {
+    statements: {
+      doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true } },
+      p: { statementId: 'p', parentId: 'doc', topParentId: 'doc', statementType: StatementType.paragraph, statement: 'Text', creatorId: 'owner' },
+      k1: {
+        statementId: 'k1', parentId: 'p', parents: ['doc', 'p'], statementType: StatementType.evidence, statement: 'Why',
+        creatorId: 'author', creator: { uid: 'author', displayName: 'Author' }, dialecticType: 'critique',
+        researchValidity: BETA_PRIOR_VALIDITY, createdAt: 1,
+      },
+    },
+  };
+  (getFirestoreAdmin as jest.Mock).mockReturnValue(fakeDb());
+  (isUserBlocked as jest.Mock).mockResolvedValue(false);
+  (checkDocumentAccess as jest.Mock).mockResolvedValue(false);
+  access(null);
+  signIn('reader');
+});
+
+describe('with Research Mode off', () => {
+  it.each(routes)('%s answers 404 and writes nothing', async (_name, run) => {
+    settings({ researchMode: false });
+    const before = JSON.stringify(store);
+    expect((await run()).status).toBe(404);
+    expect(JSON.stringify(store)).toBe(before);
+  });
+
+  it('answers 404 before asking who is calling', async () => {
+    settings({ researchMode: false });
+    (verifyAuthHeader as jest.Mock).mockResolvedValue(null);
+    expect((await addArgument(call(newArgument))).status).toBe(404);
+  });
+
+  it('an ordinary evaluation stores no research field and asks for no score', async () => {
+    settings({ researchMode: false });
+    await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) });
+    expect(Object.keys(store.evaluations['reader--p']).filter((key) => key.startsWith('research'))).toEqual([]);
+    expect(store.statements.p.researchScore).toBeUndefined();
+    expect(jobs()).toEqual([]);
+  });
+
+  it('still refuses to evaluate what you wrote', async () => {
+    settings({ researchMode: false });
+    signIn('owner');
+    const response = await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) });
+    expect(response.status).toBe(403);
+  });
+});
+
+describe('who may write', () => {
+  it.each(writes)('%s refuses an anonymous visitor', async (_name, run) => {
+    signIn('anon', true);
+    expect((await run()).status).toBe(401);
+  });
+  it.each(writes)('%s refuses a blocked person', async (_name, run) => {
+    (isUserBlocked as jest.Mock).mockResolvedValue(true);
+    expect((await run()).status).toBe(403);
+  });
+  it.each(writes)('%s refuses a frozen document', async (_name, run) => {
+    settings({ isFrozen: true });
+    expect((await run()).status).toBe(403);
+  });
+  it.each(writes)('%s refuses a viewer', async (_name, run) => {
+    access('viewer');
+    expect((await run()).status).toBe(403);
+  });
+  it.each(routes)('%s refuses someone outside a private document', async (_name, run) => {
+    settings({ isPublic: false });
+    expect((await run()).status).toBe(403);
+  });
+});
+
+describe('arguments', () => {
+  it('stores an argument at the prior, with its full path, and asks for scoring', async () => {
+    const response = await addArgument(call({ ...newArgument, parentId: 'k1' }));
+    const { argumentId } = await response.json();
+    expect(store.statements[argumentId]).toMatchObject({
+      statementType: 'evidence', sourceApp: 'sign', dialecticType: 'critique', parentId: 'k1',
+      parents: ['doc', 'p', 'k1'], creatorId: 'reader', evidenceStatus: 'pending', researchValidity: BETA_PRIOR_VALIDITY,
+    });
+    expect(jobs()).toEqual([`argument--${argumentId}`]);
+  });
+
+  it.each([{ dialecticType: 'standard' }, { dialecticType: undefined }, { text: ' ' }, { text: 'x'.repeat(2001) }])(
+    'refuses %p',
+    async (change) => expect((await addArgument(call({ ...newArgument, ...change }))).status).toBe(400),
+  );
+
+  it('answers 404 under a comment, the document or an unknown id', async () => {
+    store.statements.c = { statementId: 'c', parentId: 'p', statementType: 'statement' };
+    for (const parentId of ['c', 'doc', 'nothing', 'a/b', 7]) {
+      expect((await addArgument(call({ ...newArgument, parentId }))).status).toBe(404);
+    }
+  });
+
+  it('rewording makes a new argument and hides the old one', async () => {
+    signIn('author');
+    const response = await editArgument(call({ text: 'Clearer words' }, 'PUT'), argumentContext('k1'));
+    const { argumentId } = await response.json();
+    expect(store.statements.k1.hide).toBe(true);
+    expect(store.statements[argumentId]).toMatchObject({ statement: 'Clearer words', dialecticType: 'critique' });
+  });
+
+  it.each([
+    ['examined', () => { store.evaluations = { v: { statementId: 'k1', researchVote: true } }; }],
+    ['answered', () => { store.statements.k2 = { ...store.statements.k1, statementId: 'k2', parentId: 'k1' }; }],
+  ])('once %s, its author can neither edit nor delete it; an admin can delete', async (_why, arrange) => {
+    arrange();
+    signIn('author');
+    expect((await editArgument(call({ text: 'Other text' }, 'PUT'), argumentContext('k1'))).status).toBe(409);
+    expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))).status).toBe(409);
+    signIn('boss');
+    access('admin');
+    expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))).status).toBe(200);
+    expect(store.statements.k1.hide).toBe(true);
+    expect(jobs()).toEqual(['wording--p']);
+  });
+
+  it('nobody else edits or deletes it', async () => {
+    expect((await editArgument(call({ text: 'Other text' }, 'PUT'), argumentContext('k1'))).status).toBe(403);
+    expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))).status).toBe(403);
+  });
+});
+
+describe('examination', () => {
+  it('is one changeable vote per person', async () => {
+    await examine(call({ vote: 'endorse' }), argumentContext('k1'));
+    await examine(call({ vote: 'reject' }), argumentContext('k1'));
+    expect(Object.keys(store.evaluations)).toEqual(['reader--k1']);
+    expect(store.evaluations['reader--k1']).toMatchObject({ evaluation: -1, researchVote: true, source: 'sign' });
+    expect(jobs()).toEqual(['wording--p']);
+    await withdraw(call(undefined, 'DELETE'), argumentContext('k1'));
+    expect(store.evaluations).toEqual({});
+  });
+
+  it('is not for the author, and not for wordings', async () => {
+    expect((await examine(call({ vote: 'endorse' }), argumentContext('p'))).status).toBe(404);
+    signIn('author');
+    expect((await examine(call({ vote: 'endorse' }), argumentContext('k1'))).status).toBe(403);
+  });
+
+  it('refuses another vote', async () => {
+    expect((await examine(call({ vote: 'maybe' }), argumentContext('k1'))).status).toBe(400);
+  });
+
+  it('cannot be cast through the evaluation route', async () => {
+    const response = await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'k1' }) });
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('evaluating a wording', () => {
+  it('the importer may evaluate the current wording, and the score is asked for', async () => {
+    signIn('owner');
+    const response = await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) });
+    // The consensus counters need FieldValue, which this fake does not apply.
+    expect(response.status).toBe(200);
+    expect(jobs()).toEqual(['wording--p']);
+  });
+});
+
+describe('reading a wording', () => {
+  it('gives counts and my vote, not who voted', async () => {
+    store.evaluations = {
+      a: { statementId: 'k1', evaluatorId: 'reader', evaluation: 1, researchVote: true },
+      b: { statementId: 'k1', evaluatorId: 'someone', evaluation: -1, researchVote: true },
+      c: { statementId: 'k1', evaluatorId: 'author', evaluation: 1, researchVote: true },
+    };
+    const body = await (await readWording(call(undefined, 'GET'), wordingContext('p'))).json();
+    expect(body).toMatchObject({ isCurrent: true, score: null });
+    expect(body.arguments).toHaveLength(1);
+    expect(body.arguments[0]).toMatchObject({ endorsements: 1, rejections: 1, myVote: 1, authorName: 'Author' });
+    expect(JSON.stringify(body)).not.toContain('someone');
+  });
+
+  it('hides names when the document hides them', async () => {
+    settings({ hideUserIdentity: true });
+    const body = await (await readWording(call(undefined, 'GET'), wordingContext('p'))).json();
+    expect(body.arguments[0].authorName).toBeNull();
+  });
+
+  it('is not for arguments', async () => {
+    expect((await readWording(call(undefined, 'GET'), wordingContext('k1'))).status).toBe(404);
+  });
+});

@@ -1,0 +1,113 @@
+import { StatementType } from '../TypeEnums';
+import type { Statement } from '../statement/StatementTypes';
+import { isResearchModeOn } from './researchModeModel';
+
+/**
+ * Where a statement sits in Research Mode:
+ * document → paragraph (its text is the current wording) → option (a proposed
+ * wording) → argument → argument…
+ */
+
+/** Work for the server: writing one of these starts a score update. */
+export interface ResearchModeJob {
+	kind: 'argument' | 'wording' | 'document';
+	/** The argument to score, the wording to recompute, or the whole document. */
+	targetId: string;
+	requestedAt: number;
+	/** Makes every request a change, so two in one millisecond both count. */
+	requestId: string;
+}
+
+export interface ResearchPlace {
+	document: Statement;
+	documentId: string;
+	paragraph: Statement;
+	/** The paragraph itself (current wording) or an option (proposed wording). */
+	wording: Statement;
+	/** The statement asked about: the wording, or an argument below it. */
+	node: Statement;
+}
+
+type LoadStatement = (statementId: string) => Promise<Statement | undefined>;
+
+interface ParagraphMeta {
+	isNonInteractive?: boolean;
+	isInsertionPoint?: boolean;
+	removed?: boolean;
+	paragraphType?: string;
+}
+
+const HEADING_BLOCK = /^h[1-6]$/;
+
+export function isResearchArgument(statement: Statement): boolean {
+	// researchValidity is written by the server only (firestore.rules), so a
+	// statement a browser wrote directly is never an argument.
+	return (
+		statement.statementType === StatementType.evidence && statement.researchValidity !== undefined
+	);
+}
+
+function isParagraph(statement: Statement): boolean {
+	return (
+		statement.statementType === StatementType.paragraph ||
+		statement.doc?.isOfficialParagraph === true
+	);
+}
+
+/** Headings, insertion points, closed paragraphs and empty ones are not discussed. */
+export function isDiscussedParagraph(statement: Statement): boolean {
+	const doc: ParagraphMeta | undefined = statement.doc;
+	const blockType = statement.blockType ?? doc?.paragraphType ?? '';
+
+	return (
+		isParagraph(statement) &&
+		statement.hide !== true &&
+		!HEADING_BLOCK.test(blockType) &&
+		doc?.isNonInteractive !== true &&
+		doc?.isInsertionPoint !== true &&
+		doc?.removed !== true &&
+		// Old documents may lack the field
+		Boolean(statement.statement?.trim())
+	);
+}
+
+/**
+ * Find a statement's wording and document by walking up, trusting only the
+ * parent links. `topParentId` is not used: for a document nested in a group it
+ * names the group, and a writer can choose it.
+ *
+ * @returns null unless it is a live wording or argument in a document whose
+ * Research Mode is on.
+ */
+export async function findResearchPlace(
+	loadStatement: LoadStatement,
+	statementId: string,
+): Promise<ResearchPlace | null> {
+	// Old statements may have no parent, or an id that is not a document name
+	const load = async (id: string | undefined): Promise<Statement | undefined> =>
+		id && !id.includes('/') ? loadStatement(id) : undefined;
+
+	const node = await load(statementId);
+	let current = node;
+	const seen = new Set<string>();
+
+	while (current && isResearchArgument(current)) {
+		if (current.hide === true || seen.has(current.statementId)) return null;
+		seen.add(current.statementId);
+		current = await load(current.parentId);
+	}
+
+	const wording = current;
+	if (!node || !wording || wording.hide === true) return null;
+
+	const isProposal = !isParagraph(wording) && wording.statementType === StatementType.option;
+	const paragraph = isProposal ? await load(wording.parentId) : wording;
+	if (!paragraph || !isDiscussedParagraph(paragraph)) return null;
+
+	const document = await load(paragraph.parentId);
+	if (!document || !isResearchModeOn((document as { signSettings?: unknown }).signSettings)) {
+		return null;
+	}
+
+	return { document, documentId: paragraph.parentId, paragraph, wording, node };
+}

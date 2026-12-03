@@ -1,0 +1,132 @@
+/**
+ * Who may read and write in Research Mode. Off, unknown and hidden all answer
+ * 404, before anything about the caller is checked.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import type { Firestore } from 'firebase-admin/firestore';
+import {
+  AdminPermissionLevel,
+  Collections,
+  findResearchPlace,
+  ResearchPlace,
+  Statement,
+} from '@freedi/shared-types';
+import { isUserBlocked } from '@/lib/admin/blocklist';
+import { FROZEN_DOCUMENT_ERROR, isDocumentFrozen } from '@/lib/admin/documentStatus';
+import {
+  denyWithoutDocumentAccess,
+  getParticipantIdentity,
+  ParticipantIdentity,
+} from '@/lib/auth/requestIdentity';
+import { getFirestoreAdmin } from '@/lib/firebase/admin';
+import { checkAdminAccess, checkPermission } from '@/lib/utils/adminAccess';
+import { logError } from '@/lib/utils/errorHandling';
+
+export const STATUS = {
+  BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+  SERVER_ERROR: 500,
+} as const;
+
+export interface ResearchReader {
+  db: Firestore;
+  place: ResearchPlace;
+  identity: ParticipantIdentity | null;
+}
+
+export interface ResearchWriter extends ResearchReader {
+  identity: ParticipantIdentity;
+  isAdmin: boolean;
+}
+
+export function refuse(status: number, error: string): NextResponse {
+  return NextResponse.json({ error }, { status });
+}
+
+export function findPlace(db: Firestore, statementId: string): Promise<ResearchPlace | null> {
+  return findResearchPlace(
+    async (id) =>
+      (await db.collection(Collections.statements).doc(id).get()).data() as Statement | undefined,
+    statementId
+  );
+}
+
+/** Writers are researchers: a real account, so nobody can vote twice. */
+export async function denyResearchWrite(
+  db: Firestore,
+  documentId: string,
+  identity: ParticipantIdentity | null
+): Promise<NextResponse | null> {
+  if (!identity?.verified || identity.isAnonymous) {
+    return refuse(STATUS.UNAUTHORIZED, 'Sign in with Google to interact');
+  }
+  if (await isUserBlocked(db, documentId, identity.uid)) {
+    return refuse(STATUS.FORBIDDEN, 'You are not permitted to contribute to this document');
+  }
+  if (await isDocumentFrozen(db, documentId)) return refuse(STATUS.FORBIDDEN, FROZEN_DOCUMENT_ERROR);
+
+  return null;
+}
+
+export async function openForReading(
+  request: NextRequest,
+  statementId: string
+): Promise<ResearchReader | NextResponse> {
+  const db = getFirestoreAdmin();
+  const place = await findPlace(db, statementId);
+  if (!place) return refuse(STATUS.NOT_FOUND, 'Not found');
+
+  const identity = await getParticipantIdentity(request);
+  const denied = await denyWithoutDocumentAccess(db, place.documentId, identity);
+
+  return denied ?? { db, place, identity };
+}
+
+export async function openForWriting(
+  request: NextRequest,
+  statementId: string
+): Promise<ResearchWriter | NextResponse> {
+  const reader = await openForReading(request, statementId);
+  if (reader instanceof NextResponse) return reader;
+
+  const { db, place, identity } = reader;
+  const denied = await denyResearchWrite(db, place.documentId, identity);
+  if (denied || !identity) return denied ?? refuse(STATUS.UNAUTHORIZED, 'Sign in with Google to interact');
+
+  const access = await checkAdminAccess(db, place.documentId, identity.uid);
+  if (access.isViewer) return refuse(STATUS.FORBIDDEN, 'You can read this document but not change it');
+
+  return {
+    db,
+    place,
+    identity,
+    isAdmin: checkPermission(access.permissionLevel, AdminPermissionLevel.admin),
+  };
+}
+
+/** A rule broken inside a transaction, carried out of it as a response. */
+export class Refusal extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+export async function respond(
+  operation: string,
+  handle: () => Promise<NextResponse>
+): Promise<NextResponse> {
+  try {
+    return await handle();
+  } catch (error) {
+    if (error instanceof Refusal) return refuse(error.status, error.message);
+    logError(error, { operation });
+
+    return refuse(STATUS.SERVER_ERROR, 'Internal server error');
+  }
+}

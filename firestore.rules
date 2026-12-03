@@ -2160,7 +2160,7 @@ service cloud.firestore {
       // updates, not creates, so they are unaffected by this pin.
       allow create: if request.auth.uid != null &&
                        statementId != 'quarantined' &&
-                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled']) &&
+                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore']) &&
                        !setsCreatorRoleOnCreate() &&
                        !setsOrganizationIdOnCreate() &&
                        !createsClassReplyFields() &&
@@ -2177,9 +2177,11 @@ service cloud.firestore {
                        (request.resource.data.get('agoraSessionId', null) == null ||
                         !agoraRemovedFrom(request.resource.data.agoraSessionId));
 
+      // researchValidity marks a Sign Research Mode argument: only the server
+      // writes, edits or deletes one. researchScore is a wording's score.
       allow update: if request.auth.uid != null &&
-                       !resource.data.keys().hasAny(['agreementBallot']) &&
-                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled']) &&
+                       !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore']) &&
                        !changesAnswerModeration() &&
                        !unhidesHeldAnswerWithoutHost() &&
                        !movesModeratedAnswerWithoutHost() &&
@@ -2210,7 +2212,7 @@ service cloud.firestore {
       // Inside a private level, deleting needs a way into it as well: someone who
       // has left could otherwise delete their question and make it again, open,
       // over the members' answers still filed under it.
-      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot']) &&
+      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
                        (mayWorkInScope(resource.data.get('accessScope', 'open')) || isSystemAdmin()) &&
                        isAuthorized();
 
@@ -3174,7 +3176,11 @@ service cloud.firestore {
                && request.resource.data.evaluation is number
                && request.resource.data.evaluation >= -1
                && request.resource.data.evaluation <= 1
-               && request.resource.data.updatedAt is number;
+               && request.resource.data.updatedAt is number
+               // Sign Research Mode counts only what the server wrote: its own
+               // mark, and the 'sign' source its API puts on every evaluation.
+               && !request.resource.data.keys().hasAny(['researchVote'])
+               && request.resource.data.get('source', '') != 'sign';
       }
 
       // Who the vote claims to be, in all three places it says so. The trigger

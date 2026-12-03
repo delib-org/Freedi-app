@@ -1,0 +1,36 @@
+import { randomUUID } from 'node:crypto';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { Collections, ResearchModeJob } from '@freedi/shared-types';
+import { logError } from '@/lib/utils/errorHandling';
+
+type JobKind = ResearchModeJob['kind'];
+
+function jobRef(db: Firestore, kind: JobKind, targetId: string) {
+  return db.collection(Collections.researchModeJobs).doc(`${kind}--${targetId}`);
+}
+
+function newJob(kind: JobKind, targetId: string): ResearchModeJob {
+  return { kind, targetId, requestedAt: Date.now(), requestId: randomUUID() };
+}
+
+/** Ask the server to update scores, together with the write that changed them. */
+export function queueJob(
+  transaction: Transaction,
+  db: Firestore,
+  kind: JobKind,
+  targetId: string
+): void {
+  transaction.set(jobRef(db, kind, targetId), newJob(kind, targetId));
+}
+
+/**
+ * The same after a write that is already stored. A failure must not report that
+ * write as failed: the next change to the wording updates its score anyway.
+ */
+export async function requestJob(db: Firestore, kind: JobKind, targetId: string): Promise<void> {
+  try {
+    await jobRef(db, kind, targetId).set(newJob(kind, targetId));
+  } catch (error) {
+    logError(error, { operation: 'researchMode.requestJob', metadata: { kind, targetId } });
+  }
+}

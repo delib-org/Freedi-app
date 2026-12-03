@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
-import { Collections, AdminPermissionLevel, mergeResearchModeSettings, ResearchModeSettings } from '@freedi/shared-types';
+import {
+  Collections,
+  AdminPermissionLevel,
+  mergeResearchModeSettings,
+  needsResearchRescore,
+  ResearchModeSettings,
+} from '@freedi/shared-types';
+import { requestJob } from '@/lib/researchMode/jobs';
 import { DemographicMode, SurveyTriggerMode, IdentityDisplayMode, isIdentityDisplayMode, resolveIdentityDisplayMode } from '@/types/demographics';
 import { TextDirection, TocPosition, ExplanationVideoMode, FooterMode, DEFAULT_LOGO_URL, DEFAULT_BRAND_NAME, HeaderColors, DEFAULT_HEADER_COLORS } from '@/types';
 import { logger } from '@/lib/utils/logger';
@@ -375,6 +382,7 @@ export async function PUT(
       signSettings: settings,
       lastUpdate: Date.now(),
     });
+    if (needsResearchRescore(existingSettings, settings)) await requestJob(db, 'document', docId);
 
     logger.info(`[API] Settings updated for document ${docId} by user ${userId}`);
 

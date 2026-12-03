@@ -7,6 +7,8 @@ import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { Collections, calcBinaryConsensus } from '@freedi/shared-types';
 import type { Statement, StatementEvaluation } from '@freedi/shared-types';
 import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentStatus';
+import { denyResearchWrite, findPlace } from '@/lib/researchMode/access';
+import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
 
 interface EvaluationInput {
@@ -197,7 +199,15 @@ export async function POST(
 
     const suggestion = suggestionSnap.data() as Statement | undefined;
 
-    if (suggestion?.creatorId === userId) {
+    // Research Mode: arguments have their own route, and whoever imported the
+    // document may evaluate the current wording, which is not their proposal.
+    if (suggestion?.researchValidity) {
+      return NextResponse.json({ error: 'Suggestion not found' }, { status: 404 });
+    }
+    const researchPlace = await findPlace(db, suggestionId);
+    const isCurrentWording = researchPlace?.paragraph.statementId === suggestionId;
+
+    if (suggestion?.creatorId === userId && !isCurrentWording) {
       return NextResponse.json(
         { error: 'Cannot evaluate your own suggestion' },
         { status: 403 }
@@ -206,6 +216,14 @@ export async function POST(
 
     const denied = await denyWithoutDocumentAccess(db, suggestion?.topParentId || suggestionId, await getParticipantIdentity(request));
     if (denied) return denied;
+
+    if (researchPlace) {
+      const identity = await getParticipantIdentity(request);
+      const researchDenied =
+        (await denyWithoutDocumentAccess(db, researchPlace.documentId, identity)) ??
+        (await denyResearchWrite(db, researchPlace.documentId, identity));
+      if (researchDenied) return researchDenied;
+    }
 
     if (await isDocumentFrozen(db, suggestion?.topParentId || '')) {
       return NextResponse.json(
@@ -244,6 +262,7 @@ export async function POST(
     // Compute diffs and atomically update statement
     const diffs = computeEvalDiffs(oldEval, evaluation);
     await atomicUpdateStatement(db, suggestionId, diffs, isNew);
+    if (researchPlace) await requestJob(db, 'wording', suggestionId);
 
     logger.info(`[Suggestion Evaluations API] ${isNew ? 'Created' : 'Updated'} evaluation: ${evaluationId} (diff: pro=${diffs.proDiff}, con=${diffs.conDiff})`);
 
@@ -293,6 +312,11 @@ export async function DELETE(
       );
     }
 
+    // A Research Mode examination is withdrawn on its own route
+    if (evalSnap.data()?.researchVote === true) {
+      return NextResponse.json({ error: 'Evaluation not found' }, { status: 404 });
+    }
+
     const oldEval = evalSnap.data()?.evaluation || 0;
 
     // Mark with source before deleting so Firebase function skips the trigger
@@ -302,6 +326,7 @@ export async function DELETE(
     // Compute reverse diffs (newEval = 0 since we're removing) and atomically update
     const diffs = computeEvalDiffs(oldEval, 0);
     await atomicUpdateStatement(db, suggestionId, diffs, false);
+    if (await findPlace(db, suggestionId)) await requestJob(db, 'wording', suggestionId);
 
     logger.info(`[Suggestion Evaluations API] Deleted evaluation: ${evaluationId} (reversed: pro=${diffs.proDiff}, con=${diffs.conDiff})`);
 

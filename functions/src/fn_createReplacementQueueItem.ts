@@ -7,6 +7,7 @@ import {
 	PendingReplacement,
 	ReplacementQueueStatus,
 	functionConfig,
+	isResearchModeOn,
 } from '@freedi/shared-types';
 
 /**
@@ -91,6 +92,9 @@ export const fn_createReplacementQueueItem = onDocumentUpdated(
 			}
 
 			const document = documentSnap.data() as Statement;
+
+			// In Research Mode tests decide, not evaluations alone
+			if (isResearchModeOn((document as { signSettings?: unknown }).signSettings)) return null;
 
 			// Check if version control enabled
 			if (!document.doc?.versionControlSettings?.enabled) {

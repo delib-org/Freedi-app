@@ -15,6 +15,7 @@ import {
 	StatementType,
 	functionConfig,
 	inheritedAccessScope,
+	isResearchModeOn,
 } from '@freedi/shared-types';
 
 /**
@@ -86,6 +87,9 @@ export const fn_autoRemoveParagraph = onDocumentUpdated(
 			if (!documentSnap.exists) return null;
 
 			const document = documentSnap.data() as Statement;
+
+			// In Research Mode an admin removes paragraphs; evaluations alone never do
+			if (isResearchModeOn((document as { signSettings?: unknown }).signSettings)) return null;
 
 			// Check if version control and consensus actions are enabled
 			if (!document.doc?.versionControlSettings?.enabled) return null;

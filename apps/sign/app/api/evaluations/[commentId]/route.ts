@@ -142,6 +142,11 @@ export async function POST(
 
     const comment = commentRef.data();
 
+    // Research Mode arguments are examined on their own route
+    if (comment?.researchValidity) {
+      return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
+    }
+
     const evalDocumentId = comment?.topParentId || commentId;
     const denied = await denyWithoutDocumentAccess(db, evalDocumentId, await getParticipantIdentity(request));
     if (denied) return denied;
@@ -279,6 +284,10 @@ export async function DELETE(
         { error: 'Evaluation not found' },
         { status: 404 }
       );
+    }
+
+    if (evalSnap.data()?.researchVote === true) {
+      return NextResponse.json({ error: 'Evaluation not found' }, { status: 404 });
     }
 
     const oldEval = evalSnap.data()?.evaluation || 0;

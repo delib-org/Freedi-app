@@ -868,6 +868,7 @@ export {
 // Evidence models
 export { EvidenceType } from "./models/evidence/evidenceModel";
 export * from "./models/researchMode/researchModeModel";
+export * from "./models/researchMode/researchModeTree";
 
 // Popper Hebbian models
 export type { PopperHebbianScore } from "./models/popper/popperTypes";

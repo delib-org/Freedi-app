@@ -47,6 +47,7 @@ import { skipWhenDispatcherOwns } from './statementDispatch/cutover';
 // Import function modules
 import { onChatStatementCreated } from './chat/fn_onChatStatementCreated';
 import { onChatEvaluationCreated } from './chat/fn_onChatEvaluationCreated';
+import { onResearchModeJob } from './researchMode/fn_onResearchModeJob';
 import { ssrChat } from './chat/ssrChat';
 import { rescoreStatement } from './chat/fn_rescoreStatement';
 import { redeemInvite, updateMembership } from './chat/fn_invite';
@@ -635,6 +636,14 @@ exports.onChatEvaluationCreated = createFirestoreFunction(
 	onChatEvaluationCreated,
 	'onChatEvaluationCreated',
 	{ maxInstances: TRIGGER_MAX_INSTANCES.ratingSideEffect },
+);
+// Sign Research Mode. Starts only on its own job collection, so nothing else runs it.
+exports.onResearchModeJob = createFirestoreFunction(
+	`/${Collections.researchModeJobs}/{jobId}`,
+	onDocumentWritten,
+	onResearchModeJob,
+	'onResearchModeJob',
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.researchMode },
 );
 exports.ssrChat = ssrChat;
 exports.rescoreStatement = rescoreStatement;
