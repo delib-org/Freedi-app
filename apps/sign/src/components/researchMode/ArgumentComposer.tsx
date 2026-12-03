@@ -125,7 +125,7 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
         <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}
         </Button>
-        <Button variant="ghost" onClick={discard}>
+        <Button variant="ghost" className={styles.key} onClick={discard}>
           {t('Cancel')}
         </Button>
       </div>

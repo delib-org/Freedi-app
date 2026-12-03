@@ -215,7 +215,7 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
             <Button loading={isSaving} disabled={isSaving} onClick={() => void confirm()}>
               {t('researchMode.confirmReplacementYes')}
             </Button>
-            <Button variant="ghost" onClick={cancel}>
+            <Button variant="ghost" className={styles.key} onClick={cancel}>
               {t('Cancel')}
             </Button>
           </div>

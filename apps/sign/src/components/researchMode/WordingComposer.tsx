@@ -82,7 +82,7 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
         <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}
         </Button>
-        <Button variant="ghost" onClick={() => close()}>
+        <Button variant="ghost" className={styles.key} onClick={() => close()}>
           {t('Cancel')}
         </Button>
       </div>

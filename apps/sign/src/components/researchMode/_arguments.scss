@@ -66,12 +66,13 @@
 }
 
 .sign {
-  background: color-mix(in srgb, var(--tone) 30%, var(--card-default));
-  color: var(--text-primary);
+  // Says which side; not a button to add with
+  color: color-mix(in srgb, var(--tone) 55%, var(--text-primary));
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
+    stroke-width: 3;
   }
 }
 
@@ -122,23 +123,8 @@
 }
 
 .step {
-  --tone: var(--text-secondary);
   width: 44px;
   height: 44px;
-  border: 0;
-  background-clip: content-box;
-  padding: 8px;
-  background: color-mix(in srgb, var(--tone) 30%, var(--card-default));
-  color: var(--text-primary);
-  cursor: pointer;
-
-  &--strengthen {
-    --tone: var(--agree);
-  }
-
-  &--critique {
-    --tone: var(--disagree);
-  }
 }
 
 .question {
@@ -155,36 +141,13 @@
   align-items: center;
   gap: var(--spacing-xs);
   min-height: 44px;
-  border: 0;
-  background: none;
-  color: var(--btn-primary);
-  font: inherit;
-  font-size: var(--h6-font-size);
+  padding-inline: var(--spacing-sm);
   text-align: start;
-  cursor: pointer;
 }
 
 .add {
   justify-self: start;
-  padding-inline: var(--spacing-sm);
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--btn-primary) 10%, var(--card-default));
   font-weight: 600;
-}
-
-.chip {
-  padding-inline: var(--spacing-sm);
-  border-radius: var(--radius-full);
-
-  &[aria-pressed='true'] {
-    background: var(--btn-primary);
-    color: var(--card-default);
-  }
-}
-
-.linkButton {
-  padding: 0;
-  text-decoration: underline;
 }
 
 .summary {
@@ -197,6 +160,7 @@
 
 .composer {
   display: grid;
+  margin-block-start: var(--spacing-sm);
   gap: var(--spacing-xs);
   width: 100%;
 
@@ -222,30 +186,16 @@
 }
 
 .polarity {
-  --tone: var(--agree);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 1;
   gap: var(--spacing-xs);
   min-height: 44px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--tone) 10%, var(--card-default));
-  color: var(--text-primary);
-  cursor: pointer;
-
-  &--critique {
-    --tone: var(--disagree);
-  }
 
   input {
     position: absolute;
     opacity: 0;
-  }
-
-  &:has(input:checked) {
-    background: color-mix(in srgb, var(--tone) 40%, var(--card-default));
-    font-weight: 700;
   }
 
   &:has(input:focus-visible) {

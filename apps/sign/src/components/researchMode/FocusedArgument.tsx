@@ -71,6 +71,7 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
       {next && view.writeBlock === null && (
         <Button
           variant={argument.myVote === null && !argument.isMine ? 'secondary' : 'primary'}
+          className={argument.myVote === null && !argument.isMine ? styles.key : undefined}
           onClick={() => go({ show: location.show, argument: next.argumentId })}>
           {t('researchMode.next')}
         </Button>

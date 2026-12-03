@@ -177,7 +177,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
             </button>
           ) : (
             shown.length < proposals.length && (
-              <Button variant="ghost" onClick={() => setShowAll(true)}>
+              <Button variant="ghost" className={styles.key} onClick={() => setShowAll(true)}>
                 {t('researchMode.showMore').replace('{n}', String(proposals.length - shown.length))}
               </Button>
             )

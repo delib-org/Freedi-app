@@ -6,7 +6,7 @@ import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
 import { sanitizeHTML } from '@/lib/utils/sanitize';
-import { allWordings, childrenOf, earlierOf, initialOf, replacementOf, shortText } from '@/lib/researchMode/view';
+import { allWordings, childrenOf, earlierOf, replacementOf, shortText } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
@@ -71,7 +71,6 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
     >
       {!isCurrent && (
         <div className={styles.head}>
-          <span className={styles.avatar} aria-hidden="true">{initialOf(name)}</span>
           <span className={styles.name} dir="auto">{name}</span>
           {isLeading && (
             <span className={styles.crown} role="img" aria-label={t('researchMode.leads')} data-hint-tap="" {...hint(t('researchMode.leads'), t('researchMode.hint.leads'))}>
@@ -192,7 +191,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           >
             {t('researchMode.confirmDelete')}
           </Button>
-          <Button size="small" variant="ghost" onClick={() => setIsWithdrawing(false)}>
+          <Button size="small" variant="ghost" className={styles.key} onClick={() => setIsWithdrawing(false)}>
             {t('Cancel')}
           </Button>
         </div>

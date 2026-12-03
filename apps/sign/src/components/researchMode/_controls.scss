@@ -1,5 +1,4 @@
 .icon {
-  --tone: var(--btn-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7,35 +6,10 @@
   min-width: 44px;
   min-height: 44px;
   padding-inline: 0.5rem;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-body);
-  font: inherit;
-  font-size: var(--h6-font-size);
   list-style: none;
-  text-decoration: none;
-  cursor: pointer;
 
   &::-webkit-details-marker {
     display: none;
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--tone) 12%, transparent);
-    color: var(--text-primary);
-  }
-
-  &:disabled {
-    cursor: progress;
-  }
-
-  &--agree {
-    --tone: var(--agree);
-  }
-
-  &--disagree {
-    --tone: var(--disagree);
   }
 
   &--alert {
@@ -51,39 +25,11 @@
       background: var(--warning);
     }
   }
-
-  // An examination is a box, a wish is round
-  &--boxed {
-    border-radius: var(--radius-sm);
-  }
-
-  // Figure and ground: the answer given is the solid one
-  &[aria-pressed='true'] {
-    background: var(--btn-primary);
-    color: var(--card-default);
-    font-weight: 700;
-  }
-
-  &[aria-expanded='true'] {
-    background: color-mix(in srgb, var(--tone) 12%, transparent);
-    color: var(--text-primary);
-  }
 }
 
-.icon,
-.meter,
-.add,
-.opener,
-.select,
-.chip,
-.summary,
-.linkButton,
-.conditionsHead,
-.step {
-  &:focus-visible {
-    outline: 2px solid var(--btn-primary);
-    outline-offset: 2px;
-  }
+.meter:focus-visible {
+  outline: 2px solid var(--btn-primary);
+  outline-offset: 2px;
 }
 
 .mirrored:dir(rtl) svg {
@@ -100,29 +46,29 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-full);
   color: var(--text-primary);
   font-size: var(--h6-font-size);
 }
 
 .pending {
-  background: color-mix(in srgb, var(--warning) 22%, var(--card-default));
-
   svg {
     width: 16px;
     height: 16px;
+    fill: var(--warning);
   }
 
   &--mine {
     font-weight: 700;
-    background: color-mix(in srgb, var(--warning) 45%, var(--card-default));
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
   }
 }
 
 .ready {
   white-space: nowrap;
-  background: color-mix(in srgb, var(--agree) 22%, var(--card-default));
   font-weight: 700;
 }
 
@@ -130,6 +76,7 @@
 .answers {
   display: inline-flex;
   align-items: center;
+  gap: 0.25rem;
 }
 
 .hint {

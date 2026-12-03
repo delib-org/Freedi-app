@@ -37,7 +37,6 @@ export default function WordingEvaluation({ wording }: { wording: WordingView })
             icon={value === 1 ? 'thumbUp' : 'thumbDown'}
             label={t(value === 1 ? 'researchMode.for' : 'researchMode.against')}
             more={t(value === 1 ? 'researchMode.hint.for' : 'researchMode.hint.against')}
-            tone={value === 1 ? 'agree' : 'disagree'}
             aria-pressed={wording.myEvaluation === value}
             disabled={isSaving}
             onClick={() => evaluate(value)}

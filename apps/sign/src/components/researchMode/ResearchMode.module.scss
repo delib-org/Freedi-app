@@ -2,6 +2,7 @@
 @use './wordings';
 @use './controls';
 @use './arguments';
+@use './keys';
 @use './reveal';
 
 .bar {
@@ -50,10 +51,9 @@
     justify-items: center;
     gap: 0.25rem;
     padding-block: var(--spacing-xs);
-    border-radius: var(--radius-sm);
-    background: var(--background);
     color: var(--text-primary);
     font-size: var(--h6-font-size);
+    cursor: help;
     text-align: center;
   }
 }
@@ -70,13 +70,7 @@
   justify-self: start;
   min-height: 44px;
   max-width: 11rem;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--h6-font-size);
-  cursor: pointer;
+  padding-inline: 0.5rem;
 }
 
 

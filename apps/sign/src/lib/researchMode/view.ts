@@ -351,10 +351,3 @@ export function replacementSteps({ candidateId, blocks, isEligible }: Replacemen
     return { name, state, blocks: own };
   });
 }
-
-/** For the circle beside a name. */
-export function initialOf(name: string): string {
-  const digits = /\d+$/.exec(name);
-
-  return digits ? digits[0] : (Array.from(name.trim())[0] ?? '');
-}

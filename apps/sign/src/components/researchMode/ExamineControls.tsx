@@ -10,9 +10,9 @@ import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const CHOICES = [
-  { vote: 'endorse', value: 1, icon: 'check', tone: 'agree' },
-  { vote: 'reject', value: -1, icon: 'cross', tone: 'disagree' },
-  { vote: 'cannotJudge', value: 0, icon: 'question', tone: 'neutral' },
+  { vote: 'endorse', value: 1, icon: 'check' },
+  { vote: 'reject', value: -1, icon: 'cross' },
+  { vote: 'cannotJudge', value: 0, icon: 'question' },
 ] as const;
 
 /** The examinations, where the reader cannot add one. */
@@ -57,12 +57,10 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
         {t('researchMode.examineQuestion')}
       </span>
       <span className={styles.answers}>
-      {CHOICES.map(({ vote, value, icon, tone }) => (
+      {CHOICES.map(({ vote, value, icon }) => (
         <IconButton
           key={vote}
           icon={icon}
-          tone={tone}
-          isBoxed
           label={t(`researchMode.${vote}`)}
           more={t(`researchMode.hint.${vote}`)}
           count={value === 1 ? argument.endorsements : value === -1 ? argument.rejections : undefined}

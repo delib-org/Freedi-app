@@ -140,7 +140,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
               />
             )}
             {link && (
-              <a className={styles.icon} href={link.href} target="_blank" rel="noopener noreferrer nofollow" {...hint(t('researchMode.source'), link.host)}>
+              <a className={styles.outside} href={link.href} target="_blank" rel="noopener noreferrer nofollow" {...hint(t('researchMode.source'), link.host)}>
                 <Icon name="link" />
                 <span className={styles.visuallyHidden}>{t('researchMode.source')}: </span>
                 <bdi className={styles.host} dir="ltr">{link.host}</bdi>
@@ -155,7 +155,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
           {mode === 'confirmDelete' && (
             <div className={styles.group}>
               <Button size="small" autoFocus onClick={remove}>{t('researchMode.confirmDelete')}</Button>
-              <Button size="small" variant="ghost" onClick={() => setMode(null)}>{t('Cancel')}</Button>
+              <Button size="small" variant="ghost" className={styles.key} onClick={() => setMode(null)}>{t('Cancel')}</Button>
             </div>
           )}
         </>

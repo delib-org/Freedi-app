@@ -391,3 +391,14 @@ This replaces the layout parts of section 15; objects, names, flows and links ar
 10. **Each card lays itself out by its own width** (container queries). Wide: up to 1200px, arguments and proposals in two columns, the leading proposal across. Narrow: opinions on one line, actions on the next. Very narrow: icons only. "How it works" starts closed on a phone.
 11. **Sentence and menu are never mixed.** Every wording is a sentence (a line at its side, large type) followed by one grey bar holding all its controls, including the opener of its proposals. What opens is a white panel under the bar. Arguments follow the same order: who, sentence, bar. This replaces the card around a paragraph (items 7–9).
 12. **Menus appear on demand.** Where the pointer can hover, a sentence's menu shows while the reader points at it. A click or tap keeps it open, one at a time; a second one, or one elsewhere, closes it, with whatever it had opened (not while a form is open in it, so no writing is lost). The motion is ordinary Sign's (ParagraphCard): no room at rest, it slides open under the sentence in 0.2s. No background behind the sentence; its line darkens. It stays while something it opened is open, and always for keyboard and screen reader. One line in the bar says so.
+13. **One look for what can be pressed** (`_keys.scss`). Nothing else may look like it, and no grey bar stands behind a menu.
+
+    | Kind | Look | Examples |
+    |---|---|---|
+    | Main action | Solid, dark, one per place | Next argument, Post, Confirm |
+    | Key | Light fill, thin edge, raised lower edge; 44px; sinks when pressed | Thumbs, examine, arguments, proposals, propose, filters, choices, Cancel, Delete, folding headings |
+    | Key, chosen | Solid, flat | My vote, the filter that is on, the side chosen |
+    | Key, open | Darker fill, sunk | Arguments or proposals that are open |
+    | Link | Underlined, no fill | A source outside the document |
+    | Information | Flat: no fill, edge or round shape; help cursor where it explains | Meters, counts, crown, hourglass, verdict, + and − of a side, names, the five steps |
+    | Text field | White, dark line, no raised edge | Argument, source |
