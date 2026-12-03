@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { orderWordings, wordingsOf } from '@/lib/researchMode/view';
@@ -92,7 +93,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       }}
     />
   );
-  const card = (wording: WordingView): React.ReactNode => (
+  const card = (wording: WordingView, withOpener?: React.ReactNode): React.ReactNode => (
     <WordingCard
       key={wording.wordingId}
       wording={wording}
@@ -104,6 +105,8 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
         if (!isOpen) go({ show: location.show, paragraph: paragraphId });
       }}
       textAbove={textAbove}
+      opener={withOpener}
+      isBrief={withOpener !== undefined && !isOpen}
       composer={!wording.isCurrent && composing?.wordingId === wording.wordingId ? composer : undefined}
     />
   );
@@ -111,6 +114,22 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
   const isInsideWording = location.wording !== undefined;
   const isCurrentOpen = location.wording === current.wordingId;
   const isListOpen = isOpen && !isCurrentOpen;
+
+  const opener = (
+    <button
+      ref={openerRef}
+      type="button"
+      className={styles.opener}
+      aria-expanded={isListOpen}
+      onClick={() => (isListOpen ? close() : go({ show: location.show, paragraph: paragraphId }))}
+    >
+      <Icon name="layers" />
+      <span className={styles.roomy}>{t('researchMode.proposedWordings')}</span>
+      <strong>{proposals.length}</strong>
+      {!isOpen && <ReplacementSummary paragraphId={paragraphId} />}
+      <Icon name="chevron" className={styles.chevron} />
+    </button>
+  );
 
   return (
     <section
@@ -122,32 +141,16 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       }}
     >
       {isOpen && location.argument ? (
-        <FocusedArgument key={location.argument} argumentId={location.argument} />
+        <div className={styles.panel}>
+          <FocusedArgument key={location.argument} argumentId={location.argument} />
+        </div>
       ) : (
-        <ul className={styles.plain}>{card(currentFirst)}</ul>
+        <ul className={styles.plain}>{card(currentFirst, opener)}</ul>
       )}
-      {composing?.isCurrent && composer}
-      {!location.argument || !isOpen ? (
-        <button
-          ref={openerRef}
-          type="button"
-          className={styles.opener}
-          aria-expanded={isListOpen}
-          onClick={() => (isListOpen ? close() : go({ show: location.show, paragraph: paragraphId }))}
-        >
-          <Icon name="layers" />
-          <span>
-            {t('researchMode.proposedWordings')} <strong>{proposals.length}</strong>
-          </span>
-          <span className={styles.spacer} />
-          {!isListOpen && <ReplacementSummary paragraphId={paragraphId} />}
-          <Icon name="chevron" className={styles.chevron} />
-        </button>
-      ) : null}
-
+      {composing?.isCurrent && <div className={styles.panel}>{composer}</div>}
       {isOpen && status === 'failed' && <p role="status" className={styles.help}>{t('researchMode.statusUnavailable')}</p>}
       {isListOpen && !location.argument && (
-        <div className={styles.inside}>
+        <div className={clsx(styles.inside, styles.panel)}>
           {!isInsideWording && <ReplacementStatus paragraphId={paragraphId} />}
           {proposals.length > 1 && !isInsideWording && (
             <select
@@ -161,7 +164,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
             </select>
           )}
           <ul className={styles.plain}>
-            {shown.filter(({ wordingId }) => !isInsideWording || wordingId === location.wording).map(card)}
+            {shown.filter(({ wordingId }) => !isInsideWording || wordingId === location.wording).map((wording) => card(wording))}
           </ul>
           {isInsideWording ? (
             <button type="button" className={styles.add} onClick={() => go({ show: location.show, paragraph: paragraphId })}>

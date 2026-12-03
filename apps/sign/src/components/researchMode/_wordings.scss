@@ -1,42 +1,79 @@
+/*
+ * Two things, never mixed: a sentence (a line at its side, large) and its menu
+ * (one grey bar of small controls, right under it). What opens is a white panel.
+ */
 .paper {
   container: paper / inline-size;
-  margin-block: var(--spacing-md);
-  overflow: clip;
-  border-radius: var(--radius-md);
-  background: var(--card-default);
-  box-shadow: var(--shadow-md);
-
-  &--open {
-    box-shadow: var(--shadow-lg);
-  }
+  margin-block: 0;
+  padding-block: var(--spacing-sm) var(--spacing-md);
 }
 
 .paperText {
-  // The text of the document is the strongest thing on the page
-  --p-font-size: var(--h4-font-size);
+  --p-font-size: var(--h3-font-size);
   --text-body: var(--text-primary);
-  padding: var(--spacing-md) var(--spacing-md) 0;
-  font-weight: 500;
   max-width: 52rem;
+  font-weight: 500;
+}
 
-  // The line at its side says again what the row under it says
-  article > [class*='stateIndicator'] {
-    display: none;
-  }
+/* The same line the rest of Sign draws beside a paragraph. */
+.wordingText {
+  position: relative;
+  padding-inline-start: 0.75rem;
 
-  article:not(#paper) {
-    padding-inline: 0;
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.25rem;
+    inset-inline-start: 0;
+    width: 4px;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--btn-primary) 35%, var(--card-default));
   }
+}
+
+.wording--leading .wordingText::before {
+  background: var(--btn-primary);
+}
+
+.menu {
+  width: fit-content;
+  max-width: 100%;
+  margin-block-start: 0.375rem;
+  padding: 2px var(--spacing-xs);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--btn-primary) 7%, var(--card-default));
+  color: var(--text-body);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* Under the text, not under its line: the line belongs to the sentence. */
+.measures {
+  margin-inline-start: 0.75rem;
+  column-gap: var(--spacing-md);
+}
+
+.work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--spacing-md);
+}
+
+.panel {
+  margin-block-start: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--card-default);
+  box-shadow: var(--shadow-md);
 }
 
 .section {
   color: var(--text-body);
 
-  > .composer,
-  > .focus {
-    margin: var(--spacing-sm) var(--spacing-md);
-    width: auto;
-  }
 }
 
 .line {
@@ -44,15 +81,15 @@
 }
 
 .opener {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--spacing-xs);
-  width: 100%;
-  min-height: 48px;
-  padding-inline: var(--spacing-md);
+  gap: 0.375rem;
+  min-height: 44px;
+  padding-inline: 0.5rem;
   border: 0;
+  border-radius: var(--radius-full);
   background: none;
-  color: var(--text-primary);
+  color: var(--text-body);
   font: inherit;
   font-size: var(--h6-font-size);
   text-align: start;
@@ -73,7 +110,6 @@ details[open] > summary > .chevron {
 .inside {
   display: grid;
   gap: var(--spacing-sm);
-  padding: 0 var(--spacing-md) var(--spacing-md);
 
   // Proposals are apart by distance
   > .plain {
@@ -85,21 +121,9 @@ details[open] > summary > .chevron {
   display: grid;
   gap: var(--spacing-xs);
 
-  &--current {
-    padding: var(--spacing-xs) var(--spacing-md);
-  }
-
-  // The only one that lies on a ground of its own
-  &--leading {
-    margin-inline: calc(-1 * var(--spacing-sm));
-    padding: var(--spacing-sm);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--btn-primary) 6%, var(--card-default));
-
-    .wordingText {
-      font-size: var(--h4-font-size);
-      font-weight: 500;
-    }
+  &--leading .wordingText {
+    font-size: var(--h4-font-size);
+    font-weight: 500;
   }
 }
 
@@ -151,12 +175,6 @@ details[open] > summary > .chevron {
 .flag {
   color: var(--text-primary);
   fill: var(--warning);
-}
-
-.toolbar {
-  // Near: one question. Far: the next one.
-  column-gap: var(--spacing-md);
-  margin-inline: -0.5rem;
 }
 
 .replacement {
@@ -252,43 +270,76 @@ details[open] > summary > .chevron {
   }
 }
 
-/* Narrow: what people think on one line, what to do on the next. */
-@container paper (max-width: 38rem) {
-  .measures {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 0;
-
-    > :nth-child(2) {
-      justify-self: end;
-    }
-
-    // One row between them, whatever the row above needs
-    > :nth-child(3),
-    > .tools {
-      grid-row: 2;
-      grid-column: 1 / -1;
-      justify-self: start;
-    }
-
-    > .tools {
-      justify-self: end;
-    }
-
-    .track {
-      width: 48px;
-    }
+@container paper (max-width: 60rem) {
+  .ready .roomy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-
 }
 
-@container paper (max-width: 20rem) {
-  .measures .track {
-    width: 32px;
+/* Narrow: what people think on one line, what to do on the next. */
+@container paper (max-width: 44rem) {
+  .measures {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: var(--spacing-xs);
   }
 
-  .opener {
-    padding-inline: var(--spacing-sm);
+  .work {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .measures > .group {
+    flex-wrap: nowrap;
+  }
+
+  .measures .track {
+    width: 40px;
+  }
+
+  .opener .progress {
+    display: none;
+  }
+
+  .add {
+    white-space: nowrap;
+  }
+
+  .work > .group {
+    flex-wrap: nowrap;
+  }
+
+  .opener .roomy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container paper (max-width: 24rem) {
+  .measures .track {
+    width: 28px;
+  }
+}
+
+@container paper (max-width: 22rem) {
+  .measures {
+    margin-inline-start: 0;
+  }
+
+  .measures .track {
+    width: 24px;
+  }
+
+  .work {
+    flex-wrap: wrap;
   }
 
   .roomy {

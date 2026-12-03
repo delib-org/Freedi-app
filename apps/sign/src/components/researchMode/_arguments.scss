@@ -51,10 +51,6 @@
   }
 }
 
-.argument .toolbar {
-  margin-inline: 0;
-}
-
 .nested {
   margin-block-start: var(--spacing-sm);
 }
@@ -63,7 +59,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  margin-inline-start: auto;
 
   .name {
     font-weight: 400;

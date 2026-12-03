@@ -130,8 +130,6 @@
 .answers {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--btn-primary) 7%, var(--card-default));
 }
 
 .hint {

@@ -30,9 +30,13 @@ interface WordingCardProps {
   textAbove?: string;
   /** The form for improving this wording. */
   composer?: React.ReactNode;
+  /** Opens the proposals, for the current wording. */
+  opener?: React.ReactNode;
+  /** A closed paragraph offers only what starts something. */
+  isBrief?: boolean;
 }
 
-export default function WordingCard({ wording, current, siblings, isOpen, onImprove, textAbove, composer }: WordingCardProps) {
+export default function WordingCard({ wording, current, siblings, isOpen, onImprove, textAbove, composer, opener, isBrief = false }: WordingCardProps) {
   const { t, currentLanguage } = useTranslation();
   const authorName = useAuthorName();
   const { view, location, go, write, mayAct } = useResearchMode();
@@ -102,9 +106,10 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       )}
       {wording.note && <p className={styles.help} dir="auto">{wording.note}</p>}
 
-      <div className={clsx(styles.toolbar, styles.measures)}>
+      <div className={clsx(styles.menu, styles.measures)}>
         <WordingEvaluation wording={wording} />
         <HoldsMeter wording={wording} />
+        <div className={styles.work}>
         <div className={styles.group}>
         <IconButton
           icon="chat"
@@ -120,6 +125,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           </span>
         )}
         </div>
+        {opener}
         <div className={styles.tools}>
         {!isReadOnly && view?.canPropose && isCurrent && (
           <button
@@ -153,14 +159,16 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
             onClick={() => setShowDiff(!showDiff)}
           />
         )}
-        <IconButton
-          icon="chart"
-          label={t(showNumbers ? 'researchMode.hideNumbers' : 'researchMode.showNumbers')}
-          more={t('researchMode.hint.numbers')}
-          aria-expanded={showNumbers}
-          onClick={() => setShowNumbers(!showNumbers)}
-        />
-        {replacedText?.replacedAt && (
+        {(!isCurrent || isOpen) && (
+          <IconButton
+            icon="chart"
+            label={t(showNumbers ? 'researchMode.hideNumbers' : 'researchMode.showNumbers')}
+            more={t('researchMode.hint.numbers')}
+            aria-expanded={showNumbers}
+            onClick={() => setShowNumbers(!showNumbers)}
+          />
+        )}
+        {!isBrief && replacedText?.replacedAt && (
           <IconButton
             icon="history"
             label={t('researchMode.replaced').replace('{date}', new Date(replacedText.replacedAt).toLocaleDateString(currentLanguage))}
@@ -170,6 +178,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         {canWithdraw && !isWithdrawing && (
           <IconButton icon="trash" label={t('Delete')} onClick={() => setIsWithdrawing(true)} />
         )}
+        </div>
         </div>
       </div>
       {canWithdraw && isWithdrawing && (
@@ -189,7 +198,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       {showNumbers && <WordingNumbers wording={wording} />}
       {composer}
       {isOpen && (
-        <>
+        <div className={clsx(isCurrent && styles.panel)}>
           {liveArguments.length === 0 && !isAdding && <p className={styles.help}>{t('researchMode.noArguments')}</p>}
           {childrenOf(wording, wordingId).length > 0 && <ArgumentList wording={wording} parentId={wordingId} level={0} />}
           {!isReadOnly && !isAdding && (
@@ -206,7 +215,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           {isAdding && (
             <ArgumentComposer parentId={wordingId} parentText={wording.text} onClose={() => setIsAdding(false)} />
           )}
-        </>
+        </div>
       )}
     </li>
   );

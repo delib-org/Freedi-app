@@ -88,6 +88,32 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
           <span className={styles.sign} role="img" aria-label={relation} data-hint-tap="" {...hint(relation)}>
             <Icon name={counted === 'critique' ? 'minus' : 'plus'} />
           </span>
+          <span className={styles.meta}>
+            <span className={styles.name} dir="auto">{authorName(argument)}</span>
+            {isWaiting(wording, argument) && (
+              <span
+                className={clsx(styles.pending, waitsForMe(wording, argument) && styles['pending--mine'])}
+                role="img"
+                aria-label={t('researchMode.waiting')}
+                data-hint-tap=""
+                {...hint(t('researchMode.waiting'), t('researchMode.hint.waiting'))}
+              >
+                <Icon name="hourglass" />
+              </span>
+            )}
+            {verdict && (
+              <span
+                className={clsx(styles.verdict, styles[`verdict--${verdict}`])}
+                role="img"
+                aria-label={t(`researchMode.verdict.${verdict}`)}
+                data-hint-tap=""
+                {...hint(t(`researchMode.verdict.${verdict}`), t('researchMode.hint.verdict'))}
+              >
+                <Icon name={VERDICT_ICON[verdict]} />
+              </span>
+            )}
+            {argument.isScoring && <span role="status" className={styles.help}>{t('researchMode.scoring')}</span>}
+          </span>
           <p className={styles.argumentText} dir="auto">{argument.text}</p>
           {counted !== chosen && (
             <p className={styles.help}>
@@ -96,7 +122,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 .replace('{chosen}', t(chosen === 'critique' ? 'Critique' : 'Strengthen'))}
             </p>
           )}
-          <div className={styles.toolbar}>
+          <div className={styles.menu}>
             {isLive ? <ExamineControls argument={argument} isFocused={isFocused} /> : <Tally argument={argument} />}
             {canAnswer && (
               <IconButton icon="chatPlus" label={t('researchMode.addArgumentOnThis')} onClick={() => mayAct() && setMode('answer')} />
@@ -118,32 +144,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 <bdi className={styles.host} dir="ltr">{link.host}</bdi>
               </a>
             )}
-            <span className={styles.meta}>
-              <span className={styles.name} dir="auto">{authorName(argument)}</span>
-              {isWaiting(wording, argument) && (
-                <span
-                  className={clsx(styles.pending, waitsForMe(wording, argument) && styles['pending--mine'])}
-                  role="img"
-                  aria-label={t('researchMode.waiting')}
-                  data-hint-tap=""
-                  {...hint(t('researchMode.waiting'), t('researchMode.hint.waiting'))}
-                >
-                  <Icon name="hourglass" />
-                </span>
-              )}
-              {verdict && (
-                <span
-                  className={clsx(styles.verdict, styles[`verdict--${verdict}`])}
-                  role="img"
-                  aria-label={t(`researchMode.verdict.${verdict}`)}
-                  data-hint-tap=""
-                  {...hint(t(`researchMode.verdict.${verdict}`), t('researchMode.hint.verdict'))}
-                >
-                  <Icon name={VERDICT_ICON[verdict]} />
-                </span>
-              )}
-              {argument.isScoring && <span role="status" className={styles.help}>{t('researchMode.scoring')}</span>}
-            </span>
+            <span className={styles.spacer} />
             {canChange && <IconButton icon="pencil" label={t('Edit')} onClick={() => setMode('edit')} />}
             {canDelete && mode !== 'confirmDelete' && (
               <IconButton icon="trash" label={t('Delete')} onClick={() => setMode('confirmDelete')} />

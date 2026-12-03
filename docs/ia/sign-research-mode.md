@@ -389,3 +389,4 @@ This replaces the layout parts of section 15; objects, names, flows and links ar
 9. **Anonymous by default.** People are Researcher 1, 2… unless an admin turns on "Show account names" (`signSettings.researchShowNames`). No other identity setting changes this.
 
 10. **Each card lays itself out by its own width** (container queries). Wide: up to 1200px, arguments and proposals in two columns, the leading proposal across. Narrow: opinions on one line, actions on the next. Very narrow: icons only. "How it works" starts closed on a phone.
+11. **Sentence and menu are never mixed.** Every wording is a sentence (a line at its side, large type) followed by one grey bar holding all its controls, including the opener of its proposals. What opens is a white panel under the bar. Arguments follow the same order: who, sentence, bar. This replaces the card around a paragraph (items 7–9).

@@ -25,7 +25,7 @@ function EarlierWording({ wording, isOpen }: { wording: WordingView; isOpen: boo
         {t('researchMode.replacedOn').replace('{date}', date)}
       </h4>
       <div className={styles.argumentText} dir="auto" dangerouslySetInnerHTML={{ __html: html }} />
-      <div className={styles.toolbar}>
+      <div className={styles.menu}>
         <HoldsMeter wording={wording} />
         <IconButton
           icon="chart"
