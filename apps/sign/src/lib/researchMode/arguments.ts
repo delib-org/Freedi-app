@@ -97,11 +97,13 @@ export function buildArgument(
     dialecticType,
     evidenceStatus: EvidenceStatus.pending,
     researchValidity: BETA_PRIOR_VALIDITY,
+    researchDocumentId: place.documentId,
   };
 }
 
 /** @throws Refusal when the person has too many arguments here, or the thread is too deep. */
 export async function checkLimits(
+  transaction: Transaction,
   db: Firestore,
   place: ResearchPlace,
   parent: Statement,
@@ -115,11 +117,13 @@ export async function checkLimits(
     throw new Refusal(STATUS.CONFLICT, 'This discussion is already too deep');
   }
 
-  const snapshot = await db
-    .collection(Collections.statements)
-    .where('parents', 'array-contains', wordingId)
-    .where('statementType', '==', StatementType.evidence)
-    .get();
+  // In the transaction, so requests sent together count each other
+  const snapshot = await transaction.get(
+    db
+      .collection(Collections.statements)
+      .where('parents', 'array-contains', wordingId)
+      .where('statementType', '==', StatementType.evidence)
+  );
   const own = snapshot.docs.filter((doc) => (doc.data() as Statement).creatorId === uid);
   if (own.length >= ARGUMENT_LIMITS.MAX_PER_WORDING) {
     throw new Refusal(STATUS.CONFLICT, 'You have too many arguments here');

@@ -399,6 +399,7 @@ export const StatementSchema = object({
 	// Sign Research Mode, server-written. Separate from Chat's corroborationScore.
 	researchScore: optional(ResearchScoreSchema), // on a wording (paragraph/option)
 	researchValidity: optional(ResearchValiditySchema), // on an argument (evidence)
+	researchDocumentId: optional(string()), // on an argument: the Sign document it is in
 	// question aggregates (question nodes only):
 	optionCount: optional(number()),
 	leadingOptionId: optional(string()),

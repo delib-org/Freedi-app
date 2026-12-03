@@ -4,6 +4,7 @@
  * Everything is read again from Firestore: a job only says where to look, and
  * does nothing when the document's Research Mode is off.
  */
+import { randomUUID } from 'node:crypto';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import type { Change, DocumentSnapshot, FirestoreEvent } from 'firebase-functions/v2/firestore';
 import {
@@ -93,24 +94,38 @@ function isStuck(argument: Statement): boolean {
 	);
 }
 
-async function updateWording(
+async function queueJob(
 	db: Firestore,
-	wordingId: string,
-	shouldScore: (argument: Statement) => boolean,
+	kind: ResearchModeJob['kind'],
+	targetId: string,
 ): Promise<void> {
+	const job: ResearchModeJob = {
+		kind,
+		targetId,
+		requestedAt: Date.now(),
+		requestId: randomUUID(),
+	};
+	await db.collection(Collections.researchModeJobs).doc(`${kind}--${targetId}`).set(job);
+}
+
+async function updateWording(db: Firestore, wordingId: string): Promise<void> {
 	if (!(await findPlace(db, wordingId))) return;
-	const unscored = (await unscoredArguments(db, wordingId)).filter(shouldScore);
-	for (const { statementId } of unscored) await scoreStoredArgument(db, statementId);
+	for (const argument of (await unscoredArguments(db, wordingId)).filter(isStuck)) {
+		await queueJob(db, 'argument', argument.statementId);
+	}
 	await recomputeWording(db, wordingId);
 }
 
 export async function runResearchModeJob(db: Firestore, job: ResearchModeJob): Promise<void> {
 	if (job.kind === 'argument') return scoreStoredArgument(db, job.targetId);
-	if (job.kind === 'wording') return updateWording(db, job.targetId, isStuck);
+	if (job.kind === 'wording') return updateWording(db, job.targetId);
 	if (job.kind === 'document') {
-		// Turned on again, or re-weighted: also the moment to repair what is unscored.
+		// A job for each, so a large document does not run out of time half way.
 		for (const wordingId of await wordingsOf(db, job.targetId, job.admitProposals === true)) {
-			await updateWording(db, wordingId, () => true);
+			await queueJob(db, 'wording', wordingId);
+			for (const argument of await unscoredArguments(db, wordingId)) {
+				await queueJob(db, 'argument', argument.statementId);
+			}
 		}
 	}
 }

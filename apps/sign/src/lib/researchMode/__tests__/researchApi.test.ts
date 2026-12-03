@@ -3,7 +3,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { BETA_PRIOR_VALIDITY, StatementType, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
-import { getFirestoreAdmin, verifyAuthHeader } from '@/lib/firebase/admin';
+import { getFirebaseAdmin, getFirestoreAdmin, verifyAuthHeader } from '@/lib/firebase/admin';
 import { isUserBlocked } from '@/lib/admin/blocklist';
 import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
 import { POST as addArgument } from '../../../../app/api/research/arguments/route';
@@ -15,11 +15,13 @@ import { PUT as editComment, DELETE as deleteComment } from '../../../../app/api
 import { PUT as editSuggestion, DELETE as deleteSuggestion } from '../../../../app/api/suggestions/[paragraphId]/route';
 import { POST as evaluateComment } from '../../../../app/api/evaluations/[commentId]/route';
 import { PATCH as patchParagraph } from '../../../../app/api/admin/paragraphs/[paragraphId]/route';
+import { POST as manageData } from '../../../../app/api/admin/data-management/[docId]/route';
 
 jest.mock('@/lib/firebase/admin', () => ({
   verifyAuthHeader: jest.fn(),
   verifySessionCookieValue: jest.fn(),
   getFirestoreAdmin: jest.fn(),
+  getFirebaseAdmin: jest.fn(),
 }));
 jest.mock('@/lib/admin/blocklist', () => ({ isUserBlocked: jest.fn() }));
 jest.mock('@/lib/utils/adminAccess', () => ({
@@ -32,15 +34,26 @@ type Fields = Record<string, unknown>;
 type Store = Record<string, Record<string, Fields>>;
 let store: Store;
 
+interface DocRef {
+  id: string;
+  name: string;
+  get: () => Promise<unknown>;
+  set: (data: Fields) => Promise<void>;
+  update: (data: Fields) => Promise<void>;
+  delete: () => Promise<void>;
+  collection: (sub: string) => { doc: (subId?: string) => DocRef };
+}
+
 /** Enough Firestore for these routes: equality, `in`, array-contains, limit. */
 function fakeDb(): unknown {
-  const docRef = (name: string, id: string) => ({
+  const docRef = (name: string, id: string): DocRef => ({
     id,
     name,
     get: async () => ({ exists: Boolean(store[name]?.[id]), data: () => store[name]?.[id], ref: docRef(name, id) }),
     set: async (data: Fields) => { (store[name] ??= {})[id] = data; },
     update: async (data: Fields) => { store[name][id] = { ...store[name][id], ...data }; },
     delete: async () => { delete store[name]?.[id]; },
+    collection: (sub: string) => ({ doc: (subId = `s${Math.random()}`) => docRef(`${name}/${id}/${sub}`, subId) }),
   });
   type Test = (row: Fields) => boolean;
   const query = (name: string, tests: Test[], max = Infinity): Fields => ({
@@ -57,20 +70,21 @@ function fakeDb(): unknown {
       const docs = Object.values(store[name] ?? {})
         .filter((row) => tests.every((test) => test(row)))
         .slice(0, max)
-        .map((row) => ({ data: () => row }));
+        .map((row) => ({ id: Object.keys(store[name]).find((id) => store[name][id] === row) ?? '', data: () => row }));
 
       return { docs, size: docs.length, empty: docs.length === 0 };
     },
   });
   const transaction = {
     get: (target: { get: () => unknown }) => target.get(),
-    set: (target: ReturnType<typeof docRef>, data: Fields) => void target.set(data),
-    update: (target: ReturnType<typeof docRef>, data: Fields) => void target.update(data),
-    delete: (target: ReturnType<typeof docRef>) => void target.delete(),
+    set: (target: DocRef, data: Fields) => void target.set(data),
+    update: (target: DocRef, data: Fields) => void target.update(data),
+    delete: (target: DocRef) => void target.delete(),
   };
 
   return {
-    collection: (name: string) => ({ ...query(name, []), doc: (id: string) => docRef(name, id) }),
+    collection: (name: string) => ({ ...query(name, []), doc: (id = `d${Math.random()}`) => docRef(name, id) }),
+    batch: () => ({ ...transaction, commit: async () => undefined }),
     runTransaction: (run: (t: typeof transaction) => Promise<unknown>) => run(transaction),
   };
 }
@@ -124,6 +138,7 @@ beforeEach(() => {
     },
   };
   (getFirestoreAdmin as jest.Mock).mockReturnValue(fakeDb());
+  (getFirebaseAdmin as jest.Mock).mockReturnValue({ db: fakeDb() });
   (isUserBlocked as jest.Mock).mockResolvedValue(false);
   (checkDocumentAccess as jest.Mock).mockResolvedValue(false);
   access(null);
@@ -379,5 +394,28 @@ describe('limits', () => {
     settings({ hideUserIdentity: true });
     const { argumentId } = await (await addArgument(call(newArgument))).json();
     expect((store.statements[argumentId].creator as Fields).displayName).not.toBe('reader');
+  });
+});
+
+describe('clearing test data', () => {
+  const clear = (docId: string) =>
+    manageData(call({ action: 'clearTestData' }), { params: Promise.resolve({ docId }) });
+
+  it('of my own proposal does not reach the arguments about it', async () => {
+    access('owner');
+    store.statements.k1.researchDocumentId = 'doc';
+    store.statements.k1.parents = ['doc', 'p', 'mine'];
+    await clear('mine');
+    expect(store.statements.k1).toBeDefined();
+  });
+
+  it('of the document removes its arguments and examinations, and asks for new scores', async () => {
+    access('owner');
+    store.statements.k1.researchDocumentId = 'doc';
+    store.researchExaminations = { 'r--k1': { statementId: 'k1', documentId: 'doc', evaluatorId: 'r' } };
+    expect((await clear('doc')).status).toBe(200);
+    expect(store.statements.k1).toBeUndefined();
+    expect(store.researchExaminations).toEqual({});
+    expect(jobs()).toEqual(['document--doc']);
   });
 });

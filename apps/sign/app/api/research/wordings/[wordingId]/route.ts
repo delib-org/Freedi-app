@@ -58,7 +58,8 @@ export async function GET(
       text: place.wording.statement,
       score: place.wording.researchScore ?? null,
       myEvaluation:
-        evaluations.find(({ evaluatorId }) => isMine(evaluatorId))?.evaluation ?? null,
+        evaluations.find((vote) => vote.isResearcher === true && isMine(vote.evaluatorId))
+          ?.evaluation ?? null,
       arguments: liveArguments.sort((a, b) => a.createdAt - b.createdAt).map(toArgument),
     });
   });

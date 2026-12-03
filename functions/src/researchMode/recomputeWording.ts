@@ -127,9 +127,10 @@ export async function wordingsOf(
 ): Promise<string[]> {
 	const statements = db.collection(Collections.statements);
 	const childrenOf = async (parentId: string): Promise<Statement[]> =>
-		(await statements.where('parentId', '==', parentId).get()).docs.map(
-			(doc) => doc.data() as Statement,
-		);
+		(await statements.where('parentId', '==', parentId).get()).docs.map((doc) => ({
+			...(doc.data() as Statement),
+			statementId: doc.id,
+		}));
 	const document = (await statements.doc(documentId).get()).data();
 	if (!isResearchModeOn(document?.signSettings)) return [];
 

@@ -55,6 +55,7 @@ function endorse(statementId: string, count: number): StoredVote[] {
 		evaluatorId: `r${index}`,
 		evaluation: 1,
 		source: 'sign',
+		isResearcher: true,
 	}));
 }
 
@@ -96,8 +97,8 @@ describe('scoreTree', () => {
 		}
 	});
 
-	it('does not count visitors without an account', () => {
-		const evaluations = [{ ...endorse('A', 1)[0], evaluatorId: 'anon_1_x' }];
+	it('counts only evaluations cast in the mode by a real account', () => {
+		const evaluations = [{ ...endorse('A', 1)[0], isResearcher: undefined }];
 		expect(scoreTree('A', [], { evaluations, examinations: [] }, WEIGHT).score.evaluation).toBe(0);
 	});
 
@@ -172,6 +173,7 @@ describe('runResearchModeJob', () => {
 
 	const ref = (id: string) => ({
 		id,
+		set: async (data: Record<string, unknown>) => void writes.push([id, data]),
 		get: async () => ({ exists: id in statements, data: () => statements[id], ref: ref(id) }),
 		collection: () => ({ doc: () => ({ id: 'verdict' }) }),
 	});
@@ -251,10 +253,10 @@ describe('runResearchModeJob', () => {
 		expect(writes).toEqual([]);
 	});
 
-	it('scores an argument that got stuck, at the next change', async () => {
+	it('asks again for an argument that got stuck, at the next change', async () => {
 		mockGenerate.mockRejectedValue(new Error('down'));
 		queryResult = [{ ...statements.k1, createdAt: 1 }];
 		await job('wording', 'p');
-		expect(writes.find(([id]) => id === 'k1')?.[1]).toMatchObject({ evidenceStatus: 'fallback' });
+		expect(writes.map(([id]) => id)).toContain('argument--k1');
 	});
 });

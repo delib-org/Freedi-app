@@ -125,7 +125,8 @@ assert.equal(await scoreOf(A), undefined, 'a score was written with the mode off
 console.info('off: ok');
 
 await api('author', 'PUT', `/api/admin/settings/${DOC}`, { researchMode: true });
-await expectScore('0 (turned on)', A, { mean: 0.5, evaluation: 0.5 });
+// The evaluation above was cast with the mode off: it does not count.
+await expectScore('0 (turned on)', A, { mean: 0.5, evaluation: 0 });
 
 // --- the scenario --------------------------------------------------------------
 await evaluate(A, [1, 1, 1, 1, -1]);

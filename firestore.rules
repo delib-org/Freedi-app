@@ -2177,13 +2177,20 @@ service cloud.firestore {
                        (request.resource.data.get('agoraSessionId', null) == null ||
                         !agoraRemovedFrom(request.resource.data.agoraSessionId));
 
+      function isScoredProposal() {
+        return resource.data.keys().hasAny(['researchScore']) &&
+               resource.data.get('statementType', '') == 'option' &&
+               resource.data.get(['doc', 'isOfficialParagraph'], false) != true;
+      }
+
       // researchValidity marks a Sign Research Mode argument: only the server
       // writes, edits or deletes one. researchScore is a wording's score.
       allow update: if request.auth.uid != null &&
                        !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore']) &&
-                       // A scored wording keeps its text and place: what was tested stays
-                       !(resource.data.keys().hasAny(['researchScore']) && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId'])) &&
+                       // A scored proposal keeps its text and place: what was tested stays.
+                       // Paragraphs are exempt: the Sign editor saves them from the browser.
+                       !(isScoredProposal() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId'])) &&
                        !changesAnswerModeration() &&
                        !unhidesHeldAnswerWithoutHost() &&
                        !movesModeratedAnswerWithoutHost() &&
@@ -2214,7 +2221,7 @@ service cloud.firestore {
       // Inside a private level, deleting needs a way into it as well: someone who
       // has left could otherwise delete their question and make it again, open,
       // over the members' answers still filed under it.
-      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity', 'researchScore']) &&
+      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) && !isScoredProposal() &&
                        (mayWorkInScope(resource.data.get('accessScope', 'open')) || isSystemAdmin()) &&
                        isAuthorized();
 

@@ -63,6 +63,16 @@ describe('Research Mode', () => {
 		await assertFails(deleteDoc(at));
 		await assertSucceeds(updateDoc(at, { description: 'fine' }));
 	});
+	it('lets an editor change a scored paragraph, as today', async () => {
+		const score = { researchScore: { mean: 0.5 } };
+		const kinds = { par: { statementType: 'paragraph' }, official: { doc: { isOfficialParagraph: true, order: 0 } } };
+		for (const [id, kind] of Object.entries(kinds)) {
+			await seed(env, (admin) => setDoc(doc(admin, 'statements', id), fresh(id, { ...score, ...kind })));
+			await assertSucceeds(updateDoc(doc(db(), 'statements', id), { statement: 'Edited' }));
+			await assertFails(updateDoc(doc(db(), 'statements', id), { researchScore: { mean: 1 } }));
+			await assertSucceeds(deleteDoc(doc(db(), 'statements', id)));
+		}
+	});
 	it('keeps the job queue and the verdicts closed', async () => {
 		await assertFails(setDoc(doc(db(), 'researchModeJobs', 'j'), { kind: 'document' }));
 		await assertFails(getDoc(doc(db(), 'researchModeJobs', 'j')));

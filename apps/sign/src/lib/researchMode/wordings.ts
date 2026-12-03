@@ -9,6 +9,7 @@ export interface VoteDoc {
   evaluatorId: string;
   evaluation: number;
   source?: string;
+  isResearcher?: boolean;
 }
 
 /** Arguments below a wording; a deleted one hides what is under it. */

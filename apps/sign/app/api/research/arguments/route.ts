@@ -27,10 +27,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const text = readText(body.text);
     const dialecticType = readPolarity(body.dialecticType);
 
-    await checkLimits(db, place, place.node, identity.uid);
-
     const argument = await db.runTransaction(async (transaction) => {
       const parent = await readLive(transaction, db, parentId);
+      await checkLimits(transaction, db, place, parent, identity.uid);
       const created = buildArgument(parent, place, identity, text, dialecticType);
       transaction.set(db.collection(Collections.statements).doc(created.statementId), created);
       queueJob(transaction, db, 'argument', created.statementId);

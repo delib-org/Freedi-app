@@ -245,6 +245,8 @@ export async function POST(
       evaluation,
       updatedAt: Date.now(),
       source: 'sign' as const,
+      // Only evaluations cast in Research Mode count for its score
+      ...(researchPlace && { isResearcher: true }),
       evaluator: {
         displayName,
         uid: userId,

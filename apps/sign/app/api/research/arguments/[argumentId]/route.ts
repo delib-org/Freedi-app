@@ -53,11 +53,10 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
     const text = readText(body.text);
     const dialecticType = readPolarity(body.dialecticType ?? place.node.dialecticType);
 
-    await checkLimits(db, place, place.wording, identity.uid);
-
     const edited = await db.runTransaction(async (transaction) => {
       const current = await readLive(transaction, db, argumentId);
       const parent = await readLive(transaction, db, current.parentId);
+      await checkLimits(transaction, db, place, parent, identity.uid);
       if (await wasTested(transaction, db, argumentId)) throw new Refusal(STATUS.CONFLICT, TESTED);
 
       const created = buildArgument(parent, place, identity, text, dialecticType);

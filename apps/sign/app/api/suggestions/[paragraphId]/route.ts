@@ -181,6 +181,23 @@ export async function POST(
     // Check if user is admin (admins can create unlimited suggestions)
     const isAdmin = await isVerifiedDocumentAdmin(db, documentId, await getParticipantIdentity(request));
 
+    // Research Mode: many proposals, but each one opens a new set of arguments
+    if (researchPlace) {
+      const own = await db
+        .collection(Collections.statements)
+        .where('parentId', '==', paragraphId)
+        .where('statementType', '==', StatementType.option)
+        .where('creatorId', '==', userId)
+        .limit(SUGGESTIONS.MAX_PER_RESEARCHER)
+        .get();
+      if (own.size >= SUGGESTIONS.MAX_PER_RESEARCHER) {
+        return NextResponse.json(
+          { error: 'You have too many proposals on this paragraph' },
+          { status: 409 }
+        );
+      }
+    }
+
     // Non-admin users are limited to one suggestion per paragraph (not in Research Mode)
     if (!isAdmin && !researchPlace) {
       const existingSuggestionSnapshot = await db

@@ -22,6 +22,8 @@ export interface StoredVote {
 	evaluatorId: string;
 	evaluation: number;
 	source?: string;
+	/** Cast in Research Mode, by a real account. */
+	isResearcher?: boolean;
 }
 
 export interface StoredVotes {
@@ -30,9 +32,6 @@ export interface StoredVotes {
 	/** Of arguments: whether they are valid. */
 	examinations: readonly StoredVote[];
 }
-
-/** Visitors without an account; one person can make any number of them. */
-const ANONYMOUS_PREFIX = 'anon_';
 
 export interface TreeScores {
 	score: ResearchScore;
@@ -121,7 +120,8 @@ export function scoreTree(
 			(vote) =>
 				vote.statementId === wordingId &&
 				vote.source === 'sign' &&
-				!vote.evaluatorId.startsWith(ANONYMOUS_PREFIX),
+				// Others may be visitors without an account, who can be any number
+				vote.isResearcher === true,
 		)
 		.map(({ evaluation }) => evaluation);
 
