@@ -82,6 +82,17 @@ describe('Research Mode on the document', () => {
     await waitFor(() => expect(window.location.search).toBe(''));
   });
 
+  it('closes on a press elsewhere, but not while somebody is writing', async () => {
+    await open('?wording=p');
+    fireEvent.click(button(/researchMode.addArgument$/));
+    fireEvent.click(document.body);
+    await new Promise((done) => setTimeout(done, 20));
+    expect(window.location.search).not.toBe('');
+    fireEvent.click(button(/Cancel/));
+    fireEvent.click(document.body);
+    await waitFor(() => expect(window.location.search).toBe(''));
+  });
+
   it('shows a proposal as plain text', async () => {
     await open('?paragraph=p');
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy();

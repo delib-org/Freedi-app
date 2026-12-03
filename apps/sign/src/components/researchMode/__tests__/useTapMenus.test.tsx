@@ -6,6 +6,7 @@ function Page() {
 
   return (
     <>
+      <button type="button">elsewhere</button>
       <div data-sentence="" data-testid="outer">
         <p>outer text</p>
         <div data-sentence="" data-testid="inner">
@@ -40,6 +41,13 @@ describe('useTapMenus', () => {
     render(<Page />);
     fireEvent.click(screen.getByText('inner text'));
     fireEvent.click(document.body);
+    expect(document.querySelector('[data-tapped]')).toBeNull();
+  });
+
+  it('lets the menu close on a control elsewhere', () => {
+    render(<Page />);
+    fireEvent.click(screen.getByText('inner text'));
+    fireEvent.click(screen.getByText('elsewhere'));
     expect(document.querySelector('[data-tapped]')).toBeNull();
   });
 });

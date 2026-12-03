@@ -12,6 +12,7 @@ import Icon from './Icon';
 import ReplacementStatus, { ReplacementSummary } from './ReplacementStatus';
 import ResearchNotes from './ResearchNotes';
 import { useResearchMode } from './ResearchModeProvider';
+import { useCloseOutside } from './useCloseOutside';
 import { useSeenOrder } from './useSeenOrder';
 import WordingCard from './WordingCard';
 import WordingComposer from './WordingComposer';
@@ -33,6 +34,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
   const [showAll, setShowAll] = useState(false);
   const [composing, setComposing] = useState<WordingView | null>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   const isOpen = location.paragraph === paragraphId;
   const wordings = view ? wordingsOf(view, paragraphId) : [];
@@ -42,6 +44,9 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
     orderWordings(wordings, sort),
     ({ wordingId }) => wordingId
   );
+
+  const close = (): void => go({ show: location.show });
+  useCloseOutside(sectionRef, isOpen, location, close);
 
   useEffect(() => {
     // Closed, also by Back; but never taken from whatever the reader moved to
@@ -77,7 +82,6 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
   const shown = proposals.filter(
     ({ wordingId }, index) => showAll || index < FIRST_SHOWN || wordingId === location.wording
   );
-  const close = (): void => go({ show: location.show });
   const goUp = (): void =>
     location.argument
       ? go({ show: location.show, paragraph: paragraphId, wording: location.wording })
@@ -133,6 +137,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
 
   return (
     <section
+      ref={sectionRef}
       id={`wordings-${paragraphId}`}
       className={styles.section}
       aria-label={t('researchMode.wordings')}

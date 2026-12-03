@@ -139,6 +139,7 @@ export default function HintLayer() {
     // The icon already says this to a screen reader
     <div
       ref={bubble}
+      data-hint-bubble=""
       className={styles.hint}
       dir="auto"
       aria-hidden="true"
