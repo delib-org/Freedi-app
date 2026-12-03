@@ -22,9 +22,14 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    grid-template-rows 0.2s ease,
-    margin-block-start 0.2s ease,
-    opacity 0.2s ease;
+    grid-template-rows var(--slide) var(--ease),
+    margin-block-start var(--slide) var(--ease),
+    opacity var(--slide) var(--ease);
+
+  // Passing over a sentence on the way to another opens nothing
+  @media (hover: hover) {
+    transition-delay: 0.12s;
+  }
 
   > .menu {
     overflow: hidden;
@@ -64,22 +69,6 @@
 @media (hover: hover) {
   .paper:hover .paperText {
     --border-light: var(--btn-primary);
-  }
-}
-
-/* What the menu opens comes in the same way */
-@keyframes openUnder {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-}
-
-.panel {
-  animation: openUnder 0.2s ease;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
   }
 }
 

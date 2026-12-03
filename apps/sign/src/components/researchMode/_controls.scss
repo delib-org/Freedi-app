@@ -73,6 +73,7 @@
 }
 
 .hint {
+  animation: hintIn 0.18s ease-out;
   position: fixed;
   z-index: 1200;
   display: grid;
@@ -152,6 +153,7 @@
   inset-block: 0;
   inset-inline-start: 0;
   background: var(--tone);
+  transition: inline-size 0.4s ease;
 
   &--agree {
     background: var(--agree);
@@ -218,3 +220,15 @@
   }
 }
 
+
+@keyframes hintIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    animation: none;
+  }
+}

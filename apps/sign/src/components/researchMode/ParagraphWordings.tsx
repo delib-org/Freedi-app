@@ -12,6 +12,7 @@ import Icon from './Icon';
 import ReplacementStatus, { ReplacementSummary } from './ReplacementStatus';
 import ResearchNotes from './ResearchNotes';
 import { useResearchMode } from './ResearchModeProvider';
+import Slide, { isMotionWelcome, SLIDE_MS } from './Slide';
 import { useCloseOutside } from './useCloseOutside';
 import { useSeenOrder } from './useSeenOrder';
 import WordingCard from './WordingCard';
@@ -59,8 +60,15 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
     if (!isOpen || location.argument) return;
     const id = location.wording ? `wording-${location.wording}` : `wordings-${paragraphId}`;
     const target = document.getElementById(id);
-    target?.scrollIntoView?.({ block: 'nearest' });
+    const isSmooth = isMotionWelcome();
+    // Once it has its full height
+    const timer = window.setTimeout(
+      () => target?.scrollIntoView?.({ block: 'nearest', behavior: isSmooth ? 'smooth' : 'auto' }),
+      isSmooth ? SLIDE_MS : 0
+    );
     if (location.wording && document.activeElement === document.body) target?.focus({ preventScroll: true });
+
+    return () => window.clearTimeout(timer);
   }, [isOpen, location.wording, location.argument, paragraphId]);
 
   if (status === 'loading' && !view) return <p className={styles.line}>{t('Loading...')}</p>;
@@ -130,7 +138,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       <Icon name="layers" />
       <span className={styles.roomy}>{t('researchMode.proposedWordings')}</span>
       <strong>{proposals.length}</strong>
-      {!isOpen && <ReplacementSummary paragraphId={paragraphId} />}
+      <ReplacementSummary paragraphId={paragraphId} />
       <Icon name="chevron" className={styles.chevron} />
     </button>
   );
@@ -152,9 +160,11 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       ) : (
         <ul className={styles.plain}>{card(currentFirst, opener)}</ul>
       )}
-      {composing?.isCurrent && <div className={styles.panel}>{composer}</div>}
+      <Slide isOpen={composing?.isCurrent === true}>
+        <div className={styles.panel}>{composer}</div>
+      </Slide>
       {isOpen && status === 'failed' && <p role="status" className={styles.help}>{t('researchMode.statusUnavailable')}</p>}
-      {isListOpen && !location.argument && (
+      <Slide isOpen={isListOpen && !location.argument} isReplaced={isOpen}>
         <div className={clsx(styles.inside, styles.panel)}>
           {!isInsideWording && <ReplacementStatus paragraphId={paragraphId} />}
           {proposals.length > 1 && !isInsideWording && (
@@ -189,7 +199,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
           <EarlierWordings paragraphId={paragraphId} />
           <ResearchNotes paragraphId={paragraphId} />
         </div>
-      )}
+      </Slide>
     </section>
   );
 }

@@ -15,6 +15,7 @@ import Icon from './Icon';
 import IconButton from './IconButton';
 import { HoldsMeter } from './Meters';
 import { useResearchMode } from './ResearchModeProvider';
+import Slide from './Slide';
 import SentenceMenu from './SentenceMenu';
 import WordingEvaluation from './WordingEvaluation';
 import WordingNumbers from './WordingNumbers';
@@ -196,9 +197,11 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           </Button>
         </div>
       )}
-      {showNumbers && <WordingNumbers wording={wording} />}
-      {composer}
-      {isOpen && (
+      <Slide isOpen={showNumbers}>
+        <WordingNumbers wording={wording} />
+      </Slide>
+      <Slide isOpen={composer !== undefined && composer !== null}>{composer}</Slide>
+      <Slide isOpen={isOpen}>
         <div className={clsx(isCurrent && styles.panel)}>
           {liveArguments.length === 0 && !isAdding && <p className={styles.help}>{t('researchMode.noArguments')}</p>}
           {childrenOf(wording, wordingId).length > 0 && <ArgumentList wording={wording} parentId={wordingId} level={0} />}
@@ -217,7 +220,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
             <ArgumentComposer parentId={wordingId} parentText={wording.text} onClose={() => setIsAdding(false)} />
           )}
         </div>
-      )}
+      </Slide>
     </li>
   );
 }

@@ -13,6 +13,7 @@ import ExamineControls, { Tally } from './ExamineControls';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import Slide from './Slide';
 import SentenceMenu from './SentenceMenu';
 import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
@@ -164,7 +165,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         <IconButton icon="chat" label={branch + waitingNote} count={below.length} aria-expanded={isDeep ? undefined : isOpen} onClick={openBranch} />
       )}
 
-      {mode === 'answer' && (
+      <Slide isOpen={mode === 'answer'}>
         <ArgumentComposer
           parentId={argumentId}
           parentText={argument.text}
@@ -173,7 +174,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
             setIsOpen(true);
           }}
         />
-      )}
+      </Slide>
       {mode === 'edit' && (
         <ArgumentComposer
           parentId={argument.parentId}
@@ -183,9 +184,9 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         />
       )}
 
-      {below.length > 0 && isOpen && !isDeep && (
+      <Slide isOpen={below.length > 0 && isOpen && !isDeep}>
         <ArgumentList wording={wording} parentId={argumentId} level={isFocused ? 1 : childLevel} />
-      )}
+      </Slide>
     </li>
   );
 }

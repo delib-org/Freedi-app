@@ -5,11 +5,18 @@
 .bar,
 .section {
   --key: var(--card-blue);
-  --key-strong: linear-gradient(var(--heat-comments-5), var(--heat-comments-5)), var(--card-blue);
+  --key-strong: color-mix(in srgb, var(--btn-primary) 14%, var(--card-blue));
   --key-ring: none;
 
   button {
     border-radius: var(--radius-full);
+  }
+}
+
+@supports (color: rgb(from red r g b)) {
+  .bar,
+  .section {
+    --key-strong: color-mix(in srgb, rgb(from var(--heat-comments-5) r g b) 30%, var(--card-blue));
   }
 }
 
@@ -47,8 +54,9 @@
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    transform 0.15s ease;
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.2s ease;
 
   svg {
     stroke-width: 1.75;
@@ -59,7 +67,7 @@
   }
 
   &:active {
-    transform: scale(0.96);
+    transform: scale(0.98);
   }
 
   &:focus-visible {
