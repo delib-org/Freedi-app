@@ -2,6 +2,7 @@
 @use './wordings';
 @use './controls';
 @use './arguments';
+@use './reveal';
 
 .bar {
   container: bar / inline-size;

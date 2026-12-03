@@ -5877,6 +5877,8 @@
   "researchMode.following.daily": "Eén keer per dag",
   "researchMode.following.none": "Uit",
   "researchMode.howTitle": "Zo werkt het",
+  "researchMode.startPoint": "Wijs een zin aan om eraan te werken",
+  "researchMode.startTap": "Tik op een zin om eraan te werken",
   "researchMode.how1": "Een betere formulering voor een alinea voorstellen.",
   "researchMode.how2": "Argumenten toevoegen die een formulering of een ander argument versterken of bekritiseren.",
   "researchMode.how3": "Argumenten van anderen toetsen: is elk geldig, ook als de uitkomst niet bevalt?",

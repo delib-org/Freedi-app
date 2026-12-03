@@ -1,5 +1,6 @@
 'use client';
 
+import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { Draft, matchesFilter, orphanDrafts, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
@@ -104,6 +105,8 @@ export default function ResearchWorkBar() {
           ))}
         </div>
       </div>
+      <p className={clsx(styles.howToStart, styles['howToStart--point'])}>{t('researchMode.startPoint')}</p>
+      <p className={clsx(styles.howToStart, styles['howToStart--tap'])}>{t('researchMode.startTap')}</p>
       {view.writeBlock === 'readOnly' && <p className={styles.help}>{t('researchMode.readOnlyHelp')}</p>}
       {show !== 'all' && (
         <p role="status" className={styles.help}>

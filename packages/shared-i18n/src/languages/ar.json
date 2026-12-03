@@ -5877,6 +5877,8 @@
   "researchMode.following.daily": "مرة في اليوم",
   "researchMode.following.none": "إيقاف",
   "researchMode.howTitle": "كيف يعمل هذا",
+  "researchMode.startPoint": "مرّر المؤشر فوق جملة للعمل عليها",
+  "researchMode.startTap": "اضغط على جملة للعمل عليها",
   "researchMode.how1": "اقتراح صياغة أفضل لفقرة.",
   "researchMode.how2": "إضافة حجج تعزز أو تنقد صياغةً أو حجةً أخرى.",
   "researchMode.how3": "فحص حجج الآخرين: هل كل حجة صحيحة، حتى إن لم تعجبك نتيجتها؟",

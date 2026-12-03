@@ -20,12 +20,12 @@ function EarlierWording({ wording, isOpen }: { wording: WordingView; isOpen: boo
   const date = wording.replacedAt ? new Date(wording.replacedAt).toLocaleDateString(currentLanguage) : '';
 
   return (
-    <li id={`wording-${wording.wordingId}`} className={styles.wording} tabIndex={-1}>
+    <li data-sentence="" id={`wording-${wording.wordingId}`} className={styles.wording} tabIndex={-1}>
       <h4 className={styles.name}>
         {t('researchMode.replacedOn').replace('{date}', date)}
       </h4>
       <div className={styles.argumentText} dir="auto" dangerouslySetInnerHTML={{ __html: html }} />
-      <div className={styles.menu}>
+      <div data-menu="" className={styles.menu}>
         <HoldsMeter wording={wording} />
         <IconButton
           icon="chart"

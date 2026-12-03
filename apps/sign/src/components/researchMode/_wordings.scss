@@ -273,6 +273,11 @@ details[open] > summary > .chevron {
 }
 
 @container paper (max-width: 60rem) {
+  .measures,
+  .work {
+    column-gap: var(--spacing-sm);
+  }
+
   .ready .roomy {
     position: absolute;
     width: 1px;

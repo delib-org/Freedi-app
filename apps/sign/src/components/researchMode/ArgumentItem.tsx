@@ -78,6 +78,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   return (
     <li
       id={`argument-${argumentId}`}
+      data-sentence=""
       tabIndex={-1}
       className={clsx(styles.argument, styles[`argument--${counted}`], isFocused && styles['argument--focused'])}
     >
@@ -122,7 +123,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 .replace('{chosen}', t(chosen === 'critique' ? 'Critique' : 'Strengthen'))}
             </p>
           )}
-          <div className={styles.menu}>
+          <div data-menu="" className={styles.menu}>
             {isLive ? <ExamineControls argument={argument} isFocused={isFocused} /> : <Tally argument={argument} />}
             {canAnswer && (
               <IconButton icon="chatPlus" label={t('researchMode.addArgumentOnThis')} onClick={() => mayAct() && setMode('answer')} />

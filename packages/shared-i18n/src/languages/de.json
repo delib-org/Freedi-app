@@ -5877,6 +5877,8 @@
   "researchMode.following.daily": "Einmal täglich",
   "researchMode.following.none": "Aus",
   "researchMode.howTitle": "So funktioniert es",
+  "researchMode.startPoint": "Zeigen Sie auf einen Satz, um daran zu arbeiten",
+  "researchMode.startTap": "Tippen Sie auf einen Satz, um daran zu arbeiten",
   "researchMode.how1": "Eine bessere Formulierung für einen Absatz vorschlagen.",
   "researchMode.how2": "Argumente hinzufügen, die eine Formulierung oder ein anderes Argument stärken oder kritisieren.",
   "researchMode.how3": "Argumente anderer prüfen: Ist jedes gültig, auch wenn das Ergebnis nicht gefällt?",

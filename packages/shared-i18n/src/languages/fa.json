@@ -5875,6 +5875,8 @@
   "researchMode.following.daily": "روزی یک بار",
   "researchMode.following.none": "خاموش",
   "researchMode.howTitle": "چگونه کار می‌کند",
+  "researchMode.startPoint": "برای کار روی یک جمله، نشانگر را روی آن ببرید",
+  "researchMode.startTap": "برای کار روی یک جمله، روی آن بزنید",
   "researchMode.how1": "پیشنهاد متنی بهتر برای یک بند.",
   "researchMode.how2": "افزودن استدلال برای تقویت یا نقد یک متن یا استدلالی دیگر.",
   "researchMode.how3": "سنجش استدلال دیگران: آیا هر یک معتبر است، حتی اگر نتیجه‌اش خوشایند نباشد؟",

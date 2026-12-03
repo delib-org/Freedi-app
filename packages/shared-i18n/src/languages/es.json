@@ -5877,6 +5877,8 @@
   "researchMode.following.daily": "Una vez al día",
   "researchMode.following.none": "Desactivado",
   "researchMode.howTitle": "Cómo funciona",
+  "researchMode.startPoint": "Pasa el cursor sobre una frase para trabajar en ella",
+  "researchMode.startTap": "Toca una frase para trabajar en ella",
   "researchMode.how1": "Proponer una redacción mejor para un párrafo.",
   "researchMode.how2": "Añadir argumentos que refuercen o critiquen una redacción u otro argumento.",
   "researchMode.how3": "Examinar los argumentos de los demás: ¿es válido cada uno, aunque no guste su conclusión?",

@@ -24,7 +24,7 @@ export default function FilteredParagraph({ paragraphId, hasWordings, text, chil
   if (!hasWordings || status === 'off') return <>{children}</>;
 
   return (
-    <div className={clsx(styles.paper, location.paragraph === paragraphId && styles['paper--open'])}>
+    <div data-sentence="" className={clsx(styles.paper, location.paragraph === paragraphId && styles['paper--open'])}>
       <div className={styles.paperText}>{children}</div>
       <ParagraphWordings paragraphId={paragraphId} textAbove={text} />
     </div>

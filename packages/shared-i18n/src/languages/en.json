@@ -5860,6 +5860,8 @@
   "researchMode.following.daily": "Once a day",
   "researchMode.following.none": "Off",
   "researchMode.howTitle": "How it works",
+  "researchMode.startPoint": "Point at a sentence to work on it",
+  "researchMode.startTap": "Tap a sentence to work on it",
   "researchMode.how1": "Propose a better wording for a paragraph.",
   "researchMode.how2": "Add arguments that strengthen or critique a wording, or another argument.",
   "researchMode.how3": "Examine the arguments of others: is each one valid, even if you do not like where it leads?",

@@ -5913,6 +5913,8 @@
   "researchMode.following.daily": "פעם ביום",
   "researchMode.following.none": "כבוי",
   "researchMode.howTitle": "איך זה עובד",
+  "researchMode.startPoint": "כדי לעבוד על משפט, מעבירים עליו את הסמן",
+  "researchMode.startTap": "כדי לעבוד על משפט, מקישים עליו",
   "researchMode.how1": "מציעים נוסח טוב יותר לפסקה.",
   "researchMode.how2": "מוסיפים טיעונים: חיזוק או ביקורת של נוסח, או של טיעון אחר.",
   "researchMode.how3": "בוחנים טיעונים של אחרים: האם כל טיעון תקף, גם אם מסקנתו לא רצויה?",

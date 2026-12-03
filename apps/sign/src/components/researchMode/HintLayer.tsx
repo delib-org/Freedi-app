@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTapMenus } from './useTapMenus';
 import styles from './ResearchMode.module.scss';
 
 const SHOW_AFTER_MS = 250;
@@ -25,6 +26,7 @@ function anchorOf(target: EventTarget | null): HTMLElement | null {
  * and on a long press. An icon that does nothing else also opens on a tap.
  */
 export default function HintLayer() {
+  useTapMenus();
   const [shown, setShown] = useState<Shown | null>(null);
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const bubble = useRef<HTMLDivElement>(null);

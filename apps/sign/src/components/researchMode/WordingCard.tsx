@@ -62,6 +62,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
 
   return (
     <li
+      data-sentence={isCurrent ? undefined : ''}
       id={`wording-${wordingId}`}
       className={clsx(styles.wording, isCurrent && styles['wording--current'], isLeading && styles['wording--leading'])}
       tabIndex={-1}
@@ -106,7 +107,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       )}
       {wording.note && <p className={styles.help} dir="auto">{wording.note}</p>}
 
-      <div className={clsx(styles.menu, styles.measures)}>
+      <div data-menu="" className={clsx(styles.menu, styles.measures)}>
         <WordingEvaluation wording={wording} />
         <HoldsMeter wording={wording} />
         <div className={styles.work}>
