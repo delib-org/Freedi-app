@@ -1,6 +1,6 @@
 # Sign: Research Mode — IA spec
 
-Status: draft
+Status: agreed (2026-12-03; section 11 overrides section 9)
 Date: 2026-12-03
 Supersedes: none (first Sign IA spec)
 
@@ -285,3 +285,17 @@ Assumptions: one current wording per paragraph; researcher is not a stored role;
 Fixed by this spec: the labels and their one meaning; current wording first; wordings, Earlier wordings, Notes as one addressable view; URL shape and Back; words before numbers; the five numbers separately readable (waiting count and flag also visible without opening them); Evaluation and Corroboration never in one control or number; flag ahead of the state; polarity chosen with no default; two visible levels then focus; blocker sentences linked; order frozen while reading; frozen documents readable; no alert dialogs; keys in seven languages; AA, keyboard and screen-reader order as in section 5.
 
 Yours to decide: whether the wordings view is in place, beside or full screen at each width; how state, flag, range and amount of testing look, without colour alone; placement of the work bar and filters; form of the "Show numbers" reveal and of the differences view; density and shortening of long wordings; how the path is shown on a narrow RTL screen; what the collapsed row of a branch contains beyond text, polarity, author, child count, waiting count; motion, if any; whether the confirm step reuses DiffView.
+
+## 11. Decisions (2026-12-03)
+
+Tal: "Go with what you think is right, and follow the Popperian-Bayesian principles." The recommendations in section 9 stand, except:
+
+- Q1. States use C and the tests behind it, in this order. n counts examined arguments in the wording's tree. n=0: Not yet tested. n=1: Barely tested. C<=0.35 with at least one standing critique: Refuted. C>=0.6 with at least one critique examined and survived: Holding up. C>=0.6 with no survived critique: Barely tested, because support alone is not a test survived. Otherwise: Contested. (Section 9's L>0.5 would call the winner of the agreed ten-step scenario Contested.) Calibrate on one real document.
+- Q4. At replacement the winner's evaluations and arguments become those of the current wording, the old ones are archived with their version, and other proposals stay live.
+- Q6, Q18. Both fixes apply in Research Mode only; with the mode off nothing changes.
+- Q9, plus: nobody endorses or rejects their own argument. A claim is not tested by its author.
+- Q11. No "Holding up" requirement for replacement. The rule stays: highest RS above 0, P(C leader > C current) >= 0.9, nothing waiting, for the waiting period.
+- Waiting: an argument waits when neither it nor anything below it, at any depth, has been examined.
+- Model defaults: W = 4, 7 days, 0.9. An untested current wording gets no special protection beyond its own wide posterior.
+- Section 1's admins add and delete paragraphs; automatic removal is off. An admin confirms each replacement.
+- Scorer: kept out of the shared scorer registry, because Chat's `getScorer()` takes the last one registered.
