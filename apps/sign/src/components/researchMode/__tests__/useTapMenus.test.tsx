@@ -17,18 +17,8 @@ function Page() {
   );
 }
 
-function setHover(canHover: boolean): void {
-  window.matchMedia = ((query: string) => ({ matches: !canHover, media: query })) as unknown as typeof window.matchMedia;
-}
-
 describe('useTapMenus', () => {
-  const original = window.matchMedia;
-  afterEach(() => {
-    window.matchMedia = original;
-  });
-
   it('shows one menu at a time, and hides it on a second tap', () => {
-    setHover(false);
     render(<Page />);
     fireEvent.click(screen.getByText('outer text'));
     expect(screen.getByTestId('outer').hasAttribute('data-tapped')).toBe(true);
@@ -40,17 +30,16 @@ describe('useTapMenus', () => {
   });
 
   it('keeps the menu when one of its controls is used', () => {
-    setHover(false);
     render(<Page />);
     fireEvent.click(screen.getByText('inner text'));
     fireEvent.click(screen.getByText('vote'));
     expect(screen.getByTestId('inner').hasAttribute('data-tapped')).toBe(true);
   });
 
-  it('does nothing where the pointer can hover', () => {
-    setHover(true);
+  it('lets the menu close on a click elsewhere', () => {
     render(<Page />);
-    fireEvent.click(screen.getByText('outer text'));
-    expect(screen.getByTestId('outer').hasAttribute('data-tapped')).toBe(false);
+    fireEvent.click(screen.getByText('inner text'));
+    fireEvent.click(document.body);
+    expect(document.querySelector('[data-tapped]')).toBeNull();
   });
 });

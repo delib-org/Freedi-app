@@ -15,6 +15,7 @@ import Icon from './Icon';
 import IconButton from './IconButton';
 import { HoldsMeter } from './Meters';
 import { useResearchMode } from './ResearchModeProvider';
+import SentenceMenu from './SentenceMenu';
 import WordingEvaluation from './WordingEvaluation';
 import WordingNumbers from './WordingNumbers';
 import { hint } from './hint';
@@ -107,7 +108,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       )}
       {wording.note && <p className={styles.help} dir="auto">{wording.note}</p>}
 
-      <div data-menu="" className={clsx(styles.menu, styles.measures)}>
+      <SentenceMenu className={styles.measures}>
         <WordingEvaluation wording={wording} />
         <HoldsMeter wording={wording} />
         <div className={styles.work}>
@@ -181,7 +182,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         )}
         </div>
         </div>
-      </div>
+      </SentenceMenu>
       {canWithdraw && isWithdrawing && (
         <div className={styles.group}>
           <Button

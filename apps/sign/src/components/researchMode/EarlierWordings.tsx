@@ -10,6 +10,7 @@ import Icon from './Icon';
 import IconButton from './IconButton';
 import { HoldsMeter } from './Meters';
 import { useResearchMode } from './ResearchModeProvider';
+import SentenceMenu from './SentenceMenu';
 import WordingNumbers from './WordingNumbers';
 import styles from './ResearchMode.module.scss';
 
@@ -25,7 +26,7 @@ function EarlierWording({ wording, isOpen }: { wording: WordingView; isOpen: boo
         {t('researchMode.replacedOn').replace('{date}', date)}
       </h4>
       <div className={styles.argumentText} dir="auto" dangerouslySetInnerHTML={{ __html: html }} />
-      <div data-menu="" className={styles.menu}>
+      <SentenceMenu>
         <HoldsMeter wording={wording} />
         <IconButton
           icon="chart"
@@ -33,7 +34,7 @@ function EarlierWording({ wording, isOpen }: { wording: WordingView; isOpen: boo
           aria-expanded={showNumbers}
           onClick={() => setShowNumbers(!showNumbers)}
         />
-      </div>
+      </SentenceMenu>
       {showNumbers && <WordingNumbers wording={wording} />}
       {childrenOf(wording, wording.wordingId).length > 0 && (
         <details open={isOpen}>

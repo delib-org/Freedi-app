@@ -13,6 +13,7 @@ import ExamineControls, { Tally } from './ExamineControls';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import SentenceMenu from './SentenceMenu';
 import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
@@ -123,7 +124,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 .replace('{chosen}', t(chosen === 'critique' ? 'Critique' : 'Strengthen'))}
             </p>
           )}
-          <div data-menu="" className={styles.menu}>
+          <SentenceMenu>
             {isLive ? <ExamineControls argument={argument} isFocused={isFocused} /> : <Tally argument={argument} />}
             {canAnswer && (
               <IconButton icon="chatPlus" label={t('researchMode.addArgumentOnThis')} onClick={() => mayAct() && setMode('answer')} />
@@ -150,7 +151,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
             {canDelete && mode !== 'confirmDelete' && (
               <IconButton icon="trash" label={t('Delete')} onClick={() => setMode('confirmDelete')} />
             )}
-          </div>
+          </SentenceMenu>
           {mode === 'confirmDelete' && (
             <div className={styles.group}>
               <Button size="small" autoFocus onClick={remove}>{t('researchMode.confirmDelete')}</Button>
