@@ -144,6 +144,12 @@ describe('Research Mode on the document', () => {
     await waitFor(() => expect(calls[1]).toEqual(['/api/suggestions/p', 'POST', { suggestedContent: 'A clearer text', originalContent: 'Text', documentId: 'd', improvesOn: 'p' }]));
   });
 
+  it('proposes a wording straight from a closed paragraph', async () => {
+    await open('');
+    fireEvent.click(button(/researchMode.proposeWording/));
+    expect(((await screen.findByLabelText('researchMode.proposeWording')) as HTMLTextAreaElement).value).toBe('Text');
+  });
+
   it('a reader gets no write control, a guest is asked to sign in', async () => {
     view = { ...base, writeBlock: 'readOnly' };
     await open('?wording=p');

@@ -368,3 +368,5 @@ What changed (sections 3-8 hold otherwise):
 - Improving a wording opens the form inside that wording. "Propose a wording" starts from the current one, which has no second button.
 - Focused argument: back to all arguments on the wording; the thread, collapsed, one step per line; what it is about; the argument.
 - In this mode the reading progress ("x of y reviewed") is absent, since paragraphs are not approved one by one, and the sign/reject footer waits at the end of the document with "When the wordings are agreed, sign or reject the whole document here". Both unchanged with the mode off.
+
+A closed paragraph shows what can be done with it: "Propose a wording" and "Arguments (n)". A page whose mode was turned off offers "Refresh".

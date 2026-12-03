@@ -83,6 +83,8 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
       : close();
 
   const isReadOnly = view.writeBlock === 'frozen' || view.writeBlock === 'readOnly';
+  const canPropose = view.canPropose && !isReadOnly;
+  const argumentCount = wordings.reduce((sum, { arguments: all }) => sum + all.filter(({ isDeleted }) => !isDeleted).length, 0);
   const composer = composing && (
     <WordingComposer
       key={composing.wordingId}
@@ -140,12 +142,39 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
         )}
       </button>
 
+      {/* What can be done here is never behind a click */}
+      {!isOpen && (
+        <div className={styles.actions}>
+          {canPropose && (
+            <button
+              type="button"
+              className={styles.choiceButton}
+              onClick={() => {
+                if (!mayAct()) return;
+                setComposing(current);
+                go({ show: location.show, paragraph: paragraphId });
+              }}
+            >
+              {t('researchMode.proposeWording')}
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.choiceButton}
+            onClick={() => go({ show: location.show, paragraph: paragraphId, wording: current.wordingId })}
+          >
+            {t('researchMode.arguments')} ({argumentCount})
+          </button>
+        </div>
+      )}
+
       {isOpen && status === 'failed' && <p role="status" className={styles.help}>{t('researchMode.statusUnavailable')}</p>}
       {isOpen &&
         (location.argument ? (
           <FocusedArgument key={location.argument} argumentId={location.argument} />
         ) : (
           <>
+            {composing?.isCurrent && composer}
             <ReplacementStatus paragraphId={paragraphId} />
             <ul className={styles.wordingList}>{card(currentFirst)}</ul>
             {proposals.length > 0 && (
@@ -172,13 +201,8 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
                 {t('researchMode.showMore').replace('{n}', String(proposals.length - shown.length))}
               </Button>
             )}
-            {composing?.isCurrent ? (
-              composer
-            ) : (
-              view.canPropose &&
-              !isReadOnly && (
-                <Button onClick={() => mayAct() && setComposing(current)}>{t('researchMode.proposeWording')}</Button>
-              )
+            {canPropose && !composing?.isCurrent && (
+              <Button onClick={() => mayAct() && setComposing(current)}>{t('researchMode.proposeWording')}</Button>
             )}
             <EarlierWordings paragraphId={paragraphId} />
             <ResearchNotes paragraphId={paragraphId} />

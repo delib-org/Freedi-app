@@ -27,6 +27,7 @@ export default function ResearchWorkBar() {
     return (
       <div className={styles.bar} role="status">
         <p>{t('researchMode.turnedOff')}</p>
+        <Button onClick={() => window.location.reload()}>{t('Refresh')}</Button>
         {showDrafts([...drafts().values()])}
       </div>
     );
