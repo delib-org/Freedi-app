@@ -205,7 +205,7 @@ export interface DocumentSettings {
   /** Footer behavior: 'sign' shows Sign/Reject buttons, 'satisfaction' shows a -1..1 satisfaction scale */
   footerMode?: FooterMode;
   /** Research Mode: wordings tested by arguments. Absent means off. */
-  researchMode: boolean;
+  researchMode?: boolean;
 }
 
 // Default branding constants

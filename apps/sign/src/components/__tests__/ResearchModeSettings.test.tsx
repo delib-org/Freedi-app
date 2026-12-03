@@ -56,4 +56,14 @@ describe('ResearchModeSettings', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(input.value).toBe('4');
   });
+
+  it('switching account names off restores the mode it replaced', () => {
+    const form = { ...on, identityDisplayMode: 'form' as const };
+    const { rerender } = render(<ResearchModeSettings settings={form} onChange={onChange} />);
+    const toggle = screen.getByRole('button', { name: 'researchMode.accountNames' });
+    fireEvent.click(toggle);
+    rerender(<ResearchModeSettings settings={{ ...form, ...onChange.mock.calls[0][0] }} onChange={onChange} />);
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenLastCalledWith({ identityDisplayMode: 'form', hideUserIdentity: true });
+  });
 });

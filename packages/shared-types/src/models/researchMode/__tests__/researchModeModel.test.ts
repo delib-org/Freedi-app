@@ -58,6 +58,19 @@ describe('resolveResearchModeAdvanced', () => {
 		).toEqual({ ...DEFAULT_RESEARCH_MODE_ADVANCED, refutationWeight: 6 });
 	});
 
+	it('refuses part of a day', () => {
+		expect(resolveResearchModeAdvanced({ waitingPeriodDays: 7.5 }).waitingPeriodDays).toBe(7);
+	});
+
+	it('keeps the stored values a partial or invalid save does not replace', () => {
+		const stored = { researchModeAdvanced: { refutationWeight: 6, waitingPeriodDays: 14, closureThreshold: 0.8 } };
+		expect(
+			mergeResearchModeSettings(stored, {
+				researchModeAdvanced: { waitingPeriodDays: 10, closureThreshold: 999 },
+			}).researchModeAdvanced,
+		).toEqual({ refutationWeight: 6, waitingPeriodDays: 10, closureThreshold: 0.8 });
+	});
+
 	it('does not change the defaults object', () => {
 		resolveResearchModeAdvanced({ refutationWeight: 9 });
 		expect(DEFAULT_RESEARCH_MODE_ADVANCED.refutationWeight).toBe(4);

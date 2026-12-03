@@ -73,8 +73,11 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function isWithinLimits(key: keyof ResearchModeAdvanced, value: unknown): value is number {
 	const { min, max } = RESEARCH_MODE_LIMITS[key];
+	if (typeof value !== 'number' || (key === 'waitingPeriodDays' && !Number.isInteger(value))) {
+		return false;
+	}
 
-	return typeof value === 'number' && value >= min && value <= max;
+	return value >= min && value <= max;
 }
 
 /** On only for exactly `true`: anything else, or nothing, is off. */

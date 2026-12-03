@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import {
   DEFAULT_RESEARCH_MODE_ADVANCED,
@@ -72,13 +72,25 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
   const inputId = useId();
   const isOn = settings.researchMode === true;
   const advanced = resolveResearchModeAdvanced(settings.researchModeAdvanced);
+  const isDefault = ADVANCED_KEYS.every((key) => advanced[key] === DEFAULT_RESEARCH_MODE_ADVANCED[key]);
+  /** What account names replaced, so switching back off restores it. */
+  const modeBeforeAccount = useRef<IdentityDisplayMode>('anonymous');
   const showsAccountNames = settings.identityDisplayMode === 'account';
 
   const setAdvanced = (key: keyof ResearchModeAdvanced, displayed: number): void => {
     if (!Number.isFinite(displayed)) return;
     const { min, max } = RESEARCH_MODE_LIMITS[key];
     const value = Math.min(max, Math.max(min, displayed / DISPLAY_SCALE[key]));
-    onChange({ researchModeAdvanced: { ...advanced, [key]: value } });
+    const whole = key === 'waitingPeriodDays' ? Math.round(value) : value;
+    onChange({ researchModeAdvanced: { ...advanced, [key]: whole } });
+  };
+
+  const toggleAccountNames = (): void => {
+    if (!showsAccountNames) modeBeforeAccount.current = settings.identityDisplayMode;
+    onChange({
+      identityDisplayMode: showsAccountNames ? modeBeforeAccount.current : 'account',
+      hideUserIdentity: showsAccountNames,
+    });
   };
 
   return (
@@ -108,12 +120,7 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
           <ToggleRow
             label={t('researchMode.accountNames')}
             pressed={showsAccountNames}
-            onToggle={() =>
-              onChange({
-                identityDisplayMode: showsAccountNames ? 'anonymous' : 'account',
-                hideUserIdentity: showsAccountNames,
-              })
-            }
+            onToggle={toggleAccountNames}
           />
 
           <details>
@@ -150,6 +157,9 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
                       setAdvanced(key, displayed);
                       e.target.value = String(toDisplay(key, advanced[key]));
                     }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                    }}
                     aria-describedby={`${fieldId}-help`}
                   />
                 </div>
@@ -158,6 +168,7 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
             <button
               type="button"
               className={styles.actionButton}
+              disabled={isDefault}
               onClick={() => onChange({ researchModeAdvanced: { ...DEFAULT_RESEARCH_MODE_ADVANCED } })}
             >
               {t('researchMode.advanced.reset')}
