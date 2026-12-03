@@ -7,7 +7,7 @@
  */
 
 import { Firestore } from 'firebase-admin/firestore';
-import { Collections } from '@freedi/shared-types';
+import { Collections, isResearchModeOn } from '@freedi/shared-types';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -33,3 +33,23 @@ export async function isDocumentFrozen(
 
 /** Standard error message returned when a write is rejected on a frozen document. */
 export const FROZEN_DOCUMENT_ERROR = 'Interactions on this document are currently paused by the admin';
+
+/**
+ * Whether the document is in Research Mode. Fails closed: when the read fails
+ * the mode counts as off, so nothing of it is shown or written.
+ */
+export async function isDocumentInResearchMode(
+	db: Firestore,
+	documentId: string
+): Promise<boolean> {
+	if (!documentId) return false;
+	try {
+		const snap = await db.collection(Collections.statements).doc(documentId).get();
+
+		return isResearchModeOn(snap.data()?.signSettings);
+	} catch (error) {
+		logger.error('[DocumentStatus] isDocumentInResearchMode check failed:', error);
+
+		return false;
+	}
+}

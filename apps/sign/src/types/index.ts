@@ -204,6 +204,8 @@ export interface DocumentSettings {
   showSignatureCounts?: boolean;
   /** Footer behavior: 'sign' shows Sign/Reject buttons, 'satisfaction' shows a -1..1 satisfaction scale */
   footerMode?: FooterMode;
+  /** Research Mode: wordings tested by arguments. Absent means off. */
+  researchMode: boolean;
 }
 
 // Default branding constants
@@ -236,4 +238,5 @@ export const DEFAULT_DOCUMENT_SETTINGS: DocumentSettings = {
   headerColors: DEFAULT_HEADER_COLORS,
   nonInteractiveNormalStyle: false,
   showSignatureCounts: true,
+  researchMode: false,
 };

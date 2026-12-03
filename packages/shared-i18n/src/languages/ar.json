@@ -5770,5 +5770,18 @@
   "phrasing.same": "صياغتك واضحة بالفعل. لا حاجة إلى تغيير.",
   "phrasing.error": "لم نتمكن من اقتراح صياغة الآن. نصك لم يتغير.",
   "phrasing.unavailable": "المساعدة في الصياغة غير متاحة الآن. يمكنك إضافة إجابتك كما هي.",
-  "phrasing.settingDesc": "يمكن للمشاركين أن يطلبوا من الذكاء الاصطناعي صياغة أوضح لإجابتهم. والقرار لهم في استخدامها."
+  "phrasing.settingDesc": "يمكن للمشاركين أن يطلبوا من الذكاء الاصطناعي صياغة أوضح لإجابتهم. والقرار لهم في استخدامها.",
+  "researchMode.title": "وضع البحث",
+  "researchMode.help1": "يقترح الباحثون صياغات لكل فقرة ويختبرونها بالحجج.",
+  "researchMode.help2": "تصبح التعليقات ملاحظات للقراءة فقط. الإيقاف لا يحذف شيئًا. هذا الوضع لا يجمع بيانات بحثية.",
+  "researchMode.suggested": "موصى به لهذا الوضع. لا يتغير شيء ما لم تغيّره.",
+  "researchMode.accountNames": "إظهار أسماء الحسابات",
+  "researchMode.advanced.refutationWeight": "وزن الدحض",
+  "researchMode.advanced.refutationWeightHelp": "كم صوتًا يساوي نقد مثبت تمامًا. الافتراضي: {value}.",
+  "researchMode.advanced.waitingPeriodDays": "فترة الانتظار (أيام)",
+  "researchMode.advanced.waitingPeriodDaysHelp": "المدة التي يجب أن تبقى فيها الصياغة متقدمة قبل أن تحل محل الحالية. الافتراضي: {value}.",
+  "researchMode.advanced.closureThreshold": "درجة اليقين المطلوبة (%)",
+  "researchMode.advanced.closureThresholdHelp": "مدى التأكد المطلوب من أن الصياغة تصمد أفضل من الحالية. الافتراضي: {value}.",
+  "researchMode.advanced.changeNote": "التغييرات تعيد حساب درجات المستند وتعيد بدء فترة الانتظار.",
+  "researchMode.advanced.reset": "إعادة التعيين إلى الافتراضي"
 }

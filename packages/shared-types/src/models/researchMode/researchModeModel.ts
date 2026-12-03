@@ -1,0 +1,124 @@
+import { boolean, InferOutput, number, object, optional, string } from 'valibot';
+
+/**
+ * Sign Research Mode: the per-document switch, its advanced values, and the
+ * scores the server denormalizes onto wordings and arguments.
+ * The model itself lives in `@freedi/evidence` (betaEvidence.ts).
+ */
+
+/** Scores of a wording: a paragraph's current text, or a proposed option. */
+export const ResearchScoreSchema = object({
+	alpha: number(),
+	beta: number(),
+	mean: number(), // C, corroboration
+	ciLow: number(), // 80% credible interval
+	ciHigh: number(),
+	evidenceMass: number(), // how much testing
+	pendingCount: number(), // arguments nobody has examined yet
+	evaluation: number(), // E, shrunk mean of the evaluations
+	combined: number(), // RS
+	modelVersion: string(),
+});
+
+export type ResearchScore = InferOutput<typeof ResearchScoreSchema>;
+
+/** Validity of an argument (a Sign `evidence` statement). */
+export const ResearchValiditySchema = object({
+	alpha: number(),
+	beta: number(),
+	stands: number(), // P(theta > 0.5)
+	force: optional(number()), // critiques only, 0..0.9
+	severity: optional(number()), // 0..0.5
+	modelVersion: string(),
+});
+
+export type ResearchValidity = InferOutput<typeof ResearchValiditySchema>;
+
+export const ResearchModeAdvancedSchema = object({
+	refutationWeight: number(),
+	waitingPeriodDays: number(),
+	closureThreshold: number(),
+});
+
+export type ResearchModeAdvanced = InferOutput<typeof ResearchModeAdvancedSchema>;
+
+/** The Research Mode part of a document's `signSettings`. Absent until first used. */
+export const ResearchModeSettingsSchema = object({
+	researchMode: optional(boolean()),
+	researchModeAdvanced: optional(ResearchModeAdvancedSchema),
+});
+
+export type ResearchModeSettings = InferOutput<typeof ResearchModeSettingsSchema>;
+
+export const DEFAULT_RESEARCH_MODE_ADVANCED: ResearchModeAdvanced = {
+	refutationWeight: 4,
+	waitingPeriodDays: 7,
+	closureThreshold: 0.9,
+};
+
+export const RESEARCH_MODE_LIMITS: Record<
+	keyof ResearchModeAdvanced,
+	{ min: number; max: number; step: number }
+> = {
+	refutationWeight: { min: 1, max: 20, step: 0.5 },
+	waitingPeriodDays: { min: 1, max: 90, step: 1 },
+	closureThreshold: { min: 0.5, max: 0.99, step: 0.01 },
+};
+
+const ADVANCED_KEYS = Object.keys(DEFAULT_RESEARCH_MODE_ADVANCED) as (keyof ResearchModeAdvanced)[];
+
+function asRecord(value: unknown): Record<string, unknown> {
+	return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function isWithinLimits(key: keyof ResearchModeAdvanced, value: unknown): value is number {
+	const { min, max } = RESEARCH_MODE_LIMITS[key];
+
+	return typeof value === 'number' && value >= min && value <= max;
+}
+
+/** On only for exactly `true`: anything else, or nothing, is off. */
+export function isResearchModeOn(signSettings: unknown): boolean {
+	return asRecord(signSettings).researchMode === true;
+}
+
+/** The advanced values in force: each stored value if valid, otherwise `fallback`. */
+export function resolveResearchModeAdvanced(
+	stored: unknown,
+	fallback: ResearchModeAdvanced = DEFAULT_RESEARCH_MODE_ADVANCED,
+): ResearchModeAdvanced {
+	const values = asRecord(stored);
+	const resolved = { ...fallback };
+	for (const key of ADVANCED_KEYS) {
+		const value = values[key];
+		if (isWithinLimits(key, value)) resolved[key] = value;
+	}
+
+	return resolved;
+}
+
+/**
+ * The Research Mode fields to store or return. Empty when the mode was never
+ * touched, so a document that does not use it keeps the same stored fields and
+ * the same API response as before the mode existed.
+ */
+export function mergeResearchModeSettings(
+	existing: unknown,
+	change: unknown = {},
+): ResearchModeSettings {
+	const before = asRecord(existing);
+	const after = asRecord(change);
+	const merged: ResearchModeSettings = {};
+
+	const mode = typeof after.researchMode === 'boolean' ? after.researchMode : before.researchMode;
+	if (typeof mode === 'boolean') merged.researchMode = mode;
+
+	if (before.researchModeAdvanced !== undefined || after.researchModeAdvanced !== undefined) {
+		merged.researchModeAdvanced = resolveResearchModeAdvanced(
+			after.researchModeAdvanced,
+			resolveResearchModeAdvanced(before.researchModeAdvanced),
+		);
+	}
+
+	return merged;
+}

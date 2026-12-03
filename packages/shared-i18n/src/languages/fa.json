@@ -5768,5 +5768,18 @@
   "phrasing.same": "جمله‌بندی شما همین حالا هم روشن است. چیزی برای تغییر نیست.",
   "phrasing.error": "الان نتوانستیم جمله‌بندی تازه‌ای پیشنهاد کنیم. متن شما تغییری نکرده است.",
   "phrasing.unavailable": "کمک در جمله‌بندی در حال حاضر در دسترس نیست. می‌توانید پاسخ خود را همان‌طور که هست اضافه کنید.",
-  "phrasing.settingDesc": "شرکت‌کنندگان می‌توانند از هوش مصنوعی جمله‌بندی روشن‌تری برای پاسخ خود بخواهند. خودشان تصمیم می‌گیرند از آن استفاده کنند یا نه."
+  "phrasing.settingDesc": "شرکت‌کنندگان می‌توانند از هوش مصنوعی جمله‌بندی روشن‌تری برای پاسخ خود بخواهند. خودشان تصمیم می‌گیرند از آن استفاده کنند یا نه.",
+  "researchMode.title": "حالت پژوهش",
+  "researchMode.help1": "پژوهشگران برای هر بند متن پیشنهاد می‌کنند و آن را با استدلال می‌آزمایند.",
+  "researchMode.help2": "نظرها به یادداشت‌های فقط‌خواندنی تبدیل می‌شوند. خاموش کردن چیزی را حذف نمی‌کند. این حالت داده پژوهشی جمع نمی‌کند.",
+  "researchMode.suggested": "برای این حالت پیشنهاد می‌شود. تا شما تغییر ندهید چیزی عوض نمی‌شود.",
+  "researchMode.accountNames": "نمایش نام حساب‌ها",
+  "researchMode.advanced.refutationWeight": "وزن ابطال",
+  "researchMode.advanced.refutationWeightHelp": "یک نقد کاملاً تثبیت‌شده معادل چند رأی است. پیش‌فرض: {value}.",
+  "researchMode.advanced.waitingPeriodDays": "دوره انتظار (روز)",
+  "researchMode.advanced.waitingPeriodDaysHelp": "یک متن چه مدت باید پیشتاز بماند تا بتواند جای متن فعلی را بگیرد. پیش‌فرض: {value}.",
+  "researchMode.advanced.closureThreshold": "اطمینان لازم (%)",
+  "researchMode.advanced.closureThresholdHelp": "چقدر باید مطمئن بود که یک متن بهتر از متن فعلی تاب می‌آورد. پیش‌فرض: {value}.",
+  "researchMode.advanced.changeNote": "تغییرات امتیازهای سند را دوباره محاسبه و دوره انتظار را از نو آغاز می‌کند.",
+  "researchMode.advanced.reset": "بازنشانی به پیش‌فرض"
 }

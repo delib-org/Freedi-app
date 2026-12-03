@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
-import { Collections, AdminPermissionLevel } from '@freedi/shared-types';
+import { Collections, AdminPermissionLevel, mergeResearchModeSettings, ResearchModeSettings } from '@freedi/shared-types';
 import { DemographicMode, SurveyTriggerMode, IdentityDisplayMode, isIdentityDisplayMode, resolveIdentityDisplayMode } from '@/types/demographics';
 import { TextDirection, TocPosition, ExplanationVideoMode, FooterMode, DEFAULT_LOGO_URL, DEFAULT_BRAND_NAME, HeaderColors, DEFAULT_HEADER_COLORS } from '@/types';
 import { logger } from '@/lib/utils/logger';
 
-export interface DocumentSettings {
+export interface DocumentSettings extends ResearchModeSettings {
   allowComments: boolean;
   allowApprovals: boolean;
   enableSuggestions: boolean;
@@ -176,6 +176,7 @@ export async function GET(
       defaultConsensusThreshold: document?.signSettings?.defaultConsensusThreshold ?? DEFAULT_SETTINGS.defaultConsensusThreshold,
       targetPopulation: document?.signSettings?.targetPopulation ?? DEFAULT_SETTINGS.targetPopulation,
       samplingQuality: document?.signSettings?.samplingQuality ?? DEFAULT_SETTINGS.samplingQuality,
+      ...mergeResearchModeSettings(document?.signSettings),
     };
 
     return NextResponse.json(settings);
@@ -366,6 +367,7 @@ export async function PUT(
       samplingQuality: body.samplingQuality !== undefined && typeof body.samplingQuality === 'number' && body.samplingQuality > 0 && body.samplingQuality <= 1
         ? body.samplingQuality
         : (existingSettings.samplingQuality ?? DEFAULT_SETTINGS.samplingQuality),
+      ...mergeResearchModeSettings(existingSettings, body),
     };
 
     // Update document with new settings

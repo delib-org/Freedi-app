@@ -5770,5 +5770,18 @@
   "phrasing.same": "Tu redacción ya es clara. No hay nada que cambiar.",
   "phrasing.error": "No pudimos sugerir una redacción ahora. Tu texto no ha cambiado.",
   "phrasing.unavailable": "La ayuda con la redacción no está disponible en este momento. Puedes añadir tu respuesta tal como está.",
-  "phrasing.settingDesc": "Los participantes pueden pedir a la IA una redacción más clara de su respuesta. Ellos deciden si la usan."
+  "phrasing.settingDesc": "Los participantes pueden pedir a la IA una redacción más clara de su respuesta. Ellos deciden si la usan.",
+  "researchMode.title": "Modo de investigación",
+  "researchMode.help1": "Los investigadores proponen redacciones para cada párrafo y las ponen a prueba con argumentos.",
+  "researchMode.help2": "Los comentarios pasan a ser notas de solo lectura. Desactivarlo no borra nada. No recopila datos de investigación.",
+  "researchMode.suggested": "Recomendado para este modo. Nada cambia si usted no lo cambia.",
+  "researchMode.accountNames": "Mostrar nombres de cuenta",
+  "researchMode.advanced.refutationWeight": "Peso de la refutación",
+  "researchMode.advanced.refutationWeightHelp": "Cuántos votos vale una crítica plenamente establecida. Predeterminado: {value}.",
+  "researchMode.advanced.waitingPeriodDays": "Periodo de espera (días)",
+  "researchMode.advanced.waitingPeriodDaysHelp": "Cuánto tiempo debe ir por delante una redacción antes de poder reemplazar la actual. Predeterminado: {value}.",
+  "researchMode.advanced.closureThreshold": "Certeza necesaria (%)",
+  "researchMode.advanced.closureThresholdHelp": "Qué seguridad se necesita de que una redacción resiste mejor que la actual. Predeterminado: {value}.",
+  "researchMode.advanced.changeNote": "Los cambios vuelven a puntuar el documento y reinician el periodo de espera.",
+  "researchMode.advanced.reset": "Restablecer valores predeterminados"
 }

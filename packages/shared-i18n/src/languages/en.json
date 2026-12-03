@@ -5753,5 +5753,18 @@
   "phrasing.same": "Your wording is already clear. Nothing to change.",
   "phrasing.error": "We could not suggest a wording now. Your text is unchanged.",
   "phrasing.unavailable": "Phrasing help is not available right now. You can add your answer as it is.",
-  "phrasing.settingDesc": "Participants can ask AI for a clearer wording of their answer. They choose whether to use it."
+  "phrasing.settingDesc": "Participants can ask AI for a clearer wording of their answer. They choose whether to use it.",
+  "researchMode.title": "Research Mode",
+  "researchMode.help1": "Researchers propose wordings for each paragraph and test them with arguments.",
+  "researchMode.help2": "Comments become read-only notes. Turning this off deletes nothing. This does not collect research data.",
+  "researchMode.suggested": "Suggested for this mode. Nothing changes unless you change it.",
+  "researchMode.accountNames": "Show account names",
+  "researchMode.advanced.refutationWeight": "Refutation weight",
+  "researchMode.advanced.refutationWeightHelp": "How many votes a fully established critique is worth. Default: {value}.",
+  "researchMode.advanced.waitingPeriodDays": "Waiting period (days)",
+  "researchMode.advanced.waitingPeriodDaysHelp": "How long a wording must stay ahead before it can replace the current one. Default: {value}.",
+  "researchMode.advanced.closureThreshold": "Certainty needed (%)",
+  "researchMode.advanced.closureThresholdHelp": "How sure we must be that a wording holds up better than the current one. Default: {value}.",
+  "researchMode.advanced.changeNote": "Changes re-score the document and restart the waiting period.",
+  "researchMode.advanced.reset": "Reset to defaults"
 }

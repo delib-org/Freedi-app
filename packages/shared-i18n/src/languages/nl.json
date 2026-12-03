@@ -5770,5 +5770,18 @@
   "phrasing.same": "Je formulering is al duidelijk. Er valt niets te veranderen.",
   "phrasing.error": "We konden nu geen formulering voorstellen. Je tekst is niet veranderd.",
   "phrasing.unavailable": "Hulp bij formuleren is nu niet beschikbaar. Je kunt je antwoord toevoegen zoals het is.",
-  "phrasing.settingDesc": "Deelnemers kunnen AI om een duidelijkere formulering van hun antwoord vragen. Ze kiezen zelf of ze die gebruiken."
+  "phrasing.settingDesc": "Deelnemers kunnen AI om een duidelijkere formulering van hun antwoord vragen. Ze kiezen zelf of ze die gebruiken.",
+  "researchMode.title": "Onderzoeksmodus",
+  "researchMode.help1": "Onderzoekers stellen formuleringen per alinea voor en toetsen ze met argumenten.",
+  "researchMode.help2": "Reacties worden alleen-lezen notities. Uitschakelen verwijdert niets. Dit verzamelt geen onderzoeksgegevens.",
+  "researchMode.suggested": "Aanbevolen voor deze modus. Er verandert niets tenzij u het wijzigt.",
+  "researchMode.accountNames": "Accountnamen tonen",
+  "researchMode.advanced.refutationWeight": "Gewicht van weerlegging",
+  "researchMode.advanced.refutationWeightHelp": "Hoeveel stemmen een volledig bevestigde kritiek waard is. Standaard: {value}.",
+  "researchMode.advanced.waitingPeriodDays": "Wachttijd (dagen)",
+  "researchMode.advanced.waitingPeriodDaysHelp": "Hoe lang een formulering voorop moet liggen voordat die de huidige kan vervangen. Standaard: {value}.",
+  "researchMode.advanced.closureThreshold": "Benodigde zekerheid (%)",
+  "researchMode.advanced.closureThresholdHelp": "Hoe zeker het moet zijn dat een formulering beter standhoudt dan de huidige. Standaard: {value}.",
+  "researchMode.advanced.changeNote": "Wijzigingen herberekenen de scores en starten de wachttijd opnieuw.",
+  "researchMode.advanced.reset": "Standaardwaarden herstellen"
 }

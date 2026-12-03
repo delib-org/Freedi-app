@@ -5806,5 +5806,18 @@
   "phrasing.same": "הניסוח שלך כבר ברור. אין מה לשנות.",
   "phrasing.error": "לא הצלחנו להציע ניסוח עכשיו. הטקסט שלך נשאר כמו שהוא.",
   "phrasing.unavailable": "העזרה בניסוח לא זמינה כרגע. אפשר להוסיף את התשובה כמו שהיא.",
-  "phrasing.settingDesc": "משתתפים יכולים לבקש מה-AI ניסוח ברור יותר לתשובה שלהם. הם מחליטים אם להשתמש בו."
+  "phrasing.settingDesc": "משתתפים יכולים לבקש מה-AI ניסוח ברור יותר לתשובה שלהם. הם מחליטים אם להשתמש בו.",
+  "researchMode.title": "מצב מחקר",
+  "researchMode.help1": "חוקרים מציעים נוסחים לכל פסקה ובוחנים אותם בטיעונים.",
+  "researchMode.help2": "התגובות הופכות להערות לקריאה בלבד. כיבוי לא מוחק דבר. המצב אינו אוסף נתוני מחקר.",
+  "researchMode.suggested": "מומלץ למצב זה. דבר לא ישתנה בלי שתשנו אותו.",
+  "researchMode.accountNames": "הצגת שמות החשבון",
+  "researchMode.advanced.refutationWeight": "משקל ההפרכה",
+  "researchMode.advanced.refutationWeightHelp": "כמה קולות שווה ביקורת מבוססת לחלוטין. ברירת מחדל: {value}.",
+  "researchMode.advanced.waitingPeriodDays": "תקופת המתנה (ימים)",
+  "researchMode.advanced.waitingPeriodDaysHelp": "כמה זמן נוסח צריך להוביל לפני שיוכל להחליף את הנוכחי. ברירת מחדל: {value}.",
+  "researchMode.advanced.closureThreshold": "מידת הוודאות הנדרשת (%)",
+  "researchMode.advanced.closureThresholdHelp": "עד כמה צריך להיות בטוחים שנוסח עומד במבחן טוב יותר מהנוכחי. ברירת מחדל: {value}.",
+  "researchMode.advanced.changeNote": "שינוי יחשב מחדש את הציונים במסמך ויתחיל מחדש את תקופת ההמתנה.",
+  "researchMode.advanced.reset": "איפוס לברירות המחדל"
 }
