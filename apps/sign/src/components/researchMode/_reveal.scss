@@ -1,7 +1,7 @@
 /*
  * Sign's own way of opening what a sentence offers (ParagraphCard): nothing at
  * rest; on pointing at it, or on a click or tap, it slides open under the
- * sentence and both share one light background. A click keeps it open. Only the
+ * sentence. A click keeps it open. Only the
  * eye loses it: a keyboard or a screen reader still reaches it, and it opens.
  */
 @mixin shown {
@@ -52,35 +52,22 @@
   }
 }
 
-/* One background for a sentence and its menu, so they read as one */
-.paper {
-  border-radius: var(--radius-sm);
-  transition: background-color 0.2s ease;
-}
-
+/* No background behind the sentence, not even ParagraphCard's own; the line says which one */
 .paper .paperText > article {
   background-color: transparent;
 }
 
-@mixin pointedAt {
-  background-color: color-mix(in srgb, var(--btn-primary) 7%, transparent);
-
-  .paperText {
-    --border-light: var(--btn-primary);
-  }
-
-  .wording--current > .reveal > .menu {
-    background: var(--card-default);
-  }
+.paper .wording--current > .reveal > .menu {
+  background: var(--card-default);
 }
 
-.paper[data-tapped]:not(.paper--open) {
-  @include pointedAt;
+.paper[data-tapped] .paperText {
+  --border-light: var(--btn-primary);
 }
 
 @media (hover: hover) {
-  .paper:hover:not(.paper--open) {
-    @include pointedAt;
+  .paper:hover .paperText {
+    --border-light: var(--btn-primary);
   }
 }
 
