@@ -5,6 +5,7 @@ import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import {
   Collections,
   AdminPermissionLevel,
+  isResearchModeOn,
   mergeResearchModeSettings,
   needsResearchRescore,
   ResearchModeSettings,
@@ -382,7 +383,10 @@ export async function PUT(
       signSettings: settings,
       lastUpdate: Date.now(),
     });
-    if (needsResearchRescore(existingSettings, settings)) await requestJob(db, 'document', docId);
+    if (needsResearchRescore(existingSettings, settings)) {
+      const turnedOn = !isResearchModeOn(existingSettings);
+      await requestJob(db, 'document', docId, turnedOn);
+    }
 
     logger.info(`[API] Settings updated for document ${docId} by user ${userId}`);
 

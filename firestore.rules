@@ -2182,6 +2182,8 @@ service cloud.firestore {
       allow update: if request.auth.uid != null &&
                        !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore']) &&
+                       // A scored wording keeps its text and place: what was tested stays
+                       !(resource.data.keys().hasAny(['researchScore']) && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId'])) &&
                        !changesAnswerModeration() &&
                        !unhidesHeldAnswerWithoutHost() &&
                        !movesModeratedAnswerWithoutHost() &&
@@ -2212,7 +2214,7 @@ service cloud.firestore {
       // Inside a private level, deleting needs a way into it as well: someone who
       // has left could otherwise delete their question and make it again, open,
       // over the members' answers still filed under it.
-      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
+      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity', 'researchScore']) &&
                        (mayWorkInScope(resource.data.get('accessScope', 'open')) || isSystemAdmin()) &&
                        isAuthorized();
 
@@ -3177,9 +3179,8 @@ service cloud.firestore {
                && request.resource.data.evaluation >= -1
                && request.resource.data.evaluation <= 1
                && request.resource.data.updatedAt is number
-               // Sign Research Mode counts only what the server wrote: its own
-               // mark, and the 'sign' source its API puts on every evaluation.
-               && !request.resource.data.keys().hasAny(['researchVote'])
+               // Sign Research Mode counts only evaluations the server wrote,
+               // which it marks with this source.
                && request.resource.data.get('source', '') != 'sign';
       }
 

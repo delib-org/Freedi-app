@@ -21,8 +21,9 @@ import {
 	scoreArgument,
 	type ArgumentVerdict,
 } from './argumentScorer';
-import { findPlace, recomputeDocument, recomputeWording } from './recomputeWording';
+import { findPlace, recomputeWording, unscoredArguments, wordingsOf } from './recomputeWording';
 
+const STUCK_AFTER_MS = 5 * 60 * 1000;
 const VERDICTS = 'evidenceVerdicts';
 
 async function verdictFor(
@@ -84,10 +85,34 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 	await recomputeWording(db, place.wording.statementId);
 }
 
+/** Its own job should have scored it by now. */
+function isStuck(argument: Statement): boolean {
+	return (
+		argument.evidenceStatus === EvidenceStatus.pending &&
+		Date.now() - argument.createdAt > STUCK_AFTER_MS
+	);
+}
+
+async function updateWording(
+	db: Firestore,
+	wordingId: string,
+	shouldScore: (argument: Statement) => boolean,
+): Promise<void> {
+	if (!(await findPlace(db, wordingId))) return;
+	const unscored = (await unscoredArguments(db, wordingId)).filter(shouldScore);
+	for (const { statementId } of unscored) await scoreStoredArgument(db, statementId);
+	await recomputeWording(db, wordingId);
+}
+
 export async function runResearchModeJob(db: Firestore, job: ResearchModeJob): Promise<void> {
 	if (job.kind === 'argument') return scoreStoredArgument(db, job.targetId);
-	if (job.kind === 'wording') return recomputeWording(db, job.targetId);
-	if (job.kind === 'document') return recomputeDocument(db, job.targetId);
+	if (job.kind === 'wording') return updateWording(db, job.targetId, isStuck);
+	if (job.kind === 'document') {
+		// Turned on again, or re-weighted: also the moment to repair what is unscored.
+		for (const wordingId of await wordingsOf(db, job.targetId, job.admitProposals === true)) {
+			await updateWording(db, wordingId, () => true);
+		}
+	}
 }
 
 export async function onResearchModeJob(

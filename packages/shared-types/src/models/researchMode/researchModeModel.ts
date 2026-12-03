@@ -42,6 +42,35 @@ export const BETA_PRIOR_VALIDITY: ResearchValidity = {
 	modelVersion: 'beta-evidence-v1',
 };
 
+/** One person's examination of one argument; the document id is `${uid}--${argumentId}`. */
+export interface ResearchExamination {
+	examinationId: string;
+	/** The argument. */
+	statementId: string;
+	documentId: string;
+	evaluatorId: string;
+	/** 1 endorses, -1 rejects. */
+	evaluation: number;
+	updatedAt: number;
+}
+
+/**
+ * The score of a wording nobody tested. Only the server writes a score, so
+ * having one is also what admits a proposed wording to Research Mode.
+ */
+export const UNTESTED_RESEARCH_SCORE: ResearchScore = {
+	alpha: 2,
+	beta: 2,
+	mean: 0.5,
+	ciLow: 0.1958001056590917,
+	ciHigh: 0.8041998943409083,
+	evidenceMass: 0,
+	pendingCount: 0,
+	evaluation: 0,
+	combined: 0,
+	modelVersion: 'beta-evidence-v1',
+};
+
 export const ResearchModeAdvancedSchema = object({
 	refutationWeight: number(),
 	waitingPeriodDays: number(),

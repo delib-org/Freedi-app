@@ -15,6 +15,7 @@ import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, Statement, StatementType, ReplacementQueueStatus, PendingReplacement } from '@freedi/shared-types';
 import { executeReplacement } from '@/controllers/versionControl/executeReplacement';
+import { denyForeignResearchTarget } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 
 interface AcceptRequest {
@@ -54,6 +55,11 @@ export async function POST(
 				{ status: 403 }
 			);
 		}
+
+		const foreign =
+			(await denyForeignResearchTarget(db, suggestionId, documentId)) ??
+			(await denyForeignResearchTarget(db, paragraphId, documentId));
+		if (foreign) return foreign;
 
 		// Get the suggestion
 		const suggestionRef = db.collection(Collections.statements).doc(suggestionId);

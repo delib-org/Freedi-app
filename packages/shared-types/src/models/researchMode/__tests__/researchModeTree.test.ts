@@ -1,6 +1,6 @@
 import { StatementType } from '../../TypeEnums';
 import type { Statement } from '../../statement/StatementTypes';
-import { BETA_PRIOR_VALIDITY, needsResearchRescore } from '../researchModeModel';
+import { BETA_PRIOR_VALIDITY, needsResearchRescore, UNTESTED_RESEARCH_SCORE } from '../researchModeModel';
 import { findResearchPlace } from '../researchModeTree';
 
 type Fields = Record<string, unknown>;
@@ -8,7 +8,7 @@ type Fields = Record<string, unknown>;
 const tree = (): Record<string, Fields> => ({
 	doc: { statementType: 'document', parentId: 'group', signSettings: { researchMode: true } },
 	p: { statementType: StatementType.paragraph, parentId: 'doc', topParentId: 'group', statement: 'Text' },
-	o: { statementType: StatementType.option, parentId: 'p', statement: 'Other' },
+	o: { statementType: StatementType.option, parentId: 'p', statement: 'Other', researchScore: UNTESTED_RESEARCH_SCORE },
 	k1: { statementType: StatementType.evidence, parentId: 'o', researchValidity: BETA_PRIOR_VALIDITY },
 	k2: { statementType: StatementType.evidence, parentId: 'k1', researchValidity: BETA_PRIOR_VALIDITY },
 });
@@ -39,6 +39,10 @@ describe('findResearchPlace', () => {
 		['the wording was deleted', 'o', { hide: true }],
 		['an argument above was deleted', 'k1', { hide: true }],
 		['the argument was not written by the server', 'k2', { researchValidity: undefined }],
+		['the server never admitted the proposal', 'o', { researchScore: undefined }],
+		['the text is not text', 'p', { statement: 7 }],
+		['a parent id is not text', 'o', { parentId: 7 }],
+		['a parent id is reserved', 'o', { parentId: '__x__' }],
 		['the paragraph is a heading', 'p', { blockType: 'h2' }],
 		['the paragraph is an insertion point', 'p', { doc: { isInsertionPoint: true } }],
 		['the paragraph is closed to interaction', 'p', { doc: { isNonInteractive: true } }],

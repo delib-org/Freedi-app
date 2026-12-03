@@ -10,6 +10,7 @@ import {
 } from '@/lib/researchMode/access';
 import {
   buildArgument,
+  checkLimits,
   readBody,
   readLive,
   readPolarity,
@@ -51,6 +52,8 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
     const body = await readBody(request);
     const text = readText(body.text);
     const dialecticType = readPolarity(body.dialecticType ?? place.node.dialecticType);
+
+    await checkLimits(db, place, place.wording, identity.uid);
 
     const edited = await db.runTransaction(async (transaction) => {
       const current = await readLive(transaction, db, argumentId);

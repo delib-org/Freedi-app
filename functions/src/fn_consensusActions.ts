@@ -17,6 +17,7 @@ import {
 	inheritedAccessScope,
 	isResearchModeOn,
 } from '@freedi/shared-types';
+import { findPlace } from './researchMode/recomputeWording';
 
 /**
  * Strip HTML tags from text (server-side version)
@@ -113,6 +114,9 @@ export const fn_autoRemoveParagraph = onDocumentUpdated(
 			);
 
 			if (!wasAbove || !isBelow) return null;
+
+			// The same when topParentId is not the document (one nested in a group)
+			if (await findPlace(db, after.statementId)) return null;
 
 			logger.info('[fn_autoRemoveParagraph] Paragraph crossed removal threshold', {
 				paragraphId: event.params.paragraphId,

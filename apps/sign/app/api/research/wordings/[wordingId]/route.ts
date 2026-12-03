@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { EvidenceStatus, isResearchArgument, Statement } from '@freedi/shared-types';
+import { Collections, EvidenceStatus, isResearchArgument, Statement } from '@freedi/shared-types';
 import { openForReading, refuse, respond, STATUS } from '@/lib/researchMode/access';
 import { readArguments, readVotes } from '@/lib/researchMode/wordings';
 
@@ -19,17 +19,17 @@ export async function GET(
     const { signSettings } = place.document as { signSettings?: { hideUserIdentity?: boolean } };
     const showNames = signSettings?.hideUserIdentity !== true;
     const liveArguments = await readArguments(db, wordingId);
-    const votes = await readVotes(db, [
-      wordingId,
-      ...liveArguments.map(({ statementId }) => statementId),
+    const argumentIds = liveArguments.map(({ statementId }) => statementId);
+    const [evaluations, examinations] = await Promise.all([
+      readVotes(db, Collections.evaluations, [wordingId]),
+      readVotes(db, Collections.researchExaminations, argumentIds),
     ]);
     const isMine = (uid: string): boolean => identity?.uid === uid;
 
     const toArgument = (argument: Statement) => {
-      const cast = votes.filter(
+      const cast = examinations.filter(
         (vote) =>
           vote.statementId === argument.statementId &&
-          vote.researchVote === true &&
           vote.evaluatorId !== argument.creatorId
       );
 
@@ -58,8 +58,7 @@ export async function GET(
       text: place.wording.statement,
       score: place.wording.researchScore ?? null,
       myEvaluation:
-        votes.find((vote) => vote.statementId === wordingId && isMine(vote.evaluatorId))
-          ?.evaluation ?? null,
+        evaluations.find(({ evaluatorId }) => isMine(evaluatorId))?.evaluation ?? null,
       arguments: liveArguments.sort((a, b) => a.createdAt - b.createdAt).map(toArgument),
     });
   });

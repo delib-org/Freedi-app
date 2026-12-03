@@ -7,6 +7,7 @@ import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { Collections } from '@freedi/shared-types';
 import { isUserBlocked } from '@/lib/admin/blocklist';
 import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentStatus';
+import { findPlace } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
@@ -142,8 +143,8 @@ export async function POST(
 
     const comment = commentRef.data();
 
-    // Research Mode arguments are examined on their own route
-    if (comment?.researchValidity) {
+    // Research Mode: arguments and wordings have their own routes
+    if (comment?.researchValidity || (await findPlace(db, commentId))) {
       return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
     }
 
@@ -286,7 +287,8 @@ export async function DELETE(
       );
     }
 
-    if (evalSnap.data()?.researchVote === true) {
+    // Research Mode wordings have their own route
+    if (await findPlace(db, commentId)) {
       return NextResponse.json({ error: 'Evaluation not found' }, { status: 404 });
     }
 

@@ -11,8 +11,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
-import { Collections, SourceApp } from '@freedi/shared-types';
+import { Collections, SourceApp, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
+import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
+import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
 
 interface MergeRequest {
@@ -59,6 +61,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 			);
 		}
 
+		const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+		if (foreign) return foreign;
+
 		// Create the suggestion statement
 		const displayName = (await getVerifiedDisplayName(request)) || getAnonymousDisplayName(userId);
 		const creator = {
@@ -87,8 +92,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 		suggestionStatement.sourceApp = SourceApp.SIGN;
 
 		// Mark as AI-generated merge with source IDs
+		const researchPlace = await findPlace(db, paragraphId);
 		const statementWithMerge = {
 			...suggestionStatement,
+			...(researchPlace && { researchScore: UNTESTED_RESEARCH_SCORE }),
 			doc: {
 				...(suggestionStatement.doc as Record<string, unknown> || {}),
 				isAIGenerated: true,
@@ -98,6 +105,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 		// Write to Firestore — real-time listener will pick it up automatically
 		await db.collection(Collections.statements).doc(statementWithMerge.statementId).set(statementWithMerge);
+		if (researchPlace) await requestJob(db, 'wording', statementWithMerge.statementId);
 
 		logger.info('[Merge API] AI merge published as suggestion', {
 			paragraphId,

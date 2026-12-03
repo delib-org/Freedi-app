@@ -3,11 +3,15 @@ import type { Firestore, Query, Transaction } from 'firebase-admin/firestore';
 import {
 	Collections,
 	findResearchPlace,
+	EvidenceStatus,
 	isDiscussedParagraph,
+	isResearchArgument,
+	isResearchModeOn,
 	resolveResearchModeAdvanced,
 	StatementType,
 	type ResearchPlace,
 	type Statement,
+	UNTESTED_RESEARCH_SCORE,
 } from '@freedi/shared-types';
 import { argumentsBelow, scoreTree, type StoredVote } from './scoreTree';
 
@@ -25,13 +29,14 @@ export async function findPlace(db: Firestore, statementId: string): Promise<Res
 async function votesOn(
 	db: Firestore,
 	transaction: Transaction,
+	collection: Collections,
 	statementIds: readonly string[],
 ): Promise<StoredVote[]> {
 	const queries: Query[] = [];
 	for (let start = 0; start < statementIds.length; start += IN_LIMIT) {
 		queries.push(
 			db
-				.collection(Collections.evaluations)
+				.collection(collection)
 				.where('statementId', 'in', statementIds.slice(start, start + IN_LIMIT)),
 		);
 	}
@@ -69,11 +74,21 @@ export async function recomputeWording(db: Firestore, statementId: string): Prom
 			wordingId,
 			below.docs.map((doc) => doc.data() as Statement),
 		);
-		const votes = await votesOn(db, transaction, [
-			wordingId,
-			...liveArguments.map((argument) => argument.statementId),
+		const [evaluations, examinations] = await Promise.all([
+			votesOn(db, transaction, Collections.evaluations, [wordingId]),
+			votesOn(
+				db,
+				transaction,
+				Collections.researchExaminations,
+				liveArguments.map((argument) => argument.statementId),
+			),
 		]);
-		const { score, validities } = scoreTree(wordingId, liveArguments, votes, refutationWeight);
+		const { score, validities } = scoreTree(
+			wordingId,
+			liveArguments,
+			{ evaluations, examinations },
+			refutationWeight,
+		);
 
 		for (const argument of liveArguments) {
 			const researchValidity = validities.get(argument.statementId);
@@ -86,20 +101,55 @@ export async function recomputeWording(db: Firestore, statementId: string): Prom
 	});
 }
 
-/** Every wording of a document: when the mode is turned on or its weight changes. */
-export async function recomputeDocument(db: Firestore, documentId: string): Promise<void> {
+/** Arguments of a wording still without the AI's numbers (a crash, or the mode was off). */
+export async function unscoredArguments(db: Firestore, wordingId: string): Promise<Statement[]> {
+	const snapshot = await db
+		.collection(Collections.statements)
+		.where('parents', 'array-contains', wordingId)
+		.where('statementType', '==', StatementType.evidence)
+		.get();
+
+	return snapshot.docs
+		.map((doc) => doc.data() as Statement)
+		.filter(
+			(argument) =>
+				isResearchArgument(argument) &&
+				argument.hide !== true &&
+				argument.evidenceStatus !== EvidenceStatus.scored,
+		);
+}
+
+/** Every wording of a document that takes part; see ResearchModeJob.admitProposals. */
+export async function wordingsOf(
+	db: Firestore,
+	documentId: string,
+	admitProposals: boolean,
+): Promise<string[]> {
+	const statements = db.collection(Collections.statements);
 	const childrenOf = async (parentId: string): Promise<Statement[]> =>
-		(await db.collection(Collections.statements).where('parentId', '==', parentId).get()).docs.map(
+		(await statements.where('parentId', '==', parentId).get()).docs.map(
 			(doc) => doc.data() as Statement,
 		);
+	const document = (await statements.doc(documentId).get()).data();
+	if (!isResearchModeOn(document?.signSettings)) return [];
 
+	const wordings: string[] = [];
 	const paragraphs = (await childrenOf(documentId)).filter(isDiscussedParagraph);
 	for (const { statementId } of paragraphs) {
+		wordings.push(statementId);
 		const proposals = (await childrenOf(statementId)).filter(
 			(child) => child.statementType === StatementType.option && child.hide !== true,
 		);
-		for (const wording of [statementId, ...proposals.map((proposal) => proposal.statementId)]) {
-			await recomputeWording(db, wording);
+		for (const proposal of proposals) {
+			if (proposal.researchScore === undefined) {
+				if (!admitProposals) continue;
+				await statements
+					.doc(proposal.statementId)
+					.update({ researchScore: UNTESTED_RESEARCH_SCORE });
+			}
+			wordings.push(proposal.statementId);
 		}
 	}
+
+	return wordings;
 }

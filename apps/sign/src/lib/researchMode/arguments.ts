@@ -18,8 +18,10 @@ import { Refusal, STATUS } from './access';
 export const ARGUMENT_LIMITS = {
   MIN_LENGTH: 3,
   MAX_LENGTH: 2000,
-  /** Per person under one parent: each argument costs an AI call. */
-  MAX_PER_PARENT: 20,
+  /** Per person under one wording, edited and deleted ones included: each costs an AI call. */
+  MAX_PER_WORDING: 60,
+  /** Replies to replies: every level is read on every request below it. */
+  MAX_DEPTH: 10,
 } as const;
 
 export function readText(value: unknown): string {
@@ -44,6 +46,14 @@ export async function readBody(request: Request): Promise<Record<string, unknown
   const body: unknown = await request.json().catch(() => null);
 
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+}
+
+/** Statements can be read without this API, so a hidden name is not stored on one. */
+function shownName(place: ResearchPlace, identity: ParticipantIdentity): string {
+  const { signSettings } = place.document as { signSettings?: { hideUserIdentity?: boolean } };
+  const name = signSettings?.hideUserIdentity === true ? null : identity.displayName;
+
+  return name ?? getAnonymousDisplayName(identity.uid);
 }
 
 export function buildArgument(
@@ -73,7 +83,7 @@ export function buildArgument(
     creatorId: identity.uid,
     creator: {
       uid: identity.uid,
-      displayName: identity.displayName ?? getAnonymousDisplayName(identity.uid),
+      displayName: shownName(place, identity),
       email: '',
       photoURL: '',
       isAnonymous: false,
@@ -88,6 +98,32 @@ export function buildArgument(
     evidenceStatus: EvidenceStatus.pending,
     researchValidity: BETA_PRIOR_VALIDITY,
   };
+}
+
+/** @throws Refusal when the person has too many arguments here, or the thread is too deep. */
+export async function checkLimits(
+  db: Firestore,
+  place: ResearchPlace,
+  parent: Statement,
+  uid: string
+): Promise<void> {
+  const { statementId: wordingId } = place.wording;
+  const depth = isResearchArgument(parent)
+    ? (parent.parents ?? []).length - (parent.parents ?? []).indexOf(wordingId)
+    : 0;
+  if (depth >= ARGUMENT_LIMITS.MAX_DEPTH) {
+    throw new Refusal(STATUS.CONFLICT, 'This discussion is already too deep');
+  }
+
+  const snapshot = await db
+    .collection(Collections.statements)
+    .where('parents', 'array-contains', wordingId)
+    .where('statementType', '==', StatementType.evidence)
+    .get();
+  const own = snapshot.docs.filter((doc) => (doc.data() as Statement).creatorId === uid);
+  if (own.length >= ARGUMENT_LIMITS.MAX_PER_WORDING) {
+    throw new Refusal(STATUS.CONFLICT, 'You have too many arguments here');
+  }
 }
 
 /** @throws Refusal when it is gone. Reading it makes a concurrent change retry. */
@@ -112,9 +148,8 @@ export async function wasTested(
   const [votes, replies] = await Promise.all([
     transaction.get(
       db
-        .collection(Collections.evaluations)
+        .collection(Collections.researchExaminations)
         .where('statementId', '==', argumentId)
-        .where('researchVote', '==', true)
         .limit(1)
     ),
     transaction.get(

@@ -15,6 +15,8 @@ export const ARGUMENT_SCORER_VERSION = 'research-argument-scorer-v1';
 const MIN_CONFIDENCE = 0.5;
 const FALLBACK_FORCE = 0.5;
 const FALLBACK_SEVERITY = 0.25;
+const MAX_RATIONALE = 1000;
+const MAX_FEATURES = 4000;
 const TEMPERATURE = 0.2;
 
 export interface ArgumentScoreInput {
@@ -30,7 +32,8 @@ export interface ArgumentVerdict {
 	severity: number;
 	confidence: number;
 	rationale: string;
-	features: Record<string, unknown>;
+	/** JSON text: the model's own shape, which Firestore may not take as an object. */
+	features: string;
 	source: 'ai' | 'fallback';
 }
 
@@ -45,7 +48,7 @@ export function fallbackVerdict(authorChoice: DialogicType): ArgumentVerdict {
 		severity: FALLBACK_SEVERITY,
 		confidence: 0,
 		rationale: '',
-		features: {},
+		features: '',
 		source: 'fallback',
 	};
 }
@@ -117,11 +120,8 @@ export async function scoreArgument(input: ArgumentScoreInput): Promise<Argument
 		force: within(DEFAULT_BETA_EVIDENCE_CONFIG.forceMax, raw.force),
 		severity: within(DEFAULT_BETA_EVIDENCE_CONFIG.severityMax, raw.severity),
 		confidence,
-		rationale: typeof raw.rationale === 'string' ? raw.rationale : '',
-		features:
-			typeof raw.features === 'object' && raw.features !== null
-				? (raw.features as Record<string, unknown>)
-				: {},
+		rationale: typeof raw.rationale === 'string' ? raw.rationale.slice(0, MAX_RATIONALE) : '',
+		features: raw.features === undefined ? '' : JSON.stringify(raw.features).slice(0, MAX_FEATURES),
 		source: 'ai',
 	};
 }

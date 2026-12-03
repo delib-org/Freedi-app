@@ -186,4 +186,6 @@ export enum Collections {
 
     // Sign Research Mode: score updates to run (server-only)
     researchModeJobs = 'researchModeJobs',
+    // Sign Research Mode: who endorsed or rejected an argument (server-only)
+    researchExaminations = 'researchExaminations',
 }

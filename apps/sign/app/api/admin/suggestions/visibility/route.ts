@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, StatementType } from '@freedi/shared-types';
+import { denyForeignResearchTarget } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 
 interface VisibilityRequest {
@@ -54,6 +55,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 				{ status: 403 }
 			);
 		}
+
+		const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+		if (foreign) return foreign;
 
 		// Get all suggestions for this paragraph
 		const suggestionsSnapshot = await db

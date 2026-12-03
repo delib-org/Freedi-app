@@ -14,6 +14,7 @@ import {
 	EvidenceRelation,
 	EvidenceStatus,
 	StatementType,
+	UNTESTED_RESEARCH_SCORE,
 	type Statement,
 } from '@freedi/shared-types';
 import { fallbackVerdict, scoreArgument } from '../argumentScorer';
@@ -53,13 +54,13 @@ function endorse(statementId: string, count: number): StoredVote[] {
 		statementId,
 		evaluatorId: `r${index}`,
 		evaluation: 1,
-		researchVote: true,
 		source: 'sign',
 	}));
 }
 
-const meanOf = (wordingId: string, tree: Statement[], votes: StoredVote[]): number =>
-	scoreTree(wordingId, argumentsBelow(wordingId, tree), votes, WEIGHT).score.mean;
+const meanOf = (wordingId: string, tree: Statement[], examinations: StoredVote[]): number =>
+	scoreTree(wordingId, argumentsBelow(wordingId, tree), { evaluations: [], examinations }, WEIGHT)
+		.score.mean;
 
 describe('scoreTree', () => {
 	const tree = [
@@ -74,22 +75,37 @@ describe('scoreTree', () => {
 		expect(Math.abs(meanOf('A', tree, votes) - 0.3)).toBeLessThan(0.01);
 	});
 
-	it("does not count the author's own vote or a vote the server did not write", () => {
+	it("does not count the author's own vote", () => {
 		const own = { ...endorse('k1', 1)[0], evaluatorId: 'author' };
-		const forged = { ...endorse('k1', 1)[0], researchVote: undefined };
-		expect(meanOf('A', [tree[0]], [own, forged])).toBe(0.5);
+		expect(meanOf('A', [tree[0]], [own])).toBe(0.5);
 	});
 
 	it('never lets evaluations of the wording move corroboration', () => {
-		const wanted = endorse('A', 5).map((vote) => ({ ...vote, researchVote: undefined }));
-		const { score } = scoreTree('A', [], wanted, WEIGHT);
+		const evaluations = endorse('A', 5);
+		const { score } = scoreTree('A', [], { evaluations, examinations: [] }, WEIGHT);
 		expect(score.mean).toBe(0.5);
 		expect(score.evaluation).toBeCloseTo(5 / 6);
 	});
 
+	it('starts an untested wording where shared-types says', () => {
+		const { score } = scoreTree('A', [], { evaluations: [], examinations: [] }, WEIGHT);
+		for (const [key, value] of Object.entries(UNTESTED_RESEARCH_SCORE)) {
+			const actual = score[key as keyof typeof score];
+			if (typeof value === 'number') expect(actual).toBeCloseTo(value, 6);
+			else expect(actual).toBe(value);
+		}
+	});
+
+	it('does not count visitors without an account', () => {
+		const evaluations = [{ ...endorse('A', 1)[0], evaluatorId: 'anon_1_x' }];
+		expect(scoreTree('A', [], { evaluations, examinations: [] }, WEIGHT).score.evaluation).toBe(0);
+	});
+
 	it('counts only evaluations the Sign server wrote', () => {
 		const direct = { ...endorse('A', 1)[0], source: undefined };
-		expect(scoreTree('A', [], [direct], WEIGHT).score.evaluation).toBe(0);
+		expect(
+			scoreTree('A', [], { evaluations: [direct], examinations: [] }, WEIGHT).score.evaluation,
+		).toBe(0);
 	});
 
 	it('uses the corrected direction, not the chosen one', () => {
@@ -152,6 +168,7 @@ describe('scoreArgument', () => {
 describe('runResearchModeJob', () => {
 	const writes: Array<[string, Record<string, unknown>]> = [];
 	let statements: Record<string, Record<string, unknown>>;
+	let queryResult: Array<Record<string, unknown>> = [];
 
 	const ref = (id: string) => ({
 		id,
@@ -160,7 +177,7 @@ describe('runResearchModeJob', () => {
 	});
 	const query = (): Record<string, unknown> => ({
 		where: query,
-		get: async () => ({ docs: [] }),
+		get: async () => ({ docs: queryResult.map((row) => ({ data: () => row })) }),
 	});
 	const update = (target: { id: string }, data: Record<string, unknown>): void => {
 		writes.push([target.id, data]);
@@ -180,6 +197,7 @@ describe('runResearchModeJob', () => {
 
 	beforeEach(() => {
 		writes.length = 0;
+		queryResult = [];
 		mockGenerate.mockReset();
 		statements = {
 			doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true } },
@@ -231,5 +249,12 @@ describe('runResearchModeJob', () => {
 		writes.length = 0;
 		await job('wording', 'p');
 		expect(writes).toEqual([]);
+	});
+
+	it('scores an argument that got stuck, at the next change', async () => {
+		mockGenerate.mockRejectedValue(new Error('down'));
+		queryResult = [{ ...statements.k1, createdAt: 1 }];
+		await job('wording', 'p');
+		expect(writes.find(([id]) => id === 'k1')?.[1]).toMatchObject({ evidenceStatus: 'fallback' });
 	});
 });

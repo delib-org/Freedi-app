@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { Collections, isResearchArgument, Statement, StatementType } from '@freedi/shared-types';
 
 /** Values in one Firestore `in` filter. */
@@ -8,7 +8,6 @@ export interface VoteDoc {
   statementId: string;
   evaluatorId: string;
   evaluation: number;
-  researchVote?: boolean;
   source?: string;
 }
 
@@ -39,14 +38,20 @@ export async function readArguments(db: Firestore, wordingId: string): Promise<S
   return Array.from(live.values()).filter(isConnected);
 }
 
-export async function readVotes(db: Firestore, statementIds: string[]): Promise<VoteDoc[]> {
+type Votes = Collections.evaluations | Collections.researchExaminations;
+
+export async function readVotes(
+  db: Firestore,
+  collection: Votes,
+  statementIds: string[]
+): Promise<VoteDoc[]> {
   const chunks: string[][] = [];
   for (let start = 0; start < statementIds.length; start += IN_LIMIT) {
     chunks.push(statementIds.slice(start, start + IN_LIMIT));
   }
   const snapshots = await Promise.all(
     chunks.map((ids) =>
-      db.collection(Collections.evaluations).where('statementId', 'in', ids).get()
+      db.collection(collection).where('statementId', 'in', ids).get()
     )
   );
 
@@ -54,15 +59,32 @@ export async function readVotes(db: Firestore, statementIds: string[]): Promise<
 }
 
 /** Whether someone other than its author evaluated the wording or argued about it. */
-export async function wasWordingTested(db: Firestore, wording: Statement): Promise<boolean> {
+export async function wasWordingTested(
+  transaction: Transaction,
+  db: Firestore,
+  wording: Statement
+): Promise<boolean> {
   const { statementId, creatorId } = wording;
-  const [votes, argumentsBelow] = await Promise.all([
-    readVotes(db, [statementId]),
-    readArguments(db, statementId),
+  const [votes, below] = await Promise.all([
+    transaction.get(
+      db.collection(Collections.evaluations).where('statementId', '==', statementId)
+    ),
+    transaction.get(
+      db
+        .collection(Collections.statements)
+        .where('parents', 'array-contains', statementId)
+        .where('statementType', '==', StatementType.evidence)
+    ),
   ]);
 
   return (
-    votes.some(({ evaluatorId }) => evaluatorId !== creatorId) ||
-    argumentsBelow.some((argument) => argument.creatorId !== creatorId)
+    votes.docs.some((doc) => (doc.data() as VoteDoc).evaluatorId !== creatorId) ||
+    below.docs.some((doc) => {
+      const argument = doc.data() as Statement;
+
+      return (
+        isResearchArgument(argument) && argument.hide !== true && argument.creatorId !== creatorId
+      );
+    })
   );
 }

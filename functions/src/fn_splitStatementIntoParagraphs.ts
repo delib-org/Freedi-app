@@ -24,8 +24,8 @@ export async function splitStatementIntoParagraphs(statement: Statement): Promis
 		// paragraph children. Splitting one would visibly delete every line after
 		// the first from the student's screen moments after they submitted it.
 		if (statement.sourceApp === SourceApp.AGORA) return;
-		// A Research Mode argument is judged as written; splitting would cut it.
-		if (statement.researchValidity) return;
+		// Research Mode arguments and proposals are judged as written; splitting cuts them.
+		if (statement.researchValidity || statement.researchScore) return;
 
 		const text = statement.statement;
 

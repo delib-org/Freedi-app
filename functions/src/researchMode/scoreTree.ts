@@ -21,9 +21,18 @@ export interface StoredVote {
 	statementId: string;
 	evaluatorId: string;
 	evaluation: number;
-	researchVote?: boolean;
 	source?: string;
 }
+
+export interface StoredVotes {
+	/** Of the wording: whether people want it. Never enters corroboration. */
+	evaluations: readonly StoredVote[];
+	/** Of arguments: whether they are valid. */
+	examinations: readonly StoredVote[];
+}
+
+/** Visitors without an account; one person can make any number of them. */
+const ANONYMOUS_PREFIX = 'anon_';
 
 export interface TreeScores {
 	score: ResearchScore;
@@ -32,11 +41,6 @@ export interface TreeScores {
 
 export function configFor(weight: number): BetaEvidenceConfig {
 	return { ...DEFAULT_BETA_EVIDENCE_CONFIG, weight };
-}
-
-function countsForArgument(vote: StoredVote, argument: Statement): boolean {
-	// A claim is not tested by its author.
-	return vote.researchVote === true && vote.evaluatorId !== argument.creatorId;
 }
 
 /** Arguments below the wording. A deleted one takes everything under it along. */
@@ -65,15 +69,18 @@ export function argumentsBelow(wordingId: string, statements: readonly Statement
 export function scoreTree(
 	wordingId: string,
 	liveArguments: readonly Statement[],
-	votes: readonly StoredVote[],
+	{ evaluations: wordingVotes, examinations }: StoredVotes,
 	weight: number,
 ): TreeScores {
 	const cfg = configFor(weight);
 	const nodes = new Map<string, BetaArgument>();
 
 	for (const argument of liveArguments) {
-		const counted = votes.filter(
-			(vote) => vote.statementId === argument.statementId && countsForArgument(vote, argument),
+		const counted = examinations.filter(
+			(vote) =>
+				vote.statementId === argument.statementId &&
+				// A claim is not tested by its author.
+				vote.evaluatorId !== argument.creatorId,
 		);
 		const relation = argument.relation ?? relationOf(argument.dialecticType);
 		nodes.set(argument.statementId, {
@@ -109,8 +116,13 @@ export function scoreTree(
 		});
 	}
 
-	const evaluations = votes
-		.filter((vote) => vote.statementId === wordingId && vote.source === 'sign')
+	const evaluations = wordingVotes
+		.filter(
+			(vote) =>
+				vote.statementId === wordingId &&
+				vote.source === 'sign' &&
+				!vote.evaluatorId.startsWith(ANONYMOUS_PREFIX),
+		)
 		.map(({ evaluation }) => evaluation);
 
 	return {

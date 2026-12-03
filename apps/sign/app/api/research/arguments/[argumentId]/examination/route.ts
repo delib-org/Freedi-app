@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Collections, isResearchArgument } from '@freedi/shared-types';
-import { getAnonymousDisplayName } from '@/lib/utils/user';
+import { Collections, isResearchArgument, ResearchExamination } from '@freedi/shared-types';
 import {
   openForWriting,
   Refusal,
@@ -37,7 +36,7 @@ async function openExamination(
 }
 
 function voteRef({ db, identity }: ResearchWriter, argumentId: string) {
-  return db.collection(Collections.evaluations).doc(`${identity.uid}--${argumentId}`);
+  return db.collection(Collections.researchExaminations).doc(`${identity.uid}--${argumentId}`);
 }
 
 /** POST { vote: 'endorse' | 'reject' }: say whether the argument is valid. */
@@ -52,22 +51,16 @@ export async function POST(request: NextRequest, { params }: RouteContext): Prom
     const ref = voteRef(writer, argumentId);
 
     await db.runTransaction(async (transaction) => {
-      const argument = await readLive(transaction, db, argumentId);
-      transaction.set(ref, {
-        evaluationId: ref.id,
+      await readLive(transaction, db, argumentId);
+      const examination: ResearchExamination = {
+        examinationId: ref.id,
         statementId: argumentId,
-        parentId: argument.parentId,
         documentId: place.documentId,
         evaluatorId: identity.uid,
         evaluation,
         updatedAt: Date.now(),
-        source: 'sign',
-        researchVote: true,
-        evaluator: {
-          uid: identity.uid,
-          displayName: identity.displayName ?? getAnonymousDisplayName(identity.uid),
-        },
-      });
+      };
+      transaction.set(ref, examination);
       queueJob(transaction, db, 'wording', place.wording.statementId);
     });
 

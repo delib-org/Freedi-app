@@ -13,6 +13,8 @@ export interface ResearchModeJob {
 	kind: 'argument' | 'wording' | 'document';
 	/** The argument to score, the wording to recompute, or the whole document. */
 	targetId: string;
+	/** With `document`: take in the proposals that exist (the mode was turned on). */
+	admitProposals?: boolean;
 	requestedAt: number;
 	/** Makes every request a change, so two in one millisecond both count. */
 	requestId: string;
@@ -36,6 +38,9 @@ interface ParagraphMeta {
 	removed?: boolean;
 	paragraphType?: string;
 }
+
+/** What Firestore takes as a document name: no slash, not `.`, `..` or `__x__`. */
+const DOCUMENT_ID = /^(?!\.\.?$)(?!__.*__$)[^/]+$/;
 
 const HEADING_BLOCK = /^h[1-6]$/;
 
@@ -67,7 +72,8 @@ export function isDiscussedParagraph(statement: Statement): boolean {
 		doc?.isInsertionPoint !== true &&
 		doc?.removed !== true &&
 		// Old documents may lack the field
-		Boolean(statement.statement?.trim())
+		typeof statement.statement === 'string' &&
+		statement.statement.trim().length > 0
 	);
 }
 
@@ -84,8 +90,8 @@ export async function findResearchPlace(
 	statementId: string,
 ): Promise<ResearchPlace | null> {
 	// Old statements may have no parent, or an id that is not a document name
-	const load = async (id: string | undefined): Promise<Statement | undefined> =>
-		id && !id.includes('/') ? loadStatement(id) : undefined;
+	const load = async (id: unknown): Promise<Statement | undefined> =>
+		typeof id === 'string' && DOCUMENT_ID.test(id) ? loadStatement(id) : undefined;
 
 	const node = await load(statementId);
 	let current = node;
@@ -100,8 +106,10 @@ export async function findResearchPlace(
 	const wording = current;
 	if (!node || !wording || wording.hide === true) return null;
 
+	// A proposal a browser wrote directly has no score: it was never admitted
 	const isProposal = !isParagraph(wording) && wording.statementType === StatementType.option;
 	const paragraph = isProposal ? await load(wording.parentId) : wording;
+	if (isProposal && wording.researchScore === undefined) return null;
 	if (!paragraph || !isDiscussedParagraph(paragraph)) return null;
 
 	const document = await load(paragraph.parentId);

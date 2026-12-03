@@ -67,8 +67,47 @@ export async function denyResearchWrite(
     return refuse(STATUS.FORBIDDEN, 'You are not permitted to contribute to this document');
   }
   if (await isDocumentFrozen(db, documentId)) return refuse(STATUS.FORBIDDEN, FROZEN_DOCUMENT_ERROR);
+  if ((await checkAdminAccess(db, documentId, identity.uid)).isViewer) {
+    return refuse(STATUS.FORBIDDEN, 'You can read this document but not change it');
+  }
 
   return null;
+}
+
+/**
+ * For Sign's older routes: the checks of Research Mode when the statement is in
+ * it, and nothing (null place, null denied) when it is not.
+ */
+export async function guardResearchWrite(
+  request: NextRequest,
+  db: Firestore,
+  statementId: string
+): Promise<{ place: ResearchPlace | null; denied: NextResponse | null }> {
+  const place = await findPlace(db, statementId);
+  if (!place) return { place, denied: null };
+
+  const identity = await getParticipantIdentity(request);
+  const denied =
+    (await denyWithoutDocumentAccess(db, place.documentId, identity)) ??
+    (await denyResearchWrite(db, place.documentId, identity));
+
+  return { place, denied };
+}
+
+/**
+ * For admin routes, which check rights on a document the caller names: refuses
+ * an argument (it has its own routes) and a wording of another document.
+ */
+export async function denyForeignResearchTarget(
+  db: Firestore,
+  statementId: string,
+  documentId: string
+): Promise<NextResponse | null> {
+  const statement = (await db.collection(Collections.statements).doc(statementId).get()).data();
+  const place = statement?.researchValidity ? null : await findPlace(db, statementId);
+  const isForeign = place !== null && place.documentId !== documentId;
+
+  return statement?.researchValidity || isForeign ? refuse(STATUS.NOT_FOUND, 'Not found') : null;
 }
 
 export async function openForReading(
@@ -97,8 +136,6 @@ export async function openForWriting(
   if (denied || !identity) return denied ?? refuse(STATUS.UNAUTHORIZED, 'Sign in with Google to interact');
 
   const access = await checkAdminAccess(db, place.documentId, identity.uid);
-  if (access.isViewer) return refuse(STATUS.FORBIDDEN, 'You can read this document but not change it');
-
   return {
     db,
     place,

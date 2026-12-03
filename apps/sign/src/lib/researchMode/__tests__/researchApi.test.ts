@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { BETA_PRIOR_VALIDITY, StatementType } from '@freedi/shared-types';
+import { BETA_PRIOR_VALIDITY, StatementType, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import { getFirestoreAdmin, verifyAuthHeader } from '@/lib/firebase/admin';
 import { isUserBlocked } from '@/lib/admin/blocklist';
 import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
@@ -11,6 +11,10 @@ import { PUT as editArgument, DELETE as deleteArgument } from '../../../../app/a
 import { POST as examine, DELETE as withdraw } from '../../../../app/api/research/arguments/[argumentId]/examination/route';
 import { GET as readWording } from '../../../../app/api/research/wordings/[wordingId]/route';
 import { POST as evaluate } from '../../../../app/api/suggestion-evaluations/[suggestionId]/route';
+import { PUT as editComment, DELETE as deleteComment } from '../../../../app/api/comments/[paragraphId]/route';
+import { PUT as editSuggestion, DELETE as deleteSuggestion } from '../../../../app/api/suggestions/[paragraphId]/route';
+import { POST as evaluateComment } from '../../../../app/api/evaluations/[commentId]/route';
+import { PATCH as patchParagraph } from '../../../../app/api/admin/paragraphs/[paragraphId]/route';
 
 jest.mock('@/lib/firebase/admin', () => ({
   verifyAuthHeader: jest.fn(),
@@ -211,7 +215,7 @@ describe('arguments', () => {
   });
 
   it.each([
-    ['examined', () => { store.evaluations = { v: { statementId: 'k1', researchVote: true } }; }],
+    ['examined', () => { store.researchExaminations = { v: { statementId: 'k1' } }; }],
     ['answered', () => { store.statements.k2 = { ...store.statements.k1, statementId: 'k2', parentId: 'k1' }; }],
   ])('once %s, its author can neither edit nor delete it; an admin can delete', async (_why, arrange) => {
     arrange();
@@ -235,11 +239,11 @@ describe('examination', () => {
   it('is one changeable vote per person', async () => {
     await examine(call({ vote: 'endorse' }), argumentContext('k1'));
     await examine(call({ vote: 'reject' }), argumentContext('k1'));
-    expect(Object.keys(store.evaluations)).toEqual(['reader--k1']);
-    expect(store.evaluations['reader--k1']).toMatchObject({ evaluation: -1, researchVote: true, source: 'sign' });
+    expect(Object.keys(store.researchExaminations)).toEqual(['reader--k1']);
+    expect(store.researchExaminations['reader--k1']).toMatchObject({ evaluation: -1, documentId: 'doc' });
     expect(jobs()).toEqual(['wording--p']);
     await withdraw(call(undefined, 'DELETE'), argumentContext('k1'));
-    expect(store.evaluations).toEqual({});
+    expect(store.researchExaminations).toEqual({});
   });
 
   it('is not for the author, and not for wordings', async () => {
@@ -270,10 +274,10 @@ describe('evaluating a wording', () => {
 
 describe('reading a wording', () => {
   it('gives counts and my vote, not who voted', async () => {
-    store.evaluations = {
-      a: { statementId: 'k1', evaluatorId: 'reader', evaluation: 1, researchVote: true },
-      b: { statementId: 'k1', evaluatorId: 'someone', evaluation: -1, researchVote: true },
-      c: { statementId: 'k1', evaluatorId: 'author', evaluation: 1, researchVote: true },
+    store.researchExaminations = {
+      a: { statementId: 'k1', evaluatorId: 'reader', evaluation: 1 },
+      b: { statementId: 'k1', evaluatorId: 'someone', evaluation: -1 },
+      c: { statementId: 'k1', evaluatorId: 'author', evaluation: 1 },
     };
     const body = await (await readWording(call(undefined, 'GET'), wordingContext('p'))).json();
     expect(body).toMatchObject({ isCurrent: true, score: null });
@@ -290,5 +294,90 @@ describe('reading a wording', () => {
 
   it('is not for arguments', async () => {
     expect((await readWording(call(undefined, 'GET'), wordingContext('k1'))).status).toBe(404);
+  });
+});
+
+describe("Sign's older routes leave arguments and wordings alone", () => {
+  const paragraph = (paragraphId: string) => ({ params: Promise.resolve({ paragraphId }) });
+  const comment = (commentId: string) => ({ params: Promise.resolve({ commentId }) });
+
+  it('comments and suggestions cannot rewrite or delete an argument, with the mode on or off', async () => {
+    signIn('author');
+    for (const researchMode of [true, false]) {
+      settings({ researchMode });
+      const before = JSON.stringify(store);
+      const statuses = [
+        await editComment(call({ commentId: 'k1', statement: 'HACK' }), paragraph('x')),
+        await deleteComment(call({ commentId: 'k1' }), paragraph('x')),
+        await editSuggestion(call({ suggestionId: 'k1', suggestedContent: 'HACK HACK HACK' }), paragraph('x')),
+        await deleteSuggestion(call({ suggestionId: 'k1' }), paragraph('x')),
+      ].map(({ status }) => status);
+      expect(statuses).toEqual([404, 404, 404, 404]);
+      expect(JSON.stringify(store)).toBe(before);
+    }
+  });
+
+  it('a wording is not evaluated as a comment, nor without an account, nor by a viewer', async () => {
+    const asVisitor = await evaluateComment(call({ evaluation: 1, visitorId: 'anon_2_zzz' }), comment('p'));
+    expect(asVisitor.status).toBe(404);
+    signIn('anon', true);
+    expect((await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) })).status).toBe(401);
+    signIn('reader');
+    access('viewer');
+    expect((await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) })).status).toBe(403);
+    expect(store.evaluations).toBeUndefined();
+  });
+
+  it('a proposal others tested keeps its text', async () => {
+    signIn('author');
+    store.statements.o = {
+      statementId: 'o', parentId: 'p', topParentId: 'doc', statementType: 'option', statement: 'Other', creatorId: 'author',
+      researchScore: UNTESTED_RESEARCH_SCORE,
+    };
+    const reword = () => editSuggestion(call({ suggestionId: 'o', suggestedContent: 'Another wording' }), paragraph('p'));
+    expect((await reword()).status).toBe(200);
+    store.evaluations = { v: { statementId: 'o', evaluatorId: 'reader', evaluation: 1 } };
+    expect((await reword()).status).toBe(409);
+  });
+
+  it('an admin of another document cannot change them', async () => {
+    access('owner');
+    const patch = (id: string) => patchParagraph(call({ documentId: 'mine', content: 'HACK', type: 'paragraph' }, 'PATCH'), paragraph(id));
+    expect((await patch('k1')).status).toBe(404);
+    expect((await patch('p')).status).toBe(404);
+    expect(store.statements.p.statement).toBe('Text');
+  });
+});
+
+describe('limits', () => {
+  it('a thread is at most ten deep', async () => {
+    let parentId = 'p';
+    let status = 200;
+    let depth = 0;
+    while (status === 200 && depth < 30) {
+      const response = await addArgument(call({ ...newArgument, parentId }));
+      status = response.status;
+      if (status === 200) { parentId = (await response.json()).argumentId; depth += 1; }
+    }
+    expect([status, depth]).toEqual([409, 10]);
+  });
+
+  it('counts rewordings too', async () => {
+    signIn('author');
+    let argumentId = 'k1';
+    let status = 200;
+    let edits = 0;
+    while (status === 200 && edits < 100) {
+      const response = await editArgument(call({ text: 'Other words' }, 'PUT'), argumentContext(argumentId));
+      status = response.status;
+      if (status === 200) { argumentId = (await response.json()).argumentId; edits += 1; }
+    }
+    expect([status, edits]).toEqual([409, 59]);
+  });
+
+  it('does not store a name the document hides', async () => {
+    settings({ hideUserIdentity: true });
+    const { argumentId } = await (await addArgument(call(newArgument))).json();
+    expect((store.statements[argumentId].creator as Fields).displayName).not.toBe('reader');
   });
 });

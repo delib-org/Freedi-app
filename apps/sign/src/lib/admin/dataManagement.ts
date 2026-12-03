@@ -81,7 +81,7 @@ async function collectUserDocs(
 ): Promise<CollectedDoc[]> {
 	const collected: CollectedDoc[] = [];
 
-	const [signaturesSnap, statementsSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap] =
+	const [signaturesSnap, statementsSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap, examinationsSnap] =
 		await Promise.all([
 			db.collection(Collections.signatures)
 				.where('documentId', '==', documentId)
@@ -107,12 +107,17 @@ async function collectUserDocs(
 				.where('documentId', '==', documentId)
 				.where('visitorId', '==', targetUserId)
 				.get(),
+			db.collection(Collections.researchExaminations)
+				.where('documentId', '==', documentId)
+				.where('evaluatorId', '==', targetUserId)
+				.get(),
 		]);
 
 	signaturesSnap.docs.forEach((d) => collected.push({ collection: Collections.signatures, docId: d.id, data: d.data() }));
 	statementsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	approvalsSnap.docs.forEach((d) => collected.push({ collection: Collections.approval, docId: d.id, data: d.data() }));
 	usersDataSnap.docs.forEach((d) => collected.push({ collection: Collections.usersData, docId: d.id, data: d.data() }));
+	examinationsSnap.docs.forEach((d) => collected.push({ collection: Collections.researchExaminations, docId: d.id, data: d.data() }));
 	viewsSnap.docs.forEach((d) => collected.push({ collection: PARAGRAPH_VIEWS_COLLECTION, docId: d.id, data: d.data() }));
 	evaluationsSnap.docs.forEach((d) => {
 		const data = d.data();
@@ -138,7 +143,7 @@ async function collectAllInteractionDocs(
 ): Promise<CollectedDoc[]> {
 	const collected: CollectedDoc[] = [];
 
-	const [signaturesSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap, commentsSnap, suggestionsSnap] =
+	const [signaturesSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap, commentsSnap, suggestionsSnap, examinationsSnap, argumentsSnap] =
 		await Promise.all([
 			db.collection(Collections.signatures).where('documentId', '==', documentId).get(),
 			db.collection(Collections.evaluations).where('documentId', '==', documentId).get(),
@@ -154,13 +159,22 @@ async function collectAllInteractionDocs(
 				.where('topParentId', '==', documentId)
 				.where('statementType', '==', 'option')
 				.get(),
+			db.collection(Collections.researchExaminations).where('documentId', '==', documentId).get(),
+			db.collection(Collections.statements)
+				.where('parents', 'array-contains', documentId)
+				.where('statementType', '==', 'evidence')
+				.get(),
 		]);
 
 	signaturesSnap.docs.forEach((d) => collected.push({ collection: Collections.signatures, docId: d.id, data: d.data() }));
 	approvalsSnap.docs.forEach((d) => collected.push({ collection: Collections.approval, docId: d.id, data: d.data() }));
 	usersDataSnap.docs.forEach((d) => collected.push({ collection: Collections.usersData, docId: d.id, data: d.data() }));
+	examinationsSnap.docs.forEach((d) => collected.push({ collection: Collections.researchExaminations, docId: d.id, data: d.data() }));
 	viewsSnap.docs.forEach((d) => collected.push({ collection: PARAGRAPH_VIEWS_COLLECTION, docId: d.id, data: d.data() }));
 	commentsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	argumentsSnap.docs
+		.filter((d) => d.data().researchValidity !== undefined)
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	suggestionsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	evaluationsSnap.docs.forEach((d) => {
 		const data = d.data();

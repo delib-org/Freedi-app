@@ -3,6 +3,7 @@ import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, Paragraph, ParagraphType, Statement, StatementType } from '@freedi/shared-types';
+import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -100,6 +101,12 @@ export async function PATCH(
     // Verify user has admin access to this document
     const adminAccess = await checkAdminAccess(db, documentId, userId);
     if (!adminAccess.isAdmin) {
+      return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
+    }
+
+    const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+    if (foreign) return foreign;
+    if (adminAccess.isViewer && (await findPlace(db, paragraphId))) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
