@@ -10,6 +10,8 @@
 
 .paperText {
   --p-font-size: var(--h3-font-size);
+  // Sign's own line beside a paragraph, strong enough to be seen
+  --border-light: color-mix(in srgb, var(--btn-primary) 35%, var(--card-default));
   --text-body: var(--text-primary);
   max-width: 52rem;
   font-weight: 500;
