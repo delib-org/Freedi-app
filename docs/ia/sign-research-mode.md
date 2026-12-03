@@ -1,0 +1,287 @@
+# Sign: Research Mode — IA spec
+
+Status: draft
+Date: 2026-12-03
+Supersedes: none (first Sign IA spec)
+
+Scope: a per-document mode, default off. Off means zero change in Sign: no label, route, query or counter differs. All labels below apply only while the mode is on. Out of scope: probability as a dimension people rate, reviewer weighting, email sending (links and digest are later phases; section 5 reserves their entry points).
+
+Method note: one screen family inside the existing document page. No new page, no new admin page.
+
+## 1. Audiences
+
+| Audience | One-line goal | Must never see |
+|---|---|---|
+| Researcher (5-20, signed in, has document access) | Agree on the wording of each paragraph by testing it with arguments and saying how much they want it | Two names for one thing; an evaluation presented as proof; a formula before the words |
+| Document admin (owner or admin level) | Switch the mode on, see what blocks agreement, confirm a replacement | Model parameters before opening Advanced |
+| Read-only viewer (viewer-level collaborator, viewer link) | Read where each wording stands and why | Any write control, admin tools, Accept |
+| Guest (not signed in or anonymous) | Read if the document is public; sign in and come back to the same place | A dead-end alert; a composer that fails on submit |
+
+Home for all four is the document page `/doc/{id}`. The admin's second home is `/doc/{id}/admin`, unchanged.
+
+## 2. Object model
+
+| Object | Statement mapping | Relations and lifecycle |
+|---|---|---|
+| Document | `StatementType.document`; flag in `signSettings` | has paragraphs. Mode: off / on. May be frozen |
+| Paragraph | `statementType 'paragraph'`, `parentId` = document | has exactly 1 current wording, 0..n proposed, 0..n earlier |
+| Current wording (the incumbent) | the paragraph's own text and id; no separate Statement | Current → Earlier |
+| Proposed wording | `'option'`, `parentId` = paragraph (today's suggestion) | Proposed → Eligible → Current → Earlier; or Proposed → Deleted |
+| Earlier wording | hidden `'paragraph'` version entry, plus the option it came from (`versionControl.promotedToVersion`) | read-only |
+| Argument | `'evidence'` with `dialecticType` strengthen or critique. `parentId` = proposed wording, paragraph (= current wording) or argument | 0..n child arguments, any depth. Waiting → Examined; or Deleted |
+| Examination | one person's Endorse or Reject of an argument | 0..1 per person per argument; not by its author; can change or withdraw |
+| Evaluation | `evaluations` document, -1..1, on a wording | 0..1 per person per wording |
+| Corroboration | derived from the argument tree only: C, 80% interval, amount of testing, waiting count | per wording, and internally per argument |
+| Combined score | E x C if E > 0, else E | per wording; used to order and to decide the leader |
+| Replacement status | derived per paragraph | No candidate / Blocked / Waiting out the period / Eligible / Done |
+| Note | pre-existing comment on a paragraph or suggestion, and existing suggestion reasoning | read-only, unscored |
+
+Rules fixed here:
+- Evaluation and Corroboration never feed each other and never share a control, a label or a number. Only the combined score joins them.
+- Argument polarity is relative to its parent, never to the root wording. A critique of a critique helps the wording.
+- "Waiting" means no one has examined the argument. It moves no score; it pauses replacement.
+- An argument or wording keeps its identity through a replacement. Argument history follows the text it was about, not the position.
+- Headings, non-interactive paragraphs and images without text have no wordings view. Insertion points: see Q15.
+
+Word state of a wording (exactly one; thresholds are Q1):
+
+| State | EN | HE | Plain meaning |
+|---|---|---|---|
+| untested | Not yet tested | טרם נבחן | No examined argument. C=0.5 here is a starting point, not a finding |
+| early | Barely tested | נבחן מעט | A little testing; too early to say |
+| holding | Holding up | עומד במבחן | Tested, and the tests favour it |
+| contested | Contested | שנוי במחלוקת | Tested, and the result is undecided. C=0.5 here is a finding |
+| refuted | Refuted | הופרך | Tested, and the tests go clearly against it |
+
+Flag, independent of state: **Wanted but not holding up** / **רצוי אך לא עומד במבחן**. It is shown ahead of the state words and as a document-level filter.
+
+## 3. Labels
+
+Keys live under `researchMode.*`, in all seven languages (ar de en es fa he nl). EN and HE here; the other five follow. Hebrew uses nouns or infinitives to stay gender neutral. (?) = native read-through owed.
+
+### 3.1 Concepts
+
+| Concept | EN label | HE label | i18n key | Route segment | Code type | Synonyms to retire (in this mode) |
+|---|---|---|---|---|---|---|
+| The mode | Research Mode | מצב מחקר | `researchMode.name` | none | `signSettings.researchMode` (?) | Research; Research discussion; Academic research |
+| Any text a paragraph could have | Wording / Wordings | נוסח / נוסחים | `researchMode.wording`, `.wordings` | `?wording=` | `Statement` (option or paragraph) | Suggestion הצעה, Alternative חלופה, Version גרסה |
+| The text now in the document | Current wording | הנוסח הנוכחי | `researchMode.currentWording` | `?wording={paragraphId}` | paragraph | Official רשמי, Current Version, Incumbent, Original Text |
+| A candidate text | Proposed wording | נוסח מוצע | `researchMode.proposedWording` | `?wording={optionId}` | `Suggestion` (unchanged) | Suggestion, Alternative wording נוסח חלופי, Suggested Alternatives |
+| A text that was current, or was dropped | Earlier wordings | נוסחים קודמים | `researchMode.earlierWordings` | same id, see 5 | version entry | Version history (stays for document versions only) |
+| Action | Propose a wording | להציע נוסח | `researchMode.proposeWording` | none | POST suggestions | Suggest, Suggest Alternative, Add Your Suggestion |
+| A reason for or against a parent | Argument / Arguments | טיעון / טיעונים | `researchMode.argument`, `.arguments` | `?argument=` | `evidence` + `dialecticType` (unchanged) | Evidence עדות/ראיה, Comment תגובה/הערה, Reply, Reasoning נימוק |
+| Action | Add an argument | הוספת טיעון | `researchMode.addArgument` | none | | Reply, Comment, Post comment |
+| Polarity + | Strengthen | חיזוק | `Strengthen` (existing, same value) | none | `strengthen` | Support, Corroborates |
+| Polarity - | Critique | ביקורת | `Critique` (existing, same value) | none | `critique` | Challenge, Attack |
+| Judging an argument | Examine | בחינה | `researchMode.examine` | none | examination | Vote, Review ביקורת, Rate |
+| Valid | Endorse | טיעון תקף | `researchMode.endorse` | none | | Approve אישור, Agree, Like |
+| Not valid | Reject | טיעון לא תקף | `researchMode.reject` | none | | shared key `Reject` דחה |
+| Not yet examined | Waiting to be examined | ממתין לבחינה | `researchMode.waiting` | `?show=waiting` | pending | Pending, Unreviewed |
+| How much wanted | Evaluation | הערכה | `researchMode.evaluation` | none | `Evaluation` | Vote, Consensus, Approval, Rating דירוג |
+| Evaluation choices | For / Against | בעד / נגד | `researchMode.for`, `.against` | none | +1 / -1 | Approve/Reject, Vote up/down |
+| Which tests it survived | Corroboration | ביסוס | `researchMode.corroboration` | none | C | Confidence, Evidence score, Truth, Strength |
+| Range | Likely range (80%) | טווח סביר (80%) | `researchMode.likelyRange` | none | 80% interval | Margin of error |
+| How much testing | Amount of testing | היקף הבחינה | `researchMode.testing` | none | | Participation, Evaluators |
+| Joined number | Combined score | ציון משולב | `researchMode.combinedScore` | none | RS | Consensus, Agreement, Score alone |
+| Closure as seen by people | Replacement status | מצב ההחלפה | `researchMode.replacement` | none | closure | Closure, Convergence, Decided, Accept |
+| Candidate meets all conditions | Eligible to replace | עומד בתנאי ההחלפה | `researchMode.eligible` | none | | Winner, Accepted |
+| Stability window | Waiting period | תקופת המתנה | `researchMode.waitingPeriod` | none | `stabilityWindow` | Deadline |
+| Old comments | Notes (not scored) | הערות (ללא ניקוד) | `researchMode.notes` | none | comment | Comments תגובות, Arguments |
+| A participant | Researcher | חוקר/ת (?) | `researchMode.researcher` | none | none (no new role) | Reviewer, Evaluator |
+
+Why these picks:
+- **Wording, not Suggestion.** The list contains the current text, which is not a suggestion. Suggestion/הצעה stays Sign's word when the mode is off; the two never appear together.
+- **Argument, not Evidence or Comment.** The code type stays `evidence`. Comments become Notes so nobody thinks an old comment counts.
+- **For/Against for wordings; Endorse/Reject for arguments.** Today Approve/Reject serves paragraphs and comments, Reject also signs off the whole document. Two different judgements cannot share a verb. Incumbent and proposed wordings get the same For/Against control. Off-mode keeps Approve/Reject. The document footer keeps its own Reject, so argument buttons must carry "argument" in the accessible name.
+- **HE avoids a trap**: ביקורת is both Critique and Sign's "review" (תור ביקורת, ביקורות ממתינות). In this mode ביקורת means Critique only; examining is always בחינה. `researchMode.waiting` must not reuse `Pending` or `Pending review`.
+- **HE Endorse/Reject are predicates** (תקף / לא תקף), not קבלה/דחייה, because דחייה reads as "I do not want it".
+
+### 3.2 Keeping "Research" distinguishable
+
+| Thing | Where | Label | Rule |
+|---|---|---|---|
+| Research Mode | Sign settings, document | Research Mode / מצב מחקר | Never shortened to Research / מחקר |
+| Consent and logging (`enableResearchLogging`, ResearchConsentBanner) | Sign, MC, main | Academic Research / מחקר אקדמי (`Academic Research`, unchanged) | Always "academic"; only about data collection |
+| Research Discussion, Research Dashboard | main app | unchanged | never appear in Sign |
+
+The toggle explanation says the mode does not collect research data. The two switches stay independent. Code: no bare `research` prefix; `researchMode` only (`researchEnabled` already means logging in four routes).
+
+### 3.3 Sentences
+
+| Use | EN | HE | key |
+|---|---|---|---|
+| Toggle line 1 | Researchers propose wordings for each paragraph and test them with arguments. | חוקרים מציעים נוסחים לכל פסקה ובוחנים אותם בטיעונים. | `researchMode.help1` |
+| Toggle line 2 | Comments become read-only notes. Turning this off deletes nothing. This does not collect research data. | התגובות הופכות להערות לקריאה בלבד. כיבוי לא מוחק דבר. המצב אינו אוסף נתוני מחקר. | `researchMode.help2` |
+| Polarity question | Does this strengthen or critique: "{parent}"? | האם זה חיזוק או ביקורת של: "{parent}"? | `researchMode.polarityQuestion` |
+| Examine question | Is this argument valid? | האם הטיעון תקף? | `researchMode.examineQuestion` |
+| Examine help | Judge the argument, not whether you like the wording. | יש לשפוט את הטיעון, לא את מידת הרצון בנוסח. | `researchMode.examineHelp` |
+| Evaluate question | How much do you want this wording? | עד כמה הנוסח הזה רצוי בעיניך? | `researchMode.evaluateQuestion` |
+| Polarity corrected | Counted as {counted}. The author chose {chosen}. | נספר כ{counted}. הבחירה המקורית: {chosen}. (?) | `researchMode.polarityCorrected` |
+| Deleted placeholder | This argument was deleted. The arguments on it remain. | הטיעון נמחק. הטיעונים עליו נשארו. (?) | `researchMode.deletedArgument` |
+| Scoring | Updating the score | הציון מתעדכן | `researchMode.scoring` |
+| Scoring failed | The score could not be updated. Showing the last one. | עדכון הציון נכשל. מוצג הציון האחרון. | `researchMode.scoringFailed` |
+| Block: no leader | No proposed wording is wanted enough yet | אין עדיין נוסח מוצע רצוי דיו | `researchMode.block.noLeader` |
+| Block: current leads | The current wording leads | הנוסח הנוכחי מוביל | `researchMode.block.currentLeads` |
+| Block: not clear | Not yet clear that it holds up better than the current wording ({pct}%, needs {target}%) | עוד לא ברור שהוא עומד במבחן טוב יותר מהנוסח הנוכחי ({pct}%, נדרש {target}%) | `researchMode.block.notClear` |
+| Block: waiting, proposed | {n} arguments on this wording wait to be examined | טיעונים על נוסח זה שממתינים לבחינה: {n} | `researchMode.block.waitingProposed` |
+| Block: waiting, current | {n} arguments on the current wording wait to be examined | טיעונים על הנוסח הנוכחי שממתינים לבחינה: {n} | `researchMode.block.waitingCurrent` |
+| Period running | Stable for {days} of {total} days | יציב {days} מתוך {total} ימים | `researchMode.periodRunning` |
+| Period paused | Paused: a new argument waits to be examined | מושהה: טיעון חדש ממתין לבחינה | `researchMode.periodPaused` |
+| Replaced notice | This wording replaced the previous one on {date}. See the earlier wording and its arguments. | נוסח זה החליף את קודמו ב-{date}. לנוסח הקודם ולטיעונים עליו. | `researchMode.replaced` |
+| Mode turned off mid-use | Research Mode was turned off. Nothing was deleted. | מצב מחקר כובה. דבר לא נמחק. | `researchMode.turnedOff` |
+| Draft kept | Your text was not posted. Copy it before leaving. | הטקסט לא פורסם. כדאי להעתיק אותו לפני היציאה. | `researchMode.draftNotPosted` |
+
+Reused keys, value unchanged: `Post`, `Cancel`, `Edit`, `Delete`, `Collapse`, `Retry`, `Advanced`, `Enable Suggestions`, `Require Google Login`, `Identity Display`, `Sign in with Google to interact`.
+
+## 4. Hierarchy (per role)
+
+Role: researcher, read-only viewer, guest (same tree; write nodes only for the researcher)
+0 Document `/doc/{id}`
+1   Work bar (document-wide: waiting for me, filters)
+1   Paragraph (text, status line: state words, flag, waiting count, replacement status)
+2     Paragraph wordings view
+3       Current wording (first), then proposed wordings
+3         Wording facts (words; "Show numbers" reveals the numbers in place)
+3         Arguments (collapsed; unlimited depth inside one addressable view)
+3       Earlier wordings (collapsed, last)
+3       Notes (collapsed, last; only if any exist)
+1   Version selector, sign/reject footer (unchanged)
+
+Argument depth is content depth, not navigation depth: a focused argument replaces the tree inside the same view, so the role stays at depth 3.
+
+Role: document admin, adds
+0 Admin `/doc/{id}/admin`
+1   Settings → Interactions: Research Mode toggle, suggested settings, Advanced (collapsed)
+1   Version Control: eligible replacements, beside the existing queue
+0 Document: per paragraph wordings view, Confirm replacement when eligible
+
+## 5. Navigation model
+
+- Global: unchanged (top bar, table of contents, admin sidebar). No new entry in the admin sidebar.
+- Document-wide: one work bar. Its primary action is "Next argument waiting for you" ({n}) / "הטיעון הבא שממתין לך" (`researchMode.nextWaiting`). It replaces the top-bar "Show all comments" control in this mode.
+- Local: inside a paragraph, wordings are siblings. Inside a wording, argument tree with expand/collapse. At most 2 nested levels are displayed; deeper branches show "Continue ({n})" (`researchMode.continueBranch` / "המשך הענף ({n})") which focuses that argument.
+- Focused argument: shows a path (Paragraph > Wording > … > parent argument), each step tappable; the ancestors between are collapsed to one control. Parent text stays visible so polarity can be read.
+- Contextual: a blocker sentence links to the exact arguments that block; the flag links to the arguments that weigh against the wording; "Replaced" notice links to the earlier wording.
+- Back: browser/phone Back undoes one addressable step (argument → parent view → wording → document at the same paragraph). Closing the wordings view returns focus to the paragraph's opener. Today's modals hold no URL, so Back leaves the document; this mode must not inherit that.
+- URL: `/doc/{id}?paragraph={id}&wording={id}&argument={id}`. The most specific parameter wins; `?argument={id}` alone is valid and resolves its ancestors. `?show=waiting|flagged|near|mine` sets the work-bar filter. Language and direction are not in the URL. The current wording is addressed by the paragraph id.
+- Reserved entry points (later phase): paragraph, wording, argument, and digest → `?show=waiting`. Sign-in must return to the full URL including query. Today `/login` falls back to the referrer's pathname and drops the query, so every sign-in link must pass `redirect` with the encoded query.
+- Link resolution: to a replaced text → opens under Earlier wordings; deleted argument → placeholder with its child arguments; deleted wording → paragraph view plus "no longer available"; mode off → document at the paragraph plus the turned-off notice; no access → existing PrivateDocumentNotice.
+- RTL: nesting, path order and Left/Right keys follow the text direction; polarity is never conveyed by side alone.
+- Keyboard: wordings and arguments are nested lists of headings and disclosure buttons in DOM order; every action reachable by Tab; Escape closes the topmost step only; after posting, focus goes to the new argument; score changes are announced politely and never move focus or reorder the list under the reader.
+
+## 6. Task flows
+
+Steps count user actions from the role's home.
+
+Role: researcher, task: examine a waiting argument (2 steps)
+1. Document — tap "Next argument waiting for you"; the argument opens focused with its parent
+2. Focused argument — Endorse or Reject (then "Next" repeats step 2)
+
+Role: researcher, task: add an argument to a wording (5 steps)
+1. Document — open the paragraph's wordings
+2. Wordings view — Add an argument on one wording (current or proposed)
+3. Composer — choose Strengthen or Critique (no default; Post stays unavailable until chosen)
+4. Composer — write
+5. Composer — Post; the argument appears as Waiting to be examined
+Each extra step is required: the choice of polarity is the feature. Answering an argument is the same from step 2.
+
+Role: researcher, task: evaluate a wording, or propose one (2 / 4 steps)
+1. Document — open the paragraph's wordings
+2. Wordings view — For or Against (the current wording can be evaluated from the paragraph itself in 1 step)
+Propose: 1 open, 2 Propose a wording, 3 write (starts from the current text), 4 Post.
+
+Role: admin, task: turn the mode on (4 steps)
+1. Document — Admin
+2. Admin — Settings
+3. Settings — Research Mode on; suggested settings appear (Enable Suggestions, Require Google Login, Identity Display = Account name), each with its own switch showing its present value, none changed by itself
+4. Settings — Save
+
+Role: admin, task: find what blocks a paragraph (2 steps)
+1. Document — filter "Close to replacing" (`?show=near`)
+2. Paragraph — read the blocker list; each blocker is a link
+
+Role: admin, task: confirm an eligible replacement (3 steps; see Q2)
+1. Document — filter "Close to replacing", open the eligible paragraph
+2. Wordings view — Confirm replacement, see current and proposed text
+3. Confirm — done; conditions are re-checked at this moment, else the new blocker is shown
+
+Role: viewer, tasks: see where a paragraph stands (0: status line; 1 to open) / read why a wording is contested (2: open paragraph, open Arguments) / read an earlier wording and its arguments (2: open paragraph, open Earlier wordings).
+
+Role: guest, tasks: read (0-1 as viewer; public documents) / take part (3: tap any write action, sign in with Google, land on the same paragraph, wording or argument with the action available; drafts are never asked for before sign-in) / open a private link (2: PrivateDocumentNotice, sign in).
+
+## 7. Screen inventory
+
+| Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
+|---|---|---|---|---|---|---|---|
+| Document, work bar | `/doc/{id}` | Say what needs me | "Nothing waits for you" | counts withheld, text readable | bar hidden, document still works | viewer and guest: filters only | all examined: same as empty |
+| Paragraph status line | same | Say where this paragraph stands in words | "Not yet tested"; no proposals: "Propose a wording" | paragraph text shown first | text stays; "Status unavailable" | read only | "Replaced on {date}" |
+| Wordings view | `?paragraph=` | Compare wordings | only the current wording + propose action | skeleton below the known text | Retry | composer absent; guest: sign-in action | replaced notice |
+| Arguments | `?wording=` | Show the tests of one wording | "No arguments yet. What would strengthen it or critique it?" | list placeholder | Retry | read only | n/a |
+| Focused argument | `?argument=` | Read, examine, answer one argument | "No arguments on this one" | path first | Retry | read only | examined: own choice shown, changeable |
+| Argument composer | in place | Post with polarity | n/a | posting | text and polarity kept, Retry | never opens | focus on new argument |
+| Numbers | in place under a wording | Show Evaluation, Corroboration with range, amount of testing, waiting count and combined score, each separately | "Not yet tested" replaces C and its range; E shows "No evaluations" | n/a | last value, scoring-failed line | all may read | n/a |
+| Replacement status | in wordings view | Say how far and what blocks | "No proposed wording" | n/a | "Status unavailable", never "eligible" | confirm absent unless admin | earlier wording link |
+| Earlier wordings | in wordings view | Keep text, final numbers and arguments of past texts | absent | placeholder | Retry | all may read | n/a |
+| Notes | in wordings view | Keep old comments readable | absent | placeholder | Retry | all may read | n/a |
+| Settings block | `/doc/{id}/admin/settings` | Turn on, tune | defaults | existing | existing | viewer-level redirected (existing) | Saved |
+
+Cross-cutting states:
+
+| State | Behaviour |
+|---|---|
+| Frozen document (`isFrozen`) | Everything readable, including trees, numbers and Earlier wordings; all writes absent; existing frozen banner. Waiting period is paused, and the status says so. Note: today freezing removes the whole interaction bar, so the reading entry must not live in it. |
+| Live-update Stop in SuggestionThread | Not offered in this mode; it is called frozen in code and is a different thing. |
+| Mode turned off mid-use | On next write or refresh: notice, view closes to the paragraph, unsent text stays copyable. Server refuses argument writes. Arguments stay stored and unseen; turning on again restores all. |
+| Suggestions off, mode on | Existing wordings and arguments work; "Propose a wording" absent; admin sees a pointer to the setting. |
+| Scorer pending | Argument is visible at once; "Updating the score"; old numbers remain; replacement cannot become eligible meanwhile. |
+| Scorer failed | Last score with the failure line; automatic retry; replacement held; admin sees Retry. |
+| Argument deleted, has child arguments | Placeholder, author and text gone, child arguments kept and readable; it carries no weight (Q8). No replies: disappears. |
+| Polarity corrected | The counted polarity leads; the author's choice is stated beside it; author is told on next view. |
+| Hidden identity | Pseudo-names, the same for one person across the document. Authors know their own items ("You"). |
+| Survey required first | Existing demographics block precedes any write, then returns to the action. |
+| Own item | Author cannot examine their own argument; control replaced by "Yours", not a disabled button. Own wording: Q5. |
+| Arrived while someone else replaced the text | Notice, the reader's wording stays open under Earlier wordings. |
+| Offline or write refused | Optimistic change reverts with a message; no alert dialogs. |
+
+## 8. Findability
+
+- Document (many paragraphs): filters All / Waiting for me / Wanted but not holding up / Close to replacing / Mine, each with a count, plus the existing table of contents. Order is always document order. "Waiting for me" excludes my own arguments and those I examined.
+- Wordings (more than one phone screen): current wording always first; then by combined score, highest first; ties oldest first. Alternative sort: Newest. Order refreshes only on open or on request, never while reading. The random and consensus sorts are not offered. Each wording is shortened on the list with differences from the current wording discoverable; after 5, "Show {n} more".
+- A wording below zero, or deleted by its author, is not hidden by score; hiding is an author or admin act only.
+- Arguments: at one level, waiting first, then most examined; all levels below the first collapsed, with child counts and waiting counts on the collapsed row, so a branch needing work is visible without opening it. Group order is not by polarity; a polarity filter (All / Strengthen / Critique) appears when a level exceeds 8.
+- Deep trees on a phone: 2 visible levels, then focus (section 5). Indentation never grows past that. A search box is not needed at 5-20 people; revisit past about 100 arguments per wording.
+- Earlier wordings: newest first, dated.
+
+## 9. Open questions and assumptions
+
+Each has a recommendation; [build] changes the build.
+
+Q1 Word-state rules. Recommend, in this order, n = examined arguments in the tree, [L,H] = 80% interval: n=0 → Not yet tested; n 1-2 → Barely tested; H<0.35 → Refuted; L>0.5 → Holding up; otherwise Contested. Flag "Wanted but not holding up": E>0, at least 2 evaluators, n>=1, and C<0.45. All in one constants file, not in Advanced. Calibrate on one real document before launch. n, not C, separates untested from tested at 0.5.
+Q2 [build] Does eligibility replace by itself? Brief says "becomes eligible". Recommend admin confirms, through the existing review queue and executeReplacement; auto replacement later. Auto and deadline modes are dead code today.
+Q3 [build] Must the two consensus-driven functions be off? `fn_createReplacementQueueItem` and `fn_autoRemoveParagraph` act on evaluations alone and would contradict the rule. Recommend both skip documents with the mode on.
+Q4 [build] What happens to a paragraph's counters and arguments at replacement? Today text swaps, counters reset to 0, evaluation documents stay, other proposals get `forVersion` and vanish. Then the new current wording starts at E=0, RS=0, and loses to any proposal above 0; old-text arguments (children of the paragraph) would attach to the new text. Recommend: the new current wording keeps the winner's evaluations and arguments; old arguments are stamped with the version they tested and move to Earlier wordings with their final numbers; other proposals stay live. Evaluations of the old text do not carry over as evaluations of the new one.
+Q5 [build] May an author evaluate their own wording? Server refuses today, which with 5 researchers loses a fifth of the signal and lets whoever imported the document never evaluate the current wording (the same creator check runs on paragraphs). Recommend: paragraph creator may evaluate the current wording; an author may not evaluate their own proposal (unchanged).
+Q6 [build] One proposal per person per paragraph? The check today also counts deleted and promoted ones, so such a person is locked out. Recommend no limit in this mode, and count only live ones elsewhere.
+Q7 [build] May a wording be edited after others evaluated or argued? Edits would change what was tested. Recommend: locked from the first evaluation or argument by another person; propose a new wording instead. Same for arguments after the first examination or reply. Admin edits to the current text in the editor create an Earlier wording, or are refused with the mode on.
+Q8 Deleted argument: who, and what of its score? Recommend the author, only while unexamined and without replies; otherwise admin only; deleted = zero weight, replies shown but inert.
+Q9 What makes an argument examined? Recommend one examination by someone other than its author; fine for 5-20 people. A quorum would be an Advanced value later.
+Q10 [build] Waiting period: pause or restart? Recommend a waiting argument pauses, keeping elapsed days; loss of lead or P<0.9 restarts; freezing pauses. A burst of arguments can stall replacement: recommend no limit in v1, admins see who is waiting on what.
+Q11 [build] Comparison with an untested current wording. C=0.5 with a wide interval makes P>=0.9 hard, and an untested proposal must not win on breadth of wish. Recommend the proposed wording must also be "Holding up" to become eligible.
+Q12 [build] The existing scorer (`fn_onChatStatementCreated`) ignores every statement whose `sourceApp` is not Chat, and evidence whose parent is not an option or evidence. So no Sign argument is scored, and one under a paragraph would fail twice. Recommend a Sign path that also accepts paragraph parents, only for documents with the mode on.
+Q13 [build] Evaluation scale: API accepts only ±1; the model is -1..1. Recommend For/Against (±1) in v1. Withdrawing = tap again.
+Q14 Suggestion "Reasoning" field: recommend absent in this mode's composer (arguments replace it); existing text shown as a Note. Not auto-converted.
+Q15 Insertion points, refinement, AI synthesis, merge, typing indicator, Accept: recommend insertion points keep today's behaviour, unscored. Refinement, AI synthesis and merge controls are not offered; AI-made wordings already present stay as proposed wordings. Typing indicator stays. Direct Accept is hidden so it cannot bypass replacement; an admin override is a later decision.
+Q16 [build] Viewer-level people pass `isVerifiedDocumentAdmin` (it ignores level), so today they get admin controls on the document page. Recommend the mode uses permission level.
+Q17 [build] `requireGoogleLogin` is enforced on comments, comment evaluations and signatures, not on the suggestion and suggestion-evaluation routes. Recommend enforcing on every write in this mode. Who may write otherwise: anyone with document access, including anonymous visitors on a public document; hence the suggestion.
+Q18 [build] Version history reads every hidden child of a paragraph, whatever its type. Hidden options (deleted suggestions) and hidden arguments would appear as versions. Recommend filtering to `'paragraph'` children. Its list component is built but mounted nowhere; Earlier wordings becomes its home.
+Q19 Should a person see others' scores before contributing? Recommend yes; this is open testing, not a survey.
+Q20 Advanced: Refutation weight W / משקל ההפרכה, Waiting period (days) / תקופת המתנה (ימים), Closure threshold / סף ההחלפה. Keys `researchMode.advanced.*`. Recommend a plain-language line and default beside each, "Reset to defaults", and that changes re-score the document and restart the period, said before saving. Label the third "Certainty needed" / מידת הוודאות הנדרשת (?) so "closure" is never shown.
+Q21 HE name. Recommend מצב מחקר with the rules in 3.2. Alternative if testers confuse it with מחקר אקדמי: מצב חוקרים. One key to change.
+
+Assumptions: one current wording per paragraph; researcher is not a stored role; English `Strengthen`/`Critique` values stay shared with Chat; the mode applies to a whole document, never to one paragraph; W and thresholds are per document. If a researcher role is later stored, section 1 and Q17 change.
+
+## 10. Handoff to UX
+
+Fixed by this spec: the labels and their one meaning; current wording first; wordings, Earlier wordings, Notes as one addressable view; URL shape and Back; words before numbers; the five numbers separately readable (waiting count and flag also visible without opening them); Evaluation and Corroboration never in one control or number; flag ahead of the state; polarity chosen with no default; two visible levels then focus; blocker sentences linked; order frozen while reading; frozen documents readable; no alert dialogs; keys in seven languages; AA, keyboard and screen-reader order as in section 5.
+
+Yours to decide: whether the wordings view is in place, beside or full screen at each width; how state, flag, range and amount of testing look, without colour alone; placement of the work bar and filters; form of the "Show numbers" reveal and of the differences view; density and shortening of long wordings; how the path is shown on a narrow RTL screen; what the collapsed row of a branch contains beyond text, polarity, author, child count, waiting count; motion, if any; whether the confirm step reuses DiffView.
