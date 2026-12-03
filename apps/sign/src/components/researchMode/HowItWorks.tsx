@@ -13,11 +13,13 @@ const STEPS = [
   ['how4', 'thumbUp'],
   ['how5', 'swap'],
 ] as const;
+const WIDE_ENOUGH = 600;
 const HIDDEN_KEY = 'researchMode.howHidden';
 
 function wasHidden(): boolean {
   try {
-    return window.localStorage.getItem(HIDDEN_KEY) === 'true';
+    // On a phone it would push the document off the screen
+    return (window.localStorage.getItem(HIDDEN_KEY) ?? String(window.innerWidth < WIDE_ENOUGH)) === 'true';
   } catch {
     return false;
   }

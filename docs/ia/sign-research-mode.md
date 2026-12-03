@@ -387,3 +387,5 @@ This replaces the layout parts of section 15; objects, names, flows and links ar
 7. **Grouping without lines.** Near belongs together, far is another thing; arguments stand in two columns, strengthening and critique (one under the other on a phone); the three answers share one ground; the answer given is the solid one; only the leading proposal has a ground of its own. Lines are kept only where people type and for keyboard focus.
 8. **Every icon explains itself** in a small popup: hover, keyboard focus, or a long press; icons that only show something also open on a tap.
 9. **Anonymous by default.** People are Researcher 1, 2… unless an admin turns on "Show account names" (`signSettings.researchShowNames`). No other identity setting changes this.
+
+10. **Each card lays itself out by its own width** (container queries). Wide: up to 1200px, arguments and proposals in two columns, the leading proposal across. Narrow: opinions on one line, actions on the next. Very narrow: icons only. "How it works" starts closed on a phone.

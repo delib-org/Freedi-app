@@ -247,7 +247,7 @@ export default function DocumentView({
             />
           )}
 
-          <div className={styles.container}>
+          <div className={researchMode ? `${styles.container} ${styles.containerWide}` : styles.container}>
             {/* Top Bar with Logo and User Avatar */}
             <div className={styles.topBar}>
               {/* Mobile TOC hamburger menu */}

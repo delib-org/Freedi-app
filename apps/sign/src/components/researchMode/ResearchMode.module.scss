@@ -1,36 +1,10 @@
+@use './base';
 @use './wordings';
 @use './controls';
 @use './arguments';
 
-/* Order of attention: the text, its one row of actions, everything else on request. */
-.plain {
-  display: grid;
-  gap: var(--spacing-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.help {
-  margin: 0;
-  color: var(--text-body);
-  font-size: var(--h6-font-size);
-}
-
-.spacer {
-  flex: 1;
-}
-
 .bar {
+  container: bar / inline-size;
   display: grid;
   gap: var(--spacing-xs);
   margin-block: var(--spacing-xs) var(--spacing-lg);
@@ -55,17 +29,6 @@
   margin-inline-end: auto;
   color: var(--text-primary);
   font-size: var(--h5-font-size);
-}
-
-.filters,
-.group,
-.toolbar,
-.head,
-.trail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
 }
 
 .how[open] {
@@ -117,5 +80,56 @@
 
 
 .how:not([open]) .howTitle {
-  @extend .visuallyHidden;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
+
+.filters > * {
+  flex: none;
+}
+
+/* Wide: the steps share the first line. */
+@container bar (min-width: 60rem) {
+  .how[open] {
+    flex: 1;
+    order: 0;
+    display: flex;
+    justify-content: center;
+    width: auto;
+  }
+
+  .howSteps {
+    padding: 0;
+
+    li {
+      grid-auto-flow: column;
+      align-items: center;
+      padding: var(--spacing-xs) var(--spacing-sm);
+    }
+  }
+
+  .howTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Narrow: the next thing to do is a full line, the filters share the next one. */
+@container bar (max-width: 34rem) {
+  .barRow > button,
+  .filters {
+    width: 100%;
+  }
+
+  .filters {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+}
+

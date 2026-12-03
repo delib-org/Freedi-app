@@ -102,7 +102,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       )}
       {wording.note && <p className={styles.help} dir="auto">{wording.note}</p>}
 
-      <div className={styles.toolbar}>
+      <div className={clsx(styles.toolbar, styles.measures)}>
         <WordingEvaluation wording={wording} />
         <HoldsMeter wording={wording} />
         <div className={styles.group}>
@@ -120,16 +120,17 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           </span>
         )}
         </div>
-        <span className={styles.spacer} />
+        <div className={styles.tools}>
         {!isReadOnly && view?.canPropose && isCurrent && (
           <button
             type="button"
             className={styles.add}
+            {...hint(t('researchMode.proposeWording'))}
             onClick={() => {
               if (mayAct()) onImprove(wording);
             }}
           >
-            <Icon name="pencil" /> {t('researchMode.proposeWording')}
+            <Icon name="pencil" /> <span className={styles.roomy}>{t('researchMode.proposeWording')}</span>
           </button>
         )}
         {!isReadOnly && view?.canPropose && !isCurrent && (
@@ -169,6 +170,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         {canWithdraw && !isWithdrawing && (
           <IconButton icon="trash" label={t('Delete')} onClick={() => setIsWithdrawing(true)} />
         )}
+        </div>
       </div>
       {canWithdraw && isWithdrawing && (
         <div className={styles.group}>

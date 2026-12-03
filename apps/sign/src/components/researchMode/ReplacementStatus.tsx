@@ -60,7 +60,7 @@ export function ReplacementSummary({ paragraphId }: { paragraphId: string }) {
 
   return replacement.isEligible ? (
     <span className={styles.ready}>
-      <Icon name="check" /> {t('researchMode.eligible')}
+      <Icon name="check" /> <span className={styles.roomy}>{t('researchMode.eligible')}</span>
     </span>
   ) : (
     <Steps steps={steps} label={labelOf(steps)} more={nowOf(steps)} />

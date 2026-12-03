@@ -1,4 +1,5 @@
 .paper {
+  container: paper / inline-size;
   margin-block: var(--spacing-md);
   overflow: clip;
   border-radius: var(--radius-md);
@@ -16,6 +17,7 @@
   --text-body: var(--text-primary);
   padding: var(--spacing-md) var(--spacing-md) 0;
   font-weight: 500;
+  max-width: 52rem;
 
   // The line at its side says again what the row under it says
   article > [class*='stateIndicator'] {
@@ -214,4 +216,90 @@ details[open] > summary > .chevron {
 
 .opener > svg {
   flex: none;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+/* Wide: proposals beside each other, the leading one across. */
+@container paper (min-width: 60rem) {
+  .inside > .plain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--spacing-2xl);
+  }
+
+  .inside .wording:not(.wording--leading) {
+    align-content: start;
+
+    .measures {
+      column-gap: 0.25rem;
+    }
+
+    .track {
+      width: 40px;
+    }
+  }
+
+  .wording--leading,
+  .inside > .plain > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Narrow: what people think on one line, what to do on the next. */
+@container paper (max-width: 38rem) {
+  .measures {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0;
+
+    > :nth-child(2) {
+      justify-self: end;
+    }
+
+    // One row between them, whatever the row above needs
+    > :nth-child(3),
+    > .tools {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    > .tools {
+      justify-self: end;
+    }
+
+    .track {
+      width: 48px;
+    }
+  }
+
+}
+
+@container paper (max-width: 20rem) {
+  .measures .track {
+    width: 32px;
+  }
+
+  .opener {
+    padding-inline: var(--spacing-sm);
+  }
+
+  .roomy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tools {
+    gap: 0;
+  }
 }
