@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
-import { childrenOf, isInert, isWaiting, waitsForMe, webLink } from '@/lib/researchMode/view';
+import { argumentVerdict, childrenOf, isInert, isWaiting, waitsForMe, webLink } from '@/lib/researchMode/view';
 import type { ArgumentView, WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
@@ -44,6 +44,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   const canAnswer = isLive && (canWrite || view?.writeBlock === 'signIn');
   const canChange = canWrite && isLive && argument.isMine && !isTested;
   const canDelete = canWrite && (canChange || view?.isAdmin === true);
+  const verdict = argumentVerdict(wording, argument);
   const link = webLink(argument.sourceUrl);
   const childLevel = level + 1;
   const polarityName = t(counted === 'critique' ? 'Critique' : 'Strengthen');
@@ -75,7 +76,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
           <p className={styles.argumentMeta}>
             <strong>
               <span aria-hidden="true">{counted === 'critique' ? '− ' : '+ '}</span>
-              {polarityName}
+              {t(`researchMode.relation.${counted}.${argument.parentId === wording.wordingId ? 'wording' : 'argument'}`)}
             </strong>
             <span dir="auto">{authorName(argument)}</span>
             {isWaiting(wording, argument) && (
@@ -103,14 +104,17 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 .replace('{chosen}', t(chosen === 'critique' ? 'Critique' : 'Strengthen'))}
             </p>
           )}
-          <p className={styles.help}>
-            {t('researchMode.endorse')}: {argument.endorsements} · {t('researchMode.reject')}: {argument.rejections}
-          </p>
-          {isLive && <ExamineControls argument={argument} />}
+          {argument.endorsements + argument.rejections + (verdict ? 1 : 0) > 0 && (
+            <p className={styles.help}>
+              {verdict && <strong>{t(`researchMode.verdict.${verdict}`)} · </strong>}
+              {t('researchMode.endorse')}: {argument.endorsements} · {t('researchMode.reject')}: {argument.rejections}
+            </p>
+          )}
+          {isLive && <ExamineControls argument={argument} isFocused={isFocused} />}
           <div className={styles.actions}>
             {canAnswer && (
               <button type="button" className={styles.linkButton} onClick={() => mayAct() && setMode('answer')}>
-                {t('researchMode.addArgument')}
+                {t('researchMode.addArgumentOnThis')}
               </button>
             )}
             {canChange && (
@@ -165,7 +169,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         (childLevel >= LEVELS_SHOWN && !isFocused ? (
           <button
             type="button"
-            className={styles.linkButton}
+            className={styles.disclosure}
             onClick={() => go({ ...location, wording: wording.wordingId, argument: argumentId })}
           >
             {t('researchMode.continueBranch').replace('{n}', String(below.length))}
@@ -175,7 +179,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
           <>
             <button
               type="button"
-              className={styles.linkButton}
+              className={styles.disclosure}
               aria-expanded={isOpen}
               onClick={() => setIsOpen(!isOpen)}
             >

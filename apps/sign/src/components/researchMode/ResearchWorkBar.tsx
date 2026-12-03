@@ -1,16 +1,19 @@
 'use client';
 
+import { useId } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { Draft, matchesFilter, orphanDrafts, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
 import FollowingChoice from './FollowingChoice';
+import HowItWorks from './HowItWorks';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
 /** What needs the reader, over the whole document. */
 export default function ResearchWorkBar() {
   const { t } = useTranslation();
-  const { view, status, location, isLost, go, keepDraft, drafts } = useResearchMode();
+  const { view, status, location, isLost, go, mayAct, keepDraft, drafts } = useResearchMode();
+  const filterId = useId();
 
   const showDrafts = (unposted: Draft[]): React.ReactNode =>
     unposted.map(({ text }) => (
@@ -54,28 +57,46 @@ export default function ResearchWorkBar() {
           </button>
         </>
       )}
+      <h2 className={styles.barTitle}>{t('researchMode.title')}</h2>
+      <HowItWorks />
       {canExamine &&
         (waiting.length > 0 ? (
-          <Button size="small" onClick={() => go({ show: location.show, argument: waiting[0].argumentId })}>
+          <Button onClick={() => go({ show: location.show, argument: waiting[0].argumentId })}>
             {t('researchMode.nextWaiting').replace('{n}', String(waiting.length))}
           </Button>
         ) : (
           <p className={styles.help}>{t('researchMode.nothingWaits')}</p>
         ))}
-      <div className={styles.actions} role="group" aria-label={t('researchMode.filter')}>
-        {filters.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            className={styles.choiceButton}
-            aria-pressed={show === filter}
-            onClick={() => go({ show: filter })}
+      {view.writeBlock === 'signIn' && (
+        <Button onClick={() => mayAct()}>{t('researchMode.signIn')}</Button>
+      )}
+      {view.writeBlock === 'readOnly' && <p className={styles.help}>{t('researchMode.readOnlyHelp')}</p>}
+      <div className={styles.barChoices}>
+        <div className={styles.field}>
+          <label htmlFor={filterId}>{t('researchMode.filter')}</label>
+          <select
+            id={filterId}
+            className={styles.select}
+            value={show}
+            onChange={(event) => go({ show: filters.find((filter) => filter === event.target.value) })}
           >
-            {t(`researchMode.show.${filter}`)} ({countOf(filter)})
-          </button>
-        ))}
+            {filters.map((filter) => (
+              <option key={filter} value={filter}>
+                {t(`researchMode.show.${filter}`)} ({countOf(filter)})
+              </option>
+            ))}
+          </select>
+        </div>
+        <FollowingChoice />
       </div>
-      <FollowingChoice />
+      {show !== 'all' && (
+        <p role="status" className={styles.help}>
+          {countOf(show) === 0 && t('researchMode.noMatch')}{' '}
+          <button type="button" className={styles.linkButton} onClick={() => go({})}>
+            {t('researchMode.showAllParagraphs')}
+          </button>
+        </p>
+      )}
     </div>
   );
 }

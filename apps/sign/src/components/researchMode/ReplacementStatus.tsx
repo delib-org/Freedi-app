@@ -6,12 +6,36 @@ import type { ReplacementBlock } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
-import { isWaiting, replacementOf, shortText, wordingsOf } from '@/lib/researchMode/view';
+import { isWaiting, replacementOf, replacementSteps, ReplacementStep, shortText, wordingsOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
 const PERCENT = 100;
+
+const STEP_SIGN = { met: '✓', open: '○', later: '·' } as const;
+
+/** One line for a closed paragraph. */
+export function ReplacementSummary({ paragraphId }: { paragraphId: string }) {
+  const { t } = useTranslation();
+  const { view } = useResearchMode();
+  const replacement = view ? replacementOf(view, paragraphId) : undefined;
+  if (!replacement?.candidateId) return null;
+  if (replacement.isEligible) {
+    return <span className={`${styles.badge} ${styles['badge--strong']}`}>{t('researchMode.eligible')}</span>;
+  }
+
+  const steps = replacementSteps(replacement);
+
+  return (
+    <span>
+      {t('researchMode.replacement')}:{' '}
+      {t('researchMode.stepsMet')
+        .replace('{n}', String(steps.filter(({ state }) => state === 'met').length))
+        .replace('{total}', String(steps.length))}
+    </span>
+  );
+}
 
 /** How far the leading wording is from becoming the text, and what stops it. */
 export default function ReplacementStatus({ paragraphId }: { paragraphId: string }) {
@@ -40,7 +64,8 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
     return <p className={styles.help}>{t('researchMode.statusUnavailable')}</p>;
   }
 
-  const { blocks, isClose, isEligible } = replacement;
+  const { isClose, isEligible } = replacement;
+  const steps = replacementSteps(replacement);
   const canConfirm = isEligible && view.isAdmin && view.writeBlock === null;
 
   const openWaiting = (wording: WordingView | undefined): void => {
@@ -67,6 +92,22 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
     return text;
   };
 
+  const details = ({ name, blocks, state }: ReplacementStep): React.ReactNode[] => {
+    const sentences = blocks.map(sentence);
+    if (name !== 'stable' || isEligible) return sentences;
+    const isPaused = replacement.blocks.some((block) => block === 'waitingProposed' || block === 'waitingCurrent');
+    if (isClose && isPaused) sentences.push(t('researchMode.periodPaused'));
+    if (state === 'open' || replacement.days > 0) {
+      sentences.push(
+        t('researchMode.periodRunning')
+          .replace('{days}', String(replacement.days))
+          .replace('{total}', String(replacement.totalDays))
+      );
+    }
+
+    return sentences;
+  };
+
   const confirm = async (): Promise<void> => {
     if (!candidate) return;
     setIsSaving(true);
@@ -86,7 +127,7 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
     <div
       ref={statusRef}
       tabIndex={-1}
-      className={styles.notes}
+      className={styles.replacement}
       role="group"
       aria-label={t('researchMode.replacement')}
       onKeyDown={(event) => {
@@ -95,7 +136,19 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
         cancel();
       }}
     >
-      <h4 className={styles.wordingTitle}>{t('researchMode.replacement')}</h4>
+      <h4 className={styles.wordingTitle}>
+        {t('researchMode.replacement')}
+        {isEligible && (
+          <span className={`${styles.badge} ${styles['badge--strong']}`}>{t('researchMode.eligible')}</span>
+        )}
+        {candidate && (
+          <span className={styles.by}>
+            {t('researchMode.stepsMet')
+              .replace('{n}', String(steps.filter(({ state }) => state === 'met').length))
+              .replace('{total}', String(steps.length))}
+          </span>
+        )}
+      </h4>
       {candidate && (
         <button
           type="button"
@@ -105,24 +158,26 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
           {t('researchMode.leading').replace('{wording}', () => shortText(candidate.text))}
         </button>
       )}
-      <ul className={styles.blocks}>
-        {isEligible && <li>{t('researchMode.eligible')}</li>}
-        {blocks.map((block) => (
-          <li key={block}>{sentence(block)}</li>
-        ))}
-        {isClose && blocks.length === 0 && !isEligible && (
-          <li>
-            {t('researchMode.periodRunning')
-              .replace('{days}', String(replacement.days))
-              .replace('{total}', String(replacement.totalDays))}
-          </li>
-        )}
-        {isClose && blocks.some((block) => block === 'waitingProposed' || block === 'waitingCurrent') && (
-          <li>{t('researchMode.periodPaused')}</li>
-        )}
-      </ul>
+      {candidate ? (
+        <ol className={styles.steps}>
+          {steps.map((step) => (
+            <li key={step.name} className={styles[`step--${step.state}`]}>
+              <span className={styles.stepSign} aria-hidden="true">{STEP_SIGN[step.state]}</span>
+              <span>
+                <span className={styles.visuallyHidden}>{t(`researchMode.stepState.${step.state}`)}: </span>
+                {t(`researchMode.step.${step.name}`).replace('{total}', String(replacement.totalDays))}
+                {details(step).map((detail, index) => (
+                  <span key={index} className={styles.stepDetail}>{detail}</span>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className={styles.help}>{steps[0].blocks.map((block) => t(`researchMode.block.${block}`)).join(' ')}</p>
+      )}
       {canConfirm && !isConfirming && (
-        <Button size="small" onClick={() => setIsConfirming(true)}>
+        <Button onClick={() => setIsConfirming(true)}>
           {t('researchMode.confirmReplacement')}
         </Button>
       )}
@@ -131,10 +186,10 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
           <DiffView currentText={current.text} proposedText={candidate.text} />
           <p className={styles.help}>{t('researchMode.confirmReplacementHelp')}</p>
           <div className={styles.actions}>
-            <Button size="small" loading={isSaving} disabled={isSaving} onClick={() => void confirm()}>
+            <Button loading={isSaving} disabled={isSaving} onClick={() => void confirm()}>
               {t('researchMode.confirmReplacementYes')}
             </Button>
-            <Button size="small" variant="ghost" onClick={cancel}>
+            <Button variant="ghost" onClick={cancel}>
               {t('Cancel')}
             </Button>
           </div>

@@ -1,9 +1,9 @@
 import { UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import {
-  ancestorsOf, buildSearch, hasWordings, isMissing, orphanDrafts, webLink, isWantedNotHolding, isWaiting, keepOrder, matchesFilter, orderArguments,
+  ancestorsOf, argumentVerdict, buildSearch, evaluationResult, replacementSteps, hasWordings, isMissing, orphanDrafts, webLink, isWantedNotHolding, isWaiting, keepOrder, matchesFilter, orderArguments,
   orderWordings, parseLocation, resolveLocation, waitingForMe, wordStateOf,
 } from '../view';
-import type { ArgumentView, ResearchDocumentView, WordingView } from '../viewTypes';
+import type { ArgumentView, ReplacementView, ResearchDocumentView, WordingView } from '../viewTypes';
 
 const argument = (argumentId: string, change: Partial<ArgumentView> = {}): ArgumentView => ({
   argumentId, parentId: 'p', text: argumentId, sourceUrl: null, chosen: 'critique', counted: 'critique', isScoring: false,
@@ -163,4 +163,42 @@ it('"near" is the paragraphs whose replacement only waits', () => {
   };
   expect(matchesFilter({ ...view(wording()), replacements: [replacement] }, 'p', 'near')).toBe(true);
   expect(matchesFilter(view(wording()), 'p', 'near')).toBe(false);
+});
+
+describe('what the reader is told', () => {
+  it.each([
+    ['stands', stood],
+    ['falls', failed],
+    ['undecided', argument('k', { endorsements: 1, validity: validity(0.5) })],
+    [null, argument('k', { validity: validity(0.9) })],
+    [null, argument('k', { endorsements: 1, validity: validity(0.9), isScoring: true })],
+    [null, argument('k', { endorsements: 1, validity: validity(0.9), isDeleted: true })],
+  ])('verdict %s', (verdict, each) => {
+    expect(argumentVerdict(wording([each]), each)).toBe(verdict);
+  });
+
+  it.each([
+    ['for', 0.5, 3], ['against', -0.2, 3], ['even', 0, 2], ['none', 0, 0],
+  ] as const)('evaluation %s', (result, evaluation, evaluators) => {
+    expect(evaluationResult(wording([], { evaluators }, 0.5, evaluation))).toBe(result);
+  });
+});
+
+describe('replacement steps', () => {
+  const states = (change: Partial<ReplacementView>): string =>
+    replacementSteps({
+      paragraphId: 'p', candidateId: 'o', blocks: [], probability: 0.9, certaintyNeeded: 0.9, days: 3, totalDays: 7,
+      isClose: true, isEligible: false, ...change,
+    }).map(({ state }) => state[0]).join('');
+
+  it.each([
+    ['nothing proposed', { candidateId: null, blocks: ['noProposal'] }, 'olllll'],
+    ['not tested and not clear', { blocks: ['notTested', 'notClear'] }, 'moomll'],
+    ['an argument waits', { blocks: ['waitingCurrent'] }, 'mmmoll'],
+    ['waiting period', {}, 'mmmmol'],
+    ['frozen', { blocks: ['frozen'] }, 'mmmmol'],
+    ['eligible', { isEligible: true }, 'mmmmmo'],
+  ] as Array<[string, Partial<ReplacementView>, string]>)('%s', (_name, change, expected) => {
+    expect(states(change)).toBe(expected);
+  });
 });

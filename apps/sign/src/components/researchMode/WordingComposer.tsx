@@ -79,10 +79,10 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
       />
       <p className={styles.help}>{t('researchMode.freshStart')}</p>
       <div className={styles.actions}>
-        <Button type="submit" size="small" disabled={!canPost} loading={isPosting}>
+        <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}
         </Button>
-        <Button size="small" variant="ghost" onClick={() => close()}>
+        <Button variant="ghost" onClick={() => close()}>
           {t('Cancel')}
         </Button>
       </div>

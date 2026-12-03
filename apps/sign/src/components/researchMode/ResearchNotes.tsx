@@ -45,7 +45,7 @@ export default function ResearchNotes({ paragraphId }: { paragraphId: string }) 
 
   return (
     <details className={styles.notes}>
-      <summary>
+      <summary className={styles.summary}>
         {t('researchMode.notes')} ({notes.length})
       </summary>
       <ul>

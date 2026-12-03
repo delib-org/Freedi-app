@@ -37,7 +37,7 @@ function EarlierWording({ wording, isOpen }: { wording: WordingView; isOpen: boo
       {showNumbers && <WordingNumbers wording={wording} />}
       {childrenOf(wording, wording.wordingId).length > 0 && (
         <details open={isOpen}>
-          <summary>
+          <summary className={styles.summary}>
             {t('researchMode.arguments')} ({wording.arguments.filter(({ isDeleted }) => !isDeleted).length})
           </summary>
           <ArgumentList wording={wording} parentId={wording.wordingId} level={0} />
@@ -59,7 +59,7 @@ export default function EarlierWordings({ paragraphId }: { paragraphId: string }
   // Keyed by the link, so a new one opens it again
   return (
     <details key={location.wording} className={styles.notes} open={isLinked}>
-      <summary>
+      <summary className={styles.summary}>
         {t('researchMode.earlierWordings')} ({earlier.length})
       </summary>
       <ul className={styles.wordingList}>

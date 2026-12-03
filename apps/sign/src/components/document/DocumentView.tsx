@@ -302,8 +302,8 @@ export default function DocumentView({
             <VersionSelector documentId={document.statementId} />
           </div>
 
-          {/* Progress indicator */}
-          {user && paragraphs.length > 0 && (
+          {/* Progress indicator; in Research Mode paragraphs are not approved one by one */}
+          {!researchMode && user && paragraphs.length > 0 && (
             <ProgressBar
               initialEvaluations={userEvaluations}
               totalParagraphs={paragraphs.length}
@@ -379,6 +379,7 @@ export default function DocumentView({
                   key={paragraph.paragraphId}
                   paragraphId={paragraph.paragraphId}
                   hasWordings={isResearched}
+                  text={paragraph.content}
                 >
                   {card}
                 </FilteredParagraph>
@@ -391,7 +392,7 @@ export default function DocumentView({
 
             {/* Sign/Reject buttons at bottom */}
             {paragraphs.length > 0 && !document.agreementMeta && (
-              <footer className={styles.footer}>
+              <footer className={researchMode ? `${styles.footer} ${styles.footerInPage}` : styles.footer}>
                 <div className={styles.footerContent}>
                 <div className={styles.signatureStatus}>
                   {frozen ? (
@@ -424,7 +425,7 @@ export default function DocumentView({
                     </p>
                   ) : (
                     <p className={styles.unsignedStatus}>
-                      {t('reviewAndSign') || 'Review all paragraphs and sign or reject the document'}
+                      {researchMode ? t('researchMode.signHelp') : t('reviewAndSign') || 'Review all paragraphs and sign or reject the document'}
                     </p>
                   )}
                 </div>

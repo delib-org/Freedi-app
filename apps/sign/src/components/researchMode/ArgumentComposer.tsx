@@ -111,11 +111,12 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
         value={sourceUrl}
         onChange={(event) => setSourceUrl(event.target.value)}
       />
+      {polarity === null && text.trim() !== '' && <p className={styles.help}>{t('researchMode.choosePolarity')}</p>}
       <div className={styles.actions}>
-        <Button type="submit" size="small" disabled={!canPost} loading={isPosting}>
+        <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}
         </Button>
-        <Button size="small" variant="ghost" onClick={discard}>
+        <Button variant="ghost" onClick={discard}>
           {t('Cancel')}
         </Button>
       </div>

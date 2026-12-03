@@ -1,4 +1,5 @@
 /** Pure rules of the Research Mode screens (docs/ia/sign-research-mode.md). */
+import type { ReplacementBlock } from '@freedi/shared-types';
 import type { ArgumentView, Polarity, ReplacementView, ResearchDocumentView, WordingView } from './viewTypes';
 
 /** To calibrate on one real document before launch (IA spec, Q1). */
@@ -295,4 +296,58 @@ export function shortText(text: string): string {
     .trim();
 
   return plain.length > PLAIN_LENGTH ? `${plain.slice(0, PLAIN_LENGTH)}…` : plain;
+}
+
+/** What an examined argument is worth so far; null while nobody examined it. */
+export type ArgumentVerdict = 'stands' | 'falls' | 'undecided';
+
+export function argumentVerdict(wording: WordingView, argument: ArgumentView): ArgumentVerdict | null {
+  if (argument.validity === null || argument.isScoring || isInert(wording, argument)) return null;
+  if (!isExamined(wording, argument)) return null;
+  const { stands } = argument.validity;
+  if (stands === WORD_STATE.EVEN) return 'undecided';
+
+  return stands > WORD_STATE.EVEN ? 'stands' : 'falls';
+}
+
+/** What people answered to "do you want this wording?", in a word. */
+export type EvaluationResult = 'none' | 'for' | 'against' | 'even';
+
+export function evaluationResult({ score, evaluators }: WordingView): EvaluationResult {
+  if (score === null || evaluators === 0) return 'none';
+  if (score.evaluation === 0) return 'even';
+
+  return score.evaluation > 0 ? 'for' : 'against';
+}
+
+/** The conditions of a replacement, in the order people meet them. */
+export const REPLACEMENT_STEPS = ['leads', 'survived', 'clear', 'examined', 'stable', 'confirmed'] as const;
+export type ReplacementStepName = (typeof REPLACEMENT_STEPS)[number];
+
+export interface ReplacementStep {
+  name: ReplacementStepName;
+  /** `later`: cannot be known, or has not begun, before the open ones are met. */
+  state: 'met' | 'open' | 'later';
+  blocks: ReplacementBlock[];
+}
+
+const STEP_BLOCKS: Record<ReplacementStepName, ReplacementBlock[]> = {
+  leads: ['noProposal', 'noLeader', 'currentLeads'],
+  survived: ['notTested'],
+  clear: ['notClear'],
+  examined: ['waitingProposed', 'waitingCurrent', 'scoring'],
+  stable: ['frozen'],
+  confirmed: [],
+};
+
+export function replacementSteps({ candidateId, blocks, isEligible }: ReplacementView): ReplacementStep[] {
+  return REPLACEMENT_STEPS.map((name) => {
+    const own = blocks.filter((block) => STEP_BLOCKS[name].includes(block));
+    let state: ReplacementStep['state'] = own.length > 0 ? 'open' : 'met';
+    if (name !== 'leads' && candidateId === null) state = 'later';
+    else if (name === 'stable' && !isEligible) state = blocks.some((block) => block !== 'frozen') ? 'later' : 'open';
+    else if (name === 'confirmed') state = isEligible ? 'open' : 'later';
+
+    return { name, state, blocks: own };
+  });
 }

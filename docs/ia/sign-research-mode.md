@@ -74,8 +74,8 @@ Keys live under `researchMode.*`, in all seven languages (ar de en es fa he nl).
 | Polarity + | Strengthen | חיזוק | `Strengthen` (existing, same value) | none | `strengthen` | Support, Corroborates |
 | Polarity - | Critique | ביקורת | `Critique` (existing, same value) | none | `critique` | Challenge, Attack |
 | Judging an argument | Examine | בחינה | `researchMode.examine` | none | examination | Vote, Review ביקורת, Rate |
-| Valid | Endorse | טיעון תקף | `researchMode.endorse` | none | | Approve אישור, Agree, Like |
-| Not valid | Reject | טיעון לא תקף | `researchMode.reject` | none | | shared key `Reject` דחה |
+| Valid | Valid (was Endorse argument) | טיעון תקף | `researchMode.endorse` | none | | Approve אישור, Agree, Like |
+| Not valid | Not valid (was Reject argument) | טיעון לא תקף | `researchMode.reject` | none | | shared key `Reject` דחה |
 | Not yet examined | Waiting to be examined | ממתין לבחינה | `researchMode.waiting` | `?show=waiting` | pending | Pending, Unreviewed |
 | How much wanted | Evaluation | הערכה | `researchMode.evaluation` | none | `Evaluation` | Vote, Consensus, Approval, Rating דירוג |
 | Evaluation choices | For / Against | בעד / נגד | `researchMode.for`, `.against` | none | +1 / -1 | Approve/Reject, Vote up/down |
@@ -83,7 +83,7 @@ Keys live under `researchMode.*`, in all seven languages (ar de en es fa he nl).
 | Range | Likely range (80%) | טווח סביר (80%) | `researchMode.likelyRange` | none | 80% interval | Margin of error |
 | How much testing | Amount of testing | היקף הבחינה | `researchMode.testing` | none | | Participation, Evaluators |
 | Joined number | Combined score | ציון משולב | `researchMode.combinedScore` | none | RS | Consensus, Agreement, Score alone |
-| Closure as seen by people | Replacement status | מצב ההחלפה | `researchMode.replacement` | none | closure | Closure, Convergence, Decided, Accept |
+| Closure as seen by people | Replacing the current wording | החלפת הנוסח הנוכחי | `researchMode.replacement` | none | closure | Closure, Convergence, Decided, Accept |
 | Candidate meets all conditions | Eligible to replace | עומד בתנאי ההחלפה | `researchMode.eligible` | none | | Winner, Accepted |
 | Stability window | Waiting period | תקופת המתנה | `researchMode.waitingPeriod` | none | `stabilityWindow` | Deadline |
 | Old comments | Notes (not scored) | הערות (ללא ניקוד) | `researchMode.notes` | none | comment | Comments תגובות, Arguments |
@@ -92,7 +92,7 @@ Keys live under `researchMode.*`, in all seven languages (ar de en es fa he nl).
 Why these picks:
 - **Wording, not Suggestion.** The list contains the current text, which is not a suggestion. Suggestion/הצעה stays Sign's word when the mode is off; the two never appear together.
 - **Argument, not Evidence or Comment.** The code type stays `evidence`. Comments become Notes so nobody thinks an old comment counts.
-- **For/Against for wordings; Endorse/Reject for arguments.** Today Approve/Reject serves paragraphs and comments, Reject also signs off the whole document. Two different judgements cannot share a verb. Incumbent and proposed wordings get the same For/Against control. Off-mode keeps Approve/Reject. The document footer keeps its own Reject, so argument buttons must carry "argument" in the accessible name.
+- **For/Against for wordings; Endorse/Reject for arguments.** Today Approve/Reject serves paragraphs and comments, Reject also signs off the whole document. Two different judgements cannot share a verb. Incumbent and proposed wordings get the same For/Against control. Off-mode keeps Approve/Reject. The document footer keeps its own Reject, so the argument answers are Valid / Not valid, inside a group named by the question (section 15).
 - **HE avoids a trap**: ביקורת is both Critique and Sign's "review" (תור ביקורת, ביקורות ממתינות). In this mode ביקורת means Critique only; examining is always בחינה. `researchMode.waiting` must not reuse `Pending` or `Pending review`.
 - **HE Endorse/Reject are predicates** (תקף / לא תקף), not קבלה/דחייה, because דחייה reads as "I do not want it".
 
@@ -158,9 +158,9 @@ Role: document admin, adds
 ## 5. Navigation model
 
 - Global: unchanged (top bar, table of contents, admin sidebar). No new entry in the admin sidebar.
-- Document-wide: one work bar. Its primary action is "Next argument waiting for you" ({n}) / "הטיעון הבא שממתין לך" (`researchMode.nextWaiting`). It replaces the top-bar "Show all comments" control in this mode.
-- Local: inside a paragraph, wordings are siblings. Inside a wording, argument tree with expand/collapse. At most 2 nested levels are displayed; deeper branches show "Continue ({n})" (`researchMode.continueBranch` / "המשך הענף ({n})") which focuses that argument.
-- Focused argument: shows a path (Paragraph > Wording > … > parent argument), each step tappable; the ancestors between are collapsed to one control. Parent text stays visible so polarity can be read.
+- Document-wide: one work bar. Its primary action is "Examine the next argument ({n} waiting)" / "לבחינת הטיעון הבא (ממתינים לך: {n})" (`researchMode.nextWaiting`). It replaces the top-bar "Show all comments" control in this mode.
+- Local: inside a paragraph, wordings are siblings. Inside a wording, argument tree with expand/collapse. At most 2 nested levels are displayed; deeper branches show "Open the arguments below ({n})" (`researchMode.continueBranch` / "פתיחת הטיעונים שמתחת ({n})") which focuses that argument.
+- Focused argument: one way back (all arguments on this wording), and the thread up to here, collapsed, each step tappable. Parent text stays visible so polarity can be read.
 - Contextual: a blocker sentence links to the exact arguments that block; the flag links to the arguments that weigh against the wording; "Replaced" notice links to the earlier wording.
 - Back: browser/phone Back undoes one addressable step (argument → parent view → wording → document at the same paragraph). Closing the wordings view returns focus to the paragraph's opener. Today's modals hold no URL, so Back leaves the document; this mode must not inherit that.
 - URL: `/doc/{id}?paragraph={id}&wording={id}&argument={id}`. The most specific parameter wins; `?argument={id}` alone is valid and resolves its ancestors. `?show=waiting|flagged|near|mine` sets the work-bar filter. Language and direction are not in the URL. The current wording is addressed by the paragraph id.
@@ -174,8 +174,8 @@ Role: document admin, adds
 Steps count user actions from the role's home.
 
 Role: researcher, task: examine a waiting argument (2 steps)
-1. Document — tap "Next argument waiting for you"; the argument opens focused with its parent
-2. Focused argument — Endorse or Reject (then "Next" repeats step 2)
+1. Document — tap "Examine the next argument"; the argument opens focused with its parent
+2. Focused argument — Valid, Not valid or Can't judge (then "Next" repeats step 2)
 
 Role: researcher, task: add an argument to a wording (5 steps)
 1. Document — open the paragraph's wordings
@@ -213,7 +213,7 @@ Role: guest, tasks: read (0-1 as viewer; public documents) / take part (3: tap a
 
 | Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
 |---|---|---|---|---|---|---|---|
-| Document, work bar | `/doc/{id}` | Say what needs me | "Nothing waits for you" | counts withheld, text readable | bar hidden, document still works | viewer and guest: filters only | all examined: same as empty |
+| Document, work bar | `/doc/{id}` | Say what needs me | "No argument waits for you" and what else can be done | counts withheld, text readable | bar hidden, document still works | viewer and guest: filters only | all examined: same as empty |
 | Paragraph status line | same | Say where this paragraph stands in words | "Not yet tested"; no proposals: "Propose a wording" | paragraph text shown first | text stays; "Status unavailable" | read only | "Replaced on {date}" |
 | Wordings view | `?paragraph=` | Compare wordings | only the current wording + propose action | skeleton below the known text | Retry | composer absent; guest: sign-in action | replaced notice |
 | Arguments | `?wording=` | Show the tests of one wording | "No arguments yet. What would strengthen it or critique it?" | list placeholder | Retry | read only | n/a |
@@ -340,3 +340,31 @@ Also from the Phase 4 review:
 - Nobody is written to about their own contribution. Votes, edits and deletions send nothing. Mute and Sign's own email switch in a person's notification settings win.
 - The daily email waits in the notification queue for 06:00 UTC. Before any email goes out the server checks again: mode on, still following, may still read; a text deleted meanwhile is left out, and nothing is sent if nothing is left. Sent texts are removed from the queue.
 - The unsubscribe link asks before it acts (mail scanners open links), needs no sign-in, and works with the mode off.
+
+## 15. Clarity pass (2026-12-03)
+
+The questions each screen answers, in this order:
+
+| Screen | Questions |
+|---|---|
+| Work bar | What is this? What do I do next? What shall I see? |
+| Closed paragraph | Where does the text stand? Is there work here? How near is a replacement? |
+| Open paragraph | What stops a replacement? What is the current wording worth? What else is proposed? |
+| Wording | Do you want it? Does it hold up to arguments? |
+| Argument | What is it about, and which way? Is it valid? Who answered it? |
+
+What changed (sections 3-8 hold otherwise):
+
+- **How it works** / איך זה עובד: five lines at the top of the work bar, one for each act, in the words of the buttons. Open until the reader closes it; remembered in the browser.
+- One primary action in the bar. Guests get "Sign in to take part" there, and readers a sentence. The filter and email updates are two selects. A filter says how to leave it, and says when nothing matches.
+- A wording has two named blocks that never mix: **Do you want this wording?** (round For / Against, and the result in words) and **Does it hold up to arguments?** (state, what the state means, arguments). Side by side when wide.
+- Every state has one sentence of meaning (`stateMeaning.*`); the flag's sentence comes before the state's.
+- An argument says what it is about: "Critique of the wording", "Strengthens the argument above" (`relation.*`). Strengthen and Critique stay the composer's choices.
+- Examining: Valid, Not valid, Can't judge (boxes with a sign; For/Against are round without one). An answered argument takes one line, "Your answer: … Change". An argument somebody examined says if it holds up so far (`verdict.*`), in the words of the wording's states.
+- It never says whether an argument helps the wording: that would invite judging it by the result.
+- **Replacing the current wording** comes first in the open paragraph, as the six conditions: wanted and leads, survived a critique, clearly better, nothing waits, waiting period, an admin confirms. Each is done, now, or later; what is missing is told under its condition and linked. A closed paragraph says how many are met. With no leading proposal there is only the reason.
+- Numbers stay behind "Show numbers"; each says what it means (`numberHelp.*`).
+- The current wording's text is not shown twice: the card says it is the text above, unless the page shows another one.
+- Improving a wording opens the form inside that wording. "Propose a wording" starts from the current one, which has no second button.
+- Focused argument: back to all arguments on the wording; the thread, collapsed, one step per line; what it is about; the argument.
+- In this mode the reading progress ("x of y reviewed") is absent, since paragraphs are not approved one by one, and the sign/reject footer waits at the end of the document with "When the wordings are agreed, sign or reject the whole document here". Both unchanged with the mode off.

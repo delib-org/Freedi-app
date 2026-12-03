@@ -29,7 +29,7 @@ export default function FollowingChoice() {
   };
 
   return (
-    <div className={styles.actions}>
+    <div className={styles.field}>
       <label htmlFor={id}>{t('researchMode.following')}</label>
       <select
         id={id}

@@ -41,6 +41,7 @@ export default function WordingNumbers({ wording }: { wording: WordingView }) {
           <dd>
             <bdi dir={/\d/.test(value) ? 'ltr' : undefined}>{value}</bdi>
           </dd>
+          <dd className={styles.numberHelp}>{t(`researchMode.numberHelp.${name}`)}</dd>
         </div>
       ))}
     </dl>

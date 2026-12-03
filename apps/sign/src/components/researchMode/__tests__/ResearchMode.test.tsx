@@ -136,7 +136,7 @@ describe('Research Mode on the document', () => {
     await open('?paragraph=p');
     fireEvent.click(button(/researchMode.for$/));
     await waitFor(() => expect(calls[0]).toEqual(['/api/suggestion-evaluations/p', 'POST', { evaluation: 1 }]));
-    fireEvent.click(button(/researchMode.improveWording/));
+    fireEvent.click(button(/researchMode.proposeWording/));
     const area = screen.getByLabelText('researchMode.proposeWording');
     expect((area as HTMLTextAreaElement).value).toBe('Text');
     fireEvent.change(area, { target: { value: 'A clearer text' } });
@@ -252,5 +252,53 @@ describe('Research Mode on the document', () => {
     fireEvent.click(within(note).getByText('researchMode.confirmDelete'));
     await waitFor(() => expect(calls[0]).toEqual(['/api/comments/p', 'DELETE', { commentId: 'c' }]));
     await waitFor(() => expect(screen.queryByText('Old comment')).toBeNull());
+  });
+
+  it('explains the process until the reader closes it', async () => {
+    await open();
+    const how = screen.getByText('researchMode.howTitle').closest('details') as HTMLDetailsElement;
+    expect(how.open).toBe(true);
+    how.open = false;
+    fireEvent(how, new Event('toggle'));
+    expect(window.localStorage.getItem('researchMode.howHidden')).toBe('true');
+    window.localStorage.clear();
+  });
+
+  it('names each argument by what it is about', async () => {
+    const reply = { ...argument, argumentId: 'k2', parentId: 'k1', counted: 'strengthen' as const, chosen: 'strengthen' as const };
+    view = { ...base, wordings: [{ ...base.wordings[0], arguments: [argument, reply] }] };
+    await open('?argument=k1');
+    expect(screen.getByText('researchMode.relation.critique.wording')).toBeTruthy();
+    expect(screen.getByText('researchMode.relation.strengthen.argument')).toBeTruthy();
+  });
+
+  it('an answered argument takes one line in the list, and can be changed', async () => {
+    view = { ...base, wordings: [{ ...base.wordings[0], arguments: [{ ...argument, myVote: 1, endorsements: 1 }] }] };
+    await open('?wording=p');
+    expect(screen.queryByText('researchMode.examineQuestion')).toBeNull();
+    fireEvent.click(button(/changeAnswer/));
+    expect(screen.getByText('researchMode.examineQuestion')).toBeTruthy();
+    expect(screen.getByText('researchMode.withdrawHelp')).toBeTruthy();
+  });
+
+  it('does not repeat the text the page shows above it', async () => {
+    window.history.replaceState(null, '', '/doc/d?paragraph=p');
+    render(
+      <ResearchModeProvider documentId="d" isDocumentAdmin={false}>
+        <FilteredParagraph paragraphId="p" hasWordings text="<b>Text</b>">
+          <p>the paragraph</p>
+        </FilteredParagraph>
+      </ResearchModeProvider>,
+    );
+    expect(await screen.findByText('researchMode.textAbove')).toBeTruthy();
+    expect(screen.queryByText('Text')).toBeNull();
+  });
+
+  it('a filter that matches nothing says so and leads back', async () => {
+    await open('?show=mine');
+    expect(await screen.findByText(/researchMode.noMatch/)).toBeTruthy();
+    fireEvent.click(button(/showAllParagraphs/));
+    expect(window.location.search).toBe('');
+    expect(screen.getByText('the paragraph')).toBeTruthy();
   });
 });
