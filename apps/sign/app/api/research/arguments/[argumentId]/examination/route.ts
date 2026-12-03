@@ -8,7 +8,7 @@ import {
   ResearchWriter,
   STATUS,
 } from '@/lib/researchMode/access';
-import { readBody, readLive } from '@/lib/researchMode/arguments';
+import { checkNotReplaced, readBody, readLive } from '@/lib/researchMode/arguments';
 import { queueJob } from '@/lib/researchMode/jobs';
 
 interface RouteContext {
@@ -52,6 +52,7 @@ export async function POST(request: NextRequest, { params }: RouteContext): Prom
 
     await db.runTransaction(async (transaction) => {
       await readLive(transaction, db, argumentId);
+      await checkNotReplaced(transaction, db, place);
       const examination: ResearchExamination = {
         examinationId: ref.id,
         statementId: argumentId,

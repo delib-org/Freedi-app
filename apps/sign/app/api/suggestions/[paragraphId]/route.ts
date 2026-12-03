@@ -391,6 +391,9 @@ export async function PUT(
     }
     const research = await guardResearchWrite(request, db, suggestionId);
     if (research.denied) return research.denied;
+    if (research.place?.isCurrent) {
+      return NextResponse.json({ error: 'This wording is the current text' }, { status: 409 });
+    }
 
     const change = {
       statement: suggestedContent.trim(),
@@ -498,12 +501,16 @@ export async function DELETE(
     }
     const research = await guardResearchWrite(request, db, suggestionId);
     if (research.denied) return research.denied;
+    if (research.place?.isCurrent) {
+      return NextResponse.json({ error: 'This wording is the current text' }, { status: 409 });
+    }
 
     // Soft delete by setting hide flag
     await db.collection(Collections.statements).doc(suggestionId).update({
       hide: true,
       lastUpdate: Date.now(),
     });
+    if (research.place) await requestJob(db, 'wording', research.place.paragraph.statementId);
 
     logger.info(`[Suggestions API] Deleted suggestion statement: ${suggestionId}`);
 

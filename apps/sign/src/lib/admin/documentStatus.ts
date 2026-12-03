@@ -34,6 +34,9 @@ export async function isDocumentFrozen(
 /** Standard error message returned when a write is rejected on a frozen document. */
 export const FROZEN_DOCUMENT_ERROR = 'Interactions on this document are currently paused by the admin';
 
+/** When an older admin tool would change a text outside a confirmed replacement. */
+export const OUTSIDE_REPLACEMENT_ERROR = 'In Research Mode a tested wording replaces the text';
+
 /**
  * Whether the document is in Research Mode. Fails closed: when the read fails
  * the mode counts as off, so nothing of it is shown or written.

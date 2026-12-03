@@ -1,4 +1,12 @@
-import { Collections, QuestionStatus, Statement, StatementType } from '@freedi/shared-types';
+import { randomUUID } from 'node:crypto';
+import {
+	Collections,
+	isResearchModeOn,
+	QuestionStatus,
+	ResearchModeJob,
+	Statement,
+	StatementType,
+} from '@freedi/shared-types';
 import { db } from '../../db';
 
 /**
@@ -54,5 +62,17 @@ export async function setDocumentStatus(
 	});
 	// Mirror onto questionStatus too so Studio's generic readers agree.
 	update['statementSettings.questionStatus'] = status;
-	await db.collection(Collections.statements).doc(statementId).update(update);
+	const ref = db.collection(Collections.statements).doc(statementId);
+	await ref.update(update);
+
+	// Research Mode: a paused document pauses its waiting periods
+	const { signSettings } = ((await ref.get()).data() ?? {}) as { signSettings?: unknown };
+	if (!isResearchModeOn(signSettings)) return;
+	const job: ResearchModeJob = {
+		kind: 'document',
+		targetId: statementId,
+		requestedAt: now,
+		requestId: randomUUID(),
+	};
+	await db.collection(Collections.researchModeJobs).doc(`document--${statementId}`).set(job);
 }

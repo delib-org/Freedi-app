@@ -39,7 +39,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   const isTested =
     argument.endorsements + argument.rejections > 0 || childrenOf(wording, argumentId).some((each) => !each.isDeleted);
   // Under a deleted argument: readable, and an admin may remove it
-  const isLive = !isInert(wording, argument);
+  const isLive = wording.replacedAt === null && !isInert(wording, argument);
   const canWrite = view?.writeBlock === null;
   const canAnswer = isLive && (canWrite || view?.writeBlock === 'signIn');
   const canChange = canWrite && isLive && argument.isMine && !isTested;

@@ -5,6 +5,7 @@ import {
   createStatementObject,
   DialogicType,
   EvidenceStatus,
+  isEarlierWording,
   isResearchArgument,
   ResearchPlace,
   SourceApp,
@@ -118,6 +119,7 @@ export async function checkLimits(
   parent: Statement,
   uid: string
 ): Promise<void> {
+  await checkNotReplaced(transaction, db, place);
   const { statementId: wordingId } = place.wording;
   const depth = isResearchArgument(parent)
     ? (parent.parents ?? []).length - (parent.parents ?? []).indexOf(wordingId)
@@ -136,6 +138,14 @@ export async function checkLimits(
   const own = snapshot.docs.filter((doc) => (doc.data() as Statement).creatorId === uid);
   if (own.length >= ARGUMENT_LIMITS.MAX_PER_WORDING) {
     throw new Refusal(STATUS.CONFLICT, 'You have too many arguments here');
+  }
+}
+
+/** @throws Refusal when its wording was replaced meanwhile. */
+export async function checkNotReplaced(transaction: Transaction, db: Firestore, place: ResearchPlace): Promise<void> {
+  const paragraph = await readLive(transaction, db, place.paragraph.statementId);
+  if (isEarlierWording(paragraph, place.wording.statementId)) {
+    throw new Refusal(STATUS.CONFLICT, 'This wording was replaced');
   }
 }
 

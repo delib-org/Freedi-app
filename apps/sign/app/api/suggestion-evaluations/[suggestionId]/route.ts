@@ -207,6 +207,9 @@ export async function POST(
     const research = await guardResearchWrite(request, db, suggestionId);
     const researchPlace = research.place;
     const isCurrentWording = researchPlace?.paragraph.statementId === suggestionId;
+    if (researchPlace?.isEarlier) {
+      return research.denied ?? NextResponse.json({ error: 'This wording was replaced' }, { status: 409 });
+    }
 
     if (suggestion?.creatorId === userId && !isCurrentWording) {
       return NextResponse.json(
@@ -311,6 +314,9 @@ export async function DELETE(
 
     const research = await guardResearchWrite(request, db, suggestionId);
     if (research.denied) return research.denied;
+    if (research.place?.isEarlier) {
+      return NextResponse.json({ error: 'This wording was replaced' }, { status: 409 });
+    }
 
     const oldEval = evalSnap.data()?.evaluation || 0;
 

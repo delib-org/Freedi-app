@@ -10,7 +10,7 @@ import { logError } from '@/lib/utils/errorHandling';
 import { buildSearch, Draft, isMissing, parseLocation, ResearchLocation, resolveLocation } from '@/lib/researchMode/view';
 import type { ResearchDocumentView } from '@/lib/researchMode/viewTypes';
 
-const STATUS = { UNAUTHORIZED: 401, FORBIDDEN: 403, NOT_FOUND: 404 } as const;
+const STATUS = { UNAUTHORIZED: 401, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409 } as const;
 /** The score follows a write by a moment: look again after these waits. */
 const REFRESH_AFTER_WRITE_MS = [1000, 3000, 8000, 20000];
 const REFRESH_EVERY_MS = 120_000;
@@ -31,7 +31,8 @@ interface ResearchModeContextValue {
   go: (location: ResearchLocation) => void;
   refresh: () => Promise<void>;
   /** A write, refused politely: no alerts, and the text stays with the caller. */
-  write: (path: string, method: 'POST' | 'PUT' | 'DELETE', body?: object) => Promise<WriteResult>;
+  /** `conflictMessage` says why, when the server refuses because things changed. */
+  write: (path: string, method: 'POST' | 'PUT' | 'DELETE', body?: object, conflictMessage?: string) => Promise<WriteResult>;
   /** True when the reader may act now; otherwise starts sign-in or the survey. */
   mayAct: () => boolean;
   /** The address points at something that is gone. */
@@ -153,7 +154,7 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
   }, [view]);
 
   const write = useCallback<ResearchModeContextValue['write']>(
-    async (path, method, body) => {
+    async (path, method, body, conflictMessage) => {
       try {
         const response = await fetch(path, {
           method,
@@ -163,6 +164,7 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
         });
         if (!response.ok) {
           if (response.status === STATUS.UNAUTHORIZED) setIsSigningIn(true);
+          else if (response.status === STATUS.CONFLICT && conflictMessage) showToast('error', conflictMessage);
           else showToast('error', t('researchMode.notSaved'));
           // It may be refused because the mode was turned off or the text is gone
           await refresh();

@@ -10,6 +10,7 @@ jest.mock('../../utils/errorHandling', () => ({ logError: jest.fn() }));
 import type { Firestore } from 'firebase-admin/firestore';
 import {
 	BETA_PRIOR_VALIDITY,
+	Collections,
 	DialogicType,
 	EvidenceRelation,
 	EvidenceStatus,
@@ -18,7 +19,7 @@ import {
 	type Statement,
 } from '@freedi/shared-types';
 import { fallbackVerdict, scoreArgument } from '../argumentScorer';
-import { runResearchModeJob } from '../fn_onResearchModeJob';
+import { finishJob, runResearchModeJob } from '../fn_onResearchModeJob';
 import { argumentsBelow, scoreTree, type StoredVote } from '../scoreTree';
 
 const WEIGHT = 4;
@@ -169,6 +170,8 @@ describe('scoreArgument', () => {
 describe('runResearchModeJob', () => {
 	const writes: Array<[string, Record<string, unknown>]> = [];
 	let statements: Record<string, Record<string, unknown>>;
+	const deleted: string[] = [];
+	const states: Array<[string, Record<string, unknown>]> = [];
 	let queryResult: Array<Record<string, unknown>> = [];
 
 	const ref = (id: string) => ({
@@ -177,6 +180,11 @@ describe('runResearchModeJob', () => {
 		get: async () => ({ exists: id in statements, data: () => statements[id], ref: ref(id) }),
 		collection: () => ({ doc: () => ({ id: 'verdict' }) }),
 	});
+	let previousState: Record<string, unknown> | undefined;
+	const stateRef = {
+		id: 'p',
+		get: async () => ({ exists: previousState !== undefined, data: () => previousState }),
+	};
 	const query = (): Record<string, unknown> => ({
 		where: query,
 		get: async () => ({ docs: queryResult.map((row) => ({ data: () => row })) }),
@@ -186,10 +194,17 @@ describe('runResearchModeJob', () => {
 	};
 	const transaction = {
 		get: (target: { get: () => unknown }) => target.get(),
+		set: (target: { id: string }, data: Record<string, unknown>): void => {
+			states.push([target.id, data]);
+		},
 		update,
+		delete: (target: { id: string }) => void deleted.push(target.id),
 	};
 	const db = {
-		collection: () => ({ doc: ref, where: query }),
+		collection: (name: string) => ({
+			doc: (id: string) => (name === Collections.researchReplacements ? stateRef : ref(id)),
+			where: query,
+		}),
 		batch: () => ({ set: update, update, commit: async () => undefined }),
 		runTransaction: (run: (t: typeof transaction) => Promise<void>) => run(transaction),
 	} as unknown as Firestore;
@@ -199,6 +214,9 @@ describe('runResearchModeJob', () => {
 
 	beforeEach(() => {
 		writes.length = 0;
+		states.length = 0;
+		deleted.length = 0;
+		previousState = undefined;
 		queryResult = [];
 		mockGenerate.mockReset();
 		statements = {
@@ -249,6 +267,75 @@ describe('runResearchModeJob', () => {
 		expect(writes.map(([id]) => id)).toEqual(['p']);
 		statements.p.researchScore = writes[0][1].researchScore;
 		writes.length = 0;
+		await job('wording', 'p');
+		expect(writes).toEqual([]);
+	});
+
+	it('looks at the replacement after every score, and not when the mode is off', async () => {
+		await job('wording', 'p');
+		expect(states).toEqual([
+			['p', expect.objectContaining({ blocks: ['noProposal'], runningSince: null })],
+		]);
+		states.length = 0;
+		statements.doc.signSettings = { researchMode: false };
+		await job('wording', 'p');
+		expect(states).toEqual([]);
+	});
+
+	it('starts a text that was changed outside the mode untested, and keeps the old one', async () => {
+		const tested = { ...UNTESTED_RESEARCH_SCORE, evidenceMass: 3 };
+		statements.p.researchScore = tested;
+		statements.p.creator = {
+			uid: 'a',
+			displayName: 'A',
+			email: '',
+			photoURL: '',
+			isAnonymous: false,
+		};
+		statements.p.creatorId = 'a';
+		await job('wording', 'p');
+		const first = states[0][1];
+		statements.p.researchScore = tested;
+		statements.p.statement = 'New text';
+		previousState = { ...first, currentText: 'Text' };
+		states.length = 0;
+		await job('wording', 'p');
+		const [fresh, updated] = states;
+		expect(fresh[1]).toMatchObject({
+			statement: 'New text',
+			hide: true,
+			researchScore: UNTESTED_RESEARCH_SCORE,
+		});
+		expect(updated[1]).toMatchObject({
+			currentId: fresh[0],
+			currentText: 'New text',
+			accruedMs: 0,
+		});
+		expect(
+			writes.find(([id, data]) => id === 'p' && 'researchCurrentWordingId' in data)?.[1],
+		).toMatchObject({
+			researchEarlierWordings: [{ wordingId: 'p', text: 'Text' }],
+		});
+	});
+
+	it('does not touch an argument of a replaced wording', async () => {
+		statements.p.researchEarlierWordings = [{ wordingId: 'p' }];
+		await job('argument', 'k1');
+		expect(mockGenerate).not.toHaveBeenCalled();
+		expect(writes).toEqual([]);
+	});
+
+	it('removes a finished job, unless a newer one took its place', async () => {
+		statements.j = { requestId: 'r' };
+		await finishJob(db, 'j', 'older');
+		expect(deleted).toEqual([]);
+		await finishJob(db, 'j', 'r');
+		expect(deleted).toEqual(['j']);
+	});
+
+	it('keeps the last score of a replaced wording', async () => {
+		statements.p.researchEarlierWordings = [{ wordingId: 'p' }];
+		statements.p.researchCurrentWordingId = 'o';
 		await job('wording', 'p');
 		expect(writes).toEqual([]);
 	});

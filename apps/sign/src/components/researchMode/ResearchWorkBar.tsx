@@ -29,7 +29,7 @@ export default function ResearchWorkBar() {
   }
   if (!view) return null;
 
-  const paragraphIds = view.wordings.filter(({ isCurrent }) => isCurrent).map(({ wordingId }) => wordingId);
+  const paragraphIds = view.wordings.filter(({ isCurrent }) => isCurrent).map(({ paragraphId }) => paragraphId);
   const waiting = waitingForMe(view);
   const orphans = orphanDrafts(view, drafts());
   const forgetOrphans = (): void => {
@@ -38,7 +38,7 @@ export default function ResearchWorkBar() {
   };
   const canExamine = view.writeBlock === null;
   const show = location.show ?? 'all';
-  const filters = SHOW_FILTERS.filter((filter) => canExamine || filter === 'all' || filter === 'flagged');
+  const filters = SHOW_FILTERS.filter((filter) => canExamine || ['all', 'flagged', 'near'].includes(filter));
   const countOf = (filter: ShowFilter): number =>
     paragraphIds.filter((id) => matchesFilter(view, id, filter)).length;
 

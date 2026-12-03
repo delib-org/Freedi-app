@@ -13,7 +13,7 @@ import {
   Statement,
 } from '@freedi/shared-types';
 import { isUserBlocked } from '@/lib/admin/blocklist';
-import { FROZEN_DOCUMENT_ERROR, isDocumentFrozen } from '@/lib/admin/documentStatus';
+import { FROZEN_DOCUMENT_ERROR, isDocumentFrozen, OUTSIDE_REPLACEMENT_ERROR } from '@/lib/admin/documentStatus';
 import {
   denyWithoutDocumentAccess,
   getParticipantIdentity,
@@ -43,6 +43,8 @@ export interface ResearchWriter extends ResearchReader {
   isAdmin: boolean;
 }
 
+const REPLACED = 'This wording was replaced';
+
 export function refuse(status: number, error: string): NextResponse {
   return NextResponse.json({ error }, { status });
 }
@@ -62,6 +64,13 @@ function findPlaceUnderDeleted(db: Firestore, argumentId: string): Promise<Resea
 
     return statement && id !== argumentId && isResearchArgument(statement) ? { ...statement, hide: false } : statement;
   }, argumentId);
+}
+
+/** In Research Mode a text changes only by a confirmed replacement. */
+export async function denyOutsideReplacement(db: Firestore, paragraphId: string): Promise<NextResponse | null> {
+  return (await findPlace(db, paragraphId))
+    ? refuse(STATUS.CONFLICT, OUTSIDE_REPLACEMENT_ERROR)
+    : null;
 }
 
 /** Writers are researchers: a real account, so nobody can vote twice. */
@@ -97,9 +106,11 @@ export async function guardResearchWrite(
   if (!place) return { place, denied: null };
 
   const identity = await getParticipantIdentity(request);
+  const isClosed = place.isEarlier && place.wording.statementId !== place.paragraph.statementId;
   const denied =
     (await denyWithoutDocumentAccess(db, place.documentId, identity)) ??
-    (await denyResearchWrite(db, place.documentId, identity));
+    (await denyResearchWrite(db, place.documentId, identity)) ??
+    (isClosed ? refuse(STATUS.CONFLICT, REPLACED) : null);
 
   return { place, denied };
 }
@@ -142,6 +153,7 @@ export async function openForWriting(
 ): Promise<ResearchWriter | NextResponse> {
   const reader = await openForReading(request, statementId, underDeleted);
   if (reader instanceof NextResponse) return reader;
+  if (reader.place.isEarlier && !underDeleted) return refuse(STATUS.CONFLICT, REPLACED);
 
   const { db, place, identity } = reader;
   const denied = await denyResearchWrite(db, place.documentId, identity);
@@ -154,6 +166,18 @@ export async function openForWriting(
     identity,
     isAdmin: checkPermission(access.permissionLevel, AdminPermissionLevel.admin),
   };
+}
+
+/** For the paragraph itself, whichever of its wordings is current: admins only. */
+export async function openForReplacement(
+  request: NextRequest,
+  paragraphId: string
+): Promise<ResearchWriter | NextResponse> {
+  const writer = await openForWriting(request, paragraphId, true);
+  if (writer instanceof NextResponse) return writer;
+  if (writer.place.paragraph.statementId !== paragraphId) return refuse(STATUS.NOT_FOUND, 'Not found');
+
+  return writer.isAdmin ? writer : refuse(STATUS.FORBIDDEN, 'Only an admin can confirm a replacement');
 }
 
 /** A rule broken inside a transaction, carried out of it as a response. */

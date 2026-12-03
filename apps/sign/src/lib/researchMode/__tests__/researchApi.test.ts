@@ -11,6 +11,8 @@ import { PUT as editArgument, DELETE as deleteArgument } from '../../../../app/a
 import { POST as examine, DELETE as withdraw } from '../../../../app/api/research/arguments/[argumentId]/examination/route';
 import { GET as readWording } from '../../../../app/api/research/wordings/[wordingId]/route';
 import { GET as readDocument } from '../../../../app/api/research/documents/[documentId]/route';
+import { POST as confirm } from '../../../../app/api/research/paragraphs/[paragraphId]/replacement/route';
+import { POST as acceptDirectly } from '../../../../app/api/admin/suggestions/[suggestionId]/accept/route';
 import { POST as evaluate } from '../../../../app/api/suggestion-evaluations/[suggestionId]/route';
 import { POST as addComment, PUT as editComment, DELETE as deleteComment } from '../../../../app/api/comments/[paragraphId]/route';
 import { POST as propose, PUT as editSuggestion, DELETE as deleteSuggestion } from '../../../../app/api/suggestions/[paragraphId]/route';
@@ -537,5 +539,110 @@ describe('after the review', () => {
     expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k2'))).status).toBe(200);
     expect(store.statements.k2.hide).toBe(true);
     expect((await deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))).status).toBe(404);
+  });
+});
+
+describe('replacing a text', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const replace = (wordingId: unknown = 'o') =>
+    confirm(call({ wordingId }), { params: Promise.resolve({ paragraphId: 'p' }) });
+  const conditions = JSON.stringify({ refutationWeight: 4, waitingPeriodDays: 7, closureThreshold: 0.9 });
+
+  beforeEach(() => {
+    store.statements.p.researchScore = UNTESTED_RESEARCH_SCORE;
+    store.statements.o = { statementId: 'o', parentId: 'p', statementType: 'option', statement: 'A < B\nand C', creatorId: 'second', createdAt: 2, researchScore: UNTESTED_RESEARCH_SCORE };
+    store.statements.o2 = { ...store.statements.o, statementId: 'o2' };
+    store.researchReplacements = {
+      p: { paragraphId: 'p', documentId: 'doc', currentId: 'p', currentText: 'Text', candidateId: 'o', probability: 0.95, blocks: [], accruedMs: 8 * DAY, runningSince: 10, newestProposalAt: 2, conditions, updatedAt: 10 },
+    };
+    access('owner');
+    signIn('owner');
+  });
+
+  it('makes the proposal the text, keeps the old one and its arguments, and leaves the rest in the running', async () => {
+    const response = await replace();
+    expect(response.status).toBe(200);
+    expect(store.statements.p).toMatchObject({ statement: 'A &lt; B<br>and C', researchCurrentWordingId: 'o' });
+    expect(store.statements.p.researchEarlierWordings).toMatchObject([
+      { wordingId: 'p', text: 'Text', replacedBy: 'o', confirmedBy: 'owner', version: 1, probability: 0.95 },
+    ]);
+    expect(store.statements.history_1_p).toMatchObject({ statement: 'Text', hide: true });
+    expect(store.statements.k1.parentId).toBe('p');
+    expect(store.statements.o2).not.toHaveProperty(['versionControl.forVersion']);
+    expect(jobs()).toContain('wording--o');
+
+    const view = await (await readDocument(call(undefined, 'GET'), { params: Promise.resolve({ documentId: 'doc' }) })).json();
+    expect(view.wordings.map(({ wordingId }: Fields) => wordingId)).toEqual(['o', 'o2']);
+    expect(view.wordings[0]).toMatchObject({ isCurrent: true, paragraphId: 'p' });
+    expect(view.earlier).toMatchObject([{ wordingId: 'p', text: 'Text', isCurrent: false }]);
+    expect(view.replacements).toEqual([]);
+
+    // The replaced text is closed, the paragraph is not
+    expect((await addArgument(call(newArgument))).status).toBe(409);
+    expect((await examine(call({ vote: 'endorse' }), argumentContext('k1'))).status).toBe(409);
+    expect((await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) })).status).toBe(409);
+    expect((await addArgument(call({ ...newArgument, parentId: 'o' }))).status).toBe(200);
+    const proposal = { suggestedContent: 'A third text', originalContent: 'x', documentId: 'doc', improvesOn: 'o' };
+    expect((await propose(call(proposal), { params: Promise.resolve({ paragraphId: 'p' }) })).status).toBe(200);
+
+    // The current text cannot be withdrawn by its author
+    signIn('second');
+    const own = { params: Promise.resolve({ paragraphId: 'p' }) };
+    expect((await deleteSuggestion(call({ suggestionId: 'o' }, 'DELETE'), own)).status).toBe(409);
+  });
+
+  const state = (change: Fields) => Object.assign(store.researchReplacements.p, change);
+  it.each<[string, () => void]>([
+    ['the period is not over', () => state({ accruedMs: DAY, runningSince: Date.now() })],
+    ['something blocks it', () => state({ blocks: ['waitingCurrent'] })],
+    ['another wording leads', () => state({ candidateId: 'o2' })],
+    ['the values changed', () => settings({ researchModeAdvanced: { refutationWeight: 8 } })],
+    ['the text changed meanwhile', () => state({ currentId: 'z' })],
+    ['the proposal was hidden', () => { store.statements.o.hide = true; }],
+    ['a newer proposal exists', () => { store.statements.o2.createdAt = 11; }],
+    ['another proposal is ahead', () => { store.statements.o2.researchScore = { ...UNTESTED_RESEARCH_SCORE, combined: 0.9 }; }],
+    ['an argument is not scored yet', () => { store.researchModeJobs = { 'argument--k1': { requestedAt: 11 } }; }],
+    ['the document is being updated', () => { store.researchModeJobs = { 'document--doc': { requestedAt: 11 } }; }],
+    ['the text was edited meanwhile', () => state({ currentText: 'Other' })],
+    ['a vote is not counted yet', () => { store.researchModeJobs = { 'wording--o': { requestedAt: 11 } }; }],
+    ['nobody looked yet', () => { store.researchReplacements = {}; }],
+  ])('refuses when %s', async (_why, prepare) => {
+    prepare();
+    expect((await replace()).status).toBe(409);
+    expect(store.statements.p.statement).toBe('Text');
+    expect(store.statements.history_1_p).toBeUndefined();
+  });
+
+  it('is not held by a hidden, unscored or foreign child', async () => {
+    store.statements.junk = { ...store.statements.o2, statementId: 'junk', researchScore: undefined, createdAt: 9e15 };
+    store.statements.o2 = { ...store.statements.o2, hide: true, createdAt: 99 };
+    expect((await replace()).status).toBe(200);
+  });
+
+  it('asks once more for a job whose run failed', async () => {
+    store.researchModeJobs = { 'wording--o': { kind: 'wording', targetId: 'o', requestedAt: 11, requestId: 'old' } };
+    expect((await replace()).status).toBe(409);
+    expect(store.researchModeJobs['wording--o'].requestId).not.toBe('old');
+  });
+
+  it('is for admins, in the mode, on an open document', async () => {
+    settings({ isFrozen: true });
+    expect((await replace()).status).toBe(403);
+    settings({ researchMode: false });
+    expect((await replace()).status).toBe(404);
+    settings({});
+    access('collaborator');
+    expect((await replace()).status).toBe(403);
+    access('owner');
+    expect((await replace(7)).status).toBe(400);
+    expect(store.statements.p.statement).toBe('Text');
+  });
+
+  it('no older tool goes around it', async () => {
+    const accept = acceptDirectly(call({ documentId: 'doc', paragraphId: 'p' }), { params: Promise.resolve({ suggestionId: 'o' }) });
+    expect((await accept).status).toBe(409);
+    const edit = patchParagraph(call({ documentId: 'doc', content: 'New text', type: 'paragraph' }, 'PATCH'), { params: Promise.resolve({ paragraphId: 'p' }) });
+    expect((await edit).status).toBe(409);
+    expect(store.statements.p.statement).toBe('Text');
   });
 });

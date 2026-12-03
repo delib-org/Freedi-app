@@ -80,3 +80,25 @@ describe('needsResearchRescore', () => {
 		expect(needsResearchRescore(before, after)).toBe(expected);
 	});
 });
+
+describe('after a replacement', () => {
+	const replaced = (): Record<string, Fields> => {
+		const statements = tree();
+		statements.p = { ...statements.p, researchCurrentWordingId: 'o', researchEarlierWordings: [{ wordingId: 'p' }] };
+
+		return statements;
+	};
+
+	it('knows the current and the earlier wording', async () => {
+		expect(await find('k2', replaced())).toMatchObject({ isCurrent: true, isEarlier: false });
+		expect(await find('p', replaced())).toMatchObject({ isCurrent: false, isEarlier: true });
+		expect(await find('p')).toMatchObject({ isCurrent: true, isEarlier: false });
+		expect(await find('o')).toMatchObject({ isCurrent: false, isEarlier: false });
+	});
+
+	it('keeps the current wording when its proposal is hidden', async () => {
+		const statements = replaced();
+		statements.o = { ...statements.o, hide: true };
+		expect(await find('o', statements)).toMatchObject({ isCurrent: true });
+	});
+});

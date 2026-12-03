@@ -6,7 +6,9 @@ import ResearchModeProvider from '../ResearchModeProvider';
 import ResearchWorkBar from '../ResearchWorkBar';
 
 const t = (key: string) => key;
-jest.mock('@freedi/shared-i18n/next', () => ({ useTranslation: () => ({ t }) }));
+const mockRefresh = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
+jest.mock('@freedi/shared-i18n/next', () => ({ useTranslation: () => ({ t, currentLanguage: 'en' }) }));
 jest.mock('@/components/shared/LoginModal', () => ({ __esModule: true, default: () => <p>login</p> }));
 jest.mock('@/lib/utils/errorHandling', () => ({ logError: jest.fn() }));
 
@@ -20,11 +22,12 @@ const base: ResearchDocumentView = {
   documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true,
   wordings: [{
     ...author, wordingId: 'p', paragraphId: 'p', isCurrent: true, text: '<b>Text</b>', improvesOn: null,
-    score: { ...UNTESTED_RESEARCH_SCORE, pendingCount: 1 }, evaluators: 0, myEvaluation: null, createdAt: 1, arguments: [argument],
+    score: { ...UNTESTED_RESEARCH_SCORE, pendingCount: 1 }, evaluators: 0, myEvaluation: null, createdAt: 1, note: null, replacedAt: null, arguments: [argument],
   }, {
     ...author, wordingId: 'o', paragraphId: 'p', isCurrent: false, text: '<img src=x onerror=alert(1)>', improvesOn: 'p',
-    score: UNTESTED_RESEARCH_SCORE, evaluators: 0, myEvaluation: null, createdAt: 2, arguments: [],
+    score: UNTESTED_RESEARCH_SCORE, evaluators: 0, myEvaluation: null, createdAt: 2, note: null, replacedAt: null, arguments: [],
   }],
+  earlier: [], replacements: [], myId: 'me',
 };
 let view: ResearchDocumentView | null;
 const calls: Array<[string, string, unknown]> = [];
@@ -40,7 +43,7 @@ beforeEach(() => {
     const isRead = !init?.method;
     if (!isRead) calls.push([path, init?.method ?? '', init?.body ? JSON.parse(String(init.body)) : undefined]);
     const status = isRead ? (view ? 200 : 404) : writeStatus;
-    const body = path.startsWith('/api/comments') ? { comments: [{ statementId: 'c', statement: 'Old comment' }] } : isRead ? view : { argumentId: 'k2' };
+    const body = path.startsWith('/api/comments') ? { comments: [{ statementId: 'c', statement: 'Old comment', creatorId: 'me' }] } : isRead ? view : { argumentId: 'k2' };
 
     return { ok: status < 300, status, json: async () => body } as Response;
   }) as jest.Mock;
@@ -201,5 +204,53 @@ describe('Research Mode on the document', () => {
     expect(screen.getByText('Reply')).toBeTruthy();
     expect(screen.queryByText('researchMode.examineQuestion')).toBeNull();
     expect(screen.queryByText('researchMode.addArgument')).toBeNull();
+  });
+
+  const replacement = {
+    paragraphId: 'p', candidateId: 'o', blocks: [], probability: 0.95, certaintyNeeded: 0.9, days: 7, totalDays: 7,
+    isClose: true, isEligible: true,
+  };
+
+  it('an admin confirms an eligible replacement in two steps', async () => {
+    view = { ...base, isAdmin: true, replacements: [replacement] };
+    await open('?paragraph=p');
+    fireEvent.click(button(/researchMode.confirmReplacement$/));
+    expect(calls).toEqual([]);
+    fireEvent.click(button(/confirmReplacementYes/));
+    await waitFor(() => expect(calls[0]).toEqual(['/api/research/paragraphs/p/replacement', 'POST', { wordingId: 'o' }]));
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+  });
+
+  it('others see that it is eligible and cannot confirm', async () => {
+    view = { ...base, replacements: [replacement] };
+    await open('?paragraph=p');
+    expect(screen.getAllByText('researchMode.eligible').length).toBeGreaterThan(0);
+    expect(screen.queryByText('researchMode.confirmReplacement')).toBeNull();
+  });
+
+  it('says what stops it, linked to the arguments', async () => {
+    view = { ...base, isAdmin: true, replacements: [{ ...replacement, isEligible: false, blocks: ['waitingCurrent'] }] };
+    await open('?paragraph=p');
+    expect(screen.getByText('researchMode.periodPaused')).toBeTruthy();
+    fireEvent.click(button(/block.waitingCurrent/));
+    expect(window.location.search).toContain('argument=k1');
+  });
+
+  it('shows an earlier wording without anything to do', async () => {
+    const old = { ...base.wordings[0], isCurrent: false, replacedAt: 5 };
+    view = { ...base, wordings: [{ ...base.wordings[1], isCurrent: true }], earlier: [old] };
+    await open('?wording=p');
+    expect(screen.getByText('Too vague')).toBeTruthy();
+    expect(screen.queryByText('researchMode.examineQuestion')).toBeNull();
+    expect(screen.getByText('researchMode.replaced')).toBeTruthy();
+  });
+
+  it('lets a person delete their own old comment', async () => {
+    await open('?paragraph=p');
+    const note = (await screen.findByText('Old comment')).closest('li') as HTMLElement;
+    fireEvent.click(within(note).getByText('Delete'));
+    fireEvent.click(within(note).getByText('researchMode.confirmDelete'));
+    await waitFor(() => expect(calls[0]).toEqual(['/api/comments/p', 'DELETE', { commentId: 'c' }]));
+    await waitFor(() => expect(screen.queryByText('Old comment')).toBeNull());
   });
 });

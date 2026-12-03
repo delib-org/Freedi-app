@@ -188,4 +188,6 @@ export enum Collections {
     researchModeJobs = 'researchModeJobs',
     // Sign Research Mode: who endorsed or rejected an argument (server-only)
     researchExaminations = 'researchExaminations',
+    // Sign Research Mode: how close a paragraph is to a new text (server-only)
+    researchReplacements = 'researchReplacements',
 }

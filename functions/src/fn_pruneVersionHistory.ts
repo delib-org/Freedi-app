@@ -88,10 +88,13 @@ export const fn_pruneVersionHistory = onDocumentUpdated(
 				.orderBy('versionControl.currentVersion', 'desc')
 				.get();
 
-			const recentVersions = recentVersionsSnap.docs.map((doc) => ({
-				id: doc.id,
-				...(doc.data() as Statement),
-			}));
+			const recentVersions = recentVersionsSnap.docs
+				// Not a version: a proposal of Sign Research Mode, possibly the text itself
+				.filter((doc) => doc.data().researchScore === undefined)
+				.map((doc) => ({
+					id: doc.id,
+					...(doc.data() as Statement),
+				}));
 
 			logger.info('[fn_pruneVersionHistory] Recent versions count', {
 				paragraphId,

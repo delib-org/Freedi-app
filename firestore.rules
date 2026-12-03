@@ -2160,7 +2160,7 @@ service cloud.firestore {
       // updates, not creates, so they are unaffected by this pin.
       allow create: if request.auth.uid != null &&
                        statementId != 'quarantined' &&
-                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn']) &&
+                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn', 'researchCurrentWordingId', 'researchEarlierWordings']) &&
                        !setsCreatorRoleOnCreate() &&
                        !setsOrganizationIdOnCreate() &&
                        !createsClassReplyFields() &&
@@ -2183,14 +2183,30 @@ service cloud.firestore {
                resource.data.get(['doc', 'isOfficialParagraph'], false) != true;
       }
 
+      // While Research Mode is on, a new text for a tested paragraph is a proposal
+      // like any other. The document is read only for such a change.
+      function rewordsTestedParagraph() {
+        return resource.data.keys().hasAny(['researchScore']) &&
+               !isScoredProposal() &&
+               request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement']) &&
+               (resource.data.keys().hasAny(['researchCurrentWordingId']) ||
+                resource.data.researchScore.get('evidenceMass', 0) != 0 ||
+                resource.data.researchScore.get('pendingCount', 0) != 0 ||
+                resource.data.researchScore.get('evaluation', 0) != 0) &&
+               resource.data.get('parentId', null) is string &&
+               exists(/databases/$(database)/documents/statements/$(resource.data.parentId)) &&
+               get(/databases/$(database)/documents/statements/$(resource.data.parentId)).data.get(['signSettings', 'researchMode'], false) == true;
+      }
+
       // researchValidity marks a Sign Research Mode argument: only the server
       // writes, edits or deletes one. researchScore is a wording's score.
       allow update: if request.auth.uid != null &&
                        !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) &&
-                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn']) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['agreementMeta', 'agreementBallot', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn', 'researchCurrentWordingId', 'researchEarlierWordings']) &&
                        // A scored proposal keeps its text and place: what was tested stays.
-                       // Paragraphs are exempt: the Sign editor saves them from the browser.
-                       !(isScoredProposal() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId'])) &&
+                       // A paragraph may be reworded from the Sign editor until it was tested.
+                       !(isScoredProposal() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId', 'createdAt'])) &&
+                       !rewordsTestedParagraph() &&
                        !changesAnswerModeration() &&
                        !unhidesHeldAnswerWithoutHost() &&
                        !movesModeratedAnswerWithoutHost() &&

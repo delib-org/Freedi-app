@@ -6,7 +6,7 @@ import { useTranslation } from '@freedi/shared-i18n/next';
 import { DiffView } from '@/components/versionControl/DiffView';
 import { useUIStore } from '@/store/uiStore';
 import { sanitizeHTML } from '@/lib/utils/sanitize';
-import { childrenOf, isWantedNotHolding, shortText, wordStateOf } from '@/lib/researchMode/view';
+import { allWordings, childrenOf, earlierOf, isWantedNotHolding, shortText, wordStateOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
@@ -44,7 +44,7 @@ export function WordingStatus({ wording }: { wording: WordingView }) {
 }
 
 export default function WordingCard({ wording, current, siblings, isOpen, onImprove }: WordingCardProps) {
-  const { t } = useTranslation();
+  const { t, currentLanguage } = useTranslation();
   const authorName = useAuthorName();
   const { view, location, go, write, mayAct } = useResearchMode();
   const setEvaluation = useUIStore((state) => state.setEvaluation);
@@ -56,7 +56,8 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
   const id = useId();
   const { wordingId, isCurrent } = wording;
   const html = useMemo(() => sanitizeHTML(wording.text), [wording.text]);
-  const improved = siblings.find((each) => each.wordingId === wording.improvesOn);
+  const replacedText = isCurrent && view ? earlierOf(view, wording.paragraphId)[0] : undefined;
+  const improved = view && allWordings(view).find((each) => each.wordingId === wording.improvesOn);
   const newer = siblings.filter((each) => each.improvesOn === wordingId);
   const isReadOnly = view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly';
   const liveArguments = wording.arguments.filter(({ isDeleted }) => !isDeleted);
@@ -71,7 +72,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
     const isWithdrawal = wording.myEvaluation === value;
     const path = `/api/suggestion-evaluations/${wordingId}`;
     const { ok } = isWithdrawal ? await write(path, 'DELETE') : await write(path, 'POST', { evaluation: value });
-    if (ok && isCurrent) setEvaluation(wordingId, isWithdrawal ? null : value);
+    if (ok && isCurrent) setEvaluation(wording.paragraphId, isWithdrawal ? null : value);
     setIsSaving(false);
   };
 
@@ -81,6 +82,11 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         {t(isCurrent ? 'researchMode.currentWording' : 'researchMode.proposedWording')}
         {!isCurrent && <span className={styles.by} dir="auto">{authorName(wording)}</span>}
       </h4>
+      {replacedText?.replacedAt && (
+        <button type="button" className={styles.linkButton} onClick={() => open(replacedText.wordingId)}>
+          {t('researchMode.replaced').replace('{date}', new Date(replacedText.replacedAt).toLocaleDateString(currentLanguage))}
+        </button>
+      )}
       {improved && (
         <button type="button" className={styles.linkButton} onClick={() => open(improved.wordingId)}>
           {t('researchMode.improvesOn').replace('{wording}', () => shortText(improved.text))}
@@ -99,6 +105,12 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       ) : (
         // Researchers write plain text; showing it as text cannot run anything
         <p className={styles.text} dir="auto">{wording.text}</p>
+      )}
+
+      {wording.note && (
+        <p className={styles.help} dir="auto">
+          {t('researchMode.notes')}: {wording.note}
+        </p>
       )}
 
       <WordingStatus wording={wording} />

@@ -30,6 +30,7 @@ const DOC = `doc-${run}`;
 const A = `par-${run}`;
 const RESEARCHERS = ['r1', 'r2', 'r3', 'r4', 'r5'];
 
+const startedAt = Date.now();
 async function signUp(name) {
   const url = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`;
   const response = await fetch(url, {
@@ -190,6 +191,73 @@ await until('heavier weight', async () => {
   return { ok: score.mean > 0.66, value: score };
 });
 console.info('weight change re-scores: ok');
+
+// --- replacing the text --------------------------------------------------------------
+await api('author', 'PUT', `/api/admin/settings/${DOC}`, { researchModeAdvanced: { refutationWeight: 4, closureThreshold: 0.6 } });
+const stateRef = db.doc(`researchReplacements/${A}`);
+const replacementIs = (what, isRight) => until(what, async () => {
+  const value = (await stateRef.get()).data();
+
+  return { ok: Boolean(value) && isRight(value), value };
+});
+const replace = (expected) => api('author', 'POST', `/api/research/paragraphs/${A}/replacement`, { wordingId: B }, expected);
+await replacementIs('B leads', (s) => s.candidateId === B && s.blocks.length === 0 && s.runningSince > 0 && JSON.parse(s.conditions).closureThreshold === 0.6);
+await replace(409);
+console.info('waiting period: ok');
+await stateRef.update({ accruedMs: 8 * 24 * 3600 * 1000 });
+const k6 = await argue(A, 'critique', 'k6: a new critique of the old text.', { force: 0.5, severity: 0.2 });
+await replacementIs('paused', (s) => s.blocks.includes('waitingCurrent') && s.runningSince === null && s.accruedMs > 0);
+await replace(409);
+await endorse(k6, 1);
+await replacementIs('goes on', (s) => s.blocks.length === 0 && s.accruedMs > 0);
+console.info('pause and continue: ok');
+await until('replace', async () => {
+  const response = await fetch(`${BASE}/api/research/paragraphs/${A}/replacement`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${people.author.token}` }, body: JSON.stringify({ wordingId: B }) });
+
+  return { ok: response.status === 200, value: await response.json() };
+});
+const replaced = (await db.doc(`statements/${A}`).get()).data();
+assert.equal(replaced.statement, 'Data will be shared within twelve months.');
+assert.equal((await db.doc(`statements/history_1_${A}`).get()).data().statement, 'All data will be shared within six months.');
+await replacementIs('starts again', (s) => s.currentId === B && s.candidateId === null);
+const whole = await api('r1', 'GET', `/api/research/documents/${DOC}`);
+assert.deepEqual(whole.wordings.map(({ wordingId, isCurrent }) => [wordingId, isCurrent]), [[B, true]]);
+assert.equal(whole.earlier[0].wordingId, A);
+await api('r1', 'POST', '/api/research/arguments', { parentId: A, dialecticType: 'critique', text: 'Too late' }, 409);
+await api('author', 'POST', `/api/suggestions/${A}`, { suggestedContent: 'Data will be shared within nine months.', documentId: DOC, originalContent: 'x', improvesOn: B });
+await replacementIs('new proposal seen', (s) => s.newestProposalAt > 0);
+console.info('replacement: ok');
+
+// A person leaves: the document keeps its text, without the name
+const manage = (body, expected) => api('author', 'POST', `/api/admin/data-management/${DOC}`, body, expected);
+await manage({ action: 'deleteStatement', statementId: B }, 409);
+// Not the document's creator, whose paragraphs would go with them
+await db.doc(`statements/${B}`).update({ creatorId: 'leaver' });
+const { batchId } = await manage({ action: 'purgeUser', targetUserId: 'leaver' });
+const kept = (await db.doc(`statements/${B}`).get()).data();
+assert.equal(kept?.creatorId, 'removed');
+assert.equal((await db.doc(`statements/${A}`).get()).data().researchCurrentWordingId, B);
+await manage({ action: 'restore', batchId });
+assert.equal((await db.doc(`statements/${B}`).get()).data().creatorId, 'leaver');
+console.info('a person leaves and returns: ok');
+
+// Changed while the mode was off: the new words start untested
+await until('no job left', async () => {
+  const { size } = await db.collection('researchModeJobs').where('requestedAt', '>', startedAt).get();
+
+  return { ok: size === 0, value: size };
+});
+const setMode = (researchMode) => api('author', 'PUT', `/api/admin/settings/${DOC}`, { researchMode });
+await setMode(false);
+await db.doc(`statements/${A}`).update({ statement: 'Words from outside the mode.' });
+await setMode(true);
+await replacementIs('starts again after an outside change', (s) => s.currentText === 'Words from outside the mode.' && s.currentId !== B);
+const after = await api('r1', 'GET', `/api/research/documents/${DOC}`);
+const now = after.wordings.find(({ isCurrent }) => isCurrent);
+assert.equal(now.text, 'Words from outside the mode.');
+assert.equal(now.score.mean, 0.5);
+assert.deepEqual(after.earlier.map(({ wordingId }) => wordingId).sort(), [A, B].sort());
+console.info('changed outside the mode: ok');
 
 await api('author', 'PUT', `/api/admin/settings/${DOC}`, { researchMode: false });
 await api('r1', 'GET', `/api/research/wordings/${A}`, undefined, 404);

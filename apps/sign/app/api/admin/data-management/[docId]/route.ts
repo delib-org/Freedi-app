@@ -11,6 +11,7 @@ import {
 	clearTestData,
 	purgeUserData,
 	deleteStatement,
+	isDocumentText,
 	restoreBatch,
 	listBatches,
 } from '@/lib/admin/dataManagement';
@@ -120,6 +121,9 @@ export async function POST(
 				}
 				const foreign = await denyForeignResearchTarget(db, body.statementId, docId);
 				if (foreign) return foreign;
+				if (await isDocumentText(db, body.statementId)) {
+					return NextResponse.json({ error: 'This proposal became the text of the document' }, { status: 409 });
+				}
 				const result = await deleteStatement(db, docId, body.statementId, userId, adminName, now);
 				await rescoreIfResearch(db, docId);
 

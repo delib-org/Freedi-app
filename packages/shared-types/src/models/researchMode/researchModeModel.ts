@@ -163,13 +163,16 @@ export function mergeResearchModeSettings(
 	return merged;
 }
 
-/** Scores are out of date when the mode is turned on or its weight changes. */
+/** Scores, or the waiting period, are out of date: turned on, frozen, or other advanced values. */
 export function needsResearchRescore(before: unknown, after: unknown): boolean {
-	const weightOf = (settings: unknown): number =>
-		resolveResearchModeAdvanced(asRecord(settings).researchModeAdvanced).refutationWeight;
+	const inForce = (settings: unknown): string => {
+		const { researchModeAdvanced, isFrozen } = asRecord(settings);
+
+		return JSON.stringify([resolveResearchModeAdvanced(researchModeAdvanced), isFrozen === true]);
+	};
 
 	return (
 		isResearchModeOn(after) &&
-		(!isResearchModeOn(before) || weightOf(before) !== weightOf(after))
+		(!isResearchModeOn(before) || inForce(before) !== inForce(after))
 	);
 }

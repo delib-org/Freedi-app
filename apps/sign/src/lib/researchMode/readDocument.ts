@@ -3,11 +3,19 @@ import type { Firestore } from 'firebase-admin/firestore';
 import {
   AdminPermissionLevel,
   Collections,
+  currentWordingIdOf,
   DialogicType,
   EvidenceRelation,
   EvidenceStatus,
+  isCloseToReplacing,
   isDiscussedParagraph,
+  isEarlierWording,
+  isEligibleToReplace,
+  isUsedOutsideMode,
   isResearchArgument,
+  resolveResearchModeAdvanced,
+  ResearchReplacementState,
+  stableDays,
   Statement,
   StatementType,
 } from '@freedi/shared-types';
@@ -15,7 +23,7 @@ import type { ParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { isDocumentFrozen } from '@/lib/admin/documentStatus';
 import { checkAdminAccess, checkPermission } from '@/lib/utils/adminAccess';
 import { denyResearchWrite, STATUS } from './access';
-import type { ArgumentView, AuthorView, Polarity, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
+import type { ArgumentView, AuthorView, Polarity, ReplacementView, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
 import { readVotes, VoteDoc } from './wordings';
 import { hidesNames } from './names';
 
@@ -25,9 +33,26 @@ const IN_LIMIT = 30;
 interface SignSettings {
   enableSuggestions?: boolean;
   hideUserIdentity?: boolean;
+  researchModeAdvanced?: unknown;
 }
 
-async function readProposals(db: Firestore, paragraphIds: string[]): Promise<Statement[]> {
+async function readProposals(db: Firestore, paragraphs: Statement[]): Promise<Statement[]> {
+  const paragraphIds = paragraphs.map(({ statementId }) => statementId);
+  const byId = new Map(paragraphs.map((paragraph) => [paragraph.statementId, paragraph]));
+  const isUsed = (proposal: Statement): boolean => {
+    const paragraph = byId.get(proposal.parentId);
+
+    return paragraph !== undefined && isUsedOutsideMode(paragraph, proposal);
+  };
+  // A text that is or was current stays, even when its proposal is hidden
+  const wasCurrent = ({ parentId, statementId }: Statement): boolean => {
+    const paragraph = byId.get(parentId);
+
+    return (
+      paragraph !== undefined &&
+      (currentWordingIdOf(paragraph) === statementId || isEarlierWording(paragraph, statementId))
+    );
+  };
   const chunks: string[][] = [];
   for (let start = 0; start < paragraphIds.length; start += IN_LIMIT) {
     chunks.push(paragraphIds.slice(start, start + IN_LIMIT));
@@ -45,7 +70,7 @@ async function readProposals(db: Firestore, paragraphIds: string[]): Promise<Sta
   return snapshots
     .flatMap(({ docs }) => docs.map((doc) => doc.data() as Statement))
     // Without a score the server never admitted it
-    .filter((proposal) => proposal.hide !== true && proposal.researchScore !== undefined);
+    .filter((proposal) => (proposal.hide !== true || wasCurrent(proposal)) && !isUsed(proposal) && proposal.researchScore !== undefined);
 }
 
 async function readWriteBlock(
@@ -140,18 +165,19 @@ export async function readResearchDocument(
     .map((doc) => doc.data() as Statement)
     .filter(isDiscussedParagraph)
     .sort((a, b) => (a.doc?.order ?? 0) - (b.doc?.order ?? 0));
-  const proposals = await readProposals(db, paragraphs.map(({ statementId }) => statementId));
+  const proposals = await readProposals(db, paragraphs);
   const wordings = [...paragraphs, ...proposals];
   const wordingIds = wordings.map(({ statementId }) => statementId);
   const allArguments = evidence.docs.map((doc) => doc.data() as Statement).filter(isResearchArgument);
   const shown = argumentsToShow(allArguments, new Set(wordingIds));
   const byId = new Map(shown.map((argument) => [argument.statementId, argument]));
 
-  const [evaluations, examinations, writeBlock, access] = await Promise.all([
+  const [evaluations, examinations, writeBlock, access, states] = await Promise.all([
     readVotes(db, Collections.evaluations, wordingIds),
     readVotes(db, Collections.researchExaminations, [...byId.keys()]),
     readWriteBlock(db, documentId, identity),
     identity?.verified ? checkAdminAccess(db, documentId, identity.uid) : null,
+    db.collection(Collections.researchReplacements).where('documentId', '==', documentId).get(),
   ]);
   const evaluationsOf = groupVotes(
     evaluations.filter((vote) => vote.source === 'sign' && vote.isResearcher === true)
@@ -195,19 +221,27 @@ export async function readResearchDocument(
     argumentsOf.set(wordingId, [...(argumentsOf.get(wordingId) ?? []), argument]);
   }
 
+  const paragraphsById = new Map(paragraphs.map((paragraph) => [paragraph.statementId, paragraph]));
   const toWording = (wording: Statement): WordingView => {
     const { statementId: wordingId } = wording;
-    const isCurrent = wording.statementType !== StatementType.option || wording.parentId === documentId;
+    // An official paragraph may itself be stored as an option
+    const isOriginal = wording.statementType !== StatementType.option || wording.parentId === documentId;
+    const paragraphId = isOriginal ? wordingId : wording.parentId;
+    const paragraph = paragraphsById.get(paragraphId) ?? wording;
+    const isCurrent = currentWordingIdOf(paragraph) === wordingId;
+    const earlier = (paragraph.researchEarlierWordings ?? []).find((each) => each.wordingId === wordingId);
     const cast = evaluationsOf.get(wordingId) ?? [];
 
     return {
       ...author(wording),
       // The current wording belongs to the document, not to whoever imported it
-      ...(isCurrent && { isMine: false, authorName: null, authorNumber: 0 }),
+      ...(isOriginal && { isMine: false, authorName: null, authorNumber: 0 }),
       wordingId,
-      paragraphId: isCurrent ? wordingId : wording.parentId,
+      paragraphId,
       isCurrent,
-      text: wording.statement,
+      text: isCurrent ? paragraph.statement : (earlier?.text ?? wording.statement),
+      note: isOriginal ? null : (wording.reasoning ?? null),
+      replacedAt: earlier?.replacedAt ?? null,
       improvesOn: wording.researchImprovesOn ?? null,
       score: wording.researchScore ?? null,
       evaluators: cast.length,
@@ -219,11 +253,41 @@ export async function readResearchDocument(
     };
   };
 
+  const views = wordings.map(toWording);
+  const advanced = resolveResearchModeAdvanced(settings.researchModeAdvanced);
+  const now = Date.now();
+  const toReplacement = (state: ResearchReplacementState): ReplacementView => ({
+    paragraphId: state.paragraphId,
+    candidateId: state.candidateId,
+    blocks: state.blocks,
+    probability: state.probability,
+    certaintyNeeded: advanced.closureThreshold,
+    days: Math.min(stableDays(state, now), advanced.waitingPeriodDays),
+    totalDays: advanced.waitingPeriodDays,
+    isClose: isCloseToReplacing(state),
+    isEligible: isEligibleToReplace(state, advanced.waitingPeriodDays, now),
+  });
+
   return {
     documentId,
+    myId: identity?.uid ?? null,
     writeBlock,
     isAdmin: access ? checkPermission(access.permissionLevel, AdminPermissionLevel.admin) : false,
     canPropose: settings.enableSuggestions === true,
-    wordings: wordings.map(toWording),
+    // Current first in each paragraph, also after a replacement
+    wordings: views
+      .filter(({ replacedAt }) => replacedAt === null)
+      .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent)),
+    earlier: views
+      .filter(({ replacedAt }) => replacedAt !== null)
+      .sort((a, b) => (b.replacedAt ?? 0) - (a.replacedAt ?? 0)),
+    replacements: states.docs
+      .map((doc) => doc.data() as ResearchReplacementState)
+      .filter((state) => {
+        const paragraph = paragraphsById.get(state.paragraphId);
+
+        return paragraph !== undefined && currentWordingIdOf(paragraph) === state.currentId;
+      })
+      .map(toReplacement),
   };
 }

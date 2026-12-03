@@ -1,5 +1,5 @@
 /** Pure rules of the Research Mode screens (docs/ia/sign-research-mode.md). */
-import type { ArgumentView, Polarity, ResearchDocumentView, WordingView } from './viewTypes';
+import type { ArgumentView, Polarity, ReplacementView, ResearchDocumentView, WordingView } from './viewTypes';
 
 /** To calibrate on one real document before launch (IA spec, Q1). */
 export const WORD_STATE = {
@@ -11,8 +11,8 @@ export const WORD_STATE = {
 } as const;
 
 export type WordState = 'untested' | 'early' | 'holding' | 'contested' | 'refuted';
-export type ShowFilter = 'all' | 'waiting' | 'flagged' | 'mine';
-export const SHOW_FILTERS: ShowFilter[] = ['all', 'waiting', 'flagged', 'mine'];
+export type ShowFilter = 'all' | 'waiting' | 'flagged' | 'near' | 'mine';
+export const SHOW_FILTERS: ShowFilter[] = ['all', 'waiting', 'flagged', 'near', 'mine'];
 
 export interface ResearchLocation {
   paragraph?: string;
@@ -47,7 +47,7 @@ export function isInert(wording: WordingView, argument: ArgumentView): boolean {
 }
 
 export function isWaiting(wording: WordingView, argument: ArgumentView): boolean {
-  return !isInert(wording, argument) && !isExamined(wording, argument);
+  return wording.replacedAt === null && !isInert(wording, argument) && !isExamined(wording, argument);
 }
 
 export function waitsForMe(wording: WordingView, argument: ArgumentView): boolean {
@@ -93,6 +93,18 @@ export function wordingsOf(view: ResearchDocumentView, paragraphId: string): Wor
   return view.wordings.filter((wording) => wording.paragraphId === paragraphId);
 }
 
+export function allWordings(view: ResearchDocumentView): WordingView[] {
+  return [...view.wordings, ...view.earlier];
+}
+
+export function earlierOf(view: ResearchDocumentView, paragraphId: string): WordingView[] {
+  return view.earlier.filter((wording) => wording.paragraphId === paragraphId);
+}
+
+export function replacementOf(view: ResearchDocumentView, paragraphId: string): ReplacementView | undefined {
+  return view.replacements.find((replacement) => replacement.paragraphId === paragraphId);
+}
+
 /** Current first, then by combined score; ties oldest first. */
 export function orderWordings(wordings: WordingView[], sort: 'score' | 'newest'): WordingView[] {
   const combined = ({ score }: WordingView): number => score?.combined ?? 0;
@@ -134,7 +146,7 @@ export function findArgument(
   view: ResearchDocumentView,
   argumentId: string
 ): { wording: WordingView; argument: ArgumentView } | null {
-  for (const wording of view.wordings) {
+  for (const wording of allWordings(view)) {
     const argument = wording.arguments.find((candidate) => candidate.argumentId === argumentId);
     if (argument) return { wording, argument };
   }
@@ -149,7 +161,7 @@ export function resolveLocation(view: ResearchDocumentView, location: ResearchLo
   if (found) {
     return { show, argument, wording: found.wording.wordingId, paragraph: found.wording.paragraphId };
   }
-  const wording = view.wordings.find((candidate) => candidate.wordingId === wordingId);
+  const wording = allWordings(view).find((candidate) => candidate.wordingId === wordingId);
 
   return wording
     ? { show, wording: wording.wordingId, paragraph: wording.paragraphId }
@@ -159,7 +171,7 @@ export function resolveLocation(view: ResearchDocumentView, location: ResearchLo
 /** The address points at something that is not here (any more). */
 export function isMissing(view: ResearchDocumentView, { argument, wording, paragraph }: ResearchLocation): boolean {
   if (argument) return findArgument(view, argument) === null;
-  if (wording) return !view.wordings.some(({ wordingId }) => wordingId === wording);
+  if (wording) return !allWordings(view).some(({ wordingId }) => wordingId === wording);
 
   return paragraph !== undefined && wordingsOf(view, paragraph).length === 0;
 }
@@ -227,6 +239,7 @@ export function matchesFilter(view: ResearchDocumentView, paragraphId: string, s
     return wordings.some((wording) => wording.arguments.some((argument) => waitsForMe(wording, argument)));
   }
   if (show === 'flagged') return wordings.some(isWantedNotHolding);
+  if (show === 'near') return replacementOf(view, paragraphId)?.isClose === true;
   if (show === 'mine') return wordings.some(isMyWork);
 
   return true;
@@ -273,7 +286,13 @@ export function hasWordings(paragraph: {
 const PLAIN_LENGTH = 90;
 
 export function shortText(text: string): string {
-  const plain = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const plain = text
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
 
   return plain.length > PLAIN_LENGTH ? `${plain.slice(0, PLAIN_LENGTH)}…` : plain;
 }

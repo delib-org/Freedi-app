@@ -1,6 +1,7 @@
 import { StatementType } from '../TypeEnums';
 import type { Statement } from '../statement/StatementTypes';
 import { isResearchModeOn } from './researchModeModel';
+import { currentWordingIdOf, isEarlierWording, isUsedOutsideMode } from './researchReplacement';
 
 /**
  * Where a statement sits in Research Mode:
@@ -28,6 +29,10 @@ export interface ResearchPlace {
 	wording: Statement;
 	/** The statement asked about: the wording, or an argument below it. */
 	node: Statement;
+	/** The wording was replaced: it can be read, and nothing is added to it. */
+	isEarlier: boolean;
+	/** The wording is the paragraph's text now. */
+	isCurrent: boolean;
 }
 
 type LoadStatement = (statementId: string) => Promise<Statement | undefined>;
@@ -104,7 +109,7 @@ export async function findResearchPlace(
 	}
 
 	const wording = current;
-	if (!node || !wording || wording.hide === true) return null;
+	if (!node || !wording) return null;
 
 	// A proposal a browser wrote directly has no score: it was never admitted
 	const isProposal = !isParagraph(wording) && wording.statementType === StatementType.option;
@@ -112,10 +117,16 @@ export async function findResearchPlace(
 	if (isProposal && wording.researchScore === undefined) return null;
 	if (!paragraph || !isDiscussedParagraph(paragraph)) return null;
 
+	const isEarlier = isEarlierWording(paragraph, wording.statementId);
+	const isCurrent = !isEarlier && currentWordingIdOf(paragraph) === wording.statementId;
+	// A text that is or was current stays, even when its proposal is hidden
+	if (wording.hide === true && !isEarlier && !isCurrent) return null;
+	if (wording !== paragraph && isUsedOutsideMode(paragraph, wording)) return null;
+
 	const document = await load(paragraph.parentId);
 	if (!document || !isResearchModeOn((document as { signSettings?: unknown }).signSettings)) {
 		return null;
 	}
 
-	return { document, documentId: paragraph.parentId, paragraph, wording, node };
+	return { document, documentId: paragraph.parentId, paragraph, wording, node, isEarlier, isCurrent };
 }

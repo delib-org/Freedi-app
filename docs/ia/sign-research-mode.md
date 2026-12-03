@@ -319,3 +319,15 @@ Also from the Phase 4 review:
 - The count behind "Barely tested" is of arguments examined directly: one examination counts once.
 - A person may delete their own proposal while nobody evaluated it or argued on it. There is no editing: propose again.
 - Deferred to Phase 5: deleting one's own old comment from Notes, and showing the reasoning of an old suggestion as a note.
+
+## 13. Phase 5 as built (2026-12-03)
+
+- A wording keeps its id for life. The original text is the paragraph itself; every later one is its option. A replacement changes which is current (`researchCurrentWordingId`) and records the old one (`researchEarlierWordings`); no argument or vote moves.
+- The clock is a state per paragraph (`researchReplacements`, server-only), updated with every score. Time passes by itself, so nothing has to run on schedule. Pause: a waiting argument, an unscored argument, a frozen document. Restart: another lead, not clear, not tested, a new proposal, other advanced values, another current text, the mode turned off and on.
+- An argument the AI could not score keeps its fallback numbers and does not hold the replacement.
+- An admin confirms in the paragraph. Confirming looks again at everything in one transaction, and refuses while a vote or argument is not yet counted.
+- In the mode, every older way to change a text is refused once it was tested: direct accept, accept with other text, queue approval, AI version publishing and changes, the API and the editor.
+- If a tested text is changed outside the mode (the mode was off), its tests stay with the old words as an earlier wording, and the new words start untested.
+- A job is removed when done; one that remains means something is not counted, and holds a confirmation.
+- Removing a person keeps a text that is or was the document's, without their name.
+- Votes cast before the mode do not count (Tal, 2026-12-03).

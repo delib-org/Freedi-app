@@ -2,17 +2,20 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Firestore, Query, Transaction } from 'firebase-admin/firestore';
 import {
 	Collections,
+	currentWordingIdOf,
 	findResearchPlace,
 	EvidenceStatus,
 	isDiscussedParagraph,
 	isResearchArgument,
 	isResearchModeOn,
+	isUsedOutsideMode,
 	resolveResearchModeAdvanced,
 	StatementType,
 	type ResearchPlace,
 	type Statement,
 	UNTESTED_RESEARCH_SCORE,
 } from '@freedi/shared-types';
+import { updateReplacement } from './replacement';
 import { argumentsBelow, scoreTree, type StoredVote } from './scoreTree';
 
 /** Firestore's limit on the values of one `in` filter. */
@@ -45,15 +48,22 @@ async function votesOn(
 	return snapshots.flatMap(({ docs }) => docs.map((doc) => doc.data() as StoredVote));
 }
 
+/** Score the wording, then see what that means for its paragraph. */
+export async function recomputeWording(db: Firestore, statementId: string): Promise<void> {
+	const place = await findPlace(db, statementId);
+	if (!place) return;
+
+	// A replaced wording keeps its last numbers
+	if (!place.isEarlier) await rescoreWording(db, place);
+	await updateReplacement(db, place);
+}
+
 /**
  * Score a wording and every argument under it, from what is stored now. The
  * whole tree at once, in a transaction, so two updates together end right.
  * Writes only what changed; running it again changes nothing.
  */
-export async function recomputeWording(db: Firestore, statementId: string): Promise<void> {
-	const place = await findPlace(db, statementId);
-	if (!place) return;
-
+async function rescoreWording(db: Firestore, place: ResearchPlace): Promise<void> {
 	const { statementId: wordingId } = place.wording;
 	const { signSettings } = place.document as { signSettings?: { researchModeAdvanced?: unknown } };
 	const { refutationWeight } = resolveResearchModeAdvanced(signSettings?.researchModeAdvanced);
@@ -136,14 +146,25 @@ export async function wordingsOf(
 
 	const wordings: string[] = [];
 	const paragraphs = (await childrenOf(documentId)).filter(isDiscussedParagraph);
-	for (const { statementId } of paragraphs) {
+	for (const paragraph of paragraphs) {
+		const { statementId } = paragraph;
+		// The waiting period does not run while the mode is off
+		if (admitProposals) {
+			const state = db.collection(Collections.researchReplacements).doc(statementId);
+			if ((await state.get()).exists) await state.update({ accruedMs: 0, runningSince: null });
+		}
 		wordings.push(statementId);
 		const proposals = (await childrenOf(statementId)).filter(
-			(child) => child.statementType === StatementType.option && child.hide !== true,
+			(child) =>
+				child.statementType === StatementType.option &&
+				(child.hide !== true || currentWordingIdOf(paragraph) === child.statementId) &&
+				!isUsedOutsideMode(paragraph, child),
 		);
 		for (const proposal of proposals) {
 			if (proposal.researchScore === undefined) {
-				if (!admitProposals) continue;
+				// Used or dropped by a replacement before the mode
+				const { promotedToVersion, forVersion } = proposal.versionControl ?? {};
+				if (!admitProposals || promotedToVersion || forVersion) continue;
 				await statements
 					.doc(proposal.statementId)
 					.update({ researchScore: UNTESTED_RESEARCH_SCORE });

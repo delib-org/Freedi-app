@@ -8,7 +8,7 @@ import {
 	AuditAction,
 	StatementType,
 } from '@freedi/shared-types';
-import { denyForeignResearchTarget } from '@/lib/researchMode/access';
+import { denyForeignResearchTarget, denyOutsideReplacement } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { verifyAdmin, logAudit } from '@/lib/utils/versionControlHelpers';
 import { executeReplacement } from '@/controllers/versionControl/executeReplacement';
@@ -81,6 +81,9 @@ export async function POST(
 		}
 
 		if (action === 'approve') {
+			const outside = await denyOutsideReplacement(db, queueItem.paragraphId);
+			if (outside) return outside;
+
 			// Execute replacement
 			const result = await executeReplacement({
 				db,

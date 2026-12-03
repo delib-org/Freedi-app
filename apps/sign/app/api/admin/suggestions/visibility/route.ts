@@ -10,7 +10,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, StatementType } from '@freedi/shared-types';
-import { denyForeignResearchTarget } from '@/lib/researchMode/access';
+import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
+import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
 
 interface VisibilityRequest {
@@ -101,6 +102,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 		}
 
 		await batch.commit();
+		// Another proposal may lead now
+		if (await findPlace(db, paragraphId)) await requestJob(db, 'wording', paragraphId);
 
 		logger.info(`[Admin Suggestions] Visibility update for paragraph ${paragraphId}: ${hiddenCount} hidden, ${shownCount} shown`);
 

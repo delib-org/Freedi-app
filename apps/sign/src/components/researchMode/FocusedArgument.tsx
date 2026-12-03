@@ -23,6 +23,14 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
   if (!view || !found) return <p className={styles.help}>{t('researchMode.noLongerAvailable')}</p>;
 
   const { wording, argument } = found;
+  const isEarlier = wording.replacedAt !== null;
+  // Paragraphs are HTML, proposals plain text
+  const isParagraphText = wording.isCurrent || isEarlier;
+  const title = isEarlier
+    ? 'researchMode.earlierWordings'
+    : wording.isCurrent
+      ? 'researchMode.currentWording'
+      : 'researchMode.proposedWording';
   const path = ancestorsOf(wording, argument);
   const parent = path[path.length - 1];
   const next = waitingForMe(view).find((each) => each.argumentId !== argumentId);
@@ -43,7 +51,7 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
               className={styles.linkButton}
               onClick={() => go({ ...base, wording: wording.wordingId })}
             >
-              {t(wording.isCurrent ? 'researchMode.currentWording' : 'researchMode.proposedWording')}
+              {t(title)}
             </button>
           </li>
           {path.map((each) => (
@@ -60,7 +68,7 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
         </ol>
       </nav>
       <blockquote className={styles.parent} dir="auto">
-        {parent ? parent.text || t('researchMode.deletedArgument') : wording.isCurrent ? shortText(wording.text) : wording.text}
+        {parent ? parent.text || t('researchMode.deletedArgument') : isParagraphText ? shortText(wording.text) : wording.text}
       </blockquote>
       <ul className={styles.argumentList}>
         <ArgumentItem key={argumentId} wording={wording} argument={argument} level={0} isFocused />

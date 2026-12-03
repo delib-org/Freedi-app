@@ -1,0 +1,72 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useTranslation } from '@freedi/shared-i18n/next';
+import { sanitizeHTML } from '@/lib/utils/sanitize';
+import { childrenOf, earlierOf } from '@/lib/researchMode/view';
+import type { WordingView } from '@/lib/researchMode/viewTypes';
+import ArgumentList from './ArgumentList';
+import { useResearchMode } from './ResearchModeProvider';
+import { WordingStatus } from './WordingCard';
+import WordingNumbers from './WordingNumbers';
+import styles from './ResearchMode.module.scss';
+
+function EarlierWording({ wording, isOpen }: { wording: WordingView; isOpen: boolean }) {
+  const { t, currentLanguage } = useTranslation();
+  const [showNumbers, setShowNumbers] = useState(false);
+  const html = useMemo(() => sanitizeHTML(wording.text), [wording.text]);
+  const date = wording.replacedAt ? new Date(wording.replacedAt).toLocaleDateString(currentLanguage) : '';
+
+  return (
+    <li id={`wording-${wording.wordingId}`} className={styles.wording} tabIndex={-1}>
+      <h4 className={styles.wordingTitle}>
+        {t('researchMode.replacedOn').replace('{date}', date)}
+      </h4>
+      <div className={styles.text} dir="auto" dangerouslySetInnerHTML={{ __html: html }} />
+      <WordingStatus wording={wording} />
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.linkButton}
+          aria-expanded={showNumbers}
+          onClick={() => setShowNumbers(!showNumbers)}
+        >
+          {t(showNumbers ? 'researchMode.hideNumbers' : 'researchMode.showNumbers')}
+        </button>
+      </div>
+      {showNumbers && <WordingNumbers wording={wording} />}
+      {childrenOf(wording, wording.wordingId).length > 0 && (
+        <details open={isOpen}>
+          <summary>
+            {t('researchMode.arguments')} ({wording.arguments.filter(({ isDeleted }) => !isDeleted).length})
+          </summary>
+          <ArgumentList wording={wording} parentId={wording.wordingId} level={0} />
+        </details>
+      )}
+    </li>
+  );
+}
+
+/** Texts that were current, with their last numbers and their arguments. */
+export default function EarlierWordings({ paragraphId }: { paragraphId: string }) {
+  const { t } = useTranslation();
+  const { view, location } = useResearchMode();
+  const earlier = view ? earlierOf(view, paragraphId) : [];
+  if (earlier.length === 0) return null;
+
+  const isLinked = earlier.some(({ wordingId }) => wordingId === location.wording);
+
+  // Keyed by the link, so a new one opens it again
+  return (
+    <details key={location.wording} className={styles.notes} open={isLinked}>
+      <summary>
+        {t('researchMode.earlierWordings')} ({earlier.length})
+      </summary>
+      <ul className={styles.wordingList}>
+        {earlier.map((wording) => (
+          <EarlierWording key={wording.wordingId} wording={wording} isOpen={wording.wordingId === location.wording} />
+        ))}
+      </ul>
+    </details>
+  );
+}

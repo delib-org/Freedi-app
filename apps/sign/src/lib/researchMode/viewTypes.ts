@@ -1,5 +1,5 @@
 /** What `GET /api/research/documents/[documentId]` answers. Safe in the browser. */
-import type { ResearchScore, ResearchValidity } from '@freedi/shared-types';
+import type { ReplacementBlock, ResearchScore, ResearchValidity } from '@freedi/shared-types';
 
 export type Polarity = 'strengthen' | 'critique';
 
@@ -46,6 +46,24 @@ export interface WordingView extends AuthorView {
   myEvaluation: number | null;
   createdAt: number;
   arguments: ArgumentView[];
+  /** What its author wrote about it before the mode; not scored. */
+  note: string | null;
+  /** When another text took its place; null while it is in the running. */
+  replacedAt: number | null;
+}
+
+/** How close a paragraph is to a new text. */
+export interface ReplacementView {
+  paragraphId: string;
+  candidateId: string | null;
+  blocks: ReplacementBlock[];
+  /** 0..1, against the certainty the document asks for. */
+  probability: number | null;
+  certaintyNeeded: number;
+  days: number;
+  totalDays: number;
+  isClose: boolean;
+  isEligible: boolean;
 }
 
 export interface ResearchDocumentView {
@@ -55,4 +73,10 @@ export interface ResearchDocumentView {
   canPropose: boolean;
   /** Current wording first in each paragraph. */
   wordings: WordingView[];
+  /** Texts that were current, newest first. */
+  earlier: WordingView[];
+  /** Only paragraphs the server has looked at. */
+  replacements: ReplacementView[];
+  /** The reader's own id, to know their old comments. */
+  myId: string | null;
 }

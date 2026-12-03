@@ -4,7 +4,7 @@
  * Preserves winning suggestion and marks old suggestions with forVersion
  */
 
-import { Firestore } from 'firebase-admin/firestore';
+import { Firestore, Transaction } from 'firebase-admin/firestore';
 import { Collections, Statement, PendingReplacement, StatementType } from '@freedi/shared-types';
 import { logError } from '@/lib/utils/errorHandling';
 import { createVersionHistory } from './createVersionHistory';
@@ -18,6 +18,18 @@ export interface ExecuteReplacementParams {
 	adminEditedText?: string;
 	adminNotes?: string;
 	userId: string;
+	/** Sign Research Mode: wordings keep living side by side, and tests decide. */
+	research?: {
+		/** The proposal's plain text as paragraph HTML. */
+		toParagraphText: (proposal: string) => string;
+		/** Reads only. Throws to refuse; returns what to store on the paragraph. */
+		check: (
+			transaction: Transaction,
+			paragraph: Statement,
+			proposal: Statement,
+			version: number
+		) => Promise<Partial<Statement>>;
+	};
 }
 
 /**
@@ -46,7 +58,7 @@ export interface ExecuteReplacementResult {
 export async function executeReplacement(
 	params: ExecuteReplacementParams
 ): Promise<ExecuteReplacementResult> {
-	const { db, queueItem, adminEditedText, adminNotes, userId } = params;
+	const { db, queueItem, adminEditedText, adminNotes, userId, research } = params;
 
 	let currentVersion = 1;
 	let newVersion = 2;
@@ -75,7 +87,15 @@ export async function executeReplacement(
 			const suggestion = suggestionSnap.data() as Statement;
 
 			// Determine final text (admin-edited or original suggestion)
-			const finalText = adminEditedText || suggestion.statement;
+			const finalText = research
+				? research.toParagraphText(suggestion.statement)
+				: adminEditedText || suggestion.statement;
+			const researchFields = await research?.check(
+				transaction,
+				paragraph,
+				suggestion,
+				paragraph.versionControl?.currentVersion || 1
+			);
 
 			// Step 1: Snapshot evaluation data before overwriting
 			const evaluationSnapshot = {
@@ -107,6 +127,7 @@ export async function executeReplacement(
 			// Step 3: Update paragraph — new text + reset evaluations for fresh start
 			transaction.update(paragraphRef, {
 				statement: finalText,
+				...researchFields,
 				lastUpdate: Date.now(),
 				'versionControl.currentVersion': newVersion,
 				'versionControl.appliedSuggestionId': queueItem.suggestionId,
@@ -148,6 +169,9 @@ export async function executeReplacement(
 
 			return { success: true, newVersion };
 		});
+
+		// Research Mode: the other proposals stay in the running
+		if (research) return result;
 
 		// Step 5: After transaction — batch-mark remaining active suggestions with forVersion
 		try {

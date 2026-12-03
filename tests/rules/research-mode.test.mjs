@@ -32,7 +32,7 @@ describe('Research Mode', () => {
 	it('refuses to create an argument or a score', async () => {
 		await assertFails(setDoc(doc(db(), 'statements', 'f1'), fresh('f1', { researchValidity: validity })));
 		await assertFails(setDoc(doc(db(), 'statements', 'f2'), fresh('f2', { researchScore: { mean: 1 } })));
-		for (const field of ['researchSourceUrl', 'researchImprovesOn']) {
+		for (const field of ['researchSourceUrl', 'researchImprovesOn', 'researchCurrentWordingId', 'researchEarlierWordings']) {
 			await assertFails(setDoc(doc(db(), 'statements', 'f3'), fresh('f3', { [field]: 'x' })));
 			await assertFails(updateDoc(doc(db(), 'statements', 'plain'), { [field]: 'x' }));
 		}
@@ -77,12 +77,29 @@ describe('Research Mode', () => {
 			await assertSucceeds(deleteDoc(doc(db(), 'statements', id)));
 		}
 	});
+	it('keeps the text of a tested paragraph while the mode is on', async () => {
+		const tested = { researchScore: { mean: 0.5, evidenceMass: 1 }, statementType: 'paragraph' };
+		const set = (researchMode) => seed(env, async (admin) => {
+			await setDoc(doc(admin, 'statements', 'rdoc'), fresh('rdoc', { statementType: 'document', signSettings: { researchMode } }));
+			await setDoc(doc(admin, 'statements', 'tested'), fresh('tested', { ...tested, parentId: 'rdoc' }));
+			await setDoc(doc(admin, 'statements', 'untested'), fresh('untested', { ...tested, researchScore: { mean: 0.5, evidenceMass: 0 }, parentId: 'rdoc' }));
+		});
+		const edit = (id, change = { statement: 'Edited' }) => updateDoc(doc(db(), 'statements', id), change);
+		await set(true);
+		await assertFails(edit('tested'));
+		await assertSucceeds(edit('tested', { lastUpdate: 5 }));
+		await assertSucceeds(edit('untested'));
+		await set(false);
+		await assertSucceeds(edit('tested'));
+	});
 	it('keeps the job queue and the verdicts closed', async () => {
 		await assertFails(setDoc(doc(db(), 'researchModeJobs', 'j'), { kind: 'document' }));
 		await assertFails(getDoc(doc(db(), 'researchModeJobs', 'j')));
 		const vote = doc(db(), 'researchExaminations', `${ME}--argument`);
 		await assertFails(setDoc(vote, { evaluatorId: ME, evaluation: 1 }));
 		await assertFails(getDoc(vote));
+		await assertFails(getDoc(doc(db(), 'researchReplacements', 'p')));
+		await assertFails(setDoc(doc(db(), 'researchReplacements', 'p'), { accruedMs: 1e12 }));
 		await assertFails(setDoc(doc(db(), 'evidenceVerdicts', 'x', 'versions', 'v'), { force: 1 }));
 	});
 });

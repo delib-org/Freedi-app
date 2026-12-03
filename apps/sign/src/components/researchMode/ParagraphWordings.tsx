@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
-import { orderWordings, wordingsOf } from '@/lib/researchMode/view';
+import { orderWordings, replacementOf, wordingsOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import FocusedArgument from './FocusedArgument';
+import EarlierWordings from './EarlierWordings';
+import ReplacementStatus from './ReplacementStatus';
 import ResearchNotes from './ResearchNotes';
 import { useResearchMode } from './ResearchModeProvider';
 import { useSeenOrder } from './useSeenOrder';
@@ -91,7 +93,12 @@ export default function ParagraphWordings({ paragraphId }: { paragraphId: string
         <span>
           {t('researchMode.wordings')} ({wordings.length})
         </span>
-        <WordingStatus wording={current} />
+        <span className={styles.status}>
+          {replacementOf(view, paragraphId)?.isEligible && (
+            <span className={`${styles.badge} ${styles['badge--strong']}`}>{t('researchMode.eligible')}</span>
+          )}
+          <WordingStatus wording={current} />
+        </span>
       </button>
 
       {isOpen && status === 'failed' && <p role="status" className={styles.help}>{t('researchMode.statusUnavailable')}</p>}
@@ -151,6 +158,8 @@ export default function ParagraphWordings({ paragraphId }: { paragraphId: string
                 </Button>
               )
             )}
+            <ReplacementStatus paragraphId={paragraphId} />
+            <EarlierWordings paragraphId={paragraphId} />
             <ResearchNotes paragraphId={paragraphId} />
           </>
         ))}

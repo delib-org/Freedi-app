@@ -13,11 +13,11 @@ const argument = (argumentId: string, change: Partial<ArgumentView> = {}): Argum
 const validity = (stands: number) => ({ alpha: 2, beta: 2, stands, modelVersion: 'x' });
 const wording = (args: ArgumentView[] = [], change: Partial<WordingView> = {}, mean = 0.5, evaluation = 0): WordingView => ({
   wordingId: 'p', paragraphId: 'p', isCurrent: true, text: 'Text', improvesOn: null, evaluators: 3, myEvaluation: null,
-  score: { ...UNTESTED_RESEARCH_SCORE, mean, evaluation }, createdAt: 1, isMine: false, authorName: null, authorNumber: 0,
+  score: { ...UNTESTED_RESEARCH_SCORE, mean, evaluation }, createdAt: 1, isMine: false, authorName: null, authorNumber: 0, note: null, replacedAt: null,
   arguments: args, ...change,
 });
 const view = (...wordings: WordingView[]): ResearchDocumentView => ({
-  documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings,
+  documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings, earlier: [], replacements: [], myId: null,
 });
 const stood = argument('k1', { endorsements: 3, validity: validity(0.9) });
 const failed = argument('k2', { rejections: 3, validity: validity(0.1) });
@@ -146,4 +146,21 @@ it('links only to the web', () => {
   expect(webLink('https://example.com/a')?.host).toBe('example.com');
   expect(webLink('javascript:alert(1)')).toBeNull();
   expect(webLink('nonsense')).toBeNull();
+});
+
+it('keeps an earlier wording reachable, and out of the work', () => {
+  const old = wording([argument('k1')], { replacedAt: 5 });
+  const now = wording([], { wordingId: 'o' });
+  const document = { ...view(now), earlier: [old] };
+  expect(resolveLocation(document, { argument: 'k1' })).toMatchObject({ wording: 'p', paragraph: 'p' });
+  expect(waitingForMe(document)).toEqual([]);
+});
+
+it('"near" is the paragraphs whose replacement only waits', () => {
+  const replacement = {
+    paragraphId: 'p', candidateId: 'o', blocks: [], probability: 0.95, certaintyNeeded: 0.9, days: 1, totalDays: 7,
+    isClose: true, isEligible: false,
+  };
+  expect(matchesFilter({ ...view(wording()), replacements: [replacement] }, 'p', 'near')).toBe(true);
+  expect(matchesFilter(view(wording()), 'p', 'near')).toBe(false);
 });

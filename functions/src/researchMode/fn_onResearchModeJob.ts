@@ -53,7 +53,8 @@ async function verdictFor(
 /** Score an argument once; one that fell back is scored again when asked. */
 async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<void> {
 	const place = await findPlace(db, argumentId);
-	if (!place || !isResearchArgument(place.node)) return;
+	// A replaced wording keeps its last numbers
+	if (!place || place.isEarlier || !isResearchArgument(place.node)) return;
 
 	const argument = place.node;
 	if (argument.evidenceStatus !== EvidenceStatus.scored) {
@@ -84,6 +85,15 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 	}
 
 	await recomputeWording(db, place.wording.statementId);
+}
+
+/** A job that is still stored is not done, unless a newer one took its place. */
+export async function finishJob(db: Firestore, jobId: string, requestId: string): Promise<void> {
+	const ref = db.collection(Collections.researchModeJobs).doc(jobId);
+	await db.runTransaction(async (transaction) => {
+		const stored = (await transaction.get(ref)).data() as ResearchModeJob | undefined;
+		if (stored?.requestId === requestId) transaction.delete(ref);
+	});
 }
 
 /** Its own job should have scored it by now. */
@@ -138,6 +148,7 @@ export async function onResearchModeJob(
 
 	try {
 		await runResearchModeJob(getFirestore(), job);
+		await finishJob(getFirestore(), event.params.jobId, job.requestId);
 	} catch (error) {
 		logError(error, {
 			operation: 'researchMode.runJob',
