@@ -17,7 +17,7 @@
  */
 
 import { Firestore, FieldValue, DocumentData } from 'firebase-admin/firestore';
-import { Collections } from '@freedi/shared-types';
+import { Collections, StatementType } from '@freedi/shared-types';
 import { logger } from '@/lib/utils/logger';
 
 /** Archive of deleted documents, grouped into restorable batches. */
@@ -72,6 +72,20 @@ interface CollectedDoc {
 }
 
 /**
+ * The document itself, its paragraphs (an older one may be stored as an option)
+ * and their earlier versions. They belong to the document, not to whoever wrote
+ * or imported them, so clearing people's data never removes them.
+ */
+function isPartOfDocument(documentId: string, statementId: string, data: DocumentData): boolean {
+	return (
+		statementId === documentId ||
+		data.statementType === StatementType.document ||
+		data.statementType === StatementType.paragraph ||
+		data.doc?.isOfficialParagraph === true
+	);
+}
+
+/**
  * Collect every document belonging to a single user on a document.
  */
 async function collectUserDocs(
@@ -110,7 +124,9 @@ async function collectUserDocs(
 		]);
 
 	signaturesSnap.docs.forEach((d) => collected.push({ collection: Collections.signatures, docId: d.id, data: d.data() }));
-	statementsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	statementsSnap.docs
+		.filter((d) => !isPartOfDocument(documentId, d.id, d.data()))
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	approvalsSnap.docs.forEach((d) => collected.push({ collection: Collections.approval, docId: d.id, data: d.data() }));
 	usersDataSnap.docs.forEach((d) => collected.push({ collection: Collections.usersData, docId: d.id, data: d.data() }));
 	viewsSnap.docs.forEach((d) => collected.push({ collection: PARAGRAPH_VIEWS_COLLECTION, docId: d.id, data: d.data() }));
@@ -160,8 +176,12 @@ async function collectAllInteractionDocs(
 	approvalsSnap.docs.forEach((d) => collected.push({ collection: Collections.approval, docId: d.id, data: d.data() }));
 	usersDataSnap.docs.forEach((d) => collected.push({ collection: Collections.usersData, docId: d.id, data: d.data() }));
 	viewsSnap.docs.forEach((d) => collected.push({ collection: PARAGRAPH_VIEWS_COLLECTION, docId: d.id, data: d.data() }));
-	commentsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
-	suggestionsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	commentsSnap.docs
+		.filter((d) => !isPartOfDocument(documentId, d.id, d.data()))
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	suggestionsSnap.docs
+		.filter((d) => !isPartOfDocument(documentId, d.id, d.data()))
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	evaluationsSnap.docs.forEach((d) => {
 		const data = d.data();
 		collected.push({
