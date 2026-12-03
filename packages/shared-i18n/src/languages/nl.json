@@ -5944,5 +5944,20 @@
   "researchMode.how2.short": "Argumenteren",
   "researchMode.how3.short": "Toetsen",
   "researchMode.how4.short": "Evalueren",
-  "researchMode.how5.short": "Vervangen"
+  "researchMode.how5.short": "Vervangen",
+  "researchMode.accountNamesHelp": "Uit: mensen verschijnen als Onderzoeker 1, Onderzoeker 2…",
+  "researchMode.hint.wish": "Hoe graag men het wil. De ene kant van het midden is voor, de andere tegen. Het getal: hoeveel mensen evalueerden.",
+  "researchMode.hint.for": "U wilt deze formulering.",
+  "researchMode.hint.against": "U wilt deze formulering niet.",
+  "researchMode.hint.endorse": "Het argument klopt, ook als u niet blij bent met waar het heen leidt.",
+  "researchMode.hint.reject": "Het argument klopt niet, ook als u blij bent met waar het heen leidt.",
+  "researchMode.hint.cannotJudge": "Telt voor geen van beide kanten.",
+  "researchMode.hint.waiting": "Nog door niemand getoetst, dus het verandert geen score.",
+  "researchMode.hint.verdict": "Wat de toetsingen en argumenten erover tot nu toe zeggen.",
+  "researchMode.hint.filter": "Toont alleen deze alinea’s: {n}",
+  "researchMode.hint.leads": "Het voorstel dat het dichtst bij vervanging van de tekst is.",
+  "researchMode.hint.arguments": "Opent de argumenten, waar u kunt toevoegen en toetsen.",
+  "researchMode.hint.improve": "Begint een nieuw voorstel vanuit deze tekst.",
+  "researchMode.hint.compare": "Wat er verandert ten opzichte van de huidige formulering.",
+  "researchMode.hint.numbers": "De maten achter de balken, uitgelegd."
 }

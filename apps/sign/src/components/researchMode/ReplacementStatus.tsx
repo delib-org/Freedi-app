@@ -10,6 +10,7 @@ import { isWaiting, replacementOf, replacementSteps, ReplacementStep, wordingsOf
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const PERCENT = 100;
@@ -17,9 +18,9 @@ const PERCENT = 100;
 const STEP_ICON = { met: 'check', open: 'target', later: 'clock' } as const;
 
 /** The conditions as a row: done, missing now, later. */
-function Steps({ steps, label }: { steps: ReplacementStep[]; label: string }) {
+function Steps({ steps, label, more }: { steps: ReplacementStep[]; label: string; more?: string }) {
   return (
-    <span className={styles.progress} role="img" aria-label={label} title={label}>
+    <span className={styles.progress} role="img" aria-label={label} {...hint(label, more)}>
       {steps.map(({ name, state }) => (
         <span key={name} className={styles[`progress--${state}`]} />
       ))}
@@ -36,11 +37,23 @@ function useStepsLabel(): (steps: ReplacementStep[]) => string {
       .replace('{total}', String(steps.length))}`;
 }
 
+/** What is missing now, for the popup. */
+function useNow(): (steps: ReplacementStep[]) => string | undefined {
+  const { t } = useTranslation();
+
+  return (steps) => {
+    const step = steps.find(({ state }) => state === 'open');
+
+    return step && `${t('researchMode.stepState.open')}: ${t(`researchMode.step.${step.name}`).replace(' {total}', '')}`;
+  };
+}
+
 /** For a closed paragraph. */
 export function ReplacementSummary({ paragraphId }: { paragraphId: string }) {
   const { t } = useTranslation();
   const { view } = useResearchMode();
   const labelOf = useStepsLabel();
+  const nowOf = useNow();
   const replacement = view ? replacementOf(view, paragraphId) : undefined;
   if (!replacement?.candidateId) return null;
   const steps = replacementSteps(replacement);
@@ -50,7 +63,7 @@ export function ReplacementSummary({ paragraphId }: { paragraphId: string }) {
       <Icon name="check" /> {t('researchMode.eligible')}
     </span>
   ) : (
-    <Steps steps={steps} label={labelOf(steps)} />
+    <Steps steps={steps} label={labelOf(steps)} more={nowOf(steps)} />
   );
 }
 
@@ -60,6 +73,7 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
   const { view, location, go, write } = useResearchMode();
   const router = useRouter();
   const labelOf = useStepsLabel();
+  const nowOf = useNow();
   const [isOpen, setIsOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const confirmRef = useRef<HTMLDivElement>(null);
@@ -160,7 +174,7 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
           <summary className={styles.conditionsHead}>
             <Icon name="swap" />
             <span className={styles.visuallyHidden}>{labelOf(steps)}</span>
-            <Steps steps={steps} label={labelOf(steps)} />
+            <Steps steps={steps} label={labelOf(steps)} more={nowOf(steps)} />
             {isEligible && <span className={styles.ready}>{t('researchMode.eligible')}</span>}
             <span className={styles.spacer} />
             <Icon name="chevron" className={styles.chevron} />

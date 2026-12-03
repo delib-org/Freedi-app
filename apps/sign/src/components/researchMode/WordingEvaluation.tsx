@@ -28,7 +28,7 @@ export default function WordingEvaluation({ wording }: { wording: WordingView })
   };
 
   return (
-    <div className={styles.group} role="group" aria-label={t('researchMode.evaluateQuestion')} title={wording.isMine ? t('researchMode.ownWording') : undefined}>
+    <div className={styles.group} role="group" aria-label={t('researchMode.evaluateQuestion')}>
       {!isReadOnly &&
         !wording.isMine &&
         ([1, -1] as const).map((value) => (
@@ -36,6 +36,7 @@ export default function WordingEvaluation({ wording }: { wording: WordingView })
             key={value}
             icon={value === 1 ? 'thumbUp' : 'thumbDown'}
             label={t(value === 1 ? 'researchMode.for' : 'researchMode.against')}
+            more={t(value === 1 ? 'researchMode.hint.for' : 'researchMode.hint.against')}
             tone={value === 1 ? 'agree' : 'disagree'}
             aria-pressed={wording.myEvaluation === value}
             disabled={isSaving}

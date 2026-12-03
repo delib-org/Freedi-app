@@ -13,6 +13,7 @@ import ExamineControls, { Tally } from './ExamineControls';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const VERDICT_ICON = { stands: 'shieldCheck', falls: 'shieldCross', undecided: 'shieldEven' } as const;
@@ -84,33 +85,9 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         <p className={styles.help}>{t('researchMode.deletedArgument')}</p>
       ) : (
         <>
-          <div className={styles.head}>
-            <span className={styles.sign} role="img" aria-label={relation} title={relation}>
-              <Icon name={counted === 'critique' ? 'minus' : 'plus'} />
-            </span>
-            <span className={styles.name} dir="auto">{authorName(argument)}</span>
-            {isWaiting(wording, argument) && (
-              <span
-                className={clsx(styles.pending, waitsForMe(wording, argument) && styles['pending--mine'])}
-                role="img"
-                aria-label={t('researchMode.waiting')}
-                title={t('researchMode.waiting')}
-              >
-                <Icon name="hourglass" />
-              </span>
-            )}
-            {verdict && (
-              <span
-                className={clsx(styles.verdict, styles[`verdict--${verdict}`])}
-                role="img"
-                aria-label={t(`researchMode.verdict.${verdict}`)}
-                title={t(`researchMode.verdict.${verdict}`)}
-              >
-                <Icon name={VERDICT_ICON[verdict]} />
-              </span>
-            )}
-            {argument.isScoring && <span role="status" className={styles.help}>{t('researchMode.scoring')}</span>}
-          </div>
+          <span className={styles.sign} role="img" aria-label={relation} data-hint-tap="" {...hint(relation)}>
+            <Icon name={counted === 'critique' ? 'minus' : 'plus'} />
+          </span>
           <p className={styles.argumentText} dir="auto">{argument.text}</p>
           {counted !== chosen && (
             <p className={styles.help}>
@@ -135,13 +112,38 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
               />
             )}
             {link && (
-              <a className={styles.icon} href={link.href} target="_blank" rel="noopener noreferrer nofollow" title={link.host}>
+              <a className={styles.icon} href={link.href} target="_blank" rel="noopener noreferrer nofollow" {...hint(t('researchMode.source'), link.host)}>
                 <Icon name="link" />
                 <span className={styles.visuallyHidden}>{t('researchMode.source')}: </span>
                 <bdi className={styles.host} dir="ltr">{link.host}</bdi>
               </a>
             )}
-            <span className={styles.spacer} />
+            <span className={styles.meta}>
+              <span className={styles.name} dir="auto">{authorName(argument)}</span>
+              {isWaiting(wording, argument) && (
+                <span
+                  className={clsx(styles.pending, waitsForMe(wording, argument) && styles['pending--mine'])}
+                  role="img"
+                  aria-label={t('researchMode.waiting')}
+                  data-hint-tap=""
+                  {...hint(t('researchMode.waiting'), t('researchMode.hint.waiting'))}
+                >
+                  <Icon name="hourglass" />
+                </span>
+              )}
+              {verdict && (
+                <span
+                  className={clsx(styles.verdict, styles[`verdict--${verdict}`])}
+                  role="img"
+                  aria-label={t(`researchMode.verdict.${verdict}`)}
+                  data-hint-tap=""
+                  {...hint(t(`researchMode.verdict.${verdict}`), t('researchMode.hint.verdict'))}
+                >
+                  <Icon name={VERDICT_ICON[verdict]} />
+                </span>
+              )}
+              {argument.isScoring && <span role="status" className={styles.help}>{t('researchMode.scoring')}</span>}
+            </span>
             {canChange && <IconButton icon="pencil" label={t('Edit')} onClick={() => setMode('edit')} />}
             {canDelete && mode !== 'confirmDelete' && (
               <IconButton icon="trash" label={t('Delete')} onClick={() => setMode('confirmDelete')} />

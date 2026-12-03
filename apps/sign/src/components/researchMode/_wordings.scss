@@ -16,6 +16,15 @@
   --text-body: var(--text-primary);
   padding: var(--spacing-md) var(--spacing-md) 0;
   font-weight: 500;
+
+  // The line at its side says again what the row under it says
+  article > [class*='stateIndicator'] {
+    display: none;
+  }
+
+  article:not(#paper) {
+    padding-inline: 0;
+  }
 }
 
 .section {
@@ -40,8 +49,7 @@
   min-height: 48px;
   padding-inline: var(--spacing-md);
   border: 0;
-  border-block-start: 1px solid var(--border-light);
-  background: var(--background);
+  background: none;
   color: var(--text-primary);
   font: inherit;
   font-size: var(--h6-font-size);
@@ -63,26 +71,33 @@ details[open] > summary > .chevron {
 .inside {
   display: grid;
   gap: var(--spacing-sm);
-  padding: 0 var(--spacing-sm) var(--spacing-sm);
-  background: var(--background);
+  padding: 0 var(--spacing-md) var(--spacing-md);
+
+  // Proposals are apart by distance
+  > .plain {
+    gap: var(--spacing-lg);
+  }
 }
 
 .wording {
   display: grid;
   gap: var(--spacing-xs);
-  padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: var(--radius-md);
-  background: var(--card-default);
-  box-shadow: var(--shadow-sm);
 
   &--current {
-    padding-block: var(--spacing-xs);
-    border-radius: 0;
-    box-shadow: none;
+    padding: var(--spacing-xs) var(--spacing-md);
   }
 
+  // The only one that lies on a ground of its own
   &--leading {
-    box-shadow: inset 0 0 0 2px var(--btn-primary);
+    margin-inline: calc(-1 * var(--spacing-sm));
+    padding: var(--spacing-sm);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--btn-primary) 6%, var(--card-default));
+
+    .wordingText {
+      font-size: var(--h4-font-size);
+      font-weight: 500;
+    }
   }
 }
 
@@ -95,7 +110,9 @@ details[open] > summary > .chevron {
   white-space: pre-line;
 }
 
+
 .head {
+  min-height: 44px;
   gap: var(--spacing-xs);
   color: var(--text-body);
   font-size: var(--h6-font-size);
@@ -135,7 +152,8 @@ details[open] > summary > .chevron {
 }
 
 .toolbar {
-  column-gap: var(--spacing-xs);
+  // Near: one question. Far: the next one.
+  column-gap: var(--spacing-md);
   margin-inline: -0.5rem;
 }
 
@@ -193,3 +211,7 @@ details[open] > summary > .chevron {
   }
 }
 
+
+.opener > svg {
+  flex: none;
+}

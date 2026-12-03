@@ -1,28 +1,73 @@
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--spacing-lg) var(--spacing-xl);
+  margin-block-start: var(--spacing-sm);
+}
+
+.side--strengthen,
+.argument--strengthen {
+  --tone: var(--agree);
+}
+
+.side--critique,
+.argument--critique {
+  --tone: var(--disagree);
+}
+
+.sideTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0 0 var(--spacing-sm);
+  color: var(--text-primary);
+  font-size: var(--h6-font-size);
+}
+
+.argumentList {
+  gap: var(--spacing-lg);
+}
+
+/* The signs stand in one column, the texts in another. */
 .argument {
-  --tone: var(--text-secondary);
+  position: relative;
   display: grid;
   gap: 0.25rem;
-  padding: var(--spacing-sm);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--tone) 9%, var(--card-default));
+  padding-inline-start: 40px;
 
-  &--strengthen {
-    --tone: var(--agree);
-  }
-
-  &--critique {
-    --tone: var(--disagree);
-  }
-
-  &--focused {
-    box-shadow: inset 0 0 0 2px var(--tone);
+  > .sign {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
   }
 }
 
+.sides > section > .argumentList > .argument {
+  padding-inline-start: 0;
+
+  // The column already says it
+  > .sign {
+    clip-path: inset(50%);
+  }
+}
+
+.argument .toolbar {
+  margin-inline: 0;
+}
+
 .nested {
-  margin-inline-start: var(--spacing-xs);
-  padding-inline-start: var(--spacing-xs);
-  border-inline-start: 2px solid var(--border-light);
+  margin-block-start: var(--spacing-sm);
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+
+  .name {
+    font-weight: 400;
+  }
 }
 
 .sign {
@@ -74,9 +119,9 @@
 
 .parent {
   margin: 0;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-inline-start: 3px solid var(--border-light);
+  padding: 0;
   color: var(--text-body);
+  font-style: italic;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -85,7 +130,9 @@
   --tone: var(--text-secondary);
   width: 44px;
   height: 44px;
-  border: 8px solid var(--card-default);
+  border: 0;
+  background-clip: content-box;
+  padding: 8px;
   background: color-mix(in srgb, var(--tone) 30%, var(--card-default));
   color: var(--text-primary);
   cursor: pointer;
@@ -202,7 +249,7 @@
   }
 
   &:has(input:checked) {
-    box-shadow: inset 0 0 0 2px var(--tone);
+    background: color-mix(in srgb, var(--tone) 40%, var(--card-default));
     font-weight: 700;
   }
 

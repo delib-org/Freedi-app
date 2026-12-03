@@ -206,6 +206,8 @@ export interface DocumentSettings {
   footerMode?: FooterMode;
   /** Research Mode: wordings tested by arguments. Absent means off. */
   researchMode?: boolean;
+  /** Researchers are anonymous unless an admin turns this on. */
+  researchShowNames?: boolean;
 }
 
 // Default branding constants

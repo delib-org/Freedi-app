@@ -133,7 +133,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   store = {
     statements: {
-      doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true, hideUserIdentity: false } },
+      doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true, researchShowNames: true } },
       p: { statementId: 'p', parentId: 'doc', topParentId: 'doc', statementType: StatementType.paragraph, statement: 'Text', creatorId: 'owner' },
       k1: {
         statementId: 'k1', parentId: 'p', parents: ['doc', 'p'], statementType: StatementType.evidence, statement: 'Why',
@@ -307,7 +307,7 @@ describe('reading a wording', () => {
   });
 
   it('hides names when the document hides them', async () => {
-    settings({ hideUserIdentity: true });
+    settings({ researchShowNames: false, hideUserIdentity: false, identityDisplayMode: 'account' });
     const body = await (await readWording(call(undefined, 'GET'), wordingContext('p'))).json();
     expect(body.arguments[0].authorName).toBeNull();
   });
@@ -396,7 +396,7 @@ describe('limits', () => {
   });
 
   it('does not store a name the document hides', async () => {
-    settings({ hideUserIdentity: true });
+    settings({ researchShowNames: false, hideUserIdentity: false, identityDisplayMode: 'account' });
     const { argumentId } = await (await addArgument(call(newArgument))).json();
     expect((store.statements[argumentId].creator as Fields).displayName).not.toBe('reader');
   });
@@ -460,7 +460,7 @@ describe('the whole document', () => {
   });
 
   it('hides names but keeps one number per person', async () => {
-    settings({ hideUserIdentity: true });
+    settings({ researchShowNames: false, hideUserIdentity: false, identityDisplayMode: 'account' });
     const { wordings } = await read();
     expect(wordings[1].authorName).toBeNull();
     expect(wordings[1].authorNumber).toBe(wordings[0].arguments[1].authorNumber);
@@ -526,7 +526,7 @@ describe('after the simulation', () => {
 
 describe('after the review', () => {
   it('a document that says nothing about names hides them', async () => {
-    (store.statements.doc.signSettings as Fields).hideUserIdentity = undefined;
+    (store.statements.doc.signSettings as Fields).researchShowNames = undefined;
     const body = await (await readWording(call(undefined, 'GET'), wordingContext('p'))).json();
     expect(body.arguments[0].authorName).toBeNull();
   });

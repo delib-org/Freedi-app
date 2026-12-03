@@ -5944,5 +5944,20 @@
   "researchMode.how2.short": "Argumentar",
   "researchMode.how3.short": "Examinar",
   "researchMode.how4.short": "Evaluar",
-  "researchMode.how5.short": "Reemplazar"
+  "researchMode.how5.short": "Reemplazar",
+  "researchMode.accountNamesHelp": "Desactivado: las personas aparecen como Investigador 1, Investigador 2…",
+  "researchMode.hint.wish": "Cuánto se desea. Un lado del centro es a favor, el otro en contra. El número: cuántas personas evaluaron.",
+  "researchMode.hint.for": "Usted desea esta redacción.",
+  "researchMode.hint.against": "Usted no desea esta redacción.",
+  "researchMode.hint.endorse": "El argumento es sólido, aunque no le guste adónde lleva.",
+  "researchMode.hint.reject": "El argumento no se sostiene, aunque le guste adónde lleva.",
+  "researchMode.hint.cannotJudge": "No cuenta para ningún lado.",
+  "researchMode.hint.waiting": "Nadie lo ha examinado todavía, así que no cambia ninguna puntuación.",
+  "researchMode.hint.verdict": "Lo que dicen hasta ahora los exámenes y los argumentos sobre él.",
+  "researchMode.hint.filter": "Muestra solo estos párrafos: {n}",
+  "researchMode.hint.leads": "La propuesta más cercana a reemplazar el texto.",
+  "researchMode.hint.arguments": "Abre los argumentos, donde puede añadir y examinar.",
+  "researchMode.hint.improve": "Inicia una nueva propuesta a partir de este texto.",
+  "researchMode.hint.compare": "Qué cambia respecto a la redacción actual.",
+  "researchMode.hint.numbers": "Las medidas detrás de las barras, explicadas."
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import {
   DEFAULT_RESEARCH_MODE_ADVANCED,
@@ -9,14 +9,11 @@ import {
   resolveResearchModeAdvanced,
   ResearchModeSettings as ResearchModeFields,
 } from '@freedi/shared-types';
-import { IdentityDisplayMode } from '@/types/demographics';
 import styles from '../admin.module.scss';
 
 interface EditableSettings extends ResearchModeFields {
   enableSuggestions: boolean;
   requireGoogleLogin: boolean;
-  hideUserIdentity: boolean;
-  identityDisplayMode: IdentityDisplayMode;
 }
 
 interface ResearchModeSettingsProps {
@@ -73,9 +70,7 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
   const isOn = settings.researchMode === true;
   const advanced = resolveResearchModeAdvanced(settings.researchModeAdvanced);
   const isDefault = ADVANCED_KEYS.every((key) => advanced[key] === DEFAULT_RESEARCH_MODE_ADVANCED[key]);
-  /** What account names replaced, so switching back off restores it. */
-  const modeBeforeAccount = useRef<IdentityDisplayMode>('anonymous');
-  const showsAccountNames = settings.identityDisplayMode === 'account';
+  const showsNames = settings.researchShowNames === true;
 
   const setAdvanced = (key: keyof ResearchModeAdvanced, displayed: number): void => {
     if (!Number.isFinite(displayed)) return;
@@ -83,14 +78,6 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
     const value = Math.min(max, Math.max(min, displayed / DISPLAY_SCALE[key]));
     const whole = key === 'waitingPeriodDays' ? Math.round(value) : value;
     onChange({ researchModeAdvanced: { ...advanced, [key]: whole } });
-  };
-
-  const toggleAccountNames = (): void => {
-    if (!showsAccountNames) modeBeforeAccount.current = settings.identityDisplayMode;
-    onChange({
-      identityDisplayMode: showsAccountNames ? modeBeforeAccount.current : 'account',
-      hideUserIdentity: showsAccountNames,
-    });
   };
 
   return (
@@ -119,8 +106,9 @@ export default function ResearchModeSettings({ settings, onChange }: ResearchMod
           />
           <ToggleRow
             label={t('researchMode.accountNames')}
-            pressed={showsAccountNames}
-            onToggle={toggleAccountNames}
+            descriptions={[t('researchMode.accountNamesHelp')]}
+            pressed={showsNames}
+            onToggle={() => onChange({ researchShowNames: !showsNames })}
           />
 
           <details>

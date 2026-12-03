@@ -8,6 +8,7 @@ import HowItWorks from './HowItWorks';
 import Icon, { IconName } from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const FILTER_ICON: Record<ShowFilter, IconName> = {
@@ -76,14 +77,13 @@ export default function ResearchWorkBar() {
       <div className={styles.barRow}>
         {canExamine && waiting.length > 0 && (
           <Button
-            title={t('researchMode.next')}
             onClick={() => go({ show: location.show, argument: waiting[0].argumentId })}
           >
             {t('researchMode.nextWaiting').replace('{n}', String(waiting.length))}
           </Button>
         )}
         {canExamine && waiting.length === 0 && (
-          <span className={styles.ready} title={t('researchMode.nothingWaits')}>
+          <span className={styles.ready} data-hint-tap="" {...hint(t('researchMode.nothingWaits'))}>
             <Icon name="check" />
             <span className={styles.visuallyHidden}>{t('researchMode.nothingWaits')}</span>
           </span>
@@ -96,6 +96,7 @@ export default function ResearchWorkBar() {
               key={filter}
               icon={FILTER_ICON[filter]}
               label={t(`researchMode.show.${filter}`)}
+              more={t('researchMode.hint.filter').replace('{n}', String(countOf(filter)))}
               count={countOf(filter)}
               aria-pressed={show === filter}
               onClick={() => go({ show: filter })}

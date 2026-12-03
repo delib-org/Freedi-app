@@ -10,6 +10,7 @@ import ArgumentItem from './ArgumentItem';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 /** One argument with its parent in sight; replaces the list in the same place. */
@@ -53,7 +54,7 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
             type="button"
             className={clsx(styles.step, styles[`step--${each.counted}`])}
             aria-label={`${t(each.counted === 'critique' ? 'Critique' : 'Strengthen')}: ${each.isDeleted ? '…' : shortText(each.text)}`}
-            title={each.isDeleted ? '…' : shortText(each.text)}
+            {...hint(t(each.counted === 'critique' ? 'Critique' : 'Strengthen'), each.isDeleted ? '…' : shortText(each.text))}
             onClick={() => go({ ...base, wording: wording.wordingId, argument: each.argumentId })}
           >
             <Icon name={each.counted === 'critique' ? 'minus' : 'plus'} />

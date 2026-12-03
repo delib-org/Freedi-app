@@ -381,3 +381,9 @@ This replaces the layout parts of section 15; objects, names, flows and links ar
 4. Only actions that start something keep words: "Propose a wording", "Add an argument", "Examine the next argument".
 5. An icon always has a name (read aloud, shown on hover). The numbers panel and the filter line say the meaning in words, for touch screens.
 6. Colour never stands alone: critique is minus, strengthen is plus, a shield carries its sign, wish is round and examination is square.
+
+### Amendment (Tal, 2026-12-03)
+
+7. **Grouping without lines.** Near belongs together, far is another thing; arguments stand in two columns, strengthening and critique (one under the other on a phone); the three answers share one ground; the answer given is the solid one; only the leading proposal has a ground of its own. Lines are kept only where people type and for keyboard focus.
+8. **Every icon explains itself** in a small popup: hover, keyboard focus, or a long press; icons that only show something also open on a tap.
+9. **Anonymous by default.** People are Researcher 1, 2… unless an admin turns on "Show account names" (`signSettings.researchShowNames`). No other identity setting changes this.

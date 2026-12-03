@@ -17,6 +17,7 @@ import { HoldsMeter } from './Meters';
 import { useResearchMode } from './ResearchModeProvider';
 import WordingEvaluation from './WordingEvaluation';
 import WordingNumbers from './WordingNumbers';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 interface WordingCardProps {
@@ -67,7 +68,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           <span className={styles.avatar} aria-hidden="true">{initialOf(name)}</span>
           <span className={styles.name} dir="auto">{name}</span>
           {isLeading && (
-            <span className={styles.crown} role="img" aria-label={t('researchMode.leads')} title={t('researchMode.leads')}>
+            <span className={styles.crown} role="img" aria-label={t('researchMode.leads')} data-hint-tap="" {...hint(t('researchMode.leads'), t('researchMode.hint.leads'))}>
               <Icon name="crown" />
             </span>
           )}
@@ -104,18 +105,21 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       <div className={styles.toolbar}>
         <WordingEvaluation wording={wording} />
         <HoldsMeter wording={wording} />
+        <div className={styles.group}>
         <IconButton
           icon="chat"
           label={t('researchMode.arguments')}
+          more={t('researchMode.hint.arguments')}
           count={liveArguments.length}
           aria-expanded={isOpen}
           onClick={() => (isOpen ? go({ show: location.show, paragraph: wording.paragraphId }) : open(wordingId))}
         />
         {pending > 0 && (
-          <span className={styles.pending} role="img" aria-label={`${t('researchMode.waiting')}: ${pending}`} title={t('researchMode.waiting')}>
+          <span className={styles.pending} role="img" aria-label={`${t('researchMode.waiting')}: ${pending}`} data-hint-tap="" {...hint(t('researchMode.waiting'), t('researchMode.hint.waiting'))}>
             <Icon name="hourglass" /> {pending}
           </span>
         )}
+        </div>
         <span className={styles.spacer} />
         {!isReadOnly && view?.canPropose && isCurrent && (
           <button
@@ -132,6 +136,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           <IconButton
             icon="pencil"
             label={t('researchMode.improveWording')}
+            more={t('researchMode.hint.improve')}
             onClick={() => {
               if (!mayAct()) return;
               onImprove(wording);
@@ -142,6 +147,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           <IconButton
             icon="compare"
             label={t('researchMode.showDifferences')}
+            more={t('researchMode.hint.compare')}
             aria-pressed={showDiff}
             onClick={() => setShowDiff(!showDiff)}
           />
@@ -149,6 +155,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         <IconButton
           icon="chart"
           label={t(showNumbers ? 'researchMode.hideNumbers' : 'researchMode.showNumbers')}
+          more={t('researchMode.hint.numbers')}
           aria-expanded={showNumbers}
           onClick={() => setShowNumbers(!showNumbers)}
         />

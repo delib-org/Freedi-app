@@ -9,6 +9,7 @@ import { useUIStore } from '@/store/uiStore';
 import { logError } from '@/lib/utils/errorHandling';
 import { buildSearch, Draft, isMissing, parseLocation, ResearchLocation, resolveLocation } from '@/lib/researchMode/view';
 import type { ResearchDocumentView } from '@/lib/researchMode/viewTypes';
+import HintLayer from './HintLayer';
 
 const STATUS = { UNAUTHORIZED: 401, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409 } as const;
 /** The score follows a write by a moment: look again after these waits. */
@@ -217,6 +218,7 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
   return (
     <ResearchModeContext.Provider value={value}>
       {children}
+      <HintLayer />
       {isSigningIn && (
         <Modal title={t('Sign In Required')} onClose={() => setIsSigningIn(false)}>
           {/* Reloads this address, so the reader lands where they were */}

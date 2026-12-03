@@ -5927,5 +5927,20 @@
   "researchMode.how2.short": "Argue",
   "researchMode.how3.short": "Examine",
   "researchMode.how4.short": "Evaluate",
-  "researchMode.how5.short": "Replace"
+  "researchMode.how5.short": "Replace",
+  "researchMode.accountNamesHelp": "Off: people appear as Researcher 1, Researcher 2…",
+  "researchMode.hint.wish": "How much people want it. One side of the middle is for, the other is against. The number: how many evaluated.",
+  "researchMode.hint.for": "You want this wording.",
+  "researchMode.hint.against": "You do not want this wording.",
+  "researchMode.hint.endorse": "The argument is sound, even if you do not like where it leads.",
+  "researchMode.hint.reject": "The argument does not hold, even if you like where it leads.",
+  "researchMode.hint.cannotJudge": "Counts for neither side.",
+  "researchMode.hint.waiting": "Nobody examined it yet, so it changes no score.",
+  "researchMode.hint.verdict": "What the examinations and the arguments on it say so far.",
+  "researchMode.hint.filter": "Shows only these paragraphs: {n}",
+  "researchMode.hint.leads": "The proposal closest to replacing the text.",
+  "researchMode.hint.arguments": "Opens the arguments, where you can add and examine.",
+  "researchMode.hint.improve": "Starts a new proposal from this text.",
+  "researchMode.hint.compare": "What changes from the current wording.",
+  "researchMode.hint.numbers": "The measures behind the bars, explained."
 }

@@ -5942,5 +5942,20 @@
   "researchMode.how2.short": "استدلال",
   "researchMode.how3.short": "سنجش",
   "researchMode.how4.short": "ارزیابی",
-  "researchMode.how5.short": "جایگزینی"
+  "researchMode.how5.short": "جایگزینی",
+  "researchMode.accountNamesHelp": "خاموش: افراد به‌صورت پژوهشگر ۱، پژوهشگر ۲… نشان داده می‌شوند",
+  "researchMode.hint.wish": "چقدر خواسته می‌شود. یک سوی میانه موافق و سوی دیگر مخالف است. عدد: چند نفر ارزیابی کردند.",
+  "researchMode.hint.for": "شما این نگارش را می‌خواهید.",
+  "researchMode.hint.against": "شما این نگارش را نمی‌خواهید.",
+  "researchMode.hint.endorse": "استدلال درست است، حتی اگر نتیجه‌اش را نپسندید.",
+  "researchMode.hint.reject": "استدلال درست نیست، حتی اگر نتیجه‌اش را بپسندید.",
+  "researchMode.hint.cannotJudge": "برای هیچ طرفی شمرده نمی‌شود.",
+  "researchMode.hint.waiting": "هنوز کسی آن را نسنجیده، پس امتیازی را تغییر نمی‌دهد.",
+  "researchMode.hint.verdict": "آنچه سنجش‌ها و استدلال‌های مربوط تاکنون می‌گویند.",
+  "researchMode.hint.filter": "فقط این بندها را نشان می‌دهد: {n}",
+  "researchMode.hint.leads": "نزدیک‌ترین پیشنهاد به جایگزینی متن.",
+  "researchMode.hint.arguments": "استدلال‌ها را باز می‌کند؛ آنجا می‌توانید بیفزایید و بسنجید.",
+  "researchMode.hint.improve": "پیشنهادی تازه را از این متن آغاز می‌کند.",
+  "researchMode.hint.compare": "چه چیزی نسبت به نگارش کنونی تغییر می‌کند.",
+  "researchMode.hint.numbers": "سنجه‌های پشت نوارها، با توضیح."
 }

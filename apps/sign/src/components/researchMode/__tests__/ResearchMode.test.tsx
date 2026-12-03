@@ -66,7 +66,7 @@ const button = (name: RegExp) => screen.getAllByRole('button', { name })[0];
 describe('Research Mode on the document', () => {
   it('shows words first, numbers on request', async () => {
     await open('?paragraph=p');
-    expect(screen.getAllByRole('img', { name: /researchMode.state.untested/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /researchMode.state.untested/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText('researchMode.corroboration')).toBeNull();
     fireEvent.click(button(/showNumbers/));
     expect(screen.getByText('researchMode.corroboration')).toBeTruthy();
@@ -305,5 +305,22 @@ describe('Research Mode on the document', () => {
     fireEvent.click(button(/showAllParagraphs/));
     expect(window.location.search).toBe('');
     expect(screen.getByText('the paragraph')).toBeTruthy();
+  });
+
+  it('explains an icon in a popup, and Escape closes only the popup', async () => {
+    await open('?paragraph=p');
+    fireEvent.click(button(/researchMode.state.untested/));
+    expect(await screen.findByText('researchMode.stateMeaning.untested')).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByText('researchMode.stateMeaning.untested')).toBeNull();
+    expect(window.location.search).toBe('?paragraph=p');
+  });
+
+  it('shows the two sides beside each other, each with its own arguments', async () => {
+    const support = { ...argument, argumentId: 'k2', text: 'Clear enough', counted: 'strengthen' as const, chosen: 'strengthen' as const };
+    view = { ...base, wordings: [{ ...base.wordings[0], arguments: [argument, support] }] };
+    await open('?wording=p');
+    expect(within(screen.getByRole('region', { name: 'Strengthen' })).getByText('Clear enough')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Critique' })).getByText('Too vague')).toBeTruthy();
   });
 });

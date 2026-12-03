@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Icon from './Icon';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const STEPS = [
@@ -39,13 +40,13 @@ export default function HowItWorks() {
         }
       }}
     >
-      <summary className={styles.icon} title={t('researchMode.howTitle')}>
+      <summary className={styles.icon}>
         <Icon name="help" />
         <span className={styles.howTitle}>{t('researchMode.howTitle')}</span>
       </summary>
       <ol className={styles.howSteps}>
         {STEPS.map(([step, icon]) => (
-          <li key={step} title={t(`researchMode.${step}`)}>
+          <li key={step} data-hint-tap="" tabIndex={0} {...hint(t(`researchMode.${step}.short`), t(`researchMode.${step}`))}>
             <Icon name={icon} />
             <span>{t(`researchMode.${step}.short`)}</span>
             <span className={styles.visuallyHidden}>{t(`researchMode.${step}`)}</span>

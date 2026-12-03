@@ -41,20 +41,26 @@
   &--alert {
     color: var(--text-primary);
     font-weight: 700;
-    box-shadow: inset 0 -3px 0 var(--warning);
-    border-radius: 0;
+
+    // Something waits inside
+    &::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--warning);
+    }
   }
 
   // An examination is a box, a wish is round
   &--boxed {
-    border: 1px solid var(--text-secondary);
     border-radius: var(--radius-sm);
   }
 
+  // Figure and ground: the answer given is the solid one
   &[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--tone) 22%, var(--card-default));
-    box-shadow: inset 0 0 0 2px var(--tone);
-    color: var(--text-primary);
+    background: var(--btn-primary);
+    color: var(--card-default);
     font-weight: 700;
   }
 
@@ -65,6 +71,7 @@
 }
 
 .icon,
+.meter,
 .add,
 .opener,
 .select,
@@ -108,7 +115,8 @@
   }
 
   &--mine {
-    box-shadow: inset 0 0 0 2px var(--warning);
+    font-weight: 700;
+    background: color-mix(in srgb, var(--warning) 45%, var(--card-default));
   }
 }
 
@@ -118,8 +126,40 @@
   font-weight: 700;
 }
 
+/* The three answers are one thing: together on one ground. */
+.answers {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--btn-primary) 7%, var(--card-default));
+}
+
+.hint {
+  position: fixed;
+  z-index: 1200;
+  display: grid;
+  gap: 0.25rem;
+  max-width: min(17rem, calc(100vw - 16px));
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: var(--card-default);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--h6-font-size);
+  line-height: 1.4;
+}
+
+/* Only explains: pressing it does nothing else. */
+.meter,
+.pending {
+  cursor: help;
+}
+
 .meter {
   --tone: var(--text-secondary);
+  border: 0;
+  background: none;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -165,8 +205,7 @@
   }
 
   &--empty {
-    border: 1px dashed var(--text-secondary);
-    background: transparent;
+    height: 2px;
   }
 }
 
@@ -193,7 +232,14 @@
     width: 14px;
     height: 8px;
     border-radius: 3px;
-    border: 1px solid var(--text-secondary);
+  }
+
+  // Full, half, a dot: the shape says it without the colour
+  &--later {
+    align-self: center;
+    max-width: 6px;
+    max-height: 6px;
+    background: var(--text-caption);
   }
 
   &--met {
@@ -201,7 +247,7 @@
   }
 
   &--open {
-    background: repeating-linear-gradient(45deg, var(--warning) 0 3px, transparent 3px 6px);
+    background: linear-gradient(to top, var(--warning) 50%, var(--border-light) 50%);
   }
 }
 

@@ -5944,5 +5944,20 @@
   "researchMode.how2.short": "Begründen",
   "researchMode.how3.short": "Prüfen",
   "researchMode.how4.short": "Bewerten",
-  "researchMode.how5.short": "Ersetzen"
+  "researchMode.how5.short": "Ersetzen",
+  "researchMode.accountNamesHelp": "Aus: Personen erscheinen als Forschende 1, Forschende 2…",
+  "researchMode.hint.wish": "Wie sehr es gewünscht wird. Eine Seite der Mitte ist dafür, die andere dagegen. Die Zahl: wie viele bewertet haben.",
+  "researchMode.hint.for": "Sie wünschen diese Formulierung.",
+  "researchMode.hint.against": "Sie wünschen diese Formulierung nicht.",
+  "researchMode.hint.endorse": "Das Argument ist stichhaltig, auch wenn Ihnen das Ergebnis nicht gefällt.",
+  "researchMode.hint.reject": "Das Argument trägt nicht, auch wenn Ihnen das Ergebnis gefällt.",
+  "researchMode.hint.cannotJudge": "Zählt für keine Seite.",
+  "researchMode.hint.waiting": "Noch nicht geprüft, daher ändert es keine Bewertung.",
+  "researchMode.hint.verdict": "Was die Prüfungen und die Argumente dazu bisher sagen.",
+  "researchMode.hint.filter": "Zeigt nur diese Absätze: {n}",
+  "researchMode.hint.leads": "Der Vorschlag, der dem Ersetzen des Textes am nächsten ist.",
+  "researchMode.hint.arguments": "Öffnet die Argumente, dort können Sie ergänzen und prüfen.",
+  "researchMode.hint.improve": "Beginnt einen neuen Vorschlag aus diesem Text.",
+  "researchMode.hint.compare": "Was sich gegenüber der aktuellen Formulierung ändert.",
+  "researchMode.hint.numbers": "Die Werte hinter den Balken, erklärt."
 }

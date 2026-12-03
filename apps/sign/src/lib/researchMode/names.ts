@@ -1,15 +1,12 @@
 import type { ResearchPlace, Statement } from '@freedi/shared-types';
 import type { ParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { getAnonymousDisplayName } from '@/lib/utils/user';
-import { resolveIdentityDisplayMode } from '@/types/demographics';
 
-/** Account names are shown only where the document says so; a missing setting hides them, as in all of Sign. */
+/** Researchers are anonymous by default; the document's other identity settings do not change that. */
 export function hidesNames(document: Statement): boolean {
-  const { signSettings } = document as {
-    signSettings?: { identityDisplayMode?: string; hideUserIdentity?: boolean };
-  };
+  const { signSettings } = document as { signSettings?: { researchShowNames?: boolean } };
 
-  return resolveIdentityDisplayMode(signSettings ?? {}) !== 'account';
+  return signSettings?.researchShowNames !== true;
 }
 
 /** Statements can be read without this API, so a hidden name is not stored on one. */

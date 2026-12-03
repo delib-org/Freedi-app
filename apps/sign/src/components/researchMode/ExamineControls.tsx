@@ -6,6 +6,7 @@ import type { ArgumentView } from '@/lib/researchMode/viewTypes';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const CHOICES = [
@@ -15,12 +16,12 @@ const CHOICES = [
 ] as const;
 
 /** The examinations, where the reader cannot add one. */
-export function Tally({ argument }: { argument: ArgumentView }) {
+export function Tally({ argument, more }: { argument: ArgumentView; more?: string }) {
   const { t } = useTranslation();
   const label = `${t('researchMode.endorse')}: ${argument.endorsements} · ${t('researchMode.reject')}: ${argument.rejections}`;
 
   return (
-    <span className={styles.tally} role="img" aria-label={label} title={label}>
+    <span className={styles.tally} role="img" aria-label={label} data-hint-tap="" {...hint(label, more)}>
       <Icon name="check" /> {argument.endorsements} <Icon name="cross" /> {argument.rejections}
     </span>
   );
@@ -34,9 +35,9 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
 
   if (argument.isMine || view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly') {
     return (
-      <span className={styles.group} title={argument.isMine ? t('researchMode.ownArgument') : undefined}>
+      <span className={styles.group}>
         {argument.isMine && <span className={styles.visuallyHidden}>{t('researchMode.ownArgument')}</span>}
-        <Tally argument={argument} />
+        <Tally argument={argument} more={argument.isMine ? t('researchMode.ownArgument') : undefined} />
       </span>
     );
   }
@@ -52,9 +53,10 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
 
   return (
     <div className={styles.group} role="group" aria-labelledby={`${id}-q`}>
-      <span id={`${id}-q`} className={isFocused ? styles.question : styles.visuallyHidden} title={t('researchMode.examineHelp')}>
+      <span id={`${id}-q`} className={isFocused ? styles.question : styles.visuallyHidden} data-hint-tap="" {...hint(t('researchMode.examineQuestion'), t('researchMode.examineHelp'))}>
         {t('researchMode.examineQuestion')}
       </span>
+      <span className={styles.answers}>
       {CHOICES.map(({ vote, value, icon, tone }) => (
         <IconButton
           key={vote}
@@ -62,12 +64,14 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
           tone={tone}
           isBoxed
           label={t(`researchMode.${vote}`)}
+          more={t(`researchMode.hint.${vote}`)}
           count={value === 1 ? argument.endorsements : value === -1 ? argument.rejections : undefined}
           aria-pressed={argument.myVote === value}
           disabled={isSaving}
           onClick={() => choose(vote, value)}
         />
       ))}
+      </span>
     </div>
   );
 }

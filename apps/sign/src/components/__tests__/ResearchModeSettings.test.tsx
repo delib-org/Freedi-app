@@ -33,7 +33,7 @@ describe('ResearchModeSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enable Suggestions' }));
     expect(onChange).toHaveBeenLastCalledWith({ enableSuggestions: true });
     fireEvent.click(screen.getByRole('button', { name: 'researchMode.accountNames' }));
-    expect(onChange).toHaveBeenLastCalledWith({ identityDisplayMode: 'account', hideUserIdentity: false });
+    expect(onChange).toHaveBeenLastCalledWith({ researchShowNames: true });
   });
 
   it('shows certainty as a percentage, stores a fraction and clamps', () => {
@@ -57,13 +57,12 @@ describe('ResearchModeSettings', () => {
     expect(input.value).toBe('4');
   });
 
-  it('switching account names off restores the mode it replaced', () => {
-    const form = { ...on, identityDisplayMode: 'form' as const };
-    const { rerender } = render(<ResearchModeSettings settings={form} onChange={onChange} />);
+  it('names are off until an admin turns them on', () => {
+    const { rerender } = render(<ResearchModeSettings settings={{ ...on, identityDisplayMode: 'account' }} onChange={onChange} />);
     const toggle = screen.getByRole('button', { name: 'researchMode.accountNames' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    rerender(<ResearchModeSettings settings={{ ...on, researchShowNames: true }} onChange={onChange} />);
     fireEvent.click(toggle);
-    rerender(<ResearchModeSettings settings={{ ...form, ...onChange.mock.calls[0][0] }} onChange={onChange} />);
-    fireEvent.click(toggle);
-    expect(onChange).toHaveBeenLastCalledWith({ identityDisplayMode: 'form', hideUserIdentity: true });
+    expect(onChange).toHaveBeenLastCalledWith({ researchShowNames: false });
   });
 });

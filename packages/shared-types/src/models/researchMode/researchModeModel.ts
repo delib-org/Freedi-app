@@ -82,6 +82,8 @@ export type ResearchModeAdvanced = InferOutput<typeof ResearchModeAdvancedSchema
 /** The Research Mode part of a document's `signSettings`. Absent until first used. */
 export const ResearchModeSettingsSchema = object({
 	researchMode: optional(boolean()),
+	/** Researchers are anonymous unless an admin turns this on. */
+	researchShowNames: optional(boolean()),
 	researchModeAdvanced: optional(ResearchModeAdvancedSchema),
 });
 
@@ -152,6 +154,12 @@ export function mergeResearchModeSettings(
 
 	const mode = typeof after.researchMode === 'boolean' ? after.researchMode : before.researchMode;
 	if (typeof mode === 'boolean') merged.researchMode = mode;
+
+	const showNames =
+		typeof after.researchShowNames === 'boolean'
+			? after.researchShowNames
+			: before.researchShowNames;
+	if (typeof showNames === 'boolean') merged.researchShowNames = showNames;
 
 	if (before.researchModeAdvanced !== undefined || after.researchModeAdvanced !== undefined) {
 		merged.researchModeAdvanced = resolveResearchModeAdvanced(

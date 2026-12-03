@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
+import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const CHOICES = ['instant', 'daily', 'none'] as const;
@@ -30,7 +31,7 @@ export default function FollowingChoice() {
   };
 
   return (
-    <div className={styles.field} title={t('researchMode.following')}>
+    <div className={styles.field} {...hint(t('researchMode.following'))}>
       <Icon name="bell" />
       <label htmlFor={id} className={styles.visuallyHidden}>{t('researchMode.following')}</label>
       <select

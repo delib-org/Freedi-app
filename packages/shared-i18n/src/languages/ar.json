@@ -5944,5 +5944,20 @@
   "researchMode.how2.short": "حاجج",
   "researchMode.how3.short": "افحص",
   "researchMode.how4.short": "قيّم",
-  "researchMode.how5.short": "استبدل"
+  "researchMode.how5.short": "استبدل",
+  "researchMode.accountNamesHelp": "عند الإيقاف: يظهر الأشخاص كباحث 1، باحث 2…",
+  "researchMode.hint.wish": "مدى رغبة الناس فيها. جانب من الوسط مع، والآخر ضد. الرقم: عدد من قيّموا.",
+  "researchMode.hint.for": "أنت تريد هذه الصياغة.",
+  "researchMode.hint.against": "أنت لا تريد هذه الصياغة.",
+  "researchMode.hint.endorse": "الحجة سليمة، حتى لو لم يعجبك ما تؤدي إليه.",
+  "researchMode.hint.reject": "الحجة لا تصمد، حتى لو أعجبك ما تؤدي إليه.",
+  "researchMode.hint.cannotJudge": "لا يُحسب لأي جانب.",
+  "researchMode.hint.waiting": "لم يفحصها أحد بعد، لذا لا تغيّر أي نتيجة.",
+  "researchMode.hint.verdict": "ما تقوله الفحوص والحجج حولها حتى الآن.",
+  "researchMode.hint.filter": "يعرض هذه الفقرات فقط: {n}",
+  "researchMode.hint.leads": "الاقتراح الأقرب إلى استبدال النص.",
+  "researchMode.hint.arguments": "يفتح الحجج، حيث يمكنك الإضافة والفحص.",
+  "researchMode.hint.improve": "يبدأ اقتراحًا جديدًا من هذا النص.",
+  "researchMode.hint.compare": "ما الذي يتغير عن الصياغة الحالية.",
+  "researchMode.hint.numbers": "المقاييس وراء الأشرطة، مع الشرح."
 }

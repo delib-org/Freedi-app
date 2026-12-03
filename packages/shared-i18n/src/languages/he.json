@@ -5980,5 +5980,20 @@
   "researchMode.how2.short": "טוענים",
   "researchMode.how3.short": "בוחנים",
   "researchMode.how4.short": "מעריכים",
-  "researchMode.how5.short": "מחליפים"
+  "researchMode.how5.short": "מחליפים",
+  "researchMode.accountNamesHelp": "כבוי: אנשים מופיעים כחוקר 1, חוקר 2…",
+  "researchMode.hint.wish": "עד כמה רוצים אותו. צד אחד של האמצע הוא בעד, השני נגד. המספר: כמה העריכו.",
+  "researchMode.hint.for": "אתם רוצים את הנוסח הזה.",
+  "researchMode.hint.against": "אתם לא רוצים את הנוסח הזה.",
+  "researchMode.hint.endorse": "הטיעון נכון, גם אם לא אוהבים לאן הוא מוביל.",
+  "researchMode.hint.reject": "הטיעון לא מחזיק, גם אם אוהבים לאן הוא מוביל.",
+  "researchMode.hint.cannotJudge": "לא נספר לאף צד.",
+  "researchMode.hint.waiting": "עוד לא נבחן, ולכן אינו משפיע על הניקוד.",
+  "researchMode.hint.verdict": "מה שהבחינות והטיעונים עליו אומרים עד כה.",
+  "researchMode.hint.filter": "מציג רק את הפסקאות האלה: {n}",
+  "researchMode.hint.leads": "ההצעה הקרובה ביותר להחליף את הטקסט.",
+  "researchMode.hint.arguments": "פותח את הטיעונים. שם מוסיפים ובוחנים.",
+  "researchMode.hint.improve": "מתחיל הצעה חדשה מהטקסט הזה.",
+  "researchMode.hint.compare": "מה משתנה לעומת הנוסח הנוכחי.",
+  "researchMode.hint.numbers": "המדדים שמאחורי הפסים, עם הסבר."
 }
