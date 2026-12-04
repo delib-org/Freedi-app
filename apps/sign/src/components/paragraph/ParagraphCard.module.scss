@@ -614,6 +614,55 @@
     color: var(--heat-viewership-border);
     border: 1px solid var(--heat-viewership-border);
   }
+
+  [data-heat-type="corroboration"] &,
+  [data-heat-type="evaluation"] &,
+  [data-heat-type="combined"] & {
+    color: var(--heat-research-border);
+    border: 1px solid var(--heat-research-border);
+  }
+}
+
+
+// Research Mode heat maps: approval's red to green, read the same way
+.heatmap-corroboration,
+.heatmap-evaluation,
+.heatmap-combined {
+  &.heatmap-level-1 {
+    background: var(--heat-approval-1);
+    .stateIndicator {
+      background: var(--heat-research-border);
+      width: 2px;
+    }
+  }
+  &.heatmap-level-2 {
+    background: var(--heat-approval-2);
+    .stateIndicator {
+      background: var(--heat-research-border);
+      width: 3px;
+    }
+  }
+  &.heatmap-level-3 {
+    background: var(--heat-approval-3);
+    .stateIndicator {
+      background: var(--heat-research-border);
+      width: 3px;
+    }
+  }
+  &.heatmap-level-4 {
+    background: var(--heat-approval-4);
+    .stateIndicator {
+      background: var(--heat-research-border);
+      width: 4px;
+    }
+  }
+  &.heatmap-level-5 {
+    background: var(--heat-approval-5);
+    .stateIndicator {
+      background: var(--heat-research-border);
+      width: 5px;
+    }
+  }
 }
 
 // Consensus badge - shows approval statistics
@@ -776,11 +825,12 @@
     flex-direction: row-reverse;
   }
 
+  // At the end of the first line, where the text leaves room for it
   .heatBadge {
     left: var(--spacing-xs);
     right: auto;
-    inset-inline-end: auto;
-    inset-inline-start: var(--spacing-xs);
+    inset-inline-start: auto;
+    inset-inline-end: var(--spacing-xs);
   }
 
   .consensusBadge {

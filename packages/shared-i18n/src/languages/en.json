@@ -6080,5 +6080,9 @@
   "researchMode.email.newQuestion": "New question",
   "researchMode.email.newPart": "New part that must hold",
   "researchMode.email.newConsequence": "New consequence",
-  "researchMode.questionsForMe": "Questions on your texts: {n}"
+  "researchMode.questionsForMe": "Questions on your texts: {n}",
+  "heatMap.fails": "Fails",
+  "heatMap.holds": "Holds up",
+  "heatMap.against": "Against",
+  "heatMap.for": "For"
 }

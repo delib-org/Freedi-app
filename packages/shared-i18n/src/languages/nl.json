@@ -6097,5 +6097,9 @@
   "researchMode.email.newQuestion": "Nieuwe vraag",
   "researchMode.email.newPart": "Nieuw onderdeel dat moet kloppen",
   "researchMode.email.newConsequence": "Nieuw gevolg",
-  "researchMode.questionsForMe": "Vragen over uw teksten: {n}"
+  "researchMode.questionsForMe": "Vragen over uw teksten: {n}",
+  "heatMap.fails": "Houdt geen stand",
+  "heatMap.holds": "Houdt stand",
+  "heatMap.against": "Tegen",
+  "heatMap.for": "Voor"
 }

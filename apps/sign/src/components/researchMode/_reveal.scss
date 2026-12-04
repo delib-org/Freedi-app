@@ -57,8 +57,8 @@
   }
 }
 
-/* No background behind the sentence, not even ParagraphCard's own; the line says which one */
-.paper .paperText > article {
+/* No background behind the sentence, not even ParagraphCard's own; the line says which one. A heat map's colour stays. */
+.paper .paperText > article:not([data-heat-type]) {
   background-color: transparent;
 }
 

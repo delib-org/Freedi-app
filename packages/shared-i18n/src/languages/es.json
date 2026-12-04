@@ -6097,5 +6097,9 @@
   "researchMode.email.newQuestion": "Nueva pregunta",
   "researchMode.email.newPart": "Nueva parte que debe cumplirse",
   "researchMode.email.newConsequence": "Nueva consecuencia",
-  "researchMode.questionsForMe": "Preguntas sobre sus textos: {n}"
+  "researchMode.questionsForMe": "Preguntas sobre sus textos: {n}",
+  "heatMap.fails": "No resiste",
+  "heatMap.holds": "Resiste",
+  "heatMap.against": "En contra",
+  "heatMap.for": "A favor"
 }
