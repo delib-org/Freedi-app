@@ -23,11 +23,7 @@ import {
 	UNTESTED_RESEARCH_SCORE,
 	type Statement,
 } from '@freedi/shared-types';
-import {
-	fallbackVerdict,
-	countedRelation,
-	scoreArgument,
-} from '../argumentScorer';
+import { fallbackVerdict, countedRelation, scoreArgument } from '../argumentScorer';
 import { finishJob, runResearchModeJob } from '../fn_onResearchModeJob';
 import { argumentsBelow, scoreTree, type StoredVote } from '../scoreTree';
 
