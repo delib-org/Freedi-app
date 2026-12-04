@@ -8,20 +8,30 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import useClickOutside from '@/controllers/hooks/useClickOutside';
 import { DB } from '@/controllers/db/config';
 import { getStatementSubscriptionId } from '@/controllers/general/helpers';
+import MenuOption from '@/view/components/menu/MenuOption';
 import NotificationPreferences from './NotificationPreferences';
 import BellIcon from '@/assets/icons/bellIcon.svg?react';
 import BellSlashIcon from '@/assets/icons/bellSlashIcon.svg?react';
 import styles from './NotificationSettingsButton.module.scss';
 import { logError } from '@/utils/errorHandling';
 
+// Same icon width the other menu rows use, so the labels line up.
+const MENU_ICON_STYLE = { width: '24px' };
+
 interface NotificationSettingsButtonProps {
 	statementId: string;
 	headerStyle?: { color: string; backgroundColor: string };
+	/**
+	 * Render as a normal menu row (icon, label, whole row clickable) whose panel opens
+	 * in place under the row, so the menu body never clips it.
+	 */
+	asMenuRow?: boolean;
 }
 
 const NotificationSettingsButton: React.FC<NotificationSettingsButtonProps> = ({
 	statementId,
 	headerStyle,
+	asMenuRow = false,
 }) => {
 	const { t } = useTranslation();
 	const [openSettings, setOpenSettings] = useState(false);
@@ -189,6 +199,26 @@ const NotificationSettingsButton: React.FC<NotificationSettingsButtonProps> = ({
 			<NotificationPreferences statementId={statementId} />
 		</>
 	);
+
+	if (asMenuRow) {
+		return (
+			<>
+				<MenuOption
+					label={t('Notifications')}
+					icon={
+						allNotificationsOff ? (
+							<BellSlashIcon style={MENU_ICON_STYLE} />
+						) : (
+							<BellIcon style={MENU_ICON_STYLE} />
+						)
+					}
+					onOptionClick={() => setOpenSettings(!openSettings)}
+					aria-expanded={openSettings}
+				/>
+				{openSettings && <div className={styles.inlinePanel}>{panel}</div>}
+			</>
+		);
+	}
 
 	return (
 		<div className={styles.container} ref={containerRef}>

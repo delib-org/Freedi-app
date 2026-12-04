@@ -175,3 +175,11 @@
 		opacity: 1;
 	}
 }
+// Panel opened from a menu row: sits in the flow under the row, not floating.
+// Full height: the menu scrolls as a whole (a flex child would otherwise shrink).
+.inlinePanel {
+	flex-shrink: 0;
+	width: 100%;
+	background-color: var(--card-default);
+	border-bottom: 1px solid rgba(199, 215, 247, 0.4);
+}

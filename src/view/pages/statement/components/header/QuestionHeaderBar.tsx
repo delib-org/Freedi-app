@@ -1,11 +1,12 @@
-import { FC } from 'react';
+import { FC, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { Screen, Statement, StatementType } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useOpenAskQuestion } from '@/controllers/hooks/useOpenAskQuestion';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
-import { statementSelector } from '@/redux/statements/statementsSlice';
+import { statementSelector, statementSubsSelector } from '@/redux/statements/statementsSlice';
+import { signLinkFor } from '@/utils/signLink';
 import { buildStatementPath } from '@/routes/statementPaths';
 import ApproveMembers from '@/view/components/approveMembers/WaitingList';
 import NotificationBtn from '@/view/components/notificationBtn/NotificationBtn';
@@ -52,6 +53,11 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 	const navigate = useNavigate();
 	const topParent = useAppSelector(statementSelector(statement.topParentId));
 	const user = useAppSelector(creatorSelector);
+	const children = useAppSelector(statementSubsSelector(statement.statementId));
+	const signUrl = useMemo(
+		() => signLinkFor(statement, children, user?.uid)?.url,
+		[statement, children, user?.uid],
+	);
 	const openAskQuestion = useOpenAskQuestion();
 	// A group is where questions are asked; the phone Discussion tab has no
 	// floating bar "+" any more, so the menu carries it (signed-in people only).
@@ -102,6 +108,7 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 				setIsMenuOpen={setIsMenuOpen}
 				headerStyle={TINT_STYLE}
 				variant="tint"
+				signUrl={signUrl}
 				isAdmin={isHost}
 				currentLanguage={currentLanguage}
 				t={t}
@@ -130,12 +137,7 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 						: undefined
 				}
 				isFollowMeActive={isFollowMeActive}
-				extraItems={
-					<div className={styles.header__menuRow}>
-						<NotificationSettingsButton statementId={statement.statementId} />
-						<span>{t('Notification settings')}</span>
-					</div>
-				}
+				extraItems={<NotificationSettingsButton statementId={statement.statementId} asMenuRow />}
 			/>
 		</div>
 	);

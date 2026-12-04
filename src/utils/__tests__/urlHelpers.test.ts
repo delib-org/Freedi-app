@@ -9,7 +9,7 @@ import {
 	isValidUrl,
 	getSignDocumentUrl,
 	getSignAdminUrl,
-	canOpenInSignApp,
+	getSignDocumentsUrl,
 } from '../urlHelpers';
 
 describe('urlHelpers', () => {
@@ -175,33 +175,9 @@ describe('urlHelpers', () => {
 		});
 	});
 
-	describe('canOpenInSignApp', () => {
-		it('should return true for option type', () => {
-			expect(canOpenInSignApp('option')).toBe(true);
-		});
-
-		it('should return true for document type', () => {
-			expect(canOpenInSignApp('document')).toBe(true);
-		});
-
-		it('should return true for question type', () => {
-			expect(canOpenInSignApp('question')).toBe(true);
-		});
-
-		it('should return false for statement type', () => {
-			expect(canOpenInSignApp('statement')).toBe(false);
-		});
-
-		it('should return false for group type', () => {
-			expect(canOpenInSignApp('group')).toBe(false);
-		});
-
-		it('should return false for unknown type', () => {
-			expect(canOpenInSignApp('unknown')).toBe(false);
-		});
-
-		it('should return false for empty string', () => {
-			expect(canOpenInSignApp('')).toBe(false);
+	describe('getSignDocumentsUrl', () => {
+		it('points at the documents list of the question', () => {
+			expect(getSignDocumentsUrl('q-1')).toMatch(/\/documents\/q-1$/);
 		});
 	});
 });

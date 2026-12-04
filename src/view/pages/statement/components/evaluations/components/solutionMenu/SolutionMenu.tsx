@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, FileSignature } from 'lucide-react';
 import DeleteIcon from '@/assets/icons/delete.svg?react';
 import DocumentIcon from '@/assets/icons/document.svg?react';
 import EditIcon from '@/assets/icons/editIcon.svg?react';
@@ -20,6 +20,7 @@ import RoutePicker from '@/view/components/statementRouter/RoutePicker/RoutePick
 import { Statement, StatementType } from '@freedi/shared-types';
 import { useSelector } from 'react-redux';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
+import { signLinkFor } from '@/utils/signLink';
 
 interface Props {
 	statement: Statement;
@@ -52,6 +53,8 @@ const SolutionMenu: FC<Props> = ({
 	const [showRoutePicker, setShowRoutePicker] = useState(false);
 	const isCreator = statement.creatorId === user?.uid;
 	const isCreatorOrAdmin = isCreator || isAdmin;
+	const canManage = isCreatorOrAdmin || statement.statementType === StatementType.statement;
+	const signLink = signLinkFor(statement, [], user?.uid);
 	const isOption = statement.statementType === StatementType.option;
 	const isDocumentMarked = statement.isDocument === true;
 	const isHide = statement.hide ? true : false;
@@ -72,7 +75,7 @@ const SolutionMenu: FC<Props> = ({
 	}
 
 	if (!isAuthorized) return null;
-	if (!isCreatorOrAdmin && statement.statementType !== StatementType.statement) return null;
+	if (!canManage && !signLink) return null;
 
 	return (
 		<>
@@ -83,6 +86,13 @@ const SolutionMenu: FC<Props> = ({
 				isCardMenu={true}
 				isNavMenu={false}
 			>
+				{signLink && (
+					<MenuOption
+						label={t('Open in Sign')}
+						icon={<FileSignature size={20} />}
+						onOptionClick={() => window.location.assign(signLink.url)}
+					/>
+				)}
 				{isAuthorized && isCreatorOrAdmin && (
 					<MenuOption
 						label={t('Edit Text')}
@@ -93,7 +103,7 @@ const SolutionMenu: FC<Props> = ({
 						}}
 					/>
 				)}
-				{isAuthorized && (
+				{canManage && (
 					<MenuOption
 						isOptionSelected={isOption}
 						icon={<LightBulbIcon />}
@@ -104,7 +114,7 @@ const SolutionMenu: FC<Props> = ({
 						}}
 					/>
 				)}
-				{isAuthorized && (
+				{canManage && (
 					<MenuOption
 						isOptionSelected={isResearch}
 						icon={<QuestionMarkIcon />}
@@ -122,7 +132,7 @@ const SolutionMenu: FC<Props> = ({
 						}}
 					/>
 				)}
-				{canToggleHide && (
+				{canManage && canToggleHide && (
 					<MenuOption
 						isOptionSelected={isHide}
 						icon={isHide ? <EyeIcon /> : <EyeCrossIcon />}
@@ -154,7 +164,7 @@ const SolutionMenu: FC<Props> = ({
 						}}
 					/>
 				)}
-				{routeTargets.length > 0 && (
+				{canManage && routeTargets.length > 0 && (
 					<MenuOption
 						label={t('Continue in…')}
 						icon={<ArrowUpRight size={20} />}
