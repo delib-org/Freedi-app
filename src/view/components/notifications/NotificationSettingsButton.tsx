@@ -15,6 +15,9 @@ import BellSlashIcon from '@/assets/icons/bellSlashIcon.svg?react';
 import styles from './NotificationSettingsButton.module.scss';
 import { logError } from '@/utils/errorHandling';
 
+// Same icon width the other menu rows use, so the labels line up.
+const MENU_ICON_STYLE = { width: '24px' };
+
 interface NotificationSettingsButtonProps {
 	statementId: string;
 	headerStyle?: { color: string; backgroundColor: string };
@@ -202,7 +205,13 @@ const NotificationSettingsButton: React.FC<NotificationSettingsButtonProps> = ({
 			<>
 				<MenuOption
 					label={t('Notifications')}
-					icon={allNotificationsOff ? <BellSlashIcon /> : <BellIcon />}
+					icon={
+						allNotificationsOff ? (
+							<BellSlashIcon style={MENU_ICON_STYLE} />
+						) : (
+							<BellIcon style={MENU_ICON_STYLE} />
+						)
+					}
 					onOptionClick={() => setOpenSettings(!openSettings)}
 					aria-expanded={openSettings}
 				/>

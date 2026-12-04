@@ -114,7 +114,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 		<>
 			<MenuOption
 				label={t('Language')}
-				icon={<GlobeIcon />}
+				icon={<GlobeIcon style={{ width: '24px' }} />}
 				onOptionClick={() => setShowLanguagePopover((prev) => !prev)}
 				buttonRef={languageRowRef}
 				aria-expanded={showLanguagePopover}
@@ -188,7 +188,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				{signUrl && (
 					<MenuOption
 						label={t('Open in Sign')}
-						icon={<FileSignature size={20} />}
+						icon={<FileSignature size={20} style={{ width: '24px' }} />}
 						onOptionClick={() => window.location.assign(signUrl)}
 					/>
 				)}
