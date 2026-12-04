@@ -1,5 +1,5 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { Collections, isResearchArgument, Statement, StatementType } from '@freedi/shared-types';
+import { Collections, isScoredArgument, ResearchFacet, Statement, StatementType } from '@freedi/shared-types';
 
 /** Values in one Firestore `in` filter. */
 const IN_LIMIT = 30;
@@ -10,6 +10,8 @@ export interface VoteDoc {
   evaluation: number;
   source?: string;
   isResearcher?: boolean;
+  facet?: ResearchFacet;
+  wordingId?: string;
 }
 
 /** Arguments below a wording; a deleted one hides what is under it. */
@@ -22,7 +24,7 @@ export async function readArguments(db: Firestore, wordingId: string): Promise<S
   const live = new Map(
     snapshot.docs
       .map((doc) => doc.data() as Statement)
-      .filter((argument) => isResearchArgument(argument) && argument.hide !== true)
+      .filter((argument) => isScoredArgument(argument) && argument.hide !== true)
       .map((argument) => [argument.statementId, argument])
   );
   const isConnected = (argument: Statement): boolean => {
@@ -84,7 +86,11 @@ export async function wasWordingTested(
       const argument = doc.data() as Statement;
 
       return (
-        isResearchArgument(argument) && argument.hide !== true && argument.creatorId !== creatorId
+        // What came along was not said of this wording
+        isScoredArgument(argument) &&
+        argument.researchCarriedFrom === undefined &&
+        argument.hide !== true &&
+        argument.creatorId !== creatorId
       );
     })
   );

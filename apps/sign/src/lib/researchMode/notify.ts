@@ -2,6 +2,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   Collections,
+  DialogicType,
   isResearchArgument,
   NotificationChannel,
   NotificationFrequency,
@@ -40,9 +41,11 @@ export function nextDigestAt(now: number): number {
 function eventOf(place: ResearchPlace, created: Statement): { event: ResearchEvent; targetPath: string } {
   const { document, documentId, paragraph, wording, node, isCurrent } = place;
   const isArgument = isResearchArgument(created);
+  const { researchLink: link } = created;
+  const param = link === 'premise' ? 'part' : (link ?? 'argument');
   const target = new URLSearchParams(
     isArgument
-      ? { argument: created.statementId }
+      ? { [param]: created.statementId, ...(link && link !== 'question' && { wording: wording.statementId }) }
       : { paragraph: paragraph.statementId, wording: created.statementId }
   );
   const targetPath = `/doc/${documentId}?${target}`;
@@ -55,10 +58,10 @@ function eventOf(place: ResearchPlace, created: Statement): { event: ResearchEve
       currentText: plainText(paragraph.statement),
       proposedText: isArgument ? onWording : created.statement,
       ...(isArgument &&
-        created.dialecticType && {
+        (created.dialecticType || link) && {
           argument: {
             text: created.statement,
-            dialecticType: created.dialecticType,
+            kind: link ?? (created.dialecticType === DialogicType.critique ? 'critique' : 'strengthen'),
             replyTo: isResearchArgument(node) ? node.statement : null,
             ...(created.researchSourceUrl && { sourceUrl: created.researchSourceUrl }),
           },

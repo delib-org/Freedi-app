@@ -6,7 +6,8 @@ import {
 	findResearchPlace,
 	EvidenceStatus,
 	isDiscussedParagraph,
-	isResearchArgument,
+	isScoredArgument,
+	isResearchPart,
 	isResearchModeOn,
 	isUsedOutsideMode,
 	resolveResearchModeAdvanced,
@@ -17,7 +18,7 @@ import {
 } from '@freedi/shared-types';
 import { updateReplacement } from './replacement';
 import { groupArguments } from './sameArguments';
-import { argumentsBelow, scoreTree, type StoredVote } from './scoreTree';
+import { argumentsBelow, partsWithBelow, scoreTree, type StoredVote } from './scoreTree';
 
 /** Firestore's limit on the values of one `in` filter. */
 const IN_LIMIT = 30;
@@ -59,6 +60,46 @@ export async function recomputeWording(db: Firestore, statementId: string): Prom
 	await updateReplacement(db, place);
 }
 
+function idOf({ statementId }: Statement): string {
+	return statementId;
+}
+
+async function groupsUnder(
+	rootIds: readonly string[],
+	all: readonly Statement[],
+): Promise<Map<string, string>> {
+	const found = await Promise.all(rootIds.map((rootId) => groupArguments(rootId, all)));
+
+	return new Map(found.flatMap((groups) => [...groups]));
+}
+
+/** Its premises and consequences with what is below them; other wordings may share them. */
+async function partsOf(
+	db: Firestore,
+	transaction: Transaction,
+	wordingId: string,
+): Promise<Statement[]> {
+	const statements = db.collection(Collections.statements);
+	const found = await transaction.get(
+		statements.where('researchPartOf', 'array-contains', wordingId),
+	);
+	const parts = found.docs.map((doc) => doc.data() as Statement);
+	const below = await Promise.all(
+		parts.map(({ statementId }) =>
+			transaction.get(
+				statements
+					.where('parents', 'array-contains', statementId)
+					.where('statementType', '==', StatementType.evidence),
+			),
+		),
+	);
+
+	return [
+		...parts,
+		...below.flatMap(({ docs }) => docs.map((doc) => doc.data() as Statement)),
+	];
+}
+
 /**
  * Score a wording and every argument under it, from what is stored now. The
  * whole tree at once, in a transaction, so two updates together end right.
@@ -81,17 +122,16 @@ async function rescoreWording(db: Firestore, place: ResearchPlace): Promise<void
 		]);
 		if (!wordingSnap.exists) return;
 
-		const liveArguments = argumentsBelow(
-			wordingId,
-			below.docs.map((doc) => doc.data() as Statement),
-		);
+		const ownTree = below.docs.map((doc) => doc.data() as Statement);
+		const liveArguments = argumentsBelow(wordingId, ownTree);
+		const parts = partsWithBelow(wordingId, await partsOf(db, transaction, wordingId));
 		const [evaluations, examinations] = await Promise.all([
 			votesOn(db, transaction, Collections.evaluations, [wordingId]),
 			votesOn(
 				db,
 				transaction,
 				Collections.researchExaminations,
-				liveArguments.map((argument) => argument.statementId),
+				[...liveArguments, ...parts].map(({ statementId }) => statementId),
 			),
 		]);
 		const { score, validities } = scoreTree(
@@ -99,10 +139,14 @@ async function rescoreWording(db: Firestore, place: ResearchPlace): Promise<void
 			liveArguments,
 			{ evaluations, examinations },
 			refutationWeight,
-			await groupArguments(wordingId, liveArguments),
+			await groupsUnder([wordingId, ...parts.filter(isResearchPart).map(idOf)], [
+				...liveArguments,
+				...parts,
+			]),
+			parts,
 		);
 
-		for (const argument of liveArguments) {
+		for (const argument of [...liveArguments, ...parts]) {
 			const researchValidity = validities.get(argument.statementId);
 			if (isDeepStrictEqual(researchValidity, argument.researchValidity)) continue;
 			transaction.update(statements.doc(argument.statementId), { researchValidity });
@@ -131,7 +175,7 @@ export async function liveArgumentsOf(db: Firestore, wordingId: string): Promise
 export async function unscoredArguments(db: Firestore, wordingId: string): Promise<Statement[]> {
 	return (await evidenceBelow(db, wordingId)).filter(
 		(argument) =>
-			isResearchArgument(argument) &&
+			isScoredArgument(argument) &&
 			argument.hide !== true &&
 			argument.evidenceStatus !== EvidenceStatus.scored,
 	);

@@ -1,6 +1,6 @@
 import { StatementType } from '../TypeEnums';
 import type { Statement } from '../statement/StatementTypes';
-import { isResearchModeOn } from './researchModeModel';
+import { isResearchModeOn, ResearchLink } from './researchModeModel';
 import { currentWordingIdOf, isEarlierWording, isUsedOutsideMode } from './researchReplacement';
 
 /**
@@ -11,7 +11,7 @@ import { currentWordingIdOf, isEarlierWording, isUsedOutsideMode } from './resea
 
 /** Work for the server: writing one of these starts a score update. */
 export interface ResearchModeJob {
-	kind: 'argument' | 'wording' | 'document';
+	kind: 'argument' | 'wording' | 'document' | 'draft';
 	/** The argument to score, the wording to recompute, or the whole document. */
 	targetId: string;
 	/** With `document`: take in the proposals that exist (the mode was turned on). */
@@ -29,6 +29,8 @@ export interface ResearchPlace {
 	wording: Statement;
 	/** The statement asked about: the wording, or an argument below it. */
 	node: Statement;
+	/** The premise or consequence the statement is, or is below. */
+	part?: Statement;
 	/** The wording was replaced: it can be read, and nothing is added to it. */
 	isEarlier: boolean;
 	/** The wording is the paragraph's text now. */
@@ -55,6 +57,20 @@ export function isResearchArgument(statement: Statement): boolean {
 	return (
 		statement.statementType === StatementType.evidence && statement.researchValidity !== undefined
 	);
+}
+
+/** Counts for or against its parent. Questions, premises and consequences do not. */
+export function isScoredArgument(statement: Statement): boolean {
+	return isResearchArgument(statement) && statement.researchLink === undefined;
+}
+
+/** A premise or a consequence: tested by itself, and shared by wordings that have it. */
+export function isResearchPart({ researchLink }: Statement): boolean {
+	return researchLink === ResearchLink.premise || researchLink === ResearchLink.consequence;
+}
+
+export function isResearchQuestion({ researchLink }: Statement): boolean {
+	return researchLink === ResearchLink.question;
 }
 
 function isParagraph(statement: Statement): boolean {
@@ -100,16 +116,39 @@ export async function findResearchPlace(
 
 	const node = await load(statementId);
 	let current = node;
+	let part: Statement | undefined;
 	const seen = new Set<string>();
 
 	while (current && isResearchArgument(current)) {
 		if (current.hide === true || seen.has(current.statementId)) return null;
 		seen.add(current.statementId);
+		if (isResearchPart(current)) {
+			part = current;
+			break;
+		}
 		current = await load(current.parentId);
 	}
+	if (!node || !current) return null;
+	if (!part) return placeOf(load, node, current);
 
-	const wording = current;
-	if (!node || !wording) return null;
+	// In several wordings: one that is still in the running, if there is one
+	let earlier: ResearchPlace | null = null;
+	for (const wordingId of part.researchPartOf ?? []) {
+		const wording = await load(wordingId);
+		const place = wording ? await placeOf(load, node, wording) : null;
+		if (place && !place.isEarlier) return { ...place, part };
+		earlier ??= place && { ...place, part };
+	}
+
+	return earlier;
+}
+
+async function placeOf(
+	load: (id: unknown) => Promise<Statement | undefined>,
+	node: Statement,
+	wording: Statement,
+): Promise<ResearchPlace | null> {
+	if (isResearchArgument(wording)) return null;
 
 	// A proposal a browser wrote directly has no score: it was never admitted
 	const isProposal = !isParagraph(wording) && wording.statementType === StatementType.option;

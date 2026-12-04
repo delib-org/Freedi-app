@@ -30,6 +30,7 @@ export async function GET(
       const cast = examinations.filter(
         (vote) =>
           vote.statementId === argument.statementId &&
+          vote.facet === undefined &&
           vote.evaluatorId !== argument.creatorId
       );
 

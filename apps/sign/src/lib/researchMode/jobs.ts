@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { Collections, ResearchModeJob } from '@freedi/shared-types';
+import { Collections, ResearchModeJob, ResearchPlace } from '@freedi/shared-types';
 import { logError } from '@/lib/utils/errorHandling';
 
 type JobKind = ResearchModeJob['kind'];
@@ -21,6 +21,13 @@ export function queueJob(
   targetId: string
 ): void {
   transaction.set(jobRef(db, kind, targetId), newJob(kind, targetId));
+}
+
+/** New scores for the wording; for every wording that shares the part it is in. */
+export function queueScores(transaction: Transaction, db: Firestore, place: ResearchPlace): void {
+  for (const wordingId of place.part?.researchPartOf ?? [place.wording.statementId]) {
+    queueJob(transaction, db, 'wording', wordingId);
+  }
 }
 
 /**

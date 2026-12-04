@@ -17,6 +17,7 @@ export const ResearchScoreSchema = object({
 	pendingCount: number(), // arguments nobody has examined yet
 	evaluation: number(), // E, shrunk mean of the evaluations
 	combined: number(), // RS
+	blockedBy: optional(array(string())), // refuted premises
 	modelVersion: string(),
 });
 
@@ -45,8 +46,28 @@ export const BETA_PRIOR_VALIDITY: ResearchValidity = {
 	modelVersion: 'beta-evidence-v2',
 };
 
+/** What an `evidence` statement of the mode is to its parent; absent: an argument. */
+export enum ResearchLink {
+	/** No truth value: it moves nothing. An answer becomes a new text. */
+	question = 'question',
+	/** A claim that must hold for the wording to hold. */
+	premise = 'premise',
+	/** What follows if the wording is adopted. */
+	consequence = 'consequence',
+}
+
+/**
+ * - `notNeeded`: on a premise, for one wording: it does not have to hold.
+ * - `wanted`: on a consequence: how good or bad it would be, -1 to 1.
+ */
+export type ResearchFacet = 'notNeeded' | 'wanted';
+
 /** One person's examination of one argument; the document id is `${uid}--${argumentId}`. */
 export interface ResearchExamination {
+	/** Absent: whether it is valid. With one, the id ends with it. */
+	facet?: ResearchFacet;
+	/** With `notNeeded`. */
+	wordingId?: string;
 	examinationId: string;
 	/** The argument. */
 	statementId: string;

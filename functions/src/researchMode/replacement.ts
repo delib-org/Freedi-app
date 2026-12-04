@@ -22,7 +22,7 @@ import {
 	type ResearchScore,
 	type Statement,
 } from '@freedi/shared-types';
-import { argumentsBelow } from './scoreTree';
+import { argumentsBelow, partsWithBelow } from './scoreTree';
 
 const EVEN = 0.5;
 
@@ -114,12 +114,14 @@ export function findReplacement({
 	const probability = probabilityGreater(leaderScore, currentScore);
 	const below = argumentsBelow(leader.statementId, evidence);
 	const belowCurrent = argumentsBelow(currentId, evidence);
-	const isScoring = [...below, ...belowCurrent].some(
+	const belowParts = [leader.statementId, currentId].flatMap((id) => partsWithBelow(id, evidence));
+	const isScoring = [...below, ...belowCurrent, ...belowParts].some(
 		({ evidenceStatus }) => evidenceStatus === EvidenceStatus.pending,
 	);
 	const blocks: ReplacementBlock[] = [];
 	if (!hasSurvivedCritique(leader.statementId, below)) blocks.push('notTested');
 	if (probability < advanced.closureThreshold) blocks.push('notClear');
+	if ((leaderScore.blockedBy ?? []).length > 0) blocks.push('premise');
 	if (leaderScore.pendingCount > 0) blocks.push('waitingProposed');
 	if (currentScore.pendingCount > 0) blocks.push('waitingCurrent');
 	if (isScoring) blocks.push('scoring');

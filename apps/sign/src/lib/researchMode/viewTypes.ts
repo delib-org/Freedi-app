@@ -1,5 +1,5 @@
 /** What `GET /api/research/documents/[documentId]` answers. Safe in the browser. */
-import type { ReplacementBlock, ResearchScore, ResearchValidity } from '@freedi/shared-types';
+import type { ReplacementBlock, ResearchLink, ResearchScore, ResearchValidity } from '@freedi/shared-types';
 
 export type Polarity = 'strengthen' | 'critique';
 
@@ -33,6 +33,47 @@ export interface ArgumentView extends AuthorView {
   /** 1, -1, 0 (cannot judge) or null (no answer). */
   myVote: number | null;
   createdAt: number;
+  /** Came along from an earlier text, to be answered again. */
+  isCarried: boolean;
+  /** Its newer version, when its author answered a question by rewording it. */
+  supersededBy: string | null;
+  /** The question its new words answer. */
+  answers: string | null;
+}
+
+export interface QuestionView extends AuthorView {
+  questionId: string;
+  /** The wording or argument it is about. */
+  parentId: string;
+  text: string;
+  /** Wordings, or the new version of the argument. */
+  answerIds: string[];
+  createdAt: number;
+}
+
+/** A claim that must hold for a wording, or what would follow from it. */
+export interface PartView extends AuthorView {
+  partId: string;
+  link: ResearchLink.premise | ResearchLink.consequence;
+  text: string;
+  wordingIds: string[];
+  validity: ResearchValidity | null;
+  endorsements: number;
+  rejections: number;
+  myVote: number | null;
+  /** People who said that this wording does not need it. */
+  notNeeded: number;
+  isMyNotNeeded: boolean;
+  isNeeded: boolean;
+  isFromAnswer: boolean;
+  /** The reader wrote a wording it is in: others judge it. */
+  isInMyWording: boolean;
+  /** How good it would be: -1 to 1; null when nobody said. */
+  wanted: number | null;
+  wantedCount: number;
+  myWanted: number | null;
+  arguments: ArgumentView[];
+  createdAt: number;
 }
 
 export interface WordingView extends AuthorView {
@@ -46,6 +87,11 @@ export interface WordingView extends AuthorView {
   myEvaluation: number | null;
   createdAt: number;
   arguments: ArgumentView[];
+  /** On it and on its arguments. */
+  questions: QuestionView[];
+  parts: PartView[];
+  /** The question its words answer. */
+  answers: string | null;
   /** What its author wrote about it before the mode; not scored. */
   note: string | null;
   /** When another text took its place; null while it is in the running. */

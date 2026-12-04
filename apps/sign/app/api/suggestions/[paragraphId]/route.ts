@@ -8,15 +8,15 @@ import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentSta
 import { getDemographicName } from '@/lib/firebase/demographicQueries';
 import { Collections, StatementType, Statement, SourceApp } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
-import { findPlace, guardResearchWrite } from '@/lib/researchMode/access';
+import { findPlace, guardResearchWrite, Refusal, refuse } from '@/lib/researchMode/access';
 import { storedName } from '@/lib/researchMode/names';
 import { requestJob } from '@/lib/researchMode/jobs';
+import { DuplicateWording, readAnswer, storeProposal } from '@/lib/researchMode/proposals';
 import { notifyFollowers } from '@/lib/researchMode/notify';
 import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
-import { UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import { SUGGESTIONS, QUERY_LIMITS } from '@/constants/common';
 
 interface SuggestionInput {
@@ -26,6 +26,9 @@ interface SuggestionInput {
   originalContent: string;
   /** Research Mode: the wording this one answers. */
   improvesOn?: string;
+  /** Research Mode: the question on that wording it answers, and the answer. */
+  answers?: string;
+  answerText?: string;
 }
 
 interface EditSuggestionInput {
@@ -184,6 +187,7 @@ export async function POST(
     }
 
     const improvesOn = researchPlace ? body.improvesOn : undefined;
+    const answer = researchPlace ? readAnswer(body.answers, body.answerText) : undefined;
     if (improvesOn !== undefined) {
       const improved = typeof improvesOn === 'string' && improvesOn ? await findPlace(db, improvesOn) : null;
       if (improved?.wording.statementId !== improvesOn || improved?.paragraph.statementId !== paragraphId) {
@@ -275,13 +279,10 @@ export async function POST(
     suggestionStatement.sourceApp = SourceApp.SIGN;
 
     // Write to statements collection (new system)
-    await db.collection(Collections.statements).doc(suggestionStatement.statementId).set({
-      ...suggestionStatement,
-      ...(researchPlace && { researchScore: UNTESTED_RESEARCH_SCORE }),
-      ...(improvesOn && { researchImprovesOn: improvesOn }),
-    });
-    if (researchPlace) {
-      await requestJob(db, 'wording', suggestionStatement.statementId);
+    if (!researchPlace) {
+      await db.collection(Collections.statements).doc(suggestionStatement.statementId).set({ ...suggestionStatement });
+    } else {
+      await storeProposal(db, { place: researchPlace, proposal: suggestionStatement, improvesOn, answer });
       await notifyFollowers(db, researchPlace, suggestionStatement);
     }
 
@@ -312,6 +313,10 @@ export async function POST(
 
     return NextResponse.json({ success: true, suggestion: legacySuggestion });
   } catch (error) {
+    if (error instanceof DuplicateWording) {
+      return NextResponse.json({ error: error.message, existingId: error.wordingId }, { status: 409 });
+    }
+    if (error instanceof Refusal) return refuse(error.status, error.message);
     logger.error('[Suggestions API] POST error:', error);
 
     return NextResponse.json(

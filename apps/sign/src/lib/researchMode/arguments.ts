@@ -7,6 +7,10 @@ import {
   EvidenceStatus,
   isEarlierWording,
   isResearchArgument,
+  isResearchPart,
+  isResearchQuestion,
+  isScoredArgument,
+  ResearchLink,
   ResearchPlace,
   SourceApp,
   Statement,
@@ -38,6 +42,15 @@ export function readText(value: unknown): string {
   return text;
 }
 
+/** A question, a premise or a consequence; undefined: an argument. */
+export function readLink(value: unknown): ResearchLink | undefined {
+  if (value === undefined) return undefined;
+  const link = Object.values(ResearchLink).find((each) => each === value);
+  if (!link) throw new Refusal(STATUS.BAD_REQUEST, 'Choose question, premise or consequence');
+
+  return link;
+}
+
 export function readPolarity(value: unknown): DialogicType {
   if (value === DialogicType.strengthen || value === DialogicType.critique) return value;
   throw new Refusal(STATUS.BAD_REQUEST, 'Choose strengthen or critique');
@@ -64,14 +77,9 @@ export async function readBody(request: Request): Promise<Record<string, unknown
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
 }
 
-export function buildArgument(
-  parent: Statement,
-  place: ResearchPlace,
-  identity: ParticipantIdentity,
-  text: string,
-  dialecticType: DialogicType,
-  sourceUrl?: string
-): Statement {
+type Author = Pick<ParticipantIdentity, 'uid' | 'displayName'>;
+
+function buildEvidence(parent: Statement, place: ResearchPlace, author: Author, text: string): Statement {
   const argument = createStatementObject({
     statement: text,
     statementType: StatementType.evidence,
@@ -89,10 +97,10 @@ export function buildArgument(
       ])
     ),
     parentAccessScope: parent.accessScope,
-    creatorId: identity.uid,
+    creatorId: author.uid,
     creator: {
-      uid: identity.uid,
-      displayName: storedName(place, identity),
+      uid: author.uid,
+      displayName: storedName(place, author),
       email: '',
       photoURL: '',
       isAnonymous: false,
@@ -103,12 +111,50 @@ export function buildArgument(
 
   return {
     ...argument,
-    dialecticType,
-    evidenceStatus: EvidenceStatus.pending,
     researchValidity: BETA_PRIOR_VALIDITY,
     researchDocumentId: place.documentId,
+  };
+}
+
+export function buildArgument(
+  parent: Statement,
+  place: ResearchPlace,
+  author: Author,
+  text: string,
+  dialecticType: DialogicType,
+  sourceUrl?: string
+): Statement {
+  return {
+    ...buildEvidence(parent, place, author, text),
+    dialecticType,
+    evidenceStatus: EvidenceStatus.pending,
     ...(sourceUrl && { researchSourceUrl: sourceUrl }),
   };
+}
+
+/** A question, a premise or a consequence. No AI scores it: it has no side. */
+export function buildClaim(
+  parent: Statement,
+  place: ResearchPlace,
+  author: Author,
+  text: string,
+  link: ResearchLink
+): Statement {
+  return {
+    ...buildEvidence(parent, place, author, text),
+    evidenceStatus: EvidenceStatus.scored,
+    researchLink: link,
+    ...(link !== ResearchLink.question && { researchPartOf: [parent.statementId] }),
+  };
+}
+
+/** @throws Refusal when nothing of the kind may be added there. */
+export function checkMayAdd(parent: Statement, link: ResearchLink | undefined): void {
+  const isWrong =
+    isResearchQuestion(parent) ||
+    (link === ResearchLink.question && isResearchPart(parent)) ||
+    (link !== undefined && link !== ResearchLink.question && isResearchArgument(parent));
+  if (isWrong) throw new Refusal(STATUS.BAD_REQUEST, 'It cannot be added here');
 }
 
 /** @throws Refusal when the person has too many arguments here, or the thread is too deep. */
@@ -121,8 +167,10 @@ export async function checkLimits(
 ): Promise<void> {
   await checkNotReplaced(transaction, db, place);
   const { statementId: wordingId } = place.wording;
+  const rootId = place.part?.statementId ?? wordingId;
+  const path = [...(parent.parents ?? []), parent.statementId];
   const depth = isResearchArgument(parent)
-    ? (parent.parents ?? []).length - (parent.parents ?? []).indexOf(wordingId)
+    ? path.length - 1 - path.indexOf(rootId)
     : 0;
   if (depth >= ARGUMENT_LIMITS.MAX_DEPTH) {
     throw new Refusal(STATUS.CONFLICT, 'This discussion is already too deep');
@@ -132,10 +180,14 @@ export async function checkLimits(
   const snapshot = await transaction.get(
     db
       .collection(Collections.statements)
-      .where('parents', 'array-contains', wordingId)
+      .where('parents', 'array-contains', rootId)
       .where('statementType', '==', StatementType.evidence)
   );
-  const own = snapshot.docs.filter((doc) => (doc.data() as Statement).creatorId === uid);
+  const own = snapshot.docs.filter((doc) => {
+    const { creatorId, researchCarriedFrom } = doc.data() as Statement;
+
+    return creatorId === uid && researchCarriedFrom === undefined;
+  });
   if (own.length >= ARGUMENT_LIMITS.MAX_PER_WORDING) {
     throw new Refusal(STATUS.CONFLICT, 'You have too many arguments here');
   }
@@ -198,7 +250,7 @@ export async function wasTested(
   const hasReply = replies.docs.some((doc) => {
     const reply = doc.data() as Statement;
 
-    return isResearchArgument(reply) && reply.hide !== true;
+    return isScoredArgument(reply) && reply.hide !== true;
   });
 
   // "Cannot judge" (0) is not a test

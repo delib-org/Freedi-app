@@ -35,6 +35,7 @@ export type ReplacementBlock =
 	| 'currentLeads'
 	| 'notTested'
 	| 'notClear'
+	| 'premise'
 	| 'waitingProposed'
 	| 'waitingCurrent'
 	| 'scoring'

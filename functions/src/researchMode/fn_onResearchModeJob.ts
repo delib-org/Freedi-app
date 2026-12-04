@@ -11,7 +11,7 @@ import {
 	Collections,
 	DialogicType,
 	EvidenceStatus,
-	isResearchArgument,
+	isScoredArgument,
 	type ResearchModeJob,
 	type Statement,
 } from '@freedi/shared-types';
@@ -30,6 +30,7 @@ import {
 	wordingsOf,
 } from './recomputeWording';
 import { findSame, siblingsOf } from './sameArguments';
+import { writeDraft } from './draftTexts';
 
 const STUCK_AFTER_MS = 5 * 60 * 1000;
 const VERDICTS = 'evidenceVerdicts';
@@ -58,9 +59,9 @@ async function verdictFor(
 }
 
 /** Not knowing means not the same: each counts on its own, as without this. */
-async function sameAs(db: Firestore, argument: Statement, wordingId: string): Promise<string[]> {
+async function sameAs(db: Firestore, argument: Statement, rootId: string): Promise<string[]> {
 	try {
-		return await findSame(argument, siblingsOf(argument, await liveArgumentsOf(db, wordingId)));
+		return await findSame(argument, siblingsOf(argument, await liveArgumentsOf(db, rootId)));
 	} catch (error) {
 		logError(error, {
 			operation: 'researchMode.findSameArguments',
@@ -75,7 +76,7 @@ async function sameAs(db: Firestore, argument: Statement, wordingId: string): Pr
 async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<void> {
 	const place = await findPlace(db, argumentId);
 	// A replaced wording keeps its last numbers
-	if (!place || place.isEarlier || !isResearchArgument(place.node)) return;
+	if (!place || place.isEarlier || !isScoredArgument(place.node)) return;
 
 	const argument = place.node;
 	if (argument.evidenceStatus !== EvidenceStatus.scored) {
@@ -84,7 +85,7 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 		const { statement: wordingText, statementId: wordingId } = place.wording;
 		const [verdict, same] = await Promise.all([
 			verdictFor(argument, parent?.statement ?? '', wordingText),
-			sameAs(db, argument, wordingId),
+			sameAs(db, argument, place.part?.statementId ?? wordingId),
 		]);
 
 		const batch = db.batch();
@@ -110,7 +111,10 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 		await batch.commit();
 	}
 
-	await recomputeWording(db, place.wording.statementId);
+	// A part is in several wordings
+	for (const id of place.part?.researchPartOf ?? [place.wording.statementId]) {
+		await recomputeWording(db, id);
+	}
 }
 
 /** A job that is still stored is not done, unless a newer one took its place. */
@@ -155,6 +159,7 @@ async function updateWording(db: Firestore, wordingId: string): Promise<void> {
 export async function runResearchModeJob(db: Firestore, job: ResearchModeJob): Promise<void> {
 	if (job.kind === 'argument') return scoreStoredArgument(db, job.targetId);
 	if (job.kind === 'wording') return updateWording(db, job.targetId);
+	if (job.kind === 'draft') return writeDraft(db, job.targetId);
 	if (job.kind === 'document') {
 		// A job for each, so a large document does not run out of time half way.
 		for (const wordingId of await wordingsOf(db, job.targetId, job.admitProposals === true)) {

@@ -192,4 +192,6 @@ export enum Collections {
     researchReplacements = 'researchReplacements',
     // Sign Research Mode: how often a person wants email about a document (server-only)
     researchFollowers = 'researchFollowers',
+    // Sign Research Mode: texts the AI drafts for a person to edit (server-only)
+    researchDrafts = 'researchDrafts',
 }

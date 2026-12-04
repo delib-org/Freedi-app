@@ -1,15 +1,32 @@
 /** The emails of Research Mode: built here, sent by the notification queue. */
-import { DialogicType, EMAIL_SECTIONS_PLACEHOLDER } from '@freedi/shared-types';
+import { EMAIL_SECTIONS_PLACEHOLDER } from '@freedi/shared-types';
 import { DEFAULT_LANGUAGE, getDirection, isValidLanguage, languages, LanguagesEnum, translate } from '@freedi/shared-i18n';
 
 const MAX_TEXT = 3000;
+
+export type EventKind = 'strengthen' | 'critique' | 'question' | 'premise' | 'consequence';
+
+const HEADING: Record<EventKind, string> = {
+  strengthen: 'email.newStrengthen',
+  critique: 'email.newCritique',
+  question: 'email.newQuestion',
+  premise: 'email.newPart',
+  consequence: 'email.newConsequence',
+};
+const KIND_LABEL: Record<EventKind, string> = {
+  strengthen: 'argument',
+  critique: 'argument',
+  question: 'question',
+  premise: 'part',
+  consequence: 'consequence',
+};
 
 export interface ResearchEvent {
   documentTitle: string;
   currentText: string;
   /** The wording it proposes, or argues about when that is not the current one. */
   proposedText: string | null;
-  argument?: { text: string; dialecticType: DialogicType; replyTo: string | null; sourceUrl?: string };
+  argument?: { text: string; kind: EventKind; replyTo: string | null; sourceUrl?: string };
   url: string;
 }
 
@@ -62,9 +79,7 @@ function block(label: string, text: string): string {
 export function buildSection(event: ResearchEvent, language: LanguagesEnum, isShort = false): string {
   const t = translator(language);
   const { argument } = event;
-  const heading = !argument
-    ? t('email.newWording')
-    : t(argument.dialecticType === DialogicType.critique ? 'email.newCritique' : 'email.newStrengthen');
+  const heading = t(argument ? HEADING[argument.kind] : 'email.newWording');
   const title = `<h2 style="font-size:17px;margin:20px 0 0;">${escapeHtml(heading)}</h2>`;
   const link = `<p><a href="${escapeHtml(event.url)}">${escapeHtml(t('email.open'))}</a></p>`;
   if (isShort) return title + link;
@@ -74,7 +89,7 @@ export function buildSection(event: ResearchEvent, language: LanguagesEnum, isSh
     block(t('currentWording'), event.currentText),
     ...(event.proposedText === null ? [] : [block(t('proposedWording'), event.proposedText)]),
     ...(argument?.replyTo ? [block(t('email.replyTo'), argument.replyTo)] : []),
-    ...(argument ? [block(t('argument'), argument.text)] : []),
+    ...(argument ? [block(t(KIND_LABEL[argument.kind]), argument.text)] : []),
     ...(argument?.sourceUrl ? [`<p dir="ltr">${escapeHtml(argument.sourceUrl)}</p>`] : []),
     link,
   ];
