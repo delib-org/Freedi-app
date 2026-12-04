@@ -6133,5 +6133,9 @@
   "researchMode.email.newQuestion": "שאלה חדשה",
   "researchMode.email.newPart": "חלק חדש שחייב להיות נכון",
   "researchMode.email.newConsequence": "תוצאה חדשה",
-  "researchMode.questionsForMe": "שאלות על הטקסטים שלך: {n}"
+  "researchMode.questionsForMe": "שאלות על הטקסטים שלך: {n}",
+  "heatMap.fails": "נכשל",
+  "heatMap.holds": "עומד",
+  "heatMap.against": "נגד",
+  "heatMap.for": "בעד"
 }

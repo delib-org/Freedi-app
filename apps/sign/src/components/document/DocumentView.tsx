@@ -33,6 +33,7 @@ const InsertionPoint = dynamic(() => import('../paragraph/InsertionPoint'), {
 const ResearchModeProvider = dynamic(() => import('../researchMode/ResearchModeProvider'));
 const DocumentQuestions = dynamic(() => import('../researchMode/DocumentQuestions'), { ssr: false });
 const ResearchWorkBar = dynamic(() => import('../researchMode/ResearchWorkBar'), { ssr: false });
+const ResearchHeatMapSync = dynamic(() => import('../researchMode/ResearchHeatMapSync'), { ssr: false });
 const FilteredParagraph = dynamic(() => import('../researchMode/FilteredParagraph'), { ssr: false });
 import RejectButton from './RejectButton';
 import SatisfactionScale from './SatisfactionScale';
@@ -105,6 +106,7 @@ interface ResearchScopeProps {
 function ResearchScope({ on, documentId, isDocumentAdmin, children }: ResearchScopeProps) {
   return on ? (
     <ResearchModeProvider documentId={documentId} isDocumentAdmin={isDocumentAdmin}>
+      <ResearchHeatMapSync />
       {children}
     </ResearchModeProvider>
   ) : (

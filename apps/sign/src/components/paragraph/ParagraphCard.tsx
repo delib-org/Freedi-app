@@ -365,7 +365,8 @@ export default function ParagraphCard({
           className={styles.heatBadge}
           aria-label={`${heatValue.type}: ${heatValue.displayValue}`}
         >
-          {heatValue.displayValue}
+          {/* A minus stays on the left in a right-to-left page */}
+          <bdi dir="ltr">{heatValue.displayValue}</bdi>
         </div>
       )}
 

@@ -6097,5 +6097,9 @@
   "researchMode.email.newQuestion": "سؤال جديد",
   "researchMode.email.newPart": "جزء جديد يجب أن يصح",
   "researchMode.email.newConsequence": "نتيجة جديدة",
-  "researchMode.questionsForMe": "أسئلة على نصوصك: {n}"
+  "researchMode.questionsForMe": "أسئلة على نصوصك: {n}",
+  "heatMap.fails": "يفشل",
+  "heatMap.holds": "يصمد",
+  "heatMap.against": "ضد",
+  "heatMap.for": "مع"
 }

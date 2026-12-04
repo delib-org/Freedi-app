@@ -94,6 +94,9 @@
   --heat-suggestions-4: rgba(38, 166, 154, 0.25);      /* 7-10 */
   --heat-suggestions-5: rgba(0, 150, 136, 0.25);       /* 11+ */
 
+  /* Heat Map - Research Mode: corroboration, evaluation, combined (approval's red to green) */
+  --heat-research-border: #1B2650;
+
   /* Spacing - 8px grid system */
   --spacing-xs: 0.5rem;
   --spacing-sm: 0.75rem;

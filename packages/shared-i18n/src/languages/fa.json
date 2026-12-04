@@ -6095,5 +6095,9 @@
   "researchMode.email.newQuestion": "پرسش تازه",
   "researchMode.email.newPart": "بخش تازه که باید درست باشد",
   "researchMode.email.newConsequence": "پیامد تازه",
-  "researchMode.questionsForMe": "پرسش‌ها درباره متن‌های شما: {n}"
+  "researchMode.questionsForMe": "پرسش‌ها درباره متن‌های شما: {n}",
+  "heatMap.fails": "رد می‌شود",
+  "heatMap.holds": "پابرجاست",
+  "heatMap.against": "مخالف",
+  "heatMap.for": "موافق"
 }

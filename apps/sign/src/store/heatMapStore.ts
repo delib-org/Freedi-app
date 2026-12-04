@@ -10,6 +10,9 @@ import {
   HeatMapConfig,
   HeatMapValue,
   getHeatMapValue,
+  getResearchHeatValue,
+  isResearchHeatType,
+  ResearchHeatData,
   DemographicFilter,
   DemographicFilterOption,
   EMPTY_DEMOGRAPHIC_FILTER,
@@ -23,6 +26,8 @@ interface HeatMapState {
 
   // Data
   data: HeatMapData | null;
+  /** Research Mode scores; null when the document is not in the mode. */
+  research: ResearchHeatData | null;
   isLoading: boolean;
   error: string | null;
   documentId: string | null;
@@ -39,6 +44,7 @@ interface HeatMapState {
   toggleBadges: () => void;
   toggleLegend: () => void;
   setData: (data: HeatMapData) => void;
+  setResearchData: (research: ResearchHeatData | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   setDocumentId: (documentId: string) => void;
@@ -74,6 +80,7 @@ export const useHeatMapStore = create<HeatMapState>((set, get) => ({
   // Initial state
   config: initialConfig,
   data: null,
+  research: null,
   isLoading: false,
   error: null,
   documentId: null,
@@ -121,6 +128,16 @@ export const useHeatMapStore = create<HeatMapState>((set, get) => ({
     })),
 
   setData: (data) => set({ data }),
+
+  setResearchData: (research) =>
+    set((state) => ({
+      research,
+      // Leaving the mode leaves no empty map on
+      config:
+        research === null && isResearchHeatType(state.config.type)
+          ? { ...state.config, type: 'none', isEnabled: false }
+          : state.config,
+    })),
 
   setLoading: (isLoading) => set({ isLoading }),
 
@@ -204,6 +221,7 @@ export const useHeatMapStore = create<HeatMapState>((set, get) => ({
     set({
       config: initialConfig,
       data: null,
+      research: null,
       isLoading: false,
       error: null,
       documentId: null,
@@ -280,6 +298,7 @@ export const selectIsHeatMapEnabled = (state: HeatMapState) => state.config.isEn
 export const selectHeatMapData = (state: HeatMapState) => state.data;
 export const selectIsHeatMapLoading = (state: HeatMapState) => state.isLoading;
 export const selectHeatMapError = (state: HeatMapState) => state.error;
+export const selectHasResearchHeatMaps = (state: HeatMapState) => state.research !== null;
 
 // Demographic filter selectors
 export const selectDemographicFilter = (state: HeatMapState) => state.demographicFilter;
@@ -293,11 +312,12 @@ export const selectIsDemographicFilterActive = (state: HeatMapState) =>
  * Get heat map value for a specific paragraph
  */
 export const selectParagraphHeatValue = (paragraphId: string) => (state: HeatMapState): HeatMapValue | null => {
-  const { config, data } = state;
+  const { config, data, research } = state;
 
-  if (!config.isEnabled || config.type === 'none' || !data) {
-    return null;
+  if (!config.isEnabled || config.type === 'none') return null;
+  if (isResearchHeatType(config.type)) {
+    return research ? getResearchHeatValue(paragraphId, config.type, research) : null;
   }
 
-  return getHeatMapValue(paragraphId, config.type, data);
+  return data ? getHeatMapValue(paragraphId, config.type, data) : null;
 };
