@@ -35,16 +35,28 @@ jest.mock('@/view/components/menu/MenuOption', () => ({
 }));
 jest.mock('@/view/components/changeLanguage/ChangeLanguage', () => ({
 	__esModule: true,
-	default: () => null,
+	default: ({ isInline }: { isInline?: boolean }) => (
+		<div data-testid="languages" data-inline={String(Boolean(isInline))} />
+	),
 }));
 jest.mock('@/view/components/atomic/atoms/LanguagePill/LanguagePill', () => ({
 	__esModule: true,
-	default: jest.requireActual('react').forwardRef(() => null),
+	default: jest
+		.requireActual('react')
+		.forwardRef(({ onClick }: { onClick: () => void }, ref: React.Ref<HTMLButtonElement>) => (
+			<button type="button" ref={ref} onClick={onClick}>
+				language
+			</button>
+		)),
 }));
 
 const noop = (): void => undefined;
 
-function renderMenu(onNavigateHome?: () => void, onAskQuestion?: () => void): void {
+function renderMenu(
+	onNavigateHome?: () => void,
+	onAskQuestion?: () => void,
+	variant: 'default' | 'tint' = 'default',
+): void {
 	render(
 		<HeaderMenu
 			statement={{ statementId: 's1', statementSettings: {} } as Statement}
@@ -63,6 +75,7 @@ function renderMenu(onNavigateHome?: () => void, onAskQuestion?: () => void): vo
 			onNavigateToClusterMap={noop}
 			onNavigateHome={onNavigateHome}
 			onAskQuestion={onAskQuestion}
+			variant={variant}
 		/>,
 	);
 }
@@ -101,5 +114,19 @@ describe('HeaderMenu Ask a question row', () => {
 		renderMenu(noop);
 
 		expect(screen.queryByText('Ask a question')).toBeNull();
+	});
+});
+
+describe('HeaderMenu language list', () => {
+	it('inside the menu, opens in place so the menu does not cut it off', () => {
+		renderMenu(undefined, undefined, 'tint');
+		fireEvent.click(screen.getByText('language'));
+		expect(screen.getByTestId('languages').dataset.inline).toBe('true');
+	});
+
+	it('beside the menu, floats as before', () => {
+		renderMenu();
+		fireEvent.click(screen.getByText('language'));
+		expect(screen.getByTestId('languages').dataset.inline).toBe('false');
 	});
 });

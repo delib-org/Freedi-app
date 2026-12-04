@@ -33,4 +33,12 @@
   align-items: center;
   min-height: var(--tap-min, 44px);
   padding-inline: 12px;
+
+  /* The list opens under the pill, inside the menu (the menu clips what floats) */
+  :global(.language-pill-anchor) {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    padding-block-end: 0.5rem;
+  }
 }

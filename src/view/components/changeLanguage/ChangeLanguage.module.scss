@@ -26,6 +26,14 @@
 	inset-inline-start: 0;
 }
 
+.inline {
+	position: static;
+	width: 100%;
+	max-width: none;
+	margin-block-start: 0.5rem;
+	box-shadow: none;
+}
+
 .alignCenter {
 	left: 50%;
 	transform: translateX(-50%);
