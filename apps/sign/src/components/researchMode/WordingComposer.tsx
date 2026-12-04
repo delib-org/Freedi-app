@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { SUGGESTIONS } from '@/constants/common';
+import { toPlainText } from '@/lib/researchMode/toPlainText';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
@@ -14,18 +15,13 @@ interface WordingComposerProps {
   onClose: (newWordingId?: string) => void;
 }
 
-function toPlainText(html: string): string {
-  const { body } = new DOMParser().parseFromString(html, 'text/html');
-
-  return body.textContent?.trim() ?? '';
-}
-
 export default function WordingComposer({ base, onClose }: WordingComposerProps) {
   const { t } = useTranslation();
-  const { documentId, write, keepDraft, drafts } = useResearchMode();
+  const { documentId, location, write, go, keepDraft, drafts } = useResearchMode();
   const [start] = useState(() => toPlainText(base.text));
   const [text, setText] = useState(() => drafts().get(`wording:${base.wordingId}`)?.text ?? start);
   const [isPosting, setIsPosting] = useState(false);
+  const [existingId, setExistingId] = useState<string | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
 
@@ -50,6 +46,7 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
       improvesOn: base.wordingId,
     });
     setIsPosting(false);
+    setExistingId(result.existingId ?? null);
     if (result.ok) close(result.id);
   };
 
@@ -77,6 +74,14 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
           keepDraft(`wording:${base.wordingId}`, event.target.value === start ? null : { text: event.target.value });
         }}
       />
+      {existingId && (
+        <p role="alert" className={styles.help}>
+          {t('researchMode.duplicateWording')}{' '}
+          <button type="button" className={styles.linkButton} onClick={() => go({ show: location.show, wording: existingId })}>
+            {t('researchMode.openExisting')}
+          </button>
+        </p>
+      )}
       <p className={styles.help}>{t('researchMode.freshStart')}</p>
       <div className={styles.group}>
         <Button type="submit" disabled={!canPost} loading={isPosting}>

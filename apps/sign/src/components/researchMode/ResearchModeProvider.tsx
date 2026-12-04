@@ -22,6 +22,8 @@ interface WriteResult {
   ok: boolean;
   /** The new argument or wording. */
   id?: string;
+  /** Refused because it is already here: where. */
+  existingId?: string;
 }
 
 interface ResearchModeContextValue {
@@ -164,6 +166,13 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
           ...(body && { body: JSON.stringify(body) }),
         });
         if (!response.ok) {
+          const refusal = (await response.json().catch(() => ({}))) as { existingId?: string };
+          const { existingId } = refusal;
+          if (existingId) {
+            await refresh();
+
+            return { ok: false, existingId };
+          }
           if (response.status === STATUS.UNAUTHORIZED) setIsSigningIn(true);
           else if (response.status === STATUS.CONFLICT && conflictMessage) showToast('error', conflictMessage);
           else showToast('error', t('researchMode.notSaved'));

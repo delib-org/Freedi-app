@@ -16,16 +16,16 @@ const author = { isMine: false, authorName: 'Dana', authorNumber: 1 };
 const argument = {
   ...author, argumentId: 'k1', parentId: 'p', text: 'Too vague', sourceUrl: 'https://example.com/a', chosen: 'critique' as const,
   counted: 'critique' as const, isScoring: false, isDeleted: false, validity: null, endorsements: 0, rejections: 0,
-  myVote: null, createdAt: 1,
+  myVote: null, createdAt: 1, isCarried: false, supersededBy: null, answers: null,
 };
 const base: ResearchDocumentView = {
   documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true,
   wordings: [{
     ...author, wordingId: 'p', paragraphId: 'p', isCurrent: true, text: '<b>Text</b>', improvesOn: null,
-    score: { ...UNTESTED_RESEARCH_SCORE, pendingCount: 1 }, evaluators: 0, myEvaluation: null, createdAt: 1, note: null, replacedAt: null, arguments: [argument],
+    score: { ...UNTESTED_RESEARCH_SCORE, pendingCount: 1 }, evaluators: 0, myEvaluation: null, createdAt: 1, note: null, replacedAt: null, questions: [], parts: [], answers: null, arguments: [argument],
   }, {
     ...author, wordingId: 'o', paragraphId: 'p', isCurrent: false, text: '<img src=x onerror=alert(1)>', improvesOn: 'p',
-    score: UNTESTED_RESEARCH_SCORE, evaluators: 0, myEvaluation: null, createdAt: 2, note: null, replacedAt: null, arguments: [],
+    score: UNTESTED_RESEARCH_SCORE, evaluators: 0, myEvaluation: null, createdAt: 2, note: null, replacedAt: null, questions: [], parts: [], answers: null, arguments: [],
   }],
   earlier: [], replacements: [], myId: 'me',
 };

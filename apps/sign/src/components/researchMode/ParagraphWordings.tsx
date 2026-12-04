@@ -57,7 +57,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
   }, [isOpen, location.paragraph]);
 
   useEffect(() => {
-    if (!isOpen || location.argument) return;
+    if (!isOpen || location.argument || location.part || location.question) return;
     const id = location.wording ? `wording-${location.wording}` : `wordings-${paragraphId}`;
     const target = document.getElementById(id);
     const isSmooth = isMotionWelcome();
@@ -69,7 +69,7 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
     if (location.wording && document.activeElement === document.body) target?.focus({ preventScroll: true });
 
     return () => window.clearTimeout(timer);
-  }, [isOpen, location.wording, location.argument, paragraphId]);
+  }, [isOpen, location.wording, location.argument, location.part, location.question, paragraphId]);
 
   if (status === 'loading' && !view) return <p className={styles.line}>{t('Loading...')}</p>;
   if (status === 'off') return null;

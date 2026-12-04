@@ -16,6 +16,11 @@
   --text-body: #3d4d71;
   --text-secondary: #707a93;
   --text-caption: #9aa3b8;
+
+  /* A question, as in the main app */
+  --question: #47b4ef;
+  --question-soft: #d9f0fc;
+  --question-text: #1B2650;
   --background: #F8F9FA;
 
   /* Card Colors */
@@ -302,6 +307,9 @@ body.a11y-contrast-light {
   --text-secondary: #333333;
   --text-caption: #333333;
   --btn-primary: #0000cc;
+  --question: #4ec0fd;
+  --question-soft: #ffffff;
+  --question-text: #000000;
   --btn-primary-hover: #0000aa;
   --border-light: #000000;
   --agree: #006600;
@@ -329,6 +337,9 @@ body.a11y-contrast-dark {
   --text-secondary: #e0e0e0;
   --text-caption: #e0e0e0;
   --btn-primary: #66b3ff;
+  --question: #4ec0fd;
+  --question-soft: #1a1a1a;
+  --question-text: #000000;
   --btn-primary-hover: #99ccff;
   --border-light: #ffffff;
   --agree: #66ff66;

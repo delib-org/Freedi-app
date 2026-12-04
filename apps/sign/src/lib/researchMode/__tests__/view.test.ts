@@ -1,20 +1,21 @@
-import { UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
+import { ResearchLink, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import {
+  consequenceGroup, findArgument, nextWaiting, partStateOf, questionsForMe,
   ancestorsOf, argumentVerdict, buildSearch, countedWith, evaluationResult, replacementSteps, hasWordings, isMissing, orphanDrafts, webLink, isWantedNotHolding, isWaiting, keepOrder, matchesFilter, orderArguments,
   orderWordings, parseLocation, resolveLocation, waitingForMe, wordStateOf,
 } from '../view';
-import type { ArgumentView, ReplacementView, ResearchDocumentView, WordingView } from '../viewTypes';
+import type { ArgumentView, PartView, QuestionView, ReplacementView, ResearchDocumentView, WordingView } from '../viewTypes';
 
 const argument = (argumentId: string, change: Partial<ArgumentView> = {}): ArgumentView => ({
   argumentId, parentId: 'p', text: argumentId, sourceUrl: null, chosen: 'critique', counted: 'critique', isScoring: false,
   isDeleted: false, validity: null, endorsements: 0, rejections: 0, myVote: null, createdAt: 1, isMine: false,
-  authorName: 'A', authorNumber: 1, ...change,
+  authorName: 'A', authorNumber: 1, isCarried: false, supersededBy: null, answers: null, ...change,
 });
 const validity = (stands: number) => ({ alpha: 2, beta: 2, stands, modelVersion: 'x' });
 const wording = (args: ArgumentView[] = [], change: Partial<WordingView> = {}, mean = 0.5, evaluation = 0): WordingView => ({
   wordingId: 'p', paragraphId: 'p', isCurrent: true, text: 'Text', improvesOn: null, evaluators: 3, myEvaluation: null,
   score: { ...UNTESTED_RESEARCH_SCORE, mean, evaluation }, createdAt: 1, isMine: false, authorName: null, authorNumber: 0, note: null, replacedAt: null,
-  arguments: args, ...change,
+  arguments: args, questions: [], parts: [], answers: null, ...change,
 });
 const view = (...wordings: WordingView[]): ResearchDocumentView => ({
   documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings, earlier: [], replacements: [], myId: null,
@@ -71,7 +72,7 @@ describe('waiting', () => {
 
   it('for me: not mine, and not answered, "cannot judge" included', () => {
     const args = [argument('mine', { isMine: true }), argument('passed', { myVote: 0 }), argument('open')];
-    expect(waitingForMe(view(wording(args))).map(({ argumentId }) => argumentId)).toEqual(['open']);
+    expect(waitingForMe(view(wording(args))).map(({ id }) => id)).toEqual(['open']);
   });
 });
 
@@ -199,13 +200,79 @@ describe('replacement steps', () => {
     }).map(({ state }) => state[0]).join('');
 
   it.each([
-    ['nothing proposed', { candidateId: null, blocks: ['noProposal'] }, 'olllll'],
-    ['not tested and not clear', { blocks: ['notTested', 'notClear'] }, 'moomll'],
-    ['an argument waits', { blocks: ['waitingCurrent'] }, 'mmmoll'],
-    ['waiting period', {}, 'mmmmol'],
-    ['frozen', { blocks: ['frozen'] }, 'mmmmol'],
-    ['eligible', { isEligible: true }, 'mmmmmo'],
+    ['nothing proposed', { candidateId: null, blocks: ['noProposal'] }, 'ollllll'],
+    ['not tested and not clear', { blocks: ['notTested', 'notClear'] }, 'momomll'],
+    ['an argument waits', { blocks: ['waitingCurrent'] }, 'mmmmoll'],
+    ['waiting period', {}, 'mmmmmol'],
+    ['frozen', { blocks: ['frozen'] }, 'mmmmmol'],
+    ['eligible', { isEligible: true }, 'mmmmmmo'],
   ] as Array<[string, Partial<ReplacementView>, string]>)('%s', (_name, change, expected) => {
     expect(states(change)).toBe(expected);
+  });
+});
+
+describe('parts, questions and old critiques', () => {
+  const part = (partId: string, change: Partial<PartView> = {}): PartView => ({
+    partId, link: ResearchLink.premise, text: partId, wordingIds: ['p'], validity: null, endorsements: 0, rejections: 0, myVote: null,
+    notNeeded: 0, isMyNotNeeded: false, isNeeded: true, isFromAnswer: false, isInMyWording: false, wanted: null, wantedCount: 0,
+    myWanted: null, arguments: [], createdAt: 1, isMine: false, authorName: null, authorNumber: 1, ...change,
+  });
+  const question = (questionId: string, parentId: string, change: Partial<QuestionView> = {}): QuestionView => ({
+    questionId, parentId, text: 'Why?', answerIds: [], createdAt: 1, isMine: false, authorName: null, authorNumber: 1, ...change,
+  });
+  const option = (change: Partial<WordingView>): WordingView => wording([], { wordingId: 'o', isCurrent: false, ...change });
+  const ids = (document: ResearchDocumentView): string[] => waitingForMe(document).map(({ id }) => id);
+
+  it('wait in order, a shared part once, and a question never', () => {
+    const shared = part('m', { arguments: [argument('below', { parentId: 'm' })] });
+    const consequence = part('c', { link: ResearchLink.consequence });
+    const document = view(
+      wording([argument('k')], { parts: [consequence, shared], questions: [question('q', 'p')] }),
+      option({ parts: [shared] }),
+    );
+    expect(ids(document)).toEqual(['k', 'm', 'below', 'c']);
+    expect(nextWaiting(document, { part: 'm' })?.id).toBe('below');
+    expect(nextWaiting(document, { part: 'c' })?.id).toBe('k');
+    expect(findArgument(document, 'below')?.wording.inPart?.partId).toBe('m');
+    expect(orphanDrafts(document, new Map([['answer:below', { text: 'a' }], ['reply:q', { text: 'b' }], ['premise:gone', { text: 'c' }]]))).toEqual([{ text: 'c' }]);
+  });
+
+  it('do not wait for whoever is judge in their own case', () => {
+    const carried = argument('k', { parentId: 'o', isCarried: true });
+    const mine = { isMine: true, arguments: [carried], parts: [part('m', { isInMyWording: true }), part('x', { isMine: true }), part('y', { isMyNotNeeded: true })] };
+    expect(ids(view(option(mine)))).toEqual([]);
+    expect(ids(view(option({ ...mine, isMine: false, parts: [] })))).toEqual(['k']);
+  });
+
+  it('tell how a part stands', () => {
+    const state = (change: Partial<PartView>) => partStateOf(wording(), part('m', change));
+    expect(state({})).toBe('waiting');
+    expect(state({ rejections: 1, validity: validity(0.3) })).toBe('undecided');
+    expect(state({ rejections: 2, validity: validity(0.15) })).toBe('failed');
+    expect(state({ endorsements: 2, validity: validity(0.8) })).toBe('holds');
+    expect(state({ rejections: 2, validity: validity(0.15), isNeeded: false })).toBe('notNeeded');
+    expect(state({ link: ResearchLink.consequence, rejections: 1, validity: validity(0.3) })).toBe('failed');
+  });
+
+  it('a part opens in the wording asked for, else the current one', () => {
+    const document = view(wording([], { parts: [part('m')] }), option({ parts: [part('m')] }));
+    expect(resolveLocation(document, { part: 'm', wording: 'o' })).toMatchObject({ wording: 'o', part: 'm' });
+    expect(resolveLocation(document, { part: 'm' })).toMatchObject({ wording: 'p', paragraph: 'p' });
+    expect(isMissing(document, { part: 'gone' })).toBe(true);
+  });
+
+  it('a question on an argument opens that argument', () => {
+    const document = view(wording([argument('k')], { questions: [question('q', 'k')] }));
+    expect(resolveLocation(document, { question: 'q' })).toMatchObject({ question: 'q', argument: 'k', paragraph: 'p' });
+  });
+
+  it('finds open questions on my own text', () => {
+    const mine = argument('k', { isMine: true });
+    const document = view(wording([mine], { questions: [question('q', 'k'), question('q2', 'p'), question('q3', 'k', { answerIds: ['x'] })] }));
+    expect(questionsForMe(document).map(({ questionId }) => questionId)).toEqual(['q']);
+  });
+
+  it('consequences: bad, good, and not rated', () => {
+    expect([-0.5, 0, 1, null].map((wanted) => consequenceGroup(part('c', { wanted })))).toEqual(['bad', 'unrated', 'good', 'unrated']);
   });
 });

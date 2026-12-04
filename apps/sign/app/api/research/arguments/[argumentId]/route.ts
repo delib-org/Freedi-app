@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Collections, isResearchArgument } from '@freedi/shared-types';
+import { carryCritiques, Collections, critiquesToCarry, EvidenceStatus, isResearchArgument, isScoredArgument, Statement, StatementType } from '@freedi/shared-types';
 import {
   openForWriting,
   Refusal,
@@ -19,7 +19,8 @@ import {
   readText,
   wasTested,
 } from '@/lib/researchMode/arguments';
-import { queueJob } from '@/lib/researchMode/jobs';
+import { readAnswer, readQuestion } from '@/lib/researchMode/proposals';
+import { queueJob, queueScores } from '@/lib/researchMode/jobs';
 
 interface RouteContext {
   params: Promise<{ argumentId: string }>;
@@ -40,7 +41,8 @@ async function openArgument(
 
 /**
  * PUT: reword an argument nobody tested yet. The new text is a new argument, so
- * it is scored again and the old one stays in the record, hidden.
+ * it is scored again and the old one stays in the record, hidden. With `answers`
+ * (a question on it) a tested one too: the critiques it has to answer come along.
  */
 export async function PUT(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   return respond('researchApi.editArgument', async () => {
@@ -52,21 +54,48 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
     if (place.node.creatorId !== identity.uid) {
       return refuse(STATUS.FORBIDDEN, 'Only its author can edit an argument');
     }
+    // A copy stays what it repeats
+    if (!isScoredArgument(place.node) || place.node.researchCarriedFrom) {
+      return refuse(STATUS.CONFLICT, 'It cannot be reworded');
+    }
     const body = await readBody(request);
     const text = readText(body.text);
     const dialecticType = readPolarity(body.dialecticType ?? place.node.dialecticType);
     const sourceUrl = readSourceUrl(body.sourceUrl ?? place.node.researchSourceUrl);
+    const answer = readAnswer(body.answers, body.answerText);
 
     const edited = await db.runTransaction(async (transaction) => {
       const current = await readLive(transaction, db, argumentId);
       const parent = await readParent(transaction, db, place, current.parentId);
       await checkLimits(transaction, db, place, parent, identity.uid);
-      if (await wasTested(transaction, db, argumentId)) throw new Refusal(STATUS.CONFLICT, TESTED);
+      if (answer) await readQuestion(transaction, db, answer.questionId, argumentId);
+      else if (await wasTested(transaction, db, argumentId)) throw new Refusal(STATUS.CONFLICT, TESTED);
 
-      const created = buildArgument(parent, place, identity, text, dialecticType, sourceUrl);
       const statements = db.collection(Collections.statements);
-      transaction.set(statements.doc(created.statementId), created);
-      transaction.update(statements.doc(argumentId), { hide: true, lastUpdate: Date.now() });
+      const below = answer
+        ? await transaction.get(
+            statements
+              .where('parents', 'array-contains', argumentId)
+              .where('statementType', '==', StatementType.evidence)
+          )
+        : null;
+      const created = buildArgument(parent, place, identity, text, dialecticType, sourceUrl);
+      const now = Date.now();
+      const originals = critiquesToCarry(argumentId, (below?.docs ?? []).map((doc) => doc.data() as Statement));
+      const carriedTo = { statementId: created.statementId, parents: created.parents ?? [] };
+      for (const copy of carryCritiques(originals, carriedTo, now)) {
+        transaction.set(statements.doc(copy.statementId), copy);
+        if (copy.evidenceStatus === EvidenceStatus.pending) queueJob(transaction, db, 'argument', copy.statementId);
+      }
+      transaction.set(statements.doc(created.statementId), {
+        ...created,
+        ...(answer && { researchAnswers: answer.questionId, researchAnswerText: answer.text }),
+      });
+      transaction.update(statements.doc(argumentId), {
+        hide: true,
+        lastUpdate: now,
+        ...(answer && { researchSupersededBy: created.statementId }),
+      });
       queueJob(transaction, db, 'argument', created.statementId);
 
       return created;
@@ -76,7 +105,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
   });
 }
 
-/** DELETE: the author while it is untested, an admin at any time. Nothing is erased. */
+/** DELETE: the author while it is untested (a critique that came along: always), an admin at any time. Nothing is erased. */
 export async function DELETE(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   return respond('researchApi.deleteArgument', async () => {
     const { argumentId } = await params;
@@ -90,14 +119,17 @@ export async function DELETE(request: NextRequest, { params }: RouteContext): Pr
 
     await db.runTransaction(async (transaction) => {
       await readLive(transaction, db, argumentId);
-      if (!isAdmin && (await wasTested(transaction, db, argumentId))) {
+      const { researchCarriedFrom, researchAnswers, researchLink } = place.node;
+      // It goes with its sentence
+      if (!isAdmin && researchLink && researchAnswers) throw new Refusal(STATUS.CONFLICT, TESTED);
+      if (!isAdmin && !researchCarriedFrom && (await wasTested(transaction, db, argumentId))) {
         throw new Refusal(STATUS.CONFLICT, TESTED);
       }
       transaction.update(db.collection(Collections.statements).doc(argumentId), {
         hide: true,
         lastUpdate: Date.now(),
       });
-      queueJob(transaction, db, 'wording', place.wording.statementId);
+      queueScores(transaction, db, place);
     });
 
     return NextResponse.json({ success: true });

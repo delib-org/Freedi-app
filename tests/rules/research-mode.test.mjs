@@ -32,7 +32,7 @@ describe('Research Mode', () => {
 	it('refuses to create an argument or a score', async () => {
 		await assertFails(setDoc(doc(db(), 'statements', 'f1'), fresh('f1', { researchValidity: validity })));
 		await assertFails(setDoc(doc(db(), 'statements', 'f2'), fresh('f2', { researchScore: { mean: 1 } })));
-		for (const field of ['researchSourceUrl', 'researchImprovesOn', 'researchCurrentWordingId', 'researchEarlierWordings']) {
+		for (const field of ['researchSourceUrl', 'researchImprovesOn', 'researchLink', 'researchPartOf', 'researchCarriedFrom', 'researchSupersededBy', 'researchAnswers', 'researchAnswerText', 'researchCurrentWordingId', 'researchEarlierWordings']) {
 			await assertFails(setDoc(doc(db(), 'statements', 'f3'), fresh('f3', { [field]: 'x' })));
 			await assertFails(updateDoc(doc(db(), 'statements', 'plain'), { [field]: 'x' }));
 		}

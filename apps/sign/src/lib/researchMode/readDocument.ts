@@ -9,11 +9,16 @@ import {
   EvidenceStatus,
   isCloseToReplacing,
   isDiscussedParagraph,
+  isPartNeeded,
   isEarlierWording,
   isEligibleToReplace,
   isUsedOutsideMode,
   isResearchArgument,
+  isResearchPart,
+  isResearchQuestion,
+  isScoredArgument,
   resolveResearchModeAdvanced,
+  ResearchLink,
   ResearchReplacementState,
   stableDays,
   Statement,
@@ -23,7 +28,7 @@ import type { ParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { isDocumentFrozen } from '@/lib/admin/documentStatus';
 import { checkAdminAccess, checkPermission } from '@/lib/utils/adminAccess';
 import { denyResearchWrite, STATUS } from './access';
-import type { ArgumentView, AuthorView, Polarity, ReplacementView, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
+import type { ArgumentView, AuthorView, PartView, Polarity, QuestionView, ReplacementView, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
 import { readVotes, VoteDoc } from './wordings';
 import { readFollowing } from './followers';
 import { hidesNames } from './names';
@@ -86,13 +91,13 @@ async function readWriteBlock(
   return denied.status === STATUS.UNAUTHORIZED ? 'signIn' : 'readOnly';
 }
 
-/** Live arguments, and deleted ones that still have a live argument below. */
+/** Live arguments, their earlier versions, and deleted ones that still have a live argument below. */
 function argumentsToShow(all: Statement[], roots: Set<string>): Statement[] {
   const byId = new Map(all.map((argument) => [argument.statementId, argument]));
   const shown = new Set<string>();
 
   for (const argument of all) {
-    if (argument.hide === true) continue;
+    if (argument.hide === true && !argument.researchSupersededBy) continue;
     const path: string[] = [];
     let current: Statement | undefined = argument;
     while (current && !path.includes(current.statementId)) {
@@ -169,13 +174,19 @@ export async function readResearchDocument(
   const proposals = await readProposals(db, paragraphs);
   const wordings = [...paragraphs, ...proposals];
   const wordingIds = wordings.map(({ statementId }) => statementId);
-  const allArguments = evidence.docs.map((doc) => doc.data() as Statement).filter(isResearchArgument);
-  const shown = argumentsToShow(allArguments, new Set(wordingIds));
+  const written = evidence.docs.map((doc) => doc.data() as Statement).filter(isResearchArgument);
+  const allArguments = written.filter(isScoredArgument);
+  const wordingIdSet = new Set(wordingIds);
+  const parts = written.filter(
+    (part) =>
+      isResearchPart(part) && part.hide !== true && (part.researchPartOf ?? []).some((id) => wordingIdSet.has(id))
+  );
+  const shown = argumentsToShow(allArguments, new Set([...wordingIds, ...parts.map(({ statementId }) => statementId)]));
   const byId = new Map(shown.map((argument) => [argument.statementId, argument]));
 
   const [evaluations, examinations, writeBlock, access, states, following] = await Promise.all([
     readVotes(db, Collections.evaluations, wordingIds),
-    readVotes(db, Collections.researchExaminations, [...byId.keys()]),
+    readVotes(db, Collections.researchExaminations, [...byId.keys(), ...parts.map(({ statementId }) => statementId)]),
     readWriteBlock(db, documentId, identity),
     identity?.verified ? checkAdminAccess(db, documentId, identity.uid) : null,
     db.collection(Collections.researchReplacements).where('documentId', '==', documentId).get(),
@@ -184,8 +195,9 @@ export async function readResearchDocument(
   const evaluationsOf = groupVotes(
     evaluations.filter((vote) => vote.source === 'sign' && vote.isResearcher === true)
   );
-  const examinationsOf = groupVotes(examinations);
-  const authorNumbers = numberAuthors([...proposals, ...allArguments]);
+  const examinationsOf = groupVotes(examinations.filter(({ facet }) => facet === undefined));
+  const facetsOf = groupVotes(examinations.filter(({ facet }) => facet !== undefined));
+  const authorNumbers = numberAuthors([...proposals, ...written]);
   const isMine = (statement: Statement): boolean => statement.creatorId === identity?.uid;
 
   const author = (statement: Statement): AuthorView => ({
@@ -196,16 +208,17 @@ export async function readResearchDocument(
 
   const toArgument = (argument: Statement): ArgumentView => {
     const isDeleted = argument.hide === true;
+    const isGone = isDeleted && !argument.researchSupersededBy;
     const cast = (examinationsOf.get(argument.statementId) ?? []).filter(
       ({ evaluatorId }) => evaluatorId !== argument.creatorId
     );
 
     return {
-      ...(isDeleted ? { isMine: false, authorName: null, authorNumber: 0 } : author(argument)),
+      ...(isGone ? { isMine: false, authorName: null, authorNumber: 0 } : author(argument)),
       argumentId: argument.statementId,
       parentId: argument.parentId,
-      text: isDeleted ? '' : argument.statement,
-      sourceUrl: isDeleted ? null : (argument.researchSourceUrl ?? null),
+      text: isGone ? '' : argument.statement,
+      sourceUrl: isGone ? null : (argument.researchSourceUrl ?? null),
       ...polarityOf(argument),
       isScoring: !isDeleted && argument.evidenceStatus === EvidenceStatus.pending,
       isDeleted,
@@ -214,6 +227,9 @@ export async function readResearchDocument(
       rejections: cast.filter(({ evaluation }) => evaluation < 0).length,
       myVote: voteOf(cast, identity?.uid),
       createdAt: argument.createdAt,
+      isCarried: argument.researchCarriedFrom !== undefined,
+      supersededBy: argument.researchSupersededBy ?? null,
+      answers: argument.researchAnswers ?? null,
     };
   };
 
@@ -222,6 +238,62 @@ export async function readResearchDocument(
     const wordingId = wordingOf(argument, byId);
     argumentsOf.set(wordingId, [...(argumentsOf.get(wordingId) ?? []), argument]);
   }
+
+  const answerIdsOf = new Map<string, string[]>();
+  const runningProposals = proposals.filter(({ hide }) => hide !== true);
+  for (const { statementId, researchAnswers } of [...runningProposals, ...shown.filter(({ hide }) => hide !== true)]) {
+    if (researchAnswers) answerIdsOf.set(researchAnswers, [...(answerIdsOf.get(researchAnswers) ?? []), statementId]);
+  }
+  const toQuestion = (question: Statement): QuestionView => ({
+    ...author(question),
+    questionId: question.statementId,
+    parentId: question.parentId,
+    text: question.statement,
+    answerIds: answerIdsOf.get(question.statementId) ?? [],
+    createdAt: question.createdAt,
+  });
+  const questions = written
+    .filter((question) => isResearchQuestion(question) && question.hide !== true)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(toQuestion);
+  const proposalById = new Map(proposals.map((proposal) => [proposal.statementId, proposal]));
+
+  const toPart = (part: Statement, wordingId: string): PartView => {
+    const cast = (examinationsOf.get(part.statementId) ?? []).filter(({ evaluatorId }) => evaluatorId !== part.creatorId);
+    const facets = facetsOf.get(part.statementId) ?? [];
+    const against = facets.filter(
+      (vote) => vote.facet === 'notNeeded' && vote.wordingId === wordingId && vote.evaluatorId !== part.creatorId
+    );
+    const faces = facets.filter(({ facet }) => facet === 'wanted');
+    const without = new Set(against.map(({ evaluatorId }) => evaluatorId));
+    const judged = cast.filter(({ evaluation, evaluatorId }) => evaluation !== 0 && !without.has(evaluatorId)).length;
+
+    return {
+      ...author(part),
+      partId: part.statementId,
+      link: part.researchLink === ResearchLink.consequence ? ResearchLink.consequence : ResearchLink.premise,
+      text: part.statement,
+      wordingIds: part.researchPartOf ?? [],
+      validity: part.researchValidity ?? null,
+      endorsements: cast.filter(({ evaluation }) => evaluation > 0).length,
+      rejections: cast.filter(({ evaluation }) => evaluation < 0).length,
+      myVote: voteOf(cast, identity?.uid),
+      notNeeded: against.length,
+      isMyNotNeeded: against.some(({ evaluatorId }) => evaluatorId === identity?.uid),
+      isNeeded: isPartNeeded({ judged, notNeeded: against.length }),
+      isFromAnswer: part.researchAnswers !== undefined,
+      isInMyWording: (part.researchPartOf ?? []).some((id) => {
+        const proposal = proposalById.get(id);
+
+        return proposal !== undefined && isMine(proposal);
+      }),
+      wanted: faces.length === 0 ? null : faces.reduce((total, { evaluation }) => total + evaluation, 0) / faces.length,
+      wantedCount: faces.length,
+      myWanted: voteOf(faces, identity?.uid),
+      arguments: (argumentsOf.get(part.statementId) ?? []).sort((a, b) => a.createdAt - b.createdAt).map(toArgument),
+      createdAt: part.createdAt,
+    };
+  };
 
   const paragraphsById = new Map(paragraphs.map((paragraph) => [paragraph.statementId, paragraph]));
   const toWording = (wording: Statement): WordingView => {
@@ -252,6 +324,15 @@ export async function readResearchDocument(
       arguments: (argumentsOf.get(wordingId) ?? [])
         .sort((a, b) => a.createdAt - b.createdAt)
         .map(toArgument),
+      questions: questions.filter(
+        ({ parentId }) =>
+          parentId === wordingId || (argumentsOf.get(wordingId) ?? []).some(({ statementId }) => statementId === parentId)
+      ),
+      parts: parts
+        .filter(({ researchPartOf }) => researchPartOf?.includes(wordingId))
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .map((part) => toPart(part, wordingId)),
+      answers: wording.researchAnswers ?? null,
     };
   };
 

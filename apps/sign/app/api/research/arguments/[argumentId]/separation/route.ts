@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Collections, isResearchArgument, Statement, StatementType } from '@freedi/shared-types';
+import { Collections, isScoredArgument, Statement, StatementType } from '@freedi/shared-types';
 import { openForWriting, refuse, respond, ResearchWriter, STATUS } from '@/lib/researchMode/access';
 import { checkNotReplaced, readLive } from '@/lib/researchMode/arguments';
-import { queueJob } from '@/lib/researchMode/jobs';
+import { queueScores } from '@/lib/researchMode/jobs';
 
 interface RouteContext {
   params: Promise<{ argumentId: string }>;
@@ -11,7 +11,7 @@ interface RouteContext {
 async function openSeparation(request: NextRequest, argumentId: string): Promise<ResearchWriter | NextResponse> {
   const writer = await openForWriting(request, argumentId);
   if (writer instanceof NextResponse) return writer;
-  if (!isResearchArgument(writer.place.node)) return refuse(STATUS.NOT_FOUND, 'Not found');
+  if (!isScoredArgument(writer.place.node)) return refuse(STATUS.NOT_FOUND, 'Not found');
 
   return writer.isAdmin ? writer : refuse(STATUS.FORBIDDEN, 'Only an admin can change what is counted together');
 }
@@ -29,10 +29,10 @@ async function change(
     await checkNotReplaced(transaction, db, place);
     const below = await transaction.get(
       statements
-        .where('parents', 'array-contains', place.wording.statementId)
+        .where('parents', 'array-contains', place.part?.statementId ?? place.wording.statementId)
         .where('statementType', '==', StatementType.evidence)
     );
-    const all = below.docs.map((doc) => doc.data() as Statement).filter(isResearchArgument);
+    const all = below.docs.map((doc) => doc.data() as Statement).filter(isScoredArgument);
     for (const argument of all) {
       const separatedFrom = listFor(argument, all);
       if (separatedFrom === undefined) continue;
@@ -40,7 +40,7 @@ async function change(
         'researchValidity.separatedFrom': separatedFrom,
       });
     }
-    queueJob(transaction, db, 'wording', place.wording.statementId);
+    queueScores(transaction, db, place);
   });
 
   return NextResponse.json({ success: true });

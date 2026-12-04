@@ -408,3 +408,133 @@ This replaces the layout parts of section 15; objects, names, flows and links ar
     | Link | Underlined, no fill | A source outside the document |
     | Information | No fill, edge or round shape; help cursor where it explains | Meters, counts, crown, hourglass, verdict, + and − of a side, names, the five steps |
     | Text field | White, dark line | Argument, source |
+
+## 17. Questions, parts and consequences (2026-12-04)
+
+Rules are those of the approved plan. Branch A builds questions, answers and old critiques; B parts; C consequences. Until B and C ship, their places are absent, not empty. [assumed] = not in the plan, decided here. Keys are `researchMode.*`, in seven languages. Mode off: nothing.
+
+### 17.1 Objects, one name each
+All are `StatementType.evidence` with server-only `researchLink` (absent = argument), shown only in their own place.
+
+| Concept (code) | EN / HE | Lives under | Life |
+|---|---|---|---|
+| Question (`question`) | Question / שאלה | wording or argument | Open → Answered → Open again if its last answer is deleted. Or → Critique, or Deleted |
+| Answer (`researchAnswers`) | Answer / תשובה | nowhere of its own: on a wording it is a proposed wording, on an argument a new version of it | as a wording or argument |
+| Old critique (`researchCarriedFrom`) | Critique of an earlier wording / ביקורת על נוסח קודם | the wording that improves | Waiting → Judged; or Withdrawn |
+| Part (`premise`) | Part / חלק; list: Parts that must hold / מה חייב להיות נכון | one or several wordings | Untested → Holds / Failed / Not needed |
+| Consequence (`consequence`) | Consequence / תוצאה | wording | Not judged → Likely / Unlikely; its good or bad is separate |
+| Blocked (`isBlocked`) | Blocked / חסום | wording, derived | on while a needed part failed |
+
+"Answer" belongs to questions only: arguments under an argument stay "Arguments below this one", and code mode `answer` in ArgumentItem becomes `reply`. Parts and consequences are claims about a wording, never about an argument; arguments can be added under both, at any depth. Questions are asked on wordings and arguments only.
+
+### 17.2 Where things are, and what closes them
+0 Document
+1   Paragraph
+2     Wording: sentence, then one row: want it · holds up · Check this (count) · Ask · [one mark] · proposals · tools
+3       Check this, three places, one shown at a time
+3         Is it right?: questions, then arguments
+3         Can it hold?: parts
+3         What will happen?: consequences
+
+- **Check this** takes the place of the arguments bubble: same spot, opening the same panel (`?wording=`). It opens at Is it right?, unless a link or the mark says another place. The place is remembered while the wording is open; it is not in the URL and not a Back step. Its key says the place's name and its count, so a place with work is seen without opening it.
+- **Ask** opens a one-field form under the sentence; it starts on the current wording of a closed paragraph too. After Post, Check this opens with the new question in view. On an argument, Ask sits in that argument's row.
+- **One mark at most**: blocked, else open questions. The hourglass no longer has its own spot: waiting is shown on the Check this key and on the place's key. Open questions with no mark of their own (a blocked wording) are still counted on Is it right?. The mark opens its place.
+- **Questions** stand first in Is it right?, unanswered first, then newest. An answered one shows its answers as links to the wordings; more than three open behind "Show {n} more". On an argument they are the first things below it. On the new wording, the existing "Improves on" link is joined by "Answers: {question}".
+- **Parts** and **consequences** are sentences, each followed by its question and big keys. Waiting first, then oldest. Consequences stand in three groups: bad, good, not rated yet; inside a group likely first, and unlikely ones last and lesser. No sum, no score, no line to E or C.
+- Closing: a second press on Check this, Escape, Back, or a press elsewhere, as in section 16.12. Ask, answer, part and consequence forms are writing: they close by Cancel or Escape only, keep their draft, and count as "a form is open". `orphanDrafts` must know the new places.
+- Posted: a form closes and focus goes to what was posted. An answer goes to the new wording (`?wording=`), as a proposal does today.
+
+### 17.3 Flows (steps from the document)
+- **Ask** (3): Ask, write, Post.
+- **Answer a question on a wording** (4): open the question's Answer, write a short answer, Continue (AI joins it; the sentence is editable; on failure a plain join, with a line saying so), Post. The same form as "Improve this wording": base = the asked wording, the joined sentence in its text field, the short answer above it.
+- **Answer on an argument** (4): the argument's author only; same form, "Update my argument". The new version starts untested. The old one says it was updated, links to the new one, stays readable, and stops counting.
+- **Judge what waits** (2 each): the work bar's main key, then one answer. The key walks through everything that waits. Next passes over an item left unanswered until the page reloads; parts have no "Can't judge", so without this it would return to the same part.
+- **Add a part or consequence** (4): Check this, the place, Add, write and Post. With AI: "Suggest with AI", then Add or No on each; each can be edited first. Whoever adds it is its author. Leaving discards the rest; nothing was stored.
+- **Old critique**: no one carries it by hand. The critic has "This answers me"; it withdraws the copy only, after one confirmation.
+
+### 17.4 Labels
+| Key | EN | HE |
+|---|---|---|
+| check · hint.check | Check this · Is it right, can it hold, what will happen | לבחון · האם זה נכון, על מה זה נשען ומה יקרה |
+| place.right · .hold · .future | Is it right? · Can it hold? · What will happen? | האם זה נכון? · על מה זה נשען? · מה יקרה? |
+| ask · hint.ask | Ask · Something is not clear? It changes no score | לשאול · משהו לא ברור? השאלה לא משנה ניקוד |
+| question · questions · askPlaceholder · openQuestions · questionOpen | Question · Questions · What is not clear? · Open questions: {n} · No answer yet | שאלה · שאלות · מה לא ברור? · שאלות פתוחות: {n} · אין עדיין תשובה |
+| answer · answersTo · answerList | Answer · Answers: {question} · Answers ({n}) | לענות · תשובה על: {question} · תשובות ({n}) |
+| answerShort · answerContinue · answerJoining · answerJoined · answerPlain · answerHelp · answerArgument · answerArgumentHelp | Your short answer · Continue · Joining it to the sentence · The new sentence. You can change it · AI did not help this time. Please edit the sentence · It becomes a new wording beside the others · Update my argument · The new version replaces it and starts untested | התשובה בקצרה · להמשיך · משלבים במשפט · המשפט החדש. אפשר לשנות אותו · ה-AI לא עזר הפעם. אפשר לערוך את המשפט · זה יהיה נוסח חדש לצד האחרים · לעדכן את הטיעון שלי · הגרסה החדשה תבוא במקומו ותתחיל בלי בחינה |
+| onlyAuthorAnswers · superseded | Only the argument's author can answer · Updated. To the new version | רק מי שכתב את הטיעון יכול לענות (?) · עודכן. לגרסה החדשה |
+| toCritique · toCritiqueHelp · toCritiqueYes | Turn into a critique · Without an answer it cannot be assessed. Others will examine it · Yes, turn it | להפוך לביקורת · בלי תשובה אי אפשר לשפוט. אחרים יבחנו זאת · כן, להפוך לביקורת |
+| carried · carriedHelp | Critique of an earlier wording · Asked again, because the sentence changed | ביקורת על נוסח קודם · נשאלת שוב, כי המשפט השתנה |
+| stillApplies · stillApplies.endorse · .reject | Does it still apply? · Yes, still · No, not any more | האם היא עדיין נכונה? · כן, עדיין · לא, כבר לא |
+| cannotJudge (existing) · hint.stillReject · ownWordingCarried | Can't judge · Counts half: the text was changed to pass it · Your wording. Others judge this | אין לי דרך לשפוט · נספר כחצי: הטקסט שונה כדי לעמוד בה · הנוסח שלך. אחרים שופטים כאן |
+| answersMe · answersMeHelp · answersMeYes | This answers me · Your critique leaves this wording. It stays on the earlier one · Yes, withdraw | זה עונה לי · הביקורת שלך תוסר מהנוסח הזה ותישאר בקודם · כן, להסיר |
+| duplicateWording · openExisting | This wording is already here · Open it | הנוסח הזה כבר קיים · לפתיחתו |
+| part · parts | Part · Parts that must hold | חלק · מה חייב להיות נכון |
+| addPart · partPlaceholder · noParts | Add a part · What must be true for this? · No parts yet | הוספת חלק · מה חייב להיות נכון? · אין עדיין חלקים |
+| partQuestion · partHelp · part.true · .notTrue · .notNeeded · hint.notNeeded | Is this true? · If a needed part is not true, the sentence cannot hold · True · Not true · Not needed · The sentence can hold without it | האם זה נכון? · אם חלק נחוץ לא נכון, המשפט לא מחזיק · נכון · לא נכון · לא נחוץ · המשפט מחזיק גם בלעדיו |
+| partState.waiting · .holds · .failed · .notNeeded · partShared · partFromAnswer | Not yet tested · Holds so far · Not true so far · Not needed · Also in {n} other wordings · From an answer | טרם נבחן · מחזיק עד כה · לא נכון עד כה · לא נחוץ · גם בעוד {n} נוסחים · מתוך תשובה |
+| blocked · blockedBy · block.blocked · step.unblocked | Blocked · Cannot hold: {part} · A part of it is not true: {part} · No part of it failed | חסום · לא מחזיק: {part} · חלק ממנו לא נכון: {part} · אף חלק לא נכשל (?) |
+| consequence · consequences | Consequence · Consequences | תוצאה · תוצאות |
+| addConsequence · consequencePlaceholder · noConsequences | Add a consequence · If this, then… · None yet | הוספת תוצאה · אם כך, אז… · אין עדיין תוצאות |
+| willHappen · will.true · .notTrue | Will it happen? · Will happen · Won't happen | האם זה יקרה? · יקרה · לא יקרה |
+| howGood · face.1 to face.5 · hint.howGood · group.bad · .good · .unrated · likely · unlikely · notJudged · undecided | How good is it? · Very bad · Bad · Neither · Good · Very good · If it happens. Not whether it will · Bad · Good · Not rated yet · Likely · Unlikely · Nobody judged it yet · Undecided | כמה זה טוב? · רע מאוד · רע · לא טוב ולא רע · טוב · טוב מאוד · אם יקרה. לא האם יקרה · רע · טוב · טרם דורג · סביר · לא סביר · איש עוד לא שפט · לא מוכרע |
+| suggestAi · suggesting · suggestAdd · suggestNo · suggestHelp · suggestNone · suggestFailed | Suggest with AI · Looking for suggestions · Add · No · Only what you add is kept · No suggestions · AI is not available now | הצעות מ-AI · מחפשים הצעות · להוסיף · לא · נשמר רק מה שמוסיפים · אין הצעות · ה-AI אינו זמין כרגע |
+| ownItem · askLimit · email.newQuestion · .newPart · .newConsequence | Yours. Others judge it · Too many in a short time. Try again later · New question · New part that must hold · New consequence | שלך. אחרים שופטים · יותר מדי בזמן קצר. אפשר לנסות שוב מאוחר יותר · שאלה חדשה · חלק חדש שחייב להיות נכון · תוצאה חדשה |
+| questionsForMe | Questions on your texts: {n} | שאלות על הטקסטים שלך: {n} |
+
+Reused: Post, Cancel, Delete, `confirmDelete`, `notSaved`, `noLongerAvailable`, `scoring`, `showMore`, `addArgument`. Deleted items use `noLongerAvailable`. Suggestions are labelled as AI until added.
+
+Changed strings (EN / HE): `nextWaiting` "Check the next one ({n} waiting)" / "לבחינה הבאה (ממתינים לך: {n})"; `next` "Check the next one" / "לבחינה הבאה"; `nothingWaits` "Nothing waits for you…" / "שום דבר לא ממתין לך…"; `block.waitingProposed`, `.waitingCurrent`, `periodPaused`, `step.examined`, `numberHelp.waiting`: "arguments" becomes "arguments and parts" / "טיעונים וחלקים"; `freshStart` "The new wording starts untested. Critiques that still stand will be asked again." / "נוסח חדש מתחיל בלי בחינה. ביקורות שעומדות בעינן ייבחנו שוב."; `hint.arguments` gives way to `hint.check`.
+
+### 17.5 Links and emails
+- New parameters `question`, `part`, `consequence`; `argument` is the most specific, then these three, then `wording`, `paragraph`. Each alone is enough: it opens paragraph, wording, Check this, the place, and scrolls to the item. A question, part or consequence opens inside its place; only an argument is focused. An argument under a part or consequence is focused with that item as its root on the thread; its way back is the item's place.
+- A part shared by several wordings opens on `wording` if that one has it and lives; else the current wording, else the leading one, else the newest live one; else Earlier wordings, read only.
+- `question` of one turned into a critique opens the argument (same id). `argument` of an updated one opens it, with the link to the new version. An old critique's link is its own; its original stays where it was. A withdrawn one: "no longer available" and the wording.
+- Emails: question, part and consequence are sent like an argument, with its sentence and where it is asked. An answer goes out as a new wording (or updated argument), once. A carried copy is never sent as a new critique; the new wording's email covers it [assumed]. AI suggestions send nothing until added.
+
+### 17.6 Who is waited for
+| Item | In "Waiting for me" until I | Not for | Holds up a replacement |
+|---|---|---|---|
+| Argument | examine it (as today) | its author | as today |
+| Old critique | answer Yes / No / Can't judge | its critic, the proposer of the new wording | until somebody judges it |
+| Part | answer True / Not true / Not needed | who added it, the proposer of any wording it belongs to [assumed: a claim is not tested by its author] | until somebody answers; then only if it blocks |
+| Consequence | answer "Will it happen?" (or Can't judge); the face is optional | who added it (they may give the face) | never |
+| Question | never | all | never |
+
+- A shared part counts once. Nothing on earlier wordings, or under a deleted, withdrawn or updated item, waits. Order of the queue: document order; inside a wording arguments and old critiques, parts, consequences.
+- A part judged Not needed by most stops blocking and stops holding; its hourglass is gone after the first answer, whatever it was.
+- Numbers shown as "Waiting": arguments, old critiques and parts. Consequences count in "Waiting for me" only, so the two numbers can differ; the hint of each says which. Can't judge clears my list and nothing else, as in section 12.
+- **Questions on my texts**: one icon key with a count beside the main key in the work bar, only when above 0. Mine = open questions on my live wording, or on my argument. It opens the next one. They also bring their paragraph into the filter Mine. The current wording of an imported document has no such owner; its questions are seen by its mark.
+
+### 17.7 Who sees which action
+| | Guest | Reader | Researcher | Own item |
+|---|---|---|---|---|
+| Read all places, marks, answers | if public | yes | yes | yes |
+| Ask, Answer (wording), Add, Suggest with AI | sign in, back to the same place | absent | yes | yes |
+| Answer (argument) | absent | absent | absent | argument's author |
+| Judge (arguments, old critiques, parts, will it happen) | sign in | tally only | yes | tally and "Yours" |
+| Faces | sign in | result | yes | yes |
+| Turn into a critique | absent | absent | absent | asker, while unanswered |
+| This answers me | absent | absent | absent | the critic |
+| Delete | absent | absent | absent | question while unanswered; part or consequence until anybody judged it or argued on it. A part from an answer: no, it goes with its sentence |
+
+Admin adds: Delete of any item. No more judgement than a researcher. A guest's Judge key sends to sign in; no draft is asked first. Frozen: reading only. Own questions may be answered by the asker. Deleting a wording takes its questions, and parts in no other wording.
+
+### 17.8 States and phone
+- Loading: the places' keys are shown, content waits. Error: the line and Retry. Posting keeps the text on failure. Identical wording: the form stays open with the text, the message, and the link to the existing one. Blocked: in the replacement steps as a seventh condition after "survived" (`step.unblocked`); the failed part is named and linked. A blocked proposal may lead. A blocked current wording is marked, and nothing else.
+- An empty place is its one sentence and its Add key (and Suggest). No tab is ever disabled or hidden for being empty, nor opened by itself.
+- Phone: the row wraps to two lines and nothing needs a hover. Want it, Check this, Ask and the mark are the first line's; tools are behind the second. The three places are keys on one line with short names, or one under another if they do not fit; never a sideways scroll. One column; keys of one question stay together; AI suggestions come one under another. Enlarged text (200%) wraps and cuts nothing. Order and arrow keys follow reading direction; faces run bad to good in it, and each has its word.
+
+### 17.9 Conflicts with earlier sections, resolved
+1. Section 12 ("nothing is inherited", `freshStart`): replaced. No test is inherited, but critiques that stand or are unexamined come along, waiting.
+2. Sections 4, 15, 16.2: the arguments bubble becomes Check this; "pending" moves onto it. "Add an argument" stays in Is it right?.
+3. Section 16.4: Ask and Check this have words too; on very narrow screens icons with popups (16.10). Ask must not use the `?` icon of Can't judge, nor the bubble of arguments.
+4. Section 15, three answers: parts use True / Not true / Not needed and consequences Will / Won't / Can't judge, since they judge claims; arguments keep Valid. Each set is under its own question.
+5. Sections 12, 13 (clock): carried critiques pause as arguments do; untested parts too. Section 15's six conditions are seven once B ships.
+6. Corroboration stands on screen today in Show numbers. `corroboration` becomes "Holds up" / "עמידה במבחן", and `numberHelp.likelyRange`, `.testing`, `.combinedScore` lose the word in all languages; keys stay.
+7. Section 5: the URL and "Examine" in the main key widen (17.4, 17.5). English says Check, then "examined" as the result; Hebrew uses one root, בחינה, for both.
+8. Section 2, an argument's kinds: `isResearchArgument` in the interface means no `researchLink`; counts in the row are arguments and old critiques, plus questions, parts and consequences in their own place only.
+
+### 17.10 Handoff to UX
+Fixed: objects, words, places, one mark, what closes what, who sees what. Yours: the keys of the three places, the icons of Ask, Check this, part, consequence and blocked, how likely and unlikely differ beyond place, the width at which words give way to icons, the short names on a phone. Keys follow 16.13. Assumed, to confirm: the rows marked [assumed]; native reading of (?). Questions nobody answers have no deadline; a reminder is left for later.
+
+**Colour (Tal, 2026-12-04).** Blue means a question, as in the main app (`--question`): the Ask key, the open-questions mark, the count in the work bar, the form and every question. Nothing else uses it.

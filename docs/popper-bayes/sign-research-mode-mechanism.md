@@ -224,13 +224,25 @@ The July review recommended having one mechanism, *or stating the difference lou
 
 Not covered, on purpose: the probability that something will happen. It would be a separate quantity, not part of C.
 
-## 10. Where it lives
+## 10. Questions, parts and consequences
+
+Built on the [recursive statement model](./recursive-statement-model-en.md). E, C and the replacement rule are unchanged, except where said.
+
+- **Question.** Moves nothing and holds up nothing. The asker may turn an unanswered one into a critique.
+- **Answer.** On a wording: a new wording that joins answer and sentence, written by a person from an AI draft; the answer is one of its parts. On an argument: its author's new version, which starts untested.
+- **Old critiques, asked again.** A wording that improves another receives copies of the critiques that stand or wait. A copy moves nothing until examined, and holds up replacement. "Still applies" is a standing critique. "Not any more" is a survived critique at half severity, because the text was rewritten to pass it. Whoever proposed the new wording does not examine it; its critic may withdraw the copy.
+- **Part (premise).** A mark: blocked when a needed part stands at 0.2 or less. Its votes are shared by every wording that has it. Whoever proposed the wording does not judge its parts.
+- **Consequence.** A map beside the sentence. Moves nothing.
+- The same words cannot be proposed twice on one paragraph.
+
+## 11. Where it lives
 
 | What | Where |
 |---|---|
 | The model, and its agreed test values | `packages/evidence/src/betaEvidence.ts`, `betaDistribution.ts`, `__tests__/betaEvidence.test.ts` |
 | AI force and severity | `functions/src/researchMode/argumentScorer.ts` |
 | From stored votes to scores | `functions/src/researchMode/scoreTree.ts` |
+| Carried critiques, parts, drafts | `packages/shared-types/src/models/researchMode/carriedCritique.ts`, `partStanding.ts`, `researchDraft.ts`, `functions/src/researchMode/draftTexts.ts` |
 | Replacement | `functions/src/researchMode/replacement.ts`, `packages/shared-types/src/models/researchMode/researchReplacement.ts` |
 | Words and marks | `apps/sign/src/lib/researchMode/view.ts` |
 | The ten-step scenario, end to end | `apps/sign/scripts/research-mode-e2e.mjs` |

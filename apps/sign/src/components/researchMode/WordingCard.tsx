@@ -2,15 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
+import { ResearchLink } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
 import { sanitizeHTML } from '@/lib/utils/sanitize';
-import { allWordings, childrenOf, earlierOf, replacementOf, shortText } from '@/lib/researchMode/view';
+import { allWordings, earlierOf, failedParts, isOpenQuestion, replacementOf, shortText } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
-import ArgumentComposer from './ArgumentComposer';
-import ArgumentList from './ArgumentList';
 import { useAuthorName } from './AuthorName';
+import CheckPanel, { CheckPlace } from './CheckPanel';
+import ClaimComposer from './ClaimComposer';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import { HoldsMeter } from './Meters';
@@ -42,7 +43,8 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
   const { t, currentLanguage } = useTranslation();
   const authorName = useAuthorName();
   const { view, location, go, write, mayAct } = useResearchMode();
-  const [isAdding, setIsAdding] = useState(false);
+  const [place, setPlace] = useState<CheckPlace>('right');
+  const [isAsking, setIsAsking] = useState(false);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
   const [showNumbers, setShowNumbers] = useState(false);
@@ -55,7 +57,16 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
   const isLeading = view !== null && replacementOf(view, wording.paragraphId)?.candidateId === wordingId;
   const pending = wording.score?.pendingCount ?? 0;
   const liveArguments = wording.arguments.filter(({ isDeleted }) => !isDeleted);
-  const canWithdraw = wording.isMine && !isCurrent && view?.writeBlock === null && liveArguments.length === 0 && wording.evaluators === 0;
+  const canWithdraw = wording.isMine && !isCurrent && view?.writeBlock === null && liveArguments.every(({ isCarried }) => isCarried) && wording.evaluators === 0;
+  const failed = failedParts(wording);
+  const openQuestions = wording.questions.filter(isOpenQuestion);
+  const blockedLabel = t('researchMode.blockedBy').replace('{part}', () => failed.map(({ text }) => text).join(' · '));
+  const questionsLabel = t('researchMode.openQuestions').replace('{n}', String(openQuestions.length));
+  const answered = view && allWordings(view).flatMap(({ questions }) => questions).find(({ questionId }) => questionId === wording.answers);
+  const openPlace = (next: CheckPlace): void => {
+    setPlace(next);
+    if (!isOpen) open(wordingId);
+  };
   const open = (wordingIdToOpen: string): void =>
     go({ show: location.show, paragraph: wording.paragraphId, wording: wordingIdToOpen });
 
@@ -83,6 +94,14 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
               icon="branch"
               label={t('researchMode.improvesOn').replace('{wording}', () => shortText(improved.text))}
               onClick={() => open(improved.wordingId)}
+            />
+          )}
+          {answered && (
+            <IconButton
+              icon="hand"
+              className={styles.questionKey}
+              label={t('researchMode.answersTo').replace('{question}', () => shortText(answered.text))}
+              onClick={() => go({ show: location.show, question: answered.questionId })}
             />
           )}
           {newer.map((each) => (
@@ -113,18 +132,41 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         <HoldsMeter wording={wording} />
         <div className={styles.work}>
         <div className={styles.group}>
-        <IconButton
-          icon="chat"
-          label={t('researchMode.arguments')}
-          more={t('researchMode.hint.arguments')}
-          count={liveArguments.length}
+        <button
+          type="button"
+          className={styles.add}
           aria-expanded={isOpen}
+          {...hint(t('researchMode.check'), t('researchMode.hint.check'))}
           onClick={() => (isOpen ? go({ show: location.show, paragraph: wording.paragraphId }) : open(wordingId))}
-        />
-        {pending > 0 && (
-          <span className={styles.pending} role="img" aria-label={`${t('researchMode.waiting')}: ${pending}`} data-hint-tap="" {...hint(t('researchMode.waiting'), t('researchMode.hint.waiting'))}>
-            <Icon name="hourglass" /> {pending}
-          </span>
+        >
+          <Icon name="search" /> <span className={styles.roomy}>{t('researchMode.check')}</span>
+          {pending > 0 && (
+            <span className={styles.pending}>
+              <Icon name="hourglass" /> {pending}
+              <span className={styles.visuallyHidden}>{t('researchMode.waiting')}</span>
+            </span>
+          )}
+        </button>
+        {wording.replacedAt === null && (view?.writeBlock === null || view?.writeBlock === 'signIn') && (
+          <button
+            type="button"
+            className={clsx(styles.add, styles.questionKey)}
+            {...hint(t('researchMode.ask'), t('researchMode.hint.ask'))}
+            onClick={() => mayAct() && setIsAsking(true)}
+          >
+            <Icon name="hand" /> <span className={styles.roomy}>{t('researchMode.ask')}</span>
+          </button>
+        )}
+        {failed.length > 0 ? (
+          <button type="button" className={clsx(styles.add, styles.blocked)} {...hint(blockedLabel)} onClick={() => openPlace('hold')}>
+            <Icon name="blocked" /> {t('researchMode.blocked')}
+          </button>
+        ) : (
+          openQuestions.length > 0 && (
+            <button type="button" className={clsx(styles.add, styles.questionKey)} {...hint(questionsLabel)} onClick={() => openPlace('right')}>
+              <Icon name="hand" /> <span className={styles.roomy}>{t('researchMode.openQuestions').replace('{n}', '')}</span> {openQuestions.length}
+            </button>
+          )
         )}
         </div>
         {opener}
@@ -201,24 +243,21 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         <WordingNumbers wording={wording} />
       </Slide>
       <Slide isOpen={composer !== undefined && composer !== null}>{composer}</Slide>
+      <Slide isOpen={isAsking}>
+        {isAsking && (
+          <ClaimComposer
+            link={ResearchLink.question}
+            parentId={wordingId}
+            onClose={(questionId) => {
+              setIsAsking(false);
+              if (questionId) go({ show: location.show, question: questionId });
+            }}
+          />
+        )}
+      </Slide>
       <Slide isOpen={isOpen}>
         <div className={clsx(isCurrent && styles.panel)}>
-          {liveArguments.length === 0 && !isAdding && <p className={styles.help}>{t('researchMode.noArguments')}</p>}
-          {childrenOf(wording, wordingId).length > 0 && <ArgumentList wording={wording} parentId={wordingId} level={0} />}
-          {!isReadOnly && !isAdding && (
-            <button
-              type="button"
-              className={styles.add}
-              onClick={() => {
-                if (mayAct()) setIsAdding(true);
-              }}
-            >
-              <Icon name="chatPlus" /> {t('researchMode.addArgument')}
-            </button>
-          )}
-          {isAdding && (
-            <ArgumentComposer parentId={wordingId} parentText={wording.text} onClose={() => setIsAdding(false)} />
-          )}
+          <CheckPanel wording={wording} place={place} onPlace={setPlace} />
         </div>
       </Slide>
     </li>

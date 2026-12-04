@@ -47,7 +47,7 @@ import { QuestionnaireSchema } from '../questionnaire/questionnaireModel';
 import { FairDivisionSelectionSchema } from './fairDivision';
 import { VotingSettingsSchema } from '../vote/votingModel';
 import { EvidenceType } from '../evidence/evidenceModel';
-import { ResearchScoreSchema, ResearchValiditySchema } from '../researchMode/researchModeModel';
+import { ResearchLink, ResearchScoreSchema, ResearchValiditySchema } from '../researchMode/researchModeModel';
 import { ResearchEarlierWordingsSchema } from '../researchMode/researchReplacement';
 import { ParagraphType, ListTypeSchema } from '../paragraph/paragraphModel';
 import { PopperHebbianScoreSchema } from '../popper/popperTypes';
@@ -430,6 +430,12 @@ export const StatementSchema = object({
 	researchDocumentId: optional(string()), // on an argument: the Sign document it is in
 	researchSourceUrl: optional(string()), // on an argument: where others can check it
 	researchImprovesOn: optional(string()), // on a proposal: the wording it answers
+	researchLink: optional(enum_(ResearchLink)), // on evidence that is not an argument
+	researchPartOf: optional(array(string())), // on a premise or consequence: the wordings that have it
+	researchCarriedFrom: optional(string()), // on a critique: the one it repeats on a new text
+	researchSupersededBy: optional(string()), // on an argument: its new version, with the answer in it
+	researchAnswers: optional(string()), // on a proposal or argument: the question it answers
+	researchAnswerText: optional(string()), // the answer, before it became part of the sentence
 	researchCurrentWordingId: optional(string()), // on a paragraph: the option whose text it has now
 	researchEarlierWordings: optional(ResearchEarlierWordingsSchema), // on a paragraph
 	// question aggregates (question nodes only):
