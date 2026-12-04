@@ -195,6 +195,13 @@ async function backfillOne(
 		return;
 	}
 
+	if (proposal.failed === true) {
+		console.error(`  writer call failed (${proposal.reason}) — leaving the cluster unchanged`);
+		stats.failed++;
+
+		return;
+	}
+
 	if (proposal.cannotSynthesize === true) {
 		console.warn(`  LLM refused (directional split): ${proposal.reason}`);
 		if (!skipSplit) {

@@ -86,6 +86,33 @@ interface PreviewGroup {
 	splitProposal?: string[][];
 }
 
+/**
+ * A group whose synthesis-writer call failed (not a refusal). It is left out of
+ * the preview so nothing gets created from a failed call; the admin sees it
+ * listed here and can re-run.
+ */
+interface WriterFailedGroup {
+	groupId: string;
+	memberIds: string[];
+	reason: string;
+}
+
+type PreviewGroupOutcome = PreviewGroup | { writerFailed: true; failure: WriterFailedGroup };
+
+function splitPreviewOutcomes(outcomes: PreviewGroupOutcome[]): {
+	groups: PreviewGroup[];
+	writerFailedGroups: WriterFailedGroup[];
+} {
+	const groups: PreviewGroup[] = [];
+	const writerFailedGroups: WriterFailedGroup[] = [];
+	for (const o of outcomes) {
+		if ('writerFailed' in o) writerFailedGroups.push(o.failure);
+		else groups.push(o);
+	}
+
+	return { groups, writerFailedGroups };
+}
+
 interface PreviewResponse {
 	status: 'ready' | 'needs-embeddings' | 'no-candidates';
 	parentStatementId: string;
@@ -96,6 +123,8 @@ interface PreviewResponse {
 	candidateEdgeCount: number;
 	verifiedSameEdgeCount: number;
 	groups: PreviewGroup[];
+	/** Groups skipped because the synthesis-writer call failed. */
+	writerFailedGroups?: WriterFailedGroup[];
 }
 
 interface ExecuteRequest {
@@ -474,7 +503,7 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 			for (const o of eligibleOptions) eligibleById.set(o.statementId, o);
 			const questionContext = parentStatement.statement || parentStatement.statementId;
 
-			const groups: PreviewGroup[] = await Promise.all(
+			const groupOutcomes: PreviewGroupOutcome[] = await Promise.all(
 				refinedGroups.map(async (memberIds, idx) => {
 					const groupId = `group-${idx}`;
 					const memberPreviews = memberIds.map((id) => ({
@@ -500,6 +529,18 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 						const proposal = await generateSynthesizedProposal(llmInputs, questionContext, {
 							parentId: parentStatementId,
 						});
+
+						if (proposal.failed === true) {
+							logger.warn('synthesizeIdeasPreview: writer call failed; group skipped', {
+								groupId,
+								reason: proposal.reason,
+							});
+
+							return {
+								writerFailed: true,
+								failure: { groupId, memberIds, reason: proposal.reason },
+							};
+						}
 
 						if (proposal.cannotSynthesize === true) {
 							const memberTexts = memberIds
@@ -552,6 +593,7 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 					}
 				}),
 			);
+			const { groups, writerFailedGroups } = splitPreviewOutcomes(groupOutcomes);
 
 			const runId = getFirestore().collection('_').doc().id;
 			await recordRunMetadata(
@@ -584,6 +626,7 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 				candidateEdgeCount,
 				verifiedSameEdgeCount,
 				groups,
+				writerFailedGroups,
 			};
 		}
 
@@ -693,7 +736,7 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 
 		const questionContext = parentStatement.statement || parentStatement.statementId;
 
-		const groups: PreviewGroup[] = await Promise.all(
+		const groupOutcomes: PreviewGroupOutcome[] = await Promise.all(
 			refinedGroups.map(async (memberIds, idx) => {
 				const groupId = `group-${idx}`;
 				const memberPreviews = memberIds.map((id) => ({
@@ -720,6 +763,18 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 					const proposal = await generateSynthesizedProposal(llmInputs, questionContext, {
 						parentId: parentStatementId,
 					});
+
+					if (proposal.failed === true) {
+						logger.warn('synthesizeIdeasPreview: writer call failed; group skipped', {
+							groupId,
+							reason: proposal.reason,
+						});
+
+						return {
+							writerFailed: true,
+							failure: { groupId, memberIds, reason: proposal.reason },
+						};
+					}
 
 					if (proposal.cannotSynthesize === true) {
 						const memberTexts = memberIds
@@ -772,6 +827,7 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 				}
 			}),
 		);
+		const { groups, writerFailedGroups } = splitPreviewOutcomes(groupOutcomes);
 
 		const runId = getFirestore().collection('_').doc().id;
 		await recordRunMetadata(
@@ -805,6 +861,7 @@ export const synthesizeIdeasPreview = onCall<PreviewRequest>(
 			candidateEdgeCount: candidateEdges.length,
 			verifiedSameEdgeCount: verifiedSameEdges.length,
 			groups,
+			writerFailedGroups,
 		};
 	},
 );
@@ -1047,6 +1104,15 @@ export const regenerateSynthesisProposal = onCall<RegenerateProposalRequest>(
 		const proposal = await generateSynthesizedProposal(llmInputs, questionContext, {
 			parentId: parentStatementId,
 		});
+
+		if (proposal.failed === true) {
+			// Never overwrite the existing synthesis from a failed writer call.
+			logger.warn('regenerateSynthesisProposal: writer call failed; cluster unchanged', {
+				clusterStatementId,
+				reason: proposal.reason,
+			});
+			throw new HttpsError('unavailable', 'Synthesis writer failed; the proposal was not changed');
+		}
 
 		if (proposal.cannotSynthesize === true) {
 			return {

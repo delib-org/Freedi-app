@@ -102,7 +102,6 @@ async function main(): Promise<void> {
 
 	const judge = await twoTierJudge(candidates, members, {
 		maxLlmCalls: MAX_LLM,
-		autoAcceptBand: 0.94,
 		autoRejectBand: 0.6,
 	});
 	const verified = [...judge.verifiedClusters, ...judge.refinedFromDissent];

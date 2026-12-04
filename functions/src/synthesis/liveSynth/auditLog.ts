@@ -29,7 +29,9 @@ export type LiveSynthAction =
 	| 'review-queued' // gray-band match logged to admin review, no action taken
 	| 'revisit' // left-behind option re-enqueued for a full pipeline re-run (reJudge sweep)
 	| 'split' // an oversized theme divided into sub-topics (reJudge sweep; parent hidden)
-	| 'theme-rebuild'; // admin "Re-theme with AI": a theme written, or a preview/apply run logged
+	| 'theme-rebuild' // admin "Re-theme with AI": a theme written, or a preview/apply run logged
+	| 'spawn-refused' // equivalence judge refused a candidate pair before the writer was consulted
+	| 'regen-refused'; // writer refused to regenerate a group's text (members may not be one proposal)
 
 export interface AuditEntry {
 	action: LiveSynthAction;

@@ -203,6 +203,33 @@ export const StatementSchema = object({
 	 * Transitive: includes the absorbed cluster's own absorbedClusterIds.
 	 */
 	absorbedClusterIds: optional(array(string())),
+	/**
+	 * Detection only (never acted on automatically): set when the synthesis
+	 * writer refused to regenerate this group's text, i.e. it judges the current
+	 * members are no longer one proposal. Cleared by the next successful
+	 * regeneration. `at` is a timestamp in milliseconds.
+	 */
+	synthesisSuspect: optional(
+		object({
+			at: number(),
+			reason: string(),
+			memberCount: number(),
+			// Each proposed sub-group is { ids }: Firestore cannot nest an array in an array.
+			splitProposal: optional(array(object({ ids: array(string()) }))),
+		}),
+	),
+	/**
+	 * Measurement only: how many participants rated one member of this synthesis
+	 * group clearly above +T and another member clearly below -T. No user ids are
+	 * stored. `pairs` holds at most the ten most frequent member pairs.
+	 */
+	opposedEvaluators: optional(
+		object({
+			count: number(),
+			evaluatorsWithTwoOrMoreMemberVotes: number(),
+			pairs: array(object({ a: string(), b: string(), count: number() })),
+		}),
+	),
 	integratedInto: optional(string()), // cluster statement ID this original was merged into (set with hide:true by performIntegration; cleared on reverse)
 	derivedFromStatementId: optional(string()), // origin statement when this option was synthesized by a pipeline (e.g. compound-response decomposition)
 	derivedByPipeline: optional(picklist(['topic-cluster', 'synthesis'])), // identifies the pipeline that created this synthetic option (used for idempotent rerun)

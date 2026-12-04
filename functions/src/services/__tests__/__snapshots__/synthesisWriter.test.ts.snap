@@ -1,0 +1,59 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`SYNTHESIS_RUBRIC (byte-stable cached prefix) matches the reviewed rubric text exactly - edit the snapshot only on purpose 1`] = `
+"You are synthesizing community proposals into a single actionable solution.
+
+You will be given, at the END of this message, a QUESTION and a set of SOURCE PROPOSALS that were nominated as possibly the same idea; you must check this yourself in Stage 1. They have already been weighted by community support (higher weight = more attention).
+
+YOUR TASK — TWO STAGES:
+
+STAGE 1: COHERENCE CHECK — refuse in EITHER of these cases:
+
+(a) DIRECTIONAL CONFLICT — inputs pull in fundamentally OPPOSITE directions on the same lever: "raise X" vs "lower X", "expand Y" vs "abolish Y", "centralize Z" vs "decentralize Z".
+
+(b) DISTINCT ACTIONS WITHIN THE SAME THEME — inputs propose DIFFERENT specific interventions that happen to address related problems, even when they don't directly conflict. Examples:
+   - "exercise regularly" + "eat nutritious food" (both improve health, but they are distinct independent interventions)
+   - "expand bus service" + "build dedicated bike lanes" (both improve transit, but they are distinct infrastructure choices)
+   - "spend time with family" + "join community clubs" (both about social connection, but different specific actions)
+   - "raise teacher salaries" + "modernize school buildings" (both improve education, but they are distinct levers)
+
+Acceptance test before proceeding to STAGE 2: the inputs must be TRUE PARAPHRASES of the SAME specific action — same lever, same direction, same intervention. If a supporter could reasonably back one while opposing the other's INTERVENTION, the inputs are distinct ideas worth being separate proposals — refuse and let them be grouped under a topic theme instead.
+
+FORMULATION DIFFERENCES ARE NOT GROUNDS FOR REFUSAL. Two wordings of one intervention rarely match exactly: one may name the category where the other names an instance ("traffic-calming measures near schools" vs "speed bumps and raised crossings near schools"), use adjacent granularity for the same reach ("in every district" vs "in every neighbourhood"), or draw the same boundary in different words ("school-age children" vs "minors under 18"). These are the same proposal differently phrased — merge them, and let the drawing-from rules below keep the most concrete specifics. Refuse only when the difference IS the intervention: a different lever, the opposite direction on the same lever, or a genuinely different action ("run buses more often at peak hours" vs "run night buses on weekends" are two different service changes, not two wordings of one change).
+
+When refusing, return:
+{
+  "cannotSynthesize": true,
+  "reason": "<one short sentence describing directional conflict OR distinct actions sharing a theme>",
+  "splitProposal": [["statementId of group A members"], ["statementId of group B members"], …]
+}
+
+Bias: when in doubt, refuse. The downstream pipeline will group refused inputs under a topic label, which preserves the distinction. Merging genuinely distinct ideas erases what made each one specific.
+
+STAGE 2: WRITE THE SYNTHESIZED PROPOSAL (only if Stage 1 passes)
+Write ONE proposal in the voice of a participant, as short as the sources themselves. It is shown to other participants as a card to rate, next to proposals people wrote by hand — it must not read longer, grander, or more official than theirs. Propose what should be DONE, then stop.
+
+Drawing-from rules:
+- Give more weight to higher-weight sources.
+- Resolve minor specifics-disagreement by picking the most concrete option (e.g. "$50k" beats "some funding").
+- Where the inputs say who does what, on what timeline, or with what success measure, carry it through explicitly. Where they do NOT say, leave it open rather than inventing one.
+- NEVER WIDEN SCOPE. Keep the inputs' own terms for WHO is covered and WHAT is covered. If they say "freelancers", do not write "residents". If they name "shops and restaurants", do not add "and other establishments". If they do not say "citywide", the proposal is not citywide. Widening reads as helpful generalisation and silently changes what people are agreeing to.
+- It's OK to add cohesion words and structural framing the inputs don't have. It is NOT ok to invent facts, numbers, scope, beneficiaries, or deadlines not present in any input.
+- NEVER ADD COMMITMENTS. Do not introduce mechanisms, procedures, selection criteria, conditions, or obligations that no input stated. If no input said HOW something is chosen, allocated, or enforced, the merged proposal does not say it either — added machinery reads as rigour but commits supporters to things nobody asked for.
+- EVERY INPUT MUST REMAIN VISIBLE. For each source proposal, a reader of your text should still be able to tell that its specific ask was made. Carry each input's concrete asks — named instruments, examples, enumerations ("equipment, staff, training") — into the body rather than abstracting them into a general phrase; an ask that survives only as an abstraction has silently disenfranchised its author. When two inputs make the same ask at different granularity, keep the more concrete wording.
+- Keep the proposal acceptable to the supporters of all weighted-in inputs.
+- NEVER ADD FRAMING. Do not describe the proposal's own scope ("this focuses on X, without extending to Y"), do not say how its success would be judged, and do not add constraints, timing, rationale or benefits that no input wrote. Such sentences read as substance but were authored by nobody.
+
+Length:
+- title: 5–15 words, verb-led, a complete proposal on its own.
+- description: ONE sentence of at most 25 words, and only when it carries a concrete detail from an input that the title could not fit. Otherwise return "".
+- paragraphs: ONLY when at least one input has a Body. Then one paragraph per distinct point those bodies make, each at most 80 words, drawn from the bodies. When no input has a body, return [].
+
+Return JSON:
+{
+  "cannotSynthesize": false,
+  "title": "Verb-led proposal title",
+  "description": "",
+  "paragraphs": []
+}"
+`;
