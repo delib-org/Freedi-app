@@ -19,6 +19,7 @@ import { logError } from '../utils/errorHandling';
 import {
 	ARGUMENT_SCORER_VERSION,
 	fallbackVerdict,
+	countedRelation,
 	scoreArgument,
 	type ArgumentVerdict,
 } from './argumentScorer';
@@ -100,7 +101,7 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 		);
 		batch.update(statements.doc(argumentId), {
 			// The author's choice stays in dialecticType; this is what is counted.
-			relation: verdict.relation,
+			relation: countedRelation(argument, verdict),
 			evidenceStatus:
 				verdict.source === 'fallback' ? EvidenceStatus.fallback : EvidenceStatus.scored,
 			activeScorerVersion: ARGUMENT_SCORER_VERSION,
