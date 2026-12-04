@@ -46,6 +46,12 @@ function emailKind(link: ResearchLink | undefined): Exclude<ResearchLink, Resear
 
 function eventOf(place: ResearchPlace, created: Statement): { event: ResearchEvent; targetPath: string } {
   const { document, documentId, paragraph, wording, node, isCurrent } = place;
+  if (created.researchFirstDocumentId) {
+    const path = `/doc/${created.statementId}`;
+    const event = { documentTitle: plainText(document.statement), currentText: null, isNewDocument: true, proposedText: plainText(created.statement), url: `${signBaseUrl()}${path}` };
+
+    return { targetPath: path, event };
+  }
   const isArgument = isResearchArgument(created);
   const { researchLink: link } = created;
   const param = !link ? 'argument' : link === 'question' ? 'question' : 'part';

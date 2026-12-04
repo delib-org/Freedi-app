@@ -874,6 +874,7 @@ export * from "./models/researchMode/researchFollower";
 export * from "./models/researchMode/researchDraft";
 export * from "./models/researchMode/carriedCritique";
 export * from "./models/researchMode/partStanding";
+export * from "./models/researchMode/researchFamily";
 
 // Popper Hebbian models
 export type { PopperHebbianScore } from "./models/popper/popperTypes";

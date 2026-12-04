@@ -26,6 +26,9 @@ Answer {"texts": [...]}, an empty list if there are none.`,
 	consequences: `List up to ${MAX_SUGGESTIONS} things that would probably follow if the sentence is adopted, good and bad.
 Each is one short sentence, complete without the sentence, specific enough to see whether it happened, and not in "known".
 Answer {"texts": [...]}, an empty list if there are none.`,
+	question: `"sentence" is the title of a document and "document" its text. Write the one question the document answers,
+so that other documents could answer it differently. Short, open and neutral: it does not take the document's side.
+Answer {"texts": ["the question"]}.`,
 };
 
 function buildPrompt({ kind, ...texts }: ResearchDraftRequest): string {
@@ -52,7 +55,7 @@ export async function draftTexts(request: ResearchDraftRequest): Promise<string[
 	return texts
 		.filter((each): each is string => typeof each === 'string' && each.trim() !== '')
 		.map((each) => each.trim().slice(0, MAX_LENGTH))
-		.slice(0, request.kind === 'join' ? 1 : MAX_SUGGESTIONS);
+		.slice(0, request.kind === 'join' || request.kind === 'question' ? 1 : MAX_SUGGESTIONS);
 }
 
 export async function writeDraft(db: Firestore, draftId: string): Promise<void> {

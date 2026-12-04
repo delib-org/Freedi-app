@@ -4,7 +4,9 @@
  */
 export type ResearchDraftRequest =
 	| { kind: 'join'; sentence: string; question: string; answer: string }
-	| { kind: 'premises' | 'consequences'; sentence: string; known: string[] };
+	| { kind: 'premises' | 'consequences'; sentence: string; known: string[] }
+	/** The question a whole document answers; `sentence` is its title. */
+	| { kind: 'question'; sentence: string; document: string };
 
 export interface ResearchDraft {
 	draftId: string;

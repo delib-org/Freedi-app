@@ -439,6 +439,8 @@ export const StatementSchema = object({
 	researchAnswerText: optional(string()), // the answer, before it became part of the sentence
 	researchCurrentWordingId: optional(string()), // on a paragraph: the option whose text it has now
 	researchEarlierWordings: optional(ResearchEarlierWordingsSchema), // on a paragraph
+	researchFirstDocumentId: optional(string()), // on a document: the first document of its question; access follows it
+	researchIsDraft: optional(boolean()), // on a document: still a draft, seen by its author only
 	// question aggregates (question nodes only):
 	optionCount: optional(number()),
 	leadingOptionId: optional(string()),
