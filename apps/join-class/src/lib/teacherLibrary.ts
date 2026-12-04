@@ -2,6 +2,7 @@ import type { ClassPlan } from '@freedi/shared-types';
 import { subscribeToClassPlans } from './classPlans';
 import { subscribeToClassLessons, type ClassLessonEntry } from './joinSubscriptions';
 import type { Unsubscribe } from './firebase';
+import { onBeforeSignOut } from './user';
 
 /**
  * The teacher's whole library as the home and the plan screen read it: the plan docs
@@ -62,7 +63,12 @@ function openShared(uid: string): SharedLibrary {
 		lessonsReady = true;
 		emit();
 	});
+	// Signing out cannot wait for the last screen to leave and the linger to end.
+	const stopSignOutWatch = onBeforeSignOut(() => {
+		if (shared === created) closeShared();
+	});
 	created.stop = () => {
+		stopSignOutWatch();
 		stopPlans();
 		stopLessons();
 	};

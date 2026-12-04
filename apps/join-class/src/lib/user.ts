@@ -43,6 +43,30 @@ export function onUserReplaced(listener: UserReplacedListener): () => void {
 	return () => userReplacedListeners.delete(listener);
 }
 
+type BeforeSignOutListener = () => void;
+const beforeSignOutListeners = new Set<BeforeSignOutListener>();
+
+/**
+ * Called just before the account signs out. Whoever keeps a Firestore listener open past its
+ * screen closes it here: Firestore re-sends open listeners with no user, and the rules deny them.
+ * Returns the stop function.
+ */
+export function onBeforeSignOut(listener: BeforeSignOutListener): () => void {
+	beforeSignOutListeners.add(listener);
+
+	return () => beforeSignOutListeners.delete(listener);
+}
+
+function notifyAll(listeners: Set<() => void>, label: string): void {
+	for (const listener of [...listeners]) {
+		try {
+			listener();
+		} catch (error) {
+			console.error(`[user] a ${label} listener failed:`, error);
+		}
+	}
+}
+
 export function getUserState(): Readonly<UserState> {
 	return state;
 }
@@ -64,6 +88,7 @@ export async function ensureUser(): Promise<User> {
 }
 
 export async function signOut(): Promise<void> {
+	notifyAll(beforeSignOutListeners, 'before-sign-out');
 	await fbSignOut(auth);
 	state.user = null;
 	state.tier = 0;
@@ -135,13 +160,7 @@ export function initAuth(): void {
 		}
 
 		if (previousUid && user && user.uid !== previousUid) {
-			for (const listener of [...userReplacedListeners]) {
-				try {
-					listener();
-				} catch (error) {
-					console.error('[user] a user-replaced listener failed:', error);
-				}
-			}
+			notifyAll(userReplacedListeners, 'user-replaced');
 		}
 
 		m.redraw();
