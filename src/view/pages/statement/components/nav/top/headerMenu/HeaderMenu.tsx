@@ -94,6 +94,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				<ChangeLanguage
 					onClose={() => setShowLanguagePopover(false)}
 					returnFocusRef={languagePillRef}
+					isInline={isTint}
 					align="end"
 				/>
 			)}
