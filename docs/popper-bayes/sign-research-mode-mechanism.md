@@ -211,8 +211,8 @@ The July review recommended having one mechanism, *or stating the difference lou
 
 ## 9. Known limits, and what would show it wrong
 
-1. **Repetition adds up.** Five weak critiques (severity 0.25), each rejected by two people, take C from 0.50 to 0.72; ten take it to 0.81. So do as many endorsed strengthenings. Nothing yet discounts arguments that say the same thing, and easy critiques can be written in order to be rejected.
-2. **An untested current text is hard to replace.** Its interval is wide, so "clearly better" is hard to reach: one survived critique (severity 0.4, three examiners) gives a probability of 0.65, three give 0.81, five give 0.88, still under 0.9. The current text usually has to be tested too. That may be right, or too strict.
+1. **Repetition adds up.** Five weak critiques (severity 0.25), each rejected by two people, take C from 0.50 to 0.72; ten take it to 0.81. So do as many endorsed strengthenings. Nothing yet discounts arguments that say the same thing, and easy critiques can be written in order to be rejected. See [the v2 proposal](./beta-evidence-v2-proposal.md).
+2. **An untested current text is hard to replace.** Its interval is wide, so "clearly better" is hard to reach: one survived critique (severity 0.4, three examiners) gives a probability of 0.65, three give 0.81, five give 0.88, still under 0.9. The current text usually has to be tested too. That may be right, or too strict. The 0.9 is kept, and the screen says when the current wording was hardly tested.
 3. **The leader is chosen by RS, the certainty is of C alone.** A wording can be clearly better tested and lead by a hair in what people want.
 4. **Votes are taken as independent.** In a small group they are not; the true intervals are wider.
 5. **A few people acting together can decide validity.** Anonymity and the own-argument rule help only a little.

@@ -5857,6 +5857,7 @@
   "researchMode.block.currentLeads": "متن کنونی پیشتاز است",
   "researchMode.block.notTested": "هنوز از هیچ نقد سنجیده‌ای سربلند بیرون نیامده",
   "researchMode.block.notClear": "هنوز روشن نیست که از متن کنونی پابرجاتر باشد ({pct}٪، لازم {target}٪)",
+  "researchMode.testCurrent": "متن کنونی چندان آزموده نشده. آزمودن آن نیز مقایسه را روشن‌تر می‌کند.",
   "researchMode.block.waitingProposed": "استدلال‌های این متن در انتظار سنجش: {n}",
   "researchMode.block.waitingCurrent": "استدلال‌های متن کنونی در انتظار سنجش: {n}",
   "researchMode.block.scoring": "امتیازها در حال به‌روزرسانی‌اند",

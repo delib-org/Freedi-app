@@ -253,6 +253,20 @@ describe('Research Mode on the document', () => {
     expect(window.location.search).toContain('argument=k1');
   });
 
+  it('says that a hardly tested current wording needs testing too', async () => {
+    const unclear = { ...replacement, isEligible: false, isClose: false, probability: 0.8 };
+    view = { ...base, replacements: [{ ...unclear, blocks: ['notClear'] }] };
+    await open('?paragraph=p');
+    fireEvent.click(button(/researchMode.testCurrent/));
+    expect(window.location.search).toContain('wording=p');
+  });
+
+  it('does not ask to test the current wording when that is not what is missing', async () => {
+    view = { ...base, replacements: [{ ...replacement, isEligible: false, blocks: ['waitingCurrent'] }] };
+    await open('?paragraph=p');
+    expect(screen.queryByText('researchMode.testCurrent')).toBeNull();
+  });
+
   it('shows an earlier wording without anything to do', async () => {
     const old = { ...base.wordings[0], isCurrent: false, replacedAt: 5 };
     view = { ...base, wordings: [{ ...base.wordings[1], isCurrent: true }], earlier: [old] };

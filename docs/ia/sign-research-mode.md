@@ -123,6 +123,7 @@ The toggle explanation says the mode does not collect research data. The two swi
 | Block: no leader | No proposed wording is wanted enough yet | אין עדיין נוסח מוצע רצוי דיו | `researchMode.block.noLeader` |
 | Block: current leads | The current wording leads | הנוסח הנוכחי מוביל | `researchMode.block.currentLeads` |
 | Block: not clear | Not yet clear that it holds up better than the current wording ({pct}%, needs {target}%) | עוד לא ברור שהוא עומד במבחן טוב יותר מהנוסח הנוכחי ({pct}%, נדרש {target}%) | `researchMode.block.notClear` |
+| Not clear, and the current wording is untested or barely tested (links to it) | The current wording was hardly tested. Testing it too makes the comparison clearer. | הנוסח הנוכחי כמעט לא נבחן. אם גם הוא ייבחן, ההשוואה תהיה ברורה יותר. | `researchMode.testCurrent` |
 | Block: waiting, proposed | {n} arguments on this wording wait to be examined | טיעונים על נוסח זה שממתינים לבחינה: {n} | `researchMode.block.waitingProposed` |
 | Block: waiting, current | {n} arguments on the current wording wait to be examined | טיעונים על הנוסח הנוכחי שממתינים לבחינה: {n} | `researchMode.block.waitingCurrent` |
 | Period running | Stable for {days} of {total} days | יציב {days} מתוך {total} ימים | `researchMode.periodRunning` |
