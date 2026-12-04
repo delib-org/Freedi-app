@@ -6,7 +6,7 @@
  * last scorer registered, so a second one would change Chat.
  */
 import { DEFAULT_BETA_EVIDENCE_CONFIG } from '@freedi/evidence';
-import { DialogicType, EvidenceRelation } from '@freedi/shared-types';
+import { DialogicType, EvidenceRelation, Statement } from '@freedi/shared-types';
 import { getGenAI, GEMINI_MODEL } from '../config/gemini';
 
 export const ARGUMENT_SCORER_VERSION = 'research-argument-scorer-v1';
@@ -39,6 +39,14 @@ export interface ArgumentVerdict {
 
 export function relationOf(choice: DialogicType | undefined): EvidenceRelation {
 	return choice === DialogicType.critique ? EvidenceRelation.falsify : EvidenceRelation.corroborate;
+}
+
+/** An old critique stays a critique: only people say whether the new text answers it. */
+export function countedRelation(
+	argument: Pick<Statement, 'researchCarriedFrom'>,
+	verdict: Pick<ArgumentVerdict, 'relation'>,
+): EvidenceRelation {
+	return argument.researchCarriedFrom ? EvidenceRelation.falsify : verdict.relation;
 }
 
 export function fallbackVerdict(authorChoice: DialogicType): ArgumentVerdict {

@@ -23,7 +23,12 @@ import {
 	UNTESTED_RESEARCH_SCORE,
 	type Statement,
 } from '@freedi/shared-types';
-import { fallbackVerdict, scoreArgument } from '../argumentScorer';
+import {
+	fallbackVerdict,
+	countedRelation,
+	countedRelation,
+	scoreArgument,
+} from '../argumentScorer';
 import { finishJob, runResearchModeJob } from '../fn_onResearchModeJob';
 import { argumentsBelow, scoreTree, type StoredVote } from '../scoreTree';
 
@@ -367,5 +372,13 @@ describe('runResearchModeJob', () => {
 		queryResult = [{ ...statements.k1, createdAt: 1 }];
 		await job('wording', 'p');
 		expect(writes.map(([id]) => id)).toContain('argument--k1');
+	});
+});
+
+describe('an old critique on a new text', () => {
+	it('stays a critique when the AI reads it as support', () => {
+		const verdict = { relation: EvidenceRelation.corroborate };
+		expect(countedRelation({ researchCarriedFrom: 'a' }, verdict)).toBe('falsify');
+		expect(countedRelation({}, verdict)).toBe('corroborate');
 	});
 });
