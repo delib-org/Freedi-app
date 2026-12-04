@@ -113,13 +113,13 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
             )}
             {together.length > 0 && (
               <span
-                className={styles.verdict}
+                className={styles.together}
                 role="img"
                 aria-label={togetherLabel}
                 data-hint-tap=""
                 {...hint(togetherLabel, `${t('researchMode.hint.countedTogether')} ${together.map(({ text }) => `“${text}”`).join(' ')}`)}
               >
-                <Icon name="layers" />
+                <Icon name="join" />
               </span>
             )}
             {verdict && (
@@ -167,10 +167,10 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
             )}
             <span className={styles.spacer} />
             {canRegroup && together.length > 0 && (
-              <IconButton icon="branch" label={t('researchMode.countSeparately')} more={t('researchMode.hint.countSeparately')} onClick={() => regroup('POST')} />
+              <IconButton icon="split" label={t('researchMode.countSeparately')} more={t('researchMode.hint.countSeparately')} onClick={() => regroup('POST')} />
             )}
             {canRegroup && isSeparated && (
-              <IconButton icon="layers" label={t('researchMode.countTogetherAgain')} onClick={() => regroup('DELETE')} />
+              <IconButton icon="join" label={t('researchMode.countTogetherAgain')} onClick={() => regroup('DELETE')} />
             )}
             {canChange && <IconButton icon="pencil" label={t('Edit')} onClick={() => setMode('edit')} />}
             {canDelete && mode !== 'confirmDelete' && (
