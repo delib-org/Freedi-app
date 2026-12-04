@@ -1,0 +1,92 @@
+/*
+ * Sign's own way of opening what a sentence offers (ParagraphCard): nothing at
+ * rest; on pointing at it, or on a click or tap, it slides open under the
+ * sentence. A click keeps it open. Only the
+ * eye loses it: a keyboard or a screen reader still reaches it, and it opens.
+ */
+@mixin shown {
+  grid-template-rows: 1fr;
+  margin-block-start: var(--spacing-xs);
+  opacity: 1;
+  pointer-events: auto;
+
+  > .menu {
+    overflow: visible;
+  }
+}
+
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  grid-template-columns: minmax(0, 1fr);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--slide) var(--ease),
+    margin-block-start var(--slide) var(--ease),
+    opacity var(--slide) var(--ease);
+
+  // Passing over a sentence on the way to another opens nothing
+  @media (hover: hover) {
+    transition-delay: 0.12s;
+  }
+
+  > .menu {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.reveal:has([aria-expanded='true']),
+.reveal:has(:focus-visible),
+.paper[data-tapped] .wording--current > .reveal,
+.wording[data-tapped] > .reveal,
+.argument[data-tapped] > .reveal,
+.argument--focused > .reveal {
+  @include shown;
+}
+
+@media (hover: hover) {
+  .paper:hover .wording--current > .reveal,
+  .wording:hover > .reveal,
+  .argument:hover:not(:has(.argument:hover)) > .reveal {
+    @include shown;
+  }
+}
+
+/* No background behind the sentence, not even ParagraphCard's own; the line says which one */
+.paper .paperText > article {
+  background-color: transparent;
+}
+
+.paper[data-tapped] .paperText {
+  --border-light: var(--btn-primary);
+}
+
+@media (hover: hover) {
+  .paper:hover .paperText {
+    --border-light: var(--btn-primary);
+  }
+}
+
+.howToStart {
+  display: none;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--h6-font-size);
+}
+
+@media (hover: hover) {
+  .howToStart--point {
+    display: block;
+  }
+}
+
+@media (hover: none) {
+  .howToStart--tap {
+    display: block;
+  }
+}

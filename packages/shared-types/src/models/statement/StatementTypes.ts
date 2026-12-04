@@ -47,6 +47,8 @@ import { QuestionnaireSchema } from '../questionnaire/questionnaireModel';
 import { FairDivisionSelectionSchema } from './fairDivision';
 import { VotingSettingsSchema } from '../vote/votingModel';
 import { EvidenceType } from '../evidence/evidenceModel';
+import { ResearchScoreSchema, ResearchValiditySchema } from '../researchMode/researchModeModel';
+import { ResearchEarlierWordingsSchema } from '../researchMode/researchReplacement';
 import { ParagraphType, ListTypeSchema } from '../paragraph/paragraphModel';
 import { PopperHebbianScoreSchema } from '../popper/popperTypes';
 import { ParagraphSchema } from '../paragraph/paragraphModel';
@@ -395,6 +397,14 @@ export const StatementSchema = object({
 	evidenceStatus: optional(enum_(EvidenceStatus)), // drives the "evaluating…" chip
 	activeScorerVersion: optional(string()),
 	corroborationScore: optional(number()), // [0,1] C — option/evidence only
+	// Sign Research Mode, server-written. Separate from Chat's corroborationScore.
+	researchScore: optional(ResearchScoreSchema), // on a wording (paragraph/option)
+	researchValidity: optional(ResearchValiditySchema), // on an argument (evidence)
+	researchDocumentId: optional(string()), // on an argument: the Sign document it is in
+	researchSourceUrl: optional(string()), // on an argument: where others can check it
+	researchImprovesOn: optional(string()), // on a proposal: the wording it answers
+	researchCurrentWordingId: optional(string()), // on a paragraph: the option whose text it has now
+	researchEarlierWordings: optional(ResearchEarlierWordingsSchema), // on a paragraph
 	// question aggregates (question nodes only):
 	optionCount: optional(number()),
 	leadingOptionId: optional(string()),

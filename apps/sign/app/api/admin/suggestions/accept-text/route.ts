@@ -14,6 +14,7 @@ import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, ReplacementQueueStatus, PendingReplacement, SourceApp } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
 import { executeReplacement } from '@/controllers/versionControl/executeReplacement';
+import { denyForeignResearchTarget, denyOutsideReplacement } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 
 interface AcceptTextRequest {
@@ -51,6 +52,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 				{ status: 403 }
 			);
 		}
+
+		const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+		if (foreign) return foreign;
+		const outside = await denyOutsideReplacement(db, paragraphId);
+		if (outside) return outside;
 
 		// Get the paragraph
 		const paragraphRef = db.collection(Collections.statements).doc(paragraphId);

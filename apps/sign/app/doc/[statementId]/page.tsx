@@ -18,6 +18,7 @@ import DocumentVisitTracker from '@/components/document/DocumentVisitTracker';
 import PrivateDocumentNotice from '@/components/document/PrivateDocumentNotice';
 import { LanguageOverrideProvider } from '@/components/providers/LanguageOverrideProvider';
 import { TextDirection, TocSettings, TocPosition, ExplanationVideoMode, FooterMode, DEFAULT_LOGO_URL, DEFAULT_BRAND_NAME, HeaderColors, DEFAULT_HEADER_COLORS } from '@/types';
+import { isResearchModeOn } from '@freedi/shared-types';
 import { resolveIdentityDisplayMode } from '@/types/demographics';
 
 interface PageProps {
@@ -127,6 +128,7 @@ export default async function DocumentPage({ params }: PageProps) {
     showSignatureCounts?: boolean;
     footerMode?: FooterMode;
     enableRefinement?: boolean;
+    researchMode?: boolean;
   } }).signSettings;
   const textDirection: TextDirection = signSettings?.textDirection || 'auto';
   const defaultLanguage = signSettings?.defaultLanguage || '';
@@ -275,6 +277,7 @@ export default async function DocumentPage({ params }: PageProps) {
         showSignatureCounts={showSignatureCounts}
         footerMode={footerMode}
         enableResearchLogging={enableResearchLogging}
+        researchMode={isResearchModeOn(signSettings)}
       />
     </LanguageOverrideProvider>
   );

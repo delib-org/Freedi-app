@@ -8,9 +8,15 @@ import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentSta
 import { getDemographicName } from '@/lib/firebase/demographicQueries';
 import { Collections, StatementType, Statement, SourceApp } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
+import { findPlace, guardResearchWrite } from '@/lib/researchMode/access';
+import { storedName } from '@/lib/researchMode/names';
+import { requestJob } from '@/lib/researchMode/jobs';
+import { notifyFollowers } from '@/lib/researchMode/notify';
+import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
+import { UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import { SUGGESTIONS, QUERY_LIMITS } from '@/constants/common';
 
 interface SuggestionInput {
@@ -18,6 +24,8 @@ interface SuggestionInput {
   reasoning?: string;
   documentId: string;
   originalContent: string;
+  /** Research Mode: the wording this one answers. */
+  improvesOn?: string;
 }
 
 interface EditSuggestionInput {
@@ -164,11 +172,47 @@ export async function POST(
       );
     }
 
+    const { place: researchPlace, denied: researchDenied } = await guardResearchWrite(
+      request,
+      db,
+      paragraphId
+    );
+    if (researchDenied) return researchDenied;
+    const isParagraph = researchPlace?.paragraph.statementId === paragraphId;
+    if (researchPlace && (researchPlace.documentId !== documentId || !isParagraph)) {
+      return NextResponse.json({ error: 'Paragraph not found' }, { status: 404 });
+    }
+
+    const improvesOn = researchPlace ? body.improvesOn : undefined;
+    if (improvesOn !== undefined) {
+      const improved = typeof improvesOn === 'string' && improvesOn ? await findPlace(db, improvesOn) : null;
+      if (improved?.wording.statementId !== improvesOn || improved?.paragraph.statementId !== paragraphId) {
+        return NextResponse.json({ error: 'Wording not found' }, { status: 400 });
+      }
+    }
+
     // Check if user is admin (admins can create unlimited suggestions)
     const isAdmin = await isVerifiedDocumentAdmin(db, documentId, await getParticipantIdentity(request));
 
-    // Non-admin users are limited to one suggestion per paragraph
-    if (!isAdmin) {
+    // Research Mode: many proposals, but each one opens a new set of arguments
+    if (researchPlace) {
+      const own = await db
+        .collection(Collections.statements)
+        .where('parentId', '==', paragraphId)
+        .where('statementType', '==', StatementType.option)
+        .where('creatorId', '==', userId)
+        .limit(SUGGESTIONS.MAX_PER_RESEARCHER)
+        .get();
+      if (own.size >= SUGGESTIONS.MAX_PER_RESEARCHER) {
+        return NextResponse.json(
+          { error: 'You have too many proposals on this paragraph' },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Non-admin users are limited to one suggestion per paragraph (not in Research Mode)
+    if (!isAdmin && !researchPlace) {
       const existingSuggestionSnapshot = await db
         .collection(Collections.statements)
         .where('parentId', '==', paragraphId)
@@ -187,10 +231,12 @@ export async function POST(
 
     // Get display name. Anonymous users (no account name) fall back to the name
     // they entered in the demographic survey before the anonymous pseudo-name.
-    const displayName =
-      (await getParticipantDisplayName(request)) ||
-      (await getDemographicName(documentId, userId)) ||
-      getAnonymousDisplayName(userId);
+    const accountName = await getParticipantDisplayName(request);
+    const displayName = researchPlace
+      ? storedName(researchPlace, { uid: userId, displayName: accountName })
+      : accountName ||
+        (await getDemographicName(documentId, userId)) ||
+        getAnonymousDisplayName(userId);
 
     // Create user object
     const creator = {
@@ -229,7 +275,15 @@ export async function POST(
     suggestionStatement.sourceApp = SourceApp.SIGN;
 
     // Write to statements collection (new system)
-    await db.collection(Collections.statements).doc(suggestionStatement.statementId).set(suggestionStatement);
+    await db.collection(Collections.statements).doc(suggestionStatement.statementId).set({
+      ...suggestionStatement,
+      ...(researchPlace && { researchScore: UNTESTED_RESEARCH_SCORE }),
+      ...(improvesOn && { researchImprovesOn: improvesOn }),
+    });
+    if (researchPlace) {
+      await requestJob(db, 'wording', suggestionStatement.statementId);
+      await notifyFollowers(db, researchPlace, suggestionStatement);
+    }
 
     // Research logging — check top-level document's settings
     const topDocForResearch = await db.collection(Collections.statements).doc(documentId).get();
@@ -337,12 +391,40 @@ export async function PUT(
       );
     }
 
-    // Update the suggestion statement
-    await db.collection(Collections.statements).doc(suggestionId).update({
+    if (statement.researchValidity) {
+      return NextResponse.json({ error: 'Suggestion not found' }, { status: 404 });
+    }
+    const research = await guardResearchWrite(request, db, suggestionId);
+    if (research.denied) return research.denied;
+    if (research.place?.isCurrent) {
+      return NextResponse.json({ error: 'This wording is the current text' }, { status: 409 });
+    }
+
+    const change = {
       statement: suggestedContent.trim(),
       reasoning: reasoning?.trim() || null, // Update reasoning (null removes it if empty)
       lastUpdate: Date.now(),
-    });
+    };
+    const suggestionDoc = db.collection(Collections.statements).doc(suggestionId);
+    if (research.place) {
+      // Research Mode: what others tested keeps its text. Reading the wording in
+      // the transaction makes an argument added meanwhile retry against it.
+      const wasTested = await db.runTransaction(async (transaction) => {
+        await transaction.get(suggestionDoc);
+        const tested = await wasWordingTested(transaction, db, statement);
+        if (!tested) transaction.update(suggestionDoc, change);
+
+        return tested;
+      });
+      if (wasTested) {
+        return NextResponse.json(
+          { error: 'This wording was already tested. Propose a new wording instead.' },
+          { status: 409 }
+        );
+      }
+    } else {
+      await suggestionDoc.update(change);
+    }
 
     logger.info(`[Suggestions API] Updated suggestion statement: ${suggestionId}`);
 
@@ -419,11 +501,21 @@ export async function DELETE(
       );
     }
 
+    if (statement.researchValidity) {
+      return NextResponse.json({ error: 'Suggestion not found' }, { status: 404 });
+    }
+    const research = await guardResearchWrite(request, db, suggestionId);
+    if (research.denied) return research.denied;
+    if (research.place?.isCurrent) {
+      return NextResponse.json({ error: 'This wording is the current text' }, { status: 409 });
+    }
+
     // Soft delete by setting hide flag
     await db.collection(Collections.statements).doc(suggestionId).update({
       hide: true,
       lastUpdate: Date.now(),
     });
+    if (research.place) await requestJob(db, 'wording', research.place.paragraph.statementId);
 
     logger.info(`[Suggestions API] Deleted suggestion statement: ${suggestionId}`);
 

@@ -7,7 +7,9 @@ import {
 	PendingReplacement,
 	ReplacementQueueStatus,
 	functionConfig,
+	isResearchModeOn,
 } from '@freedi/shared-types';
+import { findPlace } from './researchMode/recomputeWording';
 
 /**
  * Strip HTML tags from text (server-side version)
@@ -92,6 +94,9 @@ export const fn_createReplacementQueueItem = onDocumentUpdated(
 
 			const document = documentSnap.data() as Statement;
 
+			// In Research Mode tests decide, not evaluations alone
+			if (isResearchModeOn((document as { signSettings?: unknown }).signSettings)) return null;
+
 			// Check if version control enabled
 			if (!document.doc?.versionControlSettings?.enabled) {
 				return null;
@@ -107,6 +112,9 @@ export const fn_createReplacementQueueItem = onDocumentUpdated(
 					afterConsensus: after.consensus,
 					reviewThreshold,
 				});
+
+				// The same when topParentId, which a writer chooses, names another document
+				if (await findPlace(db, after.parentId)) return null;
 
 				// Get official paragraph
 				const paragraphRef = db.collection(Collections.statements).doc(after.parentId);

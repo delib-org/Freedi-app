@@ -24,7 +24,7 @@ function setup(): { db: Firestore; deleted: string[] } {
     where: (field: string, _operator: string, value: unknown) =>
       query(rows.filter(([, data]) => data[field] === value)),
     get: async () => ({ docs: rows.map(([id, data]) => ({ id, data: () => data })) }),
-    doc: (id = 'new') => ({ id, collection: () => query([]), set: async () => undefined }),
+    doc: (id = 'new') => ({ id, get: async () => ({ data: () => undefined }), collection: () => query([]), set: async () => undefined }),
   });
   const db = {
     collection: (name: string) => query(name === 'statements' ? Object.entries(statements) : []),

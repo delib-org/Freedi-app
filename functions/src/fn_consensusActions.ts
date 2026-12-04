@@ -15,7 +15,9 @@ import {
 	StatementType,
 	functionConfig,
 	inheritedAccessScope,
+	isResearchModeOn,
 } from '@freedi/shared-types';
+import { findPlace } from './researchMode/recomputeWording';
 
 /**
  * Strip HTML tags from text (server-side version)
@@ -87,6 +89,9 @@ export const fn_autoRemoveParagraph = onDocumentUpdated(
 
 			const document = documentSnap.data() as Statement;
 
+			// In Research Mode an admin removes paragraphs; evaluations alone never do
+			if (isResearchModeOn((document as { signSettings?: unknown }).signSettings)) return null;
+
 			// Check if version control and consensus actions are enabled
 			if (!document.doc?.versionControlSettings?.enabled) return null;
 			if (!document.doc.versionControlSettings.consensusSettings) return null;
@@ -109,6 +114,9 @@ export const fn_autoRemoveParagraph = onDocumentUpdated(
 			);
 
 			if (!wasAbove || !isBelow) return null;
+
+			// The same when topParentId is not the document (one nested in a group)
+			if (await findPlace(db, after.statementId)) return null;
 
 			logger.info('[fn_autoRemoveParagraph] Paragraph crossed removal threshold', {
 				paragraphId: event.params.paragraphId,

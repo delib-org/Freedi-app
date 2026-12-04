@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { Collections, Statement, AuditAction } from '@freedi/shared-types';
+import { denyOutsideReplacement } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { verifyOwner, logAudit } from '@/lib/utils/versionControlHelpers';
 import { createVersionHistory } from '@/controllers/versionControl/createVersionHistory';
@@ -59,6 +60,9 @@ export async function POST(
 
 		// Verify owner access (only owners can rollback)
 		await verifyOwner(db, paragraph.topParentId, userId);
+
+		const outside = await denyOutsideReplacement(db, paragraphId);
+		if (outside) return outside;
 
 		// Can't restore to current version
 		if (targetVersionNumber === currentVersion) {

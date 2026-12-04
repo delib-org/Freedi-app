@@ -1,0 +1,38 @@
+/* Order of attention: the text, its one row of actions, everything else on request. */
+.plain {
+  display: grid;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.help {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--h6-font-size);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.filters,
+.group,
+.menu,
+.head,
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}

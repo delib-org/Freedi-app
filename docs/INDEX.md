@@ -92,6 +92,12 @@ Research papers and theoretical foundations.
 - `popper-hebbian-edit-mockups.md` - Edit flow mockups
 - `realistic_support_paper.md` - Realistic support paper
 
+### [`popper-bayes/`](./popper-bayes/)
+Testing ideas (Popper) and how far to trust the result (Bayes).
+- `sign-research-mode-mechanism.md` - The mechanism in Sign's Research Mode, and why each part was chosen
+- `popper-bayesian-ideal-system-literature-review.md` - Literature review (July 2026)
+- `popper-bayesian-method-scientific-review.md` - Review of the earlier mechanisms (July 2026)
+
 ### [`clusters and synthesis/`](./clusters%20and%20synthesis/)
 Methodology paper for the clustering and idea-synthesis subsystems. The current architecture lives at [`architectures/CLUSTERING_AND_SYNTHESIS_ARCHITECTURE.md`](../architectures/CLUSTERING_AND_SYNTHESIS_ARCHITECTURE.md).
 - `clustering-and-synthesis-paper.md` - Unified methodology paper (hybrid text-rating clustering + verified-embedding synthesis on a single OpenAI embedding space)

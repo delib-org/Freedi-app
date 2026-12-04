@@ -47,6 +47,7 @@ import { skipWhenDispatcherOwns } from './statementDispatch/cutover';
 // Import function modules
 import { onChatStatementCreated } from './chat/fn_onChatStatementCreated';
 import { onChatEvaluationCreated } from './chat/fn_onChatEvaluationCreated';
+import { onResearchModeJob } from './researchMode/fn_onResearchModeJob';
 import { ssrChat } from './chat/ssrChat';
 import { rescoreStatement } from './chat/fn_rescoreStatement';
 import { redeemInvite, updateMembership } from './chat/fn_invite';
@@ -154,6 +155,7 @@ import {
 } from './engagement/notifications/queueProcessor';
 import { sendDailyDigests, processDailyDigests } from './engagement/scheduled/dailyDigest';
 import { sendWeeklyDigests, processWeeklyDigests } from './engagement/scheduled/weeklyDigest';
+import { sendResearchDigests } from './researchMode/fn_sendResearchDigests';
 import { sendLargeQuestionDigests } from './engagement/scheduled/largeQuestionDigestRun';
 import type { NotificationQueueItem } from '@freedi/shared-types';
 
@@ -635,6 +637,14 @@ exports.onChatEvaluationCreated = createFirestoreFunction(
 	onChatEvaluationCreated,
 	'onChatEvaluationCreated',
 	{ maxInstances: TRIGGER_MAX_INSTANCES.ratingSideEffect },
+);
+// Sign Research Mode. Starts only on its own job collection, so nothing else runs it.
+exports.onResearchModeJob = createFirestoreFunction(
+	`/${Collections.researchModeJobs}/{jobId}`,
+	onDocumentWritten,
+	onResearchModeJob,
+	'onResearchModeJob',
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.researchMode },
 );
 exports.ssrChat = ssrChat;
 exports.rescoreStatement = rescoreStatement;
@@ -1151,6 +1161,7 @@ exports.sendDailyDigests = sendDailyDigests;
 // Scheduled function: weekly digest (daily at 10:00 UTC, checks per-user day preference)
 exports.sendWeeklyDigests = sendWeeklyDigests;
 exports.sendLargeQuestionDigests = sendLargeQuestionDigests;
+exports.sendResearchDigests = sendResearchDigests;
 
 // HTTP endpoint for manual daily digest processing (admin auth required)
 exports.manualDailyDigest = wrapAdminHttpFunction(async (req: Request, res: Response) => {

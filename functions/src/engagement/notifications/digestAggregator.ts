@@ -16,6 +16,7 @@ import {
 	NotificationQueueStatus,
 	NotificationTriggerType,
 } from '@freedi/shared-types';
+import { isResearchEmail } from '../../researchMode/researchEmailAccess';
 import type {
 	DigestContent,
 	DigestItem,
@@ -78,6 +79,8 @@ async function buildDigestForPeriod(
 
 		for (const doc of notificationsSnapshot.docs) {
 			const notification = doc.data() as NotificationQueueItem;
+			// Sent by email already, and only Sign may say what is in them
+			if (isResearchEmail(notification)) continue;
 
 			items.push({
 				triggerType: notification.triggerType,

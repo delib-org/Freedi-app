@@ -41,6 +41,8 @@ export const TRIGGER_MAX_INSTANCES = {
 	statementCreate: 20,
 	/** The language check on each new answer: its own group because it waits on an AI call. */
 	answerModeration: 20,
+	/** Sign Research Mode jobs: one small group per document, one AI call per argument. */
+	researchMode: 5,
 	/** Arrivals: 1,000 people joining within a minute is about 17 events/s. */
 	subscriptionWrite: 20,
 	/** First view per person; same arrival curve as subscriptions. */

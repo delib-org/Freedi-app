@@ -8,6 +8,7 @@ import {
 	AuditAction,
 	StatementType,
 } from '@freedi/shared-types';
+import { denyForeignResearchTarget, denyOutsideReplacement } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { verifyAdmin, logAudit } from '@/lib/utils/versionControlHelpers';
 import { executeReplacement } from '@/controllers/versionControl/executeReplacement';
@@ -64,6 +65,13 @@ export async function POST(
 		// Verify admin access to document
 		await verifyAdmin(db, queueItem.documentId, userId);
 
+		const foreign = await denyForeignResearchTarget(
+			db,
+			queueItem.paragraphId,
+			queueItem.documentId
+		);
+		if (foreign) return foreign;
+
 		// Check if already processed
 		if (queueItem.status !== ReplacementQueueStatus.pending) {
 			return NextResponse.json(
@@ -73,6 +81,9 @@ export async function POST(
 		}
 
 		if (action === 'approve') {
+			const outside = await denyOutsideReplacement(db, queueItem.paragraphId);
+			if (outside) return outside;
+
 			// Execute replacement
 			const result = await executeReplacement({
 				db,
