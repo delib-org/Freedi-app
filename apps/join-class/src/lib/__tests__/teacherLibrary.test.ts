@@ -3,10 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const plansListen = vi.hoisted(() => vi.fn());
 const lessonsListen = vi.hoisted(() => vi.fn());
 
+const fbSignOut = vi.hoisted(() => vi.fn());
+
+vi.mock('firebase/auth', () => ({ signOut: fbSignOut }));
+vi.mock('../firebase', () => ({ auth: {} }));
+vi.mock('mithril', () => ({ default: { redraw: vi.fn() } }));
 vi.mock('../classPlans', () => ({ subscribeToClassPlans: plansListen }));
 vi.mock('../joinSubscriptions', () => ({ subscribeToClassLessons: lessonsListen }));
 
 import { LIBRARY_LINGER_MS, watchLibrary } from '../teacherLibrary';
+import { signOut } from '../user';
 
 const stopPlans = vi.fn();
 const stopLessons = vi.fn();
@@ -18,6 +24,7 @@ describe('the shared teacher library', () => {
 		vi.useFakeTimers();
 		plansListen.mockReset();
 		lessonsListen.mockReset();
+		fbSignOut.mockReset();
 		stopPlans.mockReset();
 		stopLessons.mockReset();
 		plansListen.mockImplementation((_uid: string, cb: (plans: never[]) => void) => {
@@ -59,5 +66,33 @@ describe('the shared teacher library', () => {
 
 		expect(stopPlans).toHaveBeenCalledTimes(1);
 		expect(stopLessons).toHaveBeenCalledTimes(1);
+	});
+
+	// FREEDI-APP-3S: listeners still open at sign-out are re-sent with no user and denied.
+	it.each([
+		['on screen', false],
+		['lingering', true],
+	])('closes both queries before signing out while %s', async (_label, screenLeft) => {
+		const stop = watchLibrary('t3', vi.fn());
+		if (screenLeft) stop();
+		let closedInTime = false;
+		fbSignOut.mockImplementation(async () => {
+			closedInTime = stopPlans.mock.calls.length === 1 && stopLessons.mock.calls.length === 1;
+		});
+		await signOut();
+
+		expect(closedInTime).toBe(true);
+		stop();
+		vi.runAllTimers();
+		expect(stopPlans).toHaveBeenCalledTimes(1);
+	});
+
+	it('opens fresh queries when the same teacher signs in again', async () => {
+		watchLibrary('t4', vi.fn());
+		await signOut();
+		const stop = watchLibrary('t4', vi.fn());
+
+		expect(plansListen).toHaveBeenCalledTimes(2);
+		stop();
 	});
 });
