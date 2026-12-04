@@ -26,7 +26,6 @@ import {
 import {
 	fallbackVerdict,
 	countedRelation,
-	countedRelation,
 	scoreArgument,
 } from '../argumentScorer';
 import { finishJob, runResearchModeJob } from '../fn_onResearchModeJob';
