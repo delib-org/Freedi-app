@@ -39,7 +39,8 @@ const Chat: FC<ChatProps> = ({ sideChat = false, numberOfSubStatements = 0, show
 	const sideLoadedIds = useAppSelector(sideLoadedIdsSelector);
 	const canSee = useCanSeeAnswer();
 	const subStatements = useMemo(
-		() => loadedSubStatements.filter(canSee),
+		// What belongs to Sign's Research Mode is read there
+		() => loadedSubStatements.filter((sub) => sub.researchValidity === undefined && canSee(sub)),
 		[loadedSubStatements, canSee],
 	);
 	const { user } = useAuthentication();

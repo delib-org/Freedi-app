@@ -102,15 +102,16 @@ export default function ResearchWorkBar() {
         </h2>
         <HowItWorks />
         {(view.processNotes.length > 0 || canExamine || view.writeBlock === 'signIn') && (
-          <IconButton
-            icon="note"
-            label={t('researchMode.process')}
-            more={t('researchMode.hint.process')}
-            count={view.processNotes.length || undefined}
+          <button
+            type="button"
+            className={clsx(styles.add, styles.processKey)}
             aria-expanded={isProcessOpen}
-            aria-controls="process-notes"
+            {...hint(t('researchMode.process'), t('researchMode.hint.process'))}
             onClick={() => setIsProcessOpen(!isProcessOpen)}
-          />
+          >
+            <Icon name="note" /> {t('researchMode.process')}
+            {view.processNotes.length > 0 && <span className={styles.count}>{view.processNotes.length}</span>}
+          </button>
         )}
         <FollowingChoice />
       </div>

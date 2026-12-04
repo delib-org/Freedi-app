@@ -79,7 +79,8 @@ export async function readBody(request: Request): Promise<Record<string, unknown
 
 /** For what is about the whole document: it is its own paragraph. */
 export function placeOfDocument(document: Statement, documentId: string): ResearchPlace {
-  const self = { ...document, statementId: documentId };
+  // As proposals have it, also in a document inside a group: deleting a person's data reads it
+  const self = { ...document, statementId: documentId, topParentId: documentId };
 
   return { document: self, documentId, paragraph: self, wording: self, node: self, isEarlier: false, isCurrent: true };
 }

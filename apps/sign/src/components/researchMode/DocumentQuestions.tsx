@@ -9,7 +9,7 @@ import ClaimComposer from './ClaimComposer';
 import DocumentQuestion from './DocumentQuestion';
 import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
-import Slide, { isMotionWelcome } from './Slide';
+import Slide, { isMotionWelcome, SLIDE_MS } from './Slide';
 import styles from './ResearchMode.module.scss';
 
 const FIRST_SHOWN = 3;
@@ -21,13 +21,20 @@ export default function DocumentQuestions() {
   const [isAsking, setIsAsking] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const openId = view ? documentQuestionOf(view, location.paragraph)?.itemId : undefined;
-  const { wording, argument, part } = location;
+  const { wording, argument, part, question } = location;
 
   useEffect(() => {
-    if (!openId || wording || argument || part) return;
-    const element = document.getElementById(`question-${openId}`);
-    element?.scrollIntoView?.({ block: 'nearest', behavior: isMotionWelcome() ? 'smooth' : 'auto' });
-  }, [openId, wording, argument, part]);
+    // An argument or a part shows itself
+    if (!openId || argument || part || question) return;
+    const isSmooth = isMotionWelcome();
+    const timer = window.setTimeout(() => {
+      const element = document.getElementById(wording ? `wording-${wording}` : `question-${openId}`);
+      element?.scrollIntoView?.({ block: wording ? 'center' : 'nearest', behavior: isSmooth ? 'smooth' : 'auto' });
+      if (document.activeElement === document.body) element?.focus({ preventScroll: true });
+    }, isSmooth ? SLIDE_MS : 0);
+
+    return () => window.clearTimeout(timer);
+  }, [openId, wording, argument, part, question]);
 
   if (!view || status === 'off') return null;
   const show = location.show ?? 'all';
