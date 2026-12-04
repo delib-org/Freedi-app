@@ -94,6 +94,7 @@ export default function ResearchWorkBar() {
         {nextAsked && (
           <IconButton
             icon="hand"
+            className={styles.questionKey}
             label={t('researchMode.questionsForMe').replace('{n}', String(asked.length))}
             count={asked.length}
             onClick={() => go({ show: location.show, question: nextAsked.questionId })}

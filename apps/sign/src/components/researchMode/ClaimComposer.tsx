@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { ResearchLink } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
@@ -32,6 +33,7 @@ export default function ClaimComposer({ link, parentId, onClose }: ClaimComposer
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const { label, placeholder } = WORDS[link];
+  const isQuestion = link === ResearchLink.question;
   const canPost = text.trim().length >= MIN_TEXT && !isPosting;
 
   useEffect(() => areaRef.current?.focus(), []);
@@ -52,7 +54,7 @@ export default function ClaimComposer({ link, parentId, onClose }: ClaimComposer
 
   return (
     <form
-      className={styles.composer}
+      className={clsx(styles.composer, isQuestion && styles.questionForm)}
       onSubmit={post}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
@@ -75,7 +77,7 @@ export default function ClaimComposer({ link, parentId, onClose }: ClaimComposer
           keepDraft(draftKey, { text: event.target.value });
         }}
       />
-      {link === ResearchLink.question && <p className={styles.help}>{t('researchMode.hint.ask')}</p>}
+      {isQuestion && <p className={styles.help}>{t('researchMode.hint.ask')}</p>}
       <div className={styles.group}>
         <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}

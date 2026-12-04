@@ -74,21 +74,57 @@
   color: var(--text-primary);
 }
 
+/* Blue is a question, as in the main app */
+button.questionKey,
+button.questionKey:hover:not(:disabled),
+.asked > .sign {
+  background: var(--question);
+  color: var(--question-text);
+}
+
+button.questionKey:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.questionForm {
+  padding: var(--spacing-md);
+  border-inline-start: 4px solid var(--question);
+  border-radius: var(--radius-sm);
+  background: var(--question-soft);
+}
+
 .asked {
   position: relative;
   display: grid;
   gap: 0.25rem;
-  padding-inline-start: 40px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  padding-inline-start: 56px;
+  border-inline-start: 4px solid var(--question);
+  border-radius: var(--radius-sm);
+  background: var(--question-soft);
+
+  + .asked {
+    margin-block-start: var(--spacing-sm);
+  }
 
   > .sign {
-    --tone: var(--btn-primary);
     position: absolute;
-    inset-inline-start: 0;
-    inset-block-start: 0;
+    inset-inline-start: 12px;
+    inset-block-start: var(--spacing-sm);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
 
     svg {
       stroke-width: 2;
     }
+  }
+
+  .chip,
+  .linkButton {
+    background: var(--card-default);
   }
 
   .linkButton {

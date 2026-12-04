@@ -536,3 +536,5 @@ Admin adds: Delete of any item. No more judgement than a researcher. A guest's J
 
 ### 17.10 Handoff to UX
 Fixed: objects, words, places, one mark, what closes what, who sees what. Yours: the keys of the three places, the icons of Ask, Check this, part, consequence and blocked, how likely and unlikely differ beyond place, the width at which words give way to icons, the short names on a phone. Keys follow 16.13. Assumed, to confirm: the rows marked [assumed]; native reading of (?). Questions nobody answers have no deadline; a reminder is left for later.
+
+**Colour (Tal, 2026-12-04).** Blue means a question, as in the main app (`--question`): the Ask key, the open-questions mark, the count in the work bar, the form and every question. Nothing else uses it.

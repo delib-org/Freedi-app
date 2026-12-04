@@ -99,6 +99,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           {answered && (
             <IconButton
               icon="hand"
+              className={styles.questionKey}
               label={t('researchMode.answersTo').replace('{question}', () => shortText(answered.text))}
               onClick={() => go({ show: location.show, question: answered.questionId })}
             />
@@ -149,7 +150,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         {wording.replacedAt === null && (view?.writeBlock === null || view?.writeBlock === 'signIn') && (
           <button
             type="button"
-            className={styles.add}
+            className={clsx(styles.add, styles.questionKey)}
             {...hint(t('researchMode.ask'), t('researchMode.hint.ask'))}
             onClick={() => mayAct() && setIsAsking(true)}
           >
@@ -162,7 +163,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
           </button>
         ) : (
           openQuestions.length > 0 && (
-            <button type="button" className={styles.add} {...hint(questionsLabel)} onClick={() => openPlace('right')}>
+            <button type="button" className={clsx(styles.add, styles.questionKey)} {...hint(questionsLabel)} onClick={() => openPlace('right')}>
               <Icon name="hand" /> <span className={styles.roomy}>{t('researchMode.openQuestions').replace('{n}', '')}</span> {openQuestions.length}
             </button>
           )

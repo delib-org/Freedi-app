@@ -167,7 +167,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
             {canAnswer && (
               <IconButton icon="chatPlus" label={t('researchMode.addArgumentOnThis')} onClick={() => mayAct() && setMode('reply')} />
             )}
-            {canAsk && <IconButton icon="hand" label={t('researchMode.ask')} more={t('researchMode.hint.ask')} onClick={() => mayAct() && setMode('ask')} />}
+            {canAsk && <IconButton icon="hand" className={styles.questionKey} label={t('researchMode.ask')} more={t('researchMode.hint.ask')} onClick={() => mayAct() && setMode('ask')} />}
             {canWithdraw && mode !== 'withdraw' && (
               <button type="button" className={styles.chip} onClick={() => setMode('withdraw')}>{t('researchMode.answersMe')}</button>
             )}
