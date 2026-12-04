@@ -6,6 +6,7 @@ How the platform lets ideas be tested (the Popperian half) and how far the resul
 |---|---|
 | [`sign-research-mode-mechanism.md`](./sign-research-mode-mechanism.md) | The mechanism built in Sign (December 2026), and why each part was chosen |
 | [`beta-evidence-v2.md`](./beta-evidence-v2.md) | Version 2: an argument said twice counts once |
+| [`recursive-statement-model-en.md`](./recursive-statement-model-en.md) ([Hebrew](./recursive-statement-model.md)) | Every unit is a statement: premises, evidence, consequences. And what Sign decided |
 | [`popper-bayesian-ideal-system-literature-review.md`](./popper-bayesian-ideal-system-literature-review.md) | July 2026: what an ideal system would be, from *On Deliberation* and the literature |
 | [`popper-bayesian-method-scientific-review.md`](./popper-bayesian-method-scientific-review.md) | July 2026: review of the two mechanisms that existed then |
 
