@@ -75,6 +75,8 @@ describe('FamilyLine', () => {
     const link = await screen.findByRole('link', { name: 'researchMode.docs.all' });
     expect(link.getAttribute('href')).toBe('/documents/q?from=d1');
     expect(screen.getByText('How should we share the water?')).toBeTruthy();
+    const main = screen.getByRole('link', { name: 'researchMode.docs.openInMain' });
+    expect(main.getAttribute('href')).toMatch(/\/statement\/q$/);
   });
 });
 

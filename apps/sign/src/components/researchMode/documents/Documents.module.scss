@@ -36,6 +36,13 @@
   flex: none;
 }
 
+/* Back to where I came from, and the question in the main app: one row */
+.pageLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
 /* Over the page: a panel on a wide screen, the whole screen on a phone */
 .backdrop {
   position: fixed;
