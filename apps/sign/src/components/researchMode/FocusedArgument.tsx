@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
-import { ancestorsOf, findArgument, shortText, waitingForMe } from '@/lib/researchMode/view';
+import { ancestorsOf, findArgument, nextWaiting, shortText } from '@/lib/researchMode/view';
 import { useAuthorName } from './AuthorName';
 import ArgumentItem from './ArgumentItem';
 import Icon from './Icon';
@@ -41,13 +41,14 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
   const parent = path[path.length - 1];
   const about =
     parent && !parent.isDeleted ? `${t('researchMode.email.replyTo')} (${authorName(parent)})` : t('researchMode.email.replyTo');
-  const next = waitingForMe(view).find((each) => each.argumentId !== argumentId);
+  const next = nextWaiting(view, location);
+  const { inPart } = wording;
   const base = { show: location.show, paragraph: wording.paragraphId };
 
   return (
     <div className={styles.focus}>
       <nav className={styles.trail} aria-label={t('researchMode.path')}>
-        <IconButton icon="back" className={styles.mirrored} label={t('researchMode.backToArguments')} onClick={() => go({ ...base, wording: wording.wordingId })} />
+        <IconButton icon="back" className={styles.mirrored} label={t('researchMode.backToArguments')} onClick={() => go(inPart ? { ...base, wording: wording.wordingId, part: inPart.partId } : { ...base, wording: wording.wordingId })} />
         {path.map((each) => (
           <button
             key={each.argumentId}
@@ -63,7 +64,7 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
       </nav>
       <blockquote className={styles.parent} dir="auto">
         <span className={styles.visuallyHidden}>{parent ? about : `${t('researchMode.about')}: ${t(title)}`}: </span>
-        {parent ? parent.text || t('researchMode.deletedArgument') : isParagraphText ? shortText(wording.text) : wording.text}
+        {parent ? parent.text || t('researchMode.deletedArgument') : isParagraphText && !inPart ? shortText(wording.text) : wording.text}
       </blockquote>
       <ul className={styles.plain}>
         <ArgumentItem key={argumentId} wording={wording} argument={argument} level={0} isFocused />
@@ -72,7 +73,7 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
         <Button
           variant={argument.myVote === null && !argument.isMine ? 'secondary' : 'primary'}
           className={argument.myVote === null && !argument.isMine ? styles.key : undefined}
-          onClick={() => go({ show: location.show, argument: next.argumentId })}>
+          onClick={() => go({ show: location.show, ...next.location })}>
           {t('researchMode.next')}
         </Button>
       )}

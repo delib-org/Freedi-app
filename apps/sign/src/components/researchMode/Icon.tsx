@@ -1,4 +1,6 @@
 /** Line icons, one size and weight. Decorative: the control beside it carries the name. */
+const FACE = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9 9.5h.01M15 9.5h.01';
+
 const PATHS = {
   flask: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',
   pencil: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
@@ -38,6 +40,16 @@ const PATHS = {
   sparkle: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
   history: 'M4 12a8 8 0 1 0 3-6.2L4 8M4 4v4h4M12 8v4l3 2',
+  hand: 'M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6.5a1.5 1.5 0 0 1 3 0V14a6.5 6.5 0 0 1-6.5 6.5c-2 0-3.6-1-4.6-2.7L4 14.5a1.4 1.4 0 0 1 2.3-1.6L8 15',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l5 5',
+  pillars: 'M3 21h18M3 9l9-6 9 6ZM6 9v12M12 9v12M18 9v12',
+  future: 'M4 20c0-8 6-12 15-12M15 4l4 4-4 4',
+  blocked: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.6 5.6l12.8 12.8',
+  face1: `${FACE}M8 17a4 4 0 0 1 8 0`,
+  face2: `${FACE}M9 16.5q3-2 6 0`,
+  face3: `${FACE}M9 16h6`,
+  face4: `${FACE}M9 15q3 2 6 0`,
+  face5: `${FACE}M8 14a4 4 0 0 0 8 0`,
   note: 'M5 3h10l4 4v14H5ZM9 12h6M9 16h6',
 } as const;
 

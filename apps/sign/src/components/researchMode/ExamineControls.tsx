@@ -27,15 +27,23 @@ export function Tally({ argument, more }: { argument: ArgumentView; more?: strin
   );
 }
 
-export default function ExamineControls({ argument, isFocused }: { argument: ArgumentView; isFocused: boolean }) {
+interface ExamineControlsProps {
+  argument: ArgumentView;
+  isFocused: boolean;
+  /** The reader wrote the new text an old critique came to. */
+  isOwnCase?: boolean;
+}
+
+export default function ExamineControls({ argument, isFocused, isOwnCase = false }: ExamineControlsProps) {
   const { t } = useTranslation();
   const { view, write, mayAct } = useResearchMode();
   const [isSaving, setIsSaving] = useState(false);
   const id = useId();
 
-  if (argument.isMine || view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly') {
+  if (argument.isMine || isOwnCase || view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly') {
     return (
       <span className={styles.group}>
+        {isOwnCase && !argument.isMine && <span className={styles.help}>{t('researchMode.ownWordingCarried')}</span>}
         {argument.isMine && <span className={styles.visuallyHidden}>{t('researchMode.ownArgument')}</span>}
         <Tally argument={argument} more={argument.isMine ? t('researchMode.ownArgument') : undefined} />
       </span>
@@ -51,10 +59,16 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
     setIsSaving(false);
   };
 
+  const question = t(argument.isCarried ? 'researchMode.stillApplies' : 'researchMode.examineQuestion');
+  const nameOf = (vote: string): string =>
+    t(argument.isCarried && vote !== 'cannotJudge' ? `researchMode.stillApplies.${vote}` : `researchMode.${vote}`);
+  const moreOf = (vote: string): string =>
+    t(argument.isCarried && vote !== 'cannotJudge' ? (vote === 'reject' ? 'researchMode.hint.stillReject' : 'researchMode.carriedHelp') : `researchMode.hint.${vote}`);
+
   return (
     <div className={styles.group} role="group" aria-labelledby={`${id}-q`}>
-      <span id={`${id}-q`} className={isFocused ? styles.question : styles.visuallyHidden} data-hint-tap="" {...hint(t('researchMode.examineQuestion'), t('researchMode.examineHelp'))}>
-        {t('researchMode.examineQuestion')}
+      <span id={`${id}-q`} className={isFocused || argument.isCarried ? styles.question : styles.visuallyHidden} data-hint-tap="" {...hint(question, t(argument.isCarried ? 'researchMode.carriedHelp' : 'researchMode.examineHelp'))}>
+        {question}
       </span>
       <span className={styles.segments}>
       {CHOICES.map(({ vote, value, icon, tone }) => (
@@ -62,8 +76,8 @@ export default function ExamineControls({ argument, isFocused }: { argument: Arg
           key={vote}
           icon={icon}
           tone={tone}
-          label={t(`researchMode.${vote}`)}
-          more={t(`researchMode.hint.${vote}`)}
+          label={nameOf(vote)}
+          more={moreOf(vote)}
           count={value === 1 ? argument.endorsements : value === -1 ? argument.rejections : undefined}
           aria-pressed={argument.myVote === value}
           disabled={isSaving}

@@ -92,6 +92,8 @@ export interface WordingView extends AuthorView {
   parts: PartView[];
   /** The question its words answer. */
   answers: string | null;
+  /** Set in the browser when `arguments` are those of one part of it. */
+  inPart?: PartView;
   /** What its author wrote about it before the mode; not scored. */
   note: string | null;
   /** When another text took its place; null while it is in the running. */

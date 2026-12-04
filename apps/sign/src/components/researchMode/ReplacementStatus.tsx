@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ReplacementBlock } from '@freedi/shared-types';
+import { ResearchLink, type ReplacementBlock } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
-import { isWaiting, replacementOf, replacementSteps, ReplacementStep, wordingsOf, wordStateOf, WordState } from '@/lib/researchMode/view';
+import { failedParts, isWaiting, partStateOf, replacementOf, replacementSteps, ReplacementStep, wordingsOf, wordStateOf, WordState } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
@@ -104,7 +104,9 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
 
   const openWaiting = (wording: WordingView | undefined): void => {
     const argument = wording?.arguments.find((each) => isWaiting(wording, each));
+    const part = wording?.parts.find((each) => each.link === ResearchLink.premise && partStateOf(wording, each) === 'waiting');
     if (argument) go({ show: location.show, argument: argument.argumentId });
+    else if (wording && part) go({ show: location.show, wording: wording.wordingId, part: part.partId });
   };
 
   const sentence = (block: ReplacementBlock): React.ReactNode => {
@@ -114,6 +116,19 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
       return (
         <button type="button" className={styles.linkButton} onClick={() => openWaiting(waitingOn)}>
           {text.replace('{n}', String(waitingOn.score?.pendingCount ?? 0))}
+        </button>
+      );
+    }
+    if (block === 'premise') {
+      const part = candidate && failedParts(candidate)[0];
+
+      return (
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => part && go({ show: location.show, wording: candidate.wordingId, part: part.partId })}
+        >
+          {text.replace('{part}', () => part?.text ?? '')}
         </button>
       );
     }

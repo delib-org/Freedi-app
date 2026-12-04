@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
-import { Draft, matchesFilter, orphanDrafts, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
+import { Draft, matchesFilter, nextWaiting, orphanDrafts, questionsForMe, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
 import FollowingChoice from './FollowingChoice';
 import HowItWorks from './HowItWorks';
 import Icon, { IconName } from './Icon';
@@ -51,6 +51,8 @@ export default function ResearchWorkBar() {
     for (const [key, draft] of [...drafts()]) if (orphans.includes(draft)) keepDraft(key, null);
     go(location);
   };
+  const asked = view.writeBlock === null ? questionsForMe(view) : [];
+  const nextAsked = asked[(asked.findIndex(({ questionId }) => questionId === location.question) + 1) % Math.max(1, asked.length)];
   const canExamine = view.writeBlock === null;
   const show = location.show ?? 'all';
   const filters = SHOW_FILTERS.filter((filter) => canExamine || ['all', 'flagged', 'near'].includes(filter));
@@ -78,7 +80,7 @@ export default function ResearchWorkBar() {
       <div className={styles.barRow}>
         {canExamine && waiting.length > 0 && (
           <Button
-            onClick={() => go({ show: location.show, argument: waiting[0].argumentId })}
+            onClick={() => go({ show: location.show, ...(nextWaiting(view, location) ?? waiting[0]).location })}
           >
             {t('researchMode.nextWaiting').replace('{n}', String(waiting.length))}
           </Button>
@@ -88,6 +90,14 @@ export default function ResearchWorkBar() {
             <Icon name="check" />
             <span className={styles.visuallyHidden}>{t('researchMode.nothingWaits')}</span>
           </span>
+        )}
+        {nextAsked && (
+          <IconButton
+            icon="hand"
+            label={t('researchMode.questionsForMe').replace('{n}', String(asked.length))}
+            count={asked.length}
+            onClick={() => go({ show: location.show, question: nextAsked.questionId })}
+          />
         )}
         {view.writeBlock === 'signIn' && <Button onClick={() => mayAct()}>{t('researchMode.signIn')}</Button>}
         <span className={styles.spacer} />

@@ -42,7 +42,7 @@ function eventOf(place: ResearchPlace, created: Statement): { event: ResearchEve
   const { document, documentId, paragraph, wording, node, isCurrent } = place;
   const isArgument = isResearchArgument(created);
   const { researchLink: link } = created;
-  const param = link === 'premise' ? 'part' : (link ?? 'argument');
+  const param = !link ? 'argument' : link === 'question' ? 'question' : 'part';
   const target = new URLSearchParams(
     isArgument
       ? { [param]: created.statementId, ...(link && link !== 'question' && { wording: wording.statementId }) }

@@ -1,6 +1,6 @@
 /** Pure rules of the Research Mode screens (docs/ia/sign-research-mode.md). */
-import type { ReplacementBlock } from '@freedi/shared-types';
-import type { ArgumentView, Polarity, ReplacementView, ResearchDocumentView, WordingView } from './viewTypes';
+import { PREMISE_REFUTED_AT_MOST, ResearchLink, type ReplacementBlock } from '@freedi/shared-types';
+import type { ArgumentView, PartView, Polarity, QuestionView, ReplacementView, ResearchDocumentView, WordingView } from './viewTypes';
 
 /** To calibrate on one real document before launch (IA spec, Q1). */
 export const WORD_STATE = {
@@ -19,7 +19,25 @@ export interface ResearchLocation {
   paragraph?: string;
   wording?: string;
   argument?: string;
+  question?: string;
+  /** A premise or a consequence. */
+  part?: string;
   show?: ShowFilter;
+}
+
+/** A part with its arguments, to be shown by the rules of a wording. */
+export function scopeOf(wording: WordingView, part: PartView): WordingView {
+  return { ...wording, text: part.text, arguments: part.arguments, questions: [], parts: [], score: null, inPart: part };
+}
+
+/** The wording itself, and each of its parts. */
+function scopesOf(wording: WordingView): WordingView[] {
+  return [wording, ...wording.parts.map((part) => scopeOf(wording, part))];
+}
+
+/** What the arguments at the top are about. */
+export function rootIdOf(wording: WordingView): string {
+  return wording.inPart?.partId ?? wording.wordingId;
 }
 
 export function childrenOf(wording: WordingView, parentId: string): ArgumentView[] {
@@ -60,8 +78,16 @@ export function isWaiting(wording: WordingView, argument: ArgumentView): boolean
   return wording.replacedAt === null && !isInert(wording, argument) && !isExamined(wording, argument);
 }
 
+/** Whoever wrote the new text does not say that it answers an old critique. */
+export function isOwnCase(wording: WordingView, argument: ArgumentView): boolean {
+  if (!argument.isCarried) return false;
+  const parent = wording.arguments.find(({ argumentId }) => argumentId === argument.parentId);
+
+  return parent ? parent.isMine : wording.isMine && !wording.isCurrent;
+}
+
 export function waitsForMe(wording: WordingView, argument: ArgumentView): boolean {
-  return isWaiting(wording, argument) && !argument.isMine && argument.myVote === null;
+  return isWaiting(wording, argument) && !argument.isMine && argument.myVote === null && !isOwnCase(wording, argument);
 }
 
 export function wordStateOf(wording: WordingView): WordState {
@@ -157,7 +183,7 @@ export function findArgument(
   view: ResearchDocumentView,
   argumentId: string
 ): { wording: WordingView; argument: ArgumentView } | null {
-  for (const wording of allWordings(view)) {
+  for (const wording of allWordings(view).flatMap(scopesOf)) {
     const argument = wording.arguments.find((candidate) => candidate.argumentId === argumentId);
     if (argument) return { wording, argument };
   }
@@ -165,13 +191,49 @@ export function findArgument(
   return null;
 }
 
+export function findQuestion(
+  view: ResearchDocumentView,
+  questionId: string
+): { wording: WordingView; question: QuestionView } | null {
+  for (const wording of allWordings(view)) {
+    const question = wording.questions.find((candidate) => candidate.questionId === questionId);
+    if (question) return { wording, question };
+  }
+
+  return null;
+}
+
+/** In the wording asked for when it has it; else current, leading, newest, earlier. */
+export function findPart(
+  view: ResearchDocumentView,
+  partId: string,
+  wordingId?: string
+): { wording: WordingView; part: PartView } | null {
+  const having = [...orderWordings(view.wordings, 'score'), ...view.earlier].filter(({ parts }) =>
+    parts.some((part) => part.partId === partId)
+  );
+  const wording = having.find((each) => each.wordingId === wordingId) ?? having[0];
+  const part = wording?.parts.find((each) => each.partId === partId);
+
+  return part ? { wording, part } : null;
+}
+
 /** The most specific part wins; the rest follows from it. */
 export function resolveLocation(view: ResearchDocumentView, location: ResearchLocation): ResearchLocation {
-  const { show, argument, wording: wordingId, paragraph } = location;
+  const { show, argument, wording: wordingId, paragraph, question: questionId, part: partId } = location;
   const found = argument ? findArgument(view, argument) : null;
   if (found) {
     return { show, argument, wording: found.wording.wordingId, paragraph: found.wording.paragraphId };
   }
+  const question = questionId ? findQuestion(view, questionId) : null;
+  if (question) {
+    const { wordingId: askedIn, paragraphId } = question.wording;
+    const { parentId } = question.question;
+
+    return { show, question: questionId, ...(parentId !== askedIn && { argument: parentId }), wording: askedIn, paragraph: paragraphId };
+  }
+  const part = partId ? findPart(view, partId, wordingId) : null;
+  if (part) return { show, part: partId, wording: part.wording.wordingId, paragraph: part.wording.paragraphId };
   const wording = allWordings(view).find((candidate) => candidate.wordingId === wordingId);
 
   return wording
@@ -180,8 +242,13 @@ export function resolveLocation(view: ResearchDocumentView, location: ResearchLo
 }
 
 /** The address points at something that is not here (any more). */
-export function isMissing(view: ResearchDocumentView, { argument, wording, paragraph }: ResearchLocation): boolean {
+export function isMissing(
+  view: ResearchDocumentView,
+  { argument, wording, paragraph, question, part }: ResearchLocation
+): boolean {
   if (argument) return findArgument(view, argument) === null;
+  if (question) return findQuestion(view, question) === null;
+  if (part) return findPart(view, part) === null;
   if (wording) return !allWordings(view).some(({ wordingId }) => wordingId === wording);
 
   return paragraph !== undefined && wordingsOf(view, paragraph).length === 0;
@@ -199,7 +266,11 @@ export function orphanDrafts(view: ResearchDocumentView, drafts: Map<string, Dra
   const places = new Set(
     view.wordings.flatMap((wording) => [
       wording.wordingId,
-      ...wording.arguments.filter((each) => !isInert(wording, each)).map(({ argumentId }) => argumentId),
+      ...wording.questions.map(({ questionId }) => questionId),
+      ...wording.parts.map(({ partId }) => partId),
+      ...scopesOf(wording).flatMap((scope) =>
+        scope.arguments.filter((each) => !isInert(scope, each)).map(({ argumentId }) => argumentId)
+      ),
     ])
   );
 
@@ -234,20 +305,132 @@ export function ancestorsOf(wording: WordingView, argument: ArgumentView): Argum
   return path;
 }
 
-export function waitingForMe(view: ResearchDocumentView): ArgumentView[] {
+export interface WaitingItem {
+  id: string;
+  location: Pick<ResearchLocation, 'argument' | 'part' | 'wording'>;
+}
+
+/** It needs an answer of this reader. */
+export function partWaitsForMe(wording: WordingView, part: PartView): boolean {
+  if (wording.replacedAt !== null || part.isMine || part.myVote !== null) return false;
+
+  return part.link === ResearchLink.consequence || (!part.isMyNotNeeded && !part.isInMyWording);
+}
+
+function waitingArgumentsIn(scope: WordingView): WaitingItem[] {
+  return orderArguments(scope, scope.arguments)
+    .filter((argument) => waitsForMe(scope, argument))
+    .map(({ argumentId }) => ({ id: argumentId, location: { argument: argumentId } }));
+}
+
+function waitingIn(wording: WordingView): WaitingItem[] {
+  const parts = [...partsOf(wording, ResearchLink.premise), ...partsOf(wording, ResearchLink.consequence)];
+
+  return [
+    ...waitingArgumentsIn(wording),
+    ...parts.flatMap((part) => [
+      ...(partWaitsForMe(wording, part)
+        ? [{ id: part.partId, location: { part: part.partId, wording: wording.wordingId } }]
+        : []),
+      ...waitingArgumentsIn(scopeOf(wording, part)),
+    ]),
+  ];
+}
+
+/** A part in several wordings waits once. */
+export function waitingForMe(view: ResearchDocumentView): WaitingItem[] {
+  const all = view.wordings.flatMap(waitingIn);
+
+  return all.filter(({ id }, index) => all.findIndex((each) => each.id === id) === index);
+}
+
+/** The one after where the reader is, so an item left unanswered is passed over. */
+export function nextWaiting(view: ResearchDocumentView, { argument, part }: ResearchLocation): WaitingItem | undefined {
+  const here = argument ?? part;
+  const waiting = waitingForMe(view);
+  const index = waiting.findIndex(({ id }) => id === here);
+  const next = waiting[(index + 1) % Math.max(1, waiting.length)];
+
+  return next?.id === here ? undefined : next;
+}
+
+export function isOpenQuestion({ answerIds }: QuestionView): boolean {
+  return answerIds.length === 0;
+}
+
+export function questionsOn(wording: WordingView, parentId: string): QuestionView[] {
+  return wording.questions
+    .filter((question) => question.parentId === parentId)
+    .sort((a, b) => Number(isOpenQuestion(b)) - Number(isOpenQuestion(a)) || b.createdAt - a.createdAt);
+}
+
+/** Whether only this reader can, or should, answer it. */
+export function isOnMyText(wording: WordingView, { parentId }: QuestionView): boolean {
+  if (parentId === wording.wordingId) return wording.isMine && !wording.isCurrent;
+
+  return wording.arguments.some((argument) => argument.argumentId === parentId && argument.isMine && !argument.isDeleted);
+}
+
+export function questionsForMe(view: ResearchDocumentView): QuestionView[] {
   return view.wordings.flatMap((wording) =>
-    orderArguments(wording, wording.arguments).filter((argument) => waitsForMe(wording, argument))
+    wording.questions.filter((question) => isOpenQuestion(question) && !question.isMine && isOnMyText(wording, question))
   );
 }
 
+export function partsOf(wording: WordingView, link: PartView['link']): PartView[] {
+  return wording.parts.filter((part) => part.link === link);
+}
+
+export type PartState = 'waiting' | 'holds' | 'failed' | 'undecided' | 'notNeeded';
+
+export function partStateOf(wording: WordingView, part: PartView): PartState {
+  if (part.link === ResearchLink.premise && !part.isNeeded) return 'notNeeded';
+  const scope = scopeOf(wording, part);
+  const isTested = part.endorsements + part.rejections > 0 || part.arguments.some((each) => isExamined(scope, each));
+  const standing = part.validity?.stands ?? WORD_STATE.EVEN;
+  if (!isTested || standing === WORD_STATE.EVEN) return isTested ? 'undecided' : 'waiting';
+  if (part.link === ResearchLink.consequence) return standing > WORD_STATE.EVEN ? 'holds' : 'failed';
+  if (standing <= PREMISE_REFUTED_AT_MOST) return 'failed';
+
+  return standing > WORD_STATE.EVEN ? 'holds' : 'undecided';
+}
+
+export function failedParts({ score, parts }: WordingView): PartView[] {
+  return parts.filter(({ partId }) => score?.blockedBy?.includes(partId));
+}
+
+export const CONSEQUENCE_GROUPS = ['bad', 'good', 'unrated'] as const;
+export type ConsequenceGroup = (typeof CONSEQUENCE_GROUPS)[number];
+
+export function consequenceGroup({ wanted }: PartView): ConsequenceGroup {
+  if (wanted === null || wanted === 0) return 'unrated';
+
+  return wanted < 0 ? 'bad' : 'good';
+}
+
+/** Waiting first, then the likely ones; unlikely last. */
+export function orderParts(wording: WordingView, parts: PartView[]): PartView[] {
+  const rank: Record<PartState, number> = { waiting: 0, holds: 1, undecided: 2, failed: 3, notNeeded: 4 };
+  const order: Record<PartState, number> = { waiting: 0, failed: 1, undecided: 2, holds: 3, notNeeded: 4 };
+  const place = (part: PartView): number =>
+    (part.link === ResearchLink.consequence ? rank : order)[partStateOf(wording, part)];
+
+  return [...parts].sort((a, b) => place(a) - place(b) || a.createdAt - b.createdAt);
+}
+
 function isMyWork(wording: WordingView): boolean {
-  return wording.isMine || wording.arguments.some(({ isMine }) => isMine);
+  return (
+    wording.isMine ||
+    wording.arguments.some(({ isMine }) => isMine) ||
+    wording.questions.some(({ isMine }) => isMine) ||
+    wording.parts.some(({ isMine }) => isMine)
+  );
 }
 
 export function matchesFilter(view: ResearchDocumentView, paragraphId: string, show: ShowFilter): boolean {
   const wordings = wordingsOf(view, paragraphId);
   if (show === 'waiting') {
-    return wordings.some((wording) => wording.arguments.some((argument) => waitsForMe(wording, argument)));
+    return wordings.some((wording) => waitingIn(wording).length > 0);
   }
   if (show === 'flagged') return wordings.some(isWantedNotHolding);
   if (show === 'near') return replacementOf(view, paragraphId)?.isClose === true;
@@ -261,13 +444,13 @@ export function parseLocation(search: string): ResearchLocation {
   const read = (name: string): string | undefined => params.get(name) || undefined;
   const show = SHOW_FILTERS.find((filter) => filter === params.get('show'));
 
-  return { paragraph: read('paragraph'), wording: read('wording'), argument: read('argument'), show };
+  return { paragraph: read('paragraph'), wording: read('wording'), argument: read('argument'), question: read('question'), part: read('part'), show };
 }
 
 /** Keeps every other parameter of the page. */
 export function buildSearch(search: string, location: ResearchLocation): string {
   const params = new URLSearchParams(search);
-  for (const name of ['paragraph', 'wording', 'argument', 'show'] as const) {
+  for (const name of ['paragraph', 'wording', 'argument', 'question', 'part', 'show'] as const) {
     const value = location[name];
     if (value && value !== 'all') params.set(name, value);
     else params.delete(name);
@@ -331,7 +514,7 @@ export function evaluationResult({ score, evaluators }: WordingView): Evaluation
 }
 
 /** The conditions of a replacement, in the order people meet them. */
-export const REPLACEMENT_STEPS = ['leads', 'survived', 'clear', 'examined', 'stable', 'confirmed'] as const;
+export const REPLACEMENT_STEPS = ['leads', 'survived', 'unblocked', 'clear', 'examined', 'stable', 'confirmed'] as const;
 export type ReplacementStepName = (typeof REPLACEMENT_STEPS)[number];
 
 export interface ReplacementStep {
@@ -344,6 +527,7 @@ export interface ReplacementStep {
 const STEP_BLOCKS: Record<ReplacementStepName, ReplacementBlock[]> = {
   leads: ['noProposal', 'noLeader', 'currentLeads'],
   survived: ['notTested'],
+  unblocked: ['premise'],
   clear: ['notClear'],
   examined: ['waitingProposed', 'waitingCurrent', 'scoring'],
   stable: ['frozen'],
