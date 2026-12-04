@@ -193,6 +193,16 @@ describe('suggesting another document', () => {
     expect(store.statements[id].parentId).toBe(questionId);
   });
 
+  it('puts a top document under a new top question, as one of its options', async () => {
+    store.statements.doc = { ...store.statements.doc, parentId: 'top', topParentId: 'doc', parents: [], statementType: StatementType.document };
+    const { id } = await suggested({ title: 'Plan B', start: 'empty', question: 'Which plan?' });
+    const questionId = store.statements.doc.parentId as string;
+    expect(store.statements[questionId]).toMatchObject({ parentId: 'top', topParentId: questionId, parents: [] });
+    expect(store.statements.doc).toMatchObject({ topParentId: questionId, parents: [questionId], statementType: StatementType.option, isDocument: true });
+    expect(store.statements[id]).toMatchObject({ parentId: questionId, topParentId: questionId });
+    expect(store.statements[id].parentId).toBe(questionId);
+  });
+
   it('allows three per person', async () => {
     await suggested({ title: 'B', start: 'empty', question: 'Which plan?' });
     await suggested({ title: 'C', start: 'empty' });

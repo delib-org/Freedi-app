@@ -146,6 +146,8 @@ export function ensureMotherQuestion(
     parentId: created.statementId,
     parents: [...(root.parents ?? []), created.statementId],
     ...(isTop && { topParentId: created.statementId }),
+    // As Sign's home makes them: a document under a question is one of its options
+    ...(root.statementType === StatementType.document && { statementType: StatementType.option, isDocument: true }),
     lastUpdate: Date.now(),
   });
 
