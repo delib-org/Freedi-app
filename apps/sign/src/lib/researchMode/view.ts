@@ -26,6 +26,15 @@ export function childrenOf(wording: WordingView, parentId: string): ArgumentView
   return wording.arguments.filter((argument) => argument.parentId === parentId);
 }
 
+/** The other arguments that are counted together with it: they make the same point. */
+export function countedWith(wording: WordingView, { argumentId, validity }: ArgumentView): ArgumentView[] {
+  if (validity?.groupId === undefined) return [];
+
+  return wording.arguments.filter(
+    (other) => other.argumentId !== argumentId && !other.isDeleted && other.validity?.groupId === validity.groupId
+  );
+}
+
 /** It, or something below it at any depth, has been examined. Under a deleted one nothing counts. */
 export function isExamined(wording: WordingView, argument: ArgumentView): boolean {
   if (argument.isDeleted) return false;
@@ -58,8 +67,9 @@ export function waitsForMe(wording: WordingView, argument: ArgumentView): boolea
 export function wordStateOf(wording: WordingView): WordState {
   const mean = wording.score?.mean ?? WORD_STATE.EVEN;
   const live = wording.arguments.filter((argument) => !isInert(wording, argument));
-  // One examination counts once, not again for every argument above it
-  const examinedCount = live.filter(({ endorsements, rejections }) => endorsements + rejections > 0).length;
+  // One examination counts once, not again for every argument above it or said again
+  const examined = live.filter(({ endorsements, rejections }) => endorsements + rejections > 0);
+  const examinedCount = new Set(examined.map(({ argumentId, validity }) => validity?.groupId ?? argumentId)).size;
   if (examinedCount === 0) return 'untested';
   if (examinedCount === 1) return 'early';
 

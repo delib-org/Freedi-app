@@ -2,11 +2,13 @@
 import {
 	BETA_EVIDENCE_VERSION,
 	DEFAULT_BETA_EVIDENCE_CONFIG,
+	mergeSame,
 	posterior,
 	scoreWording,
 	stands,
 	type BetaArgument,
 	type BetaEvidenceConfig,
+	type ExaminedArgument,
 } from '@freedi/evidence';
 import {
 	EvidenceRelation,
@@ -36,6 +38,12 @@ export interface StoredVotes {
 export interface TreeScores {
 	score: ResearchScore;
 	validities: Map<string, ResearchValidity>;
+}
+
+export function kindOf(argument: Statement): BetaArgument['kind'] {
+	const relation = argument.relation ?? relationOf(argument.dialecticType);
+
+	return relation === EvidenceRelation.falsify ? 'critique' : 'strengthen';
 }
 
 export function configFor(weight: number): BetaEvidenceConfig {
@@ -70,47 +78,52 @@ export function scoreTree(
 	liveArguments: readonly Statement[],
 	{ evaluations: wordingVotes, examinations }: StoredVotes,
 	weight: number,
+	groups: ReadonlyMap<string, string> = new Map(),
 ): TreeScores {
 	const cfg = configFor(weight);
-	const nodes = new Map<string, BetaArgument>();
+	const examined = new Map<string, ExaminedArgument>();
 
 	for (const argument of liveArguments) {
-		const counted = examinations.filter(
-			(vote) =>
-				vote.statementId === argument.statementId &&
-				// A claim is not tested by its author.
-				vote.evaluatorId !== argument.creatorId,
-		);
-		const relation = argument.relation ?? relationOf(argument.dialecticType);
-		nodes.set(argument.statementId, {
-			kind: relation === EvidenceRelation.falsify ? 'critique' : 'strengthen',
-			endorsements: counted.filter(({ evaluation }) => evaluation > 0).length,
-			rejections: counted.filter(({ evaluation }) => evaluation < 0).length,
-			force: argument.researchValidity?.force,
-			severity: argument.researchValidity?.severity,
+		const { statementId, creatorId, researchValidity } = argument;
+		examined.set(statementId, {
+			id: statementId,
+			authorId: creatorId,
+			kind: kindOf(argument),
+			votes: examinations
+				.filter((vote) => vote.statementId === statementId)
+				.map(({ evaluatorId, evaluation }) => ({ voterId: evaluatorId, value: evaluation })),
+			force: researchValidity?.force,
+			severity: researchValidity?.severity,
+			groupId: groups.get(statementId),
 			children: [],
 		});
 	}
 
-	const roots: BetaArgument[] = [];
+	const top: ExaminedArgument[] = [];
 	for (const argument of liveArguments) {
-		const node = nodes.get(argument.statementId);
+		const node = examined.get(argument.statementId);
 		if (!node) continue;
 		const siblings =
-			argument.parentId === wordingId ? roots : nodes.get(argument.parentId)?.children;
+			argument.parentId === wordingId ? top : examined.get(argument.parentId)?.children;
 		siblings?.push(node);
 	}
 
+	const nodeOf = new Map<string, BetaArgument>();
+	const roots = mergeSame(top, nodeOf);
 	const validities = new Map<string, ResearchValidity>();
 	for (const argument of liveArguments) {
-		const node = nodes.get(argument.statementId);
+		const node = nodeOf.get(argument.statementId);
 		if (!node) continue;
-		const { force, severity } = argument.researchValidity ?? {};
+		const { force, severity, sameAs, separatedFrom } = argument.researchValidity ?? {};
+		const groupId = groups.get(argument.statementId);
 		validities.set(argument.statementId, {
 			...posterior(node, cfg),
 			stands: stands(node, cfg),
 			...(force !== undefined && { force }),
 			...(severity !== undefined && { severity }),
+			...(sameAs !== undefined && { sameAs }),
+			...(separatedFrom !== undefined && { separatedFrom }),
+			...(groupId !== undefined && { groupId }),
 			modelVersion: BETA_EVIDENCE_VERSION,
 		});
 	}

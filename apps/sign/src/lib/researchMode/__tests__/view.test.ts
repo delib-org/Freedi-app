@@ -1,6 +1,6 @@
 import { UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import {
-  ancestorsOf, argumentVerdict, buildSearch, evaluationResult, replacementSteps, hasWordings, isMissing, orphanDrafts, webLink, isWantedNotHolding, isWaiting, keepOrder, matchesFilter, orderArguments,
+  ancestorsOf, argumentVerdict, buildSearch, countedWith, evaluationResult, replacementSteps, hasWordings, isMissing, orphanDrafts, webLink, isWantedNotHolding, isWaiting, keepOrder, matchesFilter, orderArguments,
   orderWordings, parseLocation, resolveLocation, waitingForMe, wordStateOf,
 } from '../view';
 import type { ArgumentView, ReplacementView, ResearchDocumentView, WordingView } from '../viewTypes';
@@ -36,6 +36,13 @@ describe('word states', () => {
     ['contested', [failed, support('s')], 0.35],
   ] as const)('%s', (state, args, mean) => {
     expect(wordStateOf(wording([...args], {}, mean))).toBe(state);
+  });
+
+  it('the same point said again is one argument examined', () => {
+    const again = [failed, argument('k3', { rejections: 1 })].map((each) => ({ ...each, validity: { ...validity(0.1), groupId: 'k2' } }));
+    expect(wordStateOf(wording(again, {}, 0.64))).toBe('early');
+    expect(countedWith(wording(again), again[0]).map(({ argumentId }) => argumentId)).toEqual(['k3']);
+    expect(countedWith(wording([failed, stood]), failed)).toEqual([]);
   });
 
   it('a "cannot judge" does not examine', () => {

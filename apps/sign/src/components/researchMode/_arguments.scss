@@ -83,6 +83,11 @@
   white-space: pre-line;
 }
 
+.together {
+  display: inline-flex;
+  color: var(--text-primary);
+}
+
 .verdict {
   --tone: var(--text-secondary);
   display: inline-flex;

@@ -1,5 +1,5 @@
 /**
- * Beta evidence model (Sign Research Mode), version `beta-evidence-v1`.
+ * Beta evidence model (Sign Research Mode), version `beta-evidence-v2`.
  *
  * Two quantities, never mixed:
  *  - Corroboration C in [0,1]: which tests a wording has survived. It comes
@@ -12,7 +12,9 @@
  * where it was. Bayesian: every node is a Beta posterior, so influence grows
  * gradually with the number of examiners.
  *
- * Known limits, accepted for v1:
+ * v2: arguments that make the same point count once; see sameArgument.ts.
+ *
+ * Known limits:
  *  - One endorsed refutation is heavy evidence, not a decisive blow (`weight`).
  *  - Votes are assumed independent. In a small group they are not, so the true
  *    intervals are wider than reported.
@@ -22,7 +24,7 @@
  */
 import { betaCdf, betaQuantile, type BetaPosterior } from './betaDistribution';
 
-export const BETA_EVIDENCE_VERSION = 'beta-evidence-v1';
+export const BETA_EVIDENCE_VERSION = 'beta-evidence-v2';
 
 export interface BetaEvidenceConfig {
   /** Prior; with beta0 = 2 it equals the k = 4 shrinkage of `corroboration.ts`. */
@@ -54,6 +56,8 @@ export interface BetaArgument {
   force?: number;
   /** How severe a test of the parent the argument is. */
   severity?: number;
+  /** Examined although its votes cancel out. */
+  isExamined?: boolean;
   children: BetaArgument[];
 }
 
@@ -135,7 +139,7 @@ export function betaCorroboration(
 }
 
 function wasVotedOn(argument: BetaArgument): boolean {
-  return argument.endorsements + argument.rejections > 0;
+  return argument.isExamined === true || argument.endorsements + argument.rejections > 0;
 }
 
 function isExamined(argument: BetaArgument): boolean {

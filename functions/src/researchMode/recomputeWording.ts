@@ -16,6 +16,7 @@ import {
 	UNTESTED_RESEARCH_SCORE,
 } from '@freedi/shared-types';
 import { updateReplacement } from './replacement';
+import { groupArguments } from './sameArguments';
 import { argumentsBelow, scoreTree, type StoredVote } from './scoreTree';
 
 /** Firestore's limit on the values of one `in` filter. */
@@ -98,6 +99,7 @@ async function rescoreWording(db: Firestore, place: ResearchPlace): Promise<void
 			liveArguments,
 			{ evaluations, examinations },
 			refutationWeight,
+			await groupArguments(wordingId, liveArguments),
 		);
 
 		for (const argument of liveArguments) {
@@ -111,22 +113,28 @@ async function rescoreWording(db: Firestore, place: ResearchPlace): Promise<void
 	});
 }
 
-/** Arguments of a wording still without the AI's numbers (a crash, or the mode was off). */
-export async function unscoredArguments(db: Firestore, wordingId: string): Promise<Statement[]> {
+async function evidenceBelow(db: Firestore, wordingId: string): Promise<Statement[]> {
 	const snapshot = await db
 		.collection(Collections.statements)
 		.where('parents', 'array-contains', wordingId)
 		.where('statementType', '==', StatementType.evidence)
 		.get();
 
-	return snapshot.docs
-		.map((doc) => doc.data() as Statement)
-		.filter(
-			(argument) =>
-				isResearchArgument(argument) &&
-				argument.hide !== true &&
-				argument.evidenceStatus !== EvidenceStatus.scored,
-		);
+	return snapshot.docs.map((doc) => doc.data() as Statement);
+}
+
+export async function liveArgumentsOf(db: Firestore, wordingId: string): Promise<Statement[]> {
+	return argumentsBelow(wordingId, await evidenceBelow(db, wordingId));
+}
+
+/** Arguments of a wording still without the AI's numbers (a crash, or the mode was off). */
+export async function unscoredArguments(db: Firestore, wordingId: string): Promise<Statement[]> {
+	return (await evidenceBelow(db, wordingId)).filter(
+		(argument) =>
+			isResearchArgument(argument) &&
+			argument.hide !== true &&
+			argument.evidenceStatus !== EvidenceStatus.scored,
+	);
 }
 
 /** Every wording of a document that takes part; see ResearchModeJob.admitProposals. */

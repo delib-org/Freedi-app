@@ -1,4 +1,4 @@
-import { boolean, InferOutput, number, object, optional, string } from 'valibot';
+import { array, boolean, InferOutput, number, object, optional, string } from 'valibot';
 
 /**
  * Sign Research Mode: the per-document switch, its advanced values, and the
@@ -29,6 +29,9 @@ export const ResearchValiditySchema = object({
 	stands: number(), // P(theta > 0.5)
 	force: optional(number()), // critiques only, 0..0.9
 	severity: optional(number()), // 0..0.5
+	sameAs: optional(array(string())), // judged to make the same point
+	separatedFrom: optional(array(string())), // an admin disagreed; never joined again
+	groupId: optional(string()), // counted together with every argument that has it
 	modelVersion: string(),
 });
 
@@ -39,7 +42,7 @@ export const BETA_PRIOR_VALIDITY: ResearchValidity = {
 	alpha: 2,
 	beta: 2,
 	stands: 0.5,
-	modelVersion: 'beta-evidence-v1',
+	modelVersion: 'beta-evidence-v2',
 };
 
 /** One person's examination of one argument; the document id is `${uid}--${argumentId}`. */
@@ -68,7 +71,7 @@ export const UNTESTED_RESEARCH_SCORE: ResearchScore = {
 	pendingCount: 0,
 	evaluation: 0,
 	combined: 0,
-	modelVersion: 'beta-evidence-v1',
+	modelVersion: 'beta-evidence-v2',
 };
 
 export const ResearchModeAdvancedSchema = object({

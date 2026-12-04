@@ -22,7 +22,14 @@ import {
 	scoreArgument,
 	type ArgumentVerdict,
 } from './argumentScorer';
-import { findPlace, recomputeWording, unscoredArguments, wordingsOf } from './recomputeWording';
+import {
+	findPlace,
+	liveArgumentsOf,
+	recomputeWording,
+	unscoredArguments,
+	wordingsOf,
+} from './recomputeWording';
+import { findSame, siblingsOf } from './sameArguments';
 
 const STUCK_AFTER_MS = 5 * 60 * 1000;
 const VERDICTS = 'evidenceVerdicts';
@@ -50,6 +57,20 @@ async function verdictFor(
 	}
 }
 
+/** Not knowing means not the same: each counts on its own, as without this. */
+async function sameAs(db: Firestore, argument: Statement, wordingId: string): Promise<string[]> {
+	try {
+		return await findSame(argument, siblingsOf(argument, await liveArgumentsOf(db, wordingId)));
+	} catch (error) {
+		logError(error, {
+			operation: 'researchMode.findSameArguments',
+			statementId: argument.statementId,
+		});
+
+		return [];
+	}
+}
+
 /** Score an argument once; one that fell back is scored again when asked. */
 async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<void> {
 	const place = await findPlace(db, argumentId);
@@ -60,7 +81,11 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 	if (argument.evidenceStatus !== EvidenceStatus.scored) {
 		const statements = db.collection(Collections.statements);
 		const parent = (await statements.doc(argument.parentId).get()).data() as Statement | undefined;
-		const verdict = await verdictFor(argument, parent?.statement ?? '', place.wording.statement);
+		const { statement: wordingText, statementId: wordingId } = place.wording;
+		const [verdict, same] = await Promise.all([
+			verdictFor(argument, parent?.statement ?? '', wordingText),
+			sameAs(db, argument, wordingId),
+		]);
 
 		const batch = db.batch();
 		batch.set(
@@ -80,6 +105,7 @@ async function scoreStoredArgument(db: Firestore, argumentId: string): Promise<v
 			activeScorerVersion: ARGUMENT_SCORER_VERSION,
 			'researchValidity.force': verdict.force,
 			'researchValidity.severity': verdict.severity,
+			...(same.length > 0 && { 'researchValidity.sameAs': same }),
 		});
 		await batch.commit();
 	}

@@ -1,10 +1,10 @@
-# Proposal: `beta-evidence-v2`, the same argument counts once
+# `beta-evidence-v2`: the same argument counts once
 
-**Status: proposed, not built.** 2026-12-04. Changes one thing in [the mechanism](./sign-research-mode-mechanism.md): limit 1, "repetition adds up". To be built only once the test values below are agreed.
+**Status: agreed and built**, 2026-12-04. Changes one thing in [the mechanism](./sign-research-mode-mechanism.md): repetition added up. Code: `packages/evidence/src/sameArgument.ts`, `functions/src/researchMode/sameArguments.ts`.
 
 ## The problem
 
-Today every argument adds its own weight, even one that repeats another. Ten critiques that say the same weak thing, each rejected by the same two people, lift C from 0.50 to 0.81. It is one test, counted ten times.
+In v1 every argument added its own weight, even one that repeats another. Ten critiques that say the same weak thing, each rejected by the same two people, lift C from 0.50 to 0.81. It is one test, counted ten times.
 
 ## The rule
 
@@ -17,7 +17,7 @@ Arguments **of the same kind, on the same parent, that make the same point** for
 | Own arguments | Nobody who wrote one of them is counted | A claim is not tested by its authors |
 | Arguments under them | All together, grouped by the same rule | An answer to one formulation answers the point |
 
-An argument that nobody examined adds nothing to its group, its force and severity included. Nothing else in v1 changes; with no groups, the numbers are exactly those of v1.
+An argument that nobody examined adds nothing to its group, its force and severity included. It still waits, and still holds up a replacement, so a new objection taken for a repeat by mistake is not passed over. Nothing else in v1 changes; with no groups, the numbers are exactly those of v1.
 
 ### Why not simply count the strongest one alone
 
@@ -31,13 +31,13 @@ It opens a way to attack. Three people reject a critique (C = 0.62). Somebody po
 |---|---|---|
 | Find candidates | `embedding-service` | Arguments of the same kind on the same parent; `text-embedding-3-large`; the 10 nearest above 0.45 |
 | Decide | `semantic-equivalence-service`, through its verdict cache | Only the verdict `same` joins. Similarity alone never does, however high |
-| No chains | `refineComponent` | A, B and C are one group only if they agree among themselves |
+| No chains | `refineComponent`, unanimous | A, B and C are one group only if every two of them agree |
 | Failure | Same | An error means "not the same": counted separately, as in v1 |
 | One person, one voice | The synth counting rule | A person's answers inside a group are averaged; endorse and reject together cancel out |
 
 What is **not** reused is the live pipeline around it: it creates a new merged statement and writes a title for it. Here nothing is written or hidden. Each argument stays in its author's words, marked "Counted together with ...".
 
-It is automatic, as in synth. An **admin can separate** two arguments, and they are then not joined again.
+It is automatic, as in synth. An **admin can separate** an argument from those it is counted with; they are not joined again unless the admin undoes it.
 
 ### Checked on arguments (2026-12-04)
 
@@ -71,6 +71,8 @@ No migration. Arguments already there have no marks, so their numbers stay. Numb
 
 ## What remains
 
+- A pair is judged once, when the newer argument is posted. If the AI failed then, they stay separate.
+- Two answers under two copies are compared only if the copies were already grouped when the second was posted.
 - Ten **different** weak critiques still add up to 0.81. That is ten tests; their weakness should show in a low severity, which is the AI's judgment.
 - Repeats on two different parents are not found.
 - Arguments that the judge calls `related` stay separate, and add up.

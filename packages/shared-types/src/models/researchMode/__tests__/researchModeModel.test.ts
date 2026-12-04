@@ -12,7 +12,7 @@ import {
 
 const score = {
 	alpha: 2, beta: 2, mean: 0.5, ciLow: 0.2, ciHigh: 0.8, evidenceMass: 0,
-	pendingCount: 0, evaluation: 0, combined: 0, modelVersion: 'beta-evidence-v1',
+	pendingCount: 0, evaluation: 0, combined: 0, modelVersion: 'beta-evidence-v2',
 };
 
 describe('isResearchModeOn', () => {

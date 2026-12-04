@@ -4,7 +4,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
-import { argumentVerdict, childrenOf, isInert, isWaiting, waitsForMe, webLink } from '@/lib/researchMode/view';
+import { argumentVerdict, childrenOf, countedWith, isInert, isWaiting, waitsForMe, webLink } from '@/lib/researchMode/view';
 import type { ArgumentView, WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
@@ -53,6 +53,13 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   const canChange = canWrite && isLive && argument.isMine && !isTested;
   const canDelete = canWrite && (canChange || view?.isAdmin === true);
   const verdict = argumentVerdict(wording, argument);
+  const together = isDeleted ? [] : countedWith(wording, argument);
+  const togetherLabel = t('researchMode.countedTogether').replace('{n}', String(together.length));
+  const isSeparated = (argument.validity?.separatedFrom ?? []).length > 0;
+  const canRegroup = canWrite && isLive && view?.isAdmin === true;
+  const regroup = (method: 'POST' | 'DELETE'): void => {
+    void write(`/api/research/arguments/${argumentId}/separation`, method);
+  };
   const link = webLink(argument.sourceUrl);
   const childLevel = level + 1;
   const polarityName = t(counted === 'critique' ? 'Critique' : 'Strengthen');
@@ -104,6 +111,17 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
                 <Icon name="hourglass" />
               </span>
             )}
+            {together.length > 0 && (
+              <span
+                className={styles.together}
+                role="img"
+                aria-label={togetherLabel}
+                data-hint-tap=""
+                {...hint(togetherLabel, `${t('researchMode.hint.countedTogether')} ${together.map(({ text }) => `“${text}”`).join(' ')}`)}
+              >
+                <Icon name="join" />
+              </span>
+            )}
             {verdict && (
               <span
                 className={clsx(styles.verdict, styles[`verdict--${verdict}`])}
@@ -148,6 +166,12 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
               </a>
             )}
             <span className={styles.spacer} />
+            {canRegroup && together.length > 0 && (
+              <IconButton icon="split" label={t('researchMode.countSeparately')} more={t('researchMode.hint.countSeparately')} onClick={() => regroup('POST')} />
+            )}
+            {canRegroup && isSeparated && (
+              <IconButton icon="join" label={t('researchMode.countTogetherAgain')} onClick={() => regroup('DELETE')} />
+            )}
             {canChange && <IconButton icon="pencil" label={t('Edit')} onClick={() => setMode('edit')} />}
             {canDelete && mode !== 'confirmDelete' && (
               <IconButton icon="trash" label={t('Delete')} onClick={() => setMode('confirmDelete')} />

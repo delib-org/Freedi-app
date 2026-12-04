@@ -12,6 +12,7 @@ export * from './containment';
 export * from './corroboration';
 export * from './betaDistribution';
 export * from './betaEvidence';
+export * from './sameArgument';
 export * from './convergence';
 export * from './aggregates';
 export * from './taxonomy';
