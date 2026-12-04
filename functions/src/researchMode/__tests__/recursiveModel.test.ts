@@ -117,7 +117,7 @@ describe('carried critiques', () => {
 		expect(unanswered.pendingCount).toBe(1);
 	});
 
-	it('survived, they prove less than a test of one\'s own', () => {
+	it("survived, they prove less than a test of one's own", () => {
 		const no = (id: string): StoredVote[] => [vote(id, 'r1', -1), vote(id, 'r2', -1)];
 		const carried = score('B', carry([critique]), no('k--B')).score.mean;
 		const own = score('A', [critique], no('k')).score.mean;
@@ -205,8 +205,15 @@ describe('draftTexts', () => {
 	});
 
 	it('returns one joined sentence', async () => {
-		mockGenerate.mockResolvedValue({ response: { text: () => '{"texts":["97%, by 100 repeats","x"]}' } });
-		const request = { kind: 'join', sentence: '97%', question: 'How?', answer: '100 repeats' } as const;
+		mockGenerate.mockResolvedValue({
+			response: { text: () => '{"texts":["97%, by 100 repeats","x"]}' },
+		});
+		const request = {
+			kind: 'join',
+			sentence: '97%',
+			question: 'How?',
+			answer: '100 repeats',
+		} as const;
 		await expect(draftTexts(request)).resolves.toEqual(['97%, by 100 repeats']);
 	});
 

@@ -94,10 +94,7 @@ async function partsOf(
 		),
 	);
 
-	return [
-		...parts,
-		...below.flatMap(({ docs }) => docs.map((doc) => doc.data() as Statement)),
-	];
+	return [...parts, ...below.flatMap(({ docs }) => docs.map((doc) => doc.data() as Statement))];
 }
 
 /**
@@ -139,10 +136,10 @@ async function rescoreWording(db: Firestore, place: ResearchPlace): Promise<void
 			liveArguments,
 			{ evaluations, examinations },
 			refutationWeight,
-			await groupsUnder([wordingId, ...parts.filter(isResearchPart).map(idOf)], [
-				...liveArguments,
-				...parts,
-			]),
+			await groupsUnder(
+				[wordingId, ...parts.filter(isResearchPart).map(idOf)],
+				[...liveArguments, ...parts],
+			),
 			parts,
 		);
 
