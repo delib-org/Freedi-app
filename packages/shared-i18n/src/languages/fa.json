@@ -6144,5 +6144,6 @@
   "researchMode.docs.face.5": "خیلی",
   "researchMode.docs.email.newDocument": "سند دیگری پیشنهاد شد",
   "researchMode.docs.openInMain": "پرسش در WizCol",
-  "researchMode.docs.openDocInMain": "این سند در WizCol"
+  "researchMode.docs.openDocInMain": "این سند در WizCol",
+  "Open in Sign": "باز کردن در Sign"
 }

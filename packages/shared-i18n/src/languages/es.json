@@ -6146,5 +6146,6 @@
   "researchMode.docs.face.5": "Mucho",
   "researchMode.docs.email.newDocument": "Se propuso otro documento",
   "researchMode.docs.openInMain": "La pregunta en WizCol",
-  "researchMode.docs.openDocInMain": "Este documento en WizCol"
+  "researchMode.docs.openDocInMain": "Este documento en WizCol",
+  "Open in Sign": "Abrir en Sign"
 }

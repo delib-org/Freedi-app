@@ -12,7 +12,7 @@ import HomeIcon from '@/assets/icons/homeIcon.svg?react';
 import MapIcon from '@/assets/icons/navMainPageIcon.svg?react';
 import AskIcon from '@/assets/icons/addQuestion.svg?react';
 import GlobeIcon from '@/assets/icons/globe.svg?react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, FileSignature } from 'lucide-react';
 
 // Components
 import Menu from '@/view/components/menu/Menu';
@@ -46,6 +46,8 @@ interface HeaderMenuProps {
 	isFollowMeActive?: boolean;
 	/** 'tint' sits on a tinted header: no painted wrapper, language moves into the menu. */
 	variant?: 'default' | 'tint';
+	/** When set, the menu has an "Open in Sign" row right after Share. */
+	signUrl?: string;
 	/** Extra rows appended to the menu (e.g. notification settings). */
 	extraItems?: ReactNode;
 }
@@ -69,6 +71,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 	onAskQuestion,
 	isFollowMeActive,
 	variant = 'default',
+	signUrl,
 	extraItems,
 }) => {
 	const [showLanguagePopover, setShowLanguagePopover] = useState(false);
@@ -182,6 +185,13 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					icon={<ShareIcon style={menuIconStyle} />}
 					onOptionClick={onShare}
 				/>
+				{signUrl && (
+					<MenuOption
+						label={t('Open in Sign')}
+						icon={<FileSignature size={20} />}
+						onOptionClick={() => window.location.assign(signUrl)}
+					/>
+				)}
 
 				<MenuOption
 					label={t('Agreement Map')}

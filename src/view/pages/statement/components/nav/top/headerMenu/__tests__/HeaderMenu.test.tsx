@@ -67,6 +67,7 @@ function renderMenu(
 	onNavigateHome?: () => void,
 	onAskQuestion?: () => void,
 	variant: 'default' | 'tint' = 'default',
+	signUrl?: string,
 ): void {
 	render(
 		<HeaderMenu
@@ -87,6 +88,7 @@ function renderMenu(
 			onNavigateHome={onNavigateHome}
 			onAskQuestion={onAskQuestion}
 			variant={variant}
+			signUrl={signUrl}
 		/>,
 	);
 }
@@ -125,6 +127,21 @@ describe('HeaderMenu Ask a question row', () => {
 		renderMenu(noop);
 
 		expect(screen.queryByText('Ask a question')).toBeNull();
+	});
+});
+
+describe('HeaderMenu Open in Sign row', () => {
+	it('is the row right after Share when signUrl is given', () => {
+		renderMenu(undefined, undefined, 'default', 'https://sign.example/doc/d1');
+
+		const labels = screen.getAllByRole('button').map((button) => button.textContent);
+		expect(labels.indexOf('Open in Sign')).toBe(labels.indexOf('Share') + 1);
+	});
+
+	it('is absent without signUrl', () => {
+		renderMenu();
+
+		expect(screen.queryByText('Open in Sign')).toBeNull();
 	});
 });
 
