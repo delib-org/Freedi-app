@@ -120,7 +120,7 @@
 
 /* Narrow: the next thing to do is a full line, the filters share the next one. */
 @container bar (max-width: 34rem) {
-  .barRow > button,
+  .barRow > button:not(.icon),
   .filters {
     width: 100%;
   }

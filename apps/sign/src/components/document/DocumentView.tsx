@@ -35,6 +35,8 @@ const DocumentQuestions = dynamic(() => import('../researchMode/DocumentQuestion
 const ResearchWorkBar = dynamic(() => import('../researchMode/ResearchWorkBar'), { ssr: false });
 const ResearchHeatMapSync = dynamic(() => import('../researchMode/ResearchHeatMapSync'), { ssr: false });
 const FilteredParagraph = dynamic(() => import('../researchMode/FilteredParagraph'), { ssr: false });
+const FamilyLine = dynamic(() => import('../researchMode/documents/FamilyLine'), { ssr: false });
+const DraftBar = dynamic(() => import('../researchMode/documents/DraftBar'), { ssr: false });
 import RejectButton from './RejectButton';
 import SatisfactionScale from './SatisfactionScale';
 import ExplanationButton from './ExplanationButton';
@@ -300,6 +302,10 @@ export default function DocumentView({
 
             {/* Document Header */}
             <header className={styles.header}>
+          {document.researchIsDraft === true && (
+            <DraftBar documentId={document.statementId} place="view" isDraft />
+          )}
+          {researchMode && <FamilyLine documentId={document.statementId} />}
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{document.statement}</h1>
             <VersionSelector documentId={document.statementId} />

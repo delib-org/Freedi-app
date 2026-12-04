@@ -6,6 +6,7 @@ import { ResearchLink } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { Draft, matchesFilter, nextWaiting, orphanDrafts, questionsForMe, SHOW_FILTERS, ShowFilter, waitingForMe, withoutConsequences } from '@/lib/researchMode/view';
+import SuggestDocumentKey from './documents/SuggestDocumentKey';
 import FollowingChoice from './FollowingChoice';
 import HowItWorks from './HowItWorks';
 import Icon, { IconName } from './Icon';
@@ -101,6 +102,7 @@ export default function ResearchWorkBar() {
           <Icon name="flask" /> {t('researchMode.title')}
         </h2>
         <HowItWorks />
+        <SuggestDocumentKey />
         {(view.processNotes.length > 0 || canExamine || view.writeBlock === 'signIn') && (
           <button
             type="button"

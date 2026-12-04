@@ -31,6 +31,8 @@ export interface FamilyView {
   /** How many more the reader may suggest. */
   left: number;
   scale: 'thumbs' | 'faces';
+  /** False for guests, readers, blocked people and a frozen first document: no keys to suggest or evaluate. */
+  mayWrite: boolean;
 }
 
 export type DocumentStart = 'copy' | 'empty';

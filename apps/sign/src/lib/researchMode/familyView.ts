@@ -13,6 +13,7 @@ import {
 } from '@freedi/shared-types';
 import { canAccessDocument, type ParticipantIdentity } from '@/lib/auth/requestIdentity';
 import type { FamilyDocumentView, FamilyView } from '@/types/documentFamily';
+import { denyResearchWrite } from './access';
 import { plainText } from './emailContent';
 import { readOfficialParagraphs, type DocumentFamily, type FamilyDocument } from './family';
 import { hidesNames } from './names';
@@ -91,5 +92,6 @@ export async function describeFamily(
     documents,
     left: uid ? documentsLeft(family.documents, uid) : 0,
     scale: scaleOf(family),
+    mayWrite: (await denyResearchWrite(db, family.root.statementId, identity)) === null,
   };
 }

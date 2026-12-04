@@ -51,6 +51,7 @@ const PATHS = {
   face4: `${FACE}M9 15q3 2 6 0`,
   face5: `${FACE}M8 14a4 4 0 0 0 8 0`,
   note: 'M5 3h10l4 4v14H5ZM9 12h6M9 16h6',
+  documentPlus: 'M5 3h10l4 4v14H5ZM12 10v6M9 13h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

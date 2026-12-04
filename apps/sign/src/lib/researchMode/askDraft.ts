@@ -7,7 +7,8 @@ const CONFLICT = 409;
 
 export type DraftAnswer = { state: 'ready'; texts: string[] } | { state: 'failed' | 'limit' };
 
-export type DraftKind = 'join' | 'premises' | 'consequences';
+/** 'question': the question a whole document answers; its target is the document. */
+export type DraftKind = 'join' | 'premises' | 'consequences' | 'question';
 
 const FAILED: DraftAnswer = { state: 'failed' };
 
@@ -22,7 +23,8 @@ export async function askDraft(targetId: string, kind: DraftKind, answer?: strin
     if (asked.status === CONFLICT) return { state: 'limit' };
     if (!asked.ok) return FAILED;
     const { requestId } = (await asked.json()) as { requestId: string };
-    const query = new URLSearchParams({ targetId, requestId });
+    // The server reads a document, not a wording, only when told the kind
+    const query = new URLSearchParams({ targetId, requestId, kind });
 
     for (let poll = 0; poll < MAX_POLLS; poll++) {
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));

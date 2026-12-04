@@ -217,6 +217,15 @@ describe('suggesting another document', () => {
     expect((await suggested({ title: 'B', start: 'empty', question: 'Which plan?' })).status).toBe(404);
   });
 
+  it('tells who may suggest and evaluate', async () => {
+    expect((await family()).mayWrite).toBe(true);
+    store.statements.doc.signSettings = { researchMode: true, isPublic: true, isFrozen: true };
+    expect((await family()).mayWrite).toBe(false);
+    store.statements.doc.signSettings = { researchMode: true, isPublic: true };
+    (verifyAuthHeader as jest.Mock).mockResolvedValue(null);
+    expect((await family()).mayWrite).toBe(false);
+  });
+
   it('refuses a guest', async () => {
     (verifyAuthHeader as jest.Mock).mockResolvedValue(null);
     expect((await suggested({ title: 'B', start: 'empty', question: 'Which plan?' })).status).toBe(401);
