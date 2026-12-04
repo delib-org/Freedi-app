@@ -127,6 +127,14 @@ function standingOf(
 }
 
 /**
+ * The critic of an old critique says that the new text answers it: one vote
+ * that it does not apply. Not under their own id, as authors do not vote.
+ */
+function criticsWord({ creatorId }: Statement): { voterId: string; value: number } {
+	return { voterId: `critic--${creatorId}`, value: -1 };
+}
+
+/**
  * `parts`: premises and consequences with what is below them. They move no
  * number of the wording. A refuted premise blocks it; an unexamined one waits.
  */
@@ -151,7 +159,8 @@ export function scoreTree(
 			kind: kindOf(argument),
 			votes: examinations
 				.filter((vote) => vote.statementId === statementId && vote.facet === undefined)
-				.map(({ evaluatorId, evaluation }) => ({ voterId: evaluatorId, value: evaluation })),
+				.map(({ evaluatorId, evaluation }) => ({ voterId: evaluatorId, value: evaluation }))
+				.concat(argument.researchIsAnswered ? [criticsWord(argument)] : []),
 			force: researchValidity?.force,
 			severity:
 				severity !== undefined && argument.researchCarriedFrom

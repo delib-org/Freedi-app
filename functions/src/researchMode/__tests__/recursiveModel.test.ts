@@ -15,6 +15,7 @@ import {
 	StatementType,
 	type Statement,
 } from '@freedi/shared-types';
+import { improvedFrom } from '../carryToImproved';
 import { draftTexts } from '../draftTexts';
 import { argumentsBelow, partsWithBelow, scoreTree, type StoredVote } from '../scoreTree';
 
@@ -220,5 +221,32 @@ describe('draftTexts', () => {
 	it('refuses an unusable answer', async () => {
 		mockGenerate.mockResolvedValue({ response: { text: () => '{"text":"x"}' } });
 		await expect(draftTexts({ kind: 'premises', sentence: 's', known: [] })).rejects.toThrow();
+	});
+});
+
+describe('the critic says that the new text answers it', () => {
+	const copy = carryCritiques([critique], { statementId: 'B', parents: ['doc', 'p'] }, 9)[0];
+	const answered = { ...copy, researchIsAnswered: true } as Statement;
+
+	it('counts as one person who says that it does not apply, at half credit', () => {
+		const { score: after } = score('B', [answered]);
+		expect(after.mean).toBeGreaterThan(0.5);
+		expect(after.pendingCount).toBe(0);
+		expect(after.mean).toBe(score('B', [copy], [vote('k--B', 'r1', -1)]).score.mean);
+	});
+
+	it('does not overrule those who say that it still applies', () => {
+		const still = ['r1', 'r2', 'r3'].map((voter) => vote('k--B', voter, 1));
+		expect(score('B', [answered], still).score.mean).toBeLessThan(0.5);
+	});
+});
+
+describe('wordings that improve one', () => {
+	const option = (statementId: string, researchImprovesOn?: string): Statement =>
+		({ statementId, researchImprovesOn }) as Statement;
+
+	it('and those that improve them, once each, also in a circle', () => {
+		const options = [option('B', 'A'), option('C', 'B'), option('D'), option('A', 'C')];
+		expect(improvedFrom('A', options).map(({ statementId }) => statementId)).toEqual(['B', 'C']);
 	});
 });

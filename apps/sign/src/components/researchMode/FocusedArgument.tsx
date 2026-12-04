@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
-import { ancestorsOf, findArgument, nextWaiting, shortText } from '@/lib/researchMode/view';
+import { ancestorsOf, findArgument, isAnswer, nextWaiting, shortText } from '@/lib/researchMode/view';
 import { useAuthorName } from './AuthorName';
 import ArgumentItem from './ArgumentItem';
 import Icon from './Icon';
@@ -36,7 +36,9 @@ export default function FocusedArgument({ argumentId }: { argumentId: string }) 
     ? 'researchMode.earlierWordings'
     : wording.isCurrent
       ? 'researchMode.currentWording'
-      : 'researchMode.proposedWording';
+      : isAnswer(view, wording)
+        ? 'researchMode.proposedAnswer'
+        : 'researchMode.proposedWording';
   const path = ancestorsOf(wording, argument);
   const parent = path[path.length - 1];
   const about =

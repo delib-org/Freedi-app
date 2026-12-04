@@ -9,6 +9,7 @@ import { useUIStore } from '@/store/uiStore';
 import { logError } from '@/lib/utils/errorHandling';
 import { buildSearch, Draft, isMissing, parseLocation, ResearchLocation, resolveLocation } from '@/lib/researchMode/view';
 import type { ResearchDocumentView } from '@/lib/researchMode/viewTypes';
+import type { CheckPlace } from './CheckPanel';
 import HintLayer from './HintLayer';
 
 const STATUS = { UNAUTHORIZED: 401, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409 } as const;
@@ -17,6 +18,17 @@ const REFRESH_AFTER_WRITE_MS = [1000, 3000, 8000, 20000];
 const REFRESH_EVERY_MS = 120_000;
 
 export type LoadStatus = 'loading' | 'ready' | 'failed' | 'off';
+
+export interface Lead {
+  wordingId: string;
+  value: 1 | -1;
+}
+
+export interface WantedPlace {
+  wordingId: string;
+  place: CheckPlace;
+  isAdding: boolean;
+}
 
 interface WriteResult {
   ok: boolean;
@@ -41,6 +53,12 @@ interface ResearchModeContextValue {
   /** The address points at something that is gone. */
   isLost: boolean;
   /** null forgets it. Kept until posted or cancelled, also over a sign-in. */
+  /** The one offer on the screen; null takes it away. */
+  lead: Lead | null;
+  setLead: (lead: Lead | null) => void;
+  /** A place to open in a wording, and whether with its form. */
+  wanted: WantedPlace | null;
+  wantPlace: (place: WantedPlace) => void;
   keepDraft: (key: string, draft: Draft | null) => void;
   drafts: () => Map<string, Draft>;
 }
@@ -75,6 +93,8 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [view, setView] = useState<ResearchDocumentView | null>(null);
   const [location, setLocation] = useState<ResearchLocation>({});
+  const [lead, setLead] = useState<Lead | null>(null);
+  const [wanted, wantPlace] = useState<WantedPlace | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const showToast = useUIStore((state) => state.showToast);
   const openSurveyModal = useDemographicStore((state) => state.openSurveyModal);
@@ -154,7 +174,8 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
     const nextSearch = buildSearch(search, target);
     if (nextSearch !== search) window.history.pushState(null, '', `${pathname}${nextSearch}`);
     setLocation(target);
-  }, [view]);
+    if (target.paragraph !== location.paragraph) setLead(null);
+  }, [view, location.paragraph]);
 
   const write = useCallback<ResearchModeContextValue['write']>(
     async (path, method, body, conflictMessage) => {
@@ -183,6 +204,7 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
         }
         const result = (await response.json()) as {
           argumentId?: string;
+          itemId?: string;
           suggestion?: { suggestionId?: string };
         };
         await refresh();
@@ -190,7 +212,7 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
           ...REFRESH_AFTER_WRITE_MS.map((wait) => setTimeout(() => void refresh(), wait))
         );
 
-        return { ok: true, id: result.argumentId ?? result.suggestion?.suggestionId };
+        return { ok: true, id: result.argumentId ?? result.itemId ?? result.suggestion?.suggestionId };
       } catch (error) {
         showToast('error', t('researchMode.notSaved'));
         logError(error, { operation: 'researchMode.write', documentId, metadata: { path, method } });
@@ -220,8 +242,8 @@ export default function ResearchModeProvider({ documentId, isDocumentAdmin, chil
   const resolved = useMemo(() => (view ? resolveLocation(view, location) : location), [view, location]);
   const isLost = view !== null && isMissing(view, location);
   const value = useMemo(
-    () => ({ documentId, status, view, location: resolved, isLost, go, refresh, write, mayAct, keepDraft, drafts }),
-    [documentId, status, view, resolved, isLost, go, refresh, write, mayAct, keepDraft, drafts]
+    () => ({ documentId, status, view, location: resolved, isLost, go, refresh, write, mayAct, keepDraft, drafts, lead, setLead, wanted, wantPlace }),
+    [documentId, status, view, resolved, isLost, go, refresh, write, mayAct, keepDraft, drafts, lead, wanted]
   );
 
   return (

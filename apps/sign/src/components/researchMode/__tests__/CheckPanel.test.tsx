@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ResearchLink, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import type { ArgumentView, PartView, QuestionView, ResearchDocumentView, WordingView } from '@/lib/researchMode/viewTypes';
+import DocumentQuestions from '../DocumentQuestions';
 import FilteredParagraph from '../FilteredParagraph';
 import ResearchModeProvider from '../ResearchModeProvider';
 import ResearchWorkBar from '../ResearchWorkBar';
@@ -42,11 +43,12 @@ let refusal: object | null;
 beforeEach(() => {
   view = {
     documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings: [current, option], earlier: [],
-    replacements: [], following: null, myId: 'me',
+    documentQuestions: [], processNotes: [], replacements: [], following: null, myId: 'me',
   };
   calls.length = 0;
   refusal = null;
   window.sessionStorage.clear();
+  window.localStorage.clear();
   mockDraft.mockReset();
   global.fetch = jest.fn(async (path: string, init?: RequestInit) => {
     const isRead = !init?.method;
@@ -62,6 +64,7 @@ async function open(search: string): Promise<void> {
   render(
     <ResearchModeProvider documentId="d" isDocumentAdmin={false}>
       <ResearchWorkBar />
+      <DocumentQuestions />
       <FilteredParagraph paragraphId="p" hasWordings><p>the paragraph</p></FilteredParagraph>
     </ResearchModeProvider>
   );
@@ -176,4 +179,62 @@ it('whoever may only read sees no way to write', async () => {
   fireEvent.click(button(/place.hold/));
   expect(screen.queryByRole('button', { name: 'researchMode.addPart' })).toBeNull();
   expect(screen.queryByRole('button', { name: /part.true/ })).toBeNull();
+});
+
+it('an answered critique is marked, waits for nobody, and asks its critic nothing more', async () => {
+  view.wordings = [current, { ...option, arguments: [{ ...carried, isMine: true, isAnswered: true }] }];
+  await open('?wording=o');
+  expect(screen.getByText('researchMode.answered')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'researchMode.answersMe' })).toBeNull();
+});
+
+it('a critique that stands invites what would solve it', async () => {
+  const validity = { alpha: 5, beta: 2, stands: 0.9, modelVersion: 'v' };
+  view.wordings = [current, { ...option, arguments: [{ ...carried, endorsements: 2, validity }] }];
+  await open('?wording=o');
+  fireEvent.click(button('researchMode.solve'));
+  type('researchMode.proposeWording', 'Better text');
+  fireEvent.click(button('Post'));
+  await waitFor(() => expect(calls[0][2]).toMatchObject({ suggestedContent: 'Better text', improvesOn: 'o' }));
+});
+
+it('asks about the whole document and shows its answers', async () => {
+  view.documentQuestions = [{ ...author, itemId: 'dq', text: 'Majority?', createdAt: 1 }];
+  view.wordings = [current, option, { ...option, wordingId: 'a1', paragraphId: 'dq', text: 'Both', arguments: [], parts: [], improvesOn: null }];
+  await open('?question=dq');
+  expect(screen.getByText('Both')).toBeTruthy();
+  fireEvent.click(button('researchMode.askDocument'));
+  type('researchMode.askDocument', 'Who decides?');
+  fireEvent.click(button('Post'));
+  await waitFor(() => expect(calls[0]).toEqual(['/api/research/documents/d/items', 'POST', { text: 'Who decides?', link: 'question' }]));
+});
+
+it('after a thumb down offers one tool, once', async () => {
+  view.wordings = [{ ...current, parts: [] }];
+  await open('?wording=p');
+  fireEvent.click(button('researchMode.against'));
+  fireEvent.click(await screen.findByRole('button', { name: 'researchMode.lead.down' }));
+  expect(await screen.findByLabelText('researchMode.addConsequence')).toBeTruthy();
+  fireEvent.click(button('Cancel'));
+  fireEvent.click(button('researchMode.for'));
+  await waitFor(() => expect(calls).toHaveLength(2));
+  expect(screen.queryByRole('button', { name: /lead.up/ })).toBeNull();
+});
+
+it('when nothing waits, the bar leads to a sentence without consequences', async () => {
+  view.wordings = [{ ...current, parts: [], questions: [] }];
+  await open('');
+  fireEvent.click(button('researchMode.lead.next'));
+  expect(await screen.findByText('researchMode.noConsequences')).toBeTruthy();
+});
+
+it('remarks about the process are read and written in the bar', async () => {
+  view.processNotes = [{ ...author, itemId: 'n', text: 'Let us stop', createdAt: 1 }];
+  await open('');
+  fireEvent.click(button(/researchMode.process/));
+  expect(screen.getByText('Let us stop')).toBeTruthy();
+  fireEvent.click(button('researchMode.addProcess'));
+  type('researchMode.addProcess', 'And check');
+  fireEvent.click(button('Post'));
+  await waitFor(() => expect(calls[0][2]).toEqual({ text: 'And check', link: 'note' }));
 });

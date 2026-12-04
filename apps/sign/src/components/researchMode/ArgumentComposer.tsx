@@ -96,7 +96,7 @@ export default function ArgumentComposer({ parentId, parentText, editing, onClos
       </fieldset>
       <label htmlFor={`${id}-text`} className={styles.visuallyHidden}>{t('researchMode.argument')}</label>
       <textarea
-        placeholder={t('researchMode.argument')}
+        placeholder={t(polarity === 'critique' ? 'researchMode.critiquePlaceholder' : 'researchMode.argument')}
         id={`${id}-text`}
         dir="auto"
         rows={3}

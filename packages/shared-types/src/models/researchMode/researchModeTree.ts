@@ -24,6 +24,7 @@ export interface ResearchModeJob {
 export interface ResearchPlace {
 	document: Statement;
 	documentId: string;
+	/** Or a question about the whole document, with its answers as wordings; or such an item itself. */
 	paragraph: Statement;
 	/** The paragraph itself (current wording) or an option (proposed wording). */
 	wording: Statement;
@@ -73,6 +74,21 @@ export function isResearchQuestion({ researchLink }: Statement): boolean {
 	return researchLink === ResearchLink.question;
 }
 
+/** A question or a remark about the whole document. A question's answers are proposals under it. */
+export function isDocumentItem(statement: Statement): boolean {
+	const { researchLink, researchDocumentId, parentId } = statement;
+
+	return (
+		isResearchArgument(statement) &&
+		(researchLink === ResearchLink.question || researchLink === ResearchLink.note) &&
+		parentId === researchDocumentId
+	);
+}
+
+export function isDocumentQuestion(statement: Statement): boolean {
+	return isDocumentItem(statement) && isResearchQuestion(statement);
+}
+
 function isParagraph(statement: Statement): boolean {
 	return (
 		statement.statementType === StatementType.paragraph ||
@@ -119,7 +135,7 @@ export async function findResearchPlace(
 	let part: Statement | undefined;
 	const seen = new Set<string>();
 
-	while (current && isResearchArgument(current)) {
+	while (current && isResearchArgument(current) && !isDocumentItem(current)) {
 		if (current.hide === true || seen.has(current.statementId)) return null;
 		seen.add(current.statementId);
 		if (isResearchPart(current)) {
@@ -148,16 +164,19 @@ async function placeOf(
 	node: Statement,
 	wording: Statement,
 ): Promise<ResearchPlace | null> {
-	if (isResearchArgument(wording)) return null;
+	const isItem = isDocumentItem(wording);
+	if (isResearchArgument(wording) && !isItem) return null;
 
 	// A proposal a browser wrote directly has no score: it was never admitted
 	const isProposal = !isParagraph(wording) && wording.statementType === StatementType.option;
 	const paragraph = isProposal ? await load(wording.parentId) : wording;
 	if (isProposal && wording.researchScore === undefined) return null;
-	if (!paragraph || !isDiscussedParagraph(paragraph)) return null;
+	if (!paragraph) return null;
+	const isUnderQuestion = isProposal && isDocumentQuestion(paragraph) && paragraph.hide !== true;
+	if (!isItem && !isUnderQuestion && !isDiscussedParagraph(paragraph)) return null;
 
 	const isEarlier = isEarlierWording(paragraph, wording.statementId);
-	const isCurrent = !isEarlier && currentWordingIdOf(paragraph) === wording.statementId;
+	const isCurrent = !isEarlier && !isItem && currentWordingIdOf(paragraph) === wording.statementId;
 	// A text that is or was current stays, even when its proposal is hidden
 	if (wording.hide === true && !isEarlier && !isCurrent) return null;
 	if (wording !== paragraph && isUsedOutsideMode(paragraph, wording)) return null;

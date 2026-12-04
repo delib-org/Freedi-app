@@ -29,13 +29,14 @@ const TITLES = {
 interface PartListProps {
   wording: WordingView;
   link: PartView['link'];
+  startsAdding?: boolean;
 }
 
 /** What must hold, or what would follow. */
-export default function PartList({ wording, link }: PartListProps) {
+export default function PartList({ wording, link, startsAdding = false }: PartListProps) {
   const { t } = useTranslation();
   const { view, location, go, mayAct } = useResearchMode();
-  const [isAdding, setIsAdding] = useState(false);
+  const [isAdding, setIsAdding] = useState(startsAdding);
   const { title, none, add } = TITLES[link];
   const parts = useSeenOrder(`${wording.wordingId}-${link}`, orderParts(wording, partsOf(wording, link)), ({ partId }) => partId);
   const canAdd = wording.replacedAt === null && (view?.writeBlock === null || view?.writeBlock === 'signIn');
@@ -66,7 +67,7 @@ export default function PartList({ wording, link }: PartListProps) {
         : list(parts)}
       {canAdd && !isAdding && (
         <div className={styles.group}>
-          <button type="button" className={styles.add} onClick={() => mayAct() && setIsAdding(true)}>
+          <button type="button" id={`add-${link}-${wording.wordingId}`} className={styles.add} onClick={() => mayAct() && setIsAdding(true)}>
             <Icon name="plus" /> {t(add)}
           </button>
         </div>

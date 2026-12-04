@@ -1,6 +1,6 @@
 /** Pure rules of the Research Mode screens (docs/ia/sign-research-mode.md). */
 import { PREMISE_REFUTED_AT_MOST, ResearchLink, type ReplacementBlock } from '@freedi/shared-types';
-import type { ArgumentView, PartView, Polarity, QuestionView, ReplacementView, ResearchDocumentView, WordingView } from './viewTypes';
+import type { ArgumentView, DocumentItemView, PartView, Polarity, QuestionView, ReplacementView, ResearchDocumentView, WordingView } from './viewTypes';
 
 /** To calibrate on one real document before launch (IA spec, Q1). */
 export const WORD_STATE = {
@@ -56,7 +56,7 @@ export function countedWith(wording: WordingView, { argumentId, validity }: Argu
 /** It, or something below it at any depth, has been examined. Under a deleted one nothing counts. */
 export function isExamined(wording: WordingView, argument: ArgumentView): boolean {
   if (argument.isDeleted) return false;
-  if (argument.endorsements + argument.rejections > 0) return true;
+  if (argument.isAnswered || argument.endorsements + argument.rejections > 0) return true;
 
   return childrenOf(wording, argument.argumentId).some((child) => isExamined(wording, child));
 }
@@ -94,7 +94,7 @@ export function wordStateOf(wording: WordingView): WordState {
   const mean = wording.score?.mean ?? WORD_STATE.EVEN;
   const live = wording.arguments.filter((argument) => !isInert(wording, argument));
   // One examination counts once, not again for every argument above it or said again
-  const examined = live.filter(({ endorsements, rejections }) => endorsements + rejections > 0);
+  const examined = live.filter(({ endorsements, rejections, isAnswered }) => isAnswered || endorsements + rejections > 0);
   const examinedCount = new Set(examined.map(({ argumentId, validity }) => validity?.groupId ?? argumentId)).size;
   if (examinedCount === 0) return 'untested';
   if (examinedCount === 1) return 'early';
@@ -232,6 +232,8 @@ export function resolveLocation(view: ResearchDocumentView, location: ResearchLo
 
     return { show, question: questionId, ...(parentId !== askedIn && { argument: parentId }), wording: askedIn, paragraph: paragraphId };
   }
+  // Its answers stand in it as wordings do in a paragraph
+  if (documentQuestionOf(view, questionId)) return { show, paragraph: questionId };
   const part = partId ? findPart(view, partId, wordingId) : null;
   if (part) return { show, part: partId, wording: part.wording.wordingId, paragraph: part.wording.paragraphId };
   const wording = allWordings(view).find((candidate) => candidate.wordingId === wordingId);
@@ -241,17 +243,40 @@ export function resolveLocation(view: ResearchDocumentView, location: ResearchLo
     : { show, paragraph };
 }
 
+export function documentQuestionOf(view: ResearchDocumentView, itemId: string | undefined): DocumentItemView | undefined {
+  return view.documentQuestions.find((question) => question.itemId === itemId);
+}
+
+/** It answers a question about the whole document, so there is no text to replace. */
+export function isAnswer(view: ResearchDocumentView | null, { paragraphId }: WordingView): boolean {
+  return view !== null && documentQuestionOf(view, paragraphId) !== undefined;
+}
+
+/** The best answer, when it is above nothing. */
+export function leadingAnswer(view: ResearchDocumentView, itemId: string): WordingView | undefined {
+  return orderWordings(wordingsOf(view, itemId), 'score').find(({ score }) => (score?.combined ?? 0) > 0);
+}
+
+/** Leading answers, then the document's sentences, that nobody wrote a consequence of. */
+export function withoutConsequences(view: ResearchDocumentView): WordingView[] {
+  const answers = view.documentQuestions.flatMap(({ itemId }) => leadingAnswer(view, itemId) ?? []);
+
+  return [...answers, ...view.wordings.filter(({ isCurrent }) => isCurrent)].filter(
+    (wording) => partsOf(wording, ResearchLink.consequence).length === 0
+  );
+}
+
 /** The address points at something that is not here (any more). */
 export function isMissing(
   view: ResearchDocumentView,
   { argument, wording, paragraph, question, part }: ResearchLocation
 ): boolean {
   if (argument) return findArgument(view, argument) === null;
-  if (question) return findQuestion(view, question) === null;
+  if (question) return findQuestion(view, question) === null && !documentQuestionOf(view, question);
   if (part) return findPart(view, part) === null;
   if (wording) return !allWordings(view).some(({ wordingId }) => wordingId === wording);
 
-  return paragraph !== undefined && wordingsOf(view, paragraph).length === 0;
+  return paragraph !== undefined && wordingsOf(view, paragraph).length === 0 && !documentQuestionOf(view, paragraph);
 }
 
 /** Text being written, by what it is written on. */
@@ -263,16 +288,18 @@ export interface Draft {
 
 /** Drafts whose place is gone, so no form can show them. */
 export function orphanDrafts(view: ResearchDocumentView, drafts: Map<string, Draft>): Draft[] {
-  const places = new Set(
-    view.wordings.flatMap((wording) => [
+  const places = new Set([
+    view.documentId,
+    ...view.documentQuestions.map(({ itemId }) => itemId),
+    ...view.wordings.flatMap((wording) => [
       wording.wordingId,
       ...wording.questions.map(({ questionId }) => questionId),
       ...wording.parts.map(({ partId }) => partId),
       ...scopesOf(wording).flatMap((scope) =>
         scope.arguments.filter((each) => !isInert(scope, each)).map(({ argumentId }) => argumentId)
       ),
-    ])
-  );
+    ]),
+  ]);
 
   return [...drafts].filter(([key]) => !places.has(key.slice(key.indexOf(':') + 1))).map(([, draft]) => draft);
 }
@@ -339,7 +366,10 @@ function waitingIn(wording: WordingView): WaitingItem[] {
 
 /** A part in several wordings waits once. */
 export function waitingForMe(view: ResearchDocumentView): WaitingItem[] {
-  const all = view.wordings.flatMap(waitingIn);
+  // Questions about the whole document stand first
+  const answers = view.wordings.filter((wording) => isAnswer(view, wording));
+  const others = view.wordings.filter((wording) => !isAnswer(view, wording));
+  const all = [...answers, ...others].flatMap(waitingIn);
 
   return all.filter(({ id }, index) => all.findIndex((each) => each.id === id) === index);
 }
@@ -434,7 +464,7 @@ export function matchesFilter(view: ResearchDocumentView, paragraphId: string, s
   }
   if (show === 'flagged') return wordings.some(isWantedNotHolding);
   if (show === 'near') return replacementOf(view, paragraphId)?.isClose === true;
-  if (show === 'mine') return wordings.some(isMyWork);
+  if (show === 'mine') return documentQuestionOf(view, paragraphId)?.isMine === true || wordings.some(isMyWork);
 
   return true;
 }

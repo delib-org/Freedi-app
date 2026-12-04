@@ -31,6 +31,7 @@ const InsertionPoint = dynamic(() => import('../paragraph/InsertionPoint'), {
   ssr: false,
 });
 const ResearchModeProvider = dynamic(() => import('../researchMode/ResearchModeProvider'));
+const DocumentQuestions = dynamic(() => import('../researchMode/DocumentQuestions'), { ssr: false });
 const ResearchWorkBar = dynamic(() => import('../researchMode/ResearchWorkBar'), { ssr: false });
 const FilteredParagraph = dynamic(() => import('../researchMode/FilteredParagraph'), { ssr: false });
 import RejectButton from './RejectButton';
@@ -325,6 +326,7 @@ export default function DocumentView({
         )}
 
         {researchMode && <ResearchWorkBar />}
+        {researchMode && <DocumentQuestions />}
 
         {/* Paragraphs */}
         <main className={styles.content}>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { ResearchLink } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
-import { argumentVerdict, childrenOf, countedWith, isInert, isOwnCase, isWaiting, questionsOn, rootIdOf, waitsForMe, webLink } from '@/lib/researchMode/view';
+import { argumentVerdict, childrenOf, countedWith, isAnswer, isInert, isOwnCase, isWaiting, questionsOn, rootIdOf, waitsForMe, webLink } from '@/lib/researchMode/view';
 import type { ArgumentView, WordingView } from '@/lib/researchMode/viewTypes';
 import ArgumentComposer from './ArgumentComposer';
 import ArgumentList from './ArgumentList';
@@ -18,6 +18,7 @@ import QuestionList from './QuestionList';
 import { useResearchMode } from './ResearchModeProvider';
 import Slide from './Slide';
 import SentenceMenu from './SentenceMenu';
+import WordingComposer from './WordingComposer';
 import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
@@ -43,7 +44,7 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   const authorName = useAuthorName();
   const { view, location, go, write, mayAct } = useResearchMode();
   const [isOpen, setIsOpen] = useState(isFocused);
-  const [mode, setMode] = useState<'reply' | 'ask' | 'edit' | 'confirmDelete' | 'withdraw' | null>(null);
+  const [mode, setMode] = useState<'reply' | 'ask' | 'edit' | 'confirmDelete' | 'withdraw' | 'solve' | null>(null);
   const { argumentId, counted, chosen, isDeleted } = argument;
   const below = descendantsOf(wording, argument);
   const waitingBelow = below.filter((each) => isWaiting(wording, each)).length;
@@ -53,13 +54,16 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   const isLive = wording.replacedAt === null && !isInert(wording, argument);
   const canWrite = view?.writeBlock === null;
   const canAnswer = isLive && (canWrite || view?.writeBlock === 'signIn');
-  const canWithdraw = canWrite && isLive && argument.isMine && argument.isCarried;
+  const canWithdraw = canWrite && isLive && argument.isMine && argument.isCarried && !argument.isAnswered && !isOwnCase(wording, argument);
   const canChange = canWrite && isLive && argument.isMine && !isTested && !argument.isCarried;
   const canDelete = canWrite && (canChange || view?.isAdmin === true);
   const newerId = argument.supersededBy;
   const canAsk = canAnswer && !wording.inPart;
   const hasQuestions = questionsOn(wording, argumentId).length > 0;
   const verdict = argumentVerdict(wording, argument);
+  const ofQuestion = isAnswer(view, wording);
+  const isOnWording = argument.parentId === wording.wordingId && !wording.inPart;
+  const canSolve = canAnswer && view?.canPropose === true && isOnWording && counted === 'critique' && verdict === 'stands' && !argument.isAnswered;
   const together = isDeleted ? [] : countedWith(wording, argument);
   const togetherLabel = t('researchMode.countedTogether').replace('{n}', String(together.length));
   const isSeparated = (argument.validity?.separatedFrom ?? []).length > 0;
@@ -71,9 +75,11 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
   const childLevel = level + 1;
   const polarityName = t(counted === 'critique' ? 'Critique' : 'Strengthen');
 
-  const remove = async (): Promise<void> => {
-    const { ok } = await write(`/api/research/arguments/${argumentId}`, 'DELETE');
+  const remove = async (answersMe = false): Promise<void> => {
+    const { ok } = await write(`/api/research/arguments/${argumentId}`, 'DELETE', { answersMe });
     if (!ok) return;
+    setMode(null);
+    if (answersMe && argument.stoodBefore) return;
     requestAnimationFrame(() =>
       (
         document.getElementById(`argument-${argument.parentId}`) ??
@@ -82,7 +88,8 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
     );
   };
 
-  const relation = t(`researchMode.relation.${counted}.${argument.parentId === rootIdOf(wording) && !wording.inPart ? 'wording' : 'argument'}`);
+  const carried = ofQuestion ? 'researchMode.carriedAnswer' : 'researchMode.carried';
+  const relation = t(`researchMode.relation.${counted}.${argument.parentId === rootIdOf(wording) && !wording.inPart ? (ofQuestion ? 'answer' : 'wording') : 'argument'}`);
   const isDeep = childLevel >= LEVELS_SHOWN && !isFocused;
   const openBranch = (): void => {
     if (isDeep) go({ ...location, wording: wording.wordingId, argument: argumentId });
@@ -151,8 +158,13 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
           </span>
           <p className={styles.argumentText} dir="auto">{argument.text}</p>
           {argument.isCarried && (
-            <p className={styles.help} data-hint-tap="" {...hint(t('researchMode.carried'), t('researchMode.carriedHelp'))}>
-              <Icon name="history" className={styles.small} /> {t('researchMode.carried')}
+            <p className={styles.help} data-hint-tap="" {...hint(t(carried), t('researchMode.carriedHelp'))}>
+              <Icon name="history" className={styles.small} /> {t(carried)}
+            </p>
+          )}
+          {argument.isAnswered && (
+            <p className={styles.answered}>
+              <Icon name="check" className={styles.small} /> {t('researchMode.answered')}
             </p>
           )}
           {counted !== chosen && (
@@ -170,6 +182,9 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
             {canAsk && <IconButton icon="hand" className={styles.questionKey} label={t('researchMode.ask')} more={t('researchMode.hint.ask')} onClick={() => mayAct() && setMode('ask')} />}
             {canWithdraw && mode !== 'withdraw' && (
               <button type="button" className={styles.chip} onClick={() => setMode('withdraw')}>{t('researchMode.answersMe')}</button>
+            )}
+            {canSolve && mode !== 'solve' && (
+              <button type="button" className={styles.chip} onClick={() => mayAct() && setMode('solve')}>{t('researchMode.solve')}</button>
             )}
             {below.length > 0 && (
               <IconButton
@@ -205,9 +220,9 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
           )}
           {mode === 'withdraw' && (
             <ConfirmKeys
-              help={t('researchMode.answersMeHelp')}
+              help={t(argument.stoodBefore ? 'researchMode.answersMeStood' : 'researchMode.answersMeGone')}
               yes={t('researchMode.answersMeYes')}
-              onYes={() => void remove()}
+              onYes={() => void remove(true)}
               onCancel={() => setMode(null)}
             />
           )}
@@ -217,6 +232,18 @@ export default function ArgumentItem({ wording, argument, level, isFocused = fal
         <IconButton icon="chat" label={branch + waitingNote} count={below.length} aria-expanded={isDeep ? undefined : isOpen} onClick={openBranch} />
       )}
 
+      <Slide isOpen={mode === 'solve'}>
+        {mode === 'solve' && (
+          <WordingComposer
+            base={wording}
+            critique={argument.text}
+            onClose={(newWordingId) => {
+              setMode(null);
+              if (newWordingId) go({ show: location.show, wording: newWordingId });
+            }}
+          />
+        )}
+      </Slide>
       <Slide isOpen={mode === 'reply'}>
         <ArgumentComposer
           parentId={argumentId}

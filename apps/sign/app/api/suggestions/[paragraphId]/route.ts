@@ -16,7 +16,7 @@ import { notifyFollowers } from '@/lib/researchMode/notify';
 import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
-import { ResearchAction } from '@freedi/shared-types';
+import { isDocumentItem, ResearchAction, ResearchLink } from '@freedi/shared-types';
 import { SUGGESTIONS, QUERY_LIMITS } from '@/constants/common';
 
 interface SuggestionInput {
@@ -181,7 +181,8 @@ export async function POST(
       paragraphId
     );
     if (researchDenied) return researchDenied;
-    const isParagraph = researchPlace?.paragraph.statementId === paragraphId;
+    const isNote = researchPlace?.paragraph.researchLink === ResearchLink.note;
+    const isParagraph = researchPlace?.paragraph.statementId === paragraphId && !isNote;
     if (researchPlace && (researchPlace.documentId !== documentId || !isParagraph)) {
       return NextResponse.json({ error: 'Paragraph not found' }, { status: 404 });
     }
@@ -190,6 +191,9 @@ export async function POST(
     const answer = researchPlace ? readAnswer(body.answers, body.answerText) : undefined;
     if (improvesOn !== undefined) {
       const improved = typeof improvesOn === 'string' && improvesOn ? await findPlace(db, improvesOn) : null;
+      if (improvesOn === paragraphId && researchPlace && isDocumentItem(researchPlace.wording)) {
+        return NextResponse.json({ error: 'Wording not found' }, { status: 400 });
+      }
       if (improved?.wording.statementId !== improvesOn || improved?.paragraph.statementId !== paragraphId) {
         return NextResponse.json({ error: 'Wording not found' }, { status: 400 });
       }

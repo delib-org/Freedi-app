@@ -6,6 +6,8 @@ import {
 	findResearchPlace,
 	EvidenceStatus,
 	isDiscussedParagraph,
+	isDocumentItem,
+	isDocumentQuestion,
 	isScoredArgument,
 	isResearchPart,
 	isResearchModeOn,
@@ -16,6 +18,7 @@ import {
 	type Statement,
 	UNTESTED_RESEARCH_SCORE,
 } from '@freedi/shared-types';
+import { carryToImproved } from './carryToImproved';
 import { updateReplacement } from './replacement';
 import { groupArguments } from './sameArguments';
 import { argumentsBelow, partsWithBelow, scoreTree, type StoredVote } from './scoreTree';
@@ -53,11 +56,13 @@ async function votesOn(
 /** Score the wording, then see what that means for its paragraph. */
 export async function recomputeWording(db: Firestore, statementId: string): Promise<void> {
 	const place = await findPlace(db, statementId);
-	if (!place) return;
+	if (!place || isDocumentItem(place.wording)) return;
 
 	// A replaced wording keeps its last numbers
 	if (!place.isEarlier) await rescoreWording(db, place);
-	await updateReplacement(db, place);
+	await carryToImproved(db, place);
+	// Answers compete; none of them is a text to replace
+	if (!isDocumentQuestion(place.paragraph)) await updateReplacement(db, place);
 }
 
 function idOf({ statementId }: Statement): string {
@@ -194,7 +199,9 @@ export async function wordingsOf(
 	if (!isResearchModeOn(document?.signSettings)) return [];
 
 	const wordings: string[] = [];
-	const paragraphs = (await childrenOf(documentId)).filter(isDiscussedParagraph);
+	const paragraphs = (await childrenOf(documentId)).filter(
+		(child) => isDiscussedParagraph(child) || (isDocumentQuestion(child) && child.hide !== true),
+	);
 	for (const paragraph of paragraphs) {
 		const { statementId } = paragraph;
 		// The waiting period does not run while the mode is off
@@ -202,7 +209,7 @@ export async function wordingsOf(
 			const state = db.collection(Collections.researchReplacements).doc(statementId);
 			if ((await state.get()).exists) await state.update({ accruedMs: 0, runningSince: null });
 		}
-		wordings.push(statementId);
+		if (!isDocumentQuestion(paragraph)) wordings.push(statementId);
 		const proposals = (await childrenOf(statementId)).filter(
 			(child) =>
 				child.statementType === StatementType.option &&

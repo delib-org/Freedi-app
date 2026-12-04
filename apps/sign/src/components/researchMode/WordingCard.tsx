@@ -1,19 +1,20 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { ResearchLink } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
 import { sanitizeHTML } from '@/lib/utils/sanitize';
-import { allWordings, earlierOf, failedParts, isOpenQuestion, replacementOf, shortText } from '@/lib/researchMode/view';
+import { allWordings, earlierOf, failedParts, isAnswer, isOpenQuestion, leadingAnswer, replacementOf, shortText } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import { useAuthorName } from './AuthorName';
 import CheckPanel, { CheckPlace } from './CheckPanel';
 import ClaimComposer from './ClaimComposer';
 import Icon from './Icon';
 import IconButton from './IconButton';
+import LeadLine from './LeadLine';
 import { HoldsMeter } from './Meters';
 import { useResearchMode } from './ResearchModeProvider';
 import Slide from './Slide';
@@ -42,19 +43,31 @@ interface WordingCardProps {
 export default function WordingCard({ wording, current, siblings, isOpen, onImprove, textAbove, composer, opener, isBrief = false }: WordingCardProps) {
   const { t, currentLanguage } = useTranslation();
   const authorName = useAuthorName();
-  const { view, location, go, write, mayAct } = useResearchMode();
+  const { view, location, go, write, mayAct, wanted } = useResearchMode();
   const [place, setPlace] = useState<CheckPlace>('right');
+  const [isAdding, setIsAdding] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
   const [showNumbers, setShowNumbers] = useState(false);
   const { wordingId, isCurrent } = wording;
+  const isOfQuestion = isAnswer(view, wording);
+  useEffect(() => {
+    if (wanted?.wordingId !== wordingId) return;
+    setPlace(wanted.place);
+    setIsAdding(wanted.isAdding);
+  }, [wanted, wordingId]);
+  const choosePlace = (next: CheckPlace): void => {
+    setIsAdding(false);
+    setPlace(next);
+  };
   const html = useMemo(() => sanitizeHTML(wording.text), [wording.text]);
   const replacedText = isCurrent && view ? earlierOf(view, wording.paragraphId)[0] : undefined;
   const improved = view && allWordings(view).find((each) => each.wordingId === wording.improvesOn);
   const newer = siblings.filter((each) => each.improvesOn === wordingId);
   const isReadOnly = view?.writeBlock === 'frozen' || view?.writeBlock === 'readOnly';
-  const isLeading = view !== null && replacementOf(view, wording.paragraphId)?.candidateId === wordingId;
+  const leaderId = view && (isOfQuestion ? leadingAnswer(view, wording.paragraphId)?.wordingId : replacementOf(view, wording.paragraphId)?.candidateId);
+  const isLeading = leaderId === wordingId;
   const pending = wording.score?.pendingCount ?? 0;
   const liveArguments = wording.arguments.filter(({ isDeleted }) => !isDeleted);
   const canWithdraw = wording.isMine && !isCurrent && view?.writeBlock === null && liveArguments.every(({ isCarried }) => isCarried) && wording.evaluators === 0;
@@ -79,13 +92,13 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       id={`wording-${wordingId}`}
       className={clsx(styles.wording, isCurrent && styles['wording--current'], isLeading && styles['wording--leading'])}
       tabIndex={-1}
-      aria-label={t(isCurrent ? 'researchMode.currentWording' : 'researchMode.proposedWording')}
+      aria-label={t(isCurrent ? 'researchMode.currentWording' : isOfQuestion ? 'researchMode.proposedAnswer' : 'researchMode.proposedWording')}
     >
       {!isCurrent && (
         <div className={styles.head}>
           <span className={styles.name} dir="auto">{name}</span>
           {isLeading && (
-            <span className={styles.crown} role="img" aria-label={t('researchMode.leads')} data-hint-tap="" {...hint(t('researchMode.leads'), t('researchMode.hint.leads'))}>
+            <span className={styles.crown} role="img" aria-label={t('researchMode.leads')} data-hint-tap="" {...hint(t('researchMode.leads'), isOfQuestion ? undefined : t('researchMode.hint.leads'))}>
               <Icon name="crown" />
             </span>
           )}
@@ -186,7 +199,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         {!isReadOnly && view?.canPropose && !isCurrent && (
           <IconButton
             icon="pencil"
-            label={t('researchMode.improveWording')}
+            label={t(isOfQuestion ? 'researchMode.improveAnswer' : 'researchMode.improveWording')}
             more={t('researchMode.hint.improve')}
             onClick={() => {
               if (!mayAct()) return;
@@ -225,6 +238,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
         </div>
         </div>
       </SentenceMenu>
+      <LeadLine wording={wording} />
       {canWithdraw && isWithdrawing && (
         <div className={styles.group}>
           <Button
@@ -257,7 +271,7 @@ export default function WordingCard({ wording, current, siblings, isOpen, onImpr
       </Slide>
       <Slide isOpen={isOpen}>
         <div className={clsx(isCurrent && styles.panel)}>
-          <CheckPanel wording={wording} place={place} onPlace={setPlace} />
+          <CheckPanel wording={wording} place={place} onPlace={choosePlace} isAdding={isAdding} />
         </div>
       </Slide>
     </li>

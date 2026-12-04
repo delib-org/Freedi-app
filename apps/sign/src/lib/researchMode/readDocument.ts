@@ -9,6 +9,7 @@ import {
   EvidenceStatus,
   isCloseToReplacing,
   isDiscussedParagraph,
+  isDocumentItem,
   isPartNeeded,
   isEarlierWording,
   isEligibleToReplace,
@@ -28,13 +29,14 @@ import type { ParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { isDocumentFrozen } from '@/lib/admin/documentStatus';
 import { checkAdminAccess, checkPermission } from '@/lib/utils/adminAccess';
 import { denyResearchWrite, STATUS } from './access';
-import type { ArgumentView, AuthorView, PartView, Polarity, QuestionView, ReplacementView, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
+import type { ArgumentView, AuthorView, DocumentItemView, PartView, Polarity, QuestionView, ReplacementView, ResearchDocumentView, WordingView, WriteBlock } from './viewTypes';
 import { readVotes, VoteDoc } from './wordings';
 import { readFollowing } from './followers';
 import { hidesNames } from './names';
 
 /** Values in one Firestore `in` filter. */
 const IN_LIMIT = 30;
+const EVEN = 0.5;
 
 interface SignSettings {
   enableSuggestions?: boolean;
@@ -171,10 +173,12 @@ export async function readResearchDocument(
     .map((doc) => doc.data() as Statement)
     .filter(isDiscussedParagraph)
     .sort((a, b) => (a.doc?.order ?? 0) - (b.doc?.order ?? 0));
-  const proposals = await readProposals(db, paragraphs);
+  const written = evidence.docs.map((doc) => doc.data() as Statement).filter(isResearchArgument);
+  const items = written.filter((item) => isDocumentItem(item) && item.hide !== true);
+  const documentQuestions = items.filter(isResearchQuestion).sort((a, b) => a.createdAt - b.createdAt);
+  const proposals = await readProposals(db, [...paragraphs, ...documentQuestions]);
   const wordings = [...paragraphs, ...proposals];
   const wordingIds = wordings.map(({ statementId }) => statementId);
-  const written = evidence.docs.map((doc) => doc.data() as Statement).filter(isResearchArgument);
   const allArguments = written.filter(isScoredArgument);
   const wordingIdSet = new Set(wordingIds);
   const parts = written.filter(
@@ -206,6 +210,11 @@ export async function readResearchDocument(
     authorNumber: authorNumbers.get(statement.creatorId) ?? 0,
   });
 
+  const stoodIds = new Set(
+    written
+      .filter(({ hide, researchValidity }) => hide !== true && (researchValidity?.stands ?? 0) > EVEN)
+      .map(({ statementId }) => statementId)
+  );
   const toArgument = (argument: Statement): ArgumentView => {
     const isDeleted = argument.hide === true;
     const isGone = isDeleted && !argument.researchSupersededBy;
@@ -228,6 +237,8 @@ export async function readResearchDocument(
       myVote: voteOf(cast, identity?.uid),
       createdAt: argument.createdAt,
       isCarried: argument.researchCarriedFrom !== undefined,
+      isAnswered: argument.researchIsAnswered === true,
+      stoodBefore: stoodIds.has(argument.researchCarriedFrom ?? ''),
       supersededBy: argument.researchSupersededBy ?? null,
       answers: argument.researchAnswers ?? null,
     };
@@ -295,7 +306,13 @@ export async function readResearchDocument(
     };
   };
 
-  const paragraphsById = new Map(paragraphs.map((paragraph) => [paragraph.statementId, paragraph]));
+  const paragraphsById = new Map([...paragraphs, ...documentQuestions].map((each) => [each.statementId, each]));
+  const toItem = (item: Statement): DocumentItemView => ({
+    ...author(item),
+    itemId: item.statementId,
+    text: item.statement,
+    createdAt: item.createdAt,
+  });
   const toWording = (wording: Statement): WordingView => {
     const { statementId: wordingId } = wording;
     // An official paragraph may itself be stored as an option
@@ -358,6 +375,11 @@ export async function readResearchDocument(
     writeBlock,
     isAdmin: access ? checkPermission(access.permissionLevel, AdminPermissionLevel.admin) : false,
     canPropose: settings.enableSuggestions === true,
+    documentQuestions: documentQuestions.map(toItem),
+    processNotes: items
+      .filter(({ researchLink }) => researchLink === ResearchLink.note)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map(toItem),
     // Current first in each paragraph, also after a replacement
     wordings: views
       .filter(({ replacedAt }) => replacedAt === null)

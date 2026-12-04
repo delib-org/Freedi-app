@@ -35,6 +35,10 @@ export interface ArgumentView extends AuthorView {
   createdAt: number;
   /** Came along from an earlier text, to be answered again. */
   isCarried: boolean;
+  /** Its critic said that the new text answers it. */
+  isAnswered: boolean;
+  /** The critique it repeats stands on the earlier text. */
+  stoodBefore: boolean;
   /** Its newer version, when its author answered a question by rewording it. */
   supersededBy: string | null;
   /** The question its new words answer. */
@@ -114,6 +118,13 @@ export interface ReplacementView {
   isEligible: boolean;
 }
 
+/** About the whole document. A question's answers are the wordings with its id as `paragraphId`. */
+export interface DocumentItemView extends AuthorView {
+  itemId: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface ResearchDocumentView {
   documentId: string;
   writeBlock: WriteBlock;
@@ -121,6 +132,10 @@ export interface ResearchDocumentView {
   canPropose: boolean;
   /** Current wording first in each paragraph. */
   wordings: WordingView[];
+  /** Oldest first. */
+  documentQuestions: DocumentItemView[];
+  /** Remarks about the process, newest first. */
+  processNotes: DocumentItemView[];
   /** Texts that were current, newest first. */
   earlier: WordingView[];
   /** Only paragraphs the server has looked at. */

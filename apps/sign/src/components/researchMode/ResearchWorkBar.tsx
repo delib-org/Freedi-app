@@ -1,16 +1,23 @@
 'use client';
 
+import { useState } from 'react';
 import clsx from 'clsx';
+import { ResearchLink } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
-import { Draft, matchesFilter, nextWaiting, orphanDrafts, questionsForMe, SHOW_FILTERS, ShowFilter, waitingForMe } from '@/lib/researchMode/view';
+import { Draft, matchesFilter, nextWaiting, orphanDrafts, questionsForMe, SHOW_FILTERS, ShowFilter, waitingForMe, withoutConsequences } from '@/lib/researchMode/view';
 import FollowingChoice from './FollowingChoice';
 import HowItWorks from './HowItWorks';
 import Icon, { IconName } from './Icon';
 import IconButton from './IconButton';
 import { useResearchMode } from './ResearchModeProvider';
+import ProcessNotes from './ProcessNotes';
+import Slide, { isMotionWelcome, SLIDE_MS } from './Slide';
 import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
+
+/** After the place has its full height. */
+const AFTER_OPENING_MS = SLIDE_MS + 100;
 
 const FILTER_ICON: Record<ShowFilter, IconName> = {
   all: 'list',
@@ -23,7 +30,10 @@ const FILTER_ICON: Record<ShowFilter, IconName> = {
 /** What needs the reader, over the whole document. */
 export default function ResearchWorkBar() {
   const { t } = useTranslation();
-  const { view, status, location, isLost, go, mayAct, keepDraft, drafts } = useResearchMode();
+  const { view, status, location, isLost, go, mayAct, keepDraft, drafts, wantPlace } = useResearchMode();
+
+  const [isProcessOpen, setIsProcessOpen] = useState(false);
+  const [passed, setPassed] = useState<string[]>([]);
 
   const showDrafts = (unposted: Draft[]): React.ReactNode =>
     unposted.map(({ text }) => (
@@ -44,7 +54,10 @@ export default function ResearchWorkBar() {
   }
   if (!view) return null;
 
-  const paragraphIds = view.wordings.filter(({ isCurrent }) => isCurrent).map(({ paragraphId }) => paragraphId);
+  const paragraphIds = [
+    ...view.documentQuestions.map(({ itemId }) => itemId),
+    ...view.wordings.filter(({ isCurrent }) => isCurrent).map(({ paragraphId }) => paragraphId),
+  ];
   const waiting = waitingForMe(view);
   const orphans = orphanDrafts(view, drafts());
   const forgetOrphans = (): void => {
@@ -54,6 +67,19 @@ export default function ResearchWorkBar() {
   const asked = view.writeBlock === null ? questionsForMe(view) : [];
   const nextAsked = asked[(asked.findIndex(({ questionId }) => questionId === location.question) + 1) % Math.max(1, asked.length)];
   const canExamine = view.writeBlock === null;
+  const bare = canExamine && waiting.length === 0 ? withoutConsequences(view).filter(({ wordingId }) => !passed.includes(wordingId)) : [];
+  const leadOn = (): void => {
+    const [next] = bare;
+    if (!mayAct()) return;
+    setPassed([...passed, next.wordingId]);
+    go({ show: location.show, paragraph: next.paragraphId, wording: next.wordingId });
+    wantPlace({ wordingId: next.wordingId, place: 'future', isAdding: false });
+    window.setTimeout(() => {
+      const add = document.getElementById(`add-${ResearchLink.consequence}-${next.wordingId}`);
+      add?.focus({ preventScroll: true });
+      add?.scrollIntoView?.({ block: 'center', behavior: isMotionWelcome() ? 'smooth' : 'auto' });
+    }, AFTER_OPENING_MS);
+  };
   const show = location.show ?? 'all';
   const filters = SHOW_FILTERS.filter((filter) => canExamine || ['all', 'flagged', 'near'].includes(filter));
   const countOf = (filter: ShowFilter): number =>
@@ -75,8 +101,20 @@ export default function ResearchWorkBar() {
           <Icon name="flask" /> {t('researchMode.title')}
         </h2>
         <HowItWorks />
+        {(view.processNotes.length > 0 || canExamine || view.writeBlock === 'signIn') && (
+          <IconButton
+            icon="note"
+            label={t('researchMode.process')}
+            more={t('researchMode.hint.process')}
+            count={view.processNotes.length || undefined}
+            aria-expanded={isProcessOpen}
+            aria-controls="process-notes"
+            onClick={() => setIsProcessOpen(!isProcessOpen)}
+          />
+        )}
         <FollowingChoice />
       </div>
+      <Slide isOpen={isProcessOpen}>{isProcessOpen && <ProcessNotes onClose={() => setIsProcessOpen(false)} />}</Slide>
       <div className={styles.barRow}>
         {canExamine && waiting.length > 0 && (
           <Button
@@ -85,7 +123,12 @@ export default function ResearchWorkBar() {
             {t('researchMode.nextWaiting').replace('{n}', String(waiting.length))}
           </Button>
         )}
-        {canExamine && waiting.length === 0 && (
+        {bare.length > 0 && (
+          <Button {...hint(t('researchMode.lead.next'), t('researchMode.hint.leadNext'))} onClick={leadOn}>
+            {t('researchMode.lead.next')}
+          </Button>
+        )}
+        {canExamine && waiting.length === 0 && bare.length === 0 && (
           <span className={styles.ready} data-hint-tap="" {...hint(t('researchMode.nothingWaits'))}>
             <Icon name="check" />
             <span className={styles.visuallyHidden}>{t('researchMode.nothingWaits')}</span>
