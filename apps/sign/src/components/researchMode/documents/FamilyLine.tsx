@@ -19,22 +19,32 @@ export default function FamilyLine({ documentId }: { documentId: string }) {
   const { t } = useTranslation();
   const { family } = useFamily(familyOfDocumentPath(documentId));
   const [isWhole, setIsWhole] = useState(false);
-  if (!family?.questionId || family.documents.length < 2) return null;
+  if (!family) return null;
+  const here = family.documents.find((document) => document.documentId === documentId);
+  const isPublished = here !== undefined && !here.isDraft;
+  const hasSisters = family.questionId !== null && family.documents.length > 1;
+  if (!isPublished && !hasSisters) return null;
 
   return (
     <nav className={clsx(researchStyles.section, styles.line)} aria-label={t('researchMode.docs.question')}>
-      {/* Cut to one line; the whole sentence on tap, and always for a screen reader */}
-      <p
-        className={clsx(styles.lineQuestion, isWhole && styles['lineQuestion--whole'])}
-        dir="auto"
-        onClick={() => setIsWhole(!isWhole)}
-      >
-        {family.questionText}
-      </p>
-      <Link href={listPath(family.questionId, documentId)} className={clsx(researchStyles.linkButton, styles.lineKey)}>
-        {t('researchMode.docs.all').replace('{n}', String(publishedCount(family)))}
-      </Link>
-      <MainAppLink questionId={family.questionId} />
+      {hasSisters && (
+        <>
+          {/* Cut to one line; the whole sentence on tap, and always for a screen reader */}
+          <p
+            className={clsx(styles.lineQuestion, isWhole && styles['lineQuestion--whole'])}
+            dir="auto"
+            onClick={() => setIsWhole(!isWhole)}
+          >
+            {family.questionText}
+          </p>
+          <Link href={listPath(family.questionId ?? '', documentId)} className={clsx(researchStyles.linkButton, styles.lineKey)}>
+            {t('researchMode.docs.all').replace('{n}', String(publishedCount(family)))}
+          </Link>
+        </>
+      )}
+      {/* In the main app: this document is an option, the question holds them all */}
+      {isPublished && <MainAppLink statementId={documentId} what="document" />}
+      {family.questionId && <MainAppLink statementId={family.questionId} what="question" />}
     </nav>
   );
 }

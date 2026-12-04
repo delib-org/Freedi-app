@@ -6128,5 +6128,6 @@
   "researchMode.docs.face.4": "Rather yes",
   "researchMode.docs.face.5": "Very much",
   "researchMode.docs.email.newDocument": "Another document was suggested",
-  "researchMode.docs.openInMain": "The question in WizCol"
+  "researchMode.docs.openInMain": "The question in WizCol",
+  "researchMode.docs.openDocInMain": "This document in WizCol"
 }

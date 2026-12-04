@@ -7,13 +7,19 @@ import Icon from '../Icon';
 import researchStyles from '../ResearchMode.module.scss';
 import styles from './Documents.module.scss';
 
-/** The question in the main app, where the documents are its options. */
-export default function MainAppLink({ questionId }: { questionId: string }) {
+interface MainAppLinkProps {
+  statementId: string;
+  /** The question, or one of its documents (an option of the question there). */
+  what: 'question' | 'document';
+}
+
+/** The same statement in the main app. */
+export default function MainAppLink({ statementId, what }: MainAppLinkProps) {
   const { t } = useTranslation();
 
   return (
-    <a href={`${MAIN_APP_URL}/statement/${questionId}`} className={clsx(researchStyles.linkButton, styles.lineKey)}>
-      <Icon name="link" /> {t('researchMode.docs.openInMain')}
+    <a href={`${MAIN_APP_URL}/statement/${statementId}`} className={clsx(researchStyles.linkButton, styles.lineKey)}>
+      <Icon name="link" /> {t(what === 'question' ? 'researchMode.docs.openInMain' : 'researchMode.docs.openDocInMain')}
     </a>
   );
 }

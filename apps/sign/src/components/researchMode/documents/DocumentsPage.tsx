@@ -75,7 +75,7 @@ export default function DocumentsPage({ questionId, fromId }: DocumentsPageProps
                   {t('researchMode.docs.backTo').replace('{title}', home.title)}
                 </Link>
               )}
-              {family.questionId && <MainAppLink questionId={family.questionId} />}
+              {family.questionId && <MainAppLink statementId={family.questionId} what="question" />}
             </div>
             <h1 dir="auto">
               <span className={researchStyles.visuallyHidden}>{t('researchMode.docs.question')}: </span>

@@ -6145,5 +6145,6 @@
   "researchMode.docs.face.4": "نعم إلى حد ما",
   "researchMode.docs.face.5": "جداً",
   "researchMode.docs.email.newDocument": "اقتُرحت وثيقة أخرى",
-  "researchMode.docs.openInMain": "السؤال في WizCol"
+  "researchMode.docs.openInMain": "السؤال في WizCol",
+  "researchMode.docs.openDocInMain": "هذه الوثيقة في WizCol"
 }
