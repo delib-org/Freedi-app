@@ -1,6 +1,6 @@
 # The Popper-Bayes mechanism in Sign's Research Mode
 
-Version `beta-evidence-v1`. December 2026. Off by default; a document admin turns it on.
+Version `beta-evidence-v2`. December 2026. Sections 4 and 5 describe the model as of v1; the one change, arguments that make the same point count once, is in [v2](./beta-evidence-v2.md). Off by default; a document admin turns it on.
 
 **Status.** A conjecture. Its parameters were set by hand and checked on one scenario agreed in advance and on a discussion simulated by five AI researchers. No real group has used it. Section 9 says what would show it wrong.
 
@@ -204,14 +204,14 @@ The July review recommended having one mechanism, *or stating the difference lou
 | DF-QuAD with noisy-OR | **Departed**: adding Beta evidence keeps an interval, which a replacement needs |
 | A ladder of evidence types | **Departed**: section 4 |
 | Discredited support counts against | **Departed**: section 5 |
-| Discount for arguments that repeat each other | **Not yet**: section 9 |
+| Discount for arguments that repeat each other | **Followed in v2**, by the synth method |
 | Rater reliability (Dawid and Skene), priors learned from data | **Not yet**: too little data in a group of 5 to 20 |
 | Ranking by the lower bound | **Not yet**: ranking is by RS; certainty enters at the replacement instead |
 | Choosing who examines what | **Not yet**: there is only a list of what waits for you |
 
 ## 9. Known limits, and what would show it wrong
 
-1. **Repetition adds up.** Five weak critiques (severity 0.25), each rejected by two people, take C from 0.50 to 0.72; ten take it to 0.81. So do as many endorsed strengthenings. Nothing yet discounts arguments that say the same thing, and easy critiques can be written in order to be rejected. See [the v2 proposal](./beta-evidence-v2-proposal.md).
+1. **Weak critiques add up.** Ten different weak critiques (severity 0.25), each rejected by two people, take C from 0.50 to 0.81. Repeats of one point count once since [v2](./beta-evidence-v2.md), but easy critiques can still be written in order to be rejected.
 2. **An untested current text is hard to replace.** Its interval is wide, so "clearly better" is hard to reach: one survived critique (severity 0.4, three examiners) gives a probability of 0.65, three give 0.81, five give 0.88, still under 0.9. The current text usually has to be tested too. That may be right, or too strict. The 0.9 is kept, and the screen says when the current wording was hardly tested.
 3. **The leader is chosen by RS, the certainty is of C alone.** A wording can be clearly better tested and lead by a hair in what people want.
 4. **Votes are taken as independent.** In a small group they are not; the true intervals are wider.

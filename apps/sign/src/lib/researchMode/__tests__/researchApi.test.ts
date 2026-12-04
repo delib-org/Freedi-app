@@ -9,6 +9,7 @@ import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
 import { POST as addArgument } from '../../../../app/api/research/arguments/route';
 import { PUT as editArgument, DELETE as deleteArgument } from '../../../../app/api/research/arguments/[argumentId]/route';
 import { POST as examine, DELETE as withdraw } from '../../../../app/api/research/arguments/[argumentId]/examination/route';
+import { POST as separate, DELETE as join } from '../../../../app/api/research/arguments/[argumentId]/separation/route';
 import { GET as readWording } from '../../../../app/api/research/wordings/[wordingId]/route';
 import { GET as readDocument } from '../../../../app/api/research/documents/[documentId]/route';
 import { POST as confirm } from '../../../../app/api/research/paragraphs/[paragraphId]/replacement/route';
@@ -124,6 +125,8 @@ const routes: Array<[string, () => Promise<NextResponse>]> = [
   ['delete', () => deleteArgument(call(undefined, 'DELETE'), argumentContext('k1'))],
   ['examine', () => examine(call({ vote: 'endorse' }), argumentContext('k1'))],
   ['withdraw', () => withdraw(call(undefined, 'DELETE'), argumentContext('k1'))],
+  ['separate', () => separate(call(), argumentContext('k1'))],
+  ['join', () => join(call(undefined, 'DELETE'), argumentContext('k1'))],
   ['read document', () => readDocument(call(undefined, 'GET'), { params: Promise.resolve({ documentId: 'doc' }) })],
   ['read', () => readWording(call(undefined, 'GET'), wordingContext('p'))],
 ];
@@ -177,6 +180,40 @@ describe('with Research Mode off', () => {
     signIn('owner');
     const response = await evaluate(call({ evaluation: 1 }), { params: Promise.resolve({ suggestionId: 'p' }) });
     expect(response.status).toBe(403);
+  });
+});
+
+describe('arguments counted together', () => {
+  const key = 'researchValidity.separatedFrom';
+  const inGroup = (id: string, groupId?: string, separatedFrom?: string[]): Fields => ({
+    ...store.statements.k1, statementId: id, researchValidity: { ...BETA_PRIOR_VALIDITY, groupId, separatedFrom },
+  });
+  beforeEach(() => {
+    store.statements.k1 = inGroup('k1', 'k1');
+    store.statements.k2 = inGroup('k2', 'k1');
+    store.statements.k3 = inGroup('k3', 'other');
+  });
+
+  it('only an admin separates', async () => {
+    expect((await separate(call(), argumentContext('k1'))).status).toBe(403);
+    expect((await join(call(undefined, 'DELETE'), argumentContext('k1'))).status).toBe(403);
+  });
+
+  it('separates from its group only, and asks for new scores', async () => {
+    access('admin');
+    expect((await separate(call(), argumentContext('k1'))).status).toBe(200);
+    expect(store.statements.k1[key]).toEqual(['k2']);
+    expect(store.statements.k2[key]).toBeUndefined();
+    expect(jobs()).toEqual(['wording--p']);
+  });
+
+  it('undoes it, whichever of the two has it', async () => {
+    access('admin');
+    store.statements.k1 = inGroup('k1', undefined, ['k3']);
+    store.statements.k2 = inGroup('k2', undefined, ['k1', 'k3']);
+    await join(call(undefined, 'DELETE'), argumentContext('k1'));
+    expect(store.statements.k1[key]).toEqual([]);
+    expect(store.statements.k2[key]).toEqual(['k3']);
   });
 });
 

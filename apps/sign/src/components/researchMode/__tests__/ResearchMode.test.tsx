@@ -267,6 +267,35 @@ describe('Research Mode on the document', () => {
     expect(screen.queryByText('researchMode.testCurrent')).toBeNull();
   });
 
+  const sameView = (isAdmin: boolean, separatedFrom?: string[]): ResearchDocumentView => {
+    const validity = { alpha: 2, beta: 2, stands: 0.5, modelVersion: 'x', groupId: 'k1' };
+    const second = { ...argument, argumentId: 'k2', text: 'Said again', validity };
+    const first = { ...argument, validity: separatedFrom ? { ...validity, groupId: undefined, separatedFrom } : validity };
+
+    return { ...base, isAdmin, wordings: [{ ...base.wordings[0], arguments: [first, second] }] };
+  };
+
+  it('marks arguments that are counted together; only an admin separates them', async () => {
+    view = sameView(false);
+    await open('?argument=k1');
+    expect(screen.getAllByRole('img', { name: 'researchMode.countedTogether' })[0].getAttribute('data-hint-more')).toContain('Said again');
+    expect(screen.queryByRole('button', { name: 'researchMode.countSeparately' })).toBeNull();
+  });
+
+  it('an admin separates them, and can undo it', async () => {
+    view = sameView(true);
+    await open('?argument=k1');
+    fireEvent.click(screen.getAllByRole('button', { name: 'researchMode.countSeparately' })[0]);
+    await waitFor(() => expect(calls[0].slice(0, 2)).toEqual(['/api/research/arguments/k1/separation', 'POST']));
+  });
+
+  it('undoes a separation', async () => {
+    view = sameView(true, ['k2']);
+    await open('?argument=k1');
+    fireEvent.click(screen.getByRole('button', { name: 'researchMode.countTogetherAgain' }));
+    await waitFor(() => expect(calls[0].slice(0, 2)).toEqual(['/api/research/arguments/k1/separation', 'DELETE']));
+  });
+
   it('shows an earlier wording without anything to do', async () => {
     const old = { ...base.wordings[0], isCurrent: false, replacedAt: 5 };
     view = { ...base, wordings: [{ ...base.wordings[1], isCurrent: true }], earlier: [old] };

@@ -5,6 +5,11 @@ jest.mock('../../config/gemini', () => ({
 	GEMINI_MODEL: 'model',
 	getGenAI: () => ({ getGenerativeModel: () => ({ generateContent: mockGenerate }) }),
 }));
+const mockFindSame = jest.fn<() => Promise<string[]>>();
+jest.mock('../sameArguments', () => ({
+	...jest.requireActual<typeof import('../sameArguments')>('../sameArguments'),
+	findSame: mockFindSame,
+}));
 jest.mock('../../utils/errorHandling', () => ({ logError: jest.fn() }));
 
 import type { Firestore } from 'firebase-admin/firestore';
@@ -219,6 +224,7 @@ describe('runResearchModeJob', () => {
 		previousState = undefined;
 		queryResult = [];
 		mockGenerate.mockReset();
+		mockFindSame.mockReset().mockResolvedValue([]);
 		statements = {
 			doc: { statementId: 'doc', parentId: 'top', signSettings: { researchMode: true } },
 			p: { statementId: 'p', parentId: 'doc', statementType: 'paragraph', statement: 'Text' },
@@ -254,6 +260,22 @@ describe('runResearchModeJob', () => {
 			'researchValidity.force': 0.5,
 			'researchValidity.severity': 0.25,
 		});
+	});
+
+	it('stores which arguments make the same point', async () => {
+		mockFindSame.mockResolvedValue(['k0']);
+		await job('argument', 'k1');
+		expect(writes.find(([id]) => id === 'k1')?.[1]).toMatchObject({
+			'researchValidity.sameAs': ['k0'],
+		});
+	});
+
+	it('scores an argument also when that could not be found out', async () => {
+		mockFindSame.mockRejectedValue(new Error('down'));
+		await job('argument', 'k1');
+		const stored = writes.find(([id]) => id === 'k1')?.[1];
+		expect(stored).toHaveProperty(['researchValidity.force']);
+		expect(stored).not.toHaveProperty(['researchValidity.sameAs']);
 	});
 
 	it('does not ask the AI again for a scored argument', async () => {
