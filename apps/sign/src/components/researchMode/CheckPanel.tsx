@@ -26,10 +26,12 @@ interface CheckPanelProps {
   wording: WordingView;
   place: CheckPlace;
   onPlace: (place: CheckPlace) => void;
+  /** The place opens with its form. */
+  isAdding?: boolean;
 }
 
 /** Three ways to check a sentence, one shown at a time. */
-export default function CheckPanel({ wording, place, onPlace }: CheckPanelProps) {
+export default function CheckPanel({ wording, place, onPlace, isAdding: startsAdding = false }: CheckPanelProps) {
   const { t } = useTranslation();
   const { view, location, mayAct } = useResearchMode();
   const [isAdding, setIsAdding] = useState(false);
@@ -86,8 +88,8 @@ export default function CheckPanel({ wording, place, onPlace }: CheckPanelProps)
           {isAdding && <ArgumentComposer parentId={wordingId} parentText={wording.text} onClose={() => setIsAdding(false)} />}
         </div>
       )}
-      {place === 'hold' && <PartList wording={wording} link={ResearchLink.premise} />}
-      {place === 'future' && <PartList wording={wording} link={ResearchLink.consequence} />}
+      {place === 'hold' && <PartList key={`hold-${startsAdding}`} wording={wording} link={ResearchLink.premise} startsAdding={startsAdding} />}
+      {place === 'future' && <PartList key={`future-${startsAdding}`} wording={wording} link={ResearchLink.consequence} startsAdding={startsAdding} />}
     </div>
   );
 }

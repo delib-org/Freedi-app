@@ -148,3 +148,64 @@ button.questionKey:hover:not(:disabled) {
     flex-basis: 100%;
   }
 }
+
+.documentQuestions {
+  display: grid;
+  gap: var(--spacing-sm);
+  margin-block-end: var(--spacing-lg);
+}
+
+.documentQuestion {
+  &:focus-visible {
+    outline: 2px solid var(--question);
+  }
+}
+
+.bar .processKey {
+  flex: none;
+  width: auto;
+}
+
+/* Pale keys are lost on the pale blue */
+.documentQuestion {
+  --key: var(--card-default);
+}
+
+.answers {
+  --key: var(--card-blue);
+  // The question's sign takes no room beside its answers
+  margin-inline-start: calc(var(--spacing-md) - 56px);
+  margin-block-start: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--card-default);
+}
+
+.leader,
+.answered {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--text-body);
+}
+
+.answered {
+  font-weight: 500;
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-block-start: var(--spacing-sm);
+}
+
+.processNote {
+  position: relative;
+  padding-block: var(--spacing-sm);
+
+  + .processNote {
+    border-block-start: 1px solid var(--border-light);
+  }
+}

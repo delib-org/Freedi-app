@@ -5,21 +5,28 @@ import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { SUGGESTIONS } from '@/constants/common';
 import { toPlainText } from '@/lib/researchMode/toPlainText';
-import type { WordingView } from '@/lib/researchMode/viewTypes';
+import { isAnswer } from '@/lib/researchMode/view';
+import type { DocumentItemView, WordingView } from '@/lib/researchMode/viewTypes';
 import { useResearchMode } from './ResearchModeProvider';
 import styles from './ResearchMode.module.scss';
 
 interface WordingComposerProps {
-  /** The wording it starts from, and improves on. */
-  base: WordingView;
+  /** The wording it starts from, and improves on; absent for a first answer. */
+  base?: WordingView;
+  /** The question about the whole document it answers. */
+  question?: DocumentItemView;
+  /** The critique it should solve. */
+  critique?: string;
   onClose: (newWordingId?: string) => void;
 }
 
-export default function WordingComposer({ base, onClose }: WordingComposerProps) {
+export default function WordingComposer({ base, question, critique, onClose }: WordingComposerProps) {
   const { t } = useTranslation();
-  const { documentId, location, write, go, keepDraft, drafts } = useResearchMode();
-  const [start] = useState(() => toPlainText(base.text));
-  const [text, setText] = useState(() => drafts().get(`wording:${base.wordingId}`)?.text ?? start);
+  const { documentId, view, location, write, go, keepDraft, drafts } = useResearchMode();
+  const [start] = useState(() => base ? toPlainText(base.text) : '');
+  const draftKey = `wording:${base?.wordingId ?? question?.itemId}`;
+  const ofQuestion = question !== undefined || (base !== undefined && isAnswer(view, base));
+  const [text, setText] = useState(() => drafts().get(draftKey)?.text ?? start);
   const [isPosting, setIsPosting] = useState(false);
   const [existingId, setExistingId] = useState<string | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -31,7 +38,7 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
   const canPost = trimmed !== start && trimmed.length >= SUGGESTIONS.MIN_LENGTH && !isPosting;
 
   const close = (newWordingId?: string): void => {
-    keepDraft(`wording:${base.wordingId}`, null);
+    keepDraft(draftKey, null);
     onClose(newWordingId);
   };
 
@@ -39,11 +46,11 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
     event.preventDefault();
     if (!canPost) return;
     setIsPosting(true);
-    const result = await write(`/api/suggestions/${base.paragraphId}`, 'POST', {
+    const result = await write(`/api/suggestions/${base?.paragraphId ?? question?.itemId}`, 'POST', {
       suggestedContent: trimmed,
-      originalContent: start,
+      originalContent: start || question?.text,
       documentId,
-      improvesOn: base.wordingId,
+      ...(base && { improvesOn: base.wordingId }),
     });
     setIsPosting(false);
     setExistingId(result.existingId ?? null);
@@ -61,28 +68,31 @@ export default function WordingComposer({ base, onClose }: WordingComposerProps)
         onClose();
       }}
     >
-      <label htmlFor={id}>{t('researchMode.proposeWording')}</label>
+      <label htmlFor={id}>{t(question ? 'researchMode.suggestAnswer' : ofQuestion ? 'researchMode.improveAnswer' : 'researchMode.proposeWording')}</label>
+      {critique && <blockquote className={styles.parent} dir="auto">{critique}</blockquote>}
+      {critique && <p className={styles.help}>{t('researchMode.solveHelp')}</p>}
       <textarea
         ref={areaRef}
         id={id}
         dir="auto"
         rows={5}
+        placeholder={t(critique ? 'researchMode.solveHelp' : ofQuestion ? 'researchMode.answerPlaceholder' : 'researchMode.proposeWording')}
         maxLength={SUGGESTIONS.MAX_LENGTH}
         value={text}
         onChange={(event) => {
           setText(event.target.value);
-          keepDraft(`wording:${base.wordingId}`, event.target.value === start ? null : { text: event.target.value });
+          keepDraft(draftKey, event.target.value === start ? null : { text: event.target.value });
         }}
       />
       {existingId && (
         <p role="alert" className={styles.help}>
-          {t('researchMode.duplicateWording')}{' '}
+          {t(ofQuestion ? 'researchMode.duplicateAnswer' : 'researchMode.duplicateWording')}{' '}
           <button type="button" className={styles.linkButton} onClick={() => go({ show: location.show, wording: existingId })}>
             {t('researchMode.openExisting')}
           </button>
         </p>
       )}
-      <p className={styles.help}>{t('researchMode.freshStart')}</p>
+      {base && !critique && <p className={styles.help}>{t(ofQuestion ? 'researchMode.freshStartAnswer' : 'researchMode.freshStart')}</p>}
       <div className={styles.group}>
         <Button type="submit" disabled={!canPost} loading={isPosting}>
           {t('Post')}

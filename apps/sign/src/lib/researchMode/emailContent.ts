@@ -23,7 +23,10 @@ const KIND_LABEL: Record<EventKind, string> = {
 
 export interface ResearchEvent {
   documentTitle: string;
-  currentText: string;
+  /** null: it is about the whole document. */
+  currentText: string | null;
+  /** The text is a question about the whole document, not a paragraph. */
+  isQuestionOfDocument?: boolean;
   /** The wording it proposes, or argues about when that is not the current one. */
   proposedText: string | null;
   argument?: { text: string; kind: EventKind; replyTo: string | null; sourceUrl?: string };
@@ -79,15 +82,19 @@ function block(label: string, text: string): string {
 export function buildSection(event: ResearchEvent, language: LanguagesEnum, isShort = false): string {
   const t = translator(language);
   const { argument } = event;
-  const heading = t(argument ? HEADING[argument.kind] : 'email.newWording');
+  const isNewDocQuestion = event.currentText === null && argument?.kind === 'question';
+  const proposalHeading = event.isQuestionOfDocument ? 'email.newAnswer' : 'email.newWording';
+  const heading = t(isNewDocQuestion ? 'email.newDocQuestion' : argument ? HEADING[argument.kind] : proposalHeading);
   const title = `<h2 style="font-size:17px;margin:20px 0 0;">${escapeHtml(heading)}</h2>`;
   const link = `<p><a href="${escapeHtml(event.url)}">${escapeHtml(t('email.open'))}</a></p>`;
   if (isShort) return title + link;
 
   const parts = [
     title,
-    block(t('currentWording'), event.currentText),
-    ...(event.proposedText === null ? [] : [block(t('proposedWording'), event.proposedText)]),
+    ...(event.currentText === null
+      ? []
+      : [block(t(event.isQuestionOfDocument ? 'question' : 'currentWording'), event.currentText)]),
+    ...(event.proposedText === null ? [] : [block(t(event.isQuestionOfDocument ? 'proposedAnswer' : 'proposedWording'), event.proposedText)]),
     ...(argument?.replyTo ? [block(t('email.replyTo'), argument.replyTo)] : []),
     ...(argument ? [block(t(KIND_LABEL[argument.kind]), argument.text)] : []),
     ...(argument?.sourceUrl ? [`<p dir="ltr">${escapeHtml(argument.sourceUrl)}</p>`] : []),

@@ -1,5 +1,6 @@
+import type { Firestore } from 'firebase-admin/firestore';
 import { NextRequest, NextResponse } from 'next/server';
-import { carryCritiques, Collections, critiquesToCarry, EvidenceStatus, isResearchArgument, isScoredArgument, Statement, StatementType } from '@freedi/shared-types';
+import { carryCritiques, Collections, critiquesToCarry, EvidenceStatus, isDocumentItem, isResearchArgument, isScoredArgument, ResearchPlace, Statement, StatementType } from '@freedi/shared-types';
 import {
   openForWriting,
   Refusal,
@@ -17,9 +18,10 @@ import {
   readPolarity,
   readSourceUrl,
   readText,
+  stoodBefore,
   wasTested,
 } from '@/lib/researchMode/arguments';
-import { readAnswer, readQuestion } from '@/lib/researchMode/proposals';
+import { checkNoAnswers, readAnswer, readQuestion } from '@/lib/researchMode/proposals';
 import { queueJob, queueScores } from '@/lib/researchMode/jobs';
 
 interface RouteContext {
@@ -105,7 +107,16 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
   });
 }
 
-/** DELETE: the author while it is untested (a critique that came along: always), an admin at any time. Nothing is erased. */
+/** Whoever wrote the new text does not say that it passed. */
+async function isOnOwnText(db: Firestore, place: ResearchPlace, uid: string): Promise<boolean> {
+  const { parentId } = place.node;
+  // The original text belongs to the document, not to whoever imported it
+  if (parentId === place.paragraph.statementId) return false;
+
+  return (await db.collection(Collections.statements).doc(parentId).get()).data()?.creatorId === uid;
+}
+
+/** DELETE: with { answersMe }, the critic of an old critique accepts the new text. Else: the author while it is untested (a critique that came along: always), an admin at any time. Nothing is erased. */
 export async function DELETE(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   return respond('researchApi.deleteArgument', async () => {
     const { argumentId } = await params;
@@ -117,6 +128,12 @@ export async function DELETE(request: NextRequest, { params }: RouteContext): Pr
       return refuse(STATUS.FORBIDDEN, 'Only its author or an admin can delete an argument');
     }
 
+    const answersMe = (await readBody(request)).answersMe === true;
+    const isOwnText = answersMe && (await isOnOwnText(db, place, identity.uid));
+    if (answersMe && (place.node.creatorId !== identity.uid || !place.node.researchCarriedFrom || isOwnText)) {
+      return refuse(STATUS.FORBIDDEN, 'Only its critic, on the text of another person');
+    }
+
     await db.runTransaction(async (transaction) => {
       await readLive(transaction, db, argumentId);
       const { researchCarriedFrom, researchAnswers, researchLink } = place.node;
@@ -125,11 +142,15 @@ export async function DELETE(request: NextRequest, { params }: RouteContext): Pr
       if (!isAdmin && !researchCarriedFrom && (await wasTested(transaction, db, argumentId))) {
         throw new Refusal(STATUS.CONFLICT, TESTED);
       }
+      const isItem = isDocumentItem(place.node);
+      if (isItem && !isAdmin) await checkNoAnswers(transaction, db, argumentId);
+      // Its critic is satisfied. One that stood before was a test, and the new text passed it
+      const isPassed = answersMe && (await stoodBefore(transaction, db, place.node));
       transaction.update(db.collection(Collections.statements).doc(argumentId), {
-        hide: true,
+        ...(isPassed ? { researchIsAnswered: true } : { hide: true }),
         lastUpdate: Date.now(),
       });
-      queueScores(transaction, db, place);
+      if (!isItem) queueScores(transaction, db, place);
     });
 
     return NextResponse.json({ success: true });

@@ -74,3 +74,40 @@ it('a question is no argument', () => {
 	const question = { statementType: StatementType.evidence, researchValidity: BETA_PRIOR_VALIDITY, researchLink: ResearchLink.question };
 	expect(isScoredArgument(question as unknown as Statement)).toBe(false);
 });
+
+describe('a question about the whole document', () => {
+	const item = (link: ResearchLink, parentId = 'doc') => ({
+		statementType: StatementType.evidence,
+		researchValidity: BETA_PRIOR_VALIDITY,
+		researchLink: link,
+		researchDocumentId: 'doc',
+		parentId,
+	});
+	const answer = { statementType: StatementType.option, parentId: 'q', statement: 'Both', researchScore: UNTESTED_RESEARCH_SCORE };
+	const tree: Record<string, Record<string, unknown>> = {
+		doc: { statementType: 'document', parentId: 'g', signSettings: { researchMode: true } },
+		q: item(ResearchLink.question),
+		n: item(ResearchLink.note),
+		a: answer,
+		k: { statementType: StatementType.evidence, researchValidity: BETA_PRIOR_VALIDITY, parentId: 'a' },
+		onNote: { ...answer, parentId: 'n' },
+	};
+	const find = (id: string, statements = tree) =>
+		findResearchPlace(async (key) => {
+			const fields = statements[key];
+
+			return fields && ({ statementId: key, ...fields } as unknown as Statement);
+		}, id);
+
+	it('holds its answers as a paragraph does, and none is the text', async () => {
+		expect(await find('k')).toMatchObject({ documentId: 'doc', paragraph: { statementId: 'q' }, wording: { statementId: 'a' }, isCurrent: false, isEarlier: false });
+		expect(await find('q')).toMatchObject({ wording: { statementId: 'q' }, isCurrent: false });
+		expect(await find('n')).toMatchObject({ node: { statementId: 'n' } });
+	});
+
+	it('a remark has no answers; a deleted question, or one with the mode off, is gone', async () => {
+		expect(await find('onNote')).toBeNull();
+		expect(await find('a', { ...tree, q: { ...tree.q, hide: true } })).toBeNull();
+		expect(await find('q', { ...tree, doc: { ...tree.doc, signSettings: {} } })).toBeNull();
+	});
+});

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Collections, isResearchArgument, isResearchQuestion, ResearchExamination, ResearchFacet, ResearchLink, Statement, StatementType } from '@freedi/shared-types';
+import { Collections, isResearchArgument, isResearchPart, isScoredArgument, ResearchExamination, ResearchFacet, ResearchLink, Statement, StatementType } from '@freedi/shared-types';
 import {
   openForWriting,
   Refusal,
@@ -30,7 +30,7 @@ async function openExamination(
   const writer = await openForWriting(request, argumentId);
   if (writer instanceof NextResponse) return writer;
   const { node } = writer.place;
-  if (!isResearchArgument(node) || isResearchQuestion(node)) return refuse(STATUS.NOT_FOUND, 'Not found');
+  if (!isScoredArgument(node) && !isResearchPart(node)) return refuse(STATUS.NOT_FOUND, 'Not found');
   const { uid } = writer.identity;
   if (node.creatorId === uid && facet !== 'wanted') {
     return refuse(STATUS.FORBIDDEN, 'You cannot examine your own argument');

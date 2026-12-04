@@ -10,6 +10,7 @@ import { POST as add } from '../../../../app/api/research/arguments/route';
 import { PUT as edit, DELETE as remove } from '../../../../app/api/research/arguments/[argumentId]/route';
 import { POST as examine, DELETE as withdraw } from '../../../../app/api/research/arguments/[argumentId]/examination/route';
 import { GET as readDocument } from '../../../../app/api/research/documents/[documentId]/route';
+import { POST as addItem } from '../../../../app/api/research/documents/[documentId]/items/route';
 import { GET as readDraft, POST as requestDraft } from '../../../../app/api/research/drafts/route';
 import { POST as propose } from '../../../../app/api/suggestions/[paragraphId]/route';
 import type { ResearchDocumentView } from '../viewTypes';
@@ -235,6 +236,30 @@ describe('an old critique on the new wording', () => {
     expect(store.statements.k.hide).toBeUndefined();
   });
 
+  it('accepted by the critic, stays as a passed test when it stood before', async () => {
+    const accept = () => remove(call({ answersMe: true }, 'DELETE'), on(copy));
+    store.statements.k.researchValidity = { ...BETA_PRIOR_VALIDITY, alpha: 5, stands: 0.9 };
+    signIn('reader');
+    expect((await accept()).status).toBe(403);
+    signIn('critic');
+    expect((await accept()).status).toBe(200);
+    expect(store.statements[copy]).toMatchObject({ researchIsAnswered: true });
+    expect(store.statements[copy].hide).toBeUndefined();
+  });
+
+  it('accepted by the critic, leaves when nobody examined it before', async () => {
+    signIn('critic');
+    await remove(call({ answersMe: true }, 'DELETE'), on(copy));
+    expect(store.statements[copy].hide).toBe(true);
+    expect(store.statements[copy].researchIsAnswered).toBeUndefined();
+  });
+
+  it('whoever wrote the new text does not accept it for themselves', async () => {
+    store.statements.k.creatorId = 'proposer';
+    store.statements[copy].creatorId = 'proposer';
+    expect((await remove(call({ answersMe: true }, 'DELETE'), on(copy))).status).toBe(403);
+  });
+
   it('is not reworded', async () => {
     signIn('critic');
     expect((await edit(call({ text: 'Softer' }, 'PUT'), on(copy))).status).toBe(409);
@@ -336,5 +361,69 @@ describe('drafts', () => {
     expect((await ask()).status).toBe(409);
     store.statements.doc.signSettings = { researchMode: false };
     expect((await ask()).status).toBe(404);
+  });
+});
+
+describe('about the whole document', () => {
+  const inDocument = { params: Promise.resolve({ documentId: 'doc' }) };
+  const addAbout = async (link: string, text = 'Majority or minority?') => {
+    const response = await addItem(call({ link, text }), inDocument);
+
+    return { status: response.status, id: (await response.json()).itemId as string };
+  };
+  const answer = (questionId: string, text = 'The minority too') =>
+    propose(call({ ...proposal, suggestedContent: text, improvesOn: undefined }), { params: Promise.resolve({ paragraphId: questionId }) });
+
+  it('a question has answers that compete, can be improved, and replace nothing', async () => {
+    const { id } = await addAbout('question');
+    const first = (await (await answer(id)).json()).suggestion.suggestionId as string;
+    expect((await answer(id)).status).toBe(409);
+    const body = { ...proposal, suggestedContent: 'The minority, when it is large', improvesOn: first };
+    expect((await propose(call(body), { params: Promise.resolve({ paragraphId: id }) })).status).toBe(200);
+    expect((await add(call({ parentId: first, text: 'How large?', dialecticType: 'critique' }))).status).toBe(200);
+    const seen = await view();
+    expect(seen.documentQuestions).toMatchObject([{ itemId: id, text: 'Majority or minority?' }]);
+    const answers = seen.wordings.filter(({ paragraphId }) => paragraphId === id);
+    expect(answers).toHaveLength(2);
+    expect(answers.every(({ isCurrent }) => !isCurrent)).toBe(true);
+    expect(answers.find(({ wordingId }) => wordingId === first)?.arguments).toHaveLength(1);
+  });
+
+  it('takes no votes and no arguments itself, and an answer to it is no wording it improves', async () => {
+    const { id } = await addAbout('question');
+    signIn('other');
+    expect((await examine(call({ vote: 'endorse' }), on(id))).status).toBe(404);
+    expect((await add(call({ parentId: id, text: 'No way', dialecticType: 'critique' }))).status).toBe(400);
+    const body = { ...proposal, improvesOn: id };
+    expect((await propose(call(body), { params: Promise.resolve({ paragraphId: id }) })).status).toBe(400);
+  });
+
+  it('the asker deletes it only while nobody answered, an admin always with its answers', async () => {
+    const { id } = await addAbout('question');
+    await answer(id);
+    expect((await remove(call(undefined, 'DELETE'), on(id))).status).toBe(409);
+    (checkAdminAccess as jest.Mock).mockResolvedValue({ isAdmin: true, permissionLevel: 'admin', isViewer: false });
+    expect((await remove(call(undefined, 'DELETE'), on(id))).status).toBe(200);
+    const seen = await view();
+    expect(seen.documentQuestions).toEqual([]);
+    expect(seen.wordings.some(({ paragraphId }) => paragraphId === id)).toBe(false);
+  });
+
+  it('a remark is only read: no answers, no arguments, no link from a sentence', async () => {
+    const { id } = await addAbout('note', 'Let us stop and check');
+    expect((await answer(id)).status).toBe(404);
+    expect((await add(call({ parentId: id, text: 'No way', dialecticType: 'critique' }))).status).toBe(400);
+    expect((await add(call({ parentId: 'p', text: 'A remark', link: 'note' }))).status).toBe(400);
+    expect((await view()).processNotes).toMatchObject([{ itemId: id, text: 'Let us stop and check' }]);
+    expect((await remove(call(undefined, 'DELETE'), on(id))).status).toBe(200);
+    expect((await view()).processNotes).toEqual([]);
+  });
+
+  it('is refused with the mode off, and to whoever did not sign in', async () => {
+    (verifyAuthHeader as jest.Mock).mockResolvedValue(null);
+    expect((await addAbout('question')).status).toBe(401);
+    store.statements.doc.signSettings = {};
+    signIn('reader');
+    expect((await addAbout('question')).status).toBe(404);
   });
 });

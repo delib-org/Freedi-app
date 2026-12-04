@@ -433,6 +433,7 @@ export const StatementSchema = object({
 	researchLink: optional(enum_(ResearchLink)), // on evidence that is not an argument
 	researchPartOf: optional(array(string())), // on a premise or consequence: the wordings that have it
 	researchCarriedFrom: optional(string()), // on a critique: the one it repeats on a new text
+	researchIsAnswered: optional(boolean()), // on a carried critique: its critic says the new text answers it
 	researchSupersededBy: optional(string()), // on an argument: its new version, with the answer in it
 	researchAnswers: optional(string()), // on a proposal or argument: the question it answers
 	researchAnswerText: optional(string()), // the answer, before it became part of the sentence

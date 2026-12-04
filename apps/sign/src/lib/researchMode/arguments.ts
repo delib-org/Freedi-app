@@ -45,7 +45,7 @@ export function readText(value: unknown): string {
 /** A question, a premise or a consequence; undefined: an argument. */
 export function readLink(value: unknown): ResearchLink | undefined {
   if (value === undefined) return undefined;
-  const link = Object.values(ResearchLink).find((each) => each === value);
+  const link = Object.values(ResearchLink).find((each) => each === value && each !== ResearchLink.note);
   if (!link) throw new Refusal(STATUS.BAD_REQUEST, 'Choose question, premise or consequence');
 
   return link;
@@ -75,6 +75,14 @@ export async function readBody(request: Request): Promise<Record<string, unknown
   const body: unknown = await request.json().catch(() => null);
 
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+}
+
+/** For what is about the whole document: it is its own paragraph. */
+export function placeOfDocument(document: Statement, documentId: string): ResearchPlace {
+  // As proposals have it, also in a document inside a group: deleting a person's data reads it
+  const self = { ...document, statementId: documentId, topParentId: documentId };
+
+  return { document: self, documentId, paragraph: self, wording: self, node: self, isEarlier: false, isCurrent: true };
 }
 
 type Author = Pick<ParticipantIdentity, 'uid' | 'displayName'>;
@@ -132,6 +140,17 @@ export function buildArgument(
   };
 }
 
+/** A question or a remark about the whole document. */
+export function buildDocumentItem(
+  document: Statement,
+  documentId: string,
+  author: Author,
+  text: string,
+  link: ResearchLink.question | ResearchLink.note
+): Statement {
+  return { ...buildEvidence(document, placeOfDocument(document, documentId), author, text), evidenceStatus: EvidenceStatus.scored, researchLink: link };
+}
+
 /** A question, a premise or a consequence. No AI scores it: it has no side. */
 export function buildClaim(
   parent: Statement,
@@ -152,6 +171,7 @@ export function buildClaim(
 export function checkMayAdd(parent: Statement, link: ResearchLink | undefined): void {
   const isWrong =
     isResearchQuestion(parent) ||
+    parent.researchLink === ResearchLink.note ||
     (link === ResearchLink.question && isResearchPart(parent)) ||
     (link !== undefined && link !== ResearchLink.question && isResearchArgument(parent));
   if (isWrong) throw new Refusal(STATUS.BAD_REQUEST, 'It cannot be added here');
@@ -226,6 +246,19 @@ export async function readLive(
   if (!statement || statement.hide === true) throw new Refusal(STATUS.NOT_FOUND, 'Not found');
 
   return statement;
+}
+
+const EVEN = 0.5;
+
+/** Whether the critique that a carried one repeats stands on the earlier text. */
+export async function stoodBefore(transaction: Transaction, db: Firestore, carried: Statement): Promise<boolean> {
+  const originalId = carried.researchCarriedFrom;
+  if (!originalId) return false;
+  const original = (await transaction.get(db.collection(Collections.statements).doc(originalId))).data() as
+    | Statement
+    | undefined;
+
+  return original !== undefined && original.hide !== true && (original.researchValidity?.stands ?? EVEN) > EVEN;
 }
 
 /** Whether someone examined the argument or answered it. */

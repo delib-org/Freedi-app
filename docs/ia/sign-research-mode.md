@@ -538,3 +538,153 @@ Admin adds: Delete of any item. No more judgement than a researcher. A guest's J
 Fixed: objects, words, places, one mark, what closes what, who sees what. Yours: the keys of the three places, the icons of Ask, Check this, part, consequence and blocked, how likely and unlikely differ beyond place, the width at which words give way to icons, the short names on a phone. Keys follow 16.13. Assumed, to confirm: the rows marked [assumed]; native reading of (?). Questions nobody answers have no deadline; a reminder is left for later.
 
 **Colour (Tal, 2026-12-04).** Blue means a question, as in the main app (`--question`): the Ask key, the open-questions mark, the count in the work bar, the form and every question. Nothing else uses it.
+
+## 18. Answered critiques, questions on the whole document, and leading people (2026-12-04)
+
+Adds to section 17; where they differ, 18 holds. [assumed] = decided here, not in the approved changes. Keys are `researchMode.*`, in all seven language files. Mode off: nothing. Never on screen: premise, corroboration, evidence.
+
+**Object changes**
+
+| Concept (code) | EN / HE | Lives under | Life |
+|---|---|---|---|
+| Old critique (`researchIsAnswered`), one more end | Answered / קיבלה מענה | the improving wording | Waiting → Judged, or → Answered (passed, half), or → gone |
+| Document question (`isDocumentQuestion`: evidence, `researchLink: question`, parent = the document) | Question about the whole document / שאלה על כל המסמך | document | No answer yet → Has answers; Deleted. Never closed, never a critique |
+| Answer (`option`, parent = the document question) | Answer / תשובה | document question | as a proposed wording; never current, never earlier |
+| Process note (`processNotes`: evidence, `researchLink: note`, parent = the document) | How we work / על דרך העבודה | document | Posted → Deleted |
+
+All are written by the server only. Process notes and questions are never scored and never sent to the AI.
+
+### 18.1 "This answers me"
+
+- Only the critic, on the carried copy, after one confirmation that says what will happen.
+- **It stood on the earlier wording** (examined there, and standing, when the key is confirmed; stored once): the copy stays, readable, with "Answered: the critic agrees" beside its label. The critic's word counts as one "No, not any more", so as a passed test at half credit, and fulfils "survived a critique". It no longer waits, so it stops pausing the period.
+- **It had not stood, or was not examined**: the copy leaves, with what is under it. The earlier wording keeps its own.
+- Others may still answer "Does it still apply?" and argue on it, and their answers count beside the critic's word [assumed]: one person's word does not close a question for all. It waits for nobody.
+- **Absent** [assumed]: for a critic who proposed this improving wording, since nobody passes their own test. There is no undo; a critic who changes their mind writes a new critique.
+
+### 18.2 Questions about the whole document
+
+**Place.** A block above the first paragraph, under the work bar: heading, questions, one key. Blue (`--question`) for question and key only; answers look as proposals do.
+
+0 Document
+1   Questions about the whole document
+1     Question: sentence, then one row: Answers (n) · Suggest an answer · [Delete]
+2       Answer: sentence, then want it · holds up · Check this · Ask · [one mark] · tools
+3         Is it right? / Can it hold? / What will happen?
+1   Paragraph (as in 17.2)
+
+- A closed question shows its leading answer under it, if its score is above 0. Opening shows all, leading first, the sort as for proposals. Newest question first; more than three behind "Show {n} more". One linked to is never behind it.
+- **Answer = wording, minus the text.** Thumbs, three places, Ask, improve, carried critiques, blocked: the same. Absent: current text, differences, replacement steps, crown words about replacing, earlier wordings, "Close to replacing".
+- Only the leading answer carries the crown. Nothing is decided by it; no deadline, no confirmation.
+- **How it differs from a sentence's Ask.** Ask sits on a sentence: something in *it* is unclear, its answer becomes a new wording. This key is only in this block, always says "the whole document", and its answers compete beside one another. It has no "Turn into a critique", does not enter "Questions on your texts", and puts a mark on no sentence. Asking inside an answer is an ordinary Ask; answering that makes an improved answer.
+- **States.** Empty, can write: the heading, one line and the key. Empty, can only read: the block is absent. Guest: the key goes to sign in and comes back here. Question without answers: "No answers yet" and the key. Loading: with the document. Not saved: the text stays, `notSaved`. Same answer: `duplicateAnswer` and a link. Frozen: reading only.
+- **Who.** Ask and Suggest: whoever may propose a wording [assumed, for "may write"]. Reader: reads. The asker may answer, and judges the answers of others.
+- **Delete.** Asker: while there is no answer. Admin: any; with answers the confirmation names how many go with it. Answer: as a proposed wording (author while nobody else evaluated or argued; admin any). Deleting the last answer returns "No answers yet". No editing.
+- **Limits** [assumed]. Question: the length of an argument; 60 questions and process notes together per person and document, deleted ones too. Answers: as proposed wordings. Over a limit: `tooMany`, and the text stays.
+- **Links.** `question=<id>` opens the question; `wording=<answer id>` opens its question, the answer and Check this. Argument and part links inside follow. Inside the page the question stands where a paragraph does (`paragraph=<question id>`). Closing or Back as in 17.2. Gone: `noLongerAvailable`, and the block.
+- **Filters.** A question is one item beside the paragraphs. Waiting: something in its answers waits for me. Wanted, not holding up: one of its answers. Mine: my question or answer. Near: never. No match: the block is hidden; counts include it.
+- **Next.** The block comes first in document order; inside, questions as shown, answers leading first, then 17.6. Evaluating never waits, as today. A question without an answer waits for nobody.
+- **Emails.** New question, and each new answer with its question. Both follow 14: no votes, no names.
+
+### 18.3 Suggest what would solve this
+
+- A key on a critique that stands, is directly of a live wording or answer, and is not answered. Its row only; for anyone who may propose, its critic too.
+- It opens the existing composer of that wording (`improvesOn`, same draft), with the critique quoted above the field. Post: to the new wording, where the critique is asked again.
+- The field starts with the wording's text, so a placeholder cannot show there. The same words stand as one line under the quote, in place of `freshStart`; as a real placeholder when the field is emptied and in "Suggest an answer".
+- Critique composer: the placeholder changes when Critique is chosen; for Strengthen it stays. No check that a number is there.
+
+### 18.4 A later critique on an earlier wording
+
+- When a critique placed directly on a wording first stands, it is copied to each live wording that improves that one, and to those that improve them, once each. Label, question, keys and counting: as other carried ones (17.4, 18.1).
+- A critique that never stands is not copied. A copy stays even if its original falls later.
+- Not copied: to one that already has it or its answered copy, to a replaced wording, from a replaced wording. Nothing can be added there. A copy that left by 18.1 is not copied back.
+- It waits like any old critique, so it pauses a running period. No email: the critique itself was sent. Limits of the critic do not count copies.
+
+### 18.5 Leading to the tools
+
+**The line.** Under the wording's row, one slim line: one key and a close key.
+
+| I press | Key | It opens |
+|---|---|---|
+| Thumbs down | What could go wrong? | Check this, What will happen?, the Add form open |
+| Thumbs up | What must be true for this? | Check this, Can it hold?, the Add form open |
+
+- **Appears** only when all hold: my press has just been saved as a new or changed evaluation; I may write; the wording is live and not mine; I have added none of that kind there; no form is open; no line was shown for this wording before. Never on load, from a link, or after taking a thumb back.
+- **Goes** by its key, its close key, taking back or changing the thumb, leaving the paragraph, or another wording's line. Never by a timer.
+- **Never again**: shown once per wording, per browser, whichever thumb. After three closings in one document with none used, no line appears in that document. Nothing is stored on the server [assumed].
+- One on the screen in all: a new one replaces the old. It is announced politely and takes no focus.
+
+**The main key.** When nothing waits, and I may write, the work bar's main key is "What could happen? To the next sentence".
+- It goes through the sentences that have no consequence from anyone: answers that lead, then each paragraph's current wording, in document order; proposals not. Headings and empty paragraphs are skipped. The place opens with its empty line; the Add key has focus, and no form opens.
+- One passed without adding is not offered again until reload. None left: `nothingWaits` and its tick, as today. If something starts to wait, "Check the next one" returns.
+- It is the bar's usual key, not a second prompt; it is never counted.
+
+### 18.6 How we work
+
+- For "let us stop and check". An icon key with its name and a count in the first row of the work bar, after How it works. It opens a panel under the bar, closed on load; a second press, Escape or Back closes it. On a phone: the same, full width.
+- The panel: one line of help, the one-field form (opened by its key), the list, newest first, all plain sentences with who and when. More than ten behind "Show {n} more".
+- No thumbs, replies, checks, marks, waiting, filter, email or link of its own. Never near a sentence: paragraph notes ("הערות (ללא ניקוד)") are old comments on one paragraph, closed to writing; their name is not used here.
+- Who: writing for researchers; guest to sign in; reader reads. Delete, with `confirmDelete`: author any time, admin any. Limits as in 18.2. Frozen: reading only.
+- Empty: the line `noProcess` and the key; a reader with nothing to read does not see the icon key.
+
+### 18.7 Screen inventory and flows
+
+| Screen | Single job | Where | States |
+|---|---|---|---|
+| Questions about the whole document | Ask, find, compare answers | top of the document | 18.2 |
+| Question, open | Choose between answers, add one | `?question=` | none · some · deleted |
+| Answer, Check this | Judge one answer | `?wording=` | as 17.8 |
+| Answered critique | Read what was passed | in Is it right? | answered |
+| Lead line | Offer one tool | under a wording | shown · gone |
+| How we work | Say something about the process | work bar panel | empty · list · frozen |
+
+Flows (steps from the document): ask about the document 3 (key, write, Post). Suggest an answer 3. Judge an answer 2 (open the question, thumb). "This answers me" 2 from the critique. Solve a critique 3 from the critique. Use the line 3 (key, write, Post). Add a consequence from the bar 4. Write on the process 4 (icon, key, write, Post).
+
+### 18.8 Labels (NEW)
+
+| Key | EN | HE |
+|---|---|---|
+| answered | Answered: the critic agrees | קיבלה מענה: כותב הביקורת מסכים (?) |
+| answersMeStood · answersMeGone | It stays here, marked answered · It leaves this sentence and stays on the earlier one | תישאר כאן ותסומן כמי שקיבלה מענה · תוסר מכאן ותישאר במשפט הקודם |
+| docQuestions · hint.docQuestions | Questions about the whole document · Everyone can suggest an answer | שאלות על כל המסמך · כולם יכולים להציע תשובה |
+| askDocument · askDocumentPlaceholder | Ask about the whole document · For example: majority or minority? | לשאול על כל המסמך · למשל: רוב או מיעוט? |
+| noDocQuestions | A question that concerns the whole document? Ask it here | שאלה שנוגעת לכל המסמך? כאן שואלים |
+| suggestAnswer · answerPlaceholder | Suggest an answer · Your answer. An example with numbers helps | להציע תשובה · התשובה שלך. דוגמה עם מספרים עוזרת |
+| proposedAnswer · noAnswers | Answer · No answers yet | תשובה · אין עדיין תשובות |
+| leadingAnswer · improveAnswer | Leading: {answer} · Improve this answer | מובילה: {answer} · לשפר את התשובה |
+| duplicateAnswer · freshStartAnswer | This answer is already here · The new answer starts untested. Critiques that still stand will be asked again. | התשובה הזו כבר קיימת · תשובה חדשה מתחילה בלי בחינה. ביקורות שעומדות בעינן ייבחנו שוב. |
+| deleteWithAnswers | Delete the question and its {n} answers | למחוק את השאלה ואת {n} התשובות |
+| tooMany | You have written enough here | כבר כתבת כאן מספיק |
+| carriedAnswer | Critique of an earlier answer | ביקורת על תשובה קודמת |
+| relation.strengthen.answer · relation.critique.answer | Strengthens the answer · Critique of the answer | חיזוק של התשובה · ביקורת על התשובה |
+| email.newDocQuestion · email.newAnswer | New question about the whole document · New answer | שאלה חדשה על כל המסמך · תשובה חדשה |
+| solve · solveHelp | Suggest what would solve this · Change the text so it solves this. An example with numbers helps | להציע מה יפתור את זה · לשנות את הטקסט כך שיפתור. דוגמה עם מספרים עוזרת |
+| critiquePlaceholder | What is wrong? An example with numbers helps | מה לא נכון? דוגמה עם מספרים עוזרת |
+| lead.down · lead.up · lead.close | What could go wrong? · What must be true for this? · Close | מה עלול להשתבש? · מה חייב להיות נכון? · לסגור |
+| lead.next · hint.leadNext | What could happen? To the next sentence · Nothing waits for you. These have no consequences yet | מה עלול לקרות? למשפט הבא · שום דבר לא ממתין לך. למשפטים אלה אין עדיין תוצאות |
+| process · hint.process | How we work · Something about the way we work? No score | על דרך העבודה · משהו על הדרך שבה עובדים? בלי ניקוד |
+| addProcess · processPlaceholder · noProcess | Write about how we work · For example: let us stop and check · Nothing written yet | לכתוב על דרך העבודה · למשל: בואו נעצור ונבדוק · עוד לא נכתב דבר |
+
+### 18.9 Labels (CHANGED: they must fit an answer too, or are no longer true)
+
+| Key | EN | HE |
+|---|---|---|
+| answersMeHelp | removed; `answersMeStood` / `answersMeGone` | הוסר |
+| answersMeYes | Yes, it answers me | כן, זה עונה לי |
+| evaluateQuestion | Do you want this? | האם זה רצוי בעיניך? |
+| hint.for · hint.against | You want this. · You do not want this. | אתם רוצים את זה. · אתם לא רוצים את זה. |
+| leads · hint.leads (answer: hint absent) | The leading proposal · unchanged | ההצעה המובילה · ללא שינוי |
+| noArguments | No arguments yet. What would strengthen or criticise this? | אין עדיין טיעונים. מה יחזק או יבקר את זה? |
+| ownWording · ownWordingCarried | Yours. Others evaluate it. · Yours. Others judge here | שלך. אחרים מעריכים. · שלך. אחרים שופטים כאן |
+| improvedBy · backToArguments | There is an improvement: {wording} · All arguments here | יש שיפור: {wording} · כל הטיעונים כאן |
+| filter · noMatch · showAllParagraphs | What to show · Nothing matches. · Show everything | מה להציג · אין מה להציג. · להציג הכול |
+| hint.filter | Shows only these: {n} | מציג רק את אלה: {n} |
+| numberHelp.combinedScore | Evaluation and holding up together. The highest proposal leads. | הערכה ועמידה במבחן יחד. ההצעה עם הציון הגבוה ביותר מובילה. |
+
+Reused: `question`, `answerList` (Answers, with count), `ask`, `sort`, `sortLeading`, Post, Cancel, Delete, `confirmDelete`, `notSaved`, `showMore`, `noLongerAvailable`. `answer` (the verb on a sentence's question) is not used here.
+
+### 18.10 Replaced, assumed, and handoff
+
+- Replaces: 17.3 and 17.4 on "This answers me"; "nothing waits" (15, 17.4) keeps its tick only when the main key has no sentence to offer; 17.1 "questions on wordings and arguments only"; 17.8 "a place is not opened by itself" except by the line and the main key, which people press.
+- Changes if wrong: 18.1 [assumed] lines; who may ask (18.2); browser memory (18.5); no email for process notes (18.6). Other apps must not list document questions, answers or notes; check this before building.
+- UX decides: the look of the block, the line and the answered mark, icons, the widths at which words give way. Fixed: places, words, order, one line at a time, blue for questions only, targets and text fit for an 80-year-old at 200%.

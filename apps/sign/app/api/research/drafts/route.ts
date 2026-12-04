@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   Collections,
+  isDocumentItem,
   isResearchPart,
   isResearchQuestion,
   isScoredArgument,
@@ -24,6 +25,7 @@ const DAY_LENGTH = 10;
 async function buildRequest(writer: ResearchWriter, body: Record<string, unknown>): Promise<ResearchDraftRequest> {
   const { db, place } = writer;
   const { node, wording } = place;
+  if (isDocumentItem(node)) throw new Refusal(STATUS.BAD_REQUEST, 'Only for a wording');
   if (body.kind === 'join') {
     const question = node;
     if (!isResearchQuestion(question)) throw new Refusal(STATUS.BAD_REQUEST, 'Question not found');

@@ -54,6 +54,8 @@ export enum ResearchLink {
 	premise = 'premise',
 	/** What follows if the wording is adopted. */
 	consequence = 'consequence',
+	/** A remark about how the work is done: nobody votes on it. */
+	note = 'note',
 }
 
 /**

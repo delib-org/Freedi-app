@@ -6,6 +6,7 @@ import {
   critiquesToCarry,
   currentWordingIdOf,
   EvidenceStatus,
+  isDocumentQuestion,
   isEarlierWording,
   isResearchPart,
   isResearchQuestion,
@@ -98,6 +99,16 @@ function answerPart(place: ResearchPlace, proposal: Statement, question: Stateme
   };
 }
 
+/** @throws Refusal when someone answered it already. */
+export async function checkNoAnswers(transaction: Transaction, db: Firestore, questionId: string): Promise<void> {
+  const answers = await transaction.get(
+    db.collection(Collections.statements).where('parentId', '==', questionId).where('statementType', '==', StatementType.option)
+  );
+  if (answers.docs.some((doc) => (doc.data() as Statement).hide !== true)) {
+    throw new Refusal(STATUS.CONFLICT, 'It was already answered');
+  }
+}
+
 async function checkNotHere(
   transaction: Transaction,
   db: Firestore,
@@ -112,6 +123,8 @@ async function checkNotHere(
     ),
   ]);
   const paragraph = paragraphSnap.data() as Statement;
+  const isQuestion = isDocumentQuestion(paragraph);
+  if (isQuestion && paragraph.hide === true) throw new Refusal(STATUS.NOT_FOUND, 'Not found');
   const currentId = currentWordingIdOf(paragraph);
   const running = options.docs
     .map((doc) => doc.data() as Statement)
@@ -119,7 +132,7 @@ async function checkNotHere(
       (option) =>
         option.hide !== true && option.researchScore !== undefined && !isEarlierWording(paragraph, option.statementId)
     );
-  const same = sameWords(paragraph.statement, text)
+  const same = !isQuestion && sameWords(paragraph.statement, text)
     ? currentId
     : running.find((option) => sameWords(option.statement, text))?.statementId;
   if (same !== undefined) throw new DuplicateWording(same);

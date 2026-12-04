@@ -9,7 +9,7 @@ import type { ArgumentView, PartView, QuestionView, ReplacementView, ResearchDoc
 const argument = (argumentId: string, change: Partial<ArgumentView> = {}): ArgumentView => ({
   argumentId, parentId: 'p', text: argumentId, sourceUrl: null, chosen: 'critique', counted: 'critique', isScoring: false,
   isDeleted: false, validity: null, endorsements: 0, rejections: 0, myVote: null, createdAt: 1, isMine: false,
-  authorName: 'A', authorNumber: 1, isCarried: false, supersededBy: null, answers: null, ...change,
+  authorName: 'A', authorNumber: 1, isCarried: false, isAnswered: false, stoodBefore: false, supersededBy: null, answers: null, ...change,
 });
 const validity = (stands: number) => ({ alpha: 2, beta: 2, stands, modelVersion: 'x' });
 const wording = (args: ArgumentView[] = [], change: Partial<WordingView> = {}, mean = 0.5, evaluation = 0): WordingView => ({
@@ -18,7 +18,7 @@ const wording = (args: ArgumentView[] = [], change: Partial<WordingView> = {}, m
   arguments: args, questions: [], parts: [], answers: null, ...change,
 });
 const view = (...wordings: WordingView[]): ResearchDocumentView => ({
-  documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings, earlier: [], replacements: [], myId: null,
+  documentId: 'd', writeBlock: null, isAdmin: false, canPropose: true, wordings, earlier: [], documentQuestions: [], processNotes: [], replacements: [], myId: null,
 });
 const stood = argument('k1', { endorsements: 3, validity: validity(0.9) });
 const failed = argument('k2', { rejections: 3, validity: validity(0.1) });

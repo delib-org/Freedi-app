@@ -3,6 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import {
   Collections,
   DialogicType,
+  isDocumentQuestion,
   isResearchArgument,
   NotificationChannel,
   NotificationFrequency,
@@ -12,6 +13,7 @@ import {
   RESEARCH_DIGEST_PREFIX,
   RESEARCH_EMAIL_PREFIX,
   ResearchFollower,
+  ResearchLink,
   researchFollowerId,
   ResearchPlace,
   SourceApp,
@@ -38,6 +40,10 @@ export function nextDigestAt(now: number): number {
   return today > now ? today : today + DAY_MS;
 }
 
+function emailKind(link: ResearchLink | undefined): Exclude<ResearchLink, ResearchLink.note> | undefined {
+  return link === ResearchLink.note ? undefined : link;
+}
+
 function eventOf(place: ResearchPlace, created: Statement): { event: ResearchEvent; targetPath: string } {
   const { document, documentId, paragraph, wording, node, isCurrent } = place;
   const isArgument = isResearchArgument(created);
@@ -55,13 +61,14 @@ function eventOf(place: ResearchPlace, created: Statement): { event: ResearchEve
     targetPath,
     event: {
       documentTitle: plainText(document.statement),
-      currentText: plainText(paragraph.statement),
+      currentText: created.parentId === documentId ? null : plainText(paragraph.statement),
+      ...(isDocumentQuestion(paragraph) && { isQuestionOfDocument: true }),
       proposedText: isArgument ? onWording : created.statement,
       ...(isArgument &&
         (created.dialecticType || link) && {
           argument: {
             text: created.statement,
-            kind: link ?? (created.dialecticType === DialogicType.critique ? 'critique' : 'strengthen'),
+            kind: emailKind(link) ?? (created.dialecticType === DialogicType.critique ? 'critique' : 'strengthen'),
             replyTo: isResearchArgument(node) ? node.statement : null,
             ...(created.researchSourceUrl && { sourceUrl: created.researchSourceUrl }),
           },
