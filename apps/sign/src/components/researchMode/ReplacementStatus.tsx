@@ -6,7 +6,7 @@ import type { ReplacementBlock } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
 import { DiffView } from '@/components/versionControl/DiffView';
-import { isWaiting, replacementOf, replacementSteps, ReplacementStep, wordingsOf } from '@/lib/researchMode/view';
+import { isWaiting, replacementOf, replacementSteps, ReplacementStep, wordingsOf, wordStateOf, WordState } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import Icon from './Icon';
 import { useResearchMode } from './ResearchModeProvider';
@@ -14,6 +14,7 @@ import { hint } from './hint';
 import styles from './ResearchMode.module.scss';
 
 const PERCENT = 100;
+const HARDLY_TESTED: WordState[] = ['untested', 'early'];
 
 const STEP_ICON = { met: 'check', open: 'target', later: 'clock' } as const;
 
@@ -127,6 +128,18 @@ export default function ReplacementStatus({ paragraphId }: { paragraphId: string
 
   const details = ({ name, blocks, state }: ReplacementStep): React.ReactNode[] => {
     const sentences = blocks.map(sentence);
+    // A wide interval on the current side keeps even a well tested proposal from being clear
+    if (blocks.includes('notClear') && HARDLY_TESTED.includes(wordStateOf(current))) {
+      sentences.push(
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => go({ show: location.show, wording: current.wordingId })}
+        >
+          {t('researchMode.testCurrent')}
+        </button>
+      );
+    }
     if (name !== 'stable' || isEligible) return sentences;
     const isPaused = replacement.blocks.some((block) => block === 'waitingProposed' || block === 'waitingCurrent');
     if (isClose && isPaused) sentences.push(t('researchMode.periodPaused'));

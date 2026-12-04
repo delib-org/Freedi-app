@@ -5859,6 +5859,7 @@
   "researchMode.block.currentLeads": "Die aktuelle Formulierung führt",
   "researchMode.block.notTested": "Noch hat sie keine geprüfte Kritik überstanden",
   "researchMode.block.notClear": "Noch nicht klar, dass sie besser standhält als die aktuelle ({pct} %, nötig {target} %)",
+  "researchMode.testCurrent": "Die aktuelle Formulierung wurde kaum geprüft. Wird auch sie geprüft, wird der Vergleich klarer.",
   "researchMode.block.waitingProposed": "Argumente dazu, die auf Prüfung warten: {n}",
   "researchMode.block.waitingCurrent": "Argumente zur aktuellen Formulierung, die auf Prüfung warten: {n}",
   "researchMode.block.scoring": "Die Werte werden aktualisiert",

@@ -5842,6 +5842,7 @@
   "researchMode.block.currentLeads": "The current wording leads",
   "researchMode.block.notTested": "No critique of it was examined and survived yet",
   "researchMode.block.notClear": "Not yet clear that it holds up better than the current wording ({pct}%, needs {target}%)",
+  "researchMode.testCurrent": "The current wording was hardly tested. Testing it too makes the comparison clearer.",
   "researchMode.block.waitingProposed": "{n} arguments on this wording wait to be examined",
   "researchMode.block.waitingCurrent": "{n} arguments on the current wording wait to be examined",
   "researchMode.block.scoring": "The scores are being updated",

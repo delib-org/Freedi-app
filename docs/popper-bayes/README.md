@@ -5,6 +5,7 @@ How the platform lets ideas be tested (the Popperian half) and how far the resul
 | Document | What it is |
 |---|---|
 | [`sign-research-mode-mechanism.md`](./sign-research-mode-mechanism.md) | The mechanism built in Sign (December 2026), and why each part was chosen |
+| [`beta-evidence-v2-proposal.md`](./beta-evidence-v2-proposal.md) | Proposed, not built: an argument said twice counts once |
 | [`popper-bayesian-ideal-system-literature-review.md`](./popper-bayesian-ideal-system-literature-review.md) | July 2026: what an ideal system would be, from *On Deliberation* and the literature |
 | [`popper-bayesian-method-scientific-review.md`](./popper-bayesian-method-scientific-review.md) | July 2026: review of the two mechanisms that existed then |
 

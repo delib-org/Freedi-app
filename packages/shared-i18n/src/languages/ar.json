@@ -5859,6 +5859,7 @@
   "researchMode.block.currentLeads": "الصياغة الحالية متقدمة",
   "researchMode.block.notTested": "لم تصمد بعد أمام نقد جرى فحصه",
   "researchMode.block.notClear": "لم يتضح بعد أنها أصمد من الصياغة الحالية ({pct}%، المطلوب {target}%)",
+  "researchMode.testCurrent": "الصياغة الحالية لم تُختبر تقريبًا. اختبارها أيضًا يجعل المقارنة أوضح.",
   "researchMode.block.waitingProposed": "حجج على هذه الصياغة بانتظار الفحص: {n}",
   "researchMode.block.waitingCurrent": "حجج على الصياغة الحالية بانتظار الفحص: {n}",
   "researchMode.block.scoring": "يجري تحديث الدرجات",

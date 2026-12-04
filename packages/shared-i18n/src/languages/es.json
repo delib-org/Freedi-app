@@ -5859,6 +5859,7 @@
   "researchMode.block.currentLeads": "La redacción actual lidera",
   "researchMode.block.notTested": "Aún no ha superado ninguna crítica examinada",
   "researchMode.block.notClear": "Aún no está claro que se sostenga mejor que la actual ({pct} %, se requiere {target} %)",
+  "researchMode.testCurrent": "La redacción actual apenas se ha probado. Si también se prueba, la comparación será más clara.",
   "researchMode.block.waitingProposed": "Argumentos sobre esta redacción pendientes de examen: {n}",
   "researchMode.block.waitingCurrent": "Argumentos sobre la redacción actual pendientes de examen: {n}",
   "researchMode.block.scoring": "Se están actualizando las puntuaciones",
