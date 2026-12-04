@@ -5,6 +5,7 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { familyOfDocumentPath } from '@/lib/researchMode/documentsClient';
+import MainAppLink from './MainAppLink';
 import { listPath, publishedCount } from './paths';
 import { useFamily } from './useFamily';
 import researchStyles from '../ResearchMode.module.scss';
@@ -33,6 +34,7 @@ export default function FamilyLine({ documentId }: { documentId: string }) {
       <Link href={listPath(family.questionId, documentId)} className={clsx(researchStyles.linkButton, styles.lineKey)}>
         {t('researchMode.docs.all').replace('{n}', String(publishedCount(family)))}
       </Link>
+      <MainAppLink questionId={family.questionId} />
     </nav>
   );
 }

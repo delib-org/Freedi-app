@@ -6144,5 +6144,6 @@
   "researchMode.docs.face.3": "Intermedio",
   "researchMode.docs.face.4": "Más bien sí",
   "researchMode.docs.face.5": "Mucho",
-  "researchMode.docs.email.newDocument": "Se propuso otro documento"
+  "researchMode.docs.email.newDocument": "Se propuso otro documento",
+  "researchMode.docs.openInMain": "La pregunta en WizCol"
 }

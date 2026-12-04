@@ -16,6 +16,7 @@ import DocumentCards from './DocumentCards';
 import SuggestDocumentDialog from './SuggestDocumentDialog';
 import { useFamily } from './useFamily';
 import HintLayer from '../HintLayer';
+import MainAppLink from './MainAppLink';
 import Icon from '../Icon';
 import researchStyles from '../ResearchMode.module.scss';
 import styles from './Documents.module.scss';
@@ -67,12 +68,15 @@ export default function DocumentsPage({ questionId, fromId }: DocumentsPageProps
       {status === 'ready' && family && (
         <>
           <header className={styles.pageHead}>
-            {home && (
-              <Link href={`/doc/${home.documentId}`} className={researchStyles.linkButton}>
-                <Icon name="back" className={styles.backArrow} />
-                {t('researchMode.docs.backTo').replace('{title}', home.title)}
-              </Link>
-            )}
+            <div className={styles.pageLinks}>
+              {home && (
+                <Link href={`/doc/${home.documentId}`} className={researchStyles.linkButton}>
+                  <Icon name="back" className={styles.backArrow} />
+                  {t('researchMode.docs.backTo').replace('{title}', home.title)}
+                </Link>
+              )}
+              {family.questionId && <MainAppLink questionId={family.questionId} />}
+            </div>
             <h1 dir="auto">
               <span className={researchStyles.visuallyHidden}>{t('researchMode.docs.question')}: </span>
               {family.questionText ?? family.firstTitle}

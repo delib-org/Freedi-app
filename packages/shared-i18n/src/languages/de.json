@@ -6144,5 +6144,6 @@
   "researchMode.docs.face.3": "Dazwischen",
   "researchMode.docs.face.4": "Eher ja",
   "researchMode.docs.face.5": "Sehr",
-  "researchMode.docs.email.newDocument": "Ein anderes Dokument wurde vorgeschlagen"
+  "researchMode.docs.email.newDocument": "Ein anderes Dokument wurde vorgeschlagen",
+  "researchMode.docs.openInMain": "Die Frage in WizCol"
 }
