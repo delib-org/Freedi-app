@@ -100,15 +100,6 @@
 		}
 	}
 
-	&__menuRow {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding-inline: 12px;
-		min-height: var(--tap-min, 44px);
-		color: var(--text-body);
-	}
-
 	&__titleButton {
 		display: block;
 		width: 100%;

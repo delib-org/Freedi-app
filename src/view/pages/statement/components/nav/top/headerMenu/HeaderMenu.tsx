@@ -11,12 +11,15 @@ import TriangleIcon from '@/assets/icons/triangle.svg?react';
 import HomeIcon from '@/assets/icons/homeIcon.svg?react';
 import MapIcon from '@/assets/icons/navMainPageIcon.svg?react';
 import AskIcon from '@/assets/icons/addQuestion.svg?react';
+import GlobeIcon from '@/assets/icons/globe.svg?react';
+import { ChevronDown } from 'lucide-react';
 
 // Components
 import Menu from '@/view/components/menu/Menu';
 import MenuOption from '@/view/components/menu/MenuOption';
 import ChangeLanguage from '@/view/components/changeLanguage/ChangeLanguage';
 import LanguagePill from '@/view/components/atomic/atoms/LanguagePill/LanguagePill';
+import { LANGUAGES } from '@/constants/Languages';
 
 // Styles
 import styles from './HeaderMenu.module.scss';
@@ -70,6 +73,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 }) => {
 	const [showLanguagePopover, setShowLanguagePopover] = useState(false);
 	const languagePillRef = useRef<HTMLButtonElement>(null);
+	const languageRowRef = useRef<HTMLButtonElement>(null);
 
 	const menuIconStyle = {
 		color: headerStyle.backgroundColor,
@@ -94,11 +98,42 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				<ChangeLanguage
 					onClose={() => setShowLanguagePopover(false)}
 					returnFocusRef={languagePillRef}
-					isInline={isTint}
 					align="end"
 				/>
 			)}
 		</span>
+	);
+
+	const currentLanguageName = LANGUAGES.find((lang) => lang.code === currentLanguage)?.label ?? '';
+
+	// In the tint menu the language is an ordinary row; its list opens in place under it.
+	const languageRow = (
+		<>
+			<MenuOption
+				label={t('Language')}
+				icon={<GlobeIcon />}
+				onOptionClick={() => setShowLanguagePopover((prev) => !prev)}
+				buttonRef={languageRowRef}
+				aria-expanded={showLanguagePopover}
+			>
+				<span className={styles.languageCurrent}>{currentLanguageName}</span>
+				<span
+					className={`${styles.languageChevron} ${showLanguagePopover ? styles['languageChevron--open'] : ''}`}
+				>
+					<ChevronDown size={16} aria-hidden="true" />
+				</span>
+			</MenuOption>
+			{showLanguagePopover && (
+				<div className={styles.menuLanguage}>
+					<ChangeLanguage
+						onClose={() => setShowLanguagePopover(false)}
+						returnFocusRef={languageRowRef}
+						isInline
+						align="end"
+					/>
+				</div>
+			)}
+		</>
 	);
 
 	const handleNavigateToMap = (screen: Screen) => {
@@ -204,7 +239,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					</>
 				)}
 				{extraItems}
-				{isTint && <div className={styles.menuLanguage}>{languagePill}</div>}
+				{isTint && languageRow}
 			</Menu>
 
 			{variant === 'default' && languagePill}

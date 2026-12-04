@@ -27,9 +27,20 @@ jest.mock('@/view/components/menu/Menu', () => ({
 }));
 jest.mock('@/view/components/menu/MenuOption', () => ({
 	__esModule: true,
-	default: ({ label, onOptionClick }: { label: string; onOptionClick: () => void }) => (
-		<button type="button" onClick={onOptionClick}>
+	default: ({
+		label,
+		onOptionClick,
+		children,
+		'aria-expanded': ariaExpanded,
+	}: {
+		label: string;
+		onOptionClick: () => void;
+		children?: React.ReactNode;
+		'aria-expanded'?: boolean;
+	}) => (
+		<button type="button" onClick={onOptionClick} aria-expanded={ariaExpanded}>
 			{label}
+			{children}
 		</button>
 	),
 }));
@@ -118,9 +129,19 @@ describe('HeaderMenu Ask a question row', () => {
 });
 
 describe('HeaderMenu language list', () => {
+	it('inside the menu, is a labelled row showing the current language by its own name', () => {
+		renderMenu(undefined, undefined, 'tint');
+		const row = screen.getByRole('button', { name: /^Language/ });
+		expect(row).toHaveTextContent('English');
+		expect(row).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByText('language')).toBeNull();
+	});
+
 	it('inside the menu, opens in place so the menu does not cut it off', () => {
 		renderMenu(undefined, undefined, 'tint');
-		fireEvent.click(screen.getByText('language'));
+		const row = screen.getByRole('button', { name: /^Language/ });
+		fireEvent.click(row);
+		expect(row).toHaveAttribute('aria-expanded', 'true');
 		expect(screen.getByTestId('languages').dataset.inline).toBe('true');
 	});
 

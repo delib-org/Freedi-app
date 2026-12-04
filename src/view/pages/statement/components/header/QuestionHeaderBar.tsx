@@ -130,12 +130,7 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 						: undefined
 				}
 				isFollowMeActive={isFollowMeActive}
-				extraItems={
-					<div className={styles.header__menuRow}>
-						<NotificationSettingsButton statementId={statement.statementId} />
-						<span>{t('Notification settings')}</span>
-					</div>
-				}
+				extraItems={<NotificationSettingsButton statementId={statement.statementId} asMenuRow />}
 			/>
 		</div>
 	);

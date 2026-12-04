@@ -175,3 +175,11 @@
 		opacity: 1;
 	}
 }
+// Panel opened from a menu row: sits in the flow under the row, not floating.
+.inlinePanel {
+	width: 100%;
+	max-height: 60vh;
+	overflow-y: auto;
+	background-color: var(--card-default);
+	border-bottom: 1px solid rgba(199, 215, 247, 0.4);
+}
