@@ -16,6 +16,9 @@ import { openForWriting, Refusal, refuse, respond, ResearchWriter, STATUS } from
 import { readBody, readLive, readText } from '@/lib/researchMode/arguments';
 import { plainText } from '@/lib/researchMode/emailContent';
 import { queueJob } from '@/lib/researchMode/jobs';
+import { documentExcerpt, openFamilyForWriting } from '@/lib/researchMode/family';
+import type { ParticipantIdentity } from '@/lib/auth/requestIdentity';
+import type { Firestore } from 'firebase-admin/firestore';
 
 /** Each is an AI call. */
 const MAX_PER_DAY = 60;
@@ -56,8 +59,39 @@ async function buildRequest(writer: ResearchWriter, body: Record<string, unknown
   };
 }
 
+interface OpenedDraft {
+  db: Firestore;
+  identity: ParticipantIdentity;
+  documentId: string;
+  draftRequest: ResearchDraftRequest;
+}
+
+/** A wording, or for kind 'question' a whole document: the question it answers. */
+async function openTarget(
+  request: NextRequest,
+  targetId: string,
+  body: Record<string, unknown>
+): Promise<OpenedDraft | NextResponse> {
+  if (body.kind === 'question') {
+    const writer = await openFamilyForWriting(request, targetId);
+    if (writer instanceof NextResponse) return writer;
+    const { db, identity, family, member } = writer;
+
+    return {
+      db,
+      identity,
+      documentId: family.root.statementId,
+      draftRequest: { kind: 'question', sentence: plainText(member.statement), document: await documentExcerpt(db, member.statementId) },
+    };
+  }
+  const writer = await openForWriting(request, targetId);
+  if (writer instanceof NextResponse) return writer;
+
+  return { db: writer.db, identity: writer.identity, documentId: writer.place.documentId, draftRequest: await buildRequest(writer, body) };
+}
+
 /**
- * POST { targetId, kind: 'join', answer } (a question), or { targetId, kind:
+ * POST { targetId, kind: 'question' } (a document), or { targetId, kind: 'join', answer } (a question), or { targetId, kind:
  * 'premises' | 'consequences' } (a wording): ask the AI for a draft.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -65,12 +99,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const body = await readBody(request);
     const { targetId } = body;
     if (typeof targetId !== 'string' || !targetId || targetId.includes('/')) return refuse(STATUS.NOT_FOUND, 'Not found');
-    const writer = await openForWriting(request, targetId);
-    if (writer instanceof NextResponse) return writer;
+    const opened = await openTarget(request, targetId, body);
+    if (opened instanceof NextResponse) return opened;
 
-    const { db, place, identity } = writer;
-    const draftRequest = await buildRequest(writer, body);
-    const draftId = researchDraftId(place.documentId, identity.uid);
+    const { db, documentId, identity, draftRequest } = opened;
+    const draftId = researchDraftId(documentId, identity.uid);
     const ref = db.collection(Collections.researchDrafts).doc(draftId);
     const requestId = randomUUID();
     const now = Date.now();
@@ -83,7 +116,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const draft: ResearchDraft = {
         draftId,
         userId: identity.uid,
-        documentId: place.documentId,
+        documentId,
         requestId,
         requestedAt: now,
         request: draftRequest,
@@ -105,11 +138,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const { searchParams } = new URL(request.url);
     const targetId = searchParams.get('targetId') ?? '';
     if (!targetId || targetId.includes('/')) return refuse(STATUS.NOT_FOUND, 'Not found');
-    const writer = await openForWriting(request, targetId);
+    const isQuestion = searchParams.get('kind') === 'question';
+    const writer = isQuestion ? await openFamilyForWriting(request, targetId) : await openForWriting(request, targetId);
     if (writer instanceof NextResponse) return writer;
 
-    const { db, place, identity } = writer;
-    const ref = db.collection(Collections.researchDrafts).doc(researchDraftId(place.documentId, identity.uid));
+    const { db, identity } = writer;
+    const documentId = 'place' in writer ? writer.place.documentId : writer.family.root.statementId;
+    const ref = db.collection(Collections.researchDrafts).doc(researchDraftId(documentId, identity.uid));
     const draft = (await ref.get()).data() as ResearchDraft | undefined;
     const isThis = draft?.requestId === searchParams.get('requestId');
 

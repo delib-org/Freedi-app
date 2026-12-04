@@ -27,6 +27,8 @@ export interface ResearchEvent {
   currentText: string | null;
   /** The text is a question about the whole document, not a paragraph. */
   isQuestionOfDocument?: boolean;
+  /** Another document for the same question; `proposedText` is its title. */
+  isNewDocument?: boolean;
   /** The wording it proposes, or argues about when that is not the current one. */
   proposedText: string | null;
   argument?: { text: string; kind: EventKind; replyTo: string | null; sourceUrl?: string };
@@ -84,7 +86,16 @@ export function buildSection(event: ResearchEvent, language: LanguagesEnum, isSh
   const { argument } = event;
   const isNewDocQuestion = event.currentText === null && argument?.kind === 'question';
   const proposalHeading = event.isQuestionOfDocument ? 'email.newAnswer' : 'email.newWording';
-  const heading = t(isNewDocQuestion ? 'email.newDocQuestion' : argument ? HEADING[argument.kind] : proposalHeading);
+  const heading = t(
+    event.isNewDocument
+      ? 'docs.email.newDocument'
+      : isNewDocQuestion
+        ? 'email.newDocQuestion'
+        : argument
+          ? HEADING[argument.kind]
+          : proposalHeading
+  );
+  const proposedLabel = event.isNewDocument ? 'docs.title' : event.isQuestionOfDocument ? 'proposedAnswer' : 'proposedWording';
   const title = `<h2 style="font-size:17px;margin:20px 0 0;">${escapeHtml(heading)}</h2>`;
   const link = `<p><a href="${escapeHtml(event.url)}">${escapeHtml(t('email.open'))}</a></p>`;
   if (isShort) return title + link;
@@ -94,7 +105,7 @@ export function buildSection(event: ResearchEvent, language: LanguagesEnum, isSh
     ...(event.currentText === null
       ? []
       : [block(t(event.isQuestionOfDocument ? 'question' : 'currentWording'), event.currentText)]),
-    ...(event.proposedText === null ? [] : [block(t(event.isQuestionOfDocument ? 'proposedAnswer' : 'proposedWording'), event.proposedText)]),
+    ...(event.proposedText === null ? [] : [block(t(proposedLabel), event.proposedText)]),
     ...(argument?.replyTo ? [block(t('email.replyTo'), argument.replyTo)] : []),
     ...(argument ? [block(t(KIND_LABEL[argument.kind]), argument.text)] : []),
     ...(argument?.sourceUrl ? [`<p dir="ltr">${escapeHtml(argument.sourceUrl)}</p>`] : []),

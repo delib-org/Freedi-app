@@ -688,3 +688,116 @@ Reused: `question`, `answerList` (Answers, with count), `ask`, `sort`, `sortLead
 - Replaces: 17.3 and 17.4 on "This answers me"; "nothing waits" (15, 17.4) keeps its tick only when the main key has no sentence to offer; 17.1 "questions on wordings and arguments only"; 17.8 "a place is not opened by itself" except by the line and the main key, which people press.
 - Changes if wrong: 18.1 [assumed] lines; who may ask (18.2); browser memory (18.5); no email for process notes (18.6). Other apps must not list document questions, answers or notes; check this before building.
 - UX decides: the look of the block, the line and the answered mark, icons, the widths at which words give way. Fixed: places, words, order, one line at a time, blue for questions only, targets and text fit for an 80-year-old at 200%.
+
+## 19. Alternative papers under one question (2026-12-04)
+
+Rules are those of the approved plan (lazy-fluttering-cosmos). [assumed] = not in the plan, decided here. Keys are `researchMode.docs.*`, in all seven language files. Mode off on the first document: nothing (19.5). Never on screen: option, statement, consensus, paper, version, alternative.
+
+### 19.1 Objects, one name each
+
+| Concept (code) | EN / HE | Statement | Life |
+|---|---|---|---|
+| Document (any one of them) | Document / מסמך | `option`, `isDocument`, parent = the question | Draft → Published; Deleted |
+| Draft (`researchIsDraft`, `hide`) | Draft / טיוטה | same, hidden | its author only; edited in the editor |
+| First document (`researchFirstDocumentId` absent; root of the family) | not named on screen | the existing document | as today; its settings and people serve all |
+| Sister (`researchFirstDocumentId` = first id) | "another document" / "מסמך אחר" in actions only | option under the same question | Published → as any Research Mode document |
+| The question they answer (mother question) | The question all the documents answer / השאלה שכל המסמכים עונים עליה | `question`, parent of all of them | Placeholder (text = title) → Worded, once |
+| Evaluation of a document | as `researchMode.evaluation`: Do you want this? | standard `evaluations/{uid}--{docId}` | 0..1 per person; never by its author |
+
+**Why "document", not "paper".** Sign says Document / מסמך on every screen: home, header, admin, sign/reject footer, §18 "the whole document". A sister opens at `/doc/{id}` with the same page. A second word for the same thing is a synonym defect, and נייר עמדה narrows it to position papers, while research documents are also rules, protocols, bylaws. "Paper" stays the owner's word in talk and plans only. "Version" / גרסה is taken by the version selector; "alternative" / חלופה and "proposal" / הצעה are retired or taken by wordings (§3).
+
+**Why this name for the question, and how it differs from §18.** §18 "Questions about the whole document" are many, live *inside* one document, under the work bar, blue, with short answers. The mother question is one, stands *above* all the documents, answers are whole documents, and is never called "a question about". On screen it appears as its own sentence; the long label is used only where it must be named (the wording step, the list's screen-reader heading). It is never blue (blue = §18 and §17 questions) [assumed]. Its answers are never called answers.
+
+Code and route follow the one name [assumed, see 19.7]: `/documents/{questionId}`; fields `researchFirstDocumentId`, `researchIsDraft`; folders `components/researchMode/documents/` and `lib/researchMode/family*.ts`; API `api/research/questions/[questionId]/documents` (list) and `api/research/documents/[documentId]/{family,draft,evaluation}` (the existing `api/research/documents/[documentId]` and `api/research/drafts` are other things).
+
+### 19.2 Hierarchy and navigation
+
+0 Document `/doc/{id}` (any of them; home of every role, as today)
+1   Family line (above the title, only when 19.2a holds)
+1   Title, work bar (+ Suggest another document key), §18 block, paragraphs (unchanged, §16)
+1 All documents `/documents/{questionId}`
+2   The question (heading)
+2   Your drafts (author only, first)
+2   Published documents, most wanted first
+3     Open → `/doc/{id}` (depth 0 again)
+2 Draft editor `/doc/{draftId}/admin/editor` + Draft bar (author only)
+
+**a. Family line.** One calm line above the title: the question's text (one line on desktop, at most two on a phone, full on tap) and one key, "All documents ({n})". It is the document's parent shown as a breadcrumb, so it sits above, not among the work. Information look except the key (§16.13). Shown when the list holds anything more than this document for the reader: a second published document, or a draft of mine. n = published documents the reader can open. No position ("2 of 3"): position in a score order is a rank, and numbers are on request (19.7).
+
+**b. With one document.** No line. Only the work bar's icon key "Suggest another document" (name read aloud and on hover, §16.5, 16.8), after "How we work". It is the only entry on the document page in every case; it always opens the dialog, never the list.
+
+**c. The list.** Heading = the question's sentence. One primary action: "Suggest another document" (solid, one per place). Cards, one per document: title; who and when (Researcher n unless names are shown, §16.9); the first two lines of its text; the evaluation key (thumbs or five faces, §19.3d); "Open the document". The card of the document I came from says "You came from here" and stays in its place. My drafts stand first, under "Your drafts", each with Draft, "Edit the draft" and Delete; others never see them. Order: most wanted first, ties newest first; it is fixed while the page is open, as §5. No crown, no "leading", no winner words. "Show numbers" (existing) reveals each document's number in place.
+
+**d. Back.** List → the document I came from: a back key "Back to {title}" at the top, and browser Back. Arrived on the list directly: back to the first document. Open a card → that document; its line leads back to the list. Editor → the list. Escape closes the dialog only.
+
+**e. URLs.** `/documents/{questionId}`; `/doc/{id}` as today, all §5 parameters work in sisters. Sign-in keeps the full URL (§5).
+
+### 19.3 Task flows (steps from the document)
+
+**a. Suggest, the question needs wording** (4): Suggest another document key → step 1, "Which question do all these documents answer?", the AI draft in the field while "Writing a draft question" shows; edit, Continue → step 2, title, Continue → step 3, "How to start?": A copy of this document (its text only) / An empty page; "Create the draft" → the editor of the new draft. AI failed: the title in the field, with a line. Someone else worded it meanwhile: step 1 is replaced by their sentence and one line; my text is not saved [assumed].
+
+**b. Suggest, question already worded** (3): key → title → how to start, Create the draft. The dialog shows the question on top, read-only. At the limit the key still opens the dialog, which says the limit and links to the list; nothing to fill.
+
+**c. Edit and publish** (2 from the editor): the editor is Sign's own, with the Draft bar on top: "Draft. Only you see it." · Preview · Publish · Delete. Publish → one confirmation (who will see it, that it then changes only by proposed wordings, also for its author) → "Yes, publish" → the new document at `/doc/{id}`, Research Mode on, family line shown. No paragraph: Publish says what is missing and does nothing. Coming back later: list → my draft → Edit the draft (3 from the document).
+
+**d. Evaluate from the list** (3 from the document: All documents, then one press; 2 on the list). Own document: `ownWording` "Yours. Others evaluate it.", no key. Guest: the key sends to sign in, back to the list. The list does not reorder until reload.
+
+**e. Arrive by a link to a sister**: may open the first → the sister, with its line. Guest and the first is public → reads, line and list readable, keys send to sign in. No access → the existing private-document notice, as for the first. Deleted → the existing not-found page.
+
+**f. Arrive at someone else's draft**: the existing not-found page, word for word as for a missing document. Nothing says a draft exists; this holds for the first document's admins too. Its author signed out: sign in, then the draft.
+
+### 19.4 Screen inventory
+
+| Component | Where | Single job | States |
+|---|---|---|---|
+| `FamilyLine` | `DocumentView`, inside `ResearchScope`, above the title row | Say which question this answers; lead to the list | absent (one document, mode off) · loading: absent until known, no jump in the title · shown · error: absent |
+| `SuggestDocumentKey` | work bar, first row | Start a new document | researcher · guest → sign in · reader / frozen: absent |
+| `SuggestDocumentDialog` | over the document or the list | Question (if needed), title, how to start | step 1-3 · AI writing · AI failed · question worded by another · at limit · saving · not saved (text kept, `notSaved`) |
+| `DocumentsPage` | `/documents/{questionId}` | Compare and evaluate the documents | loading · one (only the first: one line and the primary key) · many · with my drafts · more than 10 (`showMore`) · error + Retry · no access (private notice) · mode off / unknown id (not-found) |
+| `DocumentCard` | list | One document at a glance | published · mine (no key) · draft (mine only) · came from here · evaluated by me · reader (no key) |
+| `DraftBar` | editor and the draft's own `/doc/` view | Say it is private; publish | draft · empty (Publish explains) · publishing · not saved |
+| `DocumentEvaluation` | card | Do you want this? | thumbs (`for`/`against`) or five faces, by the question's `evaluationType`, anything else → faces |
+
+Phone: the line wraps to two (question, then key); the dialog is full screen, one step at a time, Continue at the bottom; cards in one column, the evaluation key on its own line under the text; nothing needs hover. Desktop: the list keeps reading width (cards one column); the dialog is a panel. RTL: the back key's arrow and the line's order follow reading direction; thumbs and faces run as in §17.8 (bad to good in reading order, each with its word). 200% text wraps and cuts nothing.
+
+### 19.5 Who sees what
+
+| | Guest | Reader | Researcher | Author of a document | Admin of the first |
+|---|---|---|---|---|---|
+| Family line, list (published) | if the first is public | yes | yes | yes | yes |
+| Suggest another document | sign in | absent | yes, 3 per question | yes, 3 | yes, 3 |
+| Word the mother question | no | no | the first suggester only | | the same |
+| Evaluate a document | sign in | absent | yes | not their own | yes, not their own |
+| See a draft | no | no | no | own only | no |
+| Edit text | no | no | Research Mode only | draft: editor; published: Research Mode only | Research Mode only |
+| Delete | no | no | no | own draft any time; published as a wording (nobody evaluated or argued) [assumed] | any published one, with a confirmation [assumed] |
+
+Mode off on the first document: no line, no key, the list is the not-found page, sisters open as documents whose mode was turned off (§5: turned-off notice, nothing deleted) [assumed]. Frozen first document: reading only, in all its sisters too [assumed].
+
+### 19.6 Labels (NEW, `researchMode.docs.*`)
+
+| Key | EN | HE |
+|---|---|---|
+| question | The question all the documents answer | השאלה שכל המסמכים עונים עליה |
+| all · backTo · cameFrom | All documents ({n}) · Back to {title} · You came from here | כל המסמכים ({n}) · חזרה אל {title} · הגעת מכאן |
+| suggest · hint.suggest | Suggest another document · The whole document should be different? Write another one. Others evaluate them all | להציע מסמך אחר · המסמך כולו צריך להיות אחר? אפשר לכתוב מסמך אחר. אחרים יעריכו את כולם |
+| wordQuestion · wordQuestionHelp | Which question do all these documents answer? · Another document is suggested for the first time, so the question needs words. AI wrote a draft; change it as you like | על איזו שאלה עונים כל המסמכים האלה? · זו הפעם הראשונה שמוצע מסמך אחר, ולכן צריך לנסח את השאלה. ה-AI כתב טיוטה, ואפשר לשנות אותה |
+| drafting · draftFailed · questionTaken | Writing a draft question · AI did not help this time. Here is the title to edit · Someone has just worded the question | כותבים טיוטה של השאלה · ה-AI לא עזר הפעם. הנה הכותרת לעריכה · מישהו ניסח עכשיו את השאלה |
+| title · continue | Title of your document · Continue | כותרת המסמך שלך · להמשיך |
+| start · startCopy · startCopyHelp · startEmpty | How to start? · A copy of this document · Its text only. Wordings, arguments and evaluations stay here · An empty page | איך להתחיל? · עותק של המסמך הזה · הטקסט בלבד. נוסחים, טיעונים והערכות נשארים כאן · דף ריק |
+| create · limit | Create the draft · You have suggested {n} documents for this question. That is the most | ליצור טיוטה · הצעת כבר {n} מסמכים לשאלה הזו. זה המרב |
+| draft · draftPrivate · yourDrafts · editDraft · deleteDraft | Draft · Draft. Only you see it · Your drafts · Edit the draft · Delete the draft | טיוטה · טיוטה. גלויה רק לך · הטיוטות שלך · לערוך את הטיוטה · למחוק את הטיוטה |
+| preview · publish · publishConfirm · publishYes · publishEmpty | Preview · Publish · Everyone who can open "{first}" will see it. From then on it changes only by proposed wordings, also for you · Yes, publish · Add at least one paragraph first | תצוגה מקדימה · לפרסם · כל מי שיכול לפתוח את "{first}" יראה אותו. מכאן והלאה הוא ישתנה רק בנוסחים מוצעים, גם עבורך (?) · כן, לפרסם · צריך קודם להוסיף פסקה אחת לפחות |
+| open · order · onlyOne | Open the document · Most wanted first · Only one document so far | לפתיחת המסמך · הרצויים ביותר תחילה · עד עכשיו יש מסמך אחד |
+| face.1 to face.5 | Not at all · Rather not · In between · Rather yes · Very much | בכלל לא · לא ממש · באמצע · די כן · מאוד |
+| email.newDocument | Another document was suggested | הוצע מסמך אחר |
+
+Reused, unchanged: `evaluateQuestion`, `for`, `against`, `ownWording`, `showNumbers`, `showMore`, `signIn`, `notSaved`, `confirmDelete`, `noLongerAvailable`, Cancel, Retry. Not reused: the global `Publish` ("פרסם", imperative) and `Open` ("פתוח", an adjective in Hebrew).
+
+### 19.7 Open IA risks, and where this departs from the plan
+
+1. Evaluating a document and Sign's sign/reject of "the whole document" (footer, §15) are two judgements of one thing. Here evaluation lives only on the list cards; the footer stays. Watch whether people take one for the other.
+2. A sister's creator is its Sign `creatorId`, so today's checks would make the author its admin (settings, mode switch, delete), against "changes only the Research Mode way". The admin fallback must give sisters the first document's admins only, and drafts none [assumed].
+3. One switch for the family: settings, frozen and mode off are read from the first document; a sister's own admin page must not drift from it.
+4. Up to 3 per researcher can make a long list; v1 has order and `showMore` only. A "Mine" filter or search if a family passes about 20.
+5. Departures: "paper" in UI, route `/papers/`, fields `researchPaper*` and folder `papers/` become "document" (19.1); "paper 2 of 3" becomes "All documents ({n})" (19.2a); the plan's "Suggest another paper in the document menu" is a work-bar icon key, since Research Mode's document-wide place is the work bar (§5).

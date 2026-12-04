@@ -82,6 +82,13 @@ export async function denyResearchWrite(
   if (!identity?.verified || identity.isAnonymous) {
     return refuse(STATUS.UNAUTHORIZED, 'Sign in with Google to interact');
   }
+  // Another document for the same question is closed to whom the first one is
+  const document = (await db.collection(Collections.statements).doc(documentId).get()).data() as Statement | undefined;
+  const rootId = document?.researchFirstDocumentId;
+  if (rootId && (await isUserBlocked(db, rootId, identity.uid))) {
+    return refuse(STATUS.FORBIDDEN, 'You are not permitted to contribute to this document');
+  }
+  if (rootId && (await isDocumentFrozen(db, rootId))) return refuse(STATUS.FORBIDDEN, FROZEN_DOCUMENT_ERROR);
   if (await isUserBlocked(db, documentId, identity.uid)) {
     return refuse(STATUS.FORBIDDEN, 'You are not permitted to contribute to this document');
   }

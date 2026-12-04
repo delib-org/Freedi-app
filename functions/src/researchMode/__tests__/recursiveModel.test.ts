@@ -218,6 +218,15 @@ describe('draftTexts', () => {
 		await expect(draftTexts(request)).resolves.toEqual(['97%, by 100 repeats']);
 	});
 
+	it('returns one question for a whole document', async () => {
+		mockGenerate.mockResolvedValue({
+			response: { text: () => '{"texts":["How do we find blight early?","Other?"]}' },
+		});
+		const request = { kind: 'question', sentence: 'Tomato plan', document: 'Scan leaves daily.' } as const;
+		await expect(draftTexts(request)).resolves.toEqual(['How do we find blight early?']);
+		expect(mockGenerate).toHaveBeenCalledWith(expect.stringContaining('Scan leaves daily.'));
+	});
+
 	it('refuses an unusable answer', async () => {
 		mockGenerate.mockResolvedValue({ response: { text: () => '{"text":"x"}' } });
 		await expect(draftTexts({ kind: 'premises', sentence: 's', known: [] })).rejects.toThrow();

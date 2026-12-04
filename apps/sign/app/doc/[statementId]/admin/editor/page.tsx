@@ -10,6 +10,7 @@ import EditableTitle from '@/components/admin/editor/EditableTitle';
 import QuickActionBar from '@/components/admin/editor/QuickActionBar';
 import InlineAddContent from '@/components/admin/editor/InlineAddContent';
 import GoogleDocsImport from '@/components/import/GoogleDocsImport';
+import DraftBar from '@/components/researchMode/documents/DraftBar';
 import { useAdminContext } from '../AdminContext';
 import { sanitizeHTML } from '@/lib/utils/sanitize';
 import { useAutoLogin } from '@/hooks/useAutoLogin';
@@ -35,6 +36,8 @@ export default function EditorPage() {
 
   // Document state
   const [documentTitle, setDocumentTitle] = useState<string>('');
+  /** A Research Mode draft, not yet published. */
+  const [isDraft, setIsDraft] = useState(false);
   const [paragraphs, setParagraphs] = useState<Paragraph[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -74,6 +77,7 @@ export default function EditorPage() {
         if (docSnap.exists()) {
           const data = docSnap.data() as Statement;
           setDocumentTitle(data.statement || '');
+          setIsDraft(data.researchIsDraft === true);
         }
       } catch (error) {
         console.error('[EditorPage] Error fetching document title:', error);
@@ -403,6 +407,11 @@ export default function EditorPage() {
 
   return (
     <div className={styles.container}>
+      <DraftBar
+        documentId={statementId}
+        place="editor"
+        isDraft={isDraft}
+      />
       {/* Editable Document Title */}
       <header className={styles.header}>
         <EditableTitle
