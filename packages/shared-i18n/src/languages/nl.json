@@ -6145,5 +6145,6 @@
   "researchMode.docs.face.4": "Eerder wel",
   "researchMode.docs.face.5": "Heel erg",
   "researchMode.docs.email.newDocument": "Er is een ander document voorgesteld",
-  "researchMode.docs.openInMain": "De vraag in WizCol"
+  "researchMode.docs.openInMain": "De vraag in WizCol",
+  "researchMode.docs.openDocInMain": "Dit document in WizCol"
 }

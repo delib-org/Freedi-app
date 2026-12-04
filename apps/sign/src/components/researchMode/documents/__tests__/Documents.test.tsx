@@ -62,10 +62,19 @@ beforeEach(() => {
 });
 
 describe('FamilyLine', () => {
-  it('is absent while the question has one document', async () => {
+  it('with one document, leads only to the main app: the document and its question', async () => {
+    render(<FamilyLine documentId="d1" />);
+    const document = await screen.findByRole('link', { name: 'researchMode.docs.openDocInMain' });
+    expect(document.getAttribute('href')).toMatch(/\/statement\/d1$/);
+    expect(screen.getByRole('link', { name: 'researchMode.docs.openInMain' }).getAttribute('href')).toMatch(/\/statement\/q$/);
+    expect(screen.queryByText('How should we share the water?')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'researchMode.docs.all' })).toBeNull();
+  });
+
+  it('on a draft, does not lead to the main app', async () => {
+    family = familyOf({ documents: [documentOf('d1', { isDraft: true, isMine: true })] });
     render(<FamilyLine documentId="d1" />);
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    expect(screen.queryByText('How should we share the water?')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
 

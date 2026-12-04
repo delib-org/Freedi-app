@@ -7,6 +7,7 @@ import { useTranslation } from '@freedi/shared-i18n/next';
 import { deleteDraft } from '@/lib/researchMode/documentsClient';
 import type { FamilyDocumentView, FamilyView } from '@/types/documentFamily';
 import { useAuthorName } from '../AuthorName';
+import MainAppLink from './MainAppLink';
 import ConfirmKeys from '../ConfirmKeys';
 import DocumentEvaluation from './DocumentEvaluation';
 import researchStyles from '../ResearchMode.module.scss';
@@ -76,9 +77,12 @@ export default function DocumentCard({ document, scale, isHere, showNumbers, isG
             )}
           </>
         ) : (
-          <Link href={`/doc/${documentId}`} className={clsx(researchStyles.linkButton, researchStyles.add)}>
-            {t('researchMode.docs.open')}
-          </Link>
+          <>
+            <Link href={`/doc/${documentId}`} className={clsx(researchStyles.linkButton, researchStyles.add)}>
+              {t('researchMode.docs.open')}
+            </Link>
+            <MainAppLink statementId={documentId} what="document" />
+          </>
         )}
       </div>
       {hasFailed && <p role="alert" className={researchStyles.help}>{t('researchMode.notSaved')}</p>}
