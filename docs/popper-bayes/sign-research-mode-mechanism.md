@@ -255,3 +255,11 @@ Built on the [recursive statement model](./recursive-statement-model-en.md). E, 
 - Mayo, D. (2018). *Statistical Inference as Severe Testing*.
 - Gelman, A., & Shalizi, C. (2013). Philosophy and the practice of Bayesian statistics.
 - The fuller list is in the [literature review](./popper-bayesian-ideal-system-literature-review.md).
+
+## Added 2026-12-04 (IA spec, section 18)
+
+- **"This answers me".** The critic of a carried critique accepts the new text. If the critique stood on the earlier text, it stays and counts as one vote that it does not apply (at the carried half severity), so the new text passed a test. Otherwise it leaves. Nobody accepts their own text, and others' votes still count beside it.
+- **Question about the whole document.** Its answers are scored like wordings; none is a text, so nothing is replaced.
+- **A later critique.** Once it stands on a wording, it is asked on the wordings that improve it too (`carryToImproved.ts`).
+- **Remarks about the process** have no score and no votes.
+- No formula changed: the model is still `beta-evidence-v2`.

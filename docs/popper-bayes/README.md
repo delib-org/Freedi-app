@@ -16,3 +16,4 @@ Elsewhere:
 - Chat: [`apps/chat/PLAN.md`](../../apps/chat/PLAN.md)
 - The combined score: [`realistic_support_paper.md`](../papers/realistic_support_paper.md)
 - Screens and labels of the Sign mechanism: [`docs/ia/sign-research-mode.md`](../ia/sign-research-mode.md)
+- [Pilot with people](research-mode-pilot.md)
