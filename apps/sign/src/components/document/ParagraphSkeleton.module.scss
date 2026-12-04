@@ -1,0 +1,33 @@
+.paragraph {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) 0;
+}
+
+.row {
+  padding: var(--spacing-sm) 0;
+}
+
+.line {
+  height: 1rem;
+  width: 100%;
+
+  &--long {
+    width: 85%;
+  }
+
+  &--medium {
+    width: 60%;
+  }
+
+  &--short {
+    width: 35%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    animation: none;
+  }
+}

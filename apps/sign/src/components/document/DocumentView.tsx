@@ -20,12 +20,13 @@ import { IdentityDisplayProvider } from '../providers/IdentityDisplayProvider';
 import { IdentityDisplayMode } from '@/types/demographics';
 import ResearchConsentBanner from '../shared/ResearchConsentBanner';
 import SignButton from './SignButton';
+import ParagraphSkeleton from './ParagraphSkeleton';
 import { hasWordings } from '@/lib/researchMode/view';
 
 // Import ParagraphCard dynamically to prevent SSR hydration mismatches
 const ParagraphCard = dynamic(() => import('../paragraph/ParagraphCard'), {
   ssr: false,
-  loading: () => <div style={{ minHeight: '100px', background: 'var(--card-default, #f5f5f5)', borderRadius: '8px', margin: '1rem 0' }} />,
+  loading: () => <ParagraphSkeleton />,
 });
 const InsertionPoint = dynamic(() => import('../paragraph/InsertionPoint'), {
   ssr: false,
@@ -34,7 +35,10 @@ const ResearchModeProvider = dynamic(() => import('../researchMode/ResearchModeP
 const DocumentQuestions = dynamic(() => import('../researchMode/DocumentQuestions'), { ssr: false });
 const ResearchWorkBar = dynamic(() => import('../researchMode/ResearchWorkBar'), { ssr: false });
 const ResearchHeatMapSync = dynamic(() => import('../researchMode/ResearchHeatMapSync'), { ssr: false });
-const FilteredParagraph = dynamic(() => import('../researchMode/FilteredParagraph'), { ssr: false });
+const FilteredParagraph = dynamic(() => import('../researchMode/FilteredParagraph'), {
+  ssr: false,
+  loading: () => <ParagraphSkeleton />,
+});
 const FamilyLine = dynamic(() => import('../researchMode/documents/FamilyLine'), { ssr: false });
 const DraftBar = dynamic(() => import('../researchMode/documents/DraftBar'), { ssr: false });
 import RejectButton from './RejectButton';

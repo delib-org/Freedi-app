@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import Button from '@/components/shared/Button';
+import ParagraphSkeleton from '@/components/document/ParagraphSkeleton';
 import { orderWordings, wordingsOf } from '@/lib/researchMode/view';
 import type { WordingView } from '@/lib/researchMode/viewTypes';
 import FocusedArgument from './FocusedArgument';
@@ -71,7 +72,14 @@ export default function ParagraphWordings({ paragraphId, textAbove }: ParagraphW
     return () => window.clearTimeout(timer);
   }, [isOpen, location.wording, location.argument, location.part, location.question, paragraphId]);
 
-  if (status === 'loading' && !view) return <p className={styles.line}>{t('Loading...')}</p>;
+  if (status === 'loading' && !view) {
+    return (
+      <div role="status">
+        <span className="visually-hidden">{t('Loading...')}</span>
+        <ParagraphSkeleton variant="row" />
+      </div>
+    );
+  }
   if (status === 'off') return null;
   if (!view) {
     return (
