@@ -23,5 +23,7 @@ export { KeyNumber } from './KeyNumber';
 export type { KeyNumberProps } from './KeyNumber';
 export { ChoiceGroup } from './ChoiceGroup';
 export type { ChoiceGroupProps, ChoiceOption } from './ChoiceGroup';
+export { ChipCheckGroup } from './ChipCheckGroup';
+export type { ChipCheckGroupProps, ChipCheckOption } from './ChipCheckGroup';
 export { ParticipationFunnel } from './ParticipationFunnel';
 export type { ParticipationFunnelProps } from './ParticipationFunnel';

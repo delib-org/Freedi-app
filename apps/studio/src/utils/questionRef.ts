@@ -16,11 +16,19 @@
  * stays a `statement`: which tool it runs on comes from the loaded statement.
  */
 
+import { PROCESS_TOOL_REGISTRY, type ProcessTool } from '@freedi/shared-types';
+import { TOOL_OF_HOST, hostOfPaste } from './toolHosts';
+
 export type QuestionRefKind = 'statement' | 'survey' | 'tableAssignment';
 
 export interface QuestionRef {
 	kind: QuestionRefKind;
 	id: string;
+	/**
+	 * The tool the link's host names (join.wizcol.com is Join even when an old
+	 * session carries no Join marker). Absent for the main app and for a bare id.
+	 */
+	tool?: ProcessTool;
 }
 
 /** `survey_1712345678901_a1b2c3d` — see `generateSurveyId` in shared-types. */
@@ -117,7 +125,7 @@ function fromQueryString(input: string): QuestionRef | null {
  * the DEEPEST one wins, on the same reasoning as the share-link renderer: it
  * is the screen the person was looking at when they copied the address.
  */
-export function parseQuestionRef(input: string): QuestionRef | null {
+function readQuestionRef(input: string): QuestionRef | null {
 	const trimmed = input.trim();
 	if (!trimmed) return null;
 
@@ -181,6 +189,25 @@ export function parseQuestionRef(input: string): QuestionRef | null {
 	}
 
 	return fromQueryString(trimmed);
+}
+
+/**
+ * Like `readQuestionRef`, plus the tool the link's host names. A hint the
+ * reference kind could not hold is left out.
+ */
+export function parseQuestionRef(
+	input: string,
+	toolOfHost: ReadonlyMap<string, ProcessTool> = TOOL_OF_HOST,
+): QuestionRef | null {
+	const ref = readQuestionRef(input);
+	if (!ref) return null;
+	const host = hostOfPaste(input);
+	const tool = host ? toolOfHost.get(host) : undefined;
+	if (!tool || !(PROCESS_TOOL_REGISTRY[tool].refKinds as readonly string[]).includes(ref.kind)) {
+		return ref;
+	}
+
+	return { ...ref, tool };
 }
 
 /** Splits a paste on whitespace, commas and semicolons: one link per line or separated by spaces. */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { StudioProcess, StudioProcessStage } from '@freedi/shared-types';
+import { stageTools, type StudioProcess, type StudioProcessStage } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useToastUndo } from '@/components/atomic/molecules/ToastUndo';
 import {
@@ -92,7 +92,7 @@ export function useProcessActions({ process, onToast }: UseProcessActionsOptions
 				position,
 				stage: {
 					name: stage.name,
-					tool: stage.tool,
+					tools: stageTools(stage),
 					purpose: stage.purpose,
 					audience: stage.audience,
 					startsAt: stage.startsAt,

@@ -237,6 +237,8 @@ const ActivityFinder: React.FC<ActivityFinderProps> = ({
 								kind: 'statement',
 								statementId: statement.statementId,
 								title: statement.statement,
+								// What the pasted link's host named (an old Join session has no marker).
+								tool: refs.find((ref) => ref.id === statement.statementId)?.tool,
 							},
 							statement.statement.trim() || t('Untitled'),
 							'auto',

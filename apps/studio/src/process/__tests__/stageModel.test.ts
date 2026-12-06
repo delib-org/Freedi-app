@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type {
+	ProcessTool,
 	StudioKeyNumber,
 	StudioProcessActivityRef,
 	StudioProcessStage,
@@ -8,6 +9,7 @@ import type { StageActivityView } from '@/db/processActivities';
 import {
 	FILTER_THRESHOLD,
 	canCreateInStage,
+	creatableTools,
 	dependantsOf,
 	filterCounts,
 	formatStageDates,
@@ -68,7 +70,7 @@ function stage(overrides: Partial<StudioProcessStage> = {}): StudioProcessStage 
 
 const base = {
 	state: 'planned' as const,
-	tool: 'join' as const,
+	tools: ['join'] as ProcessTool[],
 	activityCount: 0,
 	outsideCount: 0,
 	hasLearned: false,
@@ -78,18 +80,18 @@ const base = {
 describe('primaryAction', () => {
 	it('planned with no activity: add one, or link it for Tables, Class and past processes', () => {
 		expect(primaryAction(base)).toBe('addActivity');
-		expect(primaryAction({ ...base, tool: 'tables' })).toBe('linkActivity');
-		expect(primaryAction({ ...base, tool: 'class' })).toBe('linkActivity');
+		expect(primaryAction({ ...base, tools: ['tables'] })).toBe('linkActivity');
+		expect(primaryAction({ ...base, tools: ['class'] })).toBe('linkActivity');
 		expect(primaryAction({ ...base, processAlreadyHappened: true })).toBe('linkActivity');
 	});
 
 	it('planned with an activity, or outside the apps with material: open the stage', () => {
 		expect(primaryAction({ ...base, activityCount: 1 })).toBe('openStage');
-		expect(primaryAction({ ...base, tool: 'outside', outsideCount: 1 })).toBe('openStage');
+		expect(primaryAction({ ...base, tools: ['outside'], outsideCount: 1 })).toBe('openStage');
 	});
 
 	it('outside the apps with nothing yet: add a link or file', () => {
-		expect(primaryAction({ ...base, tool: 'outside' })).toBe('addOutside');
+		expect(primaryAction({ ...base, tools: ['outside'] })).toBe('addOutside');
 	});
 
 	it('open closes; closed writes what we learned only while it is empty; skipped has none', () => {
@@ -102,12 +104,26 @@ describe('primaryAction', () => {
 
 describe('canCreateInStage', () => {
 	it('is offered for the four creatable tools and never on a linked top (risk 6)', () => {
-		expect(canCreateInStage('sign', false)).toBe(true);
-		expect(canCreateInStage('massConsensus', false)).toBe(true);
-		expect(canCreateInStage('join', true)).toBe(false);
-		expect(canCreateInStage('tables', false)).toBe(false);
-		expect(canCreateInStage('class', false)).toBe(false);
-		expect(canCreateInStage('outside', false)).toBe(false);
+		expect(canCreateInStage(['sign'], false)).toBe(true);
+		expect(canCreateInStage(['massConsensus'], false)).toBe(true);
+		expect(canCreateInStage(['join'], true)).toBe(false);
+		expect(canCreateInStage(['tables'], false)).toBe(false);
+		expect(canCreateInStage(['class'], false)).toBe(false);
+		expect(canCreateInStage(['outside'], false)).toBe(false);
+	});
+
+	it('is offered when any of several tools can be created, and creatableTools names them', () => {
+		expect(canCreateInStage(['tables', 'join'], false)).toBe(true);
+		expect(canCreateInStage(['tables', 'class'], false)).toBe(false);
+		expect(creatableTools(['tables', 'join', 'main', 'outside'])).toEqual(['join', 'main']);
+	});
+
+	it('a stage with Tables and Join leads with add; Tables and Class lead with link', () => {
+		expect(primaryAction({ ...base, tools: ['tables', 'join'] })).toBe('addActivity');
+		expect(primaryAction({ ...base, tools: ['tables', 'class'] })).toBe('linkActivity');
+		expect(primaryAction({ ...base, tools: ['tables', 'outside'], outsideCount: 1 })).toBe(
+			'openStage',
+		);
 	});
 });
 

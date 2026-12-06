@@ -67,7 +67,8 @@ describe('StageForm', () => {
 		expect(onSubmit).toHaveBeenCalledTimes(1);
 		const [submit] = onSubmit.mock.calls[0];
 		expect(submit.refs).toEqual([{ kind: 'statement', id: 'activity-aaaa1' }]);
-		expect(submit.patch).toMatchObject({ name: 'Pool rules', tool: 'sign' });
+		expect(submit.patch).toMatchObject({ name: 'Pool rules', tools: ['sign'] });
+		expect(screen.getByRole('checkbox', { name: /Document/ })).toMatchObject({ checked: true });
 	});
 
 	it('links a survey by its survey id, not by the question the answer resolves to', async () => {
@@ -112,21 +113,76 @@ describe('StageForm', () => {
 		expect(screen.getByText('2 activities')).toBeTruthy();
 	});
 
-	it('refuses links of different tools and names the odd one', async () => {
+	it('accepts links of different tools: both are ticked, cannot be cleared, and nothing is refused', async () => {
 		mocks.resolve.mockResolvedValue({
 			items: [
-				ref({ activityId: 'activity-aaaa1', title: 'One' }),
+				ref({
+					kind: 'tableAssignment',
+					activityId: 'table-aaaa1',
+					title: 'Sign-up',
+					tool: 'tables',
+				}),
 				ref({ activityId: 'activity-bbbb2', title: 'Live room', tool: 'join' }),
 			],
 		});
 		const { onSubmit } = renderForm();
-		paste('activity-aaaa1 activity-bbbb2');
+		paste(
+			'https://tables.wizcol.com/host/sessions/table-aaaa1 https://join.wizcol.com/m/activity-bbbb2',
+		);
 
-		await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
-		expect(screen.getByRole('alert').textContent).toContain('Live room');
-		expect(save().disabled).toBe(true);
+		fireEvent.change(screen.getByRole('textbox', { name: 'Stage name' }), {
+			target: { value: 'Round tables' },
+		});
+		await waitFor(() => expect(save().disabled).toBe(false));
+		expect(screen.queryByRole('alert')).toBeNull();
+		const tables = screen.getByRole('checkbox', { name: /Table registration/ }) as HTMLInputElement;
+		const join = screen.getByRole('checkbox', { name: /Live session · Join/ }) as HTMLInputElement;
+		expect([tables.checked, join.checked]).toEqual([true, true]);
+		expect([tables.disabled, join.disabled]).toEqual([true, true]);
 		fireEvent.click(save());
-		expect(onSubmit).not.toHaveBeenCalled();
+
+		const [submit] = onSubmit.mock.calls[0];
+		expect(submit.patch.tools).toEqual(expect.arrayContaining(['tables', 'join']));
+		expect(submit.refs).toEqual([
+			expect.objectContaining({ kind: 'tableAssignment', tool: 'tables' }),
+			expect.objectContaining({ kind: 'statement', id: 'activity-bbbb2', tool: 'join' }),
+		]);
+	});
+
+	it('is a group of checkboxes: any number can be ticked for planning, and cleared again', () => {
+		const { onSubmit } = renderForm();
+		fireEvent.change(screen.getByRole('textbox', { name: 'Stage name' }), {
+			target: { value: 'Round tables' },
+		});
+		const tables = screen.getByRole('checkbox', { name: /Table registration/ });
+		const join = screen.getByRole('checkbox', { name: /Live session · Join/ });
+		expect(screen.getByRole('group', { name: 'Tools' })).toBeTruthy();
+		expect(screen.queryByRole('radiogroup', { name: 'Tools' })).toBeNull();
+
+		fireEvent.click(tables);
+		fireEvent.click(join);
+		fireEvent.click(tables);
+		expect(save().disabled).toBe(false);
+		fireEvent.click(save());
+
+		expect(onSubmit.mock.calls[0][0].patch.tools).toEqual(['join']);
+	});
+
+	it('passes the host hint of a pasted link to the lookup and the link', async () => {
+		mocks.resolve.mockResolvedValue({ items: [ref({ tool: 'join' })] });
+		const { onSubmit } = renderForm();
+		paste('https://join.wizcol.com/m/activity-aaaa1');
+
+		await waitFor(() => expect(save().disabled).toBe(false));
+		expect(mocks.resolve).toHaveBeenCalledWith({
+			organizationId: 'org-1',
+			refs: [{ kind: 'statement', id: 'activity-aaaa1', tool: 'join' }],
+		});
+		fireEvent.click(save());
+
+		expect(onSubmit.mock.calls[0][0].refs).toEqual([
+			{ kind: 'statement', id: 'activity-aaaa1', tool: 'join' },
+		]);
 	});
 
 	it('says why a link is refused and does not add it', async () => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import {
+	heldTools,
 	invalidSourceIds,
 	type ProcessTool,
 	type StagePurpose,
@@ -12,6 +13,7 @@ import { useTranslation } from '@freedi/shared-i18n/react';
 import {
 	Button,
 	Checkbox,
+	ChipCheckGroup,
 	ChoiceGroup,
 	FactIcon,
 	Input,
@@ -36,8 +38,10 @@ import { useResolvedLinks } from './useResolvedLinks';
  * `.stage-form` (styles/organisms/_stage-form.scss). One screen: a box that
  * takes one or SEVERAL pasted links on top, the form under it.
  *
- * A recognised link fixes the tool and fills an empty name (never dates, never
- * text that was typed). With no link the manager picks one of the tools.
+ * A stage may use several tools: they are ticked, any number. A recognised
+ * link ticks its tool by itself and cannot be unticked while the link (or an
+ * activity already in the stage) is there; an empty name is filled from a single
+ * link (never dates, never text that was typed). Ticking is for planning.
  * Sources list the earlier stages, the previous one ticked in advance; a source
  * that is no longer valid stays listed, flagged, until it is cleared.
  *
@@ -59,8 +63,8 @@ export interface StageFormSubmit {
 	draft: StageDraft;
 	/** The patch the draft means (name, tool, sources …), ready for the callable. */
 	patch: ReturnType<typeof buildStagePatch>;
-	/** Pasted activities to link after the stage is saved (create only). */
-	refs: { kind: StudioProcessRefKind; id: string }[];
+	/** Pasted activities to link after the stage is saved (create only), with the tool their link named. */
+	refs: { kind: StudioProcessRefKind; id: string; tool?: ProcessTool }[];
 }
 
 export interface StageFormProps {
@@ -108,19 +112,31 @@ const StageForm: React.FC<StageFormProps> = ({
 	const patchDraft = (changes: Partial<StageDraft>) =>
 		setDraft((prev) => ({ ...prev, ...changes }));
 
-	// A recognised link sets the tool, and names the stage when it has no name yet.
-	const linkedTool: ProcessTool | null = checked.refused.length === 0 ? checked.tool : null;
-	const singleTitle = checked.linkable.length === 1 ? checked.linkable[0].title.trim() : '';
+	// A recognised link names the stage when it has no name yet.
+	const singleTitle =
+		checked.refused.length === 0 && checked.linkable.length === 1
+			? checked.linkable[0].title.trim()
+			: '';
 	useEffect(() => {
-		if (!linkedTool) return;
-		setDraft((prev) => ({
-			...prev,
-			tool: linkedTool,
-			name: prev.name.trim() ? prev.name : singleTitle,
-		}));
-	}, [linkedTool, singleTitle]);
+		if (!singleTitle) return;
+		setDraft((prev) => (prev.name.trim() ? prev : { ...prev, name: singleTitle }));
+	}, [singleTitle]);
 
-	const hasActivities = (stage?.activities.length ?? 0) > 0;
+	// Tools that cannot be unticked: a pasted link runs on them, or an activity of the stage does.
+	const linkedTools = checked.refused.length === 0 ? checked.tools : [];
+	const held = editing ? heldTools(stage) : [];
+	const lockedReasons = new Map<ProcessTool, string>([
+		...held.map((tool): [ProcessTool, string] => [
+			tool,
+			t('An activity of this stage uses this tool'),
+		]),
+		...linkedTools.map((tool): [ProcessTool, string] => [tool, t('A pasted link uses this tool')]),
+	]);
+	const effective: StageDraft = {
+		...draft,
+		tools: Array.from(new Set([...draft.tools, ...lockedReasons.keys()])),
+	};
+
 	const candidates = useMemo(
 		() => sourceCandidates(process.stages, position),
 		[process.stages, position],
@@ -145,21 +161,27 @@ const StageForm: React.FC<StageFormProps> = ({
 				: draft.sourceStageIds.filter((id) => id !== stageId),
 		});
 
-	const linkProblem = checked.refused.length > 0 || checked.odd.length > 0;
+	const linkProblem = checked.refused.length > 0;
 	const lookingUp = lookup.status === 'loading';
-	const canSave = isDraftSavable(draft) && !busy && !lookingUp && !linkProblem;
+	const canSave = isDraftSavable(effective) && !busy && !lookingUp && !linkProblem;
 
 	const submit = (move: boolean) => {
 		if (!canSave) return;
 		onSubmit(
 			{
-				draft,
-				patch: buildStagePatch(draft, mode),
+				draft: effective,
+				patch: buildStagePatch(effective, mode),
 				// The server answers one item per pasted ref, in order. A survey is linked by
 				// the id that was pasted (its survey id), not by `activityId` (its head question).
 				refs: lookup.items.flatMap((item, index) =>
 					checked.linkable.includes(item)
-						? [{ kind: item.kind, id: lookup.refs[index]?.id ?? item.activityId }]
+						? [
+								{
+									kind: item.kind,
+									id: lookup.refs[index]?.id ?? item.activityId,
+									tool: lookup.refs[index]?.tool,
+								},
+							]
 						: [],
 				),
 			},
@@ -171,13 +193,15 @@ const StageForm: React.FC<StageFormProps> = ({
 		id: tool,
 		label: toolFullLabel(t, tool),
 		glyph: PROCESS_TOOL_GLYPHS[tool],
+		lockedReason: lockedReasons.get(tool),
 	}));
 	const purposeOptions = PURPOSES.map((purpose) => ({
 		id: purpose,
 		label: t(`process.purpose.${purpose}`),
 	}));
 	const hasLinks = lookup.refs.length > 0;
-	const showLinkBox = mode === 'create' && draft.tool !== 'outside';
+	const showLinkBox =
+		mode === 'create' && !(effective.tools.length === 1 && effective.tools[0] === 'outside');
 	const focusLinkBox = process.alreadyHappened === true;
 
 	return (
@@ -236,14 +260,6 @@ const StageForm: React.FC<StageFormProps> = ({
 								))}
 							</ul>
 						)}
-						{checked.odd.length > 0 && (
-							<p className="stage-form__line" role="alert">
-								{t('These links are of different tools. Paste links of one tool only.')}{' '}
-								<bdi dir="auto">
-									{checked.odd.map((item) => item.title || item.activityId).join(', ')}
-								</bdi>
-							</p>
-						)}
 					</div>
 				)}
 
@@ -278,24 +294,21 @@ const StageForm: React.FC<StageFormProps> = ({
 					disabled={busy}
 				/>
 
-				<div className="stage-form__field" role="group" aria-labelledby={ids.tool}>
+				<div className="stage-form__field">
 					<span id={ids.tool} className="stage-form__label">
-						{t('Tool')}
+						{t('Tools')}
 					</span>
-					{linkedTool ? (
-						<p className="stage-form__fact">
-							<span aria-hidden="true">{PROCESS_TOOL_GLYPHS[linkedTool]}</span>{' '}
-							{toolFullLabel(t, linkedTool)}
-						</p>
-					) : (
-						<ChoiceGroup<ProcessTool>
-							options={toolOptions}
-							value={draft.tool}
-							onChange={(tool) => patchDraft({ tool })}
-							ariaLabelledBy={ids.tool}
-							disabled={busy || hasActivities}
-						/>
-					)}
+					<ChipCheckGroup<ProcessTool>
+						options={toolOptions}
+						value={effective.tools}
+						onChange={(tool, on) =>
+							patchDraft({
+								tools: on ? [...draft.tools, tool] : draft.tools.filter((id) => id !== tool),
+							})
+						}
+						ariaLabelledBy={ids.tool}
+						disabled={busy}
+					/>
 				</div>
 
 				<div className="stage-form__field">

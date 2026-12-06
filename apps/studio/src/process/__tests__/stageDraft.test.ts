@@ -44,10 +44,13 @@ describe('draft', () => {
 		expect(isDraftSavable(draft)).toBe(false);
 	});
 
-	it('needs a name and a tool, nothing more', () => {
-		expect(isDraftSavable({ ...emptyDraft([]), name: ' Round ', tool: 'join' })).toBe(true);
-		expect(isDraftSavable({ ...emptyDraft([]), name: 'Round', tool: null })).toBe(false);
-		expect(isDraftSavable({ ...emptyDraft([]), name: '  ', tool: 'join' })).toBe(false);
+	it('needs a name and at least one tool, nothing more', () => {
+		expect(isDraftSavable({ ...emptyDraft([]), name: ' Round ', tools: ['join'] })).toBe(true);
+		expect(isDraftSavable({ ...emptyDraft([]), name: 'Round', tools: ['tables', 'join'] })).toBe(
+			true,
+		);
+		expect(isDraftSavable({ ...emptyDraft([]), name: 'Round', tools: [] })).toBe(false);
+		expect(isDraftSavable({ ...emptyDraft([]), name: '  ', tools: ['join'] })).toBe(false);
 	});
 
 	it('is read back from a stage', () => {
@@ -74,12 +77,20 @@ describe('draft', () => {
 });
 
 describe('buildStagePatch', () => {
-	const draft = { ...emptyDraft(['prev']), name: ' Round ', tool: 'join' as const };
+	const draft = {
+		...emptyDraft(['prev']),
+		name: ' Round ',
+		tools: ['tables' as const, 'join' as const],
+	};
 
 	it('on create sends only what was filled in', () => {
 		const patch = buildStagePatch(draft, 'create');
 
-		expect(patch).toMatchObject({ name: 'Round', tool: 'join', sourceStageIds: ['prev'] });
+		expect(patch).toMatchObject({
+			name: 'Round',
+			tools: ['tables', 'join'],
+			sourceStageIds: ['prev'],
+		});
 		expect(patch.audience).toBeUndefined();
 		expect(patch.startsAt).toBeUndefined();
 	});
@@ -102,26 +113,26 @@ describe('checkLinks', () => {
 	it('accepts links of one tool', () => {
 		const result = checkLinks([resolved({ activityId: 'a' }), resolved({ activityId: 'b' })]);
 
-		expect(result.tool).toBe('sign');
+		expect(result.tools).toEqual(['sign']);
 		expect(result.linkable).toHaveLength(2);
-		expect(result.odd).toHaveLength(0);
 	});
 
-	it('names the odd one when tools are mixed (the first link sets the tool)', () => {
+	it('accepts links of several tools: each tool is ticked, nothing is refused', () => {
 		const result = checkLinks([
-			resolved({ activityId: 'a' }),
+			resolved({ activityId: 'a', tool: 'tables' }),
 			resolved({ activityId: 'b', tool: 'join', title: 'Session' }),
 		]);
 
-		expect(result.tool).toBe('sign');
-		expect(result.odd.map((item) => item.activityId)).toEqual(['b']);
+		expect(result.tools).toEqual(['tables', 'join']);
+		expect(result.linkable).toHaveLength(2);
+		expect(result.refused).toHaveLength(0);
 	});
 
 	it('keeps refused links apart', () => {
 		const result = checkLinks([resolved({ allowed: false, reason: 'not-found', title: '' })]);
 
 		expect(result.refused).toHaveLength(1);
-		expect(result.tool).toBeNull();
+		expect(result.tools).toEqual([]);
 	});
 });
 
@@ -133,7 +144,6 @@ describe('refusalKey', () => {
 		['not-teacher', 'process.refuse.notTeacher'],
 		['not-host', 'process.refuse.notHost'],
 		['no-questions', 'process.refuse.noQuestions'],
-		['wrong-tool', 'process.refuse.wrongTool'],
 		[undefined, 'process.refuse.generic'],
 		['something-new', 'process.refuse.generic'],
 	])('%s → %s', (reason, key) => {

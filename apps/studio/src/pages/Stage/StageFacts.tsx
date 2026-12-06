@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
-import type { StudioProcessStage } from '@freedi/shared-types';
+import { stageTools, type StudioProcessStage } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { getToolPresentation } from '@/components/atomic/atoms/Tag';
 import { formatStageDates } from '@/process/stageModel';
@@ -21,7 +21,7 @@ export interface StageFactsProps {
 
 const StageFacts: FC<StageFactsProps> = ({ stage, canManage, editHref }) => {
 	const { t, currentLanguage } = useTranslation();
-	const tool = getToolPresentation(stage.tool);
+	const tools = stageTools(stage).map(getToolPresentation);
 	const dates = formatStageDates(stage.startsAt, stage.endsAt, currentLanguage);
 	const facts = [
 		stage.purpose ? t(`process.purpose.${stage.purpose}`) : '',
@@ -47,13 +47,17 @@ const StageFacts: FC<StageFactsProps> = ({ stage, canManage, editHref }) => {
 				</Link>
 			)}
 
-			<p className={styles.tool}>
-				<span aria-hidden="true">{tool.glyph}</span>
-				<span>
-					{t(tool.label)}
-					{tool.appName ? ` · ${tool.appName}` : ''}
-				</span>
-			</p>
+			<ul className={styles.tools} aria-label={t('Tools')}>
+				{tools.map((tool) => (
+					<li key={tool.appName || tool.label} className={styles.tool}>
+						<span aria-hidden="true">{tool.glyph}</span>
+						<span>
+							{t(tool.label)}
+							{tool.appName ? ` · ${tool.appName}` : ''}
+						</span>
+					</li>
+				))}
+			</ul>
 		</div>
 	);
 };
