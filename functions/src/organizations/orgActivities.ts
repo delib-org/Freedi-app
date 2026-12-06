@@ -69,40 +69,59 @@ async function isTrustedAuthor(
 	return isSystemAdmin(userId);
 }
 
-/**
- * Loads a statement the organization is allowed to put on its board.
- *
- * Eligible when the question was written inside the organization's circle of
- * trust: created by one of its own admins or by a system admin, or sitting
- * under a question one of them created. Linking grants every org admin
- * authority over the question, so this is the line that stops an organization
- * annexing a stranger's work — while leaving its admins free to put each
- * other's questions on the shared board without asking.
- *
- * Ancestry is read from `parents` and `topParentId` rather than walked one
- * document at a time: a question nested under an admin's question is eligible
- * however deep it sits.
- */
-export async function loadLinkableStatement(input: {
+/** Who is asking, and which users the organization already trusts. */
+export interface LinkableByOrgInput {
 	uid: string;
 	organizationId: string;
-	statementId: string;
 	adminUserIds: ReadonlySet<string>;
-}): Promise<Statement> {
-	const { uid, statementId, adminUserIds } = input;
-	const snap = await db.collection(Collections.statements).doc(statementId).get();
-	if (!snap.exists) {
-		throw new HttpsError('not-found', 'Question not found');
-	}
-	const statement = snap.data() as Statement;
-	if (statement.statementType !== StatementType.question) {
+}
+
+/**
+ * What a board card may be: a question. A Studio process stage may also hold
+ * a Sign document, which is a `document` statement or an `option` / `agreement`
+ * statement flagged `isDocument`.
+ */
+export function isProcessLinkableStatement(statement: Statement): boolean {
+	if (statement.statementType === StatementType.question) return true;
+	if (statement.statementType === StatementType.document) return true;
+
+	return (
+		(statement.statementType === StatementType.option ||
+			statement.statementType === StatementType.agreement) &&
+		statement.isDocument === true
+	);
+}
+
+/**
+ * The circle-of-trust test. Eligible when the statement was written inside
+ * the organization's circle of trust: created by one of its own admins or by a
+ * system admin, or sitting under a statement one of them created. Linking
+ * grants every org admin authority over it, so this is the line that stops an
+ * organization annexing a stranger's work — while leaving its admins free to
+ * put each other's questions on the shared board without asking.
+ *
+ * Ancestry is read from `parents` and `topParentId` rather than walked one
+ * document at a time: a statement nested under an admin's question is eligible
+ * however deep it sits.
+ *
+ * `acceptsType` decides which statement types may be linked at all; the board
+ * takes questions only, a process stage takes `isProcessLinkableStatement`.
+ */
+export async function assertLinkableByOrg(
+	statement: Statement,
+	input: LinkableByOrgInput,
+	acceptsType: (statement: Statement) => boolean = (s) =>
+		s.statementType === StatementType.question,
+): Promise<void> {
+	const { uid, adminUserIds } = input;
+	if (!acceptsType(statement)) {
 		throw new HttpsError('invalid-argument', 'Only questions and surveys can be added');
 	}
 
 	// A system admin may place anything; nothing below could widen that.
-	if (await isSystemAdmin(uid)) return statement;
+	if (await isSystemAdmin(uid)) return;
 
-	if (await isTrustedAuthor(statement.creatorId, adminUserIds)) return statement;
+	if (await isTrustedAuthor(statement.creatorId, adminUserIds)) return;
 
 	const ancestors = ancestorIds(statement);
 	if (ancestors.length > 0) {
@@ -117,7 +136,7 @@ export async function loadLinkableStatement(input: {
 			),
 		);
 		for (const creatorId of creatorIds) {
-			if (await isTrustedAuthor(creatorId, adminUserIds)) return statement;
+			if (await isTrustedAuthor(creatorId, adminUserIds)) return;
 		}
 	}
 
@@ -125,6 +144,23 @@ export async function loadLinkableStatement(input: {
 		'permission-denied',
 		'That question was not created by anyone in this organization',
 	);
+}
+
+/** Loads a statement the organization is allowed to put on its board (questions only). */
+export async function loadLinkableStatement(input: {
+	uid: string;
+	organizationId: string;
+	statementId: string;
+	adminUserIds: ReadonlySet<string>;
+}): Promise<Statement> {
+	const snap = await db.collection(Collections.statements).doc(input.statementId).get();
+	if (!snap.exists) {
+		throw new HttpsError('not-found', 'Question not found');
+	}
+	const statement = snap.data() as Statement;
+	await assertLinkableByOrg(statement, input);
+
+	return statement;
 }
 
 /**
@@ -164,6 +200,12 @@ export interface LinkActivityWritesInput {
 	/** Per statement, the users whose admin/creator role must not be touched. */
 	skipSubscriptionFor: ReadonlyMap<string, ReadonlySet<string>>;
 	now: number;
+	/**
+	 * Whether the link is a card on the board and so counts in the
+	 * organization's `questionCount`. A Studio process stage link is not a card
+	 * (default true).
+	 */
+	countAsBoardCard?: boolean;
 }
 
 /**
@@ -173,8 +215,16 @@ export interface LinkActivityWritesInput {
  * themselves are untouched.
  */
 export function linkActivityWrites(input: LinkActivityWritesInput): BatchWrite[] {
-	const { statements, organizationId, admins, activity, hasProgress, skipSubscriptionFor, now } =
-		input;
+	const {
+		statements,
+		organizationId,
+		admins,
+		activity,
+		hasProgress,
+		skipSubscriptionFor,
+		now,
+		countAsBoardCard = true,
+	} = input;
 	const writes: BatchWrite[] = [];
 	const [head] = statements;
 
@@ -212,12 +262,14 @@ export function linkActivityWrites(input: LinkActivityWritesInput): BatchWrite[]
 	});
 
 	// One card on the board, whatever the link covers.
-	writes.push((batch) =>
-		batch.update(db.collection(Collections.organizations).doc(organizationId), {
-			questionCount: FieldValue.increment(1),
-			lastUpdate: now,
-		}),
-	);
+	if (countAsBoardCard) {
+		writes.push((batch) =>
+			batch.update(db.collection(Collections.organizations).doc(organizationId), {
+				questionCount: FieldValue.increment(1),
+				lastUpdate: now,
+			}),
+		);
+	}
 
 	return writes;
 }
@@ -298,15 +350,19 @@ export function unlinkActivityWrites(
 	statementId: string,
 	demotions: ReadonlyArray<{ userId: string; statementId: string }>,
 	now: number,
+	options: { countAsBoardCard?: boolean } = {},
 ): BatchWrite[] {
-	const writes: BatchWrite[] = [
-		(batch) => batch.delete(activityRef(organizationId, statementId)),
-		(batch) =>
+	const { countAsBoardCard = true } = options;
+	const writes: BatchWrite[] = [(batch) => batch.delete(activityRef(organizationId, statementId))];
+	// The mirror of linkActivityWrites: only a board card was ever counted.
+	if (countAsBoardCard) {
+		writes.push((batch) =>
 			batch.update(db.collection(Collections.organizations).doc(organizationId), {
 				questionCount: FieldValue.increment(-1),
 				lastUpdate: now,
 			}),
-	];
+		);
+	}
 	demotions.forEach((demotion) => {
 		writes.push((batch) =>
 			batch.update(

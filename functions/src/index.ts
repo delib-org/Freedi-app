@@ -269,6 +269,17 @@ import { fn_renameOrgActivity } from './organizations/fn_renameOrgActivity';
 import { fn_unlinkOrgStatement } from './organizations/fn_unlinkOrgStatement';
 import { fn_studioSurveyStats } from './organizations/fn_studioSurveyStats';
 
+// ── WizCol Studio: Process (תהליך), stages and the activities they reference ──
+import {
+	fn_studioProcessCreate,
+	fn_studioProcessUpdate,
+	fn_studioProcessStageSave,
+	fn_studioProcessStageRemove,
+	fn_studioProcessResolveRef,
+	fn_studioProcessLinkActivity,
+	fn_studioProcessUnlinkActivity,
+} from './organizations/process';
+
 // ── "Start a question with AI" (WizCol Studio): planner, build, scheduled actions ──
 import {
 	fn_studioPlanStart,
@@ -1065,6 +1076,15 @@ exports.fn_renameOrgActivity = fn_renameOrgActivity;
 exports.fn_unlinkOrgStatement = fn_unlinkOrgStatement;
 // How many people answered a linked crowd survey (MC's own numbers)
 exports.fn_studioSurveyStats = fn_studioSurveyStats;
+
+// ── WizCol Studio: Process (תהליך) ──
+exports.fn_studioProcessCreate = fn_studioProcessCreate;
+exports.fn_studioProcessUpdate = fn_studioProcessUpdate;
+exports.fn_studioProcessStageSave = fn_studioProcessStageSave;
+exports.fn_studioProcessStageRemove = fn_studioProcessStageRemove;
+exports.fn_studioProcessResolveRef = fn_studioProcessResolveRef;
+exports.fn_studioProcessLinkActivity = fn_studioProcessLinkActivity;
+exports.fn_studioProcessUnlinkActivity = fn_studioProcessUnlinkActivity;
 
 // ── "Start a question with AI" (WizCol Studio) ──
 exports.fn_studioPlanStart = fn_studioPlanStart;
