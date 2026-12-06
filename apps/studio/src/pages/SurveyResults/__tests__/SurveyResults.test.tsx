@@ -44,7 +44,7 @@ vi.mock('react-router-dom', () => ({
 			{children}
 		</a>
 	),
-	useParams: () => ({ orgId: 'org-1', qId: 'q1' }),
+	useParams: () => ({ orgId: 'org-1', processId: 'p1', aId: 'q1' }),
 }));
 
 vi.mock('@/db/orgActivities', () => ({
@@ -54,6 +54,9 @@ vi.mock('@/db/orgActivities', () => ({
 		loading: false,
 		error: null,
 	}),
+}));
+vi.mock('@/db/process', () => ({
+	useStageIdOfActivity: () => 's_q1',
 }));
 vi.mock('@/db/surveyResults', () => ({
 	useChildrenOfParents: () => ({
@@ -97,6 +100,6 @@ describe('SurveyResults', () => {
 		expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
 		const links = screen.getAllByRole('link');
 		expect(links).toHaveLength(1);
-		expect(links[0].getAttribute('href')).toBe('/orgs/org-1/questions/q1');
+		expect(links[0].getAttribute('href')).toBe('/orgs/org-1/processes/p1/stages/s_q1');
 	});
 });

@@ -128,16 +128,16 @@ export default function OrgQuestions() {
 	const handleCreated = (statementId: string) => {
 		markStep(1);
 		setShowModal(false);
-		navigate(`/orgs/${orgId}/questions/${statementId}`);
+		navigate(`/orgs/${orgId}/processes/${statementId}`);
 	};
 
 	const handleLinked = (statementId: string) => {
 		markStep(1);
 		setShowAddExisting(false);
-		navigate(`/orgs/${orgId}/questions/${statementId}`);
+		navigate(`/orgs/${orgId}/processes/${statementId}`);
 	};
 
-	const cardTo = (questionId: string) => `/orgs/${orgId}/questions/${questionId}`;
+	const cardTo = (questionId: string) => `/orgs/${orgId}/processes/${questionId}`;
 	const startWithAI = () => navigate(`/orgs/${orgId}/plan/new`);
 
 	return (

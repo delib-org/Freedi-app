@@ -17,3 +17,7 @@
 @forward './plan-chat';
 @forward './plan-card';
 @forward './build-bar';
+
+// Process (Studio Process, t3): EMPTY partials, filled by batch C1.
+@forward './process-path';
+@forward './stage-form';

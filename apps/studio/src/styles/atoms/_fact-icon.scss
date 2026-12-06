@@ -1,0 +1,53 @@
+// FactIcon atom — a bare glyph that carries one fact (a tool, a source, a
+// mismatch) and explains it in a popup. Information, not a control: no fill,
+// no edge, a help cursor. The popup is the shared `.tooltip` block, opened on
+// hover (after 0.12s), keyboard focus and long press.
+// Usage: <span class="tooltip tooltip--top fact-icon"><span class="fact-icon__glyph">…</span>…</span>
+
+.fact-icon {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--text-meta);
+	cursor: help;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+		border-radius: 4px;
+	}
+
+	&__glyph {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 1.25rem;
+		font-size: 1rem;
+		line-height: 1;
+	}
+
+	// "×12" beside the tool icon when a stage holds several activities.
+	&__count {
+		font-size: var(--font-size-xs);
+		font-weight: 600;
+		color: var(--text-meta);
+	}
+
+	// Press area of at least 44px on touch, without growing the glyph.
+	@media (pointer: coarse) {
+		min-inline-size: 2.75rem;
+		min-block-size: 2.75rem;
+		justify-content: center;
+	}
+
+	// ---- Modifiers: ink -----------------------------------------------------
+
+	&--body {
+		color: var(--text-body);
+	}
+
+	// The popup bubble is shared; keep it out of the way of the reading flow.
+	.tooltip__content {
+		pointer-events: none;
+	}
+}

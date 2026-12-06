@@ -27,7 +27,7 @@ import styles from './PlanWithAI.module.scss';
  * PlanWithAI — "Start a question with AI": chat with the consultant on the
  * left, the live plan on the right, "Build it" underneath. A page rather
  * than a modal because the drawers/modals make `#root` inert.
- * Routes: /orgs/:orgId/plan/new · /orgs/:orgId/questions/:qId/plan (`?session=` resumes)
+ * Routes: /orgs/:orgId/plan/new · /orgs/:orgId/processes/:processId/plan (`?session=` resumes)
  */
 type PlanTab = 'chat' | 'plan';
 
@@ -36,7 +36,7 @@ const ONBOARDING_QUESTION = 1;
 const ONBOARDING_FIRST_ACTIVITY = 2;
 
 export default function PlanWithAI() {
-	const { orgId = '', qId } = useParams<{ orgId: string; qId?: string }>();
+	const { orgId = '', processId: qId } = useParams<{ orgId: string; processId?: string }>();
 	const navigate = useNavigate();
 	const { t, tWithParams } = useTranslation();
 	const { canManage, loading: orgLoading } = useOrg();
@@ -53,7 +53,7 @@ export default function PlanWithAI() {
 	const { phase, planVersion, builtHere, buildResult, sessionId } = plan;
 
 	const orgHome = `/orgs/${orgId}`;
-	const questionHref = (id: string) => `${orgHome}/questions/${id}`;
+	const questionHref = (id: string) => `${orgHome}/processes/${id}`;
 
 	// A plan change while the narrow layout shows the chat → pulse on "Plan".
 	const seenVersionRef = useRef(0);
@@ -70,7 +70,7 @@ export default function PlanWithAI() {
 		markStep(ONBOARDING_QUESTION);
 		if (Object.keys(buildResult.activityIds).length > 0) markStep(ONBOARDING_FIRST_ACTIVITY);
 		const rate = sessionId ? `?rate=${encodeURIComponent(sessionId)}` : '';
-		navigate(`/orgs/${orgId}/questions/${buildResult.topQuestionId}${rate}`, { replace: true });
+		navigate(`/orgs/${orgId}/processes/${buildResult.topQuestionId}${rate}`, { replace: true });
 	}, [builtHere, buildResult, sessionId, markStep, navigate, orgId]);
 
 	const handleTab = (id: string) => {

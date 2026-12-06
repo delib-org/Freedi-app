@@ -10,9 +10,13 @@
  *
  * A bare id is ambiguous by shape except for surveys, whose ids are minted as
  * `survey_<ms>_<random>` by both writers.
+ *
+ * A Tables registration is the third kind: `/host/sessions/<id>` (host) and
+ * `/sessions/<id>` (participant) carry a `tableAssignment`. A Class or Join link
+ * stays a `statement`: which tool it runs on comes from the loaded statement.
  */
 
-export type QuestionRefKind = 'statement' | 'survey';
+export type QuestionRefKind = 'statement' | 'survey' | 'tableAssignment';
 
 export interface QuestionRef {
 	kind: QuestionRefKind;
@@ -43,7 +47,15 @@ const STATEMENT_KEYS = new Set([
 	'doc',
 	'questions',
 	'run',
+	// Class lessons: `/t/<mid>`, `/t/<mid>/plan`, `/t/<mid>/registration`.
+	't',
+	// Studio's own paths: `/processes/<processId>`, `…/results/<activityId>`.
+	'processes',
+	'results',
 ]);
+
+/** The path segment that introduces a Tables registration id. */
+const TABLE_ASSIGNMENT_KEY = 'sessions';
 
 /** Segments that are never an id, however id-shaped they look. */
 const NOT_AN_ID = new Set([
@@ -60,6 +72,18 @@ const NOT_AN_ID = new Set([
 	'orgs',
 	'surveys',
 	'mind-map',
+	// Tables, Class and Studio screens that follow an id in a path.
+	'registration',
+	'table',
+	'screen',
+	'participants',
+	'preview',
+	'assignment',
+	'host',
+	'seat',
+	'stages',
+	'sessions',
+	'processes',
 ]);
 
 function segments(input: string): string[] {
@@ -130,6 +154,15 @@ export function parseQuestionRef(input: string): QuestionRef | null {
 		return fromQueryString(trimmed);
 	}
 
+	// Tables: `/host/sessions/<id>` and `/sessions/<id>` carry a registration.
+	const sessionsIndex = parts.indexOf(TABLE_ASSIGNMENT_KEY);
+	if (sessionsIndex !== -1) {
+		const next = parts[sessionsIndex + 1];
+		if (next && !NOT_AN_ID.has(next) && BARE_ID.test(next)) {
+			return { kind: 'tableAssignment', id: next };
+		}
+	}
+
 	// Deepest keyed segment wins.
 	for (let i = parts.length - 2; i >= 0; i--) {
 		const value = parts[i + 1];
@@ -148,4 +181,36 @@ export function parseQuestionRef(input: string): QuestionRef | null {
 	}
 
 	return fromQueryString(trimmed);
+}
+
+/** Splits a paste on whitespace, commas and semicolons: one link per line or separated by spaces. */
+const PASTE_SEPARATOR = /[\s,;]+/;
+
+/**
+ * Reads every reference out of a paste of several links, in order, without
+ * duplicates. One token behaves exactly like `parseQuestionRef`. With several,
+ * a word that is not a link or a survey id counts only when EVERY token reads
+ * as a reference (a list of bare ids), so a sentence pasted by mistake does
+ * not turn its eight-letter words into "ids".
+ */
+export function parseQuestionRefs(text: string): QuestionRef[] {
+	const tokens = text.split(PASTE_SEPARATOR).filter(Boolean);
+	if (tokens.length === 0) return [];
+
+	const parsed = tokens.map((token) => ({ token, ref: parseQuestionRef(token) }));
+	const everyTokenIsARef = parsed.every((entry) => entry.ref !== null);
+	const seen = new Set<string>();
+	const refs: QuestionRef[] = [];
+
+	for (const { token, ref } of parsed) {
+		if (!ref) continue;
+		const isLinkLike = token.includes('/') || SURVEY_ID.test(token);
+		if (tokens.length > 1 && !everyTokenIsARef && !isLinkLike) continue;
+		const key = `${ref.kind}:${ref.id}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		refs.push(ref);
+	}
+
+	return refs;
 }

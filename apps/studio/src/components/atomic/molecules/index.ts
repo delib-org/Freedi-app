@@ -8,3 +8,5 @@ export * from './ActivityTypePicker';
 export * from './QuestionCard';
 export * from './ActivityBoard';
 export * from './DraftSettingsFields';
+export * from './ProcessHead';
+export * from './ActivityFinder';

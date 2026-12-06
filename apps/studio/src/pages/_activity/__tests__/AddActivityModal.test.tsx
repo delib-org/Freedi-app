@@ -10,7 +10,7 @@ vi.mock('@/db/orgFunctions', () => ({
 	createOrgStatement: (...args: unknown[]) => createOrgStatement(...args),
 }));
 
-import AddActivityModal from '../components/AddActivityModal';
+import AddActivityModal from '../AddActivityModal';
 
 function renderModal(isOpen: boolean, onCreated = vi.fn()) {
 	const onClose = vi.fn();

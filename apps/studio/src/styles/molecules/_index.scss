@@ -12,3 +12,12 @@
 @use './timeline';
 @use './plan-rating';
 @use './draft-fields';
+// Process (Studio Process, t3). The partials marked C1 / C2 are EMPTY: that lane
+// fills the file, so no lane edits this index.
+@use './process-head';
+@use './activity-finder';
+@use './stage-row'; // C1
+@use './process-card'; // C1
+@use './stage-sources'; // C2
+@use './stage-note'; // C2
+@use './activity-board-stage'; // C2

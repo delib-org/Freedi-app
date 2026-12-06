@@ -15,7 +15,7 @@ import {
 import type { ProgressMap } from '@/db/progress';
 import { nextActionFor } from '@/db/scheduledActions';
 import { reorderChildren } from '@/db/statements';
-import { useStatusWithUndo } from '../useStatusWithUndo';
+import { useStatusWithUndo } from './useStatusWithUndo';
 import DraftFromResults from './DraftFromResults';
 import SeedSuggestions from './SeedSuggestions';
 
@@ -25,8 +25,14 @@ import SeedSuggestions from './SeedSuggestions';
  * dialog opens after the drawer closes (no nested dialogs).
  */
 export interface DashboardDrawerProps {
-	orgId: string;
+	/** The top question the activity lives under (parent of a new crowd survey). */
 	qId: string;
+	/** Where the live run view of this activity is (Join sessions only). The caller builds the path. */
+	runHref?: string;
+	/** Full URL the survey setup page sends the consultant back to. */
+	returnTo: string;
+	/** Children of the top can be moved among their siblings; linked activities cannot. */
+	canReorder?: boolean;
 	activity: DerivedActivity;
 	activities: DerivedActivity[];
 	progressById: ProgressMap;
@@ -40,8 +46,10 @@ export interface DashboardDrawerProps {
 }
 
 const DashboardDrawer: FC<DashboardDrawerProps> = ({
-	orgId,
 	qId,
+	runHref,
+	returnTo,
+	canReorder = true,
 	activity,
 	activities,
 	progressById,
@@ -117,9 +125,6 @@ const DashboardDrawer: FC<DashboardDrawerProps> = ({
 
 	const nextScheduled = nextActionFor(scheduled, id);
 
-	const runHref =
-		activity.type === ActivityType.join ? `/orgs/${orgId}/questions/${qId}/run/${id}` : undefined;
-
 	// Crowd survey without a survey yet: send the consultant to MC's pre-seeded
 	// "new survey" page and bring them back to this drawer afterwards.
 	const setupSurveyHref =
@@ -127,7 +132,7 @@ const DashboardDrawer: FC<DashboardDrawerProps> = ({
 			? activityUrlResolver.getNewSurveyLink({
 					questionId: id,
 					parentStatementId: qId,
-					returnTo: `${window.location.origin}/orgs/${orgId}/questions/${qId}?activity=${id}`,
+					returnTo,
 				}).href
 			: undefined;
 
@@ -142,7 +147,7 @@ const DashboardDrawer: FC<DashboardDrawerProps> = ({
 			status={activity.runState}
 			onStatusChange={handleStatusChange}
 			onNudge={handleNudge}
-			onMove={handleMove}
+			onMove={canReorder ? handleMove : undefined}
 			onArchive={() => onArchiveRequest(id)}
 			runHref={runHref}
 			setupSurveyHref={setupSurveyHref}

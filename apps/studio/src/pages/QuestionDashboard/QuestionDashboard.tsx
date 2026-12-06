@@ -16,27 +16,27 @@ import { logError } from '@/utils/logError';
 import StudioPage from '@/pages/_shared/StudioPage';
 import { useOnboarding } from '@/pages/_shared/useOnboarding';
 import { useQuestionDashboardData } from './useQuestionDashboardData';
-import { useStatusWithUndo } from './useStatusWithUndo';
-import AddActivityModal from './components/AddActivityModal';
-import ConfirmDialog from './components/ConfirmDialog';
-import DashboardDrawer from './components/DashboardDrawer';
+import { useStatusWithUndo } from '../_activity/useStatusWithUndo';
+import AddActivityModal from '../_activity/AddActivityModal';
+import ConfirmDialog from '../_activity/ConfirmDialog';
+import DashboardDrawer from '../_activity/DashboardDrawer';
 import EditQuestionModal from './components/EditQuestionModal';
-import EditScheduledActionModal from './components/EditScheduledActionModal';
+import EditScheduledActionModal from '../_activity/EditScheduledActionModal';
 import EmptyActivities from './components/EmptyActivities';
 import LinkedSurveyCard from './components/LinkedSurveyCard';
-import HomePreview from './components/HomePreview';
-import PlanRatingCard, { hasRatedPlan } from './components/PlanRatingCard';
+import HomePreview from '../_activity/HomePreview';
+import PlanRatingCard, { hasRatedPlan } from '../_activity/PlanRatingCard';
 import QuestionHeader from './components/QuestionHeader';
-import ScheduledTimeline from './components/ScheduledTimeline';
-import SendUpdateModal from './components/SendUpdateModal';
-import ShareModal from './components/ShareModal';
-import { useStatusToast } from './components/StatusToast';
+import ScheduledTimeline from '../_activity/ScheduledTimeline';
+import SendUpdateModal from '../_activity/SendUpdateModal';
+import ShareModal from '../_activity/ShareModal';
+import { useStatusToast } from '../_activity/StatusToast';
 import styles from './QuestionDashboard.module.scss';
 
 /**
  * QuestionDashboard — one top question: roll-up header, activity board,
  * facilitate drawer (`?activity=<id>`), and the add / share / update modals.
- * Route: /orgs/:orgId/questions/:qId
+ * Superseded by the Process screen (C1 deletes this file); no route points here any more.
  */
 type DashboardModal = 'add' | 'share' | 'update' | 'edit' | 'archiveQuestion' | null;
 
@@ -89,7 +89,7 @@ export default function QuestionDashboard() {
 	// One-time AI plan rating, right after a build (`?rate=<sessionId>`).
 	const rateSessionId = searchParams.get('rate');
 	const showRating = Boolean(rateSessionId) && !hasRatedPlan(rateSessionId ?? '');
-	const planHref = `/orgs/${orgId}/questions/${qId}/plan`;
+	const planHref = `/orgs/${orgId}/processes/${qId}/plan`;
 
 	const selectedId = searchParams.get('activity') ?? undefined;
 	const selected = activities.find((a) => a.statementId === selectedId);
@@ -130,7 +130,7 @@ export default function QuestionDashboard() {
 
 	const handleQuickAction = async (id: string, action: 'open' | 'run') => {
 		if (action === 'run') {
-			navigate(`${orgHome}/questions/${qId}/run/${id}`);
+			navigate(`${orgHome}/processes/${qId}/run/${id}`);
 
 			return;
 		}
@@ -160,7 +160,7 @@ export default function QuestionDashboard() {
 			// The question exists under this top question; the full survey
 			// (questions, demographics, logos…) is configured in Crowd survey,
 			// which sends the consultant back to this drawer when saved.
-			const returnTo = `${window.location.origin}/orgs/${orgId}/questions/${qId}?activity=${statementId}`;
+			const returnTo = `${window.location.origin}/orgs/${orgId}/processes/${qId}?activity=${statementId}`;
 			window.location.assign(
 				activityUrlResolver.getNewSurveyLink({
 					questionId: statementId,
@@ -288,8 +288,13 @@ export default function QuestionDashboard() {
 
 			{selected && (
 				<DashboardDrawer
-					orgId={orgId}
 					qId={qId}
+					runHref={
+						selected.type === ActivityType.join
+							? `${orgHome}/processes/${qId}/run/${selected.statementId}`
+							: undefined
+					}
+					returnTo={`${window.location.origin}${orgHome}/processes/${qId}?activity=${selected.statementId}`}
 					activity={selected}
 					activities={activities}
 					progressById={progressById}
