@@ -1,0 +1,31 @@
+// Layout of the stage's body: one calm column, blocks separated by space, not
+// by boxes. Wide screens keep the same column; lane D puts the path beside it.
+
+.stage {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+	min-inline-size: 0;
+	max-inline-size: 48rem;
+}
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.heading {
+	margin: 0;
+	color: var(--text-title);
+	font-size: var(--font-size-md);
+	font-weight: 700;
+}
+
+// The quiet "Saved" mark and the plain error line share one slot, so the page never jumps.
+.status {
+	min-block-size: 1.25rem;
+	margin: 0;
+	color: var(--text-meta);
+	font-size: var(--font-size-sm);
+}

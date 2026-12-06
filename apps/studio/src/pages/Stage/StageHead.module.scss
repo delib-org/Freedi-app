@@ -1,0 +1,95 @@
+@use '@freedi/shared-styles/mixins' as *;
+
+// The stage's own head: pager on one side, controls on the other. A flat pill is
+// the only button look; nothing here has a border or a shadow.
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-sm);
+}
+
+.pager {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	color: var(--text-meta);
+	font-size: var(--font-size-sm);
+}
+
+.count {
+	font-variant-numeric: tabular-nums;
+}
+
+// ‹ › flip with the reading direction.
+.step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
+	border-radius: 50%;
+	color: var(--text-title);
+	font-size: 1.5rem;
+	line-height: 1;
+	text-decoration: none;
+
+	@include rtl {
+		transform: scaleX(-1);
+	}
+
+	&:hover {
+		background: var(--wash-primary);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: -2px;
+	}
+}
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+	margin-inline-start: auto;
+}
+
+.flat {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-block-size: 2.75rem;
+	padding-inline: var(--space-md);
+	border-radius: var(--radius-pill);
+	background: var(--wash-primary);
+	color: var(--text-title);
+	font-weight: 600;
+	text-decoration: none;
+	transition: opacity var(--motion-base) var(--motion-ease);
+
+	&:hover {
+		opacity: 0.85;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.flat {
+		transition: none;
+	}
+}
+
+@media (prefers-contrast: more) {
+	.flat {
+		background: transparent;
+		outline: 1px solid var(--text-title);
+	}
+}
