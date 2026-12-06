@@ -75,6 +75,9 @@ export const ProcessToolSchema = picklist([
 ]);
 export type ProcessTool = InferOutput<typeof ProcessToolSchema>;
 
+/** A stage may use several tools (Tal 2026-12-06): at most one of each. */
+export const STUDIO_PROCESS_MAX_TOOLS_PER_STAGE = ProcessToolSchema.options.length;
+
 /** Exactly one purpose per stage. */
 export const StagePurposeSchema = picklist([
 	'collect',
@@ -118,6 +121,12 @@ const activityRefCommon = {
 	title: string(),
 	addedBy: string(),
 	addedAt: TimestampSchema,
+	/**
+	 * The tool the manager's link named (its host decides: join.wizcol.com is Join even for
+	 * an older session that carries no Join marker). Absent on legacy refs: display falls
+	 * back to `toolOfStatement`. Always one the server accepted (see acceptToolHint).
+	 */
+	tool: optional(ProcessToolSchema),
 };
 
 /** An MC / Join / main-app question, a Sign document or a Class lesson. */
@@ -198,7 +207,19 @@ export const StudioProcessStageSchema = object({
 	/** Optional in the schema: legacy (derived) stages have none. */
 	purpose: optional(StagePurposeSchema),
 	audience: optional(pipe(string(), maxLength(STUDIO_PROCESS_MAX_AUDIENCE_CHARS))),
-	tool: ProcessToolSchema,
+	/**
+	 * Legacy single tool. Stored docs written before 2026-12-06 carry only this. New
+	 * writes keep `tool = tools[0]` for older readers. Read through `stageTools`.
+	 */
+	tool: optional(ProcessToolSchema),
+	/** The tools the stage uses (1..7, unique). Read through `stageTools`. */
+	tools: optional(
+		pipe(
+			array(ProcessToolSchema),
+			minLength(1),
+			maxLength(STUDIO_PROCESS_MAX_TOOLS_PER_STAGE),
+		),
+	),
 	startsAt: optional(TimestampSchema),
 	endsAt: optional(TimestampSchema),
 	state: StageStateSchema,

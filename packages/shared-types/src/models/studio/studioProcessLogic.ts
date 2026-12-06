@@ -7,6 +7,7 @@ import {
 	getStudioProcessDocId,
 	legacyStageId,
 	STUDIO_PROCESS_MAX_NAME_CHARS,
+	type ProcessTool,
 	type StageState,
 	type StudioProcess,
 	type StudioProcessActivityRef,
@@ -32,7 +33,7 @@ export interface ReconcileInput {
 interface DerivedActivity {
 	activityId: string;
 	name: string;
-	tool: StudioProcessStage['tool'];
+	tool: ProcessTool;
 	state: StageState;
 	ref: StudioProcessActivityRef;
 }
@@ -158,6 +159,7 @@ function stageFromDerived(derived: DerivedActivity, stageId: string): StudioProc
 		stageId,
 		name: derived.name,
 		tool: derived.tool,
+		tools: [derived.tool],
 		state: derived.state,
 		sourceStageIds: [],
 		keyNumbers: [],
@@ -275,4 +277,45 @@ export function absorbedActivityIds(processes: readonly StudioProcess[]): Set<st
 	}
 
 	return absorbed;
+}
+
+/** The tool a stored reference names by itself: its hint, else what its kind implies. */
+export function toolOfRef(ref: StudioProcessActivityRef): ProcessTool | undefined {
+	if (ref.tool) return ref.tool;
+	if (ref.kind === 'survey') return 'massConsensus';
+	if (ref.kind === 'tableAssignment') return 'tables';
+
+	return undefined;
+}
+
+/**
+ * Every tool a stage uses, in a stable order: the stored `tools` (else the
+ * legacy `tool`), then any tool an activity names that the list lacks.
+ * `toolOfActivity` lets the client look a statement's tool up (a ref with no
+ * hint is a statement whose tool only the statement knows); it defaults to
+ * `toolOfRef`. One helper for client and server. Never empty.
+ */
+export function stageTools(
+	stage: Pick<StudioProcessStage, 'tool' | 'tools' | 'activities'>,
+	toolOfActivity: (ref: StudioProcessActivityRef) => ProcessTool | undefined = toolOfRef,
+): ProcessTool[] {
+	const tools: ProcessTool[] = [...(stage.tools ?? (stage.tool ? [stage.tool] : []))];
+	for (const ref of stage.activities) {
+		const tool = toolOfActivity(ref);
+		if (tool && !tools.includes(tool)) tools.push(tool);
+	}
+
+	return tools.length > 0 ? tools : ['main'];
+}
+
+/** The stage with `tools` set (deduplicated) and the legacy `tool` kept as `tools[0]`. */
+export function withTools(
+	stage: StudioProcessStage,
+	tools: readonly ProcessTool[],
+): StudioProcessStage {
+	const unique = Array.from(new Set(tools));
+	stage.tools = unique;
+	stage.tool = unique[0];
+
+	return stage;
 }

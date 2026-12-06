@@ -57,3 +57,27 @@ export function toolOfStatement(statement: Statement): ProcessTool {
 
 	return 'main';
 }
+
+/**
+ * Whether a tool hint (what the pasted link's host said) may stand for a ref.
+ * The hint must be a tool that can hold the ref's kind and must fit the
+ * statement: `class` only for a lesson, `sign` only for a document; anything
+ * else for a statement is the manager's word about where it runs. Returns the
+ * hint when accepted, otherwise the tool the data itself says.
+ */
+export function acceptToolHint(
+	hint: ProcessTool | null | undefined,
+	kind: StudioProcessRefKind,
+	statement: Statement | null,
+): ProcessTool | undefined {
+	if (!hint) return undefined;
+	if (!(PROCESS_TOOL_REGISTRY[hint].refKinds as readonly string[]).includes(kind)) return undefined;
+	if (kind !== 'statement' || !statement) return hint;
+	if (hint === 'class') return isClassLesson(statement) ? hint : undefined;
+	if (hint === 'sign') return toolOfStatement(statement) === 'sign' ? hint : undefined;
+	if (toolOfStatement(statement) === 'class' || toolOfStatement(statement) === 'sign') {
+		return undefined;
+	}
+
+	return hint;
+}
