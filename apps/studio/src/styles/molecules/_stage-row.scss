@@ -229,7 +229,7 @@
 		border-radius: 12px;
 		background: var(--card-default);
 		box-shadow: var(--elevation-2);
-		animation: stage-row-menu-in 0.32s ease-in-out both;
+		animation: stage-row-menu-in var(--motion-base) ease-in-out both;
 	}
 
 	&__menu-item {
@@ -262,7 +262,7 @@
 	@media (hover: hover) and (pointer: fine) {
 		.stage-row__menu-button {
 			opacity: 0;
-			transition: opacity 0.32s ease-in-out;
+			transition: opacity var(--motion-base) ease-in-out;
 		}
 
 		&:hover .stage-row__menu-button,

@@ -57,7 +57,7 @@
 	border-radius: 12px;
 	background: var(--card-default);
 	box-shadow: var(--elevation-2);
-	animation: pop-menu-in 0.32s ease-in-out both;
+	animation: pop-menu-in var(--motion-base) ease-in-out both;
 }
 
 .item {

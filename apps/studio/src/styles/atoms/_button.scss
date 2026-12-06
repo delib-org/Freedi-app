@@ -1,0 +1,41 @@
+// Studio override of the shared secondary button (ui-polish: "Button = flat
+// pill in a light blue token, dark ink, 44px, no border, no shadow").
+// The shared atom lives in @freedi/shared-styles and stays untouched; this
+// file only restyles `.button--secondary` inside Studio, and loads after it.
+// Ink is --text-title on a 14% tint of --btn-primary: well above AA in light
+// and dark, because both flip with the platform tokens.
+
+.button--secondary {
+	background-color: var(--secondary-tint);
+	color: var(--text-title);
+	border-color: transparent;
+	box-shadow: none;
+	// Colours fade at the calm pace; the shared base only animates transform.
+	transition:
+		transform var(--motion-fast) var(--motion-ease),
+		opacity var(--motion-fast) var(--motion-ease),
+		background-color var(--motion-base) var(--motion-ease);
+
+	&:hover:not(:disabled) {
+		background-color: var(--secondary-tint-hover);
+	}
+
+	&:active:not(:disabled) {
+		background-color: var(--secondary-tint-active);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+
+	// High contrast: an outline in place of the tint.
+	@media (prefers-contrast: more) {
+		background-color: var(--card-default);
+		border-color: var(--text-title);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}

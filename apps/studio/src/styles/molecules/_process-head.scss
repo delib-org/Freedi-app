@@ -173,7 +173,7 @@
 	&__chevron {
 		flex: 0 0 auto;
 		color: var(--text-meta);
-		transition: transform 0.32s ease-in-out;
+		transition: transform var(--motion-base) ease-in-out;
 	}
 
 	// ---- Elements: the prompt when a legacy process has no goal ------------
@@ -243,7 +243,7 @@
 		border-radius: 12px;
 		background: var(--card-default);
 		box-shadow: var(--elevation-2, 0 4px 16px rgba(0, 0, 0, 0.16));
-		animation: process-head-menu-in 0.32s ease-in-out both;
+		animation: process-head-menu-in var(--motion-base) ease-in-out both;
 	}
 
 	&__menu-item {
@@ -282,7 +282,7 @@
 		font-size: var(--font-size-sm);
 		line-height: 1.5;
 		overflow-wrap: anywhere;
-		animation: process-head-menu-in 0.32s ease-in-out both;
+		animation: process-head-menu-in var(--motion-base) ease-in-out both;
 	}
 
 	// ---- Modifiers: the stage's head, goal unfolded -------------------------
