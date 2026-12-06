@@ -228,10 +228,14 @@ function ProcessBody({ orgId, process, canManage, linkedTop }: ProcessBodyProps)
 					process={process}
 					stage={editedStage}
 					onClose={closeDialog}
-					onSaved={(stageId) => {
+					onSaved={(stageId, linked) => {
 						const landOnStage = dialog.mode === 'create' && process.alreadyHappened === true;
 						closeDialog();
-						if (landOnStage) navigate(stageHref(stageId));
+						// Several activities were added at once: the stage opens with their labels
+						// ready to type, the first field in focus and Enter moving down the list.
+						if (landOnStage) {
+							navigate(linked > 1 ? `${stageHref(stageId)}?labels=1` : stageHref(stageId));
+						}
 					}}
 				/>
 			)}
@@ -296,7 +300,7 @@ function ProcessScreen({ onRetry }: { onRetry: () => void }) {
 	const { t } = useTranslation();
 	const { orgId = '', processId = '' } = useParams<{ orgId: string; processId: string }>();
 	const { canManage } = useOrg();
-	const { data: process, loading, error } = useProcess(orgId, processId);
+	const { data: process, loading, error } = useProcess(orgId, processId, canManage);
 	const link = useOrgActivity(orgId, processId);
 	const orgHome = `/orgs/${orgId}`;
 

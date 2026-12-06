@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FC, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { StageState, StudioProcessStage } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
@@ -85,6 +85,22 @@ const StageActivities: FC<StageActivitiesProps> = ({
 		},
 		[setParams],
 	);
+
+	// `?labels=1`: the stage was just made from several links; open the labels pass once.
+	const wantsLabels = canManage && params.get('labels') === '1' && items.length > 1;
+	useEffect(() => {
+		if (!wantsLabels) return;
+		setLabelDraft({});
+		setParams(
+			(previous) => {
+				const next = new URLSearchParams(previous);
+				next.delete('labels');
+
+				return next;
+			},
+			{ replace: true },
+		);
+	}, [wantsLabels, setParams]);
 
 	const mismatch = useMemo(
 		() =>

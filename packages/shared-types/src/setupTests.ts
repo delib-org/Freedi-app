@@ -26,9 +26,15 @@ jest.mock('valibot', () => {
 		})),
 		optional: jest.fn((schema?: unknown) => schema ?? createMockSchema()),
 		nullable: jest.fn((schema?: unknown) => schema ?? createMockSchema()),
+		nullish: jest.fn((schema?: unknown) => schema ?? createMockSchema()),
 		union: jest.fn((schemas?: unknown[]) => ({
 			...createMockSchema(),
 			schemas,
+		})),
+		variant: jest.fn((key?: string, options?: unknown[]) => ({
+			...createMockSchema(),
+			key,
+			options,
 		})),
 		literal: jest.fn((value?: unknown) => ({
 			...createMockSchema(),

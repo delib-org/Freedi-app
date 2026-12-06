@@ -155,10 +155,13 @@ const StageForm: React.FC<StageFormProps> = ({
 			{
 				draft,
 				patch: buildStagePatch(draft, mode),
-				refs: checked.linkable.map((item) => ({
-					kind: item.kind,
-					id: item.activityId,
-				})),
+				// The server answers one item per pasted ref, in order. A survey is linked by
+				// the id that was pasted (its survey id), not by `activityId` (its head question).
+				refs: lookup.items.flatMap((item, index) =>
+					checked.linkable.includes(item)
+						? [{ kind: item.kind, id: lookup.refs[index]?.id ?? item.activityId }]
+						: [],
+				),
 			},
 			{ move },
 		);

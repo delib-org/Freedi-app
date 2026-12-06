@@ -84,7 +84,7 @@ describe('StageStep', () => {
 			stageId: savedId,
 			refs: [{ kind: 'statement', id: 'activity-aaaa1' }],
 		});
-		expect(onSaved).toHaveBeenCalledWith(savedId);
+		expect(onSaved).toHaveBeenCalledWith(savedId, 1);
 	});
 
 	it('says the stage was saved when only the links fail, and a retry only links again', async () => {

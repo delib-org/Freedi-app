@@ -82,11 +82,14 @@
 		column-gap: var(--space-xs);
 		padding-block: 0.5rem 0.75rem;
 
+		// Name, then its tool and source marks right beside it (the name column is as
+		// wide as the name, up to 20rem), then the details.
 		@container process-path (min-width: 40rem) {
-			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto;
+			grid-template-columns: fit-content(20rem) auto minmax(0, 1fr);
 			grid-template-areas:
-				'main meta facts'
+				'main facts meta'
 				'learned learned learned';
+			column-gap: var(--space-sm);
 		}
 	}
 
@@ -145,7 +148,7 @@
 		z-index: 1;
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
+		justify-content: flex-start;
 		gap: var(--space-xs);
 	}
 
@@ -319,12 +322,9 @@
 		font-weight: 700;
 	}
 
-	// A skipped stage sits beside the rail, which passes it by. Meta ink, never opacity.
+	// A skipped stage is a dashed ring on the rail, in meta ink, never opacity. (It used to
+	// be nudged sideways, which put it on top of the stage's number.)
 	&--skipped {
-		.stage-row__mark {
-			inset-inline-start: calc(50% + 0.375rem);
-		}
-
 		.stage-row__link {
 			color: var(--text-meta);
 		}

@@ -78,6 +78,33 @@
 		@include truncate;
 	}
 
+	// Inside a stage the head is two thin lines (56px on a phone, as designed): the back
+	// target keeps its 44px width but not its height (still over WCAG 2.2's 24px).
+	&--stage {
+		gap: 0;
+		padding-block: 0.125rem;
+	}
+
+	&--stage &__back {
+		block-size: 1.75rem;
+		border-radius: 8px;
+	}
+
+	&--stage &__name {
+		font-size: var(--font-size-md);
+	}
+
+	&--stage &__goal-toggle {
+		min-block-size: 1.25rem;
+	}
+
+	// On the process screen the name is the heading: two lines before an ellipsis, so a
+	// long name is still readable beside the status and the menu on a phone.
+	&--process &__name {
+		white-space: normal;
+		@include line-clamp(2);
+	}
+
 	// The process name inside a stage is a link back to the process.
 	&__name-link {
 		color: inherit;

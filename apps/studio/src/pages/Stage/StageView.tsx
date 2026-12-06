@@ -30,6 +30,7 @@ import StageFacts from './StageFacts';
 import StageHead from './StageHead';
 import OutsideMaterial from './OutsideMaterial';
 import StageKeyNumbers from './StageKeyNumbers';
+import StageFileUpload from './StageFileUpload';
 import StageText from './StageText';
 import { useStageOps } from './useStageOps';
 import { useStageSave } from './useStageSave';
@@ -277,6 +278,13 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 			startOpen={outsideOpen}
 			onClosed={() => setOutsideOpen(false)}
 			onSave={(next) => void save({ outsideLinks: next })}
+			extra={
+				<StageFileUpload
+					orgId={orgId}
+					processId={processId}
+					onAdd={(file) => void save({ outsideLinks: [...latest.current.outsideLinks, file] })}
+				/>
+			}
 		/>
 	);
 

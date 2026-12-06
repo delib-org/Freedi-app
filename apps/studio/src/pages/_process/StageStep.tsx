@@ -25,8 +25,8 @@ export interface StageStepProps {
 	/** The stage being edited. */
 	stage?: StudioProcessStage;
 	onClose: () => void;
-	/** The stage was saved (and linked). */
-	onSaved: (stageId: string) => void;
+	/** The stage was saved (and linked); `linked` is how many activities were added. */
+	onSaved: (stageId: string, linked: number) => void;
 }
 
 type SaveStep = 'save' | 'link';
@@ -90,7 +90,7 @@ export default function StageStep({
 					move: options.move || undefined,
 				});
 			}
-			onSaved(stageId);
+			onSaved(stageId, editing ? 0 : submit.refs.length);
 		} catch (caught) {
 			logError(caught, {
 				operation: `StageStep.${step}`,

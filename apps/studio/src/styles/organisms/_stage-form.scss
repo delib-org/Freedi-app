@@ -138,11 +138,19 @@
 	}
 
 	// The buttons end the form on both layouts, across both columns.
+	// Sticky: in a dialog taller than the window the buttons stay in reach, so a
+	// long form (twelve links, a file, key numbers) never hides "Save" below the fold.
 	&__footer {
+		position: sticky;
+		inset-block-end: -1.5rem; // the dialog's own padding
+		z-index: 2;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-xs);
 		grid-column: 1 / -1;
+		padding-block: var(--space-xs) var(--space-xs);
+		background: var(--card-default);
+		border-block-start: 1px solid var(--border-light);
 	}
 
 	&__actions {

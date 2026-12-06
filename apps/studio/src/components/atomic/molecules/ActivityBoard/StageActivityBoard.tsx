@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import type { StageActivityView } from '@/db/processActivities';
@@ -80,6 +80,14 @@ const StageActivityBoard: React.FC<StageActivityBoardProps> = ({
 			label: `${id === 'all' ? t('All') : t(STATE_LABEL_KEYS[id])} ${counts[id]}`,
 		}));
 
+	// Labelling starts with the first field ready to type in.
+	const labelling = labelDraft !== undefined;
+	const firstRowId = rows[0]?.activityId;
+	const focused = useRef(false);
+	useEffect(() => {
+		if (!labelling) focused.current = false;
+	}, [labelling]);
+
 	const focusNext = (activityId: string) => {
 		const index = rows.findIndex((row) => row.activityId === activityId);
 		const next = rows[index + 1];
@@ -126,8 +134,17 @@ const StageActivityBoard: React.FC<StageActivityBoardProps> = ({
 						labelListId={listId}
 						showNumber={items.length > 1}
 						labelInputRef={(element) => {
-							if (element) inputs.current.set(item.activityId, element);
-							else inputs.current.delete(item.activityId);
+							if (!element) {
+								inputs.current.delete(item.activityId);
+
+								return;
+							}
+							inputs.current.set(item.activityId, element);
+							// The first field takes focus once, whenever it appears (rows may remount as live data arrives).
+							if (!focused.current && item.activityId === firstRowId) {
+								focused.current = true;
+								element.focus();
+							}
 						}}
 					/>
 				))}
