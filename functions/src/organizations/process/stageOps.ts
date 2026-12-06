@@ -11,8 +11,8 @@ import {
 	type StudioProcessStage,
 	type StudioStagePatch,
 	type ProcessTool,
+	heldTools,
 	stageTools,
-	toolOfRef,
 	withTools,
 } from '@freedi/shared-types';
 import { cleanText, nullToUndefined } from './requestHelpers';
@@ -208,14 +208,6 @@ function requestedTools(patch: StudioStagePatch): ProcessTool[] | undefined {
 	return tool ? [tool] : undefined;
 }
 
-/** A reference's tool as the server knows it: its hint or kind, else the stage's first tool. */
-function activityToolOf(
-	stage: StudioProcessStage,
-	ref: StudioProcessActivityRef,
-): ProcessTool | undefined {
-	return toolOfRef(ref) ?? stage.tools?.[0] ?? stage.tool;
-}
-
 /**
  * Sets the stage's tools. Ticking is for planning; a tool may be dropped only
  * while no activity in the stage runs on it (the tools come from the links).
@@ -224,14 +216,7 @@ function activityToolOf(
 function applyTools(stage: StudioProcessStage, patch: StudioStagePatch): void {
 	const desired = requestedTools(patch);
 	if (!desired) return;
-	const held = new Set(
-		stage.activities.flatMap((ref) => {
-			const tool = activityToolOf(stage, ref);
-
-			return tool ? [tool] : [];
-		}),
-	);
-	const dropped = Array.from(held).find((tool) => !desired.includes(tool));
+	const dropped = heldTools(stage).find((tool) => !desired.includes(tool));
 	if (dropped) {
 		throw new HttpsError(
 			'failed-precondition',

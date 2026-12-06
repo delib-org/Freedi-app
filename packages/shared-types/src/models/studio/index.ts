@@ -146,6 +146,7 @@ export {
 	invalidSourceIds,
 	absorbedActivityIds,
 	stageTools,
+	heldTools,
 	toolOfRef,
 	withTools,
 } from './studioProcessLogic';

@@ -19,6 +19,7 @@ import {
 	absorbedActivityIds,
 	invalidSourceIds,
 	reconcileProcess,
+	heldTools,
 	stageStateFromRunState,
 	stageTools,
 	toolOfRef,
@@ -432,6 +433,17 @@ describe('stageTools', () => {
 		const stage = withTools(result.stages[0], ['tables', 'join', 'tables']);
 		expect(stage.tools).toEqual(['tables', 'join']);
 		expect(stage.tool).toBe('tables');
+	});
+
+	it('heldTools: the tools activities run on, falling back to the stage first tool', () => {
+		const hintless = { ...joinRef, tool: undefined };
+
+		expect(heldTools({ tools: ['tables', 'join'], activities: [tableRef, joinRef] })).toEqual([
+			'tables',
+			'join',
+		]);
+		expect(heldTools({ tool: 'sign', activities: [hintless] })).toEqual(['sign']);
+		expect(heldTools({ tools: ['tables', 'join'], activities: [] })).toEqual([]);
 	});
 
 	it('toolOfRef reads the hint, else the kind', () => {

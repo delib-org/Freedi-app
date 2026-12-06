@@ -289,6 +289,25 @@ export function toolOfRef(ref: StudioProcessActivityRef): ProcessTool | undefine
 }
 
 /**
+ * The tools the stage's ACTIVITIES run on: a ref's own tool, else the stage's
+ * first tool (a legacy ref has no hint, and a legacy stage had one tool). These
+ * cannot be unticked while the activity is in the stage. One helper for client
+ * and server.
+ */
+export function heldTools(
+	stage: Pick<StudioProcessStage, 'tool' | 'tools' | 'activities'>,
+): ProcessTool[] {
+	const fallback = stage.tools?.[0] ?? stage.tool;
+	const held = stage.activities.flatMap((ref) => {
+		const tool = toolOfRef(ref) ?? fallback;
+
+		return tool ? [tool] : [];
+	});
+
+	return Array.from(new Set(held));
+}
+
+/**
  * Every tool a stage uses, in a stable order: the stored `tools` (else the
  * legacy `tool`), then any tool an activity names that the list lacks.
  * `toolOfActivity` lets the client look a statement's tool up (a ref with no
