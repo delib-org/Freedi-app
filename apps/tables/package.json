@@ -21,7 +21,7 @@
     "dompurify": "^3.4.17",
     "firebase": "^12.18.0",
     "marked": "15.0.12",
-    "mithril": "^2.2.8",
+    "mithril": "npm:@talyaron1/mithril@^2.4.0",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
