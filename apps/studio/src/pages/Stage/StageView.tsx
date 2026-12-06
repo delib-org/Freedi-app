@@ -17,13 +17,15 @@ import type { PopMenuItem } from '@/components/atomic/molecules/PopMenu';
 import { StageSources, type StageSourceLink } from '@/components/atomic/molecules/StageSources';
 import { useStageActivities } from '@/db/process';
 import { useOrg } from '@/org/OrgContext';
-import { stageNumber, usedIn } from '@/process/processView';
+import { stageNumber, sumKeyNumbers, usedIn } from '@/process/processView';
 import { neighbours, primaryAction } from '@/process/stageModel';
 import ConfirmDialog from '../_activity/ConfirmDialog';
 import { useStatusToast } from '../_activity/StatusToast';
 import StageActivities from './StageActivities';
 import StageFacts from './StageFacts';
 import StageHead from './StageHead';
+import OutsideMaterial from './OutsideMaterial';
+import StageKeyNumbers from './StageKeyNumbers';
 import StageText from './StageText';
 import { useStageOps } from './useStageOps';
 import { useStageSave } from './useStageSave';
@@ -96,6 +98,7 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	const stage = view ?? stored;
 	const { items, loading: itemsLoading } = useStageActivities(orgId, stored);
 	const [writingLearned, setWritingLearned] = useState(false);
+	const [outsideOpen, setOutsideOpen] = useState(false);
 	const ops = useStageOps(orgId, process, stage, save);
 
 	const processHref = `/orgs/${orgId}/processes/${processId}`;
@@ -157,6 +160,15 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 					text={t('Close the stage')}
 					variant="primary"
 					onClick={() => changeState('closed')}
+				/>
+			);
+		}
+		if (lead === 'addOutside') {
+			return (
+				<Button
+					text={`+ ${t('Link or file')}`}
+					variant="primary"
+					onClick={() => setOutsideOpen(true)}
 				/>
 			);
 		}
@@ -235,18 +247,43 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 		/>
 	);
 
-	const activities: ReactNode = (
-		<StageActivities
-			key="activities"
-			orgId={orgId}
-			processId={processId}
-			stage={stage}
-			items={items}
-			itemsLoading={itemsLoading}
+	const outside = (
+		<OutsideMaterial
+			key={`outside-${outsideOpen}`}
+			links={stage.outsideLinks}
 			canManage={canManage}
-			labelSuggestions={labelSuggestions}
-			onChangeState={changeState}
-			onToast={showToast}
+			startOpen={outsideOpen}
+			onClosed={() => setOutsideOpen(false)}
+			onSave={(next) => void save({ outsideLinks: next })}
+		/>
+	);
+
+	const activities: ReactNode =
+		stage.tool === 'outside' ? (
+			outside
+		) : (
+			<StageActivities
+				key="activities"
+				orgId={orgId}
+				processId={processId}
+				stage={stage}
+				items={items}
+				itemsLoading={itemsLoading}
+				canManage={canManage}
+				labelSuggestions={labelSuggestions}
+				onChangeState={changeState}
+				onToast={showToast}
+			/>
+		);
+
+	const numbers = (
+		<StageKeyNumbers
+			key="numbers"
+			live={sumKeyNumbers(items.flatMap((item) => item.numbers))}
+			liveLoading={itemsLoading}
+			typed={stage.keyNumbers}
+			canManage={canManage}
+			onSaveTyped={(next) => void save({ keyNumbers: next })}
 		/>
 	);
 
@@ -269,10 +306,10 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	const showLearned = stage.state === 'open' || stage.state === 'closed' || Boolean(stage.learned);
 	const blocks: ReactNode[] =
 		stage.state === 'closed'
-			? [learned, basedOn, activities]
+			? [learned, numbers, basedOn, activities]
 			: stage.state === 'skipped'
-				? [skipped, showLearned ? learned : null, basedOn, activities]
-				: [basedOn, activities, showLearned ? learned : null];
+				? [skipped, showLearned ? learned : null, numbers, basedOn, activities]
+				: [basedOn, activities, numbers, showLearned ? learned : null];
 
 	return (
 		<div className={styles.stage}>
