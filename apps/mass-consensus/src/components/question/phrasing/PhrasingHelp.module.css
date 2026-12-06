@@ -1,0 +1,173 @@
+/*
+ * "Make it clear and neutral" under the answer box.
+ * The --mc-* roles are undefined in the light theme (see styles/_themes.scss),
+ * so each one falls back to a base token. Logical properties only: the block
+ * reads the same in RTL.
+ */
+
+.phrasing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mc-text, var(--text-body));
+}
+
+/* Entry point: a quiet pill, clearly second to "Add your answer" */
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0.25rem var(--spacing-sm);
+  border: 1px solid var(--mc-border-strong, var(--text-secondary));
+  border-radius: var(--radius-full);
+  background: var(--mc-surface, var(--card-default));
+  color: var(--mc-brand-text, var(--text-primary));
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ask:hover:not(:disabled) {
+  background: var(--mc-surface-tint, var(--btn-secondary));
+}
+
+.ask:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.link {
+  min-height: 2.75rem;
+  padding: 0.25rem var(--spacing-xs);
+  border: none;
+  background: none;
+  color: var(--mc-brand-text, var(--text-primary));
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--mc-border, var(--btn-secondary));
+  border-radius: var(--radius-sm);
+  background: var(--mc-surface-muted, var(--background-solid));
+}
+
+.intro {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mc-text, var(--text-body));
+}
+
+.wording,
+.wordingSuggested {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: 1px solid var(--mc-border, var(--btn-secondary));
+  border-radius: var(--radius-sm);
+  background: var(--mc-surface, var(--card-default));
+}
+
+/* The suggested wording carries the accent bar, on the side reading starts */
+.wordingSuggested {
+  border-inline-start: 4px solid var(--agree);
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--mc-text-muted, var(--text-secondary));
+}
+
+.text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mc-text-strong, var(--text-primary));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Mobile first: one button per row; side by side from tablet up */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-xs);
+}
+
+.primary,
+.secondary {
+  min-height: 2.75rem;
+  padding: 0.5rem var(--spacing-md);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.primary {
+  border: 1px solid transparent;
+  background: var(--mc-brand-text, var(--text-primary));
+  color: var(--mc-surface, var(--card-default));
+}
+
+.primary:hover {
+  opacity: 0.9;
+}
+
+.secondary {
+  border: 1px solid var(--mc-border-strong, var(--text-secondary));
+  background: var(--mc-surface, var(--card-default));
+  color: var(--mc-text-strong, var(--text-primary));
+}
+
+.secondary:hover {
+  background: var(--mc-surface-tint, var(--btn-secondary));
+}
+
+.ask:focus-visible,
+.link:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid var(--mc-brand-text, var(--text-primary));
+  outline-offset: 2px;
+}
+
+@media (min-width: 600px) {
+  .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask,
+  .primary,
+  .secondary {
+    transition: none;
+  }
+}

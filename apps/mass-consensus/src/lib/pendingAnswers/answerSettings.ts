@@ -18,5 +18,7 @@ export function resolveAnswerSettings(
     autoMergeSimilar: mergedSettings?.autoMergeSimilar ?? own?.autoMergeSimilar ?? false,
     minWords: own?.minResponseWords,
     suggestionMode: mergedSettings?.suggestionMode,
+    // On unless the host set it to false, as in the main app.
+    phrasingHelp: own?.enableAIImprovement !== false,
   };
 }
