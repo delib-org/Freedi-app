@@ -284,3 +284,42 @@ Yours to decide (ux-ui-architect, then ui-design-system-architect):
 - How ended processes and skipped stages look when read months later by a community admin.
 
 For engineering (not UX): the process document and its rules; a link function for Tables and Class references on the model of `fn_linkOrgStatement` (the server decides whether the organization may have the activity); server reads for Tables and Sign numbers (A10); `ActivityType` and `ACTIVITY_REGISTRY` gain Tables, Class and outside, or `ProcessTool` stands beside them. Run privacy-guardian before any audience restriction (A2) is built.
+
+## 11. Additions adopted from the UX design (2026-12-06)
+The UX design (`docs/design/studio-process-ux.md` §9) found gaps in this spec. Tal said to go with what seems right, so they are closed here; each is open to his correction when he reviews. Where this section and an earlier one disagree, this section wins.
+
+**Fields added to §2**
+- Process: `closingNote` (one line, written in "End the process"), `alreadyHappened` (boolean, set by the tick in New process; while true, new stages default to `closed`, the previous stage is ticked as a source, and saving a stage lands on that stage).
+- Stage: `skipReason` (one optional line).
+- Key number: `{ value: number, caption: string, source: 'typed' | 'live' }`. A live number also names the activity or tool it is read from. Up to four totals per stage.
+
+**Labels added to §3** (EN key → HE)
+| Concept | EN | HE |
+|---|---|---|
+| The open stage on the path | Now | עכשיו |
+| The first planned stage | Next (exists) | הבא |
+| Open a stage (action) | Open the stage | פתיחת השלב |
+| Close a stage (action) | Close the stage | סגירת השלב |
+| Skip reason | Why was it skipped? | למה דילגנו? |
+| Closing note | Closing note | הערת סיום |
+| Stage name field | Stage name | שם השלב |
+| Activity label field | Label | תווית |
+| Dates | From / Until | מ / עד |
+| Add a typed number | Add a number | הוספת מספר |
+| Typed number mark | Typed by hand | הוקלד ביד |
+| Live number mark | Updates from {{tool}} | מתעדכן מ-{{tool}} |
+| Mismatch 2 | The stage is open and all its activities are closed | השלב פתוח וכל הפעילויות בו סגורות |
+| Mismatch 3 | The stage is planned and an activity is already open | השלב מתוכנן ופעילות כבר פתוחה |
+| First stage, no sources | This is the first stage | זה השלב הראשון |
+| Move an activity here | Move to this stage | העברה לשלב הזה |
+Hebrew for the remaining "Keys to add" of §3: עריכת שלב, הסרת שלב, דילוג על השלב, הסרה מהשלב, הוספת מטרה, חזרה לתהליך, חזרה לתהליכים, העברת התהליך לארכיון, "{{count}} שלבים", "שלב {{n}} מתוך {{total}}". Lines still to be worded at build time, in all seven languages: the remove-stage question, link not recognised, links of mixed tools, nothing of yours for this tool.
+
+**Rules changed or added**
+1. **Several links at once.** "Link an existing activity" and the add-stage box take many links in one paste; all must be of the stage's tool, otherwise none is added and the odd one is named. (§7 said "one".)
+2. **The previous stage is ticked in advance under "מבוסס על"** when a stage is added. It is a visible default the manager can clear, and it records only "based on"; no material moves (§2 rule 1 stands).
+3. **After saving a stage in an already-happened process the manager lands on that stage**, not back on the process. Otherwise as §7.
+4. **"Stage n of total" on a process card** counts the first open stage; with none open it says only "{{count}} stages".
+5. **A legacy stage has no purpose**: its row shows none, and the stage offers "סוג השלב" as a button.
+6. **Share and Send update** live in the process head's menu. The participant preview (`HomePreview`) is not part of P1.
+
+**Left for the build to raise with Tal:** Studio's secondary button is a bordered pill and its motion tokens are shorter than Tal's `ui-polish` rules ask (flat tinted pill; 0.32s menu, 0.42s panel). Changing them touches every Studio screen, so it is a separate task, not part of P1's screens.
