@@ -30,3 +30,12 @@
 	align-items: center;
 	gap: var(--space-xs);
 }
+
+.labelError {
+	margin: 0;
+	padding: var(--space-xs) var(--space-sm);
+	border-radius: 8px;
+	background: var(--error-bg);
+	color: var(--error-text);
+	font-size: var(--font-size-sm);
+}

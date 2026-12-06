@@ -96,12 +96,15 @@
 }
 
 .problems {
-	color: var(--error, var(--text-title));
+	color: var(--error-text);
+	background: var(--error-bg);
+	border-radius: 8px;
+	padding-block: var(--space-xs);
 }
 
 .error {
 	margin: 0;
-	color: var(--error, var(--text-title));
+	color: var(--error-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

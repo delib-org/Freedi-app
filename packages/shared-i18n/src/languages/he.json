@@ -6264,6 +6264,8 @@
   "process.stageState.closed": "סגור",
   "process.stageState.skipped": "דילגנו",
   "Stages": "שלבים",
+  "Removed from this process": "הוסרו מהתהליך",
+  "Documents you administer": "מסמכים שאתם מנהלים",
   "Add a file": "הוספת קובץ",
   "That file is too big. The limit is 20 MB.": "הקובץ גדול מדי. המגבלה היא 20 מגה־בייט.",
   "That kind of file is not allowed.": "סוג הקובץ הזה אינו מותר.",

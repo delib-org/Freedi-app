@@ -258,6 +258,22 @@ describe('StageView', () => {
 			expect(showUndo).toHaveBeenCalled();
 		});
 
+		it('says so in the status line when relinking from Undo fails', async () => {
+			unlinkActivity.mockResolvedValue({ removed: true });
+			linkActivity.mockRejectedValue(new Error('no'));
+			renderStage(
+				'stage-two',
+				makeProcess([makeStage('stage-two', { activities: [statementRef('gone')] })]),
+				[activityView('gone', { lookup: 'notFound', runState: null })],
+			);
+
+			fireEvent.click(screen.getByRole('button', { name: 'Remove from this stage' }));
+			await waitFor(() => expect(showUndo).toHaveBeenCalled());
+			showUndo.mock.calls[0][0].onUndo();
+
+			expect(await screen.findByText('Could not save. Try again.')).toBeTruthy();
+		});
+
 		it('closed stage with an open activity: one quiet line and the activity as its action', () => {
 			renderStage(
 				'stage-two',
@@ -351,6 +367,18 @@ describe('StageView', () => {
 
 			expect(stageRemove).not.toHaveBeenCalled();
 			expect(screen.getByText('Remove this stage?')).toBeTruthy();
+		});
+
+		it('after confirming, a stage that held something is removed with no Undo', async () => {
+			stageRemove.mockResolvedValue({ removed: true });
+			renderStage('stage-one', makeProcess(STAGES));
+
+			fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+			fireEvent.click(screen.getByRole('menuitem', { name: 'Remove stage' }));
+			fireEvent.click(screen.getByRole('button', { name: 'Remove stage' }));
+
+			await waitFor(() => expect(stageRemove).toHaveBeenCalled());
+			expect(showUndo).not.toHaveBeenCalled();
 		});
 	});
 });

@@ -230,4 +230,49 @@ describe('ActivityFinder', () => {
 			expect((option as HTMLButtonElement).disabled).toBe(true);
 		});
 	});
+
+	describe('groups', () => {
+		const DOC: LinkableQuestion = {
+			statementId: 'd-charter',
+			title: 'The charter',
+			isTopLevel: true,
+			createdAt: 150,
+			isDocument: true,
+		};
+
+		it('lists pinned (removed from this process) first, then documents, then questions', () => {
+			useLinkableQuestions.mockReturnValue({
+				data: [BUDGET, DOC, HOUSING],
+				loading: false,
+				error: null,
+			});
+			render(
+				<TranslationProvider initialLanguage={LanguagesEnum.en} storageKey="test-finder">
+					<ActivityFinder
+						userId="alice"
+						hiddenIds={new Set()}
+						selectedKeys={new Set()}
+						onToggle={vi.fn()}
+						includeDocuments
+						pinnedIds={new Set(['q-housing'])}
+					/>
+				</TranslationProvider>,
+			);
+			const lists = screen.getAllByRole('listbox').map((l) => l.getAttribute('aria-label'));
+
+			expect(lists).toEqual([
+				'Removed from this process',
+				'Documents you administer',
+				'Your questions',
+			]);
+			expect(useLinkableQuestions).toHaveBeenLastCalledWith('alice', { includeDocuments: true });
+		});
+
+		it('keeps the single list and no documents when nothing extra is asked for', () => {
+			renderFinder();
+
+			expect(screen.getAllByRole('listbox')).toHaveLength(1);
+			expect(useLinkableQuestions).toHaveBeenLastCalledWith('alice', { includeDocuments: false });
+		});
+	});
 });

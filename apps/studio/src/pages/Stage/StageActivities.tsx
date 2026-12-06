@@ -41,6 +41,8 @@ export interface StageActivitiesProps {
 	labelSuggestions: string[];
 	onChangeState: (next: StageState) => void;
 	onToast: (message: string) => void;
+	/** A failure the person must see in the stage's status line. */
+	onError: (message: string) => void;
 	/** The buttons under the list: add, link (the screen decides which lead). */
 	actions?: ReactNode;
 }
@@ -55,6 +57,7 @@ const StageActivities: FC<StageActivitiesProps> = ({
 	labelSuggestions,
 	onChangeState,
 	onToast,
+	onError,
 	actions,
 }) => {
 	const { t, tWithParams } = useTranslation();
@@ -119,9 +122,10 @@ const StageActivities: FC<StageActivitiesProps> = ({
 						processId,
 						stageId: stage.stageId,
 						refs: [linkInputOf(item.ref)],
-					}).catch((error: unknown) =>
-						logError(error, { operation: 'Stage.relink', organizationId: orgId }),
-					);
+					}).catch((error: unknown) => {
+						logError(error, { operation: 'Stage.relink', organizationId: orgId });
+						onError(t('Could not save. Try again.'));
+					});
 				},
 			});
 		} catch (error) {
@@ -259,7 +263,11 @@ const StageActivities: FC<StageActivitiesProps> = ({
 
 			{labelDraft && (
 				<div className={styles.labelActions}>
-					{labelError && <p role="alert">{labelError}</p>}
+					{labelError && (
+						<p role="alert" className={styles.labelError}>
+							{labelError}
+						</p>
+					)}
 					<Button text={t('Cancel')} variant="secondary" onClick={() => setLabelDraft(undefined)} />
 					<Button text={t('Save labels')} variant="primary" onClick={() => void saveLabels()} />
 				</div>

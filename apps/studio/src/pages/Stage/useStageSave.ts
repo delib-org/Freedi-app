@@ -56,6 +56,9 @@ export function useStageSave(
 	const [saved, setSaved] = useState(false);
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
+	// Which save last wrote each field: a failed save only undoes what it still owns.
+	const sequence = useRef(0);
+	const owner = useRef<Record<string, number>>({});
 	const markTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	useEffect(
@@ -83,6 +86,9 @@ export function useStageSave(
 		async (patch: StudioStagePatch): Promise<boolean> => {
 			if (!stageId) return false;
 			const layer = overlayOf(patch);
+			sequence.current += 1;
+			const mine = sequence.current;
+			for (const key of Object.keys(layer)) owner.current[key] = mine;
 			setOverlay((current) => ({ ...current, ...layer }));
 			setError('');
 			setBusy(true);
@@ -101,7 +107,9 @@ export function useStageSave(
 				});
 				setOverlay((current) => {
 					const next = { ...current };
-					for (const key of Object.keys(layer)) delete next[key as keyof StudioProcessStage];
+					for (const key of Object.keys(layer)) {
+						if (owner.current[key] === mine) delete next[key as keyof StudioProcessStage];
+					}
 
 					return next;
 				});

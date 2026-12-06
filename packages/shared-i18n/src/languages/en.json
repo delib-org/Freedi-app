@@ -6211,6 +6211,8 @@
   "process.stageState.closed": "process.stageState.closed",
   "process.stageState.skipped": "process.stageState.skipped",
   "Stages": "Stages",
+  "Removed from this process": "Removed from this process",
+  "Documents you administer": "Documents you administer",
   "Add a file": "Add a file",
   "That file is too big. The limit is 20 MB.": "That file is too big. The limit is 20 MB.",
   "That kind of file is not allowed.": "That kind of file is not allowed.",

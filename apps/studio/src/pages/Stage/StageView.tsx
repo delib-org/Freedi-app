@@ -103,6 +103,7 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	const { items, loading: itemsLoading } = useStageActivities(orgId, stored);
 	const [writingLearned, setWritingLearned] = useState(false);
 	const [outsideOpen, setOutsideOpen] = useState(false);
+	const [opsError, setOpsError] = useState('');
 	const [dialog, setDialog] = useState<'create' | 'link' | null>(null);
 	const { user } = useAuth();
 	const { data: topLinked } = useOrgActivity(orgId, processId);
@@ -292,6 +293,7 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 				labelSuggestions={labelSuggestions}
 				onChangeState={changeState}
 				onToast={showToast}
+				onError={setOpsError}
 				actions={
 					<>
 						{canCreate && (
@@ -366,7 +368,7 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 			{primary && <div>{primary}</div>}
 
 			<p className={styles.status} role="status" aria-live="polite">
-				{error || (saved ? t('Saved') : '')}
+				{error || opsError || (saved ? t('Saved') : '')}
 			</p>
 
 			{blocks}

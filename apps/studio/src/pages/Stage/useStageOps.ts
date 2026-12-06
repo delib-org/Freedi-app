@@ -73,50 +73,44 @@ export function useStageOps(
 		[organizationId, process.stages, processId, stageId],
 	);
 
-	const removeNow = useCallback(async () => {
-		const position = process.stages.findIndex((candidate) => candidate.stageId === stageId);
-		const snapshot = stage;
-		try {
-			await studioProcessStageRemove({
-				organizationId,
-				processId,
-				stageId,
-				unlinkActivities: true,
-			});
-			navigate(processHref);
-			showUndo({
-				message: t('The stage was removed'),
-				onUndo: () => {
-					studioProcessStageSave({
-						organizationId,
-						processId,
-						stageId,
-						stage: patchOfStage(snapshot),
-						position: position < 0 ? null : position,
-					}).catch((error: unknown) =>
-						logError(error, { operation: 'Stage.restore', organizationId }),
-					);
-				},
-			});
-		} catch (error) {
-			logError(error, {
-				operation: 'Stage.remove',
-				organizationId,
-				metadata: { processId, stageId },
-			});
-			throw error;
-		}
-	}, [
-		navigate,
-		organizationId,
-		process.stages,
-		processHref,
-		processId,
-		showUndo,
-		stage,
-		stageId,
-		t,
-	]);
+	const removeNow = useCallback(
+		async (withUndo: boolean) => {
+			const position = process.stages.findIndex((candidate) => candidate.stageId === stageId);
+			const snapshot = stage;
+			try {
+				await studioProcessStageRemove({
+					organizationId,
+					processId,
+					stageId,
+					unlinkActivities: true,
+				});
+				navigate(processHref);
+				if (!withUndo) return;
+				showUndo({
+					message: t('The stage was removed'),
+					onUndo: () => {
+						studioProcessStageSave({
+							organizationId,
+							processId,
+							stageId,
+							stage: patchOfStage(snapshot),
+							position: position < 0 ? null : position,
+						}).catch((error: unknown) =>
+							logError(error, { operation: 'Stage.restore', organizationId }),
+						);
+					},
+				});
+			} catch (error) {
+				logError(error, {
+					operation: 'Stage.remove',
+					organizationId,
+					metadata: { processId, stageId },
+				});
+				throw error;
+			}
+		},
+		[navigate, organizationId, process.stages, processHref, processId, showUndo, stage, stageId, t],
+	);
 
 	const requestRemove = useCallback(() => {
 		if (stageHoldsSomething(stage, dependants)) {
@@ -124,11 +118,13 @@ export function useStageOps(
 
 			return;
 		}
-		void removeNow().catch(() => undefined);
+		void removeNow(true).catch(() => undefined);
 	}, [dependants, removeNow, stage]);
 
 	const confirmRemove = useCallback(async () => {
-		await removeNow();
+		// A stage that held something was confirmed first and has no Undo: its
+		// activities and sources are not put back by re-saving the stage.
+		await removeNow(false);
 		setConfirmingRemove(false);
 	}, [removeNow]);
 

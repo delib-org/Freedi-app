@@ -70,6 +70,7 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 		[refKinds],
 	);
 	const hiddenIds = useMemo(() => new Set(stage.activities.map((ref) => ref.activityId)), [stage]);
+	const pinnedIds = useMemo(() => new Set(process.detachedActivityIds ?? []), [process]);
 	const selectedKeys = useMemo(() => new Set(choices.map(keyOf)), [choices]);
 
 	// A dry run for whatever has no answer yet.
@@ -242,6 +243,8 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 						disabled={submitting}
 						kinds={kinds}
 						acceptsStatement={() => true}
+						includeDocuments
+						pinnedIds={pinnedIds}
 					/>
 				</div>
 

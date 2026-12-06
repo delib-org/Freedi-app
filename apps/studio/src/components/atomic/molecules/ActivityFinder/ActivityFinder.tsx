@@ -42,6 +42,12 @@ export interface ActivityFinderProps {
 	listLabel?: string;
 	emptyTitle?: string;
 	emptyText?: string;
+	/** Also list the Sign documents the person administers (own group, after the pinned one). */
+	includeDocuments?: boolean;
+	/** Ids listed first, as their own group (e.g. what was removed from this process). */
+	pinnedIds?: ReadonlySet<string>;
+	pinnedLabel?: string;
+	documentsLabel?: string;
 	/** Focus the box when it appears. */
 	autoFocus?: boolean;
 	className?: string;
@@ -69,13 +75,17 @@ const ActivityFinder: React.FC<ActivityFinderProps> = ({
 	listLabel,
 	emptyTitle,
 	emptyText,
+	includeDocuments = false,
+	pinnedIds,
+	pinnedLabel,
+	documentsLabel,
 	autoFocus = true,
 	className,
 }) => {
 	const { t, tWithParams } = useTranslation();
 	const searchRef = useRef<HTMLDivElement>(null);
 	const [search, setSearch] = useState('');
-	const { data: candidates, loading } = useLinkableQuestions(userId);
+	const { data: candidates, loading } = useLinkableQuestions(userId, { includeDocuments });
 
 	const available = useMemo(
 		() =>
@@ -91,6 +101,13 @@ const ActivityFinder: React.FC<ActivityFinderProps> = ({
 		return available.filter((question) => question.title.toLowerCase().includes(needle));
 	}, [available, search]);
 	const shown = filtered.slice(0, MAX_ROWS);
+	const pinned = shown.filter((question) => pinnedIds?.has(question.statementId));
+	const documents = shown.filter(
+		(question) => question.isDocument && !pinnedIds?.has(question.statementId),
+	);
+	const others = shown.filter(
+		(question) => !pinnedIds?.has(question.statementId) && !question.isDocument,
+	);
 	const hiddenCount = filtered.length - shown.length;
 
 	// Ids that need no lookup: they are a row already, or already placed.
@@ -127,6 +144,44 @@ const ActivityFinder: React.FC<ActivityFinderProps> = ({
 				<Tag outline>{t('By link')}</Tag>
 			</button>
 		</li>
+	);
+
+	const renderGroup = (items: LinkableQuestion[], label: string) => (
+		<ul
+			key={label}
+			className="activity-finder__list"
+			role="listbox"
+			aria-label={label}
+			aria-multiselectable="true"
+		>
+			{items.map((question) => {
+				const isSelected = selectedKeys.has(question.statementId);
+
+				return (
+					<li key={question.statementId}>
+						<button
+							type="button"
+							role="option"
+							aria-selected={isSelected}
+							className={rowClass(isSelected)}
+							disabled={disabled}
+							onClick={() =>
+								onToggle({
+									kind: 'statement',
+									statementId: question.statementId,
+									title: question.title,
+								})
+							}
+						>
+							<span className="activity-finder__title" dir="auto">
+								{question.title.trim() || t('Untitled')}
+							</span>
+							{!question.isTopLevel && <Tag outline>{t('Activity')}</Tag>}
+						</button>
+					</li>
+				);
+			})}
+		</ul>
 	);
 
 	return (
@@ -222,42 +277,10 @@ const ActivityFinder: React.FC<ActivityFinderProps> = ({
 				<EmptyState icon="🔍" title={t('No question matches that search.')} compact />
 			)}
 
-			{shown.length > 0 && (
-				<ul
-					className="activity-finder__list"
-					role="listbox"
-					aria-label={listLabel ?? t('Your questions')}
-					aria-multiselectable="true"
-				>
-					{shown.map((question) => {
-						const isSelected = selectedKeys.has(question.statementId);
-
-						return (
-							<li key={question.statementId}>
-								<button
-									type="button"
-									role="option"
-									aria-selected={isSelected}
-									className={rowClass(isSelected)}
-									disabled={disabled}
-									onClick={() =>
-										onToggle({
-											kind: 'statement',
-											statementId: question.statementId,
-											title: question.title,
-										})
-									}
-								>
-									<span className="activity-finder__title" dir="auto">
-										{question.title.trim() || t('Untitled')}
-									</span>
-									{!question.isTopLevel && <Tag outline>{t('Activity')}</Tag>}
-								</button>
-							</li>
-						);
-					})}
-				</ul>
-			)}
+			{pinned.length > 0 && renderGroup(pinned, pinnedLabel ?? t('Removed from this process'))}
+			{documents.length > 0 &&
+				renderGroup(documents, documentsLabel ?? t('Documents you administer'))}
+			{others.length > 0 && renderGroup(others, listLabel ?? t('Your questions'))}
 
 			{hiddenCount > 0 && (
 				<p className="activity-finder__hint">

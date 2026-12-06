@@ -6228,6 +6228,8 @@
   "process.stageState.closed": "Gesloten",
   "process.stageState.skipped": "Overgeslagen",
   "Stages": "Stadia",
+  "Removed from this process": "Uit dit proces verwijderd",
+  "Documents you administer": "Documenten die je beheert",
   "Add a file": "Bestand toevoegen",
   "That file is too big. The limit is 20 MB.": "Dat bestand is te groot. De limiet is 20 MB.",
   "That kind of file is not allowed.": "Dit soort bestand is niet toegestaan.",
