@@ -1,3 +1,118 @@
-// ProcessPath organism (.process-path) — the stages on their rail, the add node, the
-// goal node and the compact variant. EMPTY on purpose: batch C1 (t4) fills this file.
-// Already wired into organisms/_index.scss.
+// ProcessPath organism — the stages of a process on their rail, then the add
+// node and the goal node. The rows are `.stage-row`; this block owns the list,
+// the two end nodes and the container the rows' wide layout asks about
+// (`@container process-path`).
+//
+//   --compact   node, number, name and now/next only, so a wide screen can show
+//               a stage beside the path (20rem wide).
+// Usage: <div class="process-path"><ol class="process-path__list">…</ol></div>
+
+.process-path {
+	container: process-path / inline-size;
+	inline-size: 100%;
+	max-inline-size: 56rem;
+
+	// ---- Elements ----------------------------------------------------------
+
+	&__list {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	// The two nodes after the last stage share the rows' column.
+	&__tail {
+		display: flex;
+		gap: var(--space-xs);
+		min-block-size: var(--studio-row-min-height);
+		margin: 0;
+		padding: 0;
+	}
+
+	&__node {
+		position: relative;
+		flex: 0 0 1.5rem;
+		align-self: stretch;
+
+		// The dashed rail into the add node; the goal node's rail is solid.
+		&::before {
+			content: '';
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: calc(50% - 1px);
+			block-size: 1.5rem;
+			border-inline-start: 2px dashed var(--stage-rail);
+		}
+	}
+
+	// The rail runs on from the add node to the goal.
+	&__tail--add &__node::after {
+		content: '';
+		position: absolute;
+		inset-block-start: 1.5rem;
+		inset-block-end: 0;
+		inset-inline-start: calc(50% - 1px);
+		border-inline-start: 2px solid var(--stage-rail);
+	}
+
+	&__tail--goal &__node::before {
+		border-inline-start-style: solid;
+	}
+
+	// A dashed hollow node: "something can be added here".
+	// Nothing before it: no rail into the first node of an empty path.
+	&__tail:first-child &__node::before {
+		content: none;
+	}
+
+	&__dot {
+		position: absolute;
+		inset-block-start: 1rem;
+		inset-inline-start: calc(50% - 0.5rem);
+		box-sizing: border-box;
+		inline-size: 1rem;
+		block-size: 1rem;
+		border: 2px dashed var(--stage-planned-dot);
+		border-radius: 50%;
+		background: var(--card-default);
+	}
+
+	&__flag {
+		position: absolute;
+		inset-block-start: 1rem;
+		inset-inline-start: calc(50% - 0.5rem);
+		color: var(--text-title);
+		font-size: 1rem;
+		line-height: 1;
+	}
+
+	&__tail-body {
+		display: flex;
+		flex: 1 1 auto;
+		flex-wrap: wrap;
+		align-items: center;
+		align-content: flex-start;
+		gap: var(--space-xs);
+		min-inline-size: 0;
+		padding-block: 0.5rem 1rem;
+	}
+
+	// The closing note is content: body ink, a line at its side.
+	&__note {
+		flex: 1 1 100%;
+		margin: 0;
+		padding-inline-start: var(--space-xs);
+		border-inline-start: 2px solid var(--border-light);
+		color: var(--text-body);
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+
+	// ---- Modifiers ----------------------------------------------------------
+
+	&--compact {
+		max-inline-size: 20rem;
+	}
+}
