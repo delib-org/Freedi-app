@@ -4021,6 +4021,25 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // WizCol Studio — a process (תהליך): its goal, status and ordered stages,
+    // each holding references to activities that live in the apps. Written
+    // exclusively by the fn_studioProcess* callables (Admin SDK): the
+    // invariants (an activity in one stage, a reference only after the grant
+    // behind it) cannot be expressed on an array of maps. Clients only read.
+    // Document id: `{organizationId}--{processId}`.
+    match /studioProcesses/{docId} {
+      // `resource != null` first, as for organizationActivities: a get of a
+      // document that does not exist must be a clean denial, not a rules error.
+      allow get: if resource != null &&
+                    (isOrgMember(resource.data.organizationId) || isSystemAdminUser());
+      // list: only a query that carries `where organizationId == X` can satisfy
+      // this, because the rule is judged on every document the query could
+      // return. A query without the filter fails for everyone, by design.
+      allow list: if request.auth != null &&
+                     (isOrgMember(resource.data.organizationId) || isSystemAdminUser());
+      allow write: if false;
+    }
+
     // Per-question participation funnel. Counters are maintained by the
     // progress writer in functions/src/progress/ (Admin SDK). Readable by any
     // signed-in user: participants see group progress from a one-shot get, and

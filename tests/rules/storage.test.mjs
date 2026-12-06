@@ -2,7 +2,7 @@ import { after, before, describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc } from 'firebase/firestore';
-import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { FIRESTORE_PORT, seed } from './helpers.mjs';
 
 /**
@@ -39,6 +39,12 @@ const SIGN_DOC = 'sign-doc-1';
 const PACKAGE = 'topic-package-1';
 const TABLES_HOST = 'tables-host';
 const TABLES_SESSION = 'tables-session-1';
+const ORG = 'org-1';
+const ORG_OWNER = 'org-owner';
+const ORG_ADMIN = 'org-admin';
+const ORG_VIEWER = 'org-viewer';
+const ORG_STRANGER = 'org-stranger';
+const PROCESS = 'process-1';
 
 describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT is not set' }, () => {
 	let env;
@@ -77,11 +83,24 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 				hostUid: TABLES_HOST,
 			});
 			await setDoc(doc(db, 'agoraTopicPackages', PACKAGE), { topicPackageId: PACKAGE, creatorId: TEACHER });
+			for (const [uid, role] of [
+				[ORG_OWNER, 'owner'],
+				[ORG_ADMIN, 'admin'],
+				[ORG_VIEWER, 'viewer'],
+			]) {
+				await setDoc(doc(db, 'organizationMembers', `${ORG}--${uid}`), {
+					memberId: `${ORG}--${uid}`,
+					organizationId: ORG,
+					userId: uid,
+					role,
+				});
+			}
 		});
 		await env.withSecurityRulesDisabled(async (context) => {
 			const storage = context.storage();
 			await uploadBytes(ref(storage, `statements/${STATEMENT}/existing.png`), BYTES, PNG);
 			await uploadBytes(ref(storage, `logos/${SIGN_DOC}/existing.png`), BYTES, PNG);
+			await uploadBytes(ref(storage, `studioProcesses/${ORG}/${PROCESS}/existing.pdf`), BYTES, PDF);
 		});
 	});
 
@@ -207,6 +226,60 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 		it('lets the teacher add a material PDF and rejects anyone else', async () => {
 			await assertSucceeds(upload(TEACHER, `agora/${PACKAGE}/materials/1-report.pdf`, PDF));
 			await assertFails(upload(ANON, `agora/${PACKAGE}/materials/2-report.pdf`, PDF));
+		});
+	});
+	describe('Studio process files', () => {
+		const path = (name) => `studioProcesses/${ORG}/${PROCESS}/${name}`;
+
+		it('lets an organization owner and admin add a file', async () => {
+			await assertSucceeds(upload(ORG_OWNER, path(`${RUN}-owner.pdf`), PDF));
+			await assertSucceeds(upload(ORG_ADMIN, path(`${RUN}-admin.png`)));
+		});
+
+		it('rejects a viewer, a stranger and a signed-out visitor adding one', async () => {
+			await assertFails(upload(ORG_VIEWER, path(`${RUN}-viewer.pdf`), PDF));
+			await assertFails(upload(ORG_STRANGER, path(`${RUN}-stranger.pdf`), PDF));
+			const unauth = env.unauthenticatedContext().storage();
+			await assertFails(uploadBytes(ref(unauth, path(`${RUN}-unauth.pdf`)), BYTES, PDF));
+		});
+
+		it('rejects an admin of another organization writing into this one', async () => {
+			await assertFails(upload(ORG_ADMIN, `studioProcesses/org-2/${PROCESS}/${RUN}-x.pdf`, PDF));
+		});
+
+		it('lets every member read, a viewer included, and no one else', async () => {
+			for (const uid of [ORG_OWNER, ORG_ADMIN, ORG_VIEWER]) {
+				await assertSucceeds(getBytes(ref(storageOf(uid), path('existing.pdf'))));
+			}
+			await assertFails(getBytes(ref(storageOf(ORG_STRANGER), path('existing.pdf'))));
+			const unauth = env.unauthenticatedContext().storage();
+			await assertFails(getBytes(ref(unauth, path('existing.pdf'))));
+		});
+
+		it('rejects a file of 20MB or more, and accepts one just under', async () => {
+			const limit = 20 * 1024 * 1024;
+			await assertFails(
+				uploadBytes(ref(storageOf(ORG_ADMIN), path(`${RUN}-big.pdf`)), new Uint8Array(limit), PDF),
+			);
+			await assertSucceeds(
+				uploadBytes(ref(storageOf(ORG_ADMIN), path(`${RUN}-fits.pdf`)), new Uint8Array(limit - 1), PDF),
+			);
+		});
+
+		it('rejects a page or an SVG that could run script', async () => {
+			await assertFails(upload(ORG_ADMIN, path(`${RUN}-page.html`), { contentType: 'text/html' }));
+			await assertFails(upload(ORG_ADMIN, path(`${RUN}-pic.svg`), SVG));
+		});
+
+		it('rejects replacing a file that exists', async () => {
+			await assertFails(upload(ORG_ADMIN, path('existing.pdf'), PDF));
+		});
+
+		it('lets an admin delete a file and rejects a viewer', async () => {
+			await assertSucceeds(upload(ORG_ADMIN, path(`${RUN}-gone.pdf`), PDF));
+
+			await assertFails(deleteObject(ref(storageOf(ORG_VIEWER), path(`${RUN}-gone.pdf`))));
+			await assertSucceeds(deleteObject(ref(storageOf(ORG_ADMIN), path(`${RUN}-gone.pdf`))));
 		});
 	});
 });
