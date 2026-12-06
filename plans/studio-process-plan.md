@@ -5,7 +5,7 @@ Status: approved direction, nothing built. Written 2026-12-06. To be executed in
 > **Contracts.** IA: `docs/ia/studio-process.md` (agreed 2026-12-06; §9 = Tal's decisions, §11 = additions that override earlier sections). UX: `docs/design/studio-process-ux.md` (screens, states, component list in §8). Where this plan and those two disagree, the documents win; fix the plan.
 > **Batches.** Four, in order: A → B → C → D. Every lane in a batch needs the previous batch merged into `dev`.
 > **No deploy is run by this plan.** It ends with the command list for Tal to approve.
-> **Code was read at commit d31630dd7** (dev of 2026-11-29). `dev` has moved since; line numbers below are hints, re-check them.
+> **Code was read at commit d31630dd7** (dev of 2026-11-29). `dev` has moved since; line numbers below are hints, re-check them. File lists re-checked against dev 4b3e6f032 on 2026-12-06; corrections are marked in place.
 
 ## For the orchestrator (parallel-work)
 
@@ -124,7 +124,7 @@ Add `PROCESS_TOOL_REGISTRY: Record<ProcessTool, { tool, labelKey, appName, refKi
 
 Add `toolOfStatement(statement)`, checked in this order: `isClassLesson` → `class`; `isDocument` or `StatementType.document` → `sign`; `getActivityType` join → `join`; massConsensus → `massConsensus`; anything else → `main`.
 
-**Run state moves to shared-types.** New `packages/shared-types/src/models/event/activityRunState.ts` holds `ActivityRunState`, `statementRunState(statement)`, `getSignDocumentSettings` and `toDocumentRunState`, moved from `packages/event-core/src/deriveActivities.ts`. event-core imports and re-exports the same names, so no consumer changes.
+**Run state moves to shared-types.** New `packages/shared-types/src/models/event/activityRunState.ts` holds `ActivityRunState`, `getSignDocumentSettings` and `toDocumentRunState`, moved from `packages/event-core/src/deriveActivities.ts`, plus `statementRunState(statement)`, which does not exist by that name today and is extracted from the run-state logic inside `deriveActivities` (correction 2026-12-06). event-core imports and re-exports the same names, so no consumer changes.
 
 **One derivation, used by client and server:** `reconcileProcess(stored | null, { top, children, link })` in `studioProcessLogic.ts`. "The process you see" is the stored stages plus one derived stage per child activity of the top that no stage references and that is not in `detachedActivityIds`.
 
@@ -237,7 +237,8 @@ Other query params (`rate`, `surveyId`) are preserved.
 - `apps/studio/src/firebase.ts` — add Storage and its emulator port (`VITE_EMULATOR_STORAGE_PORT`).
 
 **Reuse, rewired** (B2):
-- Move the kept pieces of `pages/QuestionDashboard/components/` to `pages/_activity/` (`git mv` plus import fixes): `DashboardDrawer`, `AddActivityModal`, `ConfirmDialog`, `ModalFrame`, `ShareModal`, `SendUpdateModal`, `ScheduledTimeline`, `EditScheduledActionModal`, `DraftFromResults`, `SeedSuggestions`, `PlanRatingCard`, `StatusToast`, `HomePreview`, `useStatusWithUndo`.
+- Move the kept pieces of `pages/QuestionDashboard/components/` to `pages/_activity/` (`git mv` plus import fixes): `DashboardDrawer`, `AddActivityModal`, `ConfirmDialog`, `ModalFrame`, `ShareModal`, `SendUpdateModal`, `ScheduledTimeline`, `EditScheduledActionModal`, `DraftFromResults`, `SeedSuggestions`, `PlanRatingCard`, `StatusToast`, `HomePreview` (with their `.module.scss`), and `useStatusWithUndo` (which lives in `pages/QuestionDashboard/`, not in `components/`).
+- Importers outside those folders to repoint (checked 2026-12-06): `pages/RunView/RunView.tsx` (`useStatusWithUndo`), `pages/PlanWithAI/components/BuildBar.tsx` (`ConfirmDialog`), `App.tsx` (routes), `components/atomic/molecules/index.ts` (re-exports `QuestionCard`).
 - `DashboardDrawer` takes its hrefs (`runHref`, `returnTo`) as props instead of building `/questions/` paths. The move control stays only for children of the top.
 - `RunView` resolves the activity with `useStatement(aId)`, not from the top's children, so a linked session works. Follow-me shows only when `parentId === processId`. The back link goes to the stage.
 - `SurveyResults` takes `:aId`: the link record when there is one, else `[aId]`.
@@ -249,7 +250,7 @@ Other query params (`rate`, `surveyId`) are preserved.
 |---|---|
 | B2 | Atoms 1–5: `Tag` modifiers, `.stage-mark`, `.fact-icon`, `.key-number`, `.segmented-control--wrap` (ChoiceGroup). Molecules 7 and 12: `.process-head`, `.activity-finder` (lifted from `AddExistingQuestionModal`; used by both C lanes). Stage-state tokens in `_tokens.scss`. An **empty partial for every other new block of UX §8**, wired into the `styles/{atoms,molecules,organisms}` indexes, so C lanes only fill files and never edit an index. |
 | C1 | 8 `.stage-row`, 9 `.process-card`, 16 `.process-path`, 17 `.stage-form`; pages `Processes`, `Process`; steps `NewProcessStep`, `StageStep`, `EndProcessStep`. |
-| C2 | 10 `.stage-sources`, 11 `.stage-note`, 13 `ActivityBoard` / `ActivityRow` (label cell; no type or order cell inside a stage), 14 presentation map (Tables, Class, outside); page `Stage`; step `LinkActivityStep`. |
+| C2 | 10 `.stage-sources`, 11 `.stage-note`, 13 `ActivityBoard` / `ActivityRow` (at `components/atomic/molecules/ActivityBoard/`; an older `components/ActivityRow.tsx` also exists; label cell; no type or order cell inside a stage), 14 presentation map (Tables, Class, outside); page `Stage`; step `LinkActivityStep`. |
 | D | The wide layout "stage beside the compact path" (UX decision 2): needs C1's path and C2's stage together. |
 
 **Screens** (C1, C2): as drawn in the UX doc, with every state of IA §7.
@@ -258,7 +259,7 @@ Other query params (`rate`, `surveyId`) are preserved.
 
 **i18n:** all keys of IA §3 and §11 in all seven files, added once by B2: the plain keys, the `process.*` keys, the "Keys to add" list and the §11 table. B2 places them in one block with `"Processes"` first and `"Stages"` last, at least ten lines apart. In batch C, C1 inserts its extra keys right after `"Processes"` and C2 right after `"Stages"`, so the two branches merge without touching the same hunk. `"From"` already exists (he "מ") and is reused. Hebrew is as written in the IA; the other five languages are translated by the lane and listed in its report.
 
-**Deleted** (C1, after its screens replace them): `pages/OrgQuestions/` (all), `QuestionDashboard.tsx`, `useQuestionDashboardData.ts`, `QuestionHeader`, `EmptyActivities`, `LinkedSurveyCard`, `EditQuestionModal`, the `QuestionCard` molecule, and their tests. **Not deleted:** `ActivityBoard` / `ActivityRow` (C2 reuses them).
+**Deleted** (C1, after its screens replace them): `pages/OrgQuestions/` (all, including `OnboardingCard` and `useQuestionRollups`; `AddExistingQuestionModal` is lifted into `.activity-finder` by B2 first), `QuestionDashboard.tsx`, `useQuestionDashboardData.ts`, `QuestionHeader`, `EmptyActivities`, `LinkedSurveyCard`, `EditQuestionModal`, `QuestionDashboard.module.scss`, the `QuestionCard` molecule (and its re-export), and their tests. **Not deleted:** `ActivityBoard` / `ActivityRow` (C2 reuses them).
 
 **Kept:** everything under `pages/_activity/`, `RunView`, `SurveyResults`, `PlanWithAI` (vocabulary is P3), `FacilitateDrawer`. The retired keys stay in the language files for other apps.
 
@@ -344,7 +345,7 @@ Studio's `secondary` button is a bordered pill and `--motion-base` / `--motion-s
 15. **event-core refactor.** Names are re-exported; rebuild `shared-types` and then `event-core` before any app typecheck.
 16. **Emulators.** B1 and C1 use the solo suite, C2 the alt suite, D solo. Never the default ports. Studio dev ports 3108 and 3118, never 3008.
 17. **Legacy process status.** Never derived as ended. Old "closed questions" read as running until the manager ends them.
-18. **Unverified, check before coding:** whether `fn_studioPlanBuild` or `scheduledActionExecutor` embed `/questions/` links in emails or notifications (a grep of `functions/src` for `orgs/` found none); whether a lesson statement is readable by a non-teacher org member (`firestore.rules` statements block) — if not, the stage row shows the stored `title` and "open in Class".
+18. **Unverified, check before coding:** whether `fn_studioPlanBuild` or `scheduledActionExecutor` embed `/questions/` links in emails or notifications (a grep of `functions/src` for `orgs/` found none); whether a lesson statement is readable by a non-teacher org member (`firestore.rules` statements block) — if not, the stage row shows the stored `title` and "open in Class". **Checked 2026-12-06:** no `/questions/` Studio link is built in `functions/src`; a lesson is `get`-readable by any signed-in user (statements `allow get` is closed only for `isClassHomeData`), so the stored-title fallback is needed only for a deleted lesson.
 
 ## 8. Deploy command list (for Tal; nothing is run by the plan)
 
