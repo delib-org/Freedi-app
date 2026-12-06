@@ -2,11 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { StudioProcess, StudioProcessStage } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
+import { Button } from '@/components/atomic/atoms/Button';
 import { EmptyState } from '@/components/atomic/atoms/EmptyState';
 import { Skeleton } from '@/components/atomic/atoms/Skeleton';
 import { ProcessHead, type ProcessHeadMenuItem } from '@/components/atomic/molecules/ProcessHead';
 import type { StageRowMenuItem } from '@/components/atomic/molecules/StageRow';
 import { ProcessPath } from '@/components/atomic/organisms/ProcessPath';
+import { useOrgActivity } from '@/db/orgActivities';
 import { useProcess } from '@/db/process';
 import { useOrg } from '@/org/OrgContext';
 import ConfirmDialog from '../_activity/ConfirmDialog';
@@ -33,20 +35,30 @@ type Dialog =
 	| null;
 
 const PLACEHOLDER_ROWS = 4;
+const PLACEHOLDER_ROW_HEIGHT = 48;
 
 interface ProcessBodyProps {
 	orgId: string;
 	process: StudioProcess;
 	canManage: boolean;
+	/** The top question is a linked item (archiving it cannot be undone). */
+	linkedTop: boolean;
 }
 
 /** The head, the path and the steps over them. */
-function ProcessBody({ orgId, process, canManage }: ProcessBodyProps) {
+function ProcessBody({ orgId, process, canManage, linkedTop }: ProcessBodyProps) {
 	const { t, tWithParams } = useTranslation();
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const { toast, show: showToast } = useStatusToast();
-	const [dialog, setDialog] = useState<Dialog>(null);
+	const [openDialog, setDialog] = useState<Dialog>(null);
+	// The Stage screen links here with `?editStage=<stageId>`; an unknown id is ignored.
+	const editStageId = canManage ? searchParams.get('editStage') : null;
+	const dialog: Dialog =
+		openDialog ??
+		(editStageId && process.stages.some((stage) => stage.stageId === editStageId)
+			? { kind: 'stage', mode: 'edit', stageId: editStageId }
+			: null);
 	const actions = useProcessActions({ process, onToast: showToast });
 	const orgHome = `/orgs/${orgId}`;
 	const processHref = `${orgHome}/processes/${process.processId}`;
@@ -127,7 +139,19 @@ function ProcessBody({ orgId, process, canManage }: ProcessBodyProps) {
 		[t, actions, process],
 	);
 
-	const closeDialog = () => setDialog(null);
+	const closeDialog = () => {
+		setDialog(null);
+		if (!searchParams.has('editStage')) return;
+		setSearchParams(
+			(previous) => {
+				const next = new URLSearchParams(previous);
+				next.delete('editStage');
+
+				return next;
+			},
+			{ replace: true },
+		);
+	};
 	const editedStage =
 		dialog?.kind === 'stage' && dialog.mode === 'edit'
 			? process.stages.find((stage) => stage.stageId === dialog.stageId)
@@ -230,9 +254,13 @@ function ProcessBody({ orgId, process, canManage }: ProcessBodyProps) {
 					<ConfirmDialog
 						isOpen={dialog?.kind === 'archive'}
 						title={t('Archive this process?')}
-						text={t(
-							'The process will be hidden. An activity linked from another place is given back, and this cannot be undone.',
-						)}
+						text={
+							linkedTop
+								? t(
+										'The process will be hidden. An activity linked from another place is given back, and this cannot be undone.',
+									)
+								: t('The process will be hidden.')
+						}
 						confirmLabel={t('Archive process')}
 						danger
 						operation="Process.archive"
@@ -264,11 +292,12 @@ function ProcessBody({ orgId, process, canManage }: ProcessBodyProps) {
 }
 
 /** `/orgs/:orgId/processes/:processId` — the goal, the status and every stage in order. */
-export default function Process() {
+function ProcessScreen({ onRetry }: { onRetry: () => void }) {
 	const { t } = useTranslation();
 	const { orgId = '', processId = '' } = useParams<{ orgId: string; processId: string }>();
 	const { canManage } = useOrg();
 	const { data: process, loading, error } = useProcess(orgId, processId);
+	const link = useOrgActivity(orgId, processId);
 	const orgHome = `/orgs/${orgId}`;
 
 	if (loading) {
@@ -278,7 +307,7 @@ export default function Process() {
 					<Skeleton variant="title" width="60%" />
 					<Skeleton variant="text" width="80%" />
 					{Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
-						<Skeleton key={index} variant="text" height={48} />
+						<Skeleton key={index} variant="text" height={PLACEHOLDER_ROW_HEIGHT} />
 					))}
 				</div>
 			</StudioPage>
@@ -293,14 +322,32 @@ export default function Process() {
 					icon="🔍"
 					title={error ? t('Could not load the processes.') : t('Process not found')}
 					action={
-						<Link className="button button--secondary" to={orgHome}>
-							{t('Back to processes')}
-						</Link>
+						error ? (
+							<Button text={t('Try again')} variant="secondary" onClick={onRetry} />
+						) : (
+							<Link className="button button--secondary" to={orgHome}>
+								{t('Back to processes')}
+							</Link>
+						)
 					}
 				/>
 			</StudioPage>
 		);
 	}
 
-	return <ProcessBody orgId={orgId} process={process} canManage={canManage} />;
+	return (
+		<ProcessBody
+			orgId={orgId}
+			process={process}
+			canManage={canManage}
+			linkedTop={link.data !== null}
+		/>
+	);
+}
+
+export default function Process() {
+	// A new key remounts the screen, which re-subscribes: that is "try again".
+	const [attempt, setAttempt] = useState(0);
+
+	return <ProcessScreen key={attempt} onRetry={() => setAttempt((count) => count + 1)} />;
 }

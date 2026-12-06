@@ -45,6 +45,8 @@ export default function StageStep({
 		mode === 'create' && process.alreadyHappened ? 'textarea' : 'input',
 	);
 	const mintedId = useRef(mintStageId());
+	// The new stage exists once its save succeeded; a retry must not save it again.
+	const savedRef = useRef(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [moveOffer, setMoveOffer] = useState<{ stageNumber: number; stageName: string } | null>(
@@ -68,12 +70,16 @@ export default function StageStep({
 		setMoveOffer(null);
 		let step: SaveStep = 'save';
 		try {
-			await studioProcessStageSave({
-				organizationId,
-				processId: process.processId,
-				stageId,
-				stage: submit.patch,
-			});
+			// A retry after the stage was saved goes straight to the link call.
+			if (!savedRef.current) {
+				await studioProcessStageSave({
+					organizationId,
+					processId: process.processId,
+					stageId,
+					stage: submit.patch,
+				});
+				savedRef.current = !editing;
+			}
 			if (!editing && submit.refs.length > 0) {
 				step = 'link';
 				await studioProcessLinkActivity({
@@ -108,7 +114,7 @@ export default function StageStep({
 			} else if (failure.kind === 'refused') {
 				setError(t(refusalKey(failure.reason)));
 			} else {
-				setError(t('Could not save the stage. Please try again.'));
+				setError(t('The stage was saved, but the links were not added.'));
 			}
 		}
 	};

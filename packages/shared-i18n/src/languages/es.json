@@ -6149,6 +6149,8 @@
   "researchMode.docs.openDocInMain": "Este documento en WizCol",
   "Open in Sign": "Abrir en Sign",
   "Processes": "Procesos",
+  "The stage was saved, but the links were not added.": "La etapa se guardó, pero no se añadieron los enlaces.",
+  "The process will be hidden.": "El proceso se ocultará.",
   "Search processes": "Buscar procesos",
   "Processes will appear here once an admin creates them.": "Los procesos aparecerán aquí cuando un administrador los cree.",
   "Give the process a name and a goal, then add its stages.": "Dale al proceso un nombre y un objetivo, y luego añade sus etapas.",

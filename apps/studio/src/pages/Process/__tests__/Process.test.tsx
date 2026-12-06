@@ -12,12 +12,16 @@ const mocks = vi.hoisted(() => ({
 	canManage: true,
 	update: vi.fn(),
 	navigate: vi.fn(),
+	processReads: 0,
+	search: new URLSearchParams(),
+	setSearch: vi.fn(),
+	linked: false,
 }));
 
 vi.mock('react-router-dom', () => ({
 	useParams: () => ({ orgId: 'org-1', processId: 'proc-1' }),
 	useNavigate: () => mocks.navigate,
-	useSearchParams: () => [new URLSearchParams(), vi.fn()],
+	useSearchParams: () => [mocks.search, mocks.setSearch],
 	Link: ({
 		to,
 		children,
@@ -33,7 +37,20 @@ vi.mock('react-router-dom', () => ({
 	),
 }));
 
-vi.mock('@/db/process', () => ({ useProcess: () => mocks.state }));
+vi.mock('@/db/process', () => ({
+	useProcess: () => {
+		mocks.processReads += 1;
+
+		return mocks.state;
+	},
+}));
+vi.mock('@/db/orgActivities', () => ({
+	useOrgActivity: () => ({
+		data: mocks.linked ? { statementId: 'proc-1' } : null,
+		loading: false,
+		error: null,
+	}),
+}));
 vi.mock('@/org/OrgContext', () => ({ useOrg: () => ({ canManage: mocks.canManage }) }));
 vi.mock('@/db/processFunctions', () => ({
 	studioProcessUpdate: mocks.update,
@@ -63,6 +80,12 @@ function renderScreen() {
 	);
 }
 
+function openArchive() {
+	// The head's menu is the first "More actions" on the screen; the rows' menus follow it.
+	fireEvent.click(screen.getAllByRole('button', { name: 'More actions' })[0]);
+	fireEvent.click(screen.getByRole('menuitem', { name: 'Archive process' }));
+}
+
 const twoStages = [
 	makeStage({ stageId: 'st_a', name: 'Collect', state: 'closed' }),
 	makeStage({ stageId: 'st_b', name: 'Vote', state: 'open' }),
@@ -74,6 +97,10 @@ describe('Process', () => {
 		mocks.canManage = true;
 		mocks.update.mockReset().mockResolvedValue({});
 		mocks.navigate.mockReset();
+		mocks.processReads = 0;
+		mocks.search = new URLSearchParams();
+		mocks.setSearch.mockReset();
+		mocks.linked = false;
 	});
 	afterEach(cleanup);
 
@@ -90,6 +117,76 @@ describe('Process', () => {
 
 		expect(screen.getByText('Process not found')).toBeTruthy();
 		expect(screen.getByRole('link', { name: 'Back to processes' })).toBeTruthy();
+	});
+
+	it('says the process could not be loaded and offers to try again', () => {
+		mocks.state = { data: null, loading: false, error: new Error('x') };
+		renderScreen();
+
+		expect(screen.getByText('Could not load the processes.')).toBeTruthy();
+		const before = mocks.processReads;
+		fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+		expect(mocks.processReads).toBeGreaterThan(before);
+	});
+
+	it('warns that archiving cannot be undone only for a linked top', () => {
+		mocks.linked = true;
+		renderScreen();
+		openArchive();
+		expect(screen.getByText(/cannot be undone/)).toBeTruthy();
+	});
+
+	it('uses the plain archive text for an owned top', () => {
+		mocks.linked = false;
+		renderScreen();
+		openArchive();
+		expect(screen.getByText('The process will be hidden.')).toBeTruthy();
+		expect(screen.queryByText(/cannot be undone/)).toBeNull();
+	});
+
+	it('lands on the new stage when the process already happened', async () => {
+		mocks.state = {
+			data: makeProcess({ alreadyHappened: true, stages: twoStages }),
+			loading: false,
+			error: null,
+		};
+		renderScreen();
+		fireEvent.click(screen.getByRole('button', { name: /Add stage/ }));
+		const dialog = await screen.findByRole('dialog');
+		fireEvent.change(dialog.querySelector('input') as HTMLInputElement, {
+			target: { value: 'Evidence' },
+		});
+		fireEvent.click(screen.getByRole('radio', { name: /Sign/ }));
+		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+		await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
+		expect(mocks.navigate.mock.calls[0][0]).toMatch(
+			/^\/orgs\/org-1\/processes\/proc-1\/stages\/st_/,
+		);
+	});
+
+	it('opens Edit stage for ?editStage and removes the param (replace) when it closes', async () => {
+		mocks.search = new URLSearchParams('editStage=st_b');
+		renderScreen();
+		const dialog = await screen.findByRole('dialog');
+
+		expect((dialog.querySelector('input') as HTMLInputElement).value).toBe('Vote');
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(mocks.setSearch).toHaveBeenCalledTimes(1);
+		const [updater, options] = mocks.setSearch.mock.calls[0];
+		expect(options).toEqual({ replace: true });
+		expect(updater(mocks.search).has('editStage')).toBe(false);
+	});
+
+	it('ignores an unknown ?editStage and a viewer', () => {
+		mocks.search = new URLSearchParams('editStage=nope');
+		renderScreen();
+		expect(screen.queryByRole('dialog')).toBeNull();
+		cleanup();
+		mocks.canManage = false;
+		mocks.search = new URLSearchParams('editStage=st_b');
+		renderScreen();
+		expect(screen.queryByRole('dialog')).toBeNull();
 	});
 
 	it('shows the goal and every stage in order', () => {

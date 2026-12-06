@@ -6149,6 +6149,8 @@
   "researchMode.docs.openDocInMain": "هذه الوثيقة في WizCol",
   "Open in Sign": "فتح في Sign",
   "Processes": "العمليات",
+  "The stage was saved, but the links were not added.": "تم حفظ المرحلة، لكن لم تتم إضافة الروابط.",
+  "The process will be hidden.": "سيتم إخفاء العملية.",
   "Search processes": "بحث في العمليات",
   "Processes will appear here once an admin creates them.": "ستظهر العمليات هنا بعد أن ينشئها مسؤول.",
   "Give the process a name and a goal, then add its stages.": "أعطوا العملية اسمًا وهدفًا، ثم أضيفوا مراحلها.",

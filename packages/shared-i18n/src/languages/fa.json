@@ -6147,6 +6147,8 @@
   "researchMode.docs.openDocInMain": "این سند در WizCol",
   "Open in Sign": "باز کردن در Sign",
   "Processes": "فرایندها",
+  "The stage was saved, but the links were not added.": "مرحله ذخیره شد، اما پیوندها اضافه نشدند.",
+  "The process will be hidden.": "فرایند پنهان می‌شود.",
   "Search processes": "جستجو در فرایندها",
   "Processes will appear here once an admin creates them.": "فرایندها پس از آنکه مدیری آن‌ها را بسازد اینجا نمایش داده می‌شوند.",
   "Give the process a name and a goal, then add its stages.": "برای فرایند نام و هدفی بگذارید، سپس مرحله‌هایش را اضافه کنید.",

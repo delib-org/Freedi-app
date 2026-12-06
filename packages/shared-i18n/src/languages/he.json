@@ -6185,6 +6185,8 @@
   "researchMode.docs.openDocInMain": "המסמך ב-WizCol",
   "Open in Sign": "פתיחה ב-Sign",
   "Processes": "תהליכים",
+  "The stage was saved, but the links were not added.": "השלב נשמר, אבל הקישורים לא נוספו.",
+  "The process will be hidden.": "התהליך יוסתר.",
   "Search processes": "חיפוש תהליכים",
   "Processes will appear here once an admin creates them.": "תהליכים יופיעו כאן אחרי שמנהל/ת ייצור/תיצור אותם.",
   "Give the process a name and a goal, then add its stages.": "תנו שם ומטרה לתהליך, ואז הוסיפו את שלביו.",

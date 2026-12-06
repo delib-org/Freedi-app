@@ -137,6 +137,8 @@ export default function ProcessStep(props: ProcessStepProps) {
 						disabled={busy}
 					/>
 				)}
+				{/* The footer's buttons sit outside the form; this one lets Enter submit it. */}
+				<button type="submit" hidden tabIndex={-1} disabled={!canSave} aria-hidden="true" />
 				{error && (
 					<p className={styles.error} role="alert">
 						{error}

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { StudioProcess, StudioProcessStage } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useToastUndo } from '@/components/atomic/molecules/ToastUndo';
@@ -53,6 +53,13 @@ export function useProcessActions({ process, onToast }: UseProcessActionsOptions
 	const { t } = useTranslation();
 	const { showUndo } = useToastUndo();
 	const { organizationId, processId } = process;
+
+	// The order as the next click should see it: it moves on at once, so two quick
+	// clicks do not both start from the order the server last showed.
+	const orderRef = useRef<string[]>([]);
+	useEffect(() => {
+		orderRef.current = process.stages.map((stage) => stage.stageId);
+	}, [process.stages]);
 
 	const attempt = useCallback(
 		async (operation: string, work: () => Promise<void>): Promise<void> => {
@@ -114,12 +121,19 @@ export function useProcessActions({ process, onToast }: UseProcessActionsOptions
 
 			moveStage: (stageId, delta) =>
 				attempt('moveStage', async () => {
-					const order = process.stages.map((stage) => stage.stageId);
+					const previous = orderRef.current;
+					const order = [...previous];
 					const from = order.indexOf(stageId);
 					const to = from + delta;
 					if (from < 0 || to < 0 || to >= order.length) return;
 					[order[from], order[to]] = [order[to], order[from]];
-					await update({ stageOrder: order });
+					orderRef.current = order;
+					try {
+						await update({ stageOrder: order });
+					} catch (error) {
+						orderRef.current = previous;
+						throw error;
+					}
 				}),
 
 			skipStage: (stage) =>
