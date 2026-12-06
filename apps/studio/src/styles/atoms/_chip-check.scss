@@ -5,6 +5,8 @@
 // is dimmed to say "cannot be cleared". High contrast outlines instead of tints.
 // Usage: <div class="chip-check" role="group"><label class="chip-check__chip">…</label></div>
 
+@use '@freedi/shared-styles/mixins' as *;
+
 .chip-check {
 	display: flex;
 	flex-wrap: wrap;
@@ -64,5 +66,10 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	// The locked reason: read through aria-describedby, never drawn.
+	&__reason {
+		@include visually-hidden;
 	}
 }

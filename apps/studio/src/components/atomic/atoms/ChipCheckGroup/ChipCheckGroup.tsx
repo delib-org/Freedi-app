@@ -40,6 +40,8 @@ function ChipCheckGroup<Id extends string = string>({
 	disabled = false,
 	className,
 }: ChipCheckGroupProps<Id>) {
+	const groupId = React.useId();
+
 	return (
 		<div
 			role="group"
@@ -51,33 +53,41 @@ function ChipCheckGroup<Id extends string = string>({
 				const locked = option.lockedReason !== undefined;
 				const checked = locked || value.includes(option.id);
 				const inactive = disabled || locked;
+				const reasonId = `${groupId}-${option.id}-reason`;
 
 				return (
-					<label
-						key={option.id}
-						className={clsx(
-							'chip-check__chip',
-							checked && 'chip-check__chip--checked',
-							inactive && 'chip-check__chip--disabled',
-						)}
-						title={option.lockedReason}
-					>
-						<input
-							type="checkbox"
-							className="chip-check__input"
-							checked={checked}
-							disabled={inactive}
-							onChange={(event) => {
-								if (!inactive) onChange(option.id, event.target.checked);
-							}}
-						/>
-						{option.glyph && (
-							<span className="chip-check__glyph" aria-hidden="true">
-								{option.glyph}
+					<React.Fragment key={option.id}>
+						<label
+							className={clsx(
+								'chip-check__chip',
+								checked && 'chip-check__chip--checked',
+								inactive && 'chip-check__chip--disabled',
+							)}
+							title={option.lockedReason}
+						>
+							<input
+								type="checkbox"
+								className="chip-check__input"
+								checked={checked}
+								disabled={inactive}
+								aria-describedby={locked ? reasonId : undefined}
+								onChange={(event) => {
+									if (!inactive) onChange(option.id, event.target.checked);
+								}}
+							/>
+							{option.glyph && (
+								<span className="chip-check__glyph" aria-hidden="true">
+									{option.glyph}
+								</span>
+							)}
+							<span className="chip-check__label">{option.label}</span>
+						</label>
+						{locked && (
+							<span id={reasonId} className="chip-check__reason">
+								{option.lockedReason}
 							</span>
 						)}
-						<span className="chip-check__label">{option.label}</span>
-					</label>
+					</React.Fragment>
 				);
 			})}
 		</div>

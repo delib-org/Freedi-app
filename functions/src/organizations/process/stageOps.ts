@@ -171,7 +171,7 @@ function newStage(
 		throw new HttpsError('resource-exhausted', 'This process has too many stages');
 	}
 	const name = cleanText(nullToUndefined(patch.name) ?? '');
-	const tools = requestedTools(patch);
+	const tools = requestedTools(undefined, patch);
 	if (!name) throw new HttpsError('invalid-argument', 'A new stage needs a name');
 	if (!tools) throw new HttpsError('invalid-argument', 'A new stage needs a tool');
 
@@ -199,13 +199,22 @@ function applyName(stage: StudioProcessStage, name: string | null | undefined): 
 	stage.name = text;
 }
 
-/** The tools a patch asks for: `tools`, else the legacy single `tool` as a one-item list. */
-function requestedTools(patch: StudioStagePatch): ProcessTool[] | undefined {
+/**
+ * The tools a patch asks for: `tools`, else the legacy single `tool`, which
+ * only ever ADDS to what the stage has (an old tab sending `tool` on every
+ * save must never shrink a multi-tool stage).
+ */
+function requestedTools(
+	stage: StudioProcessStage | undefined,
+	patch: StudioStagePatch,
+): ProcessTool[] | undefined {
 	const tools = nullToUndefined(patch.tools);
 	if (tools) return Array.from(new Set(tools));
 	const tool = nullToUndefined(patch.tool);
+	if (!tool) return undefined;
+	const current = stage ? stageTools(stage) : [];
 
-	return tool ? [tool] : undefined;
+	return current.includes(tool) ? current : [...current, tool];
 }
 
 /**
@@ -214,7 +223,7 @@ function requestedTools(patch: StudioStagePatch): ProcessTool[] | undefined {
  * The legacy `tool` is kept as `tools[0]` for older readers.
  */
 function applyTools(stage: StudioProcessStage, patch: StudioStagePatch): void {
-	const desired = requestedTools(patch);
+	const desired = requestedTools(stage, patch);
 	if (!desired) return;
 	const dropped = heldTools(stage).find((tool) => !desired.includes(tool));
 	if (dropped) {

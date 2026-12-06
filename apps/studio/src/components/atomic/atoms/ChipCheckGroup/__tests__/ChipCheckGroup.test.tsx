@@ -45,6 +45,9 @@ describe('ChipCheckGroup', () => {
 		expect(locked.checked).toBe(true);
 		expect(locked.disabled).toBe(true);
 		expect(locked.closest('label')?.getAttribute('title')).toBe('A pasted link uses this tool');
+		const describedBy = locked.getAttribute('aria-describedby') ?? '';
+
+		expect(document.getElementById(describedBy)?.textContent).toBe('A pasted link uses this tool');
 		fireEvent.click(locked);
 		expect(onChange).not.toHaveBeenCalled();
 	});
