@@ -1,0 +1,239 @@
+import { type ActivityRunState, statementRunState } from '../event/activityRunState';
+import { isActivityStatement } from '../event/activityRegistry';
+import { toolOfStatement } from '../event/processToolRegistry';
+import type { OrganizationActivity } from '../organization/Organization';
+import type { Statement } from '../statement/StatementTypes';
+import {
+	getStudioProcessDocId,
+	legacyStageId,
+	type StageState,
+	type StudioProcess,
+	type StudioProcessActivityRef,
+	type StudioProcessStage,
+} from './StudioProcess';
+
+/**
+ * Studio Process — pure helpers shared by the client (display) and the server
+ * (materialization on first write). No I/O, no clock: everything that varies
+ * comes in as an argument.
+ */
+
+export interface ReconcileInput {
+	/** The top Statement the process sits over (owned, or the linked item itself). */
+	top: Statement;
+	/** Direct children of the top. Ignored when `link` is set (the item is the activity). */
+	children: Statement[];
+	/** The organization's link record when the top is a linked board item, else null. */
+	link: OrganizationActivity | null;
+}
+
+/** An activity found under the top that a stage may or may not reference yet. */
+interface DerivedActivity {
+	activityId: string;
+	name: string;
+	tool: StudioProcessStage['tool'];
+	state: StageState;
+	ref: StudioProcessActivityRef;
+}
+
+/** Stage state from an activity's run state (`queued` → planned, `open`/`frozen` → open). */
+export function stageStateFromRunState(runState: ActivityRunState): StageState {
+	switch (runState) {
+		case 'closed':
+			return 'closed';
+		case 'open':
+		case 'frozen':
+			return 'open';
+		case 'queued':
+		default:
+			return 'planned';
+	}
+}
+
+function derivedFromStatement(statement: Statement): DerivedActivity {
+	const activityId = statement.statementId;
+
+	return {
+		activityId,
+		name: statement.statement,
+		tool: toolOfStatement(statement),
+		state: stageStateFromRunState(statementRunState(statement)),
+		ref: {
+			kind: 'statement',
+			activityId,
+			statementId: activityId,
+			title: statement.statement,
+			addedBy: statement.creatorId,
+			addedAt: statement.createdAt,
+		},
+	};
+}
+
+/** The board title of a linked item: the org's label, else the survey's, else the question's. */
+function linkTitle(link: OrganizationActivity): string {
+	return link.label || link.surveyTitle || link.statementTitle;
+}
+
+function derivedFromLink(top: Statement, link: OrganizationActivity): DerivedActivity {
+	const activityId = link.statementId;
+	const title = linkTitle(link);
+	const common = { activityId, title, addedBy: link.addedBy, addedAt: link.addedAt };
+
+	if (link.surveyId) {
+		return {
+			activityId,
+			name: title,
+			tool: 'massConsensus',
+			state: stageStateFromRunState(statementRunState(top)),
+			ref: {
+				...common,
+				kind: 'survey',
+				surveyId: link.surveyId,
+				statementId: activityId,
+				questionIds: link.surveyQuestionIds ?? [activityId],
+			},
+		};
+	}
+
+	return {
+		activityId,
+		name: title,
+		tool: toolOfStatement(top),
+		state: stageStateFromRunState(statementRunState(top)),
+		ref: { ...common, kind: 'statement', statementId: activityId },
+	};
+}
+
+function isProcessActivity(statement: Statement): boolean {
+	return isActivityStatement(statement) || statement.isDocument === true;
+}
+
+function byOrder(a: Statement, b: Statement): number {
+	return (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt;
+}
+
+function derivedActivitiesOf({ top, children, link }: ReconcileInput): DerivedActivity[] {
+	if (link) return [derivedFromLink(top, link)];
+
+	return children.filter(isProcessActivity).sort(byOrder).map(derivedFromStatement);
+}
+
+function stageFromDerived(derived: DerivedActivity): StudioProcessStage {
+	return {
+		stageId: legacyStageId(derived.activityId),
+		name: derived.name,
+		tool: derived.tool,
+		state: derived.state,
+		sourceStageIds: [],
+		keyNumbers: [],
+		activities: [derived.ref],
+		outsideLinks: [],
+	};
+}
+
+/** Activity ids referenced by any stage of the process. */
+function placedActivityIds(stages: StudioProcessStage[]): Set<string> {
+	const placed = new Set<string>();
+	for (const stage of stages) {
+		for (const ref of stage.activities) placed.add(ref.activityId);
+	}
+
+	return placed;
+}
+
+/** Flat list of every referenced activity id, in stage order (the server-kept `activityIds`). */
+export function flattenActivityIds(stages: StudioProcessStage[]): string[] {
+	return stages.flatMap((stage) => stage.activities.map((ref) => ref.activityId));
+}
+
+/** Legacy status: running as soon as any stage is open or closed; never derived as ended. */
+function legacyStatus(stages: StudioProcessStage[]): StudioProcess['status'] {
+	return stages.some((stage) => stage.state === 'open' || stage.state === 'closed')
+		? 'running'
+		: 'planning';
+}
+
+/**
+ * "The process you see": the stored stages plus one derived stage per activity
+ * of the top that no stage references and that is not in `detachedActivityIds`.
+ *
+ * With `stored = null` this is the legacy case (an existing top question or a
+ * linked board item with no process document yet): name = board title, no goal,
+ * one stage per child in `order` (a linked item gives one stage for itself),
+ * status `running` if any stage is open or closed, else `planning`.
+ *
+ * The client derives this for display; the server runs the same function inside
+ * every write transaction to materialize it. A derived stage id is
+ * `s_{activityId}` (legacyStageId), so its URL survives materialization.
+ */
+export function reconcileProcess(
+	stored: StudioProcess | null,
+	input: ReconcileInput,
+): StudioProcess {
+	const { top, link } = input;
+	const organizationId = stored?.organizationId ?? link?.organizationId ?? top.organizationId ?? '';
+	const storedStages = stored?.stages ?? [];
+	const placed = placedActivityIds(storedStages);
+	const detached = new Set(stored?.detachedActivityIds ?? []);
+	const takenStageIds = new Set(storedStages.map((stage) => stage.stageId));
+
+	const trailing = derivedActivitiesOf(input)
+		.filter((derived) => !placed.has(derived.activityId) && !detached.has(derived.activityId))
+		.filter((derived) => !takenStageIds.has(legacyStageId(derived.activityId)))
+		.map(stageFromDerived);
+	const stages = [...storedStages, ...trailing];
+
+	if (stored) {
+		return { ...stored, stages, activityIds: flattenActivityIds(stages) };
+	}
+
+	return {
+		processDocId: getStudioProcessDocId(organizationId, top.statementId),
+		organizationId,
+		processId: top.statementId,
+		name: link ? linkTitle(link) : top.statement,
+		status: legacyStatus(stages),
+		stages,
+		activityIds: flattenActivityIds(stages),
+		createdBy: link?.addedBy ?? top.creatorId,
+		createdAt: link?.addedAt ?? top.createdAt,
+		lastUpdate: link?.lastUpdate ?? top.lastUpdate,
+		version: 0,
+	};
+}
+
+/**
+ * Sources of a stage that are no longer valid: missing, skipped, or not earlier
+ * in the order (later, or the stage itself). Nothing is deleted; the stage shows
+ * "a source of this stage is no longer valid".
+ */
+export function invalidSourceIds(process: StudioProcess, stageId: string): string[] {
+	const index = process.stages.findIndex((stage) => stage.stageId === stageId);
+	if (index < 0) return [];
+
+	return process.stages[index].sourceStageIds.filter((sourceId) => {
+		const sourceIndex = process.stages.findIndex((stage) => stage.stageId === sourceId);
+
+		return (
+			sourceIndex < 0 || sourceIndex >= index || process.stages[sourceIndex].state === 'skipped'
+		);
+	});
+}
+
+/**
+ * Activity ids that sit inside a stage of ANOTHER process. An item that is on
+ * the board as its own one-stage process and is then linked into a stage of a
+ * bigger process leaves the Processes list; a process never absorbs itself.
+ */
+export function absorbedActivityIds(processes: readonly StudioProcess[]): Set<string> {
+	const absorbed = new Set<string>();
+	for (const process of processes) {
+		for (const stage of process.stages) {
+			for (const ref of stage.activities) {
+				if (ref.activityId !== process.processId) absorbed.add(ref.activityId);
+			}
+		}
+	}
+
+	return absorbed;
+}

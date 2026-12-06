@@ -1009,6 +1009,16 @@ export {
   isActivityStatement,
 } from "./models/event/activityRegistry";
 
+// Event Control Center — run state (shared with the server) and Studio process tool registry
+export type { ActivityRunState, SignDocumentRunSettings } from "./models/event/activityRunState";
+export {
+  getSignDocumentSettings,
+  toDocumentRunState,
+  statementRunState,
+} from "./models/event/activityRunState";
+export type { ProcessToolDef } from "./models/event/processToolRegistry";
+export { PROCESS_TOOL_REGISTRY, toolOfStatement } from "./models/event/processToolRegistry";
+
 // Cross-App Statement Router — route registry (v1)
 export type { RouteTargetDef, RouteMinRole } from "./models/event/routeRegistry";
 export {

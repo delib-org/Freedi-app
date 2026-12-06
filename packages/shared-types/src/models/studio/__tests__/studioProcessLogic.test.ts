@@ -1,0 +1,301 @@
+jest.unmock('valibot'); // the setup file mocks it; these tests need real validation
+
+import { QuestionType, StatementType } from '../../TypeEnums';
+import { SourceApp } from '../../engagement/SourceApp';
+import { toolOfStatement } from '../../event/processToolRegistry';
+import type { OrganizationActivity } from '../../organization/Organization';
+import type { Statement } from '../../statement/StatementTypes';
+import type { StudioProcess, StudioProcessStage } from '../StudioProcess';
+import {
+	absorbedActivityIds,
+	invalidSourceIds,
+	reconcileProcess,
+	stageStateFromRunState,
+} from '../studioProcessLogic';
+
+function statementOf(overrides: Partial<Statement> = {}): Statement {
+	return {
+		statementId: 's1',
+		statement: 'title',
+		creatorId: 'u1',
+		creator: { uid: 'u1', displayName: 'U', isAnonymous: false },
+		parentId: 'top',
+		topParentId: 's1',
+		statementType: StatementType.question,
+		createdAt: 10,
+		lastUpdate: 20,
+		consensus: 0,
+		...overrides,
+	} as Statement;
+}
+
+function stageOf(stageId: string, overrides: Partial<StudioProcessStage> = {}): StudioProcessStage {
+	return {
+		stageId,
+		name: stageId,
+		tool: 'main',
+		state: 'planned',
+		sourceStageIds: [],
+		keyNumbers: [],
+		activities: [],
+		outsideLinks: [],
+		...overrides,
+	};
+}
+
+function processOf(stages: StudioProcessStage[], overrides: Partial<StudioProcess> = {}): StudioProcess {
+	return {
+		processDocId: 'org1--top1',
+		organizationId: 'org1',
+		processId: 'top1',
+		name: 'Stored',
+		goal: 'goal',
+		status: 'planning',
+		stages,
+		activityIds: stages.flatMap((s) => s.activities.map((a) => a.activityId)),
+		createdBy: 'admin',
+		createdAt: 1,
+		lastUpdate: 2,
+		version: 3,
+		...overrides,
+	};
+}
+
+function refTo(activityId: string): StudioProcessStage['activities'][number] {
+	return { kind: 'statement', activityId, statementId: activityId, title: 't', addedBy: 'a', addedAt: 1 };
+}
+
+const top = statementOf({
+	statementId: 'top1',
+	statement: 'Board title',
+	organizationId: 'org1',
+	parentId: 'top',
+	creatorId: 'owner',
+	createdAt: 5,
+	lastUpdate: 6,
+});
+
+function child(id: string, overrides: Partial<Statement> = {}): Statement {
+	return statementOf({ statementId: id, statement: `child ${id}`, parentId: 'top1', ...overrides });
+}
+
+const threeChildren: Statement[] = [
+	child('c-closed', {
+		order: 3,
+		statementSettings: { questionStatus: 'closed' },
+		questionSettings: { questionType: QuestionType.massConsensus },
+	} as unknown as Partial<Statement>),
+	child('c-doc', { order: 1, statementType: StatementType.document, signSettings: { isHidden: true } } as unknown as Partial<Statement>),
+	child('c-join', { order: 2, sourceApp: SourceApp.JOIN }),
+];
+
+const link: OrganizationActivity = {
+	activityId: 'org1--sv1',
+	organizationId: 'org1',
+	statementId: 'sv1',
+	label: '',
+	statementTitle: 'Head question',
+	addedBy: 'consultant',
+	addedByDisplayName: 'C',
+	addedAt: 7,
+	lastUpdate: 8,
+};
+
+describe('reconcileProcess, legacy (nothing stored)', () => {
+	it('derives one stage per child of an owned top, in order, with tool and state', () => {
+		const result = reconcileProcess(null, { top, children: threeChildren, link: null });
+
+		expect(result.processDocId).toBe('org1--top1');
+		expect(result.processId).toBe('top1');
+		expect(result.name).toBe('Board title');
+		expect(result.goal).toBeUndefined();
+		expect(result.version).toBe(0);
+		expect(result.createdBy).toBe('owner');
+		expect(result.stages.map((s) => s.stageId)).toEqual(['s_c-doc', 's_c-join', 's_c-closed']);
+		expect(result.stages.map((s) => s.tool)).toEqual(['sign', 'join', 'massConsensus']);
+		expect(result.stages.map((s) => s.state)).toEqual(['planned', 'open', 'closed']);
+		expect(result.stages.every((s) => s.purpose === undefined)).toBe(true);
+		expect(result.activityIds).toEqual(['c-doc', 'c-join', 'c-closed']);
+		expect(result.status).toBe('running');
+	});
+
+	it('is planning when every stage is planned or there are none', () => {
+		expect(reconcileProcess(null, { top, children: [], link: null }).status).toBe('planning');
+		const hiddenDoc = child('d', {
+			statementType: StatementType.document,
+			signSettings: { isHidden: true },
+		} as unknown as Partial<Statement>);
+
+		expect(reconcileProcess(null, { top, children: [hiddenDoc], link: null }).status).toBe('planning');
+	});
+
+	it('ignores children that are not activities', () => {
+		const option = child('o', { statementType: StatementType.option });
+		const result = reconcileProcess(null, { top, children: [option], link: null });
+
+		expect(result.stages).toEqual([]);
+	});
+
+	it('gives a linked survey one massConsensus stage of the survey kind', () => {
+		const linked = statementOf({ statementId: 'sv1', statement: 'Head question' });
+		const result = reconcileProcess(null, {
+			top: linked,
+			children: [child('ignored')],
+			link: { ...link, surveyId: 'survey9', surveyTitle: 'The survey', surveyQuestionIds: ['sv1', 'sv2'] },
+		});
+
+		expect(result.processId).toBe('sv1');
+		expect(result.organizationId).toBe('org1');
+		expect(result.name).toBe('The survey');
+		expect(result.stages).toHaveLength(1);
+		expect(result.stages[0].tool).toBe('massConsensus');
+		expect(result.stages[0].stageId).toBe('s_sv1');
+		expect(result.stages[0].activities[0]).toMatchObject({
+			kind: 'survey',
+			activityId: 'sv1',
+			surveyId: 'survey9',
+			statementId: 'sv1',
+			questionIds: ['sv1', 'sv2'],
+		});
+	});
+
+	it('gives a linked statement one stage of the statement kind, label winning as the name', () => {
+		const linked = statementOf({ statementId: 'sv1', statement: 'Head question' });
+		const result = reconcileProcess(null, { top: linked, children: [], link: { ...link, label: 'Our name' } });
+
+		expect(result.name).toBe('Our name');
+		expect(result.stages[0].activities[0]).toMatchObject({ kind: 'statement', statementId: 'sv1' });
+	});
+});
+
+describe('reconcileProcess, stored', () => {
+	it('appends a derived trailing stage for a child no stage references', () => {
+		const stored = processOf([stageOf('stage_aaa', { activities: [refTo('c-doc')] })]);
+		const result = reconcileProcess(stored, { top, children: threeChildren, link: null });
+
+		expect(result.stages.map((s) => s.stageId)).toEqual(['stage_aaa', 's_c-join', 's_c-closed']);
+		expect(result.activityIds).toEqual(['c-doc', 'c-join', 'c-closed']);
+		expect(result.name).toBe('Stored');
+		expect(result.goal).toBe('goal');
+		expect(result.version).toBe(3);
+	});
+
+	it('ignores detached activities', () => {
+		const stored = processOf([], { detachedActivityIds: ['c-join', 'c-closed', 'c-doc'] });
+		const result = reconcileProcess(stored, { top, children: threeChildren, link: null });
+
+		expect(result.stages).toEqual([]);
+	});
+
+	it('does not derive a stage when its id is already taken', () => {
+		const stored = processOf([stageOf('s_c-join')]);
+		const result = reconcileProcess(stored, { top, children: [child('c-join', { sourceApp: SourceApp.JOIN })], link: null });
+
+		expect(result.stages).toHaveLength(1);
+	});
+
+	it('never derives the status as ended', () => {
+		const ended = processOf([], { status: 'goalReached', endedAt: 9 });
+		const result = reconcileProcess(ended, { top, children: threeChildren, link: null });
+
+		expect(result.status).toBe('goalReached');
+		expect(
+			reconcileProcess(null, { top, children: threeChildren, link: null }).status,
+		).not.toMatch(/goal/);
+	});
+
+	it('does not re-derive the linked item once a stage holds it', () => {
+		const linked = statementOf({ statementId: 'sv1', statement: 'Head question' });
+		const stored = processOf([stageOf('stage_aaa', { activities: [refTo('sv1')] })], { processId: 'sv1' });
+		const result = reconcileProcess(stored, { top: linked, children: [], link });
+
+		expect(result.stages).toHaveLength(1);
+	});
+});
+
+describe('toolOfStatement', () => {
+	it('classifies each tool', () => {
+		expect(
+			toolOfStatement(statementOf({ statementSettings: { lessonPlan: { steps: [] } } } as unknown as Partial<Statement>)),
+		).toBe('class');
+		expect(toolOfStatement(statementOf({ statementType: StatementType.document }))).toBe('sign');
+		expect(toolOfStatement(statementOf({ statementType: StatementType.option, isDocument: true }))).toBe('sign');
+		expect(toolOfStatement(statementOf({ sourceApp: SourceApp.JOIN }))).toBe('join');
+		expect(
+			toolOfStatement(statementOf({ questionSettings: { questionType: QuestionType.massConsensus } } as unknown as Partial<Statement>)),
+		).toBe('massConsensus');
+		expect(toolOfStatement(statementOf())).toBe('main');
+	});
+
+	it('checks a Class lesson before Join, and a document before Join', () => {
+		expect(
+			toolOfStatement(
+				statementOf({ sourceApp: SourceApp.JOIN, statementSettings: { lessonPlan: {} } } as unknown as Partial<Statement>),
+			),
+		).toBe('class');
+		expect(toolOfStatement(statementOf({ sourceApp: SourceApp.JOIN, isDocument: true }))).toBe('sign');
+	});
+
+	it('does not treat a class home as a lesson', () => {
+		expect(
+			toolOfStatement(
+				statementOf({ statementSettings: { classHome: true, lessonPlan: {} } } as unknown as Partial<Statement>),
+			),
+		).toBe('main');
+	});
+});
+
+describe('stageStateFromRunState', () => {
+	it('maps run state to stage state', () => {
+		expect(stageStateFromRunState('queued')).toBe('planned');
+		expect(stageStateFromRunState('open')).toBe('open');
+		expect(stageStateFromRunState('frozen')).toBe('open');
+		expect(stageStateFromRunState('closed')).toBe('closed');
+	});
+});
+
+describe('invalidSourceIds', () => {
+	const stages = [
+		stageOf('stage_one'),
+		stageOf('stage_two', { state: 'skipped' }),
+		stageOf('stage_three', { sourceStageIds: ['stage_one', 'stage_two', 'stage_gone', 'stage_four', 'stage_three'] }),
+		stageOf('stage_four'),
+	];
+	const process = processOf(stages);
+
+	it('flags later, skipped, missing and self sources only', () => {
+		expect(invalidSourceIds(process, 'stage_three')).toEqual([
+			'stage_two',
+			'stage_gone',
+			'stage_four',
+			'stage_three',
+		]);
+	});
+
+	it('returns nothing for a valid stage or an unknown stage', () => {
+		expect(invalidSourceIds(process, 'stage_one')).toEqual([]);
+		expect(invalidSourceIds(process, 'nope')).toEqual([]);
+	});
+});
+
+describe('absorbedActivityIds', () => {
+	it('collects activities held by another process, never a process by itself', () => {
+		const own = processOf([stageOf('stage_own', { activities: [refTo('top1')] })]);
+		const big = processOf([stageOf('stage_big', { activities: [refTo('sv1'), refTo('x')] })], {
+			processId: 'big',
+		});
+		const absorbed = absorbedActivityIds([own, big]);
+
+		expect(absorbed.has('sv1')).toBe(true);
+		expect(absorbed.has('x')).toBe(true);
+		expect(absorbed.has('top1')).toBe(false);
+	});
+
+	it('absorbs a one-stage process listed beside the bigger one', () => {
+		const small = processOf([stageOf('stage_s', { activities: [refTo('sv1')] })], { processId: 'sv1' });
+		const big = processOf([stageOf('stage_b', { activities: [refTo('sv1')] })], { processId: 'big' });
+
+		expect(absorbedActivityIds([small, big]).has('sv1')).toBe(true);
+		expect(absorbedActivityIds([small]).has('sv1')).toBe(false);
+	});
+});
