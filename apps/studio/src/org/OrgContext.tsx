@@ -10,7 +10,7 @@ import {
 } from '@freedi/shared-types';
 import { db } from '@/firebase';
 import { useAuth } from '@/auth/AuthContext';
-import { useSystemAdmin } from '@/auth/useSystemAdmin';
+import { useSystemAdminStatus } from '@/auth/useSystemAdmin';
 import { useCollection } from '@/db/hooks';
 import { logError } from '@/utils/logError';
 
@@ -43,7 +43,7 @@ const OrgContext = createContext<OrgState | null>(null);
 export function OrgProvider({ children }: { children: ReactNode }) {
 	const { user } = useAuth();
 	const uid = user?.uid ?? null;
-	const isSystemAdmin = useSystemAdmin(uid);
+	const { isSystemAdmin, resolved: adminResolved } = useSystemAdminStatus(uid);
 
 	const membershipQuery = uid
 		? query(collection(db, Collections.organizationMembers), where('userId', '==', uid))
@@ -118,9 +118,17 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 			isSystemAdmin,
 			canManage,
 			canManageMembers,
-			loading: membershipsLoading || orgsLoading,
+			loading: membershipsLoading || orgsLoading || !adminResolved,
 		};
-	}, [memberships, orgs, currentOrgId, isSystemAdmin, membershipsLoading, orgsLoading]);
+	}, [
+		memberships,
+		orgs,
+		currentOrgId,
+		isSystemAdmin,
+		membershipsLoading,
+		orgsLoading,
+		adminResolved,
+	]);
 
 	return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;
 }

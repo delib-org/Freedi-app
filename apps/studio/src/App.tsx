@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useAuth } from '@/auth/AuthContext';
+import OrgMemberGate from '@/org/OrgMemberGate';
 import { OrgProvider } from '@/org/OrgContext';
 import { useDocumentDirection } from '@/hooks/useDocumentDirection';
 import { ToastUndoHost } from '@/components/atomic/molecules/ToastUndo';
@@ -68,19 +69,21 @@ export default function App() {
 					<Routes>
 						<Route path="/" element={<HomeRedirect />} />
 						<Route path="/orgs" element={<OrgPicker />} />
-						<Route path="/orgs/:orgId" element={<Processes />} />
-						<Route path="/orgs/:orgId/people" element={<People />} />
-						<Route path="/orgs/:orgId/plan/new" element={<PlanWithAI />} />
-						<Route path="/orgs/:orgId/processes/:processId" element={<Process />} />
-						<Route path="/orgs/:orgId/processes/:processId/stages/:stageId" element={<Stage />} />
-						<Route
-							path="/orgs/:orgId/processes/:processId/results/:aId"
-							element={<SurveyResults />}
-						/>
-						<Route path="/orgs/:orgId/processes/:processId/plan" element={<PlanWithAI />} />
-						<Route path="/orgs/:orgId/processes/:processId/run/:aId" element={<RunView />} />
-						{/* Old bookmarks and the links other apps hold. */}
-						<Route path="/orgs/:orgId/questions/:qId/*" element={<LegacyQuestionRedirect />} />
+						<Route element={<OrgMemberGate />}>
+							<Route path="/orgs/:orgId" element={<Processes />} />
+							<Route path="/orgs/:orgId/people" element={<People />} />
+							<Route path="/orgs/:orgId/plan/new" element={<PlanWithAI />} />
+							<Route path="/orgs/:orgId/processes/:processId" element={<Process />} />
+							<Route path="/orgs/:orgId/processes/:processId/stages/:stageId" element={<Stage />} />
+							<Route
+								path="/orgs/:orgId/processes/:processId/results/:aId"
+								element={<SurveyResults />}
+							/>
+							<Route path="/orgs/:orgId/processes/:processId/plan" element={<PlanWithAI />} />
+							<Route path="/orgs/:orgId/processes/:processId/run/:aId" element={<RunView />} />
+							{/* Old bookmarks and the links other apps hold. */}
+							<Route path="/orgs/:orgId/questions/:qId/*" element={<LegacyQuestionRedirect />} />
+						</Route>
 						<Route path="/personal" element={<Personal />} />
 						<Route path="/events/:eventId" element={<EventDashboard />} />
 						<Route path="/invite" element={<Invite />} />
