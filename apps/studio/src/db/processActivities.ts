@@ -227,7 +227,7 @@ export function useStageActivities(
 					lookup,
 					runState: null,
 					tableStatus: info?.status,
-					numbers: lookup === 'found' ? liveNumber('Registered', info?.registered, 'tables') : [],
+					numbers: lookup === 'found' ? liveNumber('Signed up', info?.registered, 'tables') : [],
 				};
 			}
 
