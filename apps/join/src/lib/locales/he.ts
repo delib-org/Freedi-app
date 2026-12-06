@@ -499,6 +499,19 @@ const he: Record<string, string> = {
 	'common.time.hours': '{{count}} ש׳',
 	'common.time.minutes': '{{count}} דק׳',
 	'common.time.lessThanMin': 'פחות מדקה',
+	'phrasing.name': 'ניסוח ברור וניטרלי',
+	'phrasing.ask': 'נסחו לי ברור וניטרלי',
+	'phrasing.loading': 'מנסחים…',
+	'phrasing.intro': 'ניסוח ברור וניטרלי לרעיון שלך, שכל אחד יקרא אותו אותו דבר. ההחלטה שלך.',
+	'phrasing.yours': 'הניסוח שלך',
+	'phrasing.suggested': 'ניסוח מוצע',
+	'phrasing.use': 'להשתמש בניסוח הזה',
+	'phrasing.edit': 'לערוך את הניסוח',
+	'phrasing.keep': 'להישאר עם הניסוח שלי',
+	'phrasing.same': 'הניסוח שלך כבר ברור וניטרלי. אין מה לשנות.',
+	'phrasing.error': 'לא הצלחנו להציע ניסוח עכשיו. הטקסט שלך נשאר כמו שהוא.',
+	'phrasing.unavailable': 'העזרה בניסוח לא זמינה כרגע. אפשר להוסיף את התשובה כמו שהיא.',
+	'phrasing.retry': 'נסה שוב',
 };
 
 export default he;

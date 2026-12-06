@@ -468,6 +468,21 @@ const nl: Record<string, string> = {
 	'common.time.hours': '{{count}}h',
 	'common.time.minutes': '{{count}}m',
 	'common.time.lessThanMin': '<1m',
+	'phrasing.name': 'Duidelijke en neutrale formulering',
+	'phrasing.ask': 'Formuleer het duidelijk en neutraal',
+	'phrasing.loading': 'Bezig met formuleren…',
+	'phrasing.intro':
+		'Een duidelijke, neutrale formulering van je idee, die iedereen op dezelfde manier leest. Jij beslist.',
+	'phrasing.yours': 'Jouw formulering',
+	'phrasing.suggested': 'Voorgestelde formulering',
+	'phrasing.use': 'Deze formulering gebruiken',
+	'phrasing.edit': 'Deze formulering bewerken',
+	'phrasing.keep': 'Mijn formulering houden',
+	'phrasing.same': 'Je formulering is al duidelijk en neutraal. Er valt niets te veranderen.',
+	'phrasing.error': 'We konden nu geen formulering voorstellen. Je tekst is niet veranderd.',
+	'phrasing.unavailable':
+		'Hulp bij formuleren is nu niet beschikbaar. Je kunt je antwoord toevoegen zoals het is.',
+	'phrasing.retry': 'Opnieuw proberen',
 };
 
 export default nl;

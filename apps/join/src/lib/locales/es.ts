@@ -471,6 +471,21 @@ const es: Record<string, string> = {
 	'common.time.hours': '{{count}}h',
 	'common.time.minutes': '{{count}}m',
 	'common.time.lessThanMin': '<1m',
+	'phrasing.name': 'Redacción clara y neutral',
+	'phrasing.ask': 'Redáctalo de forma clara y neutral',
+	'phrasing.loading': 'Trabajando en la redacción…',
+	'phrasing.intro':
+		'Una redacción clara y neutral de tu idea, que todos puedan leer de la misma manera. Tú decides.',
+	'phrasing.yours': 'Tu redacción',
+	'phrasing.suggested': 'Redacción sugerida',
+	'phrasing.use': 'Usar esta redacción',
+	'phrasing.edit': 'Editar esta redacción',
+	'phrasing.keep': 'Mantener mi redacción',
+	'phrasing.same': 'Tu redacción ya es clara y neutral. No hay nada que cambiar.',
+	'phrasing.error': 'No pudimos sugerir una redacción ahora. Tu texto no ha cambiado.',
+	'phrasing.unavailable':
+		'La ayuda con la redacción no está disponible en este momento. Puedes añadir tu respuesta tal como está.',
+	'phrasing.retry': 'Reintentar',
 };
 
 export default es;

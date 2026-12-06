@@ -480,6 +480,21 @@ const de: Record<string, string> = {
 	'common.time.hours': '{{count}}h',
 	'common.time.minutes': '{{count}}m',
 	'common.time.lessThanMin': '<1m',
+	'phrasing.name': 'Klare und neutrale Formulierung',
+	'phrasing.ask': 'Klar und neutral formulieren',
+	'phrasing.loading': 'Wir arbeiten an der Formulierung…',
+	'phrasing.intro':
+		'Eine klare, neutrale Formulierung deiner Idee, die alle gleich verstehen. Du entscheidest.',
+	'phrasing.yours': 'Deine Formulierung',
+	'phrasing.suggested': 'Vorgeschlagene Formulierung',
+	'phrasing.use': 'Diese Formulierung verwenden',
+	'phrasing.edit': 'Diese Formulierung bearbeiten',
+	'phrasing.keep': 'Meine Formulierung behalten',
+	'phrasing.same': 'Deine Formulierung ist schon klar und neutral. Nichts zu ändern.',
+	'phrasing.error': 'Wir konnten gerade keine Formulierung vorschlagen. Dein Text ist unverändert.',
+	'phrasing.unavailable':
+		'Die Formulierungshilfe ist gerade nicht verfügbar. Du kannst deine Antwort so hinzufügen, wie sie ist.',
+	'phrasing.retry': 'Erneut versuchen',
 };
 
 export default de;

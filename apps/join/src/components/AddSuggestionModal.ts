@@ -1,6 +1,14 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
 import { createSuggestion, getQuestion } from '@/lib/store';
+import { logError } from '@/lib/logError';
+import { composeDraftText } from '@/lib/improveSuggestion';
+import {
+	createPhrasingController,
+	type PhrasingController,
+} from '@/lib/phrasing/phrasingController';
+import { isPhrasingHelpEnabled, type PhrasingDraft } from '@/lib/phrasing/phrasingState';
+import { PhrasingHelp, type PhrasingApplyMode } from '@/components/PhrasingHelp';
 import { getRtdb } from '@/lib/firebase';
 import {
 	startBroadcast,
@@ -23,6 +31,32 @@ interface AddSuggestionModalAttrs {
 let text = '';
 let submitting = false;
 let shareLive = false;
+let phrasing: PhrasingController | null = null;
+
+const TEXTAREA_ID = 'organizer-suggestion-text';
+
+/** Every change to the draft goes through here, typed or applied: the live
+ *  broadcast follows it, and phrasing help forgets what it said about the old
+ *  text. */
+function setText(next: string): void {
+	text = next;
+	if (isBroadcasting()) updateBroadcastText(text);
+	phrasing?.textEdited();
+}
+
+/** Put the proposed wording in the textarea. Never submits. 'edit' also moves
+ *  the cursor to the end of it, once Mithril has painted the new value. */
+function applyWording(wording: PhrasingDraft, mode: PhrasingApplyMode): void {
+	setText(composeDraftText(wording.title, wording.description));
+	if (mode !== 'edit') return;
+
+	requestAnimationFrame(() => {
+		const field = document.getElementById(TEXTAREA_ID);
+		if (!(field instanceof HTMLTextAreaElement)) return;
+		field.focus();
+		field.setSelectionRange(field.value.length, field.value.length);
+	});
+}
 
 // Live broadcast covers NEW suggestions only — EditSuggestionModal is
 // intentionally out of scope (edits are quick fixes, not table work).
@@ -31,19 +65,23 @@ export const AddSuggestionModal: m.Component<AddSuggestionModalAttrs> = {
 		text = '';
 		submitting = false;
 		shareLive = false;
+		phrasing = createPhrasingController(() => m.redraw());
 	},
 
 	onremove() {
 		// Single hook covering every exit path: cancel, overlay click,
 		// submit-close, and route change unmounting the parent view.
 		if (isBroadcasting()) void stopBroadcast();
+		phrasing?.dispose();
+		phrasing = null;
 	},
 
 	view(vnode) {
 		const { onClose, asOrganizer } = vnode.attrs;
 		const canSubmit = !submitting && text.trim().length > 0;
+		const question = getQuestion();
 		const liveAvailable =
-			getQuestion()?.statementSettings?.enableLiveDraftBroadcast === true && getRtdb() !== null;
+			question?.statementSettings?.enableLiveDraftBroadcast === true && getRtdb() !== null;
 		// Copy follows the chosen mode, not the user's role: an admin posting
 		// as a participant gets the neutral crowd-list framing.
 		const titleKey = asOrganizer ? 'admin.add_suggestion' : 'solutions.add_suggestion';
@@ -64,17 +102,23 @@ export const AddSuggestionModal: m.Component<AddSuggestionModalAttrs> = {
 					m('h2.modal__title', t(titleKey)),
 
 					m('.modal__field', [
-						m('label.modal__label', { for: 'organizer-suggestion-text' }, t(placeholderKey)),
+						m('label.modal__label', { for: TEXTAREA_ID }, t(placeholderKey)),
 						m('textarea.modal__input', {
-							id: 'organizer-suggestion-text',
+							id: TEXTAREA_ID,
 							rows: 4,
 							value: text,
-							oninput: (e: InputEvent) => {
-								text = (e.target as HTMLTextAreaElement).value;
-								if (isBroadcasting()) updateBroadcastText(text);
-							},
+							oninput: (e: InputEvent) => setText((e.target as HTMLTextAreaElement).value),
 						}),
 						m('.modal__hint', t('solutions.format_hint')),
+						phrasing
+							? m(PhrasingHelp, {
+									controller: phrasing,
+									text,
+									parentTitle: question?.statement || undefined,
+									isOffered: isPhrasingHelpEnabled(question?.statementSettings),
+									onApply: applyWording,
+								})
+							: null,
 					]),
 
 					liveAvailable
@@ -174,7 +218,11 @@ async function handleSubmit(onClose: () => void, asOrganizer: boolean): Promise<
 		if (isBroadcasting()) await stopBroadcast();
 		onClose();
 	} catch (err) {
-		console.error('[AddSuggestionModal] Submission failed:', err);
+		logError(err, {
+			operation: 'AddSuggestionModal.handleSubmit',
+			statementId: getQuestion()?.statementId,
+			metadata: { asOrganizer },
+		});
 	} finally {
 		submitting = false;
 		m.redraw();

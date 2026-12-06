@@ -469,6 +469,19 @@ const ar: Record<string, string> = {
 	'common.time.hours': '{{count}} س',
 	'common.time.minutes': '{{count}} د',
 	'common.time.lessThanMin': 'أقل من دقيقة',
+	'phrasing.name': 'صياغة واضحة ومحايدة',
+	'phrasing.ask': 'صُغها لي بوضوح وحياد',
+	'phrasing.loading': 'نعمل على الصياغة…',
+	'phrasing.intro': 'صياغة واضحة ومحايدة لفكرتك، يفهمها الجميع بالطريقة نفسها. القرار لك.',
+	'phrasing.yours': 'صياغتك',
+	'phrasing.suggested': 'صياغة مقترحة',
+	'phrasing.use': 'استخدام هذه الصياغة',
+	'phrasing.edit': 'تعديل هذه الصياغة',
+	'phrasing.keep': 'الإبقاء على صياغتي',
+	'phrasing.same': 'صياغتك واضحة ومحايدة بالفعل. لا حاجة إلى تغيير.',
+	'phrasing.error': 'لم نتمكن من اقتراح صياغة الآن. نصك لم يتغير.',
+	'phrasing.unavailable': 'المساعدة في الصياغة غير متاحة الآن. يمكنك إضافة إجابتك كما هي.',
+	'phrasing.retry': 'حاول مجددًا',
 };
 
 export default ar;

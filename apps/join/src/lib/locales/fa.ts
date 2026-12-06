@@ -437,6 +437,21 @@ const fa: Record<string, string> = {
 	'common.time.hours': '{{count}} ساعت',
 	'common.time.minutes': '{{count}} دقیقه',
 	'common.time.lessThanMin': 'کمتر از یک دقیقه',
+	'phrasing.name': 'جمله‌بندی روشن و بی‌طرف',
+	'phrasing.ask': 'روشن و بی‌طرف بنویسیدش',
+	'phrasing.loading': 'در حال کار روی جمله‌بندی…',
+	'phrasing.intro':
+		'جمله‌بندی روشن و بی‌طرفی برای ایدهٔ شما که همه آن را یک‌جور بخوانند. تصمیم با شماست.',
+	'phrasing.yours': 'جمله‌بندی شما',
+	'phrasing.suggested': 'جمله‌بندی پیشنهادی',
+	'phrasing.use': 'استفاده از این جمله‌بندی',
+	'phrasing.edit': 'ویرایش این جمله‌بندی',
+	'phrasing.keep': 'جمله‌بندی خودم بماند',
+	'phrasing.same': 'جمله‌بندی شما همین حالا هم روشن و بی‌طرف است. چیزی برای تغییر نیست.',
+	'phrasing.error': 'الان نتوانستیم جمله‌بندی تازه‌ای پیشنهاد کنیم. متن شما تغییری نکرده است.',
+	'phrasing.unavailable':
+		'کمک در جمله‌بندی در حال حاضر در دسترس نیست. می‌توانید پاسخ خود را همان‌طور که هست اضافه کنید.',
+	'phrasing.retry': 'دوباره تلاش کنید',
 };
 
 export default fa;

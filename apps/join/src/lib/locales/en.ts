@@ -528,6 +528,21 @@ const en: Record<string, string> = {
 	'common.time.hours': '{{count}}h',
 	'common.time.minutes': '{{count}}m',
 	'common.time.lessThanMin': '<1m',
+	'phrasing.name': 'Clear and neutral wording',
+	'phrasing.ask': 'Make it clear and neutral',
+	'phrasing.loading': 'Working on the wording…',
+	'phrasing.intro':
+		'A clear, neutral wording of your idea that everyone can read the same way. You decide.',
+	'phrasing.yours': 'Your wording',
+	'phrasing.suggested': 'Suggested wording',
+	'phrasing.use': 'Use this wording',
+	'phrasing.edit': 'Edit this wording',
+	'phrasing.keep': 'Keep my wording',
+	'phrasing.same': 'Your wording is already clear and neutral. Nothing to change.',
+	'phrasing.error': 'We could not suggest a wording now. Your text is unchanged.',
+	'phrasing.unavailable':
+		'Phrasing help is not available right now. You can add your answer as it is.',
+	'phrasing.retry': 'Try again',
 };
 
 export default en;
