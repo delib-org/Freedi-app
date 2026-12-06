@@ -172,6 +172,8 @@ export interface StudioKeyNumberView {
 	value: number;
 	caption: string;
 	source: KeyNumberSource;
+	/** The tool a live number is read from (IA §11). */
+	tool?: ProcessTool;
 }
 
 /** Material for a stage outside the apps: a link, or a file in Storage. */
@@ -256,7 +258,32 @@ export function getStudioProcessDocId(organizationId: string, processId: string)
 	return `${organizationId}--${processId}`;
 }
 
-/** Id of the stage derived from an existing activity, so its URL survives materialization. */
+/** Radix of the short stable hash used when an activity id cannot be a stage id as is. */
+const HASH_RADIX = 36;
+const FNV_OFFSET_BASIS = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+
+/** Short stable hash (FNV-1a, base 36) of a string. */
+function shortHash(input: string): string {
+	let hash = FNV_OFFSET_BASIS;
+	for (let i = 0; i < input.length; i++) {
+		hash ^= input.charCodeAt(i);
+		hash = Math.imul(hash, FNV_PRIME) >>> 0;
+	}
+
+	return hash.toString(HASH_RADIX);
+}
+
+/**
+ * Id of the stage derived from an existing activity, so its URL survives
+ * materialization. `s_{activityId}` when that is a valid stage id, otherwise
+ * `s_` plus a short stable hash. The single entry point for client, server and
+ * the legacy redirect.
+ */
 export function legacyStageId(activityId: string): string {
-	return `${STUDIO_LEGACY_STAGE_ID_PREFIX}${activityId}`;
+	const plain = `${STUDIO_LEGACY_STAGE_ID_PREFIX}${activityId}`;
+
+	return STUDIO_STAGE_ID_PATTERN.test(plain)
+		? plain
+		: `${STUDIO_LEGACY_STAGE_ID_PREFIX}${shortHash(activityId)}`;
 }

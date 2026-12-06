@@ -67,7 +67,7 @@ const repeat = (count: number, char = 'x'): string => char.repeat(count);
 describe('ids', () => {
 	it('builds the doc id and the legacy stage id', () => {
 		expect(getStudioProcessDocId('org1', 'p1')).toBe('org1--p1');
-		expect(legacyStageId('abc')).toBe('s_abc');
+		expect(legacyStageId('abc123')).toBe('s_abc123');
 	});
 });
 

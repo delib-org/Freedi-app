@@ -6,6 +6,7 @@ import type { Statement } from '../statement/StatementTypes';
 import {
 	getStudioProcessDocId,
 	legacyStageId,
+	STUDIO_PROCESS_MAX_NAME_CHARS,
 	type StageState,
 	type StudioProcess,
 	type StudioProcessActivityRef,
@@ -36,6 +37,16 @@ interface DerivedActivity {
 	ref: StudioProcessActivityRef;
 }
 
+/** Name used when a derived title is empty. */
+export const STUDIO_PROCESS_DEFAULT_NAME = 'Untitled';
+
+/** A derived name or title: trimmed, capped, never empty. */
+function boundedName(text: string | undefined): string {
+	const trimmed = (text ?? '').trim().slice(0, STUDIO_PROCESS_MAX_NAME_CHARS).trim();
+
+	return trimmed || STUDIO_PROCESS_DEFAULT_NAME;
+}
+
 /** Stage state from an activity's run state (`queued` → planned, `open`/`frozen` → open). */
 export function stageStateFromRunState(runState: ActivityRunState): StageState {
 	switch (runState) {
@@ -55,14 +66,14 @@ function derivedFromStatement(statement: Statement): DerivedActivity {
 
 	return {
 		activityId,
-		name: statement.statement,
+		name: boundedName(statement.statement),
 		tool: toolOfStatement(statement),
 		state: stageStateFromRunState(statementRunState(statement)),
 		ref: {
 			kind: 'statement',
 			activityId,
 			statementId: activityId,
-			title: statement.statement,
+			title: boundedName(statement.statement),
 			addedBy: statement.creatorId,
 			addedAt: statement.createdAt,
 		},
@@ -71,7 +82,7 @@ function derivedFromStatement(statement: Statement): DerivedActivity {
 
 /** The board title of a linked item: the org's label, else the survey's, else the question's. */
 function linkTitle(link: OrganizationActivity): string {
-	return link.label || link.surveyTitle || link.statementTitle;
+	return boundedName(link.label || link.surveyTitle || link.statementTitle);
 }
 
 function derivedFromLink(top: Statement, link: OrganizationActivity): DerivedActivity {
@@ -115,12 +126,36 @@ function byOrder(a: Statement, b: Statement): number {
 function derivedActivitiesOf({ top, children, link }: ReconcileInput): DerivedActivity[] {
 	if (link) return [derivedFromLink(top, link)];
 
-	return children.filter(isProcessActivity).sort(byOrder).map(derivedFromStatement);
+	const seen = new Set<string>();
+	const unique = children.filter((child) => {
+		if (seen.has(child.statementId)) return false;
+		seen.add(child.statementId);
+
+		return true;
+	});
+
+	return unique.filter(isProcessActivity).sort(byOrder).map(derivedFromStatement);
 }
 
-function stageFromDerived(derived: DerivedActivity): StudioProcessStage {
+/**
+ * A deterministic stage id for a derived activity that is not taken yet. If
+ * `s_X` belongs to a stored stage that no longer references X, X gets the
+ * next variant instead of being dropped.
+ */
+function freeStageId(activityId: string, taken: Set<string>): string {
+	let attempt = 0;
+	let stageId = legacyStageId(activityId);
+	while (taken.has(stageId)) {
+		attempt += 1;
+		stageId = legacyStageId(`${activityId}:${attempt}`);
+	}
+
+	return stageId;
+}
+
+function stageFromDerived(derived: DerivedActivity, stageId: string): StudioProcessStage {
 	return {
-		stageId: legacyStageId(derived.activityId),
+		stageId,
 		name: derived.name,
 		tool: derived.tool,
 		state: derived.state,
@@ -179,8 +214,12 @@ export function reconcileProcess(
 
 	const trailing = derivedActivitiesOf(input)
 		.filter((derived) => !placed.has(derived.activityId) && !detached.has(derived.activityId))
-		.filter((derived) => !takenStageIds.has(legacyStageId(derived.activityId)))
-		.map(stageFromDerived);
+		.map((derived) => {
+			const stageId = freeStageId(derived.activityId, takenStageIds);
+			takenStageIds.add(stageId);
+
+			return stageFromDerived(derived, stageId);
+		});
 	const stages = [...storedStages, ...trailing];
 
 	if (stored) {
@@ -191,7 +230,7 @@ export function reconcileProcess(
 		processDocId: getStudioProcessDocId(organizationId, top.statementId),
 		organizationId,
 		processId: top.statementId,
-		name: link ? linkTitle(link) : top.statement,
+		name: link ? linkTitle(link) : boundedName(top.statement),
 		status: legacyStatus(stages),
 		stages,
 		activityIds: flattenActivityIds(stages),

@@ -1,12 +1,21 @@
 jest.unmock('valibot'); // the setup file mocks it; these tests need real validation
 
+import { safeParse } from 'valibot';
 import { QuestionType, StatementType } from '../../TypeEnums';
 import { SourceApp } from '../../engagement/SourceApp';
 import { toolOfStatement } from '../../event/processToolRegistry';
 import type { OrganizationActivity } from '../../organization/Organization';
 import type { Statement } from '../../statement/StatementTypes';
-import type { StudioProcess, StudioProcessStage } from '../StudioProcess';
 import {
+	STUDIO_PROCESS_MAX_NAME_CHARS,
+	STUDIO_STAGE_ID_PATTERN,
+	StudioProcessSchema,
+	legacyStageId,
+	type StudioProcess,
+	type StudioProcessStage,
+} from '../StudioProcess';
+import {
+	STUDIO_PROCESS_DEFAULT_NAME,
 	absorbedActivityIds,
 	invalidSourceIds,
 	reconcileProcess,
@@ -149,7 +158,7 @@ describe('reconcileProcess, legacy (nothing stored)', () => {
 		expect(result.name).toBe('The survey');
 		expect(result.stages).toHaveLength(1);
 		expect(result.stages[0].tool).toBe('massConsensus');
-		expect(result.stages[0].stageId).toBe('s_sv1');
+		expect(result.stages[0].stageId).toBe(legacyStageId('sv1'));
 		expect(result.stages[0].activities[0]).toMatchObject({
 			kind: 'survey',
 			activityId: 'sv1',
@@ -187,11 +196,55 @@ describe('reconcileProcess, stored', () => {
 		expect(result.stages).toEqual([]);
 	});
 
-	it('does not derive a stage when its id is already taken', () => {
+	it('derives an activity under another id when s_X belongs to a stage that no longer holds X', () => {
 		const stored = processOf([stageOf('s_c-join')]);
 		const result = reconcileProcess(stored, { top, children: [child('c-join', { sourceApp: SourceApp.JOIN })], link: null });
 
+		expect(result.stages).toHaveLength(2);
+		expect(result.stages[1].stageId).not.toBe('s_c-join');
+		expect(result.stages[1].stageId).toMatch(STUDIO_STAGE_ID_PATTERN);
+		expect(result.activityIds).toEqual(['c-join']);
+	});
+
+	it('de-dupes duplicate children so no two stages share an activity', () => {
+		const twice = [child('c-join', { sourceApp: SourceApp.JOIN }), child('c-join', { sourceApp: SourceApp.JOIN })];
+		const result = reconcileProcess(null, { top, children: twice, link: null });
+
 		expect(result.stages).toHaveLength(1);
+		expect(new Set(result.stages.map((s) => s.stageId)).size).toBe(result.stages.length);
+	});
+
+	it('is idempotent: reconciling its own output changes nothing', () => {
+		const first = reconcileProcess(null, { top, children: threeChildren, link: null });
+		const second = reconcileProcess(first, { top, children: threeChildren, link: null });
+
+		expect(second.stages).toEqual(first.stages);
+		expect(second.activityIds).toEqual(first.activityIds);
+	});
+
+	it('output always passes the schema, for a 600-char or empty title, owned and linked', () => {
+		const long = repeat600();
+		const owned = (title: string): StudioProcess =>
+			reconcileProcess(null, {
+				top: statementOf({ statementId: 'top1', statement: title, organizationId: 'org1' }),
+				children: [child('c1', { statement: title, sourceApp: SourceApp.JOIN })],
+				link: null,
+			});
+		const linked = (title: string, surveyId?: string): StudioProcess =>
+			reconcileProcess(null, {
+				top: statementOf({ statementId: 'sv1', statement: title }),
+				children: [],
+				link: { ...link, statementTitle: title, surveyId, surveyTitle: surveyId ? title : undefined },
+			});
+
+		for (const title of [long, '', '   ']) {
+			for (const doc of [owned(title), linked(title), linked(title, 'survey1')]) {
+				expect(safeParse(StudioProcessSchema, doc).success).toBe(true);
+				expect(doc.name.length).toBeGreaterThan(0);
+				expect(doc.name.length).toBeLessThanOrEqual(STUDIO_PROCESS_MAX_NAME_CHARS);
+			}
+		}
+		expect(owned('').name).toBe(STUDIO_PROCESS_DEFAULT_NAME);
 	});
 
 	it('never derives the status as ended', () => {
@@ -297,5 +350,26 @@ describe('absorbedActivityIds', () => {
 
 		expect(absorbedActivityIds([small, big]).has('sv1')).toBe(true);
 		expect(absorbedActivityIds([small]).has('sv1')).toBe(false);
+	});
+});
+
+function repeat600(): string {
+	return 'x'.repeat(600);
+}
+
+describe('legacyStageId', () => {
+	it('keeps s_{id} when it is a valid stage id', () => {
+		expect(legacyStageId('abc123')).toBe('s_abc123');
+	});
+
+	it('falls back to a short stable hash for long or odd ids, always valid', () => {
+		const long = 'a'.repeat(60);
+		const odd = 'weird id/with:chars';
+
+		for (const id of [long, odd, 'x']) {
+			expect(legacyStageId(id)).toMatch(STUDIO_STAGE_ID_PATTERN);
+			expect(legacyStageId(id)).toBe(legacyStageId(id));
+		}
+		expect(legacyStageId(long)).not.toBe(legacyStageId(odd));
 	});
 });

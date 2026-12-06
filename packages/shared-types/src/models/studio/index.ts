@@ -140,6 +140,7 @@ export type {
 export {
 	stageStateFromRunState,
 	flattenActivityIds,
+	STUDIO_PROCESS_DEFAULT_NAME,
 	reconcileProcess,
 	invalidSourceIds,
 	absorbedActivityIds,
