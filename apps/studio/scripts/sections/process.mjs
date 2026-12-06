@@ -178,8 +178,27 @@ export async function runProcessSection() {
 	check('link: one refused ref among three adds none, names the odd one, writes no record', oneBad?.code === 'PERMISSION_DENIED' && JSON.stringify(oneBad?.details ?? '').includes(strangerStatement) && linkedIds(afterBad, stages[2].id).length === 12 && (await orgActivityIds()).length === recordsBefore, `${oneBad?.code} ${JSON.stringify(oneBad?.details)}`);
 	const foreignTable = await refused('fn_studioProcessLinkActivity', owner.idToken, base({ processId, stageId: stages[1].id, refs: [{ kind: 'tableAssignment', id: foreignTableId }] }));
 	const foreignLesson = await refused('fn_studioProcessLinkActivity', owner.idToken, base({ processId, stageId: stages[4].id, refs: [{ kind: 'statement', id: foreignLessonId }] }));
-	const wrongTool = await refused('fn_studioProcessLinkActivity', owner.idToken, base({ processId, stageId: stages[2].id, refs: [{ kind: 'tableAssignment', id: tableId }] }));
-	check('link: a foreign registration, another teacher lesson and a registration on a join stage are refused', foreignTable?.code === 'PERMISSION_DENIED' && foreignLesson?.code === 'PERMISSION_DENIED' && wrongTool?.code === 'FAILED_PRECONDITION', `${foreignTable?.code}/${foreignLesson?.code}/${wrongTool?.code}`);
+	check('link: a foreign registration and another teacher lesson are refused', foreignTable?.code === 'PERMISSION_DENIED' && foreignLesson?.code === 'PERMISSION_DENIED', `${foreignTable?.code}/${foreignLesson?.code}`);
+
+	// A stage may use several tools: linking a tool the stage lacks adds it (a Join session into the Class stage).
+	const beforeMixed = await readProcess(processId);
+	await linkTo(owner.idToken, processId, stages[4].id, [{ kind: 'statement', id: joinIds[13], tool: 'join' }]);
+	const afterMixed = await readProcess(processId);
+	const mixedStage = afterMixed.stages[4];
+	check('mixed tools: linking a Join session into the Class stage is accepted and adds the tool, keeping the first', JSON.stringify(mixedStage.tools) === JSON.stringify(['class', 'join']) && mixedStage.tool === 'class' && mixedStage.activities.length === beforeMixed.stages[4].activities.length + 1 && mixedStage.activities.find((a) => a.activityId === joinIds[13])?.tool === 'join', JSON.stringify(mixedStage.tools));
+	const untick = await refused('fn_studioProcessStageSave', owner.idToken, base({ processId, stageId: stages[4].id, stage: { tools: ['class'] } }));
+	check('mixed tools: unticking a tool that still has activities is refused', untick?.code === 'FAILED_PRECONDITION', untick?.code);
+	await stageSave(owner.idToken, processId, stages[4].id, { tools: ['class', 'join', 'tables'] });
+	const planned = (await readProcess(processId)).stages[4];
+	check('mixed tools: a tool ticked for planning is kept, and the legacy tool stays tools[0]', JSON.stringify(planned.tools) === JSON.stringify(['class', 'join', 'tables']) && planned.tool === 'class', JSON.stringify(planned.tools));
+	await stageSave(owner.idToken, processId, stages[4].id, { tools: ['class', 'join'] });
+	// An unticked tool that nothing runs on goes; the Join session goes back out so later counts hold.
+	await call('fn_studioProcessUnlinkActivity', owner.idToken, base({ processId, stageId: stages[4].id, activityId: joinIds[13] }));
+	const afterUnlink = (await readProcess(processId)).stages[4];
+	check('mixed tools: unlinking the last activity of a tool keeps the tool', JSON.stringify(afterUnlink.tools) === JSON.stringify(['class', 'join']), JSON.stringify(afterUnlink.tools));
+	// A hint that does not fit the statement is ignored: the data says what it is.
+	const hinted = await call('fn_studioProcessResolveRef', owner.idToken, base({ refs: [{ kind: 'statement', id: joinIds[12], tool: 'join' }, { kind: 'statement', id: joinIds[12], tool: 'class' }, { kind: 'statement', id: joinIds[12], tool: 'sign' }] }));
+	check('resolve: a tool hint that fits is used; a class or sign hint on a plain question is ignored', hinted.items[0].tool === 'join' && hinted.items[1].tool === hinted.items[2].tool && hinted.items[1].tool !== 'class' && hinted.items[1].tool !== 'sign', JSON.stringify(hinted.items.map((i) => i.tool)));
 	const viewerLink = await refused('fn_studioProcessLinkActivity', viewer.idToken, base({ processId, stageId: stages[2].id, refs: [{ kind: 'statement', id: joinIds[12] }] }));
 	check('link: a viewer cannot link', viewerLink?.code === 'PERMISSION_DENIED', viewerLink?.code);
 

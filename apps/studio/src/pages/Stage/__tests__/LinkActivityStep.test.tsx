@@ -12,6 +12,7 @@ let finderToggle: (choice: {
 	kind: 'statement';
 	statementId: string;
 	title: string;
+	tool?: 'join' | 'main';
 }) => void = () => undefined;
 
 vi.mock('@/db/processFunctions', () => ({
@@ -20,6 +21,7 @@ vi.mock('@/db/processFunctions', () => ({
 }));
 vi.mock('@/components/atomic/molecules/ActivityFinder', () => ({
 	choiceKey: (c: { statementId?: string }) => c.statementId ?? '',
+	choiceTool: (c: { tool?: string }) => c.tool,
 	ActivityFinder: ({ onToggle }: { onToggle: typeof finderToggle }) => {
 		finderToggle = onToggle;
 
@@ -59,7 +61,7 @@ function answer(id: string, overrides: Partial<StudioProcessResolvedRef> = {}) {
 const STAGE = makeStage('stage-one');
 const OTHER = makeStage('stage-two', { activities: [statementRef('moved')] });
 
-function renderStep(onSetTool = vi.fn().mockResolvedValue(undefined)) {
+function renderStep() {
 	const onLinked = vi.fn();
 	render(
 		<TranslationProvider initialLanguage={LanguagesEnum.en} storageKey="test-link">
@@ -71,12 +73,11 @@ function renderStep(onSetTool = vi.fn().mockResolvedValue(undefined)) {
 				labelSuggestions={[]}
 				onClose={vi.fn()}
 				onLinked={onLinked}
-				onSetTool={onSetTool}
 			/>
 		</TranslationProvider>,
 	);
 
-	return { onLinked, onSetTool };
+	return { onLinked };
 }
 
 async function choose(ids: string[]) {
@@ -121,26 +122,43 @@ describe('LinkActivityStep', () => {
 		expect(await screen.findByText(text)).toBeTruthy();
 	});
 
-	it('refuses a mixed set and names the odd one', async () => {
+	it('accepts a set of mixed tools and links it in one call (the server adds the tools)', async () => {
 		resolveRef.mockResolvedValue({
-			items: [answer('a'), answer('b', { tool: 'class', title: 'The lesson' })],
+			items: [answer('a'), answer('b', { tool: 'tables', title: 'The registration' })],
 		});
-		renderStep();
+		const { onLinked } = renderStep();
 		await choose(['a', 'b']);
+		await screen.findByText('Title a');
+		fireEvent.click(screen.getByRole('button', { name: 'Link 2 activities' }));
 
-		expect(await screen.findByText(/The lesson is a different kind of activity/)).toBeTruthy();
-		expect(linkActivity).not.toHaveBeenCalled();
+		await waitFor(() => expect(onLinked).toHaveBeenCalledWith(2));
+		expect(linkActivity).toHaveBeenCalledTimes(1);
+		expect(screen.queryByText(/different kind of activity/)).toBeNull();
 	});
 
-	it('sets the tool first for an empty stage of another tool, then links', async () => {
+	it('links an activity of another tool into an empty stage without setting a tool first', async () => {
 		resolveRef.mockResolvedValue({ items: [answer('d', { tool: 'sign' })] });
-		const { onSetTool, onLinked } = renderStep();
+		const { onLinked } = renderStep();
 		await choose(['d']);
 		await screen.findByText('Title d');
 		fireEvent.click(screen.getByRole('button', { name: 'Link activity' }));
 
 		await waitFor(() => expect(onLinked).toHaveBeenCalledWith(1));
-		expect(onSetTool).toHaveBeenCalledWith('sign');
+	});
+
+	it('sends the tool hint of a pasted link', async () => {
+		resolveRef.mockImplementation(async ({ refs }: { refs: { id: string }[] }) => ({
+			items: refs.map((ref) => answer(ref.id)),
+		}));
+		const { onLinked } = renderStep();
+		act(() => finderToggle({ kind: 'statement', statementId: 'old', title: 'Old', tool: 'join' }));
+		await waitFor(() => expect(resolveRef).toHaveBeenCalled());
+		await screen.findByText('Title old');
+		expect(resolveRef.mock.calls[0][0]).toMatchObject({ refs: [{ id: 'old', tool: 'join' }] });
+		fireEvent.click(screen.getByRole('button', { name: 'Link activity' }));
+
+		await waitFor(() => expect(onLinked).toHaveBeenCalledWith(1));
+		expect(linkActivity.mock.calls[0][0]).toMatchObject({ refs: [{ id: 'old', tool: 'join' }] });
 	});
 
 	it('asks before moving an activity that is in another stage, then moves it', async () => {

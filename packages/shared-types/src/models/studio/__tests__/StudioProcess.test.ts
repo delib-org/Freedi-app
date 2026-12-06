@@ -109,6 +109,64 @@ describe('StudioProcessSchema', () => {
 	});
 });
 
+describe('StudioProcessStageSchema tools', () => {
+	it('accepts a legacy stage with only `tool`, one with only `tools`, and both', () => {
+		const legacy = { ...stage() } as Partial<StudioProcessStage>;
+		delete legacy.tool;
+
+		expect(isValid(StudioProcessStageSchema, { ...legacy, tool: 'join' })).toBe(true);
+		expect(isValid(StudioProcessStageSchema, { ...legacy, tools: ['tables', 'join'] })).toBe(true);
+		expect(
+			isValid(StudioProcessStageSchema, { ...legacy, tool: 'tables', tools: ['tables', 'join'] }),
+		).toBe(true);
+	});
+
+	it('rejects empty or unknown `tools`', () => {
+		expect(isValid(StudioProcessStageSchema, stage({ tools: [] }))).toBe(false);
+		expect(isValid(StudioProcessStageSchema, stage({ tools: ['email' as never] }))).toBe(false);
+	});
+
+	it('accepts a tool hint on a stored ref and a hintless legacy ref', () => {
+		const ref = {
+			kind: 'statement',
+			activityId: 'a',
+			statementId: 'a',
+			title: 'A',
+			addedBy: 'u',
+			addedAt: 1,
+		};
+
+		expect(isValid(StudioProcessActivityRefSchema, ref)).toBe(true);
+		expect(isValid(StudioProcessActivityRefSchema, { ...ref, tool: 'join' })).toBe(true);
+		expect(isValid(StudioProcessActivityRefSchema, { ...ref, tool: 'x' })).toBe(false);
+	});
+
+	it('accepts `tools` and a ref tool hint in the callables', () => {
+		expect(
+			isValid(StudioProcessStageSaveRequestSchema, {
+				organizationId: 'o',
+				processId: 'p',
+				stageId: 'stage_001',
+				stage: { tools: ['tables', 'join'] },
+			}),
+		).toBe(true);
+		expect(
+			isValid(StudioProcessLinkActivityRequestSchema, {
+				organizationId: 'o',
+				processId: 'p',
+				stageId: 'stage_001',
+				refs: [{ kind: 'statement', id: 'x', tool: 'join' }],
+			}),
+		).toBe(true);
+		expect(
+			isValid(StudioProcessResolveRefRequestSchema, {
+				organizationId: 'o',
+				refs: [{ kind: 'statement', id: 'x', tool: null }],
+			}),
+		).toBe(true);
+	});
+});
+
 describe('StudioProcessStageSchema', () => {
 	it('accepts the stage id pattern and rejects others', () => {
 		expect(isValid(StudioProcessStageSchema, stage({ stageId: 'abc_12-' }))).toBe(true);

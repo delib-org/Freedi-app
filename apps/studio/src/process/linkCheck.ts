@@ -1,8 +1,4 @@
-import type {
-	ProcessTool,
-	StudioProcessResolvedRef,
-	StudioProcessStage,
-} from '@freedi/shared-types';
+import type { StudioProcessResolvedRef, StudioProcessStage } from '@freedi/shared-types';
 import { stageOfActivity } from './processView';
 import { refusalKey } from './stageModel';
 
@@ -10,26 +6,21 @@ import { refusalKey } from './stageModel';
  * The rules of "Link an existing activity" (IA §11 rule 1, UX §4.6), pure so
  * every refusal can be tested without a screen. Everything chosen is checked as
  * ONE set: the server adds all of it or none, and so does the client, so a set
- * with an odd one out is refused whole and the odd one is named.
+ * with a refused one is refused whole and that one is named. A stage may use
+ * several tools: a link of a tool the stage lacks adds that tool.
  */
 
 export type LinkProblem =
 	/** The server refused this one (not found, not yours, no title, …). */
 	| { kind: 'refused'; index: number; reasonKey: string }
-	/** Its tool differs from the others (mixed set). */
-	| { kind: 'mixed'; index: number }
-	/** The stage already holds activities of another tool. */
-	| { kind: 'wrongTool'; index: number }
 	/** It sits in another stage of this process: offer to move it. */
 	| { kind: 'inOtherStage'; index: number; stageId: string; stageName: string };
 
 export interface LinkCheck {
 	/** Every problem, in the order of the chosen items. */
 	problems: LinkProblem[];
-	/** The set can be sent: nothing refused, mixed or of the wrong tool (moves are the person's call). */
+	/** The set can be sent: nothing refused (moves are the person's call). */
 	ok: boolean;
-	/** The stage is empty and the whole set is of one other tool: set the tool first. */
-	toolToSet: ProcessTool | null;
 	/** Indexes of items that need "Move to this stage" before the link can be sent. */
 	needsMove: number[];
 }
@@ -39,7 +30,7 @@ export interface LinkCheck {
  * in the same order. Items not resolved yet are skipped (a lookup is running).
  */
 export function checkLinkSet(
-	stage: Pick<StudioProcessStage, 'stageId' | 'tool' | 'activities'>,
+	stage: Pick<StudioProcessStage, 'stageId'>,
 	stages: readonly StudioProcessStage[],
 	resolved: readonly (StudioProcessResolvedRef | undefined)[],
 ): LinkCheck {
@@ -52,24 +43,6 @@ export function checkLinkSet(
 	});
 
 	const allowed = resolved.flatMap((item, index) => (item?.allowed ? [{ item, index }] : []));
-	const tools = Array.from(new Set(allowed.map(({ item }) => item.tool)));
-	let toolToSet: ProcessTool | null = null;
-
-	if (tools.length > 1) {
-		// The odd one out is whichever differs from the first chosen.
-		const first = tools[0];
-		allowed
-			.filter(({ item }) => item.tool !== first)
-			.forEach(({ index }) => problems.push({ kind: 'mixed', index }));
-	} else if (tools.length === 1 && tools[0] !== stage.tool) {
-		if (stage.activities.length === 0) {
-			// IA §8: with no tool chosen yet, a pasted link sets it.
-			toolToSet = tools[0];
-		} else {
-			allowed.forEach(({ index }) => problems.push({ kind: 'wrongTool', index }));
-		}
-	}
-
 	allowed.forEach(({ item, index }) => {
 		const holder = stageOfActivity(stages, item.activityId);
 		if (holder && holder.stageId !== stage.stageId) {
@@ -87,7 +60,6 @@ export function checkLinkSet(
 	return {
 		problems,
 		ok: blocking.length === 0,
-		toolToSet: blocking.length === 0 ? toolToSet : null,
 		needsMove: problems.filter((p) => p.kind === 'inOtherStage').map((p) => p.index),
 	};
 }
@@ -96,7 +68,6 @@ export function checkLinkSet(
 export type LinkFailure =
 	| { kind: 'move'; stageId: string; activityId: string }
 	| { kind: 'refused'; id: string; reasonKey: string }
-	| { kind: 'wrongTool'; id: string }
 	| { kind: 'unknown' };
 
 interface CallableErrorShape {
@@ -120,9 +91,7 @@ export function linkFailureOf(error: unknown): LinkFailure {
 		return { kind: 'move', stageId: text(details.stageId), activityId: text(details.activityId) };
 	}
 	if (typeof code === 'string' && code.endsWith('failed-precondition')) {
-		return details.reason === 'wrong-tool'
-			? { kind: 'wrongTool', id: text(details.id) }
-			: { kind: 'unknown' };
+		return { kind: 'unknown' };
 	}
 	if (typeof code === 'string' && /(permission-denied|not-found)$/.test(code)) {
 		return { kind: 'refused', id: text(details.id), reasonKey: refusalKey(text(details.reason)) };

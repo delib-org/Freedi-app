@@ -4,8 +4,10 @@
  * cannot read the surveys collection) and a Tables registration is resolved by
  * the server, so both are shown for what they are.
  */
+import type { ProcessTool } from '@freedi/shared-types';
+
 export type FinderChoice =
-	| { kind: 'statement'; statementId: string; title: string }
+	| { kind: 'statement'; statementId: string; title: string; tool?: ProcessTool }
 	| { kind: 'survey'; surveyId: string }
 	| { kind: 'tableAssignment'; tableAssignmentId: string };
 
@@ -19,4 +21,9 @@ export function choiceKey(choice: FinderChoice): string {
 		default:
 			return choice.statementId;
 	}
+}
+
+/** The tool the pasted link's host named, when the choice came from a link. */
+export function choiceTool(choice: FinderChoice): ProcessTool | undefined {
+	return choice.kind === 'statement' ? choice.tool : undefined;
 }

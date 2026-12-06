@@ -1017,7 +1017,7 @@ export {
   statementRunState,
 } from "./models/event/activityRunState";
 export type { ProcessToolDef } from "./models/event/processToolRegistry";
-export { PROCESS_TOOL_REGISTRY, toolOfStatement } from "./models/event/processToolRegistry";
+export { PROCESS_TOOL_REGISTRY, toolOfStatement, acceptToolHint } from "./models/event/processToolRegistry";
 
 // Cross-App Statement Router — route registry (v1)
 export type { RouteTargetDef, RouteMinRole } from "./models/event/routeRegistry";

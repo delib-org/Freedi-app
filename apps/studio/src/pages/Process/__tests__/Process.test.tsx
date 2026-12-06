@@ -156,7 +156,7 @@ describe('Process', () => {
 		fireEvent.change(dialog.querySelector('input') as HTMLInputElement, {
 			target: { value: 'Evidence' },
 		});
-		fireEvent.click(screen.getByRole('radio', { name: /Sign/ }));
+		fireEvent.click(screen.getByRole('checkbox', { name: /Document/ }));
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
 		await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));

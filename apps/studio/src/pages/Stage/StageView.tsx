@@ -1,10 +1,11 @@
-import { useRef, useState, type FC, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type FC, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
 	STUDIO_PROCESS_MAX_LEARNED_CHARS,
 	STUDIO_PROCESS_MAX_PROCESSING_NOTE_CHARS,
 	STUDIO_PROCESS_MAX_SKIP_REASON_CHARS,
 	invalidSourceIds,
+	stageTools,
 	type StageState,
 	type StudioProcess,
 	type StudioProcessStage,
@@ -147,9 +148,10 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 		),
 	);
 
+	const tools = stageTools(stage);
 	const lead = primaryAction({
 		state: stage.state,
-		tool: stage.tool,
+		tools,
 		activityCount: stage.activities.length,
 		outsideCount: stage.outsideLinks.length,
 		hasLearned: Boolean(stage.learned?.trim()),
@@ -157,7 +159,7 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	});
 
 	const changeState = (state: StageState) => ops.changeState(state);
-	const canCreate = canCreateInStage(stage.tool, topLinked !== null);
+	const canCreate = canCreateInStage(tools, topLinked !== null);
 
 	const primary = (() => {
 		if (!canManage) return null;
@@ -288,39 +290,43 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 		/>
 	);
 
+	// A stage may use several tools: outside material shows when `outside` is one of them.
+	const appTools = tools.filter((tool) => tool !== 'outside');
 	const activities: ReactNode =
-		stage.tool === 'outside' ? (
+		appTools.length === 0 ? (
 			outside
 		) : (
-			<StageActivities
-				key="activities"
-				orgId={orgId}
-				processId={processId}
-				stage={stage}
-				items={items}
-				itemsLoading={itemsLoading}
-				canManage={canManage}
-				labelSuggestions={labelSuggestions}
-				onChangeState={changeState}
-				onToast={showToast}
-				onError={setOpsError}
-				actions={
-					<>
-						{canCreate && (
+			<Fragment key="activities">
+				<StageActivities
+					orgId={orgId}
+					processId={processId}
+					stage={stage}
+					items={items}
+					itemsLoading={itemsLoading}
+					canManage={canManage}
+					labelSuggestions={labelSuggestions}
+					onChangeState={changeState}
+					onToast={showToast}
+					onError={setOpsError}
+					actions={
+						<>
+							{canCreate && (
+								<Button
+									text={t('Add an activity')}
+									variant="secondary"
+									onClick={() => setDialog('create')}
+								/>
+							)}
 							<Button
-								text={t('Add an activity')}
+								text={t('Link an existing activity')}
 								variant="secondary"
-								onClick={() => setDialog('create')}
+								onClick={() => setDialog('link')}
 							/>
-						)}
-						<Button
-							text={t('Link an existing activity')}
-							variant="secondary"
-							onClick={() => setDialog('link')}
-						/>
-					</>
-				}
-			/>
+						</>
+					}
+				/>
+				{tools.includes('outside') && outside}
+			</Fragment>
 		);
 
 	const numbers = (
@@ -406,9 +412,6 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 					stage={stage}
 					labelSuggestions={labelSuggestions}
 					onClose={() => setDialog(null)}
-					onSetTool={async (tool) => {
-						await save({ tool });
-					}}
 					onLinked={(count) => {
 						setDialog(null);
 						showToast(tWithParams('Linked {{count}} activities', { count }));

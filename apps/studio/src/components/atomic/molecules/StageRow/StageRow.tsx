@@ -1,7 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { type StudioProcessStage } from '@freedi/shared-types';
+import { stageTools, type StudioProcessStage } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { FactIcon } from '@/components/atomic/atoms/FactIcon';
 import { StageMark, STAGE_STATE_KEYS } from '@/components/atomic/atoms/StageMark';
@@ -87,6 +87,7 @@ const StageRow: React.FC<StageRowProps> = ({
 	const learned = stage.state === 'closed' ? firstLine(stage.learned) : '';
 	const word = now ? t('Now') : next ? t('Next') : '';
 	const count = stage.activities.length;
+	const tools = stageTools(stage);
 	const accessibleName = [
 		`${t('Stage')} ${number}`,
 		stage.name,
@@ -143,12 +144,15 @@ const StageRow: React.FC<StageRowProps> = ({
 							/>
 						)}
 						{mismatchLabel && <FactIcon glyph="ⓘ" label={mismatchLabel} strong />}
-						<FactIcon
-							glyph={PROCESS_TOOL_GLYPHS[stage.tool]}
-							label={toolFullLabel(t, stage.tool)}
-							count={count}
-							strong
-						/>
+						{tools.map((tool, index) => (
+							<FactIcon
+								key={tool}
+								glyph={PROCESS_TOOL_GLYPHS[tool]}
+								label={toolFullLabel(t, tool)}
+								count={index === tools.length - 1 ? count : undefined}
+								strong
+							/>
+						))}
 						{menuItems && menuItems.length > 0 && (
 							<StageRowMenu items={menuItems} label={stage.name} />
 						)}

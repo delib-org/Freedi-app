@@ -1,10 +1,9 @@
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v1';
 import {
-	PROCESS_TOOL_REGISTRY,
 	STUDIO_PROCESS_MAX_ACTIVITIES_PER_STAGE,
 	StudioProcessLinkActivityRequestSchema,
-	type StudioProcess,
+	type ProcessTool,
 	type StudioProcessActivityRef,
 	type StudioProcessLinkActivityResponse,
 	type StudioProcessLinkRef,
@@ -23,8 +22,13 @@ import {
 import { applyLink, findStage, refMatches, type LinkEntry } from './stageOps';
 
 /** The reference to store: what resolve found, plus who added it and when. */
-function buildRef(body: ResolvedBody, uid: string, now: number): StudioProcessActivityRef {
-	const common = { title: body.title, addedBy: uid, addedAt: now };
+function buildRef(
+	body: ResolvedBody,
+	tool: ProcessTool,
+	uid: string,
+	now: number,
+): StudioProcessActivityRef {
+	const common = { title: body.title, addedBy: uid, addedAt: now, tool };
 	switch (body.kind) {
 		case 'statement':
 			return {
@@ -65,22 +69,6 @@ function dedupe(refs: readonly StudioProcessLinkRef[]): StudioProcessLinkRef[] {
 	});
 }
 
-/** Refuses a ref the stage's tool cannot hold, naming it. */
-function assertFitsTool(
-	tool: StudioProcess['stages'][number]['tool'],
-	refs: readonly StudioProcessLinkRef[],
-) {
-	const allowed: readonly string[] = PROCESS_TOOL_REGISTRY[tool].refKinds;
-	const odd = refs.find((ref) => !allowed.includes(ref.kind));
-	if (odd) {
-		throw new HttpsError('failed-precondition', "That activity does not match this stage's tool", {
-			kind: odd.kind,
-			id: odd.id,
-			reason: 'wrong-tool',
-		});
-	}
-}
-
 function assertAllAllowed(resolved: readonly ResolvedActivity[]): void {
 	const refused = resolved.find((item) => !item.allowed);
 	if (!refused) return;
@@ -93,8 +81,9 @@ function assertAllAllowed(resolved: readonly ResolvedActivity[]): void {
 
 /**
  * Links one or several existing activities into a stage. All or nothing:
- * every ref is resolved and authorized first, and a single refusal (or an
- * activity of another tool) adds nothing and names the odd one.
+ * every ref is resolved and authorized first, and a single refusal adds
+ * nothing and names the odd one. An activity of a tool the stage lacks adds
+ * that tool to the stage in the same transaction.
  *
  * Order, so a reference never exists without the authority behind it:
  *   1. resolve and authorize every ref (read only, nothing written yet);
@@ -119,7 +108,6 @@ export const fn_studioProcessLinkActivity = onCall(
 				if (!stage) throw new HttpsError('not-found', 'Stage not found');
 
 				const inputs = dedupe(data.refs);
-				assertFitsTool(stage.tool, inputs);
 
 				// What the stage already holds is only relabelled, so it is not resolved again.
 				const fresh = inputs.filter(
@@ -144,7 +132,7 @@ export const fn_studioProcessLinkActivity = onCall(
 						kind: input.kind,
 						inputId: input.id,
 						label: nullToUndefined(input.label),
-						ref: item?.body ? buildRef(item.body, caller.uid, now) : null,
+						ref: item?.body ? buildRef(item.body, item.tool, caller.uid, now) : null,
 					};
 				});
 

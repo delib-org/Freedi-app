@@ -24,6 +24,8 @@ export interface AddActivityModalProps {
 	qId: string;
 	/** Skip straight to step 2 with this type (used by the empty-state picker). */
 	initialType?: ActivityType;
+	/** Offer only these types in step 1 (a stage that uses several tools). Default: all. */
+	allowedTypes?: readonly ActivityType[];
 	onClose: () => void;
 	onCreated: (statementId: string, type: ActivityType) => void;
 }
@@ -57,6 +59,7 @@ const AddActivityModal: FC<AddActivityModalProps> = ({
 	orgId,
 	qId,
 	initialType,
+	allowedTypes,
 	onClose,
 	onCreated,
 }) => {
@@ -153,7 +156,9 @@ const AddActivityModal: FC<AddActivityModalProps> = ({
 			{step === 1 ? (
 				<div className={styles.step}>
 					<ActivityTypePicker
-						options={DEFAULT_ACTIVITY_OPTIONS(t)}
+						options={DEFAULT_ACTIVITY_OPTIONS(t).filter(
+							(option) => !allowedTypes || allowedTypes.includes(option.type),
+						)}
 						value={type}
 						onChange={setType}
 						label={t('Activity type')}

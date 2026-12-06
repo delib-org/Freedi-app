@@ -9,6 +9,7 @@ import type {
 	StudioProcessStage,
 	StudioStagePatch,
 } from '@freedi/shared-types';
+import { stageTools } from '@freedi/shared-types';
 import type { StageActivityView } from '@/db/processActivities';
 import { sumKeyNumbers, typedKeyNumbers } from '@/process/processView';
 
@@ -34,7 +35,8 @@ export type StagePrimaryAction =
 
 export interface PrimaryActionInput {
 	state: StageState;
-	tool: ProcessTool;
+	/** Every tool the stage uses. */
+	tools: readonly ProcessTool[];
 	activityCount: number;
 	outsideCount: number;
 	hasLearned: boolean;
@@ -49,25 +51,32 @@ export interface PrimaryActionInput {
  * Skipped: none.
  */
 export function primaryAction(input: PrimaryActionInput): StagePrimaryAction {
-	const { state, tool, activityCount, outsideCount, hasLearned, processAlreadyHappened } = input;
+	const { state, tools, activityCount, outsideCount, hasLearned, processAlreadyHappened } = input;
 	if (state === 'skipped') return 'none';
 	if (state === 'closed') return hasLearned ? 'none' : 'writeLearned';
 	if (state === 'open') return 'closeStage';
 
-	if (tool === 'outside') return outsideCount === 0 ? 'addOutside' : 'openStage';
-	if (activityCount > 0) return 'openStage';
+	const apps = tools.filter((tool) => tool !== 'outside');
+	if (apps.length === 0) return outsideCount === 0 ? 'addOutside' : 'openStage';
+	if (activityCount > 0 || outsideCount > 0) return 'openStage';
 
-	return tool === 'tables' || tool === 'class' || processAlreadyHappened
+	// Tables and Class are linked, not created: with only those the lead is "link".
+	return processAlreadyHappened || !apps.some((tool) => CREATABLE_TOOLS.includes(tool))
 		? 'linkActivity'
 		: 'addActivity';
 }
 
 /** Tools Studio can create an activity for (Tables and Class are linked only, IA A9). */
-const CREATABLE_TOOLS: readonly ProcessTool[] = ['sign', 'massConsensus', 'join', 'main'];
+export const CREATABLE_TOOLS: readonly ProcessTool[] = ['sign', 'massConsensus', 'join', 'main'];
+
+/** The tools of a stage Studio can create an activity for, in the stage's order. */
+export function creatableTools(tools: readonly ProcessTool[]): ProcessTool[] {
+	return tools.filter((tool) => CREATABLE_TOOLS.includes(tool));
+}
 
 /** Risk 6: a process whose top is a linked item cannot hold a new child. */
-export function canCreateInStage(tool: ProcessTool, topIsLinkedItem: boolean): boolean {
-	return !topIsLinkedItem && CREATABLE_TOOLS.includes(tool);
+export function canCreateInStage(tools: readonly ProcessTool[], topIsLinkedItem: boolean): boolean {
+	return !topIsLinkedItem && creatableTools(tools).length > 0;
 }
 
 // ─── Activities: filter and search ─────────────────────────────────────────
@@ -143,8 +152,6 @@ export function refusalKey(reason: string | undefined): string {
 			return 'Only the host of that registration can link it.';
 		case 'no-questions':
 			return 'That survey has no title or questions yet.';
-		case 'wrong-tool':
-			return 'That activity does not match this stage’s tool.';
 		default:
 			return 'That activity cannot be linked.';
 	}
@@ -193,6 +200,11 @@ export function withTypedValue(
 
 // ─── References ────────────────────────────────────────────────────────────
 
+/** The tool a stored reference was linked with, to send again when it is linked again (Undo). */
+function toolHint(ref: StudioProcessActivityRef): { tool?: ProcessTool } {
+	return ref.tool ? { tool: ref.tool } : {};
+}
+
 /** The `{kind, id, label}` the link callable takes for a reference a stage already holds. */
 export function linkInputOf(
 	ref: StudioProcessActivityRef,
@@ -200,11 +212,11 @@ export function linkInputOf(
 ): StudioProcessLinkRef {
 	switch (ref.kind) {
 		case 'survey':
-			return { kind: 'survey', id: ref.surveyId, label };
+			return { kind: 'survey', id: ref.surveyId, label, ...toolHint(ref) };
 		case 'tableAssignment':
-			return { kind: 'tableAssignment', id: ref.tableAssignmentId, label };
+			return { kind: 'tableAssignment', id: ref.tableAssignmentId, label, ...toolHint(ref) };
 		default:
-			return { kind: 'statement', id: ref.statementId, label };
+			return { kind: 'statement', id: ref.statementId, label, ...toolHint(ref) };
 	}
 }
 
@@ -276,7 +288,7 @@ export function stageHoldsSomething(stage: StudioProcessStage, dependants: numbe
 export function patchOfStage(stage: StudioProcessStage): StudioStagePatch {
 	return {
 		name: stage.name,
-		tool: stage.tool,
+		tools: stageTools(stage),
 		state: stage.state,
 		sourceStageIds: stage.sourceStageIds,
 		keyNumbers: stage.keyNumbers,

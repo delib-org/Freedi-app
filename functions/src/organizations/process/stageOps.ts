@@ -10,6 +10,10 @@ import {
 	type StudioProcessActivityRef,
 	type StudioProcessStage,
 	type StudioStagePatch,
+	type ProcessTool,
+	heldTools,
+	stageTools,
+	withTools,
 } from '@freedi/shared-types';
 import { cleanText, nullToUndefined } from './requestHelpers';
 
@@ -167,21 +171,23 @@ function newStage(
 		throw new HttpsError('resource-exhausted', 'This process has too many stages');
 	}
 	const name = cleanText(nullToUndefined(patch.name) ?? '');
-	const tool = nullToUndefined(patch.tool);
+	const tools = requestedTools(undefined, patch);
 	if (!name) throw new HttpsError('invalid-argument', 'A new stage needs a name');
-	if (!tool) throw new HttpsError('invalid-argument', 'A new stage needs a tool');
+	if (!tools) throw new HttpsError('invalid-argument', 'A new stage needs a tool');
 
-	return {
-		stageId,
-		name,
-		tool,
-		// Entering a process that already happened: stages default to closed.
-		state: nullToUndefined(patch.state) ?? (process.alreadyHappened ? 'closed' : 'planned'),
-		sourceStageIds: [],
-		keyNumbers: [],
-		activities: [],
-		outsideLinks: [],
-	};
+	return withTools(
+		{
+			stageId,
+			name,
+			// Entering a process that already happened: stages default to closed.
+			state: nullToUndefined(patch.state) ?? (process.alreadyHappened ? 'closed' : 'planned'),
+			sourceStageIds: [],
+			keyNumbers: [],
+			activities: [],
+			outsideLinks: [],
+		},
+		tools,
+	);
 }
 
 function applyName(stage: StudioProcessStage, name: string | null | undefined): void {
@@ -193,17 +199,41 @@ function applyName(stage: StudioProcessStage, name: string | null | undefined): 
 	stage.name = text;
 }
 
-function applyTool(stage: StudioProcessStage, tool: StudioProcessStage['tool'] | null | undefined) {
-	if (tool === undefined || tool === null || tool === stage.tool) return;
-	// What a stage holds is what its tool says; changing it under activities
-	// would leave them on the wrong tool.
-	if (stage.activities.length > 0) {
+/**
+ * The tools a patch asks for: `tools`, else the legacy single `tool`, which
+ * only ever ADDS to what the stage has (an old tab sending `tool` on every
+ * save must never shrink a multi-tool stage).
+ */
+function requestedTools(
+	stage: StudioProcessStage | undefined,
+	patch: StudioStagePatch,
+): ProcessTool[] | undefined {
+	const tools = nullToUndefined(patch.tools);
+	if (tools) return Array.from(new Set(tools));
+	const tool = nullToUndefined(patch.tool);
+	if (!tool) return undefined;
+	const current = stage ? stageTools(stage) : [];
+
+	return current.includes(tool) ? current : [...current, tool];
+}
+
+/**
+ * Sets the stage's tools. Ticking is for planning; a tool may be dropped only
+ * while no activity in the stage runs on it (the tools come from the links).
+ * The legacy `tool` is kept as `tools[0]` for older readers.
+ */
+function applyTools(stage: StudioProcessStage, patch: StudioStagePatch): void {
+	const desired = requestedTools(stage, patch);
+	if (!desired) return;
+	const dropped = heldTools(stage).find((tool) => !desired.includes(tool));
+	if (dropped) {
 		throw new HttpsError(
 			'failed-precondition',
-			'The tool can change only while the stage has no activities',
+			'A tool can be removed only while the stage has no activities on it',
+			{ tool: dropped, reason: 'tool-in-use' },
 		);
 	}
-	stage.tool = tool;
+	withTools(stage, desired);
 }
 
 function applyPurpose(
@@ -245,7 +275,7 @@ export function applyStageSave(
 			if (state !== 'skipped' && patch.skipReason === undefined) delete stage.skipReason;
 		}
 	}
-	applyTool(stage, patch.tool);
+	applyTools(stage, patch);
 	applyPurpose(stage, patch.purpose);
 	applyClearable(stage, 'audience', patch.audience);
 	applyClearable(stage, 'processingNote', patch.processingNote);
@@ -406,6 +436,11 @@ export function applyLink(
 		stage.activities.push(ref);
 		activityIds.push(ref.activityId);
 	}
+
+	// Linking an activity of a tool the stage lacks adds that tool (the same transaction).
+	// `stageTools` already counts the tool every activity names, so a changed list means a tool was added.
+	const tools = stageTools(stage);
+	if (!stage.tools || tools.length !== stage.tools.length) withTools(stage, tools);
 
 	// Moving an anchored activity back into a stage cancels a past detach.
 	if (process.detachedActivityIds?.length) {

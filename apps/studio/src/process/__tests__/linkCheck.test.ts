@@ -34,7 +34,7 @@ describe('checkLinkSet', () => {
 	it('accepts a set of the stage’s own tool', () => {
 		const check = checkLinkSet(stage(), [stage()], [resolved('a'), resolved('b')]);
 
-		expect(check).toMatchObject({ ok: true, toolToSet: null, needsMove: [], problems: [] });
+		expect(check).toMatchObject({ ok: true, needsMove: [], problems: [] });
 	});
 
 	it('names each refusal by its reason and blocks the whole set', () => {
@@ -58,24 +58,17 @@ describe('checkLinkSet', () => {
 		expect(keys[4]).toBe('That survey has no title or questions yet.');
 	});
 
-	it('refuses a mixed set and names the odd one out', () => {
+	it('accepts a mixed set: the tools are added to the stage by the link', () => {
 		const check = checkLinkSet(
 			stage(),
 			[stage()],
 			[resolved('a'), resolved('b', { tool: 'class' }), resolved('c')],
 		);
 
-		expect(check.ok).toBe(false);
-		expect(check.problems).toEqual([{ kind: 'mixed', index: 1 }]);
+		expect(check).toMatchObject({ ok: true, problems: [] });
 	});
 
-	it('sets the tool first when the stage is empty and the whole set is of one other tool', () => {
-		const check = checkLinkSet(stage(), [stage()], [resolved('a', { tool: 'sign' })]);
-
-		expect(check).toMatchObject({ ok: true, toolToSet: 'sign' });
-	});
-
-	it('refuses another tool when the stage already holds activities', () => {
+	it('accepts another tool when the stage already holds activities', () => {
 		const held = stage({
 			activities: [
 				{
@@ -90,9 +83,7 @@ describe('checkLinkSet', () => {
 		});
 		const check = checkLinkSet(held, [held], [resolved('a', { tool: 'sign' })]);
 
-		expect(check.ok).toBe(false);
-		expect(check.toolToSet).toBeNull();
-		expect(check.problems).toEqual([{ kind: 'wrongTool', index: 0 }]);
+		expect(check).toMatchObject({ ok: true, problems: [] });
 	});
 
 	it('offers a move for an activity that sits in another stage, without blocking', () => {
@@ -140,7 +131,7 @@ describe('linkFailureOf', () => {
 		).toEqual({ kind: 'move', stageId: 'stage-two', activityId: 'a' });
 	});
 
-	it('reads a refusal with its reason, and wrong-tool', () => {
+	it('reads a refusal with its reason; a failed precondition is unknown', () => {
 		expect(
 			linkFailureOf({
 				code: 'functions/permission-denied',
@@ -154,9 +145,9 @@ describe('linkFailureOf', () => {
 		expect(
 			linkFailureOf({
 				code: 'functions/failed-precondition',
-				details: { id: 'q', reason: 'wrong-tool' },
+				details: { id: 'q', reason: 'tool-in-use' },
 			}),
-		).toEqual({ kind: 'wrongTool', id: 'q' });
+		).toEqual({ kind: 'unknown' });
 	});
 
 	it('does not guess at anything else', () => {

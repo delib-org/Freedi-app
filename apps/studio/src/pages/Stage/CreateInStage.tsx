@@ -1,8 +1,14 @@
 import { type FC } from 'react';
-import { ActivityType, type ProcessTool, type StudioProcessStage } from '@freedi/shared-types';
+import {
+	ActivityType,
+	stageTools,
+	type ProcessTool,
+	type StudioProcessStage,
+} from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { activityUrlResolver } from '@/config';
 import { studioProcessLinkActivity } from '@/db/processFunctions';
+import { creatableTools } from '@/process/stageModel';
 import { logError } from '@/utils/logError';
 import AddActivityModal from '../_activity/AddActivityModal';
 
@@ -30,6 +36,11 @@ const TYPE_OF_TOOL: Partial<Record<ProcessTool, ActivityType>> = {
 	main: ActivityType.question,
 };
 
+/** The tool a type of activity runs on, sent as the link's hint (the server checks it). */
+function toolOfType(type: ActivityType): ProcessTool | undefined {
+	return (Object.keys(TYPE_OF_TOOL) as ProcessTool[]).find((tool) => TYPE_OF_TOOL[tool] === type);
+}
+
 const CreateInStage: FC<CreateInStageProps> = ({
 	orgId,
 	processId,
@@ -39,6 +50,8 @@ const CreateInStage: FC<CreateInStageProps> = ({
 	onError,
 }) => {
 	const { t } = useTranslation();
+	// A stage with several tools offers the ones Studio can create; with one, it starts there.
+	const types = creatableTools(stageTools(stage)).flatMap((tool) => TYPE_OF_TOOL[tool] ?? []);
 	const stageUrl = `${window.location.origin}/orgs/${orgId}/processes/${processId}/stages/${stage.stageId}`;
 
 	const handleCreated = async (statementId: string, type: ActivityType) => {
@@ -47,7 +60,7 @@ const CreateInStage: FC<CreateInStageProps> = ({
 				organizationId: orgId,
 				processId,
 				stageId: stage.stageId,
-				refs: [{ kind: 'statement', id: statementId }],
+				refs: [{ kind: 'statement', id: statementId, tool: toolOfType(type) }],
 			});
 		} catch (err) {
 			logError(err, {
@@ -90,7 +103,8 @@ const CreateInStage: FC<CreateInStageProps> = ({
 			isOpen
 			orgId={orgId}
 			qId={processId}
-			initialType={TYPE_OF_TOOL[stage.tool]}
+			initialType={types.length === 1 ? types[0] : undefined}
+			allowedTypes={types}
 			onClose={onClose}
 			onCreated={(statementId, type) => void handleCreated(statementId, type)}
 		/>

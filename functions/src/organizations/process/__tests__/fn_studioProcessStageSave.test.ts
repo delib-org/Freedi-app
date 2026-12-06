@@ -140,6 +140,44 @@ describe('fn_studioProcessStageSave', () => {
 		]);
 	});
 
+	describe('tools', () => {
+		const joinRef = {
+			kind: 'statement',
+			activityId: 'j1',
+			statementId: 'j1',
+			title: 'J',
+			addedBy: 'alice',
+			addedAt: 1,
+			tool: 'join',
+		};
+
+		it('creates a stage with several tools and keeps tool = tools[0]', async () => {
+			await saveStage('stage-one', { name: 'A', tools: ['tables', 'join'] });
+
+			expect(kit.readProcess().stages[0]).toMatchObject({
+				tool: 'tables',
+				tools: ['tables', 'join'],
+			});
+		});
+
+		it('maps the legacy `tool` onto `tools`', async () => {
+			await saveStage('stage-one', { name: 'A', tool: 'sign' });
+
+			expect(kit.readProcess().stages[0].tools).toEqual(['sign']);
+		});
+
+		it('refuses unticking a tool that still has activities, and allows an unused one', async () => {
+			kit.seedProcess([
+				kit.makeStage('stage-one', { tools: ['tables', 'join'], activities: [joinRef as never] }),
+			]);
+
+			await expectHttpsError(saveStage('stage-one', { tools: ['tables'] }), 'failed-precondition');
+			await saveStage('stage-one', { tools: ['join'] });
+
+			expect(kit.readProcess().stages[0].tools).toEqual(['join']);
+		});
+	});
+
 	describe('tool', () => {
 		const sign = {
 			kind: 'statement',
@@ -155,16 +193,37 @@ describe('fn_studioProcessStageSave', () => {
 
 			await saveStage('stage-one', { tool: 'class' });
 
-			expect(kit.readProcess().stages[0].tool).toBe('class');
+			// A legacy single `tool` only adds; it never replaces.
+			expect(kit.readProcess().stages[0].tools).toEqual(['join', 'class']);
 		});
 
-		it('is blocked once the stage holds an activity', async () => {
+		it('never drops the tool of a held activity, and a legacy tool is added', async () => {
 			kit.seedProcess([kit.makeStage('stage-one', { tool: 'sign', activities: [sign as never] })]);
 
-			await expectHttpsError(saveStage('stage-one', { tool: 'join' }), 'failed-precondition');
+			await saveStage('stage-one', { tool: 'join' });
 			await saveStage('stage-one', { tool: 'sign', name: 'Renamed' });
 
-			expect(kit.readProcess().stages[0]).toMatchObject({ tool: 'sign', name: 'Renamed' });
+			expect(kit.readProcess().stages[0]).toMatchObject({ name: 'Renamed' });
+			expect(kit.readProcess().stages[0].tools).toEqual(['sign', 'join']);
+		});
+
+		it('a legacy {name, tool} patch never shrinks a multi-tool stage', async () => {
+			kit.seedProcess([kit.makeStage('stage-one', { tools: ['tables', 'join'] })]);
+
+			await saveStage('stage-one', { name: 'Renamed', tool: 'join' });
+
+			expect(kit.readProcess().stages[0]).toMatchObject({
+				name: 'Renamed',
+				tools: ['tables', 'join'],
+			});
+		});
+
+		it('a legacy tool the stage lacks is added', async () => {
+			kit.seedProcess([kit.makeStage('stage-one', { tools: ['tables', 'join'] })]);
+
+			await saveStage('stage-one', { tool: 'sign' });
+
+			expect(kit.readProcess().stages[0].tools).toEqual(['tables', 'join', 'sign']);
 		});
 	});
 

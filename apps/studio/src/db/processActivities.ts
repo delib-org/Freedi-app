@@ -12,6 +12,7 @@ import {
 	type TableAssignment,
 	type TableAssignmentCounter,
 	type TableAssignmentStatus,
+	stageTools,
 	toolOfStatement,
 } from '@freedi/shared-types';
 import { db } from '@/firebase';
@@ -213,7 +214,7 @@ export function useStageActivities(
 
 	const items = useMemo<StageActivityView[]>(() => {
 		const byId = new Map<string, Statement>(statements.data.map((s) => [s.statementId, s]));
-		const stageTool = stage?.tool ?? 'outside';
+		const stageTool = stage ? stageTools(stage)[0] : 'outside';
 
 		return refs.map((ref): StageActivityView => {
 			const common = { ref, activityId: ref.activityId, label: ref.label };
@@ -236,12 +237,14 @@ export function useStageActivities(
 			const statement = byId.get(ref.statementId);
 			const loaded = !statements.loading;
 			const lookup: ActivityLookup = statement ? 'found' : loaded ? 'notFound' : 'loading';
+			// The link's own tool (its host decided) wins over what the statement alone says.
 			const tool =
-				ref.kind === 'survey'
+				ref.tool ??
+				(ref.kind === 'survey'
 					? 'massConsensus'
 					: statement
 						? toolOfStatement(statement)
-						: stageTool;
+						: stageTool);
 			const runState = statement ? statementRunState(statement) : null;
 
 			if (ref.kind === 'survey') {
@@ -277,7 +280,7 @@ export function useStageActivities(
 		});
 	}, [
 		refs,
-		stage?.tool,
+		stage,
 		statements.data,
 		statements.loading,
 		progress.data,

@@ -105,12 +105,12 @@ describe('StageStep', () => {
 	});
 
 	it('says a refused link in its own words, not as a failed save', async () => {
-		mocks.link.mockRejectedValueOnce(linkError('failed-precondition', { reason: 'wrong-tool' }));
+		mocks.link.mockRejectedValueOnce(linkError('permission-denied', { reason: 'not-host' }));
 		renderStep();
 		await pasteOneLink();
 		clickSave();
 
-		await screen.findByText('This link is of another tool than the stage.');
+		await screen.findByText('Only the host of the registration can link it.');
 		expect(screen.queryByText('Could not save the stage. Please try again.')).toBeNull();
 	});
 

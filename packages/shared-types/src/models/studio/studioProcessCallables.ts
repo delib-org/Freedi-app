@@ -33,6 +33,7 @@ import {
 	STUDIO_PROCESS_MAX_SKIP_REASON_CHARS,
 	STUDIO_PROCESS_MAX_SOURCES_PER_STAGE,
 	STUDIO_PROCESS_MAX_STAGES,
+	STUDIO_PROCESS_MAX_TOOLS_PER_STAGE,
 } from './StudioProcess';
 
 /**
@@ -56,6 +57,8 @@ const TimestampSchema = pipe(number(), integer(), minValue(0));
 export const StudioProcessRefInputSchema = object({
 	kind: StudioProcessRefKindSchema,
 	id: pipe(string(), minLength(1)),
+	/** Which tool the pasted link's host named; accepted only when it fits the ref. */
+	tool: nullish(ProcessToolSchema),
 });
 export type StudioProcessRefInput = InferOutput<typeof StudioProcessRefInputSchema>;
 
@@ -113,8 +116,12 @@ export const StudioStagePatchSchema = object({
 	name: nullish(NonEmptyNameSchema),
 	purpose: nullish(StagePurposeSchema),
 	audience: nullish(pipe(string(), maxLength(STUDIO_PROCESS_MAX_AUDIENCE_CHARS))),
-	/** May change only while the stage has no activities. */
+	/** Legacy single tool, accepted for one release: means `tools: [tool]`. */
 	tool: nullish(ProcessToolSchema),
+	/** Unticking a tool that still has activities in the stage is refused. */
+	tools: nullish(
+		pipe(array(ProcessToolSchema), minLength(1), maxLength(STUDIO_PROCESS_MAX_TOOLS_PER_STAGE)),
+	),
 	startsAt: nullish(TimestampSchema),
 	endsAt: nullish(TimestampSchema),
 	state: nullish(StageStateSchema),
@@ -200,6 +207,8 @@ export interface StudioProcessResolveRefResponse {
 export const StudioProcessLinkRefSchema = object({
 	kind: StudioProcessRefKindSchema,
 	id: pipe(string(), minLength(1)),
+	/** Which tool the pasted link's host named; accepted only when it fits the ref. */
+	tool: nullish(ProcessToolSchema),
 	label: nullish(pipe(string(), maxLength(STUDIO_PROCESS_MAX_NAME_CHARS))),
 });
 export type StudioProcessLinkRef = InferOutput<typeof StudioProcessLinkRefSchema>;
@@ -208,7 +217,7 @@ export const StudioProcessLinkActivityRequestSchema = object({
 	organizationId: string(),
 	processId: string(),
 	stageId: string(),
-	/** All or nothing: one refused or off-tool ref and none is added. */
+	/** All or nothing: one refused ref and none is added. A tool the stage lacks is added with it. */
 	refs: pipe(
 		array(StudioProcessLinkRefSchema),
 		minLength(1),

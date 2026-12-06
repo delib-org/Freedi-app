@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FC, type KeyboardEvent } from 'react';
 import {
-	PROCESS_TOOL_REGISTRY,
 	type StudioProcess,
 	type StudioProcessResolvedRef,
 	type StudioProcessStage,
@@ -10,6 +9,7 @@ import { Button } from '@/components/atomic/atoms/Button';
 import {
 	ActivityFinder,
 	choiceKey,
+	choiceTool,
 	type FinderChoice,
 } from '@/components/atomic/molecules/ActivityFinder';
 import { studioProcessLinkActivity, studioProcessResolveRef } from '@/db/processFunctions';
@@ -37,8 +37,6 @@ export interface LinkActivityStepProps {
 	onClose: () => void;
 	/** The set was linked (or moved). */
 	onLinked: (count: number) => void;
-	/** Saves the stage's tool before linking into an empty stage of another tool. */
-	onSetTool: (tool: StudioProcessStage['tool']) => Promise<void>;
 }
 
 const keyOf = (choice: FinderChoice): string => choiceKey(choice);
@@ -51,7 +49,6 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 	labelSuggestions,
 	onClose,
 	onLinked,
-	onSetTool,
 }) => {
 	const { t, tWithParams } = useTranslation();
 	const listId = useId();
@@ -64,10 +61,10 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 	const [error, setError] = useState('');
 	const [moving, setMoving] = useState(false);
 
-	const refKinds = PROCESS_TOOL_REGISTRY[stage.tool].refKinds;
+	// A stage may use several tools, and linking an activity of a new tool adds it: every kind is offered.
 	const kinds = useMemo<FinderChoice['kind'][]>(
-		() => (refKinds.length ? [...refKinds] : ['statement', 'survey', 'tableAssignment']),
-		[refKinds],
+		() => ['statement', 'survey', 'tableAssignment'],
+		[],
 	);
 	const hiddenIds = useMemo(() => new Set(stage.activities.map((ref) => ref.activityId)), [stage]);
 	const pinnedIds = useMemo(() => new Set(process.detachedActivityIds ?? []), [process]);
@@ -80,7 +77,11 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 		let active = true;
 		studioProcessResolveRef({
 			organizationId: orgId,
-			refs: missing.map((choice) => ({ kind: choice.kind, id: keyOf(choice) })),
+			refs: missing.map((choice) => ({
+				kind: choice.kind,
+				id: keyOf(choice),
+				tool: choiceTool(choice),
+			})),
 		})
 			.then(({ items }) => {
 				if (!active) return;
@@ -132,12 +133,6 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 		switch (problem.kind) {
 			case 'refused':
 				return tWithParams('{{name}}: {{reason}}', { name, reason: t(problem.reasonKey) });
-			case 'mixed':
-				return tWithParams('{{name}} is a different kind of activity. Link them separately.', {
-					name,
-				});
-			case 'wrongTool':
-				return tWithParams('{{name}} does not match this stage’s tool.', { name });
 			default:
 				return tWithParams('{{name}} is in “{{stage}}”.', {
 					name,
@@ -150,7 +145,6 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 		setSubmitting(true);
 		setError('');
 		try {
-			if (check.toolToSet) await onSetTool(check.toolToSet);
 			await studioProcessLinkActivity({
 				organizationId: orgId,
 				processId: process.processId,
@@ -158,6 +152,7 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 				refs: choices.map((choice) => ({
 					kind: choice.kind,
 					id: keyOf(choice),
+					tool: choiceTool(choice),
 					label: labels[keyOf(choice)]?.trim() || undefined,
 				})),
 				move: move || undefined,
@@ -169,8 +164,6 @@ const LinkActivityStep: FC<LinkActivityStepProps> = ({
 				setMoving(true);
 			} else if (failure.kind === 'refused') {
 				setError(t(failure.reasonKey));
-			} else if (failure.kind === 'wrongTool') {
-				setError(t('That activity does not match this stage’s tool.'));
 			} else {
 				logError(err, {
 					operation: 'LinkActivityStep.link',

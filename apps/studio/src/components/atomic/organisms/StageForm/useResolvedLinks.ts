@@ -25,7 +25,7 @@ export interface ResolvedLinks {
 
 export function useResolvedLinks(organizationId: string, text: string): ResolvedLinks {
 	const refs = useMemo(() => parseQuestionRefs(text), [text]);
-	const key = refs.map((ref) => `${ref.kind}:${ref.id}`).join(',');
+	const key = refs.map((ref) => `${ref.kind}:${ref.id}:${ref.tool ?? ''}`).join(',');
 	const [state, setState] = useState<{
 		key: string;
 		items: StudioProcessResolvedRef[];
@@ -42,7 +42,10 @@ export function useResolvedLinks(organizationId: string, text: string): Resolved
 		let cancelled = false;
 		setState((previous) => ({ ...previous, key, status: 'loading' }));
 		const timer = window.setTimeout(() => {
-			studioProcessResolveRef({ organizationId, refs })
+			studioProcessResolveRef({
+				organizationId,
+				refs: refs.map(({ kind, id, tool }) => ({ kind, id, tool })),
+			})
 				.then((response) => {
 					if (!cancelled) setState({ key, items: response.items, status: 'done' });
 				})

@@ -1,5 +1,6 @@
 import {
 	STUDIO_STAGE_ID_PATTERN,
+	stageTools,
 	type ProcessTool,
 	type StagePurpose,
 	type StudioProcessResolvedRef,
@@ -34,7 +35,8 @@ export interface StageDraft {
 	name: string;
 	purpose: StagePurpose | null;
 	audience: string;
-	tool: ProcessTool | null;
+	/** The ticked tools (planning). Tools of pasted links and of held activities are added by the form. */
+	tools: ProcessTool[];
 	/** `YYYY-MM-DD` as an `<input type="date">` holds it; empty = no date. */
 	startsAt: string;
 	endsAt: string;
@@ -48,7 +50,7 @@ export function emptyDraft(defaultSources: string[]): StageDraft {
 		name: '',
 		purpose: null,
 		audience: '',
-		tool: null,
+		tools: [],
 		startsAt: '',
 		endsAt: '',
 		sourceStageIds: defaultSources,
@@ -61,7 +63,7 @@ export function draftFromStage(stage: StudioProcessStage): StageDraft {
 		name: stage.name,
 		purpose: stage.purpose ?? null,
 		audience: stage.audience ?? '',
-		tool: stage.tool,
+		tools: stageTools(stage),
 		startsAt: msToDateInput(stage.startsAt),
 		endsAt: msToDateInput(stage.endsAt),
 		sourceStageIds: [...stage.sourceStageIds],
@@ -69,9 +71,9 @@ export function draftFromStage(stage: StudioProcessStage): StageDraft {
 	};
 }
 
-/** A stage needs a name and a tool; everything else is optional. */
+/** A stage needs a name and at least one tool; everything else is optional. */
 export function isDraftSavable(draft: StageDraft): boolean {
-	return draft.name.trim().length > 0 && draft.tool !== null;
+	return draft.name.trim().length > 0 && draft.tools.length > 0;
 }
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -108,7 +110,7 @@ export function buildStagePatch(draft: StageDraft, mode: 'create' | 'edit'): Stu
 
 	return {
 		name: draft.name.trim(),
-		tool: draft.tool,
+		tools: draft.tools.length > 0 ? draft.tools : undefined,
 		purpose: draft.purpose ?? undefined,
 		audience: clearable(draft.audience.trim() || undefined),
 		startsAt: clearable(startsAt),
@@ -124,30 +126,26 @@ export function buildStagePatch(draft: StageDraft, mode: 'create' | 'edit'): Stu
 // ─── Pasted links ──────────────────────────────────────────────────────────
 
 export interface CheckedLinks {
-	/** The refs the server would link: allowed, and of the stage's tool. */
+	/** The refs the server would link: every allowed one. */
 	linkable: StudioProcessResolvedRef[];
 	/** Refused by the server (not found, not allowed …). */
 	refused: StudioProcessResolvedRef[];
-	/** Allowed, but of another tool than the rest. The stage has one tool. */
-	odd: StudioProcessResolvedRef[];
-	/** The one tool of the linkable ones; null when there are none or none can be told. */
-	tool: ProcessTool | null;
+	/** The tools of the linkable ones, in paste order: a stage may use several. */
+	tools: ProcessTool[];
 }
 
 /**
- * Checks what `fn_studioProcessResolveRef` answered for a paste. All must be of
- * one tool (the first allowed link sets it; a majority would surprise when the
- * first is the one just pasted). Anything that breaks the rule is named, and
- * nothing is added until it is gone (IA §11 rule 1).
+ * Checks what `fn_studioProcessResolveRef` answered for a paste. A stage may use
+ * several tools (Tal 2026-12-06), so links of different tools are fine: each
+ * tool is ticked by its link. A refused one is named and nothing is added until
+ * it is gone (all or nothing).
  */
 export function checkLinks(items: readonly StudioProcessResolvedRef[]): CheckedLinks {
 	const refused = items.filter((item) => !item.allowed);
-	const allowed = items.filter((item) => item.allowed);
-	const tool = allowed[0]?.tool ?? null;
-	const odd = allowed.filter((item) => item.tool !== tool);
-	const linkable = allowed.filter((item) => item.tool === tool);
+	const linkable = items.filter((item) => item.allowed);
+	const tools = Array.from(new Set(linkable.map((item) => item.tool)));
 
-	return { linkable, refused, odd, tool };
+	return { linkable, refused, tools };
 }
 
 /** i18n key of the plain sentence for a refusal reason of the resolve callable. */
@@ -165,8 +163,6 @@ export function refusalKey(reason: string | undefined): string {
 			return 'process.refuse.notHost';
 		case 'no-questions':
 			return 'process.refuse.noQuestions';
-		case 'wrong-tool':
-			return 'process.refuse.wrongTool';
 		default:
 			return 'process.refuse.generic';
 	}

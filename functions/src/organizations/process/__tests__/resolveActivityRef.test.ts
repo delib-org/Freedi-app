@@ -52,6 +52,18 @@ describe('resolveActivityRef', () => {
 			expect(tools).toEqual(['main', 'sign', 'class', 'sign']);
 		});
 
+		it('lets the link host decide when the hint fits, and ignores one that does not', async () => {
+			kit.seedStatement('plain', { creatorId: 'bob' });
+			kit.seedStatement('doc', { creatorId: 'bob', statementType: 'document' });
+			const tool = async (id: string, hint: 'join' | 'class' | 'sign'): Promise<string> =>
+				(await resolveActivityRef({ kind: 'statement', id, tool: hint }, ctx)).tool;
+
+			expect(await tool('plain', 'join')).toBe('join');
+			expect(await tool('plain', 'class')).toBe('main');
+			expect(await tool('plain', 'sign')).toBe('main');
+			expect(await tool('doc', 'join')).toBe('sign');
+		});
+
 		it('allows what the organization owns without a trust test, and plans no record', async () => {
 			kit.seedStatement('owned', { organizationId: ORG, creatorId: 'gone-admin' });
 

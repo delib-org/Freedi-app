@@ -100,6 +100,7 @@ export {
 	STUDIO_PROCESS_MAX_CLOSING_NOTE_CHARS,
 	STUDIO_PROCESS_MAX_LEARNED_CHARS,
 	STUDIO_PROCESS_MAX_DOC_BYTES,
+	STUDIO_PROCESS_MAX_TOOLS_PER_STAGE,
 	STUDIO_STAGE_ID_PATTERN,
 	STUDIO_LEGACY_STAGE_ID_PREFIX,
 	ProcessToolSchema,
@@ -144,6 +145,10 @@ export {
 	reconcileProcess,
 	invalidSourceIds,
 	absorbedActivityIds,
+	stageTools,
+	heldTools,
+	toolOfRef,
+	withTools,
 } from './studioProcessLogic';
 export type { ReconcileInput } from './studioProcessLogic';
 

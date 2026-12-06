@@ -19,7 +19,11 @@ import {
 	absorbedActivityIds,
 	invalidSourceIds,
 	reconcileProcess,
+	heldTools,
 	stageStateFromRunState,
+	stageTools,
+	toolOfRef,
+	withTools,
 } from '../studioProcessLogic';
 
 function statementOf(overrides: Partial<Statement> = {}): Statement {
@@ -371,5 +375,80 @@ describe('legacyStageId', () => {
 			expect(legacyStageId(id)).toBe(legacyStageId(id));
 		}
 		expect(legacyStageId(long)).not.toBe(legacyStageId(odd));
+	});
+});
+
+describe('stageTools', () => {
+	const base = { activities: [] as StudioProcessStage['activities'] };
+	const tableRef: StudioProcessStage['activities'][number] = {
+		kind: 'tableAssignment',
+		activityId: 't1',
+		tableAssignmentId: 't1',
+		title: 'T',
+		addedBy: 'u',
+		addedAt: 1,
+	};
+	const joinRef: StudioProcessStage['activities'][number] = {
+		kind: 'statement',
+		activityId: 'j1',
+		statementId: 'j1',
+		title: 'J',
+		addedBy: 'u',
+		addedAt: 1,
+		tool: 'join',
+	};
+
+	it('reads a legacy stage that has only `tool`', () => {
+		expect(stageTools({ ...base, tool: 'sign' })).toEqual(['sign']);
+	});
+
+	it('prefers `tools` and adds the tools its activities name', () => {
+		expect(stageTools({ ...base, tools: ['tables'], activities: [tableRef, joinRef] })).toEqual([
+			'tables',
+			'join',
+		]);
+	});
+
+	it('lets a lookup give a hintless statement its tool', () => {
+		const hintless = { ...joinRef, tool: undefined };
+
+		expect(stageTools({ tools: ['main'], activities: [hintless] }, () => 'join')).toEqual([
+			'main',
+			'join',
+		]);
+	});
+
+	it('is never empty', () => {
+		expect(stageTools({ ...base })).toEqual(['main']);
+	});
+
+	it('derives tools for a derived legacy stage and withTools keeps tool = tools[0]', () => {
+		const result = reconcileProcess(null, {
+			top: statementOf({ statementId: 'top' }),
+			children: [statementOf({ statementId: 'c1', sourceApp: SourceApp.JOIN })],
+			link: null,
+		});
+
+		expect(result.stages[0].tools).toEqual(['join']);
+		const stage = withTools(result.stages[0], ['tables', 'join', 'tables']);
+		expect(stage.tools).toEqual(['tables', 'join']);
+		expect(stage.tool).toBe('tables');
+	});
+
+	it('heldTools: the tools activities run on, falling back to the stage first tool', () => {
+		const hintless = { ...joinRef, tool: undefined };
+
+		expect(heldTools({ tools: ['tables', 'join'], activities: [tableRef, joinRef] })).toEqual([
+			'tables',
+			'join',
+		]);
+		expect(heldTools({ tool: 'sign', activities: [hintless] })).toEqual(['sign']);
+		expect(heldTools({ tools: ['tables', 'join'], activities: [] })).toEqual([]);
+	});
+
+	it('toolOfRef reads the hint, else the kind', () => {
+		expect(toolOfRef(tableRef)).toBe('tables');
+		expect(toolOfRef({ ...joinRef, tool: undefined })).toBeUndefined();
+		expect(toolOfRef(joinRef)).toBe('join');
 	});
 });
