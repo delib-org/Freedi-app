@@ -70,6 +70,20 @@ describe('StageForm', () => {
 		expect(submit.patch).toMatchObject({ name: 'Pool rules', tool: 'sign' });
 	});
 
+	it('links a survey by its survey id, not by the question the answer resolves to', async () => {
+		mocks.resolve.mockResolvedValue({
+			items: [ref({ kind: 'survey', activityId: 'head-question-1', title: 'Pool survey', tool: 'massConsensus' })],
+		});
+		const { onSubmit } = renderForm();
+		paste('survey_1760000000000_standin');
+
+		await waitFor(() => expect(save().disabled).toBe(false));
+		fireEvent.click(save());
+
+		const [submit] = onSubmit.mock.calls[0];
+		expect(submit.refs).toEqual([{ kind: 'survey', id: 'survey_1760000000000_standin' }]);
+	});
+
 	it('links several pasted activities at once', async () => {
 		mocks.resolve.mockResolvedValue({
 			items: [
