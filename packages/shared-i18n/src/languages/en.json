@@ -5743,17 +5743,17 @@
   "ask.stakeholders.open": "A wide, open public",
   "ask.stakeholders.knownHint": "Count everyone it concerns, also people who will not take part.",
   "ask.stakeholders.openHint": "No number. The score is careful, as for a small sample of a large public. You can add a number later, in People.",
-  "phrasing.name": "Phrasing help",
-  "phrasing.ask": "Help me phrase it",
+  "phrasing.name": "Clear and neutral wording",
+  "phrasing.ask": "Make it clear and neutral",
   "phrasing.loading": "Working on the wording…",
-  "phrasing.intro": "A clearer wording of your idea. You decide.",
+  "phrasing.intro": "A clear, neutral wording of your idea that everyone can read the same way. You decide.",
   "phrasing.yours": "Your wording",
   "phrasing.suggested": "Suggested wording",
   "phrasing.use": "Use this wording",
   "phrasing.edit": "Edit this wording",
   "phrasing.keep": "Keep my wording",
-  "phrasing.same": "Your wording is already clear. Nothing to change.",
+  "phrasing.same": "Your wording is already clear and neutral. Nothing to change.",
   "phrasing.error": "We could not suggest a wording now. Your text is unchanged.",
   "phrasing.unavailable": "Phrasing help is not available right now. You can add your answer as it is.",
-  "phrasing.settingDesc": "Participants can ask AI for a clearer wording of their answer. They choose whether to use it."
+  "phrasing.settingDesc": "Participants can ask AI for a clear, neutral wording of their answer. They choose whether to use it."
 }

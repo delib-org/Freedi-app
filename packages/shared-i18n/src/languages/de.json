@@ -5760,17 +5760,17 @@
   "ask.stakeholders.open": "Breite, offene Öffentlichkeit",
   "ask.stakeholders.knownHint": "Zähle alle, die es betrifft, auch wer nicht teilnimmt.",
   "ask.stakeholders.openHint": "Keine Zahl. Der Wert fällt vorsichtig aus, wie bei einer kleinen Stichprobe aus einer großen Öffentlichkeit. Eine Zahl kannst du später unter „Personen“ ergänzen.",
-  "phrasing.name": "Formulierungshilfe",
-  "phrasing.ask": "Hilf mir beim Formulieren",
+  "phrasing.name": "Klare und neutrale Formulierung",
+  "phrasing.ask": "Klar und neutral formulieren",
   "phrasing.loading": "Wir arbeiten an der Formulierung…",
-  "phrasing.intro": "Eine klarere Formulierung deiner Idee. Du entscheidest.",
+  "phrasing.intro": "Eine klare, neutrale Formulierung deiner Idee, die alle gleich verstehen. Du entscheidest.",
   "phrasing.yours": "Deine Formulierung",
   "phrasing.suggested": "Vorgeschlagene Formulierung",
   "phrasing.use": "Diese Formulierung verwenden",
   "phrasing.edit": "Diese Formulierung bearbeiten",
   "phrasing.keep": "Meine Formulierung behalten",
-  "phrasing.same": "Deine Formulierung ist schon klar. Nichts zu ändern.",
+  "phrasing.same": "Deine Formulierung ist schon klar und neutral. Nichts zu ändern.",
   "phrasing.error": "Wir konnten gerade keine Formulierung vorschlagen. Dein Text ist unverändert.",
   "phrasing.unavailable": "Die Formulierungshilfe ist gerade nicht verfügbar. Du kannst deine Antwort so hinzufügen, wie sie ist.",
-  "phrasing.settingDesc": "Teilnehmende können die KI um eine klarere Formulierung ihrer Antwort bitten. Ob sie sie verwenden, entscheiden sie selbst."
+  "phrasing.settingDesc": "Teilnehmende können die KI um eine klare, neutrale Formulierung ihrer Antwort bitten. Ob sie sie verwenden, entscheiden sie selbst."
 }

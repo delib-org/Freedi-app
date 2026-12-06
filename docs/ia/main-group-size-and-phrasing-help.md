@@ -10,6 +10,7 @@ Two small additions to existing flows. No new screens, routes or navigation node
 
 - **A.** Ask for the number of stakeholders when a question is created.
 - **B.** "Help me phrase it": a participant can ask AI for a clearer wording of their answer before adding it.
+  - **Update 2026-12-06 (Tal):** the help now gives a wording that is **clear and neutral**, so every participant reads the answer the same way. Neutral means plain descriptive language with no insults, labels, sarcasm, slogans or loaded words. It does not mean weaker: the proposal, its position, its strength and every specific stay. The button reads "Make it clear and neutral" / "נסחו לי ברור וניטרלי"; the i18n keys (`phrasing.*`) keep their names and the labels in section 3 are updated. Where this spec still says "Help me phrase it" or "a clearer wording", read the new label. The same button, with the same server prompt (`improveSuggestion`, mode `phrasing`), is in Mass Consensus's add-answer box (`SolutionPromptModal`, through the route `/api/ai/phrase-answer`).
 
 ## 0. Findings in the code
 
@@ -72,22 +73,22 @@ Code type: `evaluationSettings.targetPopulation`. No route segment. Synonyms to 
 ### B. Phrasing help (new keys in all 7 files)
 | Concept | EN | HE | i18n key |
 |---|---|---|---|
-| The feature (one name everywhere) | Phrasing help | עזרה בניסוח | NEW `phrasing.name` |
-| Entry point | Help me phrase it | עזרו לי לנסח | NEW `phrasing.ask` |
+| The feature (one name everywhere) | Clear and neutral wording | ניסוח ברור וניטרלי | NEW `phrasing.name` |
+| Entry point | Make it clear and neutral | נסחו לי ברור וניטרלי | NEW `phrasing.ask` |
 | Loading | Working on the wording… | מנסחים… | NEW `phrasing.loading` |
 | Stop waiting | Cancel | בטל | `Cancel` (exists) |
-| Proposal intro | A clearer wording of your idea. You decide. | ניסוח ברור יותר לרעיון שלך. ההחלטה שלך. | NEW `phrasing.intro` |
+| Proposal intro | A clear, neutral wording of your idea that everyone can read the same way. You decide. | ניסוח ברור וניטרלי לרעיון שלך, שכל אחד יקרא אותו אותו דבר. ההחלטה שלך. | NEW `phrasing.intro` |
 | Before | Your wording | הניסוח שלך | NEW `phrasing.yours` |
 | After | Suggested wording | ניסוח מוצע | NEW `phrasing.suggested` |
 | Accept | Use this wording | להשתמש בניסוח הזה | NEW `phrasing.use` |
 | Edit | Edit this wording | לערוך את הניסוח | NEW `phrasing.edit` |
 | Keep own | Keep my wording | להישאר עם הניסוח שלי | NEW `phrasing.keep` |
-| Same text came back | Your wording is already clear. Nothing to change. | הניסוח שלך כבר ברור. אין מה לשנות. | NEW `phrasing.same` |
+| Same text came back | Your wording is already clear and neutral. Nothing to change. | הניסוח שלך כבר ברור וניטרלי. אין מה לשנות. | NEW `phrasing.same` |
 | Error or timeout | We could not suggest a wording now. Your text is unchanged. | לא הצלחנו להציע ניסוח עכשיו. הטקסט שלך נשאר כמו שהוא. | NEW `phrasing.error` |
 | Retry | Try again | לנסות שוב | `question.sheet.retry` (exists) |
 | AI unavailable | Phrasing help is not available right now. You can add your answer as it is. | העזרה בניסוח לא זמינה כרגע. אפשר להוסיף את התשובה כמו שהיא. | NEW `phrasing.unavailable` |
-| Settings toggle | Phrasing help | עזרה בניסוח | `phrasing.name` |
-| Toggle description | Participants can ask AI for a clearer wording of their answer. They choose whether to use it. | משתתפים יכולים לבקש מה-AI ניסוח ברור יותר לתשובה שלהם. הם מחליטים אם להשתמש בו. | NEW `phrasing.settingDesc` |
+| Settings toggle | Clear and neutral wording | ניסוח ברור וניטרלי | `phrasing.name` |
+| Toggle description | Participants can ask AI for a clear, neutral wording of their answer. They choose whether to use it. | משתתפים יכולים לבקש מה-AI ניסוח ברור וניטרלי לתשובה שלהם. הם מחליטים אם להשתמש בו. | NEW `phrasing.settingDesc` |
 
 Code type: `statementSettings.enableAIImprovement` (name stays; it is in the shared schema), server function `improveSuggestion`.
 

@@ -5760,17 +5760,17 @@
   "ask.stakeholders.open": "Een breed, open publiek",
   "ask.stakeholders.knownHint": "Tel iedereen die het raakt, ook wie niet meedoet.",
   "ask.stakeholders.openHint": "Geen aantal. De score is voorzichtig, zoals bij een kleine steekproef uit een groot publiek. Je kunt later een aantal toevoegen, bij \"Mensen\".",
-  "phrasing.name": "Hulp bij formuleren",
-  "phrasing.ask": "Help me formuleren",
+  "phrasing.name": "Duidelijke en neutrale formulering",
+  "phrasing.ask": "Formuleer het duidelijk en neutraal",
   "phrasing.loading": "Bezig met formuleren…",
-  "phrasing.intro": "Een duidelijkere formulering van je idee. Jij beslist.",
+  "phrasing.intro": "Een duidelijke, neutrale formulering van je idee, die iedereen op dezelfde manier leest. Jij beslist.",
   "phrasing.yours": "Jouw formulering",
   "phrasing.suggested": "Voorgestelde formulering",
   "phrasing.use": "Deze formulering gebruiken",
   "phrasing.edit": "Deze formulering bewerken",
   "phrasing.keep": "Mijn formulering houden",
-  "phrasing.same": "Je formulering is al duidelijk. Er valt niets te veranderen.",
+  "phrasing.same": "Je formulering is al duidelijk en neutraal. Er valt niets te veranderen.",
   "phrasing.error": "We konden nu geen formulering voorstellen. Je tekst is niet veranderd.",
   "phrasing.unavailable": "Hulp bij formuleren is nu niet beschikbaar. Je kunt je antwoord toevoegen zoals het is.",
-  "phrasing.settingDesc": "Deelnemers kunnen AI om een duidelijkere formulering van hun antwoord vragen. Ze kiezen zelf of ze die gebruiken."
+  "phrasing.settingDesc": "Deelnemers kunnen AI om een duidelijke, neutrale formulering van hun antwoord vragen. Ze kiezen zelf of ze die gebruiken."
 }
