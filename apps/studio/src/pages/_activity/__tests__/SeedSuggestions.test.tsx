@@ -16,7 +16,7 @@ vi.mock('@/db/orgStatements', () => ({
 }));
 vi.mock('@/firebase', () => ({ db: {}, functions: {}, auth: {} }));
 
-import SeedSuggestions, { type SeedSuggestionsProps } from '../components/SeedSuggestions';
+import SeedSuggestions, { type SeedSuggestionsProps } from '../SeedSuggestions';
 
 const survey = {
 	statementId: 'mc-1',

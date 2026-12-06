@@ -7,7 +7,7 @@ import { updateStatementFields } from '@/db/statements';
 import { renameOrgActivity, unlinkOrgStatement } from '@/db/orgFunctions';
 import { callableMessage } from '@/pages/_shared/callableErrors';
 import { logError } from '@/utils/logError';
-import ModalFrame from './ModalFrame';
+import ModalFrame from '../../_activity/ModalFrame';
 
 /**
  * EditQuestionModal — rename the top question / edit its description.

@@ -74,7 +74,7 @@ const LinkedSurveyCard: FC<LinkedSurveyCardProps> = ({ activity }) => {
 			<div className={styles.actions}>
 				<Link
 					className={`${styles.action} ${styles.primaryAction}`}
-					to={`/orgs/${activity.organizationId}/questions/${activity.statementId}/results`}
+					to={`/orgs/${activity.organizationId}/processes/${activity.statementId}/results/${activity.statementId}`}
 				>
 					{t('View results')}
 				</Link>

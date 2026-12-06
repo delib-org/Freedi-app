@@ -12,7 +12,7 @@ vi.mock('@/db/orgFunctions', () => ({
 }));
 vi.mock('@/firebase', () => ({ db: {}, functions: {}, auth: {} }));
 
-import ScheduledTimeline, { type ScheduledTimelineProps } from '../components/ScheduledTimeline';
+import ScheduledTimeline, { type ScheduledTimelineProps } from '../ScheduledTimeline';
 
 const DAY = 86_400_000;
 

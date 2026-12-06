@@ -4,6 +4,7 @@ import { useTranslation } from '@freedi/shared-i18n/react';
 import { EmptyState } from '@/components/atomic/atoms/EmptyState';
 import { Skeleton } from '@/components/atomic/atoms/Skeleton';
 import { useOrgActivity, useStatementsByIds } from '@/db/orgActivities';
+import { useStageIdOfActivity } from '@/db/process';
 import { useChildrenOfParents } from '@/db/surveyResults';
 import StudioPage from '@/pages/_shared/StudioPage';
 import { buildQuestionResults, scoreToPercent } from './surveyRanking';
@@ -13,17 +14,21 @@ import styles from './SurveyResults.module.scss';
  * SurveyResults — a read-only view of a linked survey's outputs: each question
  * with its suggestions ranked by consensus, the score and how many people
  * rated it. Deliberately has no controls and imports no write path.
- * Route: /orgs/:orgId/questions/:qId/results
+ * Route: /orgs/:orgId/processes/:processId/results/:aId. `:aId` is the activity
+ * whose results to show: its survey link record when there is one, else the
+ * question itself. The way back goes to the stage that holds it.
  */
 export default function SurveyResults() {
 	const { t, tWithParams } = useTranslation();
-	const { orgId = '', qId = '' } = useParams<{ orgId: string; qId: string }>();
-	const { data: activity, loading: activityLoading } = useOrgActivity(orgId, qId);
-	const questionIds = useMemo(
-		() => activity?.surveyQuestionIds ?? (activity ? [activity.statementId] : []),
-		[activity],
-	);
-	const { data: questions } = useStatementsByIds(questionIds);
+	const {
+		orgId = '',
+		processId = '',
+		aId = '',
+	} = useParams<{ orgId: string; processId: string; aId: string }>();
+	const { data: activity, loading: activityLoading } = useOrgActivity(orgId, aId);
+	const questionIds = useMemo(() => activity?.surveyQuestionIds ?? [aId], [activity, aId]);
+	const { data: questions, loading: questionsLoading } = useStatementsByIds(questionIds);
+	const stageId = useStageIdOfActivity(orgId, processId, aId);
 	const { data: children, loading, error } = useChildrenOfParents(questionIds);
 	const results = useMemo(
 		() => buildQuestionResults(questionIds, questions, children),
@@ -31,23 +36,27 @@ export default function SurveyResults() {
 	);
 
 	const orgHome = `/orgs/${orgId}`;
-	const boardHref = `${orgHome}/questions/${qId}`;
-	const title = activity?.surveyTitle?.trim() || activity?.statementTitle || t('Survey results');
+	const stageHref = `${orgHome}/processes/${processId}/stages/${stageId}`;
+	const title =
+		activity?.surveyTitle?.trim() ||
+		activity?.statementTitle ||
+		questions[0]?.statement ||
+		t('Survey results');
 	const breadcrumb = [
-		{ label: t('Questions'), to: orgHome },
-		{ label: title, to: boardHref },
+		{ label: t('Processes'), to: orgHome },
+		{ label: title, to: stageHref },
 		{ label: t('Survey results') },
 	];
 
-	if (!activityLoading && !activity) {
+	if (!activityLoading && !questionsLoading && !activity && questions.length === 0) {
 		return (
 			<StudioPage breadcrumb={breadcrumb}>
 				<EmptyState
 					variant="error"
 					icon="🔍"
-					title={t('Question not found')}
+					title={t('Activity not found')}
 					text={t('It may have been archived, or you may not have access to it.')}
-					action={<Link to={orgHome}>{t('Back to questions')}</Link>}
+					action={<Link to={orgHome}>{t('Back to processes')}</Link>}
 				/>
 			</StudioPage>
 		);
@@ -93,8 +102,8 @@ export default function SurveyResults() {
 						)}
 					</section>
 				))}
-				<Link className={styles.back} to={boardHref}>
-					{t('Back to the survey')}
+				<Link className={styles.back} to={stageHref}>
+					{t('Back to the stage')}
 				</Link>
 			</div>
 		</StudioPage>

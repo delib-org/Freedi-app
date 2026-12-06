@@ -132,7 +132,7 @@ describe('LinkedSurveyCard', () => {
 
 		const links = screen.getAllByRole('link');
 		expect(links[0].textContent).toMatch(/view results/i);
-		expect(links[0].getAttribute('href')).toBe('/orgs/org-1/questions/q-one/results');
+		expect(links[0].getAttribute('href')).toBe('/orgs/org-1/processes/q-one/results/q-one');
 	});
 
 	it('falls back to the linked question when the survey lists none', () => {

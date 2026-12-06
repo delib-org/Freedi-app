@@ -5,3 +5,9 @@
 @use './progress-stat';
 @use './progress-stat-grid';
 @use './empty-state';
+// Process (Studio Process, t3). The ChoiceGroup is the shared .segmented-control
+// with a wrapping modifier.
+@use './stage-mark';
+@use './fact-icon';
+@use './key-number';
+@use './choice-group';

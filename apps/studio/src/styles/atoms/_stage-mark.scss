@@ -1,0 +1,68 @@
+// StageMark atom — the node of one stage on the path. Its SHAPE is the state,
+// never colour alone:
+//   planned  hollow ring      open  filled dot
+//   closed   ring with a tick skipped  dashed ring with a skip mark
+// Usage: <span class="stage-mark stage-mark--open"><span class="stage-mark__glyph">…</span></span>
+
+.stage-mark {
+	--stage-mark-size: 1rem;
+	--stage-mark-dot: var(--stage-planned-dot);
+
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	inline-size: var(--stage-mark-size);
+	block-size: var(--stage-mark-size);
+	border: 2px solid var(--stage-mark-dot);
+	border-radius: 50%;
+	background: var(--card-default);
+	color: var(--stage-mark-dot);
+	line-height: 1;
+	vertical-align: middle;
+
+	&__glyph {
+		font-size: calc(var(--stage-mark-size) * 0.6);
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	// ---- Modifiers: size ----------------------------------------------------
+
+	&--large {
+		--stage-mark-size: 1.5rem;
+	}
+
+	// ---- Modifiers: state ---------------------------------------------------
+
+	&--planned {
+		--stage-mark-dot: var(--stage-planned-dot);
+	}
+
+	&--open {
+		--stage-mark-dot: var(--stage-open-dot);
+
+		background: var(--stage-mark-dot);
+	}
+
+	&--closed {
+		--stage-mark-dot: var(--stage-closed-dot);
+
+		background: var(--stage-mark-dot);
+		color: var(--card-default);
+	}
+
+	&--skipped {
+		--stage-mark-dot: var(--stage-skipped-dot);
+
+		border-style: dashed;
+		color: var(--stage-skipped-ink);
+	}
+
+	// ---- Modifiers: the current stage (the path's "now") --------------------
+
+	&--current {
+		box-shadow: 0 0 0 3px var(--stage-open-wash);
+	}
+}

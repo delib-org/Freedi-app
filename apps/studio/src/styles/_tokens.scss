@@ -23,6 +23,32 @@
 	--status-closed-ink: var(--text-title);
 	--status-closed-dot: var(--text-title);
 
+	// --- Process stage state (planned → open → closed, or skipped) -----------
+	// Derived from the run-state tokens above: "open" and "closed" mean the same
+	// at both levels. State is never colour-only: StageMark and Tag always carry
+	// a shape and a word. Process status (planning / running / goal reached /
+	// goal not reached) reads from these as well; "not reached" is a fact, not
+	// an error, so it uses the neutral closed tokens.
+	--stage-planned-wash: var(--status-queued-wash);
+	--stage-planned-ink: var(--status-queued-ink);
+	--stage-planned-dot: var(--status-queued-dot);
+
+	--stage-open-wash: var(--status-open-wash);
+	--stage-open-ink: var(--status-open-ink);
+	--stage-open-dot: var(--status-open-dot);
+
+	--stage-closed-wash: var(--status-closed-wash);
+	--stage-closed-ink: var(--status-closed-ink);
+	--stage-closed-dot: var(--status-closed-dot);
+
+	--stage-skipped-wash: var(--wash-neutral);
+	--stage-skipped-ink: var(--text-meta);
+	--stage-skipped-dot: var(--lighter);
+
+	// The path's rail: resting line, and the darker stretch up to the last closed stage.
+	--stage-rail: var(--border-light);
+	--stage-rail-done: var(--text-title);
+
 	// --- Participation funnel (entered ⊇ suggested ⊇ evaluated) -------------
 	// Three steps of the same hue so the funnel reads as one series.
 	--funnel-entered: color-mix(in srgb, var(--btn-primary) 30%, var(--card-default));

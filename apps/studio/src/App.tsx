@@ -11,7 +11,8 @@ import Login from '@/pages/Login';
 import HomeRedirect from '@/pages/HomeRedirect';
 import OrgPicker from '@/pages/OrgPicker/OrgPicker';
 import Personal from '@/pages/Personal/Personal';
-import OrgQuestions from '@/pages/OrgQuestions/OrgQuestions';
+import Processes from '@/pages/Processes';
+import LegacyQuestionRedirect from '@/pages/_process/LegacyQuestionRedirect';
 import People from '@/pages/People/People';
 import Invite from '@/pages/Invite/Invite';
 import AdminOrgs from '@/pages/AdminOrgs/AdminOrgs';
@@ -26,11 +27,9 @@ import AccessRequests from '@/pages/AccessRequests/AccessRequests';
 import AccessRequestDetail from '@/pages/AccessRequests/AccessRequestDetail';
 import EventDashboard from '@/pages/EventDashboard';
 
-// Heavy per-question screens load on demand.
-const QuestionDashboard = lazyWithRetry(
-	() => import('@/pages/QuestionDashboard/QuestionDashboard'),
-	'QuestionDashboard',
-);
+// Heavy per-process screens load on demand.
+const Process = lazyWithRetry(() => import('@/pages/Process'), 'Process');
+const Stage = lazyWithRetry(() => import('@/pages/Stage'), 'Stage');
 const SurveyResults = lazyWithRetry(
 	() => import('@/pages/SurveyResults/SurveyResults'),
 	'SurveyResults',
@@ -69,13 +68,19 @@ export default function App() {
 					<Routes>
 						<Route path="/" element={<HomeRedirect />} />
 						<Route path="/orgs" element={<OrgPicker />} />
-						<Route path="/orgs/:orgId" element={<OrgQuestions />} />
+						<Route path="/orgs/:orgId" element={<Processes />} />
 						<Route path="/orgs/:orgId/people" element={<People />} />
 						<Route path="/orgs/:orgId/plan/new" element={<PlanWithAI />} />
-						<Route path="/orgs/:orgId/questions/:qId" element={<QuestionDashboard />} />
-						<Route path="/orgs/:orgId/questions/:qId/results" element={<SurveyResults />} />
-						<Route path="/orgs/:orgId/questions/:qId/plan" element={<PlanWithAI />} />
-						<Route path="/orgs/:orgId/questions/:qId/run/:aId" element={<RunView />} />
+						<Route path="/orgs/:orgId/processes/:processId" element={<Process />} />
+						<Route path="/orgs/:orgId/processes/:processId/stages/:stageId" element={<Stage />} />
+						<Route
+							path="/orgs/:orgId/processes/:processId/results/:aId"
+							element={<SurveyResults />}
+						/>
+						<Route path="/orgs/:orgId/processes/:processId/plan" element={<PlanWithAI />} />
+						<Route path="/orgs/:orgId/processes/:processId/run/:aId" element={<RunView />} />
+						{/* Old bookmarks and the links other apps hold. */}
+						<Route path="/orgs/:orgId/questions/:qId/*" element={<LegacyQuestionRedirect />} />
 						<Route path="/personal" element={<Personal />} />
 						<Route path="/events/:eventId" element={<EventDashboard />} />
 						<Route path="/invite" element={<Invite />} />

@@ -16,7 +16,7 @@ vi.mock('@/db/orgStatements', () => ({
 }));
 vi.mock('@/firebase', () => ({ db: {}, functions: {}, auth: {} }));
 
-import DraftFromResults, { type DraftFromResultsProps } from '../components/DraftFromResults';
+import DraftFromResults, { type DraftFromResultsProps } from '../DraftFromResults';
 
 function activity(overrides: Partial<DerivedActivity>): DerivedActivity {
 	return {

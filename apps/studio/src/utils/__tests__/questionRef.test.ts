@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { parseQuestionRef } from '../questionRef';
+import { parseQuestionRef, parseQuestionRefs } from '../questionRef';
 
 const STATEMENT = 'aB3-xY9kLm2p';
 const AUTO_ID = 'Xk29ZmQ4pLv7RtN1sWbC';
 const SURVEY = 'survey_1712345678901_a1b2c3d';
+const TABLE = 'tAbLe1234567';
+const LESSON = 'lEsSoN123456';
+const UUID = '123e4567-e89b-12d3-a456-426614174000';
 
 describe('parseQuestionRef', () => {
 	describe('bare ids', () => {
@@ -168,5 +171,109 @@ describe('parseQuestionRef', () => {
 		it('returns null for prose', () => {
 			expect(parseQuestionRef('please add the budget question')).toBeNull();
 		});
+	});
+	describe('Tables URLs', () => {
+		it.each([
+			[`https://tables.wizcol.com/host/sessions/${TABLE}`],
+			[`https://tables.wizcol.com/sessions/${TABLE}`],
+			[`https://tables.wizcol.com/host/sessions/${TABLE}/participants`],
+			[`/sessions/${TABLE}/seat`],
+		])('reads a registration out of %s', (url) => {
+			expect(parseQuestionRef(url)).toEqual({ kind: 'tableAssignment', id: TABLE });
+		});
+
+		it('does not read the word after sessions as an id', () => {
+			expect(parseQuestionRef('https://tables.wizcol.com/host/sessions/new')).toBeNull();
+		});
+	});
+
+	describe('Class URLs', () => {
+		it.each([
+			[`https://class.wizcol.com/t/${LESSON}`],
+			[`https://class.wizcol.com/t/${LESSON}/plan`],
+			[`https://class.wizcol.com/t/${LESSON}/registration`],
+			[`https://class.wizcol.com/m/${LESSON}`],
+		])('reads a lesson as a statement out of %s', (url) => {
+			expect(parseQuestionRef(url)).toEqual({ kind: 'statement', id: LESSON });
+		});
+	});
+
+	describe('Studio process URLs', () => {
+		it('reads the process out of a process link', () => {
+			expect(parseQuestionRef(`/orgs/orgAbc123456/processes/${STATEMENT}`)).toEqual({
+				kind: 'statement',
+				id: STATEMENT,
+			});
+		});
+
+		it('reads the process out of a stage link, not the stage', () => {
+			expect(
+				parseQuestionRef(`/orgs/orgAbc123456/processes/${STATEMENT}/stages/s_activity123`),
+			).toEqual({ kind: 'statement', id: STATEMENT });
+		});
+
+		it('takes the activity from a results link', () => {
+			expect(
+				parseQuestionRef(`/orgs/orgAbc123456/processes/${STATEMENT}/results/activityId123`),
+			).toEqual({ kind: 'statement', id: 'activityId123' });
+		});
+	});
+
+	describe('a bare UUID', () => {
+		it('is still a statement', () => {
+			expect(parseQuestionRef(UUID)).toEqual({ kind: 'statement', id: UUID });
+		});
+	});
+});
+
+describe('parseQuestionRefs', () => {
+	it('reads one link exactly like parseQuestionRef', () => {
+		expect(parseQuestionRefs(`https://mc.wizcol.com/q/${STATEMENT}`)).toEqual([
+			{ kind: 'statement', id: STATEMENT },
+		]);
+		expect(parseQuestionRefs(STATEMENT)).toEqual([{ kind: 'statement', id: STATEMENT }]);
+	});
+
+	it('reads several links, one per line', () => {
+		const text = [
+			`https://wizcol-join.web.app/m/${STATEMENT}`,
+			`https://tables.wizcol.com/host/sessions/${TABLE}`,
+			`https://mc.wizcol.com/s/${SURVEY}`,
+		].join('\n');
+
+		expect(parseQuestionRefs(text)).toEqual([
+			{ kind: 'statement', id: STATEMENT },
+			{ kind: 'tableAssignment', id: TABLE },
+			{ kind: 'survey', id: SURVEY },
+		]);
+	});
+
+	it('reads links separated by spaces and commas', () => {
+		const text = `https://class.wizcol.com/t/${LESSON}, https://class.wizcol.com/t/${AUTO_ID} `;
+
+		expect(parseQuestionRefs(text)).toEqual([
+			{ kind: 'statement', id: LESSON },
+			{ kind: 'statement', id: AUTO_ID },
+		]);
+	});
+
+	it('drops duplicates, keeping the first order', () => {
+		const text = `${STATEMENT}\n${AUTO_ID}\nhttps://app.wizcol.com/statement/${STATEMENT}`;
+
+		expect(parseQuestionRefs(text)).toEqual([
+			{ kind: 'statement', id: STATEMENT },
+			{ kind: 'statement', id: AUTO_ID },
+		]);
+	});
+
+	it('does not turn the words of a sentence into ids', () => {
+		expect(parseQuestionRefs('please add the budget question')).toEqual([]);
+		expect(
+			parseQuestionRefs(`please add the budget question https://mc.wizcol.com/q/${STATEMENT}`),
+		).toEqual([{ kind: 'statement', id: STATEMENT }]);
+	});
+
+	it('returns an empty list for an empty paste', () => {
+		expect(parseQuestionRefs('  \n ')).toEqual([]);
 	});
 });
