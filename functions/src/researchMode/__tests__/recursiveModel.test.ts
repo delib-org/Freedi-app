@@ -222,7 +222,11 @@ describe('draftTexts', () => {
 		mockGenerate.mockResolvedValue({
 			response: { text: () => '{"texts":["How do we find blight early?","Other?"]}' },
 		});
-		const request = { kind: 'question', sentence: 'Tomato plan', document: 'Scan leaves daily.' } as const;
+		const request = {
+			kind: 'question',
+			sentence: 'Tomato plan',
+			document: 'Scan leaves daily.',
+		} as const;
 		await expect(draftTexts(request)).resolves.toEqual(['How do we find blight early?']);
 		expect(mockGenerate).toHaveBeenCalledWith(expect.stringContaining('Scan leaves daily.'));
 	});

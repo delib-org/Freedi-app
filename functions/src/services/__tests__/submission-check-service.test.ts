@@ -43,7 +43,10 @@ describe('checkMeaningfulSubmission', () => {
 
 	it('reports abuse as abuse even when it is also gibberish', async () => {
 		reply = async () => '{"meaningless": true}';
-		checkForInappropriateContent.mockResolvedValue({ isInappropriate: true, category: 'profanity' });
+		checkForInappropriateContent.mockResolvedValue({
+			isInappropriate: true,
+			category: 'profanity',
+		});
 
 		expect((await checkMeaningfulSubmission('x')).category).toBe('profanity');
 	});
