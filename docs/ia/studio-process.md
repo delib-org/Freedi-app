@@ -291,7 +291,7 @@ The UX design (`docs/design/studio-process-ux.md` §9) found gaps in this spec. 
 **Fields added to §2**
 - Process: `closingNote` (one line, written in "End the process"), `alreadyHappened` (boolean, set by the tick in New process; while true, new stages default to `closed`, the previous stage is ticked as a source, and saving a stage lands on that stage).
 - Stage: `skipReason` (one optional line).
-- Key number: `{ value: number, caption: string, source: 'typed' | 'live' }`. A live number also names the activity or tool it is read from. Up to four totals per stage.
+- Key number: `{ value: number, caption: string, source: 'typed' | 'live' }`. A live number also names the activity or tool it is read from. Four show in a row; a stage stores up to eight typed numbers.
 
 **Labels added to §3** (EN key → HE)
 | Concept | EN | HE |
@@ -323,3 +323,9 @@ Hebrew for the remaining "Keys to add" of §3: עריכת שלב, הסרת של�
 6. **Share and Send update** live in the process head's menu. The participant preview (`HomePreview`) is not part of P1.
 
 **Left for the build to raise with Tal:** Studio's secondary button is a bordered pill and its motion tokens are shorter than Tal's `ui-polish` rules ask (flat tinted pill; 0.32s menu, 0.42s panel). Changing them touches every Studio screen, so it is a separate task, not part of P1's screens.
+
+**Corrections from reading the code for the work plan (`plans/studio-process-plan.md`)**
+- **A10, Tables.** Studio can read a registration's title, status and "registered" count from the client (`tableAssignments` and `tableAssignmentCounters` allow `get` to any signed-in user). So "registered" is a live number in P1; only the number of tables is typed.
+- **§2.1, the process document.** Its id is `{organizationId}--{processId}`, not the top Statement's id alone, because a linked item can sit on several organizations' boards. `:processId` in the URL is still the top Statement's id.
+- **§2.1, Sign documents.** A Sign document can also be an `option` or `agreement` Statement with `isDocument`, not only a `document` Statement. All three can be linked.
+- **Class lessons** are linked by reference only: the person linking must already be the lesson's teacher, and other org admins get no rights in the lesson (pupils' work; a privacy review comes before any wider grant).
