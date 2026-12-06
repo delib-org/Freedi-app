@@ -30,7 +30,7 @@ Out of scope, noted for later: the sources trace (§2) is the data a participant
 Rules:
 1. **Nothing passes between stages by itself.** Studio shows a source stage's results and may offer help ([P2], the existing "Draft from results"); the manager decides what goes in and in what wording. There is no hand-off object.
 2. A source must be earlier in the order and not skipped. If a later reorder or skip breaks that, the stage shows "source no longer valid" (§7); nothing is deleted.
-3. A stage has **one tool**; all its activities run on it. The tool may change freely while the stage has no activities (Join now, Class later); the stage itself (name, purpose, audience, sources, dates) does not change. With activities linked, they are removed from the stage first. A second run on another tool is a new stage.
+3. A stage has **one purpose** and **one or more tools** (Tal, 2026-12-06, overriding "one tool per stage"; see §9 and §11). Example: "שולחנות עגולים למציאת פתרונות" is registration gathered in Tables and the event itself run in Join. Each activity runs on one tool. A tool may be ticked for planning before it has an activity; a tool with activities in the stage cannot be unticked (remove the activities first).
 4. A stage has **one purpose**. Where one activity does two things (Korazim's charters: comment and sign), the stage takes the purpose it exists to deliver (§2.2, §9 Q3). Writing done on the way into a stage (Hazorea's second document) is the processing note, not a second purpose.
 5. The plan changes while the process runs: stages are added, reordered, renamed, skipped, and their tool swapped, at any time.
 6. A document that goes through several comment rounds is one document per round (assumption A3): each round is its own stage with its own copy, and the later stage lists the earlier one as a source.
@@ -233,6 +233,7 @@ Mismatch states that have a place on the stage screen: stage closed while an act
 - Q6: Studio says "הרשמה לשולחנות". No recommendation was put to Tal on renaming inside Tables and Class, so those apps keep their own words for now; aligning them is a separate decision.
 - Q7: one processing note per stage (the spec's default; no per-source lines).
 - Q9 yes: an item linked into a stage of a bigger process leaves the Processes list.
+- **Several tools per stage (2026-12-06, overrides "one tool per stage" in §2 rule 3 and §10).** One purpose per stage stays. The manager ticks the tools in the add / edit step (any number, may be for planning). Linking an activity of a tool the stage lacks adds that tool by itself, in the same write. Removing the last activity of a tool keeps the tool until the manager unticks it. Unticking a tool that still has activities is refused. "Outside the apps" can be combined with the others. Stored as `tools` (with the old `tool` kept as `tools[0]` for older readers; a stage written before this has only `tool`).
 - Q10 yes: several stages may be open at once.
 - **Still open, Q8 and A6** (facts only Tal has; they do not block design, they are needed when the two processes are entered): Korazim's goal in his words; who saw Hazorea's second Sign; whether Hazorea's goal was reached.
 
@@ -262,7 +263,7 @@ Open questions for Tal:
 
 ## 10. Handoff to UX
 Fixed by this spec:
-- The objects and their relations (§2), including: no hand-off object; sources name earlier stages and carry one note; one tool and one purpose per stage; an activity is a reference.
+- The objects and their relations (§2), including: no hand-off object; sources name earlier stages and carry one note; one purpose per stage and one or more tools (§9, 2026-12-06); an activity is a reference.
 - Every label in §3 and the rule of two state vocabularies; "question" no longer names the container.
 - The tree and depth in §4; routes and legacy redirects in §5; a stage has its own address and its own way back.
 - The process head (name, goal, status) is present on every screen inside a process.
@@ -287,6 +288,8 @@ For engineering (not UX): the process document and its rules; a link function fo
 
 ## 11. Additions adopted from the UX design (2026-12-06)
 The UX design (`docs/design/studio-process-ux.md` §9) found gaps in this spec. Tal said to go with what seems right, so they are closed here; each is open to his correction when he reviews. Where this section and an earlier one disagree, this section wins.
+
+**Several tools per stage (2026-12-06, Tal).** Wins over every "the stage's tool" below. The add / edit step shows the tools as ticks (a group of checkboxes, not a radio group). A pasted link ticks its tool and it cannot be unticked while that link or an activity of that tool is in the stage. The host of a pasted link decides its tool (join.wizcol.com is Join even for an older session with no Join marker); the main app's links are read from the statement. The stage shows every tool's icon ("Tables · Join"); live numbers keep the icon of their own activity. "Add an activity" asks which tool when the stage has several that can be created. Outside material shows when "outside" is one of the tools. Links of different tools in one paste are fine; only a refused link (not found, not in the organization, not the teacher, not the host) stops the whole paste.
 
 **Fields added to §2**
 - Process: `closingNote` (one line, written in "End the process"), `alreadyHappened` (boolean, set by the tick in New process; while true, new stages default to `closed`, the previous stage is ticked as a source, and saving a stage lands on that stage).

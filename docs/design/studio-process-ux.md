@@ -18,7 +18,7 @@ Scope: the seven P1 screens and steps. The activity panel, run view and results 
 | 3 | The goal in the head | Phone: the head is two lines, 56px, sticky: back + name + status, then the goal on one line with "…"; a tap unfolds it. On the process screen itself the goal is unfolded. Actions fold into `[⋯]` (section 2.1) |
 | 4 | Purpose and tool on a row | Words: number, name, and one quiet line "purpose · audience · dates". Icons with a popup: state (the node), tool (with a visible ×n above one activity), a skipping source, a mismatch. Purpose stays a word: six abstract kinds have no safe icon |
 | 5 | Primary action per stage state | מתוכנן with no activity: add it. מתוכנן with one, or outside the apps: "פתיחת השלב". פתוח: "סגירת השלב". סגור: write "מה למדנו" if empty, else none. דילגנו: none. Secondary: the state word is a button that opens the four states; `{עריכת שלב}`; `[⋯]` (section 5) |
-| 6 | Add-stage step | One screen. A link box on top, the form under it. A recognised link fixes the tool and fills an empty name and dates; with no link the manager picks one of six tools (section 4.4) |
+| 6 | Add-stage step | One screen. A link box on top, the form under it. A recognised link ticks its tool and fills an empty name and dates; the manager ticks the tools of the stage, any number (section 4.4; Tal 2026-12-06: a stage may use several tools) |
 | 7 | Key numbers, 1 or 20 | Stage totals: up to four stats in one row. One activity: the stats are that activity's, its row repeats nothing. Many: one number per row in an aligned column; filter and search above eight. Typed: `✎` and a dotted underline. Live: the tool's icon, no underline (section 2.3) |
 | 8 | Mismatch lines | One quiet sentence at the top of the activities block: info glyph, body ink, no wash, no warning colour, one flat button. On the path, only `{ⓘ}` on the row (section 2.3) |
 | 9 | Confirmations | "סיום התהליך": the step is the confirmation; reversible ("פתיחה מחדש"); no danger colour. "דילגנו": at once, with Undo in the toast. "הסרת שלב": a confirm dialog only when the stage holds something; an empty stage goes at once with Undo |
@@ -233,10 +233,10 @@ The goal is quoted so the question is answered against its own words. Neither ch
 </pre>
 
 - **One screen, two ways in.** The box takes a search word, an id or a pasted link, and (proposed, section 6) several links at once. A recognised link shows as one row under the box, sets the tool, and fills the name and the dates only if they are empty. Typed text is never overwritten. While activities are attached the tool shows as one fixed fact, as in the phone drawing; `[✕]` on the row brings the six choices back. "מפגש חי" opens a second choice, `( Join | Class )`.
-- With no link, the manager picks the tool. Choosing "מחוץ לאפליקציות" hides the box.
+- The tools are a group of ticks (a stage may use several, Tal 2026-12-06): a pasted link ticks its own and it stays ticked while the link is there. Only "מחוץ לאפליקציות" alone hides the box.
 - Focus opens on the box when the process is marked as already happened, otherwise on the name. The phone order above is also the tab order; on wide the right column (sources) comes last.
 - Sources list every earlier stage that is not skipped, newest first. The note field appears once one is ticked. A new stage's state is not asked: מתוכנן, or סגור in a process that already happened.
-- Edit ("עריכת שלב"): the same step without the box; the tool can change only while the stage has no activities.
+- Edit ("עריכת שלב"): the same step without the box; a tool can be unticked only while no activity of the stage runs on it.
 - States. No earlier stage: the sources part is one line, "זה השלב הראשון". Lookup wait: a placeholder row under the box, announced politely; `[שמור]` waits for it. Link not recognised, or no access (the server decides): one line under the box; the form keeps everything. Viewer: not offered. Done: back on the process with the stage in place and in focus (proposed exception in section 6).
 
 ### 4.5 שלב — `…/stages/:stageId`
@@ -354,7 +354,7 @@ Counted in actions: one press or one text entry (typed or pasted). Twelve tables
 
 What cuts them, in order of weight:
 
-1. **Several links in one paste.** The box takes many links at once (one per line or separated by spaces); all become activities of the stage. Twelve sessions are one paste instead of twelve rounds of press, paste, label, confirm. Links of different tools are refused together, naming the odd one.
+1. **Several links in one paste.** The box takes many links at once (one per line or separated by spaces); all become activities of the stage. Twelve sessions are one paste instead of twelve rounds of press, paste, label, confirm. Links of different tools are accepted (a stage may use several tools, 2026-12-06); only a refused link stops the paste.
 2. **Labels in one pass, on the stage.** After such a save the stage opens with the first label field in focus; Enter moves to the next row. In stage 4 each field offers stage 3's labels, so a charter takes "שולחן 3 · חינוך" with one press, and the two activities are tied by the same label as the spec asks (Q4), with no retyping.
 3. **Stay on the stage.** In a process marked "כבר קרה", saving a stage lands on that stage, where the labels, the numbers and "מה למדנו" are waiting, and the stage ends with `[+ הוספת שלב]`. The manager walks stage to stage without returning to the process. On wide the path is beside the stage anyway.
 4. **The stage before is ticked in advance** under "מבוסס על" (true for every stage of both reference processes). It is a visible, editable default, not a hand-off.

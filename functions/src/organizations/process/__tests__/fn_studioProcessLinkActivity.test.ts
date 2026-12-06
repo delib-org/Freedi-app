@@ -185,6 +185,18 @@ describe('fn_studioProcessLinkActivity', () => {
 			expect(stageRefs('stage-aaa').map((ref) => ref.tool)).toEqual(['main', 'tables']);
 		});
 
+		it('adds the tool to a stage that already stores `tools`', async () => {
+			kit.seedTable('t1', 'alice');
+			kit.seedProcess([kit.makeStage('stage-aaa', { tool: 'main', tools: ['main'] })]);
+
+			await linkInto('stage-aaa', [{ kind: 'tableAssignment', id: 't1' }]);
+
+			expect(kit.readProcess().stages[0]).toMatchObject({
+				tool: 'main',
+				tools: ['main', 'tables'],
+			});
+		});
+
 		it('adds a tool to a legacy stage that has only `tool`', async () => {
 			kit.seedTable('t1', 'alice');
 

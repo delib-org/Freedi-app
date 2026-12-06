@@ -429,12 +429,9 @@ export function applyLink(
 	}
 
 	// Linking an activity of a tool the stage lacks adds that tool (the same transaction).
-	const known = stageTools(stage);
-	const added = stage.activities.flatMap((ref) =>
-		ref.tool && !known.includes(ref.tool) ? [ref.tool] : [],
-	);
-	if (added.length > 0) withTools(stage, [...known, ...added]);
-	else if (!stage.tools) withTools(stage, known);
+	// `stageTools` already counts the tool every activity names, so a changed list means a tool was added.
+	const tools = stageTools(stage);
+	if (!stage.tools || tools.length !== stage.tools.length) withTools(stage, tools);
 
 	// Moving an anchored activity back into a stage cancels a past detach.
 	if (process.detachedActivityIds?.length) {
