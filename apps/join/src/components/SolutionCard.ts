@@ -19,6 +19,7 @@ import {
 	JoinRole,
 } from '@/lib/store';
 import { getUserState } from '@/lib/user';
+import { isAdmin } from '@/lib/admin';
 import { logError } from '@/lib/logError';
 import { isPermissionDenied } from '@/lib/statementTreeDeletion';
 import { t } from '@/lib/i18n';
@@ -510,6 +511,8 @@ export const SolutionCard: m.Component<SolutionCardAttrs> = {
 		// doesn't disrupt the facilitator's flow the way joining/voting does.
 		// Suppressed only on cluster cards (system-generated title, not authored).
 		const showEdit = !isCluster && Boolean(onRequestEdit) && canEditSuggestion(option);
+		const showDelete = isAdmin();
+		const deleting = deletingOptions.has(option.statementId);
 
 		const organizerClass = isOrganizerSuggestion ? '.solution-card--organizer' : '';
 		const displayOnlyClass = displayOnly ? '.solution-card--display-only' : '';
@@ -596,6 +599,31 @@ export const SolutionCard: m.Component<SolutionCardAttrs> = {
 								[
 									m('span.solution-card__edit-icon', { 'aria-hidden': 'true' }, '✎'),
 									m('span.solution-card__edit-label', t('solutions.edit_suggestion')),
+								],
+							)
+						: null,
+					// Permanent delete for question admins. Lives beside Edit, not in
+					// the "Manage options" row, so an admin finds it without a toggle
+					// and in facilitated rooms too, where that row never renders.
+					// The server (fn_joinDeleteStatementTree) makes the final call.
+					showDelete
+						? m(
+								'button.solution-card__delete',
+								{
+									type: 'button',
+									disabled: deleting ? true : undefined,
+									'aria-label': t('admin.delete'),
+									onclick: (e: Event) => {
+										e.stopPropagation();
+										void handleDeleteOption(option);
+									},
+								},
+								[
+									m('span.solution-card__edit-icon', { 'aria-hidden': 'true' }, '🗑\uFE0E'),
+									m(
+										'span.solution-card__edit-label',
+										deleting ? t('admin.delete.in_progress') : t('admin.delete'),
+									),
 								],
 							)
 						: null,
@@ -774,23 +802,6 @@ export const SolutionCard: m.Component<SolutionCardAttrs> = {
 										t('admin.reset'),
 									)
 								: null,
-							// Permanent delete. Last in the row and danger-tinted because
-							// it's the only irreversible action on the card — Hide is the
-							// reversible alternative. Outline rather than solid so it
-							// doesn't outweigh the curation buttons beside it.
-							m(
-								'button.btn.btn--small.btn--outline.solution-card__delete',
-								{
-									disabled: deletingOptions.has(option.statementId) ? true : undefined,
-									onclick: (e: Event) => {
-										e.stopPropagation();
-										void handleDeleteOption(option);
-									},
-								},
-								deletingOptions.has(option.statementId)
-									? t('admin.delete.in_progress')
-									: t('admin.delete'),
-							),
 						])
 					: null,
 			],
