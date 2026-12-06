@@ -322,12 +322,9 @@
 		font-weight: 700;
 	}
 
-	// A skipped stage sits beside the rail, which passes it by. Meta ink, never opacity.
+	// A skipped stage is a dashed ring on the rail, in meta ink, never opacity. (It used to
+	// be nudged sideways, which put it on top of the stage's number.)
 	&--skipped {
-		.stage-row__mark {
-			inset-inline-start: calc(50% + 0.375rem);
-		}
-
 		.stage-row__link {
 			color: var(--text-meta);
 		}
