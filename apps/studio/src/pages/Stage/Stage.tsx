@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { ProcessHead } from '@/components/atomic/molecules/ProcessHead';
+import { ProcessPath } from '@/components/atomic/organisms/ProcessPath';
 import { useProcess } from '@/db/process';
 import StudioPage from '../_shared/StudioPage';
 import StageView from './StageView';
@@ -9,8 +10,9 @@ import styles from './Stage.module.scss';
 /**
  * `/orgs/:orgId/processes/:processId/stages/:stageId` (`?activity=:aId` opens
  * the activity panel). On a phone the stage is a full screen under the process
- * head; the head's name leads back to the process. The body is `StageView`, so
- * the wide layout can host it beside the path.
+ * head; the head's name leads back to the process. On a wide screen the compact
+ * path (node, number, name, now/next) stands beside the stage, so moving to
+ * the stage before or after is one tap, not a trip through the process.
  */
 export default function Stage() {
 	const { t } = useTranslation();
@@ -42,7 +44,23 @@ export default function Stage() {
 				/>
 			)}
 			<div className={styles.body}>
-				<StageView orgId={orgId} process={process} loading={loading} stageId={stageId} />
+				<div className={styles.layout}>
+					{process && (
+						<aside className={styles.path} aria-label={t('Stages')}>
+							<ProcessPath
+								compact
+								stages={process.stages}
+								status={process.status}
+								stageHref={(id) => `${processHref}/stages/${id}`}
+								selectedStageId={stageId}
+								scrollToNow={false}
+							/>
+						</aside>
+					)}
+					<div className={styles.stage}>
+						<StageView orgId={orgId} process={process} loading={loading} stageId={stageId} />
+					</div>
+				</div>
 			</div>
 		</StudioPage>
 	);
