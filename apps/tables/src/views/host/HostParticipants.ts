@@ -6,6 +6,7 @@ import { subscribeRuns } from '@/lib/tableAssignment/data';
 import { publishedRunOf, unseatedSincePublished } from '@/logic/latecomers';
 import {
 	allSelected,
+	namesForSharing,
 	rosterMatching,
 	selectedPeople,
 	summarizeParticipants,
@@ -15,6 +16,7 @@ import {
 import { HostFrame } from '@/components/HostFrame';
 import type { HostContext } from '@/components/HostFrame';
 import { StateBox } from '@/components/StateBox';
+import { CopyText } from '@/components/CopyLink';
 import { BatchRemoveDialog } from '@/views/host/BatchRemoveDialog';
 import { RemoveParticipantDialog } from '@/views/host/RemoveParticipantDialog';
 
@@ -169,6 +171,18 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 							},
 						}),
 					]),
+					m(
+						'.roster__share',
+						m(CopyText, {
+							text: namesForSharing(shown),
+							labelKey: search.trim()
+								? 'tableAssignment.participants.copyShownNames'
+								: 'tableAssignment.participants.copyNames',
+							copiedKey: 'tableAssignment.participants.namesCopied',
+							failedKey: 'tableAssignment.participants.copyNamesFailed',
+							operation: 'tables.hostParticipants.copyNames',
+						}),
+					),
 					canRemove ? bulkBar(shown, picked) : null,
 					m(
 						'ul.roster',

@@ -423,6 +423,11 @@ const ar: Record<string, string> = {
 	'tableAssignment.remove.keep': 'لا، إبقاء',
 	'tableAssignment.remove.seated':
 		'لا يمكن إزالة من يجلس بالفعل في التوزيع المنشور. يُفضّل التحدث إليه مباشرة.',
+	'tableAssignment.participants.copyNames': 'نسخ كل الأسماء',
+	'tableAssignment.participants.copyShownNames': 'نسخ الأسماء المعروضة',
+	'tableAssignment.participants.namesCopied': 'تم نسخ الأسماء',
+	'tableAssignment.participants.copyNamesFailed':
+		'لم ينجح النسخ. حاول مرة أخرى، أو حدّد الأسماء وانسخها يدوياً.',
 	'tableAssignment.participants.manage': 'إدارة المسجّلين',
 	'tableAssignment.removeMany.selectAll': 'تحديد كل المعروضين',
 	'tableAssignment.removeMany.rowCheck': 'تحديد {{name}}',

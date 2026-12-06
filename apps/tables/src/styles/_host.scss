@@ -241,6 +241,14 @@
     border-block-end: var(--hairline) solid var(--paper-line);
   }
 
+  &__share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-block-end: var(--space-sm);
+  }
+
   &__selected {
     font-weight: var(--font-weight-semibold);
   }

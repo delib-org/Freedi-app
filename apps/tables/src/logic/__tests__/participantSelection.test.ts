@@ -3,6 +3,7 @@ import type { TableAssignmentRosterEntry } from '@freedi/shared-types';
 import {
 	allSelected,
 	inBatches,
+	namesForSharing,
 	rosterMatching,
 	selectedPeople,
 	toggleAllShown,
@@ -60,5 +61,25 @@ describe('participant selection', () => {
 	it('cuts a list into batches of at most the size', () => {
 		expect(inBatches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
 		expect(inBatches([], 2)).toEqual([]);
+	});
+});
+
+describe('namesForSharing', () => {
+	it('numbers the names one per line, in the order given', () => {
+		expect(namesForSharing(rosterMatching(PEOPLE, ''))).toBe(
+			'1. Test One\n2. Dana Levi\n3. Test Two',
+		);
+	});
+
+	it('copies only the people shown by the search', () => {
+		expect(namesForSharing(rosterMatching(PEOPLE, 'test'))).toBe('1. Test One\n2. Test Two');
+	});
+
+	it('trims stray spaces around a name', () => {
+		expect(namesForSharing([person('x', '  Noa  ', 1)])).toBe('1. Noa');
+	});
+
+	it('gives an empty text for nobody', () => {
+		expect(namesForSharing([])).toBe('');
 	});
 });

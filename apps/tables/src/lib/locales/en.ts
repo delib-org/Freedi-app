@@ -435,6 +435,11 @@ const en: Record<string, string> = {
 	'tableAssignment.remove.keep': 'No, keep',
 	'tableAssignment.remove.seated':
 		'Someone already seated in the published assignment cannot be removed. It is best to talk to them directly.',
+	'tableAssignment.participants.copyNames': 'Copy all names',
+	'tableAssignment.participants.copyShownNames': 'Copy the names shown',
+	'tableAssignment.participants.namesCopied': 'Names copied',
+	'tableAssignment.participants.copyNamesFailed':
+		'Copying did not work. Try again, or select the names and copy them by hand.',
 	'tableAssignment.participants.manage': 'Manage people',
 	'tableAssignment.removeMany.selectAll': 'Select all shown',
 	'tableAssignment.removeMany.rowCheck': 'Select {{name}}',

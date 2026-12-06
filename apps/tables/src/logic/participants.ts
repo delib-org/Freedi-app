@@ -27,6 +27,11 @@ export function rosterMatching(
 		.filter((p) => p.fullName.toLowerCase().includes(needle));
 }
 
+/** The names as a numbered list, one per line, ready to paste into WhatsApp. */
+export function namesForSharing(people: readonly TableAssignmentRosterEntry[]): string {
+	return people.map((person, index) => `${index + 1}. ${person.fullName.trim()}`).join('\n');
+}
+
 /** Whether every one of `shown` is selected (false for an empty list). */
 export function allSelected(
 	shown: readonly TableAssignmentRosterEntry[],

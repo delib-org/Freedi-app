@@ -411,6 +411,11 @@ const he: Record<string, string> = {
 	'tableAssignment.remove.keep': 'לא, להשאיר',
 	'tableAssignment.remove.seated':
 		'אי אפשר להסיר מי שכבר יושב בשיבוץ שפורסם. כדאי לדבר איתו ישירות.',
+	'tableAssignment.participants.copyNames': 'העתקת כל השמות',
+	'tableAssignment.participants.copyShownNames': 'העתקת השמות המוצגים',
+	'tableAssignment.participants.namesCopied': 'השמות הועתקו',
+	'tableAssignment.participants.copyNamesFailed':
+		'ההעתקה לא הצליחה. אפשר לנסות שוב, או לסמן את השמות ולהעתיק ידנית.',
 	'tableAssignment.participants.manage': 'ניהול נרשמים',
 	'tableAssignment.removeMany.selectAll': 'בחירת כל המוצגים',
 	'tableAssignment.removeMany.rowCheck': 'בחירת {{name}}',
