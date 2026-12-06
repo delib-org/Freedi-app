@@ -84,6 +84,18 @@
 	--action-nudge: var(--btn-primary);
 	--action-draft: var(--activity-sign);
 
+	// --- Motion (ui-polish: menu 0.32s, panel 0.42s) -------------------------
+	// Overrides the platform's 180ms / 240ms for Studio only; --motion-fast
+	// (hover colour) stays as the platform has it. prefers-reduced-motion
+	// is handled per component, as before.
+	--motion-base: 320ms;
+	--motion-slow: 420ms;
+
+	// --- Secondary button: flat tinted pill --------------------------------
+	--secondary-tint: color-mix(in srgb, var(--btn-primary) 14%, var(--card-default));
+	--secondary-tint-hover: color-mix(in srgb, var(--btn-primary) 24%, var(--card-default));
+	--secondary-tint-active: color-mix(in srgb, var(--btn-primary) 32%, var(--card-default));
+
 	// --- Layout ----------------------------------------------------------------
 	--studio-sidebar-width: 15rem; // 240px — expanded navigation
 	--studio-rail-width: 4rem; // 64px — collapsed icon rail

@@ -24,7 +24,7 @@
 		border: 1px solid var(--border-light);
 		border-radius: 12px;
 		background: var(--card-default);
-		transition: border-color 0.32s ease-in-out;
+		transition: border-color var(--motion-base) ease-in-out;
 
 		&:hover {
 			border-color: var(--text-title);
