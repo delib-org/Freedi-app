@@ -20,7 +20,7 @@ function renderUpload() {
 	const onSave = vi.fn();
 	const { container } = render(
 		<TranslationProvider initialLanguage={LanguagesEnum.en} storageKey="test-upload">
-			<StageFileUpload orgId="org-1" processId="proc-1" links={[]} onSave={onSave} />
+			<StageFileUpload orgId="org-1" processId="proc-1" onAdd={onSave} />
 		</TranslationProvider>,
 	);
 
@@ -40,7 +40,7 @@ describe('StageFileUpload', () => {
 		fireEvent.change(input, { target: { files: [file] } });
 
 		await waitFor(() => expect(onSave).toHaveBeenCalled());
-		const saved = onSave.mock.calls[0][0] as { kind: string; storagePath: string; url: string }[];
+		const saved = [onSave.mock.calls[0][0] as { kind: string; storagePath: string; url: string }];
 		expect(saved[0]).toMatchObject({ kind: 'file', url: 'https://files.example/minutes.pdf' });
 		expect(saved[0].storagePath).toMatch(
 			/^studioProcesses\/org-1\/proc-1\/\d+-[a-z0-9]+-Minutes_1\.pdf$/,

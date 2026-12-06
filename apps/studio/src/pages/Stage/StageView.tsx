@@ -1,4 +1,4 @@
-import { useState, type FC, type ReactNode } from 'react';
+import { useRef, useState, type FC, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
 	STUDIO_PROCESS_MAX_LEARNED_CHARS,
@@ -100,6 +100,8 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	const { processId, stages } = process;
 	const { view, save, saved, error } = useStageSave(orgId, processId, stored);
 	const stage = view ?? stored;
+	const latest = useRef(stage);
+	latest.current = stage;
 	const { items, loading: itemsLoading } = useStageActivities(orgId, stored);
 	const [writingLearned, setWritingLearned] = useState(false);
 	const [outsideOpen, setOutsideOpen] = useState(false);

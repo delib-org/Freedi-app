@@ -37,11 +37,11 @@ export function fileProblem(file: Pick<File, 'name' | 'size'>): FileProblem {
 export interface StageFileUploadProps {
 	orgId: string;
 	processId: string;
-	links: StudioOutsideLink[];
-	onSave: (next: StudioOutsideLink[]) => void;
+	/** Appends to the links as they are when the upload finishes, not when it began. */
+	onAdd: (link: StudioOutsideLink) => void;
 }
 
-const StageFileUpload: FC<StageFileUploadProps> = ({ orgId, processId, links, onSave }) => {
+const StageFileUpload: FC<StageFileUploadProps> = ({ orgId, processId, onAdd }) => {
 	const { t } = useTranslation();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [busy, setBusy] = useState(false);
@@ -72,18 +72,15 @@ const StageFileUpload: FC<StageFileUploadProps> = ({ orgId, processId, links, on
 			const reference = storageRef(storage, storagePath);
 			await uploadBytes(reference, file, { contentType: file.type || undefined });
 			const url = await getDownloadURL(reference);
-			onSave([
-				...links,
-				{
-					id: newItemId('ol'),
-					kind: 'file',
-					label: file.name,
-					url,
-					storagePath,
-					addedBy: '',
-					addedAt: 0,
-				},
-			]);
+			onAdd({
+				id: newItemId('ol'),
+				kind: 'file',
+				label: file.name,
+				url,
+				storagePath,
+				addedBy: '',
+				addedAt: 0,
+			});
 		} catch (err) {
 			logError(err, {
 				operation: 'StageFileUpload.upload',
