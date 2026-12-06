@@ -1,0 +1,6 @@
+// Layout only — the head, the path and the cards bring their own look.
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}

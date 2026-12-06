@@ -1,3 +1,378 @@
-// StageRow molecule (.stage-row) — one row of the process path: node, number, name,
-// now/next, [↑n], {ⓘ}, tool ×n, ›. EMPTY on purpose: batch C1 (t4) fills this file.
-// The partial is already wired into molecules/_index.scss so no lane edits an index.
+// StageRow molecule — one row of the process path: node · number · name ·
+// now/next · [↑n] · {ⓘ} · tool ×n · menu, then purpose · audience · dates, then
+// (closed stages) one line of "what we learned".
+//
+// A path, not a table: no card, no border. The rail beside the node is a 2px
+// line (solid when the stage is based on the stage before it, dashed when not;
+// darker up to the last closed stage). The whole row opens the stage: the
+// name's link is stretched over it; the small facts and the menu sit above it.
+// A hover darkens the rail beside the row, never the row's background.
+//
+// Layout of the body (the path is a container, `process-path`):
+//   narrow  "main facts" / "meta meta" / "learned learned"
+//   wide    "main meta facts" / "learned learned learned"
+// Usage: <li class="stage-row stage-row--open stage-row--rail-in-solid">…</li>
+
+@use '@freedi/shared-styles/mixins' as *;
+
+.stage-row {
+	--stage-row-node-size: 1.5rem;
+	// Where the node's centre sits below the top of the row.
+	--stage-row-node-centre: 1.5rem;
+	--stage-row-rail-in: var(--stage-rail);
+	--stage-row-rail-out: var(--stage-rail);
+
+	position: relative;
+	display: flex;
+	gap: var(--space-xs);
+	min-block-size: var(--studio-row-min-height);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	// ---- Elements: the node column and its rail ----------------------------
+
+	&__node {
+		position: relative;
+		flex: 0 0 var(--stage-row-node-size);
+		align-self: stretch;
+
+		// The rail into the node, and out of it. `border-inline-start` draws the
+		// line, so solid and dashed are one property and RTL needs no mirror.
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			inset-inline-start: calc(50% - 1px);
+			border-inline-start: 2px solid transparent;
+		}
+
+		&::before {
+			inset-block-start: 0;
+			block-size: var(--stage-row-node-centre);
+			border-inline-start-color: var(--stage-row-rail-in);
+		}
+
+		&::after {
+			inset-block-start: var(--stage-row-node-centre);
+			inset-block-end: 0;
+			border-inline-start-color: var(--stage-row-rail-out);
+		}
+	}
+
+	&__mark {
+		position: absolute;
+		inset-block-start: calc(var(--stage-row-node-centre) - 0.5rem);
+		inset-inline-start: calc(50% - 0.5rem);
+		z-index: 1;
+	}
+
+	// ---- Elements: the body --------------------------------------------------
+
+	&__body {
+		display: grid;
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'main facts'
+			'meta meta'
+			'learned learned';
+		align-items: center;
+		column-gap: var(--space-xs);
+		padding-block: 0.5rem 0.75rem;
+
+		@container process-path (min-width: 40rem) {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto;
+			grid-template-areas:
+				'main meta facts'
+				'learned learned learned';
+		}
+	}
+
+	&__main {
+		grid-area: main;
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-xs);
+		min-inline-size: 0;
+	}
+
+	&__number {
+		flex: 0 0 auto;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__link {
+		min-inline-size: 0;
+		color: var(--text-title);
+		font-weight: 600;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+
+		// The whole row is the target: the link covers it.
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: -2px;
+			border-radius: 8px;
+		}
+	}
+
+	&__name {
+		unicode-bidi: isolate;
+	}
+
+	// "Now" / "Next" are words, never only a colour.
+	&__word {
+		flex: 0 0 auto;
+		color: var(--text-title);
+		font-size: var(--font-size-xs);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	&__facts {
+		grid-area: facts;
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--space-xs);
+	}
+
+	&__source {
+		font-size: var(--font-size-xs);
+		font-weight: 600;
+	}
+
+	&__meta {
+		grid-area: meta;
+		margin: 0;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+
+	&__skipped {
+		color: var(--stage-skipped-ink);
+		font-weight: 600;
+	}
+
+	// What we learned: content, so a line at its side, in body ink.
+	&__learned {
+		grid-area: learned;
+		margin: 0.25rem 0 0;
+		padding-inline-start: var(--space-xs);
+		border-inline-start: 2px solid var(--border-light);
+		color: var(--text-body);
+		font-size: var(--font-size-sm);
+		line-height: 1.4;
+		@include line-clamp(1);
+	}
+
+	// ---- Elements: the row's menu -------------------------------------------
+
+	&__menu {
+		position: relative;
+		flex: 0 0 auto;
+	}
+
+	&__menu-button {
+		appearance: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: transparent;
+		color: var(--text-title);
+		font-size: 1.25rem;
+		line-height: 1;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--wash-primary);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+		}
+	}
+
+	&__menu-list {
+		position: absolute;
+		inset-block-start: calc(100% + 0.25rem);
+		inset-inline-end: 0;
+		z-index: 4;
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 12rem;
+		padding: 0.25rem;
+		border-radius: 12px;
+		background: var(--card-default);
+		box-shadow: var(--elevation-2);
+		animation: stage-row-menu-in 0.32s ease-in-out both;
+	}
+
+	&__menu-item {
+		appearance: none;
+		min-block-size: 2.75rem;
+		margin: 0;
+		padding: 0 var(--space-sm);
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: var(--text-title);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: var(--wash-primary);
+			outline: none;
+		}
+
+		&:disabled {
+			color: var(--text-meta);
+			cursor: default;
+			background: none;
+		}
+	}
+
+	// On a mouse the menu shows on hover or focus; on touch it is always there.
+	@media (hover: hover) and (pointer: fine) {
+		.stage-row__menu-button {
+			opacity: 0;
+			transition: opacity 0.32s ease-in-out;
+		}
+
+		&:hover .stage-row__menu-button,
+		&:focus-within .stage-row__menu-button,
+		.stage-row__menu-button[aria-expanded='true'] {
+			opacity: 1;
+		}
+	}
+
+	// ---- Modifiers: the rail -------------------------------------------------
+
+	&--rail-in-solid {
+		--stage-row-rail-in: var(--stage-rail);
+	}
+
+	&--rail-in-none {
+		--stage-row-rail-in: transparent;
+	}
+
+	&--rail-out-none {
+		--stage-row-rail-out: transparent;
+	}
+
+	&--rail-in-dashed .stage-row__node::before {
+		border-inline-start-style: dashed;
+	}
+
+	&--rail-out-dashed .stage-row__node::after {
+		border-inline-start-style: dashed;
+	}
+
+	&--rail-in-done {
+		--stage-row-rail-in: var(--stage-rail-done);
+	}
+
+	&--rail-out-done {
+		--stage-row-rail-out: var(--stage-rail-done);
+	}
+
+	&:hover {
+		--stage-row-rail-in: var(--text-title);
+		--stage-row-rail-out: var(--text-title);
+	}
+
+	&--rail-in-none:hover {
+		--stage-row-rail-in: transparent;
+	}
+
+	&--rail-out-none:hover {
+		--stage-row-rail-out: transparent;
+	}
+
+	// ---- Modifiers: state ----------------------------------------------------
+
+	// The open stage reads heavier.
+	&--open .stage-row__link {
+		font-weight: 700;
+	}
+
+	// A skipped stage sits beside the rail, which passes it by. Meta ink, never opacity.
+	&--skipped {
+		.stage-row__mark {
+			inset-inline-start: calc(50% + 0.375rem);
+		}
+
+		.stage-row__link {
+			color: var(--text-meta);
+		}
+	}
+
+	&--selected .stage-row__link {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	// ---- Modifiers: compact (beside a stage) --------------------------------
+
+	&--compact {
+		min-block-size: 2.75rem;
+
+		.stage-row__body {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'main';
+			padding-block: 0.5rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.stage-row__menu-list {
+			animation: none;
+		}
+
+		.stage-row__menu-button {
+			transition: none;
+		}
+	}
+
+	@media (prefers-contrast: more) {
+		.stage-row__menu-button:hover {
+			background: transparent;
+			outline: 1px solid var(--text-title);
+		}
+	}
+}
+
+@keyframes stage-row-menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-0.25rem);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}

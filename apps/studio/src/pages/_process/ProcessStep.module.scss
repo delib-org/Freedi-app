@@ -1,0 +1,26 @@
+// Layout only — look comes from the shared atoms.
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.field {
+	outline: none;
+}
+
+// The goal quoted: content, so a line at its side.
+.goalQuote {
+	margin: 0;
+	padding-inline-start: var(--space-xs);
+	border-inline-start: 2px solid var(--border-light);
+	color: var(--text-body);
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.error {
+	margin: 0;
+	color: var(--text-error);
+	font-size: var(--font-size-sm);
+}
