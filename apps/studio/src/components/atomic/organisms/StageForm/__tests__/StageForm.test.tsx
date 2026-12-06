@@ -72,7 +72,14 @@ describe('StageForm', () => {
 
 	it('links a survey by its survey id, not by the question the answer resolves to', async () => {
 		mocks.resolve.mockResolvedValue({
-			items: [ref({ kind: 'survey', activityId: 'head-question-1', title: 'Pool survey', tool: 'massConsensus' })],
+			items: [
+				ref({
+					kind: 'survey',
+					activityId: 'head-question-1',
+					title: 'Pool survey',
+					tool: 'massConsensus',
+				}),
+			],
 		});
 		const { onSubmit } = renderForm();
 		paste('survey_1760000000000_standin');
