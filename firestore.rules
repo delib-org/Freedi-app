@@ -1640,9 +1640,21 @@ service cloud.firestore {
                  settings.get('lessonPlan', null) != null ||
                  settings.get('classHome', null) != null));
       }
+      // The main app's createStatementObject() puts a zeroed `evaluation` on
+      // every new statement (and a random tie-breaker), so a teacher writing in
+      // the main app inside a class home was refused. Zeros carry no tally.
+      // One diff, because the create rule here runs close to the 1000-expression
+      // limit: only the random tie-breaker may differ from an all-zero block.
+      function isEmptyEvaluation(e) {
+        return e is map &&
+               e.diff({'numberOfEvaluators': 0, 'sumEvaluations': 0, 'agreement': 0,
+                       'averageEvaluation': 0, 'viewed': 0})
+                 .affectedKeys().hasOnly(['evaluationRandomNumber']);
+      }
       function presetsServerTallies(d) {
         return d.get('consensus', 0) != 0 ||
-               d.keys().hasAny(['evaluation', 'consensusValid', 'pro', 'con', 'votes', 'voted',
+               ('evaluation' in d && !isEmptyEvaluation(d.evaluation)) ||
+               d.keys().hasAny(['consensusValid', 'pro', 'con', 'votes', 'voted',
                                 'totalEvaluators', 'selections', 'topVotedOption', 'maxConsensus',
                                 'isVoted', 'PopperHebbianScore']);
       }
