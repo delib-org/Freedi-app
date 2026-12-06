@@ -3,6 +3,7 @@ import { useTranslation } from '@freedi/shared-i18n/react';
 import { ProcessHead } from '@/components/atomic/molecules/ProcessHead';
 import { ProcessPath } from '@/components/atomic/organisms/ProcessPath';
 import { useProcess } from '@/db/process';
+import { useOrg } from '@/org/OrgContext';
 import StudioPage from '../_shared/StudioPage';
 import StageView from './StageView';
 import styles from './Stage.module.scss';
@@ -21,7 +22,8 @@ export default function Stage() {
 		processId = '',
 		stageId = '',
 	} = useParams<{ orgId: string; processId: string; stageId: string }>();
-	const { data: process, loading } = useProcess(orgId, processId);
+	const { canManage } = useOrg();
+	const { data: process, loading } = useProcess(orgId, processId, canManage);
 	const stage = process?.stages.find((candidate) => candidate.stageId === stageId) ?? null;
 	const processHref = `/orgs/${orgId}/processes/${processId}`;
 

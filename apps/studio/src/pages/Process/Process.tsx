@@ -300,7 +300,7 @@ function ProcessScreen({ onRetry }: { onRetry: () => void }) {
 	const { t } = useTranslation();
 	const { orgId = '', processId = '' } = useParams<{ orgId: string; processId: string }>();
 	const { canManage } = useOrg();
-	const { data: process, loading, error } = useProcess(orgId, processId);
+	const { data: process, loading, error } = useProcess(orgId, processId, canManage);
 	const link = useOrgActivity(orgId, processId);
 	const orgHome = `/orgs/${orgId}`;
 

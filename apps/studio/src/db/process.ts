@@ -53,10 +53,14 @@ export function useOrgProcessDocs(
 export function useProcess(
 	organizationId: string | null | undefined,
 	processId: string | null | undefined,
+	canReadChildren = true,
 ): SnapshotState<StudioProcess | null> {
 	const docs = useOrgProcessDocs(organizationId);
 	const top = useStatement(processId);
-	const children = useChildren(processId);
+	// The activities under a top question are read by the people who administer it; for a
+	// viewer the list is refused (a console error on every visit), and the stored stages
+	// already carry what a viewer sees.
+	const children = useChildren(canReadChildren ? processId : null);
 	const link = useOrgActivity(organizationId, processId);
 	const stored = useMemo(
 		() => docs.data.find((process) => process.processId === processId) ?? null,
