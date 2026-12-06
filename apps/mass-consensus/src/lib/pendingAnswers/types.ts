@@ -59,6 +59,8 @@ export interface PendingAnswerSettings {
   /** Per-question minimum word count; undefined or <= 0 means no minimum. */
   minWords?: number;
   suggestionMode?: SuggestionMode;
+  /** False only when the host turned AI wording help off on the question; undefined means on. */
+  phrasingHelp?: boolean;
 }
 
 /** The question an answer belongs to, kept so "Edit" can reopen its modal from any screen. */

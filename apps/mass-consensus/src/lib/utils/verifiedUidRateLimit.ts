@@ -18,6 +18,7 @@ export interface VerifiedUidLimit {
 export const AI_UID_RATE_LIMIT = {
   feedback: { action: 'ai-feedback', maxRequests: 5, windowMs: MINUTE_MS },
   rewriteComment: { action: 'ai-rewrite-comment', maxRequests: 10, windowMs: MINUTE_MS },
+  phraseAnswer: { action: 'ai-phrase-answer', maxRequests: 10, windowMs: MINUTE_MS },
   submitComment: { action: 'submit-comment', maxRequests: 20, windowMs: MINUTE_MS },
 } as const satisfies Record<string, VerifiedUidLimit>;
 

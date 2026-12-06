@@ -121,6 +121,19 @@ export const API = {
 } as const;
 
 /**
+ * Phrasing help: a participant asks AI for a clear, neutral wording of their
+ * answer before adding it (same server prompt as the main app).
+ */
+export const PHRASING_HELP = {
+  /** How long a phone waits for a proposal before the request is given up. */
+  REQUEST_TIMEOUT_MS: 20 * TIME.SECOND,
+  /** Failures in a row after which the help is shown as unavailable for this box. */
+  MAX_FAILURES_IN_A_ROW: 2,
+  /** Longest text the server accepts (functions: PHRASING_MAX_INPUT_LENGTH). */
+  MAX_INPUT_LENGTH: 6000,
+} as const;
+
+/**
  * Swipe interaction constants
  */
 export const SWIPE = {

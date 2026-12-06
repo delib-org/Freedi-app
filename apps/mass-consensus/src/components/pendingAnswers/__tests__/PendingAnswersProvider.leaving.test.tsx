@@ -12,6 +12,8 @@ const mockShowToast = jest.fn<void, [Omit<Toast, 'id'>]>();
 let mockPathname = '/s/survey/q/0';
 
 jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }));
+// The answer box offers wording help; its API reaches the Firebase client, which jsdom cannot load.
+jest.mock('@/lib/phrasing/phrasingApi', () => ({ requestPhrasingHelp: jest.fn() }));
 jest.mock('@freedi/shared-i18n/next', () => {
   const translator = {
     t: (key: string) => key,

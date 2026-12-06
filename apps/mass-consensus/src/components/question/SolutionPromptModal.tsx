@@ -13,6 +13,7 @@ import type {
 } from '@/lib/pendingAnswers/types';
 import { countWords } from '@/lib/utils/wordCount';
 import InlineMarkdown from '../shared/InlineMarkdown';
+import PhrasingHelp, { type PhrasingApplyMode } from './phrasing/PhrasingHelp';
 import styles from './SolutionPromptModal.module.css';
 
 interface SolutionPromptModalProps {
@@ -65,6 +66,9 @@ export default function SolutionPromptModal({
   const [text, setText] = useState(initialText);
   const [isQuestionExpanded, setIsQuestionExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  /** Where the focus goes once a suggested wording is in the box. */
+  const [focusAfterWording, setFocusAfterWording] = useState<PhrasingApplyMode | null>(null);
 
   const { minWords } = settings;
   const characterCount = text.length;
@@ -100,6 +104,20 @@ export default function SolutionPromptModal({
     textarea.style.overflowY = textarea.scrollHeight > maxHeight ? 'auto' : 'hidden';
   }, [text, isOpen]);
 
+  // The proposal's buttons are gone once it is applied; the focus must not be lost with them
+  useEffect(() => {
+    if (!focusAfterWording) return;
+
+    (focusAfterWording === 'edit' ? textareaRef : submitRef).current?.focus();
+    setFocusAfterWording(null);
+  }, [focusAfterWording]);
+
+  /** A suggested wording replaces the text in the box. It is never submitted from here. */
+  const handleWording = (wording: string, mode: PhrasingApplyMode) => {
+    setText(wording);
+    setFocusAfterWording(mode);
+  };
+
   const handleSubmit = () => {
     if (!isValid) return;
 
@@ -108,6 +126,9 @@ export default function SolutionPromptModal({
     onSubmitted();
   };
 
+  const isCountInvalid =
+    (characterCount > 0 && characterCount < VALIDATION.MIN_SOLUTION_LENGTH) ||
+    characterCount > VALIDATION.MAX_SOLUTION_LENGTH;
   const modalTitle = requiresSolution ? t('Share Your Perspective First') : title;
 
   return (
@@ -160,7 +181,7 @@ export default function SolutionPromptModal({
         />
 
         <div className={styles.charCount}>
-          <span className={characterCount < VALIDATION.MIN_SOLUTION_LENGTH && characterCount > 0 ? styles.invalid : ''}>
+          <span className={isCountInvalid ? styles.invalid : ''}>
             {characterCount}/{VALIDATION.MAX_SOLUTION_LENGTH}
           </span>
           {characterCount > 0 && characterCount < VALIDATION.MIN_SOLUTION_LENGTH && (
@@ -174,11 +195,20 @@ export default function SolutionPromptModal({
           )}
         </div>
 
+        <PhrasingHelp
+          text={text}
+          questionText={question.questionText}
+          isTextValid={isValid}
+          isOffered={settings.phrasingHelp !== false}
+          onApply={handleWording}
+        />
+
         {notice && <p className={styles.error}>{notice}</p>}
 
         <div className={styles.actions}>
           <button
             type="button"
+            ref={submitRef}
             className={styles.primaryButton}
             onClick={handleSubmit}
             disabled={!isValid}
