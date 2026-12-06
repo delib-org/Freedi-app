@@ -1,0 +1,114 @@
+// "Link an existing activity": the finder, then one named row per choice.
+
+.step {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.chosen {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chosenRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--space-sm);
+	padding-inline-start: var(--space-sm);
+	border-inline-start: 2px solid var(--border-subtle);
+	transition: border-color 0.2s ease;
+
+	&:focus-within,
+	&:hover {
+		border-inline-start-color: var(--text-title);
+	}
+
+	@media (max-width: 40rem) {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+}
+
+.chosenName {
+	min-inline-size: 0;
+	overflow: hidden;
+	color: var(--text-title);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.fieldLabel {
+	color: var(--text-caption);
+	font-size: var(--font-size-sm);
+}
+
+.input {
+	min-block-size: 2.75rem;
+	padding-inline: var(--space-sm);
+	border: 0;
+	border-radius: 1.375rem;
+	background: var(--wash-primary);
+	color: var(--text-title);
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+
+	@media (prefers-contrast: more) {
+		outline: 1px solid currentcolor;
+	}
+}
+
+.remove {
+	min-inline-size: 2.75rem;
+	min-block-size: 2.75rem;
+	border: 0;
+	background: transparent;
+	color: var(--text-caption);
+	font-size: 1.25rem;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		border-radius: 50%;
+	}
+}
+
+.problems,
+.moves {
+	margin: 0;
+	padding: 0 0 0 var(--space-md);
+	color: var(--text-body);
+}
+
+.problems {
+	color: var(--error-text);
+	background: var(--error-bg);
+	border-radius: 8px;
+	padding-block: var(--space-xs);
+}
+
+.error {
+	margin: 0;
+	color: var(--error-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chosenRow {
+		transition: none;
+	}
+}

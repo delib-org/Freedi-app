@@ -1,0 +1,127 @@
+// PopMenu — a button and the list it opens. One look for the button: a flat
+// tinted pill (44px, no border, no shadow); high contrast gets an outline in
+// place of the tint. Opening and closing take the same calm time.
+
+.root {
+	position: relative;
+	flex: 0 0 auto;
+}
+
+.button {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-xs);
+	min-block-size: 2.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: var(--wash-primary);
+	color: var(--text-title);
+	font: inherit;
+	line-height: 1;
+	cursor: pointer;
+	transition: opacity var(--motion-base) var(--motion-ease);
+
+	&:hover {
+		opacity: 0.85;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+}
+
+.dots {
+	inline-size: 2.75rem;
+	font-size: 1.25rem;
+}
+
+.pill {
+	padding-inline: var(--space-md);
+	font-weight: 600;
+}
+
+.list {
+	position: absolute;
+	inset-block-start: calc(100% + 0.25rem);
+	inset-inline-end: 0;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 12rem;
+	padding: 0.25rem;
+	border-radius: 12px;
+	background: var(--card-default);
+	box-shadow: var(--elevation-2);
+	animation: pop-menu-in 0.32s ease-in-out both;
+}
+
+.item {
+	appearance: none;
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-block-size: 2.75rem;
+	margin: 0;
+	padding: 0 var(--space-sm);
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--text-title);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		background: var(--wash-primary);
+		outline: none;
+	}
+
+	&:disabled {
+		color: var(--text-meta);
+		cursor: default;
+	}
+}
+
+.current {
+	font-weight: 700;
+}
+
+.check {
+	inline-size: 1rem;
+	text-align: center;
+}
+
+@keyframes pop-menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-0.25rem);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.button {
+		transition: none;
+	}
+
+	.list {
+		animation: none;
+	}
+}
+
+@media (prefers-contrast: more) {
+	.button {
+		background: transparent;
+		outline: 1px solid var(--text-title);
+	}
+}

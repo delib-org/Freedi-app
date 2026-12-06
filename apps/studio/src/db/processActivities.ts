@@ -52,6 +52,8 @@ export interface StageActivityView {
 	runState: ActivityRunState | null;
 	/** Live numbers of this activity (`source: 'live'`); empty until they arrive. */
 	numbers: StudioKeyNumberView[];
+	/** The loaded statement (a statement or a survey's head question); undefined for Tables or while loading. */
+	statement?: Statement;
 	/** Tables only: the registration's own status. */
 	tableStatus?: TableAssignmentStatus;
 }
@@ -248,6 +250,7 @@ export function useStageActivities(
 
 				return {
 					...common,
+					statement,
 					title: link?.surveyTitle?.trim() || statement?.statement || ref.title,
 					tool,
 					lookup,
@@ -264,6 +267,7 @@ export function useStageActivities(
 
 			return {
 				...common,
+				statement,
 				title: statement?.statement?.trim() || ref.title,
 				tool,
 				lookup,
