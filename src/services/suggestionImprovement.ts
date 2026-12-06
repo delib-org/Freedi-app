@@ -163,7 +163,7 @@ function readProposal(data: unknown): PhrasingHelpResult {
 }
 
 /**
- * Asks `improveSuggestion` (mode 'phrasing') for a clearer wording of an answer.
+ * Asks `improveSuggestion` (mode 'phrasing') for a clear, neutral wording of an answer.
  * Never throws: the caller shows one of three states. Gives up after
  * PHRASING_HELP.REQUEST_TIMEOUT_MS; `signal` lets the caller stop waiting earlier.
  */

@@ -12,7 +12,7 @@ interface ImproveSuggestionRequest {
 	comments?: { content: string }[];
 	/**
 	 * Absent: the existing modes (comments, instructions, automatic). 'phrasing':
-	 * a clearer wording of the participant's own answer, nothing added
+	 * a clear, neutral wording of the participant's own answer, nothing added
 	 * (services/phrasing-help.ts); `instructions` and `comments` are ignored.
 	 */
 	mode?: string;

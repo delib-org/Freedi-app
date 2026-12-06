@@ -6,7 +6,7 @@ import { PHRASING_HELP, VALIDATION } from '@/constants/common';
 import type { FlowDraft } from './createStatementFlow';
 
 /**
- * Phrasing help ("Help me phrase it") as a pure state machine
+ * Phrasing help ("Make it clear and neutral") as a pure state machine
  * (IA spec docs/ia/main-group-size-and-phrasing-help.md, part B).
  * The hook (usePhrasingHelp) makes the request; this file decides what the
  * participant sees next. Nothing here publishes or changes the draft.
@@ -115,7 +115,7 @@ export function phrasingReducer(state: PhrasingState, event: PhrasingEvent): Phr
 
 			return { ...state, status: 'idle', original: null, proposal: null };
 		case 'DRAFT_EDITED':
-			// "Already clear" was about the text as it was.
+			// "Already clear and neutral" was about the text as it was.
 			return state.status === 'same' ? { ...state, status: 'idle', original: null } : state;
 		default:
 			return state;

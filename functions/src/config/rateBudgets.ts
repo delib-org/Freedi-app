@@ -82,7 +82,8 @@ export const RATE_BUDGETS = {
 	// No IP budget: a whole school rates at once from one address.
 	getAnswerBatch: budget('getAnswerBatch', 300, 500000),
 
-	// Also carries the main app's phrasing help (mode 'phrasing'): a participant,
+	// Also carries phrasing help (mode 'phrasing') for the main app and, through its
+	// server route, Mass Consensus: a participant,
 	// anonymous included, asks on a tap, a few times per answer at most.
 	improveSuggestion: budget('improveSuggestion', 30, 10000, SCHOOL_IP_HOUR),
 	analyzeFalsifiability: budget('analyzeFalsifiability', 30, 5000, SCHOOL_IP_HOUR),

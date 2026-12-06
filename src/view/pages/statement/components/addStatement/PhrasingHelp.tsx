@@ -34,7 +34,7 @@ const Wording: FC<WordingProps> = ({ label, wording, isSuggested = false }) => (
 );
 
 /**
- * "Help me phrase it" (IA spec docs/ia/main-group-size-and-phrasing-help.md,
+ * "Make it clear and neutral" (IA spec docs/ia/main-group-size-and-phrasing-help.md,
  * part B): the entry point, the wait, the before/after proposal and the notes.
  * Shared by the two sheets that add an answer; the sheet owns the text.
  */
