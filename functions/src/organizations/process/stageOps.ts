@@ -10,6 +10,10 @@ import {
 	type StudioProcessActivityRef,
 	type StudioProcessStage,
 	type StudioStagePatch,
+	type ProcessTool,
+	stageTools,
+	toolOfRef,
+	withTools,
 } from '@freedi/shared-types';
 import { cleanText, nullToUndefined } from './requestHelpers';
 
@@ -167,21 +171,23 @@ function newStage(
 		throw new HttpsError('resource-exhausted', 'This process has too many stages');
 	}
 	const name = cleanText(nullToUndefined(patch.name) ?? '');
-	const tool = nullToUndefined(patch.tool);
+	const tools = requestedTools(patch);
 	if (!name) throw new HttpsError('invalid-argument', 'A new stage needs a name');
-	if (!tool) throw new HttpsError('invalid-argument', 'A new stage needs a tool');
+	if (!tools) throw new HttpsError('invalid-argument', 'A new stage needs a tool');
 
-	return {
-		stageId,
-		name,
-		tool,
-		// Entering a process that already happened: stages default to closed.
-		state: nullToUndefined(patch.state) ?? (process.alreadyHappened ? 'closed' : 'planned'),
-		sourceStageIds: [],
-		keyNumbers: [],
-		activities: [],
-		outsideLinks: [],
-	};
+	return withTools(
+		{
+			stageId,
+			name,
+			// Entering a process that already happened: stages default to closed.
+			state: nullToUndefined(patch.state) ?? (process.alreadyHappened ? 'closed' : 'planned'),
+			sourceStageIds: [],
+			keyNumbers: [],
+			activities: [],
+			outsideLinks: [],
+		},
+		tools,
+	);
 }
 
 function applyName(stage: StudioProcessStage, name: string | null | undefined): void {
@@ -193,17 +199,47 @@ function applyName(stage: StudioProcessStage, name: string | null | undefined): 
 	stage.name = text;
 }
 
-function applyTool(stage: StudioProcessStage, tool: StudioProcessStage['tool'] | null | undefined) {
-	if (tool === undefined || tool === null || tool === stage.tool) return;
-	// What a stage holds is what its tool says; changing it under activities
-	// would leave them on the wrong tool.
-	if (stage.activities.length > 0) {
+/** The tools a patch asks for: `tools`, else the legacy single `tool` as a one-item list. */
+function requestedTools(patch: StudioStagePatch): ProcessTool[] | undefined {
+	const tools = nullToUndefined(patch.tools);
+	if (tools) return Array.from(new Set(tools));
+	const tool = nullToUndefined(patch.tool);
+
+	return tool ? [tool] : undefined;
+}
+
+/** A reference's tool as the server knows it: its hint or kind, else the stage's first tool. */
+function activityToolOf(
+	stage: StudioProcessStage,
+	ref: StudioProcessActivityRef,
+): ProcessTool | undefined {
+	return toolOfRef(ref) ?? stage.tools?.[0] ?? stage.tool;
+}
+
+/**
+ * Sets the stage's tools. Ticking is for planning; a tool may be dropped only
+ * while no activity in the stage runs on it (the tools come from the links).
+ * The legacy `tool` is kept as `tools[0]` for older readers.
+ */
+function applyTools(stage: StudioProcessStage, patch: StudioStagePatch): void {
+	const desired = requestedTools(patch);
+	if (!desired) return;
+	const held = new Set(
+		stage.activities.flatMap((ref) => {
+			const tool = activityToolOf(stage, ref);
+
+			return tool ? [tool] : [];
+		}),
+	);
+	const dropped = Array.from(held).find((tool) => !desired.includes(tool));
+	if (dropped) {
 		throw new HttpsError(
 			'failed-precondition',
-			'The tool can change only while the stage has no activities',
+			'A tool can be removed only while the stage has no activities on it',
+			{ tool: dropped, reason: 'tool-in-use' },
 		);
 	}
-	stage.tool = tool;
+	withTools(stage, desired);
 }
 
 function applyPurpose(
@@ -245,7 +281,7 @@ export function applyStageSave(
 			if (state !== 'skipped' && patch.skipReason === undefined) delete stage.skipReason;
 		}
 	}
-	applyTool(stage, patch.tool);
+	applyTools(stage, patch);
 	applyPurpose(stage, patch.purpose);
 	applyClearable(stage, 'audience', patch.audience);
 	applyClearable(stage, 'processingNote', patch.processingNote);
@@ -406,6 +442,14 @@ export function applyLink(
 		stage.activities.push(ref);
 		activityIds.push(ref.activityId);
 	}
+
+	// Linking an activity of a tool the stage lacks adds that tool (the same transaction).
+	const known = stageTools(stage);
+	const added = stage.activities.flatMap((ref) =>
+		ref.tool && !known.includes(ref.tool) ? [ref.tool] : [],
+	);
+	if (added.length > 0) withTools(stage, [...known, ...added]);
+	else if (!stage.tools) withTools(stage, known);
 
 	// Moving an anchored activity back into a stage cancels a past detach.
 	if (process.detachedActivityIds?.length) {

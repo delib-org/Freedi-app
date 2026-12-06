@@ -8,6 +8,7 @@ import {
 	type Survey,
 	type TableAssignment,
 	isClassHome,
+	acceptToolHint,
 	isClassLesson,
 	toolOfStatement,
 } from '@freedi/shared-types';
@@ -42,6 +43,13 @@ export type ProcessRefRefusal =
 	| 'not-host'
 	/** A survey with no questions yet. */
 	| 'no-questions';
+
+/** One reference to resolve: the id, and the tool the pasted link's host named, if any. */
+export interface ResolveInput {
+	kind: StudioProcessRefKind;
+	id: string;
+	tool?: ProcessTool | null;
+}
 
 /** Who is asking and whom the organization trusts. */
 export interface ResolveContext {
@@ -146,11 +154,17 @@ async function readStatement(statementId: string): Promise<Statement | null> {
 	return snap.exists ? (snap.data() as Statement) : null;
 }
 
-async function resolveStatement(inputId: string, ctx: ResolveContext): Promise<ResolvedActivity> {
+async function resolveStatement(
+	inputId: string,
+	ctx: ResolveContext,
+	hint: ProcessTool | null | undefined,
+): Promise<ResolvedActivity> {
 	const statement = await readStatement(inputId);
 	if (!statement) return refused('statement', inputId, 'not-found');
 
-	const tool = toolOfStatement(statement);
+	// The link's host decides what an old session with no marker is; the server only
+	// accepts a hint that fits the data.
+	const tool = acceptToolHint(hint, 'statement', statement) ?? toolOfStatement(statement);
 	const title = boundedTitle(statement.statement);
 	const base: ResolvedActivity = {
 		kind: 'statement',
@@ -241,12 +255,12 @@ async function resolveTable(inputId: string, ctx: ResolveContext): Promise<Resol
 
 /** Resolves one reference. Never throws for a refusal; throws only for an outage. */
 export async function resolveActivityRef(
-	ref: { kind: StudioProcessRefKind; id: string },
+	ref: ResolveInput,
 	ctx: ResolveContext,
 ): Promise<ResolvedActivity> {
 	switch (ref.kind) {
 		case 'statement':
-			return resolveStatement(ref.id, ctx);
+			return resolveStatement(ref.id, ctx, ref.tool);
 		case 'survey':
 			return resolveSurvey(ref.id, ctx);
 		case 'tableAssignment':
@@ -256,7 +270,7 @@ export async function resolveActivityRef(
 
 /** Resolves several references in order (reads run together). */
 export async function resolveActivityRefs(
-	refs: ReadonlyArray<{ kind: StudioProcessRefKind; id: string }>,
+	refs: readonly ResolveInput[],
 	ctx: ResolveContext,
 ): Promise<ResolvedActivity[]> {
 	return Promise.all(refs.map((ref) => resolveActivityRef(ref, ctx)));

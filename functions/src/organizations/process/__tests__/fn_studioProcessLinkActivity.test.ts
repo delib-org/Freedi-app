@@ -25,7 +25,7 @@ const link = asHandler<Record<string, unknown>, { activityIds: string[]; version
 	fn_studioProcessLinkActivity,
 );
 
-type RefInput = { kind: string; id: string; label?: string | null };
+type RefInput = { kind: string; id: string; label?: string | null; tool?: string | null };
 
 function linkInto(stageId: string, refs: RefInput[], move?: boolean | null) {
 	return link(call({ organizationId: ORG, processId: TOP, stageId, refs, move }));
@@ -171,35 +171,49 @@ describe('fn_studioProcessLinkActivity', () => {
 			expect(kit.readLink('q1')).toBeUndefined();
 		});
 
-		it('adds none when one ref is of a kind the stage tool cannot hold', async () => {
+		it('adds a second tool to the stage when a ref of another tool is linked', async () => {
 			kit.seedTable('t1', 'alice');
-			let caught: { code?: string; details?: unknown } | undefined;
-			try {
-				await linkInto('stage-aaa', [
-					{ kind: 'statement', id: 'q1' },
-					{ kind: 'tableAssignment', id: 't1' },
-				]);
-			} catch (error) {
-				caught = error as { code?: string; details?: unknown };
-			}
 
-			expect(caught?.code).toBe('failed-precondition');
-			expect(caught?.details).toMatchObject({
-				kind: 'tableAssignment',
-				id: 't1',
-				reason: 'wrong-tool',
-			});
-			expect(stageRefs('stage-aaa')).toHaveLength(0);
-			expect(kit.readLink('q1')).toBeUndefined();
+			await linkInto('stage-aaa', [
+				{ kind: 'statement', id: 'q1' },
+				{ kind: 'tableAssignment', id: 't1' },
+			]);
+
+			const stage = kit.readProcess().stages[0];
+			expect(stage.tools).toEqual(['main', 'tables']);
+			expect(stage.tool).toBe('main');
+			expect(stageRefs('stage-aaa').map((ref) => ref.tool)).toEqual(['main', 'tables']);
 		});
 
-		it('refuses any ref on an outside-the-apps stage', async () => {
+		it('adds a tool to a legacy stage that has only `tool`', async () => {
+			kit.seedTable('t1', 'alice');
+
+			await linkInto('stage-aaa', [{ kind: 'tableAssignment', id: 't1' }]);
+
+			expect(kit.readProcess().stages[0]).toMatchObject({
+				tool: 'main',
+				tools: ['main', 'tables'],
+			});
+		});
+
+		it('links into an outside stage and adds the tool', async () => {
 			kit.seedProcess([kit.makeStage('stage-out', { tool: 'outside' })]);
 
-			await expectHttpsError(
-				linkInto('stage-out', [{ kind: 'statement', id: 'q1' }]),
-				'failed-precondition',
-			);
+			await linkInto('stage-out', [{ kind: 'statement', id: 'q1' }]);
+
+			expect(kit.readProcess().stages[0].tools).toEqual(['outside', 'main']);
+		});
+
+		it('stores an accepted tool hint and falls back for a hint that does not fit', async () => {
+			kit.seedStatement('q2', { creatorId: 'bob' });
+
+			await linkInto('stage-aaa', [
+				{ kind: 'statement', id: 'q1', tool: 'join' },
+				{ kind: 'statement', id: 'q2', tool: 'class' },
+			]);
+
+			expect(stageRefs('stage-aaa').map((ref) => ref.tool)).toEqual(['join', 'main']);
+			expect(kit.readProcess().stages[0].tools).toEqual(['main', 'join']);
 		});
 
 		it('refuses more than a stage can hold, before writing any record', async () => {

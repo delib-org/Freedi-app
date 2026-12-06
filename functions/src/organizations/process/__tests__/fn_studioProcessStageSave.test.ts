@@ -140,6 +140,41 @@ describe('fn_studioProcessStageSave', () => {
 		]);
 	});
 
+	describe('tools', () => {
+		const joinRef = {
+			kind: 'statement',
+			activityId: 'j1',
+			statementId: 'j1',
+			title: 'J',
+			addedBy: 'alice',
+			addedAt: 1,
+			tool: 'join',
+		};
+
+		it('creates a stage with several tools and keeps tool = tools[0]', async () => {
+			await saveStage('stage-one', { name: 'A', tools: ['tables', 'join'] });
+
+			expect(kit.readProcess().stages[0]).toMatchObject({ tool: 'tables', tools: ['tables', 'join'] });
+		});
+
+		it('maps the legacy `tool` onto `tools`', async () => {
+			await saveStage('stage-one', { name: 'A', tool: 'sign' });
+
+			expect(kit.readProcess().stages[0].tools).toEqual(['sign']);
+		});
+
+		it('refuses unticking a tool that still has activities, and allows an unused one', async () => {
+			kit.seedProcess([
+				kit.makeStage('stage-one', { tools: ['tables', 'join'], activities: [joinRef as never] }),
+			]);
+
+			await expectHttpsError(saveStage('stage-one', { tools: ['tables'] }), 'failed-precondition');
+			await saveStage('stage-one', { tools: ['join'] });
+
+			expect(kit.readProcess().stages[0].tools).toEqual(['join']);
+		});
+	});
+
 	describe('tool', () => {
 		const sign = {
 			kind: 'statement',
