@@ -15,12 +15,16 @@ import { EmptyState } from '@/components/atomic/atoms/EmptyState';
 import { Skeleton } from '@/components/atomic/atoms/Skeleton';
 import type { PopMenuItem } from '@/components/atomic/molecules/PopMenu';
 import { StageSources, type StageSourceLink } from '@/components/atomic/molecules/StageSources';
+import { useAuth } from '@/auth/AuthContext';
+import { useOrgActivity } from '@/db/orgActivities';
 import { useStageActivities } from '@/db/process';
 import { useOrg } from '@/org/OrgContext';
 import { stageNumber, sumKeyNumbers, usedIn } from '@/process/processView';
-import { neighbours, primaryAction } from '@/process/stageModel';
+import { canCreateInStage, neighbours, primaryAction } from '@/process/stageModel';
 import ConfirmDialog from '../_activity/ConfirmDialog';
 import { useStatusToast } from '../_activity/StatusToast';
+import CreateInStage from './CreateInStage';
+import LinkActivityStep from './LinkActivityStep';
 import StageActivities from './StageActivities';
 import StageFacts from './StageFacts';
 import StageHead from './StageHead';
@@ -89,7 +93,7 @@ interface StageBodyProps {
 }
 
 const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePager }) => {
-	const { t } = useTranslation();
+	const { t, tWithParams } = useTranslation();
 	const { canManage } = useOrg();
 	const navigate = useNavigate();
 	const { toast, show: showToast } = useStatusToast();
@@ -99,6 +103,9 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	const { items, loading: itemsLoading } = useStageActivities(orgId, stored);
 	const [writingLearned, setWritingLearned] = useState(false);
 	const [outsideOpen, setOutsideOpen] = useState(false);
+	const [dialog, setDialog] = useState<'create' | 'link' | null>(null);
+	const { user } = useAuth();
+	const { data: topLinked } = useOrgActivity(orgId, processId);
 	const ops = useStageOps(orgId, process, stage, save);
 
 	const processHref = `/orgs/${orgId}/processes/${processId}`;
@@ -146,6 +153,7 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 	});
 
 	const changeState = (state: StageState) => ops.changeState(state);
+	const canCreate = canCreateInStage(stage.tool, topLinked !== null);
 
 	const primary = (() => {
 		if (!canManage) return null;
@@ -160,6 +168,17 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 					text={t('Close the stage')}
 					variant="primary"
 					onClick={() => changeState('closed')}
+				/>
+			);
+		}
+		if (lead === 'addActivity' || lead === 'linkActivity') {
+			const create = lead === 'addActivity' && canCreate;
+
+			return (
+				<Button
+					text={create ? t('Add an activity') : t('Link an existing activity')}
+					variant="primary"
+					onClick={() => setDialog(create ? 'create' : 'link')}
 				/>
 			);
 		}
@@ -273,6 +292,22 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 				labelSuggestions={labelSuggestions}
 				onChangeState={changeState}
 				onToast={showToast}
+				actions={
+					<>
+						{canCreate && (
+							<Button
+								text={t('Add an activity')}
+								variant="secondary"
+								onClick={() => setDialog('create')}
+							/>
+						)}
+						<Button
+							text={t('Link an existing activity')}
+							variant="secondary"
+							onClick={() => setDialog('link')}
+						/>
+					</>
+				}
 			/>
 		);
 
@@ -348,6 +383,37 @@ const StageBody: FC<StageBodyProps> = ({ orgId, process, stage: stored, hidePage
 					operation="Stage.removeStage"
 					onConfirm={ops.confirmRemove}
 					onCancel={ops.cancelRemove}
+				/>
+			)}
+
+			{canManage && dialog === 'link' && user && (
+				<LinkActivityStep
+					orgId={orgId}
+					userId={user.uid}
+					process={process}
+					stage={stage}
+					labelSuggestions={labelSuggestions}
+					onClose={() => setDialog(null)}
+					onSetTool={async (tool) => {
+						await save({ tool });
+					}}
+					onLinked={(count) => {
+						setDialog(null);
+						showToast(tWithParams('Linked {{count}} activities', { count }));
+					}}
+				/>
+			)}
+			{canManage && dialog === 'create' && (
+				<CreateInStage
+					orgId={orgId}
+					processId={processId}
+					stage={stage}
+					onClose={() => setDialog(null)}
+					onError={showToast}
+					onCreated={() => {
+						setDialog(null);
+						showToast(t('Activity added to this stage'));
+					}}
 				/>
 			)}
 

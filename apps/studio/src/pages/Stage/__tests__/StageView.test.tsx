@@ -18,6 +18,12 @@ const processUpdate = vi.fn();
 vi.mock('@/db/process', () => ({
 	useStageActivities: (...args: unknown[]) => useStageActivities(...args),
 }));
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
+vi.mock('@/db/orgActivities', () => ({
+	useOrgActivity: () => ({ data: null, loading: false, error: null }),
+}));
+vi.mock('../LinkActivityStep', () => ({ default: () => <div data-testid="link-step" /> }));
+vi.mock('../CreateInStage', () => ({ default: () => <div data-testid="create-step" /> }));
 vi.mock('@/org/OrgContext', () => ({ useOrg: () => useOrg() }));
 vi.mock('@/db/processFunctions', () => ({
 	studioProcessStageSave: (...args: unknown[]) => stageSave(...args),
