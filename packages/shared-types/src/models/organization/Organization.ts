@@ -1,4 +1,4 @@
-import { InferOutput, array, number, object, string, enum_, optional, nullable } from 'valibot';
+import { InferOutput, array, boolean, number, object, string, enum_, optional, nullable } from 'valibot';
 import { Access } from '../TypeEnums';
 
 /**
@@ -165,6 +165,12 @@ export const OrganizationActivitySchema = object({
 	surveyId: optional(string()),
 	surveyTitle: optional(string()),
 	surveyQuestionIds: optional(array(string())),
+	/**
+	 * Set when the record was made by a Studio process stage link rather than as
+	 * a board card: it is hidden from the board list and does not count in
+	 * `questionCount`. Removed with the last stage reference.
+	 */
+	viaProcess: optional(boolean()),
 });
 
 export type OrganizationActivity = InferOutput<typeof OrganizationActivitySchema>;

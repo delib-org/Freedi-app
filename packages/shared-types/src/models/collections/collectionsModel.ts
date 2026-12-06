@@ -171,6 +171,7 @@ export enum Collections {
     // WizCol Studio — "Start a question with AI" (Cloud-Function-only writes)
     studioPlanSessions = 'studioPlanSessions',
     scheduledActions = 'scheduledActions',
+    studioProcesses = 'studioProcesses',
     studioRateLimits = 'studioRateLimits',
 
     odysseyDigestState = 'odysseyDigestState',
