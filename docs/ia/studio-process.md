@@ -1,6 +1,6 @@
 # Studio: Process (תהליך), a participation process across several apps — IA spec
 
-Status: draft
+Status: agreed (2026-12-06; three facts still owed by Tal, §9 Q8)
 Date: 2026-12-06
 Supersedes: nothing in `docs/ia/`. It replaces Studio's "question → flat list of activities" structure (`OrgQuestions`, `QuestionDashboard`). The Agora workspace of `studio-teacher-approval.md` is untouched; its note that "board" means an organization's question board is retired here (§3).
 
@@ -68,7 +68,7 @@ Holds without bending: sources that skip a stage (5 ← 3), two sources on one s
 Two places where the model is stretched, both held by a small refinement: (a) the per-table link between a session in stage 3 and its charter in stage 4 is carried by the matching activity labels, not by a formal activity-to-activity source (§9 Q4); (b) "comment and sign" is one purpose, `decide` (§9 Q3).
 
 ## 3. Labels
-One name per concept. Studio strings live in `packages/shared-i18n/src/languages/{he,en,ar,de,es,fa,nl}.json`; Studio keys are the English text. The plain English words "Draft", "Comment", "Open", "Closed" and "Running" are already keys shared with other apps, three of them with other Hebrew (Draft → טיוטה, Comment → תגובה, Running → רץ), so the **enumerated values** below use id-style keys (`process.…`), as MC already does in the same files. (?) marks Hebrew proposed here that Tal has not seen.
+One name per concept. Studio strings live in `packages/shared-i18n/src/languages/{he,en,ar,de,es,fa,nl}.json`; Studio keys are the English text. The plain English words "Draft", "Comment", "Open", "Closed" and "Running" are already keys shared with other apps, three of them with other Hebrew (Draft → טיוטה, Comment → תגובה, Running → רץ), so the **enumerated values** below use id-style keys (`process.…`), as MC already does in the same files. (?) marks Hebrew proposed here; Tal accepted all of it on 2026-12-06.
 
 | Concept | EN label | HE label | i18n key (NEW unless noted) | Route segment | Code type | Synonyms to retire |
 |---|---|---|---|---|---|---|
@@ -223,7 +223,20 @@ Mismatch states that have a place on the stage screen: stage closed while an act
 - **Trace**: backwards by "מבוסס על" on each stage, forwards by "שימש את". No separate trace screen in P1.
 
 ## 9. Open questions and assumptions
-Assumptions the spec is built on. Tal has not confirmed A1–A5; A6–A10 are mine.
+**Decided 2026-12-06.** Tal read the questions below and answered "מקבל את ההמלצות". So:
+- A1–A5 are confirmed. A7–A10 stand as written.
+- Q1 yes: "תהליך" everywhere in Studio, side menu included.
+- Q2: every Hebrew label proposed in §3 stands.
+- Q3: one purpose per stage.
+- Q4: the shared activity label is enough; no activity-to-activity source.
+- Q5: "תוכנית", not "מתווה".
+- Q6: Studio says "הרשמה לשולחנות". No recommendation was put to Tal on renaming inside Tables and Class, so those apps keep their own words for now; aligning them is a separate decision.
+- Q7: one processing note per stage (the spec's default; no per-source lines).
+- Q9 yes: an item linked into a stage of a bigger process leaves the Processes list.
+- Q10 yes: several stages may be open at once.
+- **Still open, Q8 and A6** (facts only Tal has; they do not block design, they are needed when the two processes are entered): Korazim's goal in his words; who saw Hazorea's second Sign; whether Hazorea's goal was reached.
+
+The assumptions and questions as they were put, kept for the record:
 - **A1.** "Process" replaces "question" as the label everywhere in Studio. Existing top questions appear as a process with one stage per existing activity, with no migration. *If wrong:* §3 keeps "question" for the container and §2.1 needs a migration plan.
 - **A2.** Audience in P1 is a label ("מוזמנים") plus the participant link of the stage's activities (existing share). Real restriction (only the absorption team sees the draft) comes later. *If wrong:* audience becomes an object with members and §1 "must never see" changes for every stage.
 - **A3.** A document that goes through several comment rounds is a copy per round, so each audience's comments are kept apart. *If wrong:* one activity may sit in two stages and rule "an activity sits in at most one stage" falls.
