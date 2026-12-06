@@ -132,5 +132,37 @@ service firebase.storage {
                       request.resource.contentType == 'application/pdf' &&
                       ownsAgoraPackage(topicPackageId);
     }
+
+    // WizCol Studio organizations. Membership lives in
+    // `organizationMembers/{orgId}--{uid}` (one document, deterministic id).
+    // A member means any role; an admin means owner or admin, so reading the
+    // role costs the second of the two Firestore documents a rule may touch.
+    function isOrgMemberOf(organizationId) {
+      let memberPath = /databases/(default)/documents/organizationMembers/$(organizationId + '--' + request.auth.uid);
+      return firestore.exists(memberPath);
+    }
+
+    function isOrgAdminOf(organizationId) {
+      let memberPath = /databases/(default)/documents/organizationMembers/$(organizationId + '--' + request.auth.uid);
+      return firestore.exists(memberPath) &&
+             firestore.get(memberPath).data.role in ['owner', 'admin'];
+    }
+
+    // Material for a Studio process stage that ran outside the apps (minutes,
+    // a photo of the flip chart). Every member of the organization reads it;
+    // only an owner or admin adds or removes it. Create and delete only, never
+    // an overwrite (the Storage emulator judges an upload over an existing file
+    // as a create too, hence isNewObject): a file keeps the name a stage points
+    // at. Under 20MB, and
+    // never a page that can run script when its download link is opened.
+    match /studioProcesses/{organizationId}/{processId}/{fileName} {
+      allow read: if request.auth != null && isOrgMemberOf(organizationId);
+      allow create: if request.auth != null &&
+                       isNewObject() &&
+                       request.resource.size < 20 * 1024 * 1024 &&
+                       !request.resource.contentType.lower().matches('(text/html|image/svg|application/xhtml).*') &&
+                       isOrgAdminOf(organizationId);
+      allow delete: if request.auth != null && isOrgAdminOf(organizationId);
+    }
   }
 }

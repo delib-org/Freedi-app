@@ -1,109 +1,32 @@
-// Backend smoke test for the consultant console against the ALT-PORT emulator
-// suite (firebase.altports2.json): auth 9799 · firestore 8281 · functions 5201.
+// Backend smoke test for the consultant console against the SOLO emulator suite
+// (firebase.solo.json): auth 9119 · firestore 8101 · functions 5021. Ports come from
+// the environment (see lib/emulator.mjs), so it also runs against any other suite.
 //
-//   firebase emulators:start --config firebase.altports2.json --only firestore,auth,functions --project freedi-test
-//   node apps/studio/scripts/e2e-backend.mjs
+//   npm run emulators:solo
+//   npm run solo -- node apps/studio/scripts/e2e-backend.mjs               # every section
+//   npm run solo -- node apps/studio/scripts/e2e-backend.mjs --only=process # the process section alone
 //
+// Sections: `core` (organizations, questions, progress, nudges, AI planner, Draft,
+// seeding: the planner steps need an LLM key or the emulator fixture mode) and
+// `process` (Studio processes, stages and linked activities; needs no key).
 // Exercises: sysadmin gate → createOrganization → hashed invite → accept (email
 // match) → top question + MC/Join/Discussion activities (markers, order,
 // openedInJoin) → admin fan-out → ensureTopParentSubscription (Home surfacing)
 // → questionProgress counters + recompute → nudge (+ rate limit) → invite/remove
 // admin (materialize / demote). Writes fixtures with the emulator owner token.
-const PROJECT = 'freedi-test';
-const AUTH = 'http://127.0.0.1:9799';
-const FS = 'http://127.0.0.1:8281';
-const FN = `http://127.0.0.1:5201/${PROJECT}/me-west1`;
-const REGION_DOCS = `${FS}/v1/projects/${PROJECT}/databases/(default)/documents`;
+import { call, check, fsGet, fsList, fsSet, signUp, summarize, waitFor } from './lib/emulator.mjs';
+import { runProcessSection } from './sections/process.mjs';
 
-const results = [];
-function check(name, ok, detail = '') {
-	results.push({ name, ok, detail });
-	console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`);
+const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
+const only = onlyArg ? onlyArg.slice('--only='.length) : null;
+if (only && !['core', 'process'].includes(only)) {
+	console.error(`Unknown section "${only}". Use --only=core or --only=process.`);
+	process.exit(2);
 }
 
-async function signUp(email) {
-	const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ email, password: 'passw0rd!', returnSecureToken: true }),
-	});
-	const j = await r.json();
-	if (!j.idToken) throw new Error('signUp failed: ' + JSON.stringify(j));
-
-	return { uid: j.localId, idToken: j.idToken, email };
-}
-
-// Owner-bypass writes/reads straight to the Firestore emulator (rules ignored).
-function toFsValue(v) {
-	if (v === null) return { nullValue: null };
-	if (typeof v === 'boolean') return { booleanValue: v };
-	if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-	if (typeof v === 'string') return { stringValue: v };
-	if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-
-	return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFsValue(x)])) } };
-}
-function fromFsValue(v) {
-	if ('stringValue' in v) return v.stringValue;
-	if ('integerValue' in v) return Number(v.integerValue);
-	if ('doubleValue' in v) return v.doubleValue;
-	if ('booleanValue' in v) return v.booleanValue;
-	if ('nullValue' in v) return null;
-	if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromFsValue);
-	if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fromFsValue(x)]));
-
-	return undefined;
-}
-async function fsSet(path, data) {
-	const r = await fetch(`${REGION_DOCS}/${path}`, {
-		method: 'PATCH',
-		headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
-		body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, toFsValue(v)])) }),
-	});
-	if (!r.ok) throw new Error(`fsSet ${path}: ${r.status} ${await r.text()}`);
-}
-async function fsGet(path) {
-	const r = await fetch(`${REGION_DOCS}/${path}`, { headers: { authorization: 'Bearer owner' } });
-	if (r.status === 404) return null;
-	const j = await r.json();
-
-	return Object.fromEntries(Object.entries(j.fields || {}).map(([k, v]) => [k, fromFsValue(v)]));
-}
-async function fsList(collection, filterFn) {
-	const r = await fetch(`${REGION_DOCS}:runQuery`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
-		body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }] } }),
-	});
-	const rows = await r.json();
-	const docs = rows.filter((x) => x.document).map((x) => ({
-		id: x.document.name.split('/').pop(),
-		...Object.fromEntries(Object.entries(x.document.fields || {}).map(([k, v]) => [k, fromFsValue(v)])),
-	}));
-
-	return filterFn ? docs.filter(filterFn) : docs;
-}
-
-async function call(name, idToken, data) {
-	const r = await fetch(`${FN}/${name}`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
-		body: JSON.stringify({ data }),
-	});
-	const j = await r.json();
-	if (j.error) throw Object.assign(new Error(`${name}: ${j.error.status} ${j.error.message}`), { code: j.error.status });
-
-	return j.result;
-}
-const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-async function waitFor(fn, { tries = 90, delay = 500 } = {}) {
-	for (let i = 0; i < tries; i++) {
-		const v = await fn();
-		if (v) return v;
-		await sleep(delay);
-	}
-
-	return null;
+if (only === 'process') {
+	await runProcessSection();
+	process.exit(summarize('process ') ? 1 : 0);
 }
 
 const stamp = Date.now();
@@ -377,7 +300,8 @@ try {
 	check('only crowd surveys can be seeded', e.code === 'FAILED_PRECONDITION', e.message);
 }
 
-const failed = results.filter((r) => !r.ok);
-console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+if (!only) await runProcessSection();
+
+const failures = summarize();
 console.log(JSON.stringify({ orgId: org.organizationId, topId: top.statementId, mcId: mc.statementId, joinId: join.statementId, consultant: consultant.email, sysadmin: sysadmin.email }));
-process.exit(failed.length ? 1 : 0);
+process.exit(failures ? 1 : 0);

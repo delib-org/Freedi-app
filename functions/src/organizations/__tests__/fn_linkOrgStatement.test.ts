@@ -497,4 +497,27 @@ describe('fn_unlinkOrgStatement', () => {
 			'not-found',
 		);
 	});
+
+	it('does not take a card off the count for a record a stage link made', async () => {
+		seedOrg(ORG, 3);
+		seedQuestion();
+		db.seed(Collections.organizationActivities, `${ORG}--${QUESTION}`, {
+			activityId: `${ORG}--${QUESTION}`,
+			organizationId: ORG,
+			statementId: QUESTION,
+			statementTitle: 'The real title',
+			addedBy: 'alice',
+			addedAt: 1,
+			lastUpdate: 1,
+			grantedTo: [],
+			viaProcess: true,
+		});
+
+		await unlink(makeRequest({ organizationId: ORG, statementId: QUESTION }, alice));
+
+		expect(readActivity()).toBeUndefined();
+		expect((db.read(Collections.organizations, ORG) as Record<string, unknown>).questionCount).toBe(
+			3,
+		);
+	});
 });
