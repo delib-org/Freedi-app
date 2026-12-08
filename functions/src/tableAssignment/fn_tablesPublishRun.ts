@@ -62,6 +62,13 @@ export async function publishRun(
 		if (run.status !== 'ready') {
 			throw new TablesError('failed-precondition', `Run is ${run.status}, not ready`);
 		}
+		if (run.trial) {
+			throw new TablesError(
+				'failed-precondition',
+				'A trial seating, computed while registration was open, is never published',
+				'trial-run',
+			);
+		}
 		const { inputHash } = await loadRunInputs(firestore, (q) => tx.get(q), session);
 		const inputSnap = await tx.get(runInputRef(firestore, runId));
 		// A run computed before the hash moved out of the run still carries its own.

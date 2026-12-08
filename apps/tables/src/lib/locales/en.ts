@@ -85,6 +85,16 @@ const en: Record<string, string> = {
 	'tableAssignment.preview.recompute': 'Compute again',
 	'tableAssignment.preview.computing': 'Computing…',
 	'tableAssignment.preview.empty': 'No assignment has been computed yet.',
+	'tableAssignment.live.trial': 'Try a split',
+	'tableAssignment.live.trialNote':
+		'Registration stays open. Only you see the trial, and it is never published.',
+	'tableAssignment.preview.trial': 'Trial split. Registration is still open and nobody sees this.',
+	'tableAssignment.preview.trialNote':
+		'This is only a trial and cannot be published. To publish, close registration on the live screen.',
+	'tableAssignment.preview.trialOld':
+		'This was a trial from before registration closed. Compute the real split now.',
+	'tableAssignment.error.trialRun':
+		'A trial split is never published. Compute a new split and publish that.',
 	'tableAssignment.preview.closeFirst': 'Close registration first, then compute.',
 	'tableAssignment.preview.publish': 'Publish the assignment',
 	'tableAssignment.preview.alreadyPublished': 'This assignment is already published.',

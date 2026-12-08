@@ -80,6 +80,14 @@ const he: Record<string, string> = {
 	'tableAssignment.preview.recompute': 'חישוב מחדש',
 	'tableAssignment.preview.computing': 'מחשבים…',
 	'tableAssignment.preview.empty': 'עדיין לא חושבה חלוקה.',
+	'tableAssignment.live.trial': 'חלוקת ניסיון',
+	'tableAssignment.live.trialNote': 'ההרשמה נשארת פתוחה. רק אתם רואים את הניסיון, והוא לא מתפרסם.',
+	'tableAssignment.preview.trial': 'חלוקת ניסיון. ההרשמה עדיין פתוחה ואף אחד לא רואה את זה.',
+	'tableAssignment.preview.trialNote':
+		'זו רק חלוקת ניסיון ואי אפשר לפרסם אותה. כדי לפרסם, סגרו את ההרשמה במסך החי.',
+	'tableAssignment.preview.trialOld':
+		'זו הייתה חלוקת ניסיון מלפני סגירת ההרשמה. חשבו עכשיו את החלוקה האמיתית.',
+	'tableAssignment.error.trialRun': 'חלוקת ניסיון לא מתפרסמת. חשבו חלוקה חדשה ופרסמו אותה.',
 	'tableAssignment.preview.closeFirst': 'כדי לחשב יש לסגור קודם את ההרשמה.',
 	'tableAssignment.preview.publish': 'פרסום השיבוץ',
 	'tableAssignment.preview.alreadyPublished': 'השיבוץ הזה כבר פורסם.',

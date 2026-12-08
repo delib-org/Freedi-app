@@ -4,7 +4,7 @@ import { t, tPlural } from '@/lib/i18n';
 import { Action } from '@/lib/action';
 import { LiveValue } from '@/lib/live';
 import { goTo } from '@/lib/navigate';
-import { closeAndSplit, computeActionFor } from '@/lib/tableAssignment/closeAndSplit';
+import { closeAndSplit, computeActionFor, trySplit } from '@/lib/tableAssignment/closeAndSplit';
 import { tablesApi } from '@/lib/tableAssignment/client';
 import { subscribeCounter } from '@/lib/tableAssignment/data';
 import { showsChoicesByTopic } from '@/logic/choicesByTopic';
@@ -138,6 +138,24 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 			),
 			close.errorKey ? m('p.notice.notice--error', { role: 'alert' }, t(close.errorKey)) : null,
 			isMix ? m('p.live__note', t('tableAssignment.live.closeNote')) : null,
+			isMix ? trialButton() : null,
+		];
+	}
+
+	/** Ranked mode, registration open: see how the tables would look now, without closing. */
+	function trialButton(): m.Children {
+		return [
+			m(
+				'button.btn.btn--outline',
+				{
+					type: 'button',
+					disabled: close.busy || compute.busy,
+					onclick: () => void trySplit(sessionId),
+				},
+				t(compute.busy ? 'tableAssignment.preview.computing' : 'tableAssignment.live.trial'),
+			),
+			m('p.live__note', t('tableAssignment.live.trialNote')),
+			compute.errorKey ? m('p.notice.notice--error', { role: 'alert' }, t(compute.errorKey)) : null,
 		];
 	}
 
