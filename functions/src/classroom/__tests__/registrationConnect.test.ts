@@ -279,8 +279,43 @@ describe('classCloseRegistration (closing from Class)', () => {
 		return fake;
 	}
 
+	it('mirrors the Tables primary action: the first press opens arrival, and arranges nothing', async () => {
+		const fake = openSplitRoom();
+		const result = await closeRegistration(fake.asFirestore(), TEACHER, { mainId: MAIN }, NOW);
+
+		expect(result).toEqual({ status: 'registrationOpen', arrivalOpened: true });
+		expect(sessionOf(fake)).toMatchObject({ status: 'registrationOpen', arrivalOpenedAt: NOW });
+	});
+
+	it('never arranges a session whose arrival did not start, and arranges once it did (arrived only)', async () => {
+		const fake = openSplitRoom();
+
+		await closeRegistration(fake.asFirestore(), TEACHER, { mainId: MAIN }, NOW);
+		await expectRefusal(
+			closeRegistration(fake.asFirestore(), TEACHER, { mainId: MAIN }, NOW + 1),
+			'failed-precondition',
+		);
+		for (const uid of ['r1', 'r2', 'r3']) {
+			const path = `tableAssignmentParticipants/${SID}_${uid}`;
+			fake.seed(path, { ...fake.read(path), arrivedAt: NOW });
+		}
+		const result = await closeRegistration(fake.asFirestore(), TEACHER, { mainId: MAIN }, NOW + 2);
+		const run = fake.read(
+			`tableAssignmentRuns/${sessionOf(fake).publishedRunId}`,
+		) as unknown as TableAssignmentRun;
+
+		expect(result.status).toBe('published');
+		expect(run.tables.flatMap((t) => t.memberUids).sort()).toEqual(['r1', 'r2', 'r3']);
+	});
+
 	it('runs the Tables path: a "sit where you like" registration closes and publishes', async () => {
 		const fake = openSplitRoom();
+
+		fake.seed(`tableAssignments/${SID}`, { ...sessionOf(fake), arrivalOpenedAt: NOW });
+		for (const uid of ['r1', 'r2', 'r3', 'r4', 'r5']) {
+			const path = `tableAssignmentParticipants/${SID}_${uid}`;
+			fake.seed(path, { ...fake.read(path), arrivedAt: NOW });
+		}
 		const result = await closeRegistration(fake.asFirestore(), TEACHER, { mainId: MAIN }, NOW);
 		const session = sessionOf(fake);
 		const run = fake.read(

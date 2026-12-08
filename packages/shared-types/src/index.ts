@@ -1416,6 +1416,9 @@ export {
   isTableAssignmentSplitByTopic,
   tableAssignmentTableSizes,
   tableAssignmentLeadOf,
+  tableAssignmentHasArrival,
+  isTableAssignmentArrivalOpen,
+  tableAssignmentSeatingPool,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
   TableAssignmentStatus,
@@ -1457,6 +1460,12 @@ export type {
   TablesRemoveParticipantsRequest,
   TablesRemoveParticipantsFailure,
   TablesRemoveParticipantsResponse,
+  TablesOpenArrivalRequest,
+  TablesOpenArrivalResponse,
+  TablesArriveRequest,
+  TablesArriveResponse,
+  TablesMarkArrivalRequest,
+  TablesMarkArrivalResponse,
   TablesMarkLeadRequest,
   TablesMarkLeadResponse,
   TablesFixDetailsTopic,

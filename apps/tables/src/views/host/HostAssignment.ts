@@ -1,3 +1,4 @@
+import { notArrivedPeople, usesArrival } from '@/logic/arrival';
 import m from 'mithril';
 import { getLang, t } from '@/lib/i18n';
 import { Action } from '@/lib/action';
@@ -144,6 +145,14 @@ const AssignmentBody: m.ClosureComponent<AssignmentBodyAttrs> = () => {
 							: formatMoment(published.publishedAt, getLang()),
 				}),
 			]),
+			usesArrival(session) && notArrivedPeople(participants).length > 0
+				? m(
+						'p.card__hint',
+						t('tableAssignment.arrival.didNotComeCount', {
+							count: notArrivedPeople(participants).length,
+						}),
+					)
+				: null,
 			volunteerCount(participants) > 0
 				? m(
 						'p.card__hint',

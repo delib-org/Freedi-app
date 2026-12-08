@@ -87,6 +87,8 @@ export interface TablesSaveSettingsResponse {
  * `splitByTopic` ("sit where you like") is one press: the server splits each
  * topic into tables (IA tables-class-bridge 2.1), publishes them, and the
  * answer's status is `published`. Class's `classCloseRegistration` calls the same path.
+ * "Arrange tables" (`registrationClosed`) of a session whose arrival is open seats only the
+ * people who arrived, and is refused with reason `nobody-arrived` when nobody did.
  */
 export interface TablesSetStatusRequest {
 	sessionId: string;
@@ -185,6 +187,50 @@ export interface TablesRemoveParticipantsFailure {
 export interface TablesRemoveParticipantsResponse {
 	removed: string[];
 	failed: TablesRemoveParticipantsFailure[];
+}
+
+/**
+ * `tablesOpenArrival` (host): "פתיחת ההגעה". Starts arrival at the event for a
+ * session whose registration is open: from then on only people who arrived are
+ * seated. Idempotent. Refused for older choose-a-table sessions (no arrival).
+ */
+export interface TablesOpenArrivalRequest {
+	sessionId: string;
+}
+export interface TablesOpenArrivalResponse {
+	arrivalOpenedAt: number;
+}
+
+/**
+ * `tablesArrive` (the participant themself): "אני כאן". Records that the person
+ * is at the event. Idempotent. Allowed while arrival is open, in the ranked
+ * preview window (recorded; they are a latecomer), and after publishing, where in a
+ * split session a person with a chosen topic is seated at once (the response says where).
+ * Refused with reason `not-registered`, or `arrival-not-open` before the host started it.
+ */
+export interface TablesArriveRequest {
+	sessionId: string;
+}
+export interface TablesArriveResponse {
+	arrivedAt: number;
+	/** A latecomer this call seated: their table's index in the published run. */
+	tableIndex?: number;
+}
+
+/**
+ * `tablesMarkArrival` (host, any status but `draft` and `ended`): marks one
+ * registration as here, or takes the mark back. Taking it back is refused with
+ * reason `seated-in-published-run` for a seated person (Remove frees the seat).
+ * Marking after publishing seats a split-session person at once, as `tablesArrive` does.
+ */
+export interface TablesMarkArrivalRequest {
+	sessionId: string;
+	uid: string;
+	arrived: boolean;
+}
+export interface TablesMarkArrivalResponse {
+	arrived: boolean;
+	tableIndex?: number;
 }
 
 /**

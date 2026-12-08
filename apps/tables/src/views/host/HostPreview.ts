@@ -18,6 +18,7 @@ import { latestRun } from '@/logic/runs';
 import { canComputeNow } from '@/logic/trialSplit';
 import { isSplitSession } from '@/logic/topicPicker';
 import { showsChoicesByTopic } from '@/logic/choicesByTopic';
+import { seatingPoolOf } from '@/logic/arrival';
 import { canPublish, isDraftStale } from '@/logic/stale';
 import { ChoiceSummary } from '@/components/ChoiceSummary';
 import { ChoicesByTopic } from '@/components/ChoicesByTopic';
@@ -152,7 +153,7 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 		const staleInput = {
 			run,
 			settings: session.settings,
-			registeredUids: participants.map((person) => person.uid),
+			registeredUids: seatingPoolOf(session, participants).map((person) => person.uid),
 			topicIds: topics.map((topic) => topic.topicId),
 		};
 		const seatedTopics = new Set(run.tables.map((table) => table.topicId));

@@ -164,11 +164,11 @@ const en: Record<string, string> = {
 	'tableAssignment.a11y.smallerMark': 'A−',
 	'tableAssignment.a11y.largerMark': 'A+',
 	'tableAssignment.a11y.reset': 'Reset',
-	'tableAssignment.home.count.one': '1 person is already here',
-	'tableAssignment.home.count.two': '{{count}} people are already here',
-	'tableAssignment.home.count.few': '{{count}} people are already here',
-	'tableAssignment.home.count.many': '{{count}} people are already here',
-	'tableAssignment.home.count.other': '{{count}} people are already here',
+	'tableAssignment.home.count.one': '1 person has already registered',
+	'tableAssignment.home.count.two': '{{count}} people have already registered',
+	'tableAssignment.home.count.few': '{{count}} people have already registered',
+	'tableAssignment.home.count.many': '{{count}} people have already registered',
+	'tableAssignment.home.count.other': '{{count}} people have already registered',
 	'tableAssignment.home.intro.ranked':
 		'Today we will sit at small tables. Each table will be a small picture of the whole room, so that we also hear people who think differently.',
 	'tableAssignment.home.intro.direct':
@@ -628,6 +628,40 @@ const en: Record<string, string> = {
 	'tableAssignment.participants.filter': 'Filter the list',
 	'tableAssignment.participants.filter.all': 'Everyone',
 	'tableAssignment.count.volunteered': 'Volunteered to lead',
+	'tableAssignment.arrival.open': 'Open arrival',
+	'tableAssignment.arrival.openNote':
+		'From now on everyone registered can tap "I\'m here", and only people who arrived are seated.',
+	'tableAssignment.arrival.arrange': 'Arrange tables',
+	'tableAssignment.arrival.hereCount': '{{here}} here, {{notYet}} not yet',
+	'tableAssignment.arrival.pill': 'Arrival open',
+	'tableAssignment.arrange.nobody':
+		'Nobody has said they are here yet. You can mark people by hand in Manage people.',
+	'tableAssignment.arrival.here': 'Here',
+	'tableAssignment.arrival.notHere': 'Not here yet',
+	'tableAssignment.arrival.didNotCome': 'Did not come',
+	'tableAssignment.arrival.mark': 'Mark as here',
+	'tableAssignment.arrival.unmark': 'Undo mark',
+	'tableAssignment.arrival.mark.aria': 'Mark as here: {{name}}',
+	'tableAssignment.arrival.unmark.aria': 'Undo arrival mark: {{name}}',
+	'tableAssignment.arrival.didNotComeCount': 'Did not come: {{count}}',
+	'tableAssignment.count.here': 'Arrived',
+	'tableAssignment.count.notHere': 'Not here yet',
+	'tableAssignment.count.didNotCome': 'Did not come',
+	'tableAssignment.participants.filter.here': 'Here',
+	'tableAssignment.participants.filter.notYet': 'Not here yet',
+	'tableAssignment.participants.filter.volunteered': 'Volunteered to lead',
+	'tableAssignment.arrival.title': 'Welcome, {{name}}',
+	'tableAssignment.arrival.lead':
+		'When you are at the event, tap "I\'m here" to be included in the table seating.',
+	'tableAssignment.arrival.lateLead':
+		'Seating has started. Tap "I\'m here" and we will find you a place.',
+	'tableAssignment.arrival.imHere': "I'm here",
+	'tableAssignment.arrival.waitingHere': 'Great, you are here. Wait for the tables',
+	'tableAssignment.stage.arranging':
+		'The host is arranging the tables now. It will be ready in a moment.',
+	'tableAssignment.waiting.step.arrival': 'Confirming arrival',
+	'tableAssignment.waiting.step.arranging': 'The host arranges the tables',
+	'tableAssignment.roomScreen.scan.arrival': 'Scan the code and tap "I\'m here"',
 };
 
 export default en;

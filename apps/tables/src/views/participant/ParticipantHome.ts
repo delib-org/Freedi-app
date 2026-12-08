@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n';
 import { safeStorage } from '@/lib/safeStorage';
 import { hasSeenExplanation, showsExplanationFirst } from '@/logic/explanation';
 import { forgetRegistration, loadMemory } from '@/logic/localDraft';
+import { usesArrival } from '@/logic/arrival';
 import { participantStage } from '@/logic/participantStage';
 import { isSplitSession } from '@/logic/topicPicker';
 import { nextStep } from '@/logic/steps';
@@ -14,6 +15,7 @@ import { Redirect } from '@/components/Redirect';
 import { StateBox } from '@/components/StateBox';
 import { WaitingTableArt } from '@/components/TableArt';
 import { joinIntro, NameForm } from '@/views/participant/ParticipantName';
+import { ParticipantArrive } from '@/views/participant/ParticipantArrive';
 import { ParticipantWaiting } from '@/views/participant/ParticipantWaiting';
 import { participantHomePath, participantScreenPath } from '@/paths';
 
@@ -28,6 +30,8 @@ function stageOf(context: ParticipantContext): ParticipantStage {
 		hasChosenTable: me?.chosenTableIndex !== undefined,
 		lost,
 		seated: context.seated,
+		arrivalStarted: usesArrival(session),
+		arrived: me?.arrivedAt !== undefined,
 	});
 }
 
@@ -152,7 +156,12 @@ const HomeBody: m.ClosureComponent<{ context: ParticipantContext }> = () => {
 					);
 				case 'checkingSeat':
 					return m(StateBox, { kind: 'loading' });
+				case 'arrive':
+					return m(ParticipantArrive, { context });
+				case 'arranging':
+					return plainMessage(context, 'tableAssignment.stage.arranging');
 				case 'waiting':
+				case 'waitingHere':
 				case 'waitingClosed':
 				case 'waitingForSeat':
 					return m(ParticipantWaiting, { context });
@@ -173,7 +182,11 @@ const HomeBody: m.ClosureComponent<{ context: ParticipantContext }> = () => {
 };
 
 function homeBarLabel(context: ParticipantContext): string | undefined {
-	return context.me && stageOf(context).startsWith('waiting') ? context.session.title : undefined;
+	const stage = stageOf(context);
+
+	return context.me && (stage.startsWith('waiting') || stage === 'arrive')
+		? context.session.title
+		: undefined;
 }
 
 /** `/sessions/:id`: the assignment link. */

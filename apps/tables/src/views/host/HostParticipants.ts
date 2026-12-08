@@ -5,7 +5,9 @@ import { LiveValue } from '@/lib/live';
 import { subscribeRuns } from '@/lib/tableAssignment/data';
 import { Action } from '@/lib/action';
 import { tablesApi } from '@/lib/tableAssignment/client';
-import { onlyVolunteers, volunteerCount } from '@/logic/tableLeads';
+import { applyRosterFilter, arrivedPeople, hasArrived, usesArrival } from '@/logic/arrival';
+import type { RosterFilter } from '@/logic/arrival';
+import { volunteerCount } from '@/logic/tableLeads';
 import { publishedRunOf, unseatedSincePublished } from '@/logic/latecomers';
 import {
 	allSelected,
@@ -33,7 +35,8 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 		subscribeRuns(initial.attrs.context.session.tableAssignmentId),
 	);
 	let search = '';
-	let volunteersOnly = false;
+	let rosterFilter: RosterFilter = 'all';
+	const markArrival = new Action('tables.host.markArrival', 'tableAssignment.error.statusRefused');
 	const markLead = new Action('tables.host.markLead', 'tableAssignment.error.statusRefused');
 	let removing: TableAssignmentRosterEntry | null = null;
 	let selected: ReadonlySet<string> = new Set();
@@ -68,28 +71,55 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 		);
 	}
 
-	/** Everyone, or only those who volunteered to lead a table. */
-	function filterChips(): m.Vnode {
-		const chip = (labelKey: string, pressed: boolean, on: boolean): m.Vnode =>
+	/** Mark one person as here, or take the mark back (host, by hand). */
+	function arrivalToggle(person: TableAssignmentRosterEntry, seated: boolean): m.Vnode | null {
+		const here = hasArrived(person);
+
+		if (here && seated) return null;
+
+		return m(
+			'button.btn.btn--text',
+			{
+				type: 'button',
+				disabled: markArrival.busy,
+				'aria-label': t(
+					here ? 'tableAssignment.arrival.unmark.aria' : 'tableAssignment.arrival.mark.aria',
+					{ name: person.fullName },
+				),
+				onclick: () =>
+					void markArrival.run(
+						() =>
+							tablesApi.markArrival({
+								sessionId: person.sessionId,
+								uid: person.uid,
+								arrived: !here,
+							}),
+						{ sessionId: person.sessionId, uid: person.uid },
+					),
+			},
+			t(here ? 'tableAssignment.arrival.unmark' : 'tableAssignment.arrival.mark'),
+		);
+	}
+
+	/** Everyone, who is here, who is not here yet, or who volunteered to lead a table. */
+	function filterChips(filters: readonly RosterFilter[]): m.Vnode {
+		const chip = (filter: RosterFilter): m.Vnode =>
 			m(
 				'button.roster__filter',
 				{
 					type: 'button',
-					'aria-pressed': String(pressed),
+					'aria-pressed': String(rosterFilter === filter),
 					onclick: () => {
-						volunteersOnly = on;
+						rosterFilter = filter;
 					},
 				},
-				t(labelKey),
+				t(`tableAssignment.participants.filter.${filter}`),
 			);
 
 		return m(
 			'.roster__filters',
 			{ role: 'group', 'aria-label': t('tableAssignment.participants.filter') },
-			[
-				chip('tableAssignment.participants.filter.all', !volunteersOnly, false),
-				chip('tableAssignment.tableLead.volunteered', volunteersOnly, true),
-			],
+			filters.map(chip),
 		);
 	}
 
@@ -97,6 +127,7 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 		person: TableAssignmentRosterEntry,
 		canRemove: boolean,
 		unseated: ReadonlySet<string>,
+		arrival: { shown: boolean; arranged: boolean; seated: ReadonlySet<string> },
 	): m.Vnode {
 		return m('li.roster__item', { key: person.uid }, [
 			canRemove
@@ -118,9 +149,23 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 			person.claimedByName
 				? m('span.pill.pill--neutral.roster__tag', t('tableAssignment.participants.claimedByName'))
 				: null,
+			arrival.shown && hasArrived(person)
+				? m('span.pill.pill--success.roster__tag', t('tableAssignment.arrival.here'))
+				: null,
+			arrival.shown && !hasArrived(person)
+				? m(
+						'span.pill.pill--neutral.roster__tag',
+						t(
+							arrival.arranged
+								? 'tableAssignment.arrival.didNotCome'
+								: 'tableAssignment.arrival.notHere',
+						),
+					)
+				: null,
 			person.canLeadTable
 				? m('span.pill.pill--success.roster__tag', t('tableAssignment.tableLead.volunteered'))
 				: null,
+			canRemove && arrival.shown ? arrivalToggle(person, arrival.seated.has(person.uid)) : null,
 			canRemove ? leadToggle(person) : null,
 			canRemove
 				? m(
@@ -197,7 +242,15 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 			const unseatedUids = new Set(unseated.map((person) => person.uid));
 			const canRemove = session.status !== 'ended';
 			const volunteers = volunteerCount(participants);
-			const shown = onlyVolunteers(rosterMatching(participants, search), volunteersOnly);
+			const withArrival = usesArrival(session);
+			const arranged = session.status !== 'registrationOpen';
+			const here = arrivedPeople(participants).length;
+			const shown = applyRosterFilter(rosterMatching(participants, search), rosterFilter);
+			const seatedUids = new Set(
+				participants
+					.filter((person) => hasArrived(person) && arranged && !unseatedUids.has(person.uid))
+					.map((person) => person.uid),
+			);
 			const picked = selectedPeople(participants, selected);
 
 			if (participants.length === 0) {
@@ -211,6 +264,12 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 						(
 							[
 								['registered', summary.registered],
+								...(withArrival
+									? ([
+											['here', here],
+											[arranged ? 'didNotCome' : 'notHere', participants.length - here],
+										] as const)
+									: []),
 								['withPreferences', summary.withPreferences],
 								...(volunteers > 0 ? ([['volunteered', volunteers]] as const) : []),
 								...(unseated.length > 0 ? ([['unseated', unseated.length]] as const) : []),
@@ -247,14 +306,29 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 							operation: 'tables.hostParticipants.copyNames',
 						}),
 					),
-					volunteers > 0 || volunteersOnly ? filterChips() : null,
+					withArrival || volunteers > 0
+						? filterChips([
+								'all',
+								...(withArrival ? (['here', 'notYet'] as const) : []),
+								...(volunteers > 0 ? (['volunteered'] as const) : []),
+							])
+						: null,
 					markLead.errorKey
 						? m('p.notice.notice--error', { role: 'alert' }, t(markLead.errorKey))
+						: null,
+					markArrival.errorKey
+						? m('p.notice.notice--error', { role: 'alert' }, t(markArrival.errorKey))
 						: null,
 					canRemove ? bulkBar(shown, picked) : null,
 					m(
 						'ul.roster',
-						shown.map((person) => row(person, canRemove, unseatedUids)),
+						shown.map((person) =>
+							row(person, canRemove, unseatedUids, {
+								shown: withArrival,
+								arranged,
+								seated: seatedUids,
+							}),
+						),
 					),
 				]),
 				removingMany

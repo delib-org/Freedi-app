@@ -1,3 +1,4 @@
+import { usesArrival } from '@/logic/arrival';
 import m from 'mithril';
 import type { TableAssignment } from '@freedi/shared-types';
 import { TABLES_BASE_URL, tablesSessionUrl } from '@freedi/table-assignment-client';
@@ -152,7 +153,14 @@ const RoomBody: m.ClosureComponent<RoomBodyAttrs> = ({ attrs: first }) => {
 		return m('.room-join', [
 			m('.room-join__text', [
 				m('h1.room-join__title', { dir: 'auto' }, context.session.title),
-				m('p.room-join__scan', t('tableAssignment.roomScreen.scan')),
+				m(
+					'p.room-join__scan',
+					t(
+						usesArrival(context.session)
+							? 'tableAssignment.roomScreen.scan.arrival'
+							: 'tableAssignment.roomScreen.scan',
+					),
+				),
 				m('span.room-join__count', tPlural('tableAssignment.home.count', counter.data ?? 0)),
 			]),
 			m('.room-join__code', [

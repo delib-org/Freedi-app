@@ -42,7 +42,9 @@ export type TablesErrorReason =
 	| 'split-by-topic'
 	| 'one-topic'
 	| 'not-connected'
-	| 'not-registered';
+	| 'not-registered'
+	| 'arrival-not-open'
+	| 'nobody-arrived';
 
 /** Fewer registrants than this are refused a preview: tables that small say too much about each person. */
 export const MIN_REGISTRANTS_FOR_PREVIEW = 5;

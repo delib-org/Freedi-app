@@ -6,7 +6,7 @@ import { HostHome } from '@/views/host/HostHome';
 import { HostNew } from '@/views/host/HostSetup';
 import { rememberCloseFlags } from '@/logic/closeFlags';
 import { hostScreenPath } from '@/paths';
-import { makeRun, makeSession, makeTopic, NOW, SESSION_ID } from '../fixtures';
+import { makeRosterEntry, makeRun, makeSession, makeTopic, NOW, SESSION_ID } from '../fixtures';
 import { renderScreen } from './testHarness';
 import { buttonByText, buttonByTextStart, ID, mocks, settle, useHostScreens } from './hostMocks';
 
@@ -28,7 +28,9 @@ function splitOpen(): void {
 		mode: 'direct',
 		splitByTopic: true,
 		status: 'registrationOpen',
+		arrivalOpenedAt: NOW,
 	});
+	mocks.store.current.everyone = [makeRosterEntry('u1', { arrivedAt: NOW })];
 	mocks.store.current.topics = [
 		makeTopic('a', 0, { chosenCount: 70 }),
 		makeTopic('b', 1, { chosenCount: 1 }),
@@ -68,7 +70,7 @@ describe('registration open, sit where you like', () => {
 
 		const { root } = await renderScreen(HostHome, ID);
 
-		buttonByText(root, en[CLOSE]).click();
+		buttonByText(root, en['tableAssignment.arrival.arrange']).click();
 		await settle();
 
 		expect(mocks.api.setStatus).toHaveBeenCalledTimes(1);
@@ -83,12 +85,12 @@ describe('registration open, sit where you like', () => {
 	});
 
 	it('keeps the mix button and flow for a ranked session', async () => {
-		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+		mocks.store.current.session = makeSession({ status: 'registrationOpen', arrivalOpenedAt: NOW });
 		mocks.store.current.topics = [makeTopic('a', 0)];
 
 		const { text } = await renderScreen(HostHome, ID);
 
-		expect(text).toContain(en['tableAssignment.live.close']);
+		expect(text).toContain(en['tableAssignment.arrival.arrange']);
 		expect(text).not.toContain(en[CLOSE]);
 	});
 });

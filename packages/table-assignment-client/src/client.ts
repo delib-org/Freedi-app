@@ -11,6 +11,12 @@ import type {
 	TablesDeleteSessionResponse,
 	TablesFixDetailsRequest,
 	TablesFixDetailsResponse,
+	TablesOpenArrivalRequest,
+	TablesOpenArrivalResponse,
+	TablesArriveRequest,
+	TablesArriveResponse,
+	TablesMarkArrivalRequest,
+	TablesMarkArrivalResponse,
 	TablesMarkLeadRequest,
 	TablesMarkLeadResponse,
 	TablesJoinTableRequest,
@@ -56,6 +62,9 @@ export const TABLES_CALLABLES = {
 	seatLink: 'tablesSeatLink',
 	choices: 'tablesChoices',
 	markLead: 'tablesMarkLead',
+	openArrival: 'tablesOpenArrival',
+	arrive: 'tablesArrive',
+	markArrival: 'tablesMarkArrival',
 } as const;
 
 export interface TablesClient {
@@ -82,6 +91,9 @@ export interface TablesClient {
 	seatLink(request: TablesSeatLinkRequest): Promise<TablesSeatLinkResponse>;
 	choices(request: TablesChoicesRequest): Promise<TablesChoicesResponse>;
 	markLead(request: TablesMarkLeadRequest): Promise<TablesMarkLeadResponse>;
+	openArrival(request: TablesOpenArrivalRequest): Promise<TablesOpenArrivalResponse>;
+	arrive(request: TablesArriveRequest): Promise<TablesArriveResponse>;
+	markArrival(request: TablesMarkArrivalRequest): Promise<TablesMarkArrivalResponse>;
 }
 
 /**
@@ -114,5 +126,8 @@ export function createTablesClient(functions: Functions): TablesClient {
 		seatLink: (request) => call(TABLES_CALLABLES.seatLink, request),
 		choices: (request) => call(TABLES_CALLABLES.choices, request),
 		markLead: (request) => call(TABLES_CALLABLES.markLead, request),
+		openArrival: (request) => call(TABLES_CALLABLES.openArrival, request),
+		arrive: (request) => call(TABLES_CALLABLES.arrive, request),
+		markArrival: (request) => call(TABLES_CALLABLES.markArrival, request),
 	};
 }

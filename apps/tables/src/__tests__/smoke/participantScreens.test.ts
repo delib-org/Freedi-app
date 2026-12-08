@@ -46,7 +46,7 @@ describe('the assignment link: step 1', () => {
 		const { text, root } = await renderScreen(ParticipantHome, ID);
 
 		expect(text).toContain('Town hall');
-		expect(text).toContain('42 people are already here');
+		expect(text).toContain('42 people have already registered');
 		expect(text).toContain(en['tableAssignment.home.stepsHint.2']);
 		expect(root.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('');
 	});
@@ -311,6 +311,39 @@ describe('waiting', () => {
 
 		expect(text).toContain(en['tableAssignment.waiting.positionAnswered']);
 		expect(text).not.toContain('Keep');
+	});
+});
+
+describe('arrival (Trello AQD3VUxx)', () => {
+	beforeEach(() => {
+		mocks.store.current.session = makeSession({ status: 'registrationOpen', arrivalOpenedAt: 5 });
+		mocks.store.current.me = makeParticipant('u1', { preferences: ['a'] });
+	});
+
+	it('asks a registered person who is not here yet to tap "I\'m here", in one tap', async () => {
+		mocks.api.arrive.mockResolvedValue({ arrivedAt: 9 });
+		const { root, text } = await renderScreen(ParticipantHome, ID);
+
+		expect(text).toContain(en['tableAssignment.arrival.lead']);
+		clickButton(root, en['tableAssignment.arrival.imHere']);
+		await settle();
+
+		expect(mocks.api.arrive).toHaveBeenCalledWith({ sessionId: SESSION_ID });
+	});
+
+	it('waits with a "you are here" line once arrived', async () => {
+		mocks.store.current.me = makeParticipant('u1', { preferences: ['a'], arrivedAt: 9 });
+		const { text } = await renderScreen(ParticipantHome, ID);
+
+		expect(text).not.toContain(en['tableAssignment.arrival.imHere']);
+		expect(text).toContain(en['tableAssignment.waiting.step.arrival']);
+	});
+
+	it('leaves older sessions without the arrival step', async () => {
+		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+		const { text } = await renderScreen(ParticipantHome, ID);
+
+		expect(text).not.toContain(en['tableAssignment.arrival.imHere']);
 	});
 });
 

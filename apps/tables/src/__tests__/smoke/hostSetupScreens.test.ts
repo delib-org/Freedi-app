@@ -7,7 +7,7 @@ import type { FixDetailsDialogAttrs } from '@/views/host/FixDetailsDialog';
 import { HostHome } from '@/views/host/HostHome';
 import { HostNew, SetupBody } from '@/views/host/HostSetup';
 import { readSetupBackup } from '@/logic/setupBackup';
-import { SESSION_ID, makeSession, makeTopic } from '../fixtures';
+import { NOW, SESSION_ID, makeRosterEntry, makeSession, makeTopic } from '../fixtures';
 import { renderScreen } from './testHarness';
 import {
 	ID,
@@ -282,9 +282,37 @@ describe('Setup', () => {
 
 describe('Registration open', () => {
 	beforeEach(() => {
-		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+		mocks.store.current.session = makeSession({
+			status: 'registrationOpen',
+			arrivalOpenedAt: NOW,
+		});
 		mocks.store.current.topics = [makeTopic('a', 0)];
 		mocks.store.current.registeredCount = 22;
+		mocks.store.current.everyone = [makeRosterEntry('u1', { arrivedAt: NOW })];
+	});
+
+	it('starts with "Open arrival", and arranges nothing yet (Trello AQD3VUxx)', async () => {
+		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+		const { root, text } = await renderScreen(HostHome, ID);
+
+		expect(text).not.toContain(en['tableAssignment.arrival.arrange']);
+		buttonByText(root, en['tableAssignment.arrival.open']).click();
+		await settle();
+
+		expect(mocks.api.openArrival).toHaveBeenCalledWith({ sessionId: SESSION_ID });
+		expect(mocks.api.setStatus).not.toHaveBeenCalled();
+	});
+
+	it('with arrival open, shows who is here and arranges only when someone arrived', async () => {
+		const { root, text } = await renderScreen(HostHome, ID);
+
+		expect(text).toContain('1 here, 21 not yet');
+		expect(buttonByText(root, en['tableAssignment.arrival.arrange']).disabled).toBe(false);
+		mocks.store.current.everyone = [makeRosterEntry('u1')];
+		const nobody = await renderScreen(HostHome, ID);
+
+		expect(buttonByText(nobody.root, en['tableAssignment.arrival.arrange']).disabled).toBe(true);
+		expect(nobody.text).toContain(en['tableAssignment.arrange.nobody']);
 	});
 
 	it('shows the count from the counter, the estimate and the real link', async () => {
@@ -309,7 +337,7 @@ describe('Registration open', () => {
 	it('closes, computes and only then is done', async () => {
 		const { root } = await renderScreen(HostHome, ID);
 
-		buttonByText(root, en['tableAssignment.live.close']).click();
+		buttonByText(root, en['tableAssignment.arrival.arrange']).click();
 		await settle();
 
 		expect(mocks.api.setStatus).toHaveBeenCalledWith({
@@ -323,7 +351,7 @@ describe('Registration open', () => {
 		mocks.api.setStatus.mockRejectedValue({ code: 'functions/failed-precondition' });
 		const { root } = await renderScreen(HostHome, ID);
 
-		buttonByText(root, en['tableAssignment.live.close']).click();
+		buttonByText(root, en['tableAssignment.arrival.arrange']).click();
 		await settle();
 
 		expect(mocks.api.computePreview).not.toHaveBeenCalled();

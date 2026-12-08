@@ -23,3 +23,6 @@ export { tablesDeleteSession } from './fn_tablesDeleteSession';
 export { tablesSeatLink } from './fn_tablesSeatLink';
 export { tablesChoices } from './fn_tablesChoices';
 export { tablesMarkLead } from './fn_tablesMarkLead';
+export { tablesOpenArrival } from './fn_tablesOpenArrival';
+export { tablesArrive } from './fn_tablesArrive';
+export { tablesMarkArrival } from './fn_tablesMarkArrival';

@@ -22,6 +22,7 @@ export function rosterEntryFrom(
 		chosenTableIndex,
 		claimedByName,
 		canLeadTable,
+		arrivedAt,
 	} = participant;
 
 	return {
@@ -34,6 +35,7 @@ export function rosterEntryFrom(
 		...(chosenTableIndex === undefined ? {} : { chosenTableIndex }),
 		...(claimedByName ? { claimedByName } : {}),
 		...(canLeadTable ? { canLeadTable } : {}),
+		...(arrivedAt === undefined ? {} : { arrivedAt }),
 	};
 }
 

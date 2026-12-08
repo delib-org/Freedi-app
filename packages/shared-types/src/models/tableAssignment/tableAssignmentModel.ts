@@ -192,6 +192,19 @@ export const TableAssignmentSchema = object({
 	 * sessions, which finish under the choose-a-table rule (seat counters).
 	 */
 	splitByTopic: optional(boolean()),
+	/**
+	 * Arrival (הגעה) started: the host pressed "open arrival" at the event, so from now
+	 * on only people who arrived are seated. A flag, not a status (old clients and
+	 * Class check `status` strictly). Absent on sessions that never opened it
+	 * (closed or published before, and old choose-a-table ones): those seat everyone
+	 * registered. Forward only.
+	 */
+	arrivalOpenedAt: optional(MillisSchema),
+	/**
+	 * The moment the host pressed "arrange tables". Arrivals after it are latecomers,
+	 * so they never make a ready preview stale. Server-written.
+	 */
+	arrangedAt: optional(MillisSchema),
 	/** When the answers were erased after the session ended. Absent while they are still stored. */
 	answersErasedAt: optional(MillisSchema),
 	createdAt: MillisSchema,
@@ -257,6 +270,8 @@ export const TableAssignmentParticipantSchema = object({
 	 * derived from the marks of its members (tableAssignmentLeadOf).
 	 */
 	canLeadTable: optional(boolean()),
+	/** When the person confirmed they are at the event (server-written). Absent: not arrived. */
+	arrivedAt: optional(MillisSchema),
 });
 export type TableAssignmentParticipant = InferOutput<typeof TableAssignmentParticipantSchema>;
 
@@ -278,6 +293,8 @@ export const TableAssignmentRosterEntrySchema = object({
 	claimedByName: optional(boolean()),
 	/** Volunteered to lead a table (or the host marked them). Not an answer: the host sees it. */
 	canLeadTable: optional(boolean()),
+	/** When the person arrived at the event. Not an answer: the host sees it. Absent: not here. */
+	arrivedAt: optional(MillisSchema),
 });
 export type TableAssignmentRosterEntry = InferOutput<typeof TableAssignmentRosterEntrySchema>;
 
@@ -321,6 +338,43 @@ export function tableAssignmentTableSizes(people: number, tableSize: number): nu
 	const extra = people % tables;
 
 	return Array.from({ length: tables }, (_, i) => (i < extra ? base + 1 : base));
+}
+
+/** Sessions that have an arrival: every ranked one, and the "choose a topic" ones (not old choose-a-table). */
+export function tableAssignmentHasArrival(
+	session: Pick<TableAssignment, 'mode' | 'splitByTopic'>,
+): boolean {
+	return session.mode === 'ranked' || session.splitByTopic === true;
+}
+
+/** Arrival has started and registration is still open: people are arriving now. */
+export function isTableAssignmentArrivalOpen(
+	session: Pick<TableAssignment, 'mode' | 'splitByTopic' | 'status' | 'arrivalOpenedAt'>,
+): boolean {
+	return (
+		session.status === 'registrationOpen' &&
+		session.arrivalOpenedAt !== undefined &&
+		tableAssignmentHasArrival(session)
+	);
+}
+
+/**
+ * Who a seating is made from. A session that never opened arrival seats everyone
+ * registered (D2). Once it did, only people who arrived; while the ranked
+ * preview of the press is open, only those who arrived by the press, so someone
+ * arriving later is a latecomer and does not make the preview stale.
+ */
+export function tableAssignmentSeatingPool<T extends { arrivedAt?: number }>(
+	session: Pick<TableAssignment, 'status' | 'arrivalOpenedAt' | 'arrangedAt'>,
+	people: readonly T[],
+): T[] {
+	if (session.arrivalOpenedAt === undefined) return [...people];
+	const closedAt = session.status === 'registrationClosed' ? session.arrangedAt : undefined;
+
+	return people.filter(
+		(person) =>
+			person.arrivedAt !== undefined && (closedAt === undefined || person.arrivedAt <= closedAt),
+	);
 }
 
 /** The part of a name card that decides who leads a table. */

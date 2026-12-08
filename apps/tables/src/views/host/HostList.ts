@@ -3,6 +3,7 @@ import type { TableAssignment } from '@freedi/shared-types';
 import { getLang, t } from '@/lib/i18n';
 import { LiveValue } from '@/lib/live';
 import { subscribeHostSessions } from '@/lib/tableAssignment/data';
+import { arrivalStageOf } from '@/logic/arrival';
 import { formatMoment } from '@/logic/format';
 import { HostGate } from '@/components/HostGate';
 import { signOutHost } from '@/lib/hostAuth';
@@ -27,6 +28,9 @@ function sessionItem(session: TableAssignment): m.Vnode {
 			]),
 		]),
 		m(StatusChip, { status: session.status }),
+		arrivalStageOf(session) === 'open' && session.status === 'registrationOpen'
+			? m('span.pill.pill--success', t('tableAssignment.arrival.pill'))
+			: null,
 	]);
 }
 

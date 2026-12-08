@@ -23,6 +23,7 @@ import {
 	REGISTRATION_CAP_MIN,
 	REGISTRATION_CAP_PER_EXPECTED,
 } from './constants';
+import { arrivesBySaving, withArrival } from './arrival';
 import { rosterEntryFrom } from './roster';
 import {
 	actorFrom,
@@ -129,12 +130,19 @@ function updateName(
 	stored: TableAssignmentParticipant,
 	fullName: string,
 	canLead: boolean | undefined,
+	now: number,
 ): TablesRegisterResponse {
 	if (!stored.claimedByName && session.status !== 'published') {
 		// The mark is the person's own until arranging; after that only the host changes it.
 		const mark = session.status === 'registrationOpen' ? canLead : undefined;
+		const saved = withLeadMark({ ...stored, fullName }, mark);
 
-		return saveRegistration(tx, firestore, withLeadMark({ ...stored, fullName }, mark));
+		// Any save while arrival is open counts as arriving.
+		return saveRegistration(
+			tx,
+			firestore,
+			arrivesBySaving(session) ? withArrival(saved, now) : saved,
+		);
 	}
 	if (tableAssignmentNameKey(fullName) !== tableAssignmentNameKey(cleanText(stored.fullName))) {
 		throw stored.claimedByName
@@ -214,6 +222,7 @@ export async function register(
 				snap.data() as TableAssignmentParticipant,
 				fullName,
 				canLead,
+				now,
 			);
 		}
 
@@ -244,7 +253,14 @@ export async function register(
 
 		const registration = claimed ? { ...fresh, claimedByName: true } : fresh;
 
-		return saveRegistration(tx, firestore, withLeadMark(registration, canLead));
+		const saved = withLeadMark(registration, canLead);
+
+		// Registering while arrival is open, or after publishing, is arriving.
+		return saveRegistration(
+			tx,
+			firestore,
+			arrivesBySaving(session) ? withArrival(saved, now) : saved,
+		);
 	});
 }
 

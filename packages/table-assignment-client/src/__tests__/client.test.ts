@@ -27,6 +27,9 @@ const WRAPPERS: ReadonlyArray<[keyof TablesClient, string]> = [
 	['deleteSession', TABLES_CALLABLES.deleteSession],
 	['seatLink', TABLES_CALLABLES.seatLink],
 	['markLead', TABLES_CALLABLES.markLead],
+	['openArrival', TABLES_CALLABLES.openArrival],
+	['arrive', TABLES_CALLABLES.arrive],
+	['markArrival', TABLES_CALLABLES.markArrival],
 ];
 
 describe('createTablesClient', () => {
@@ -34,7 +37,7 @@ describe('createTablesClient', () => {
 		jest.clearAllMocks();
 	});
 
-	it('covers all seventeen callables with their deployed names', () => {
+	it('covers all twenty callables with their deployed names', () => {
 		expect(Object.values(TABLES_CALLABLES).sort()).toEqual(
 			[
 				'tablesCancelRegistration',
@@ -44,7 +47,10 @@ describe('createTablesClient', () => {
 				'tablesDeleteSession',
 				'tablesFixDetails',
 				'tablesJoinTable',
+				'tablesArrive',
+				'tablesMarkArrival',
 				'tablesMarkLead',
+				'tablesOpenArrival',
 				'tablesPublishRun',
 				'tablesRegister',
 				'tablesRemoveParticipant',
