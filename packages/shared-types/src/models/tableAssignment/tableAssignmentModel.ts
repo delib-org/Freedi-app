@@ -394,6 +394,11 @@ export const TableAssignmentRunSchema = object({
 	metrics: TableAssignmentMetricsSchema,
 	/** Hash of the frozen input; a published run is only valid while it still matches. */
 	inputHash: string(),
+	/**
+	 * A trial: computed while registration was still open, to see how the tables
+	 * would look. Never published; closing registration and computing again makes the real one.
+	 */
+	trial: optional(boolean()),
 	createdAt: MillisSchema,
 	publishedAt: optional(MillisSchema),
 });

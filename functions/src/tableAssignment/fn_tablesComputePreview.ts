@@ -60,6 +60,11 @@ function assertComputable(session: TableAssignment): void {
 	}
 }
 
+/** Registration still open: the host is trying a split, not making the real one. */
+function isTrial(session: TableAssignment): boolean {
+	return session.status === 'registrationOpen';
+}
+
 /** Previews already counted on this budget; refuses when it is spent. */
 function spendablePreviews(budget: DocumentSnapshot, limit: number): number {
 	const computed = (budget.data() as PreviewBudgetDoc | undefined)?.computed ?? 0;
@@ -100,6 +105,9 @@ async function publishedPinnedTables(
  * a hash over a handful of answers can be guessed by trying them all. The balance policy (tolerance as the
  * hard constraint, preferences maximised inside it) is the engine's; nothing
  * is re-implemented here.
+ *
+ * While registration is still open the run is a trial (`trial: true`): the host
+ * sees how the tables would look, and tablesPublishRun refuses it.
  *
  * Once the tables are published, a recompute pins them: the people seated stay
  * where they are, and only those the published run does not seat are placed (at
@@ -189,7 +197,8 @@ export async function computePreview(
 	// published a moment ago is no longer 'ready' here and is never overwritten.
 	await firestore.runTransaction(async (tx) => {
 		// Read again here: a session ended or deleted meanwhile must not get a new run.
-		assertComputable(await readSession(tx, firestore, sessionId));
+		const current = await readSession(tx, firestore, sessionId);
+		assertComputable(current);
 		const [older, answersBudget, sessionBudget] = await Promise.all([
 			tx.get(readyRunsQuery(firestore, sessionId)),
 			tx.get(answersBudgetRef),
@@ -202,7 +211,7 @@ export async function computePreview(
 				tx.update(d.ref, { status: 'superseded' });
 			}
 		});
-		tx.set(runRef(firestore, runId), run);
+		tx.set(runRef(firestore, runId), isTrial(current) ? { ...run, trial: true } : run);
 		tx.set(runInputRef(firestore, runId), { sessionId, inputHash });
 		const spentOnAnswers: PreviewBudgetDoc = { sessionId, computed: forAnswers + 1 };
 		const spentOnSession: PreviewBudgetDoc = { sessionId, computed: forSession + 1 };

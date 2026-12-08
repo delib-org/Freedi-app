@@ -330,6 +330,36 @@ describe('Registration open', () => {
 		expect(root.textContent).toContain(en['tableAssignment.error.statusRefused']);
 	});
 
+	it('tries a split without closing registration (Trello XFDGwUK0)', async () => {
+		const { root } = await renderScreen(HostHome, ID);
+
+		buttonByText(root, en['tableAssignment.live.trial']).click();
+		await settle();
+
+		expect(mocks.api.computePreview).toHaveBeenCalledWith({ sessionId: SESSION_ID });
+		expect(mocks.api.setStatus).not.toHaveBeenCalled();
+	});
+
+	it('stays on the live screen with the reason when a trial is refused', async () => {
+		mocks.api.computePreview.mockRejectedValue({
+			code: 'functions/failed-precondition',
+			details: { reason: 'too-few-registrants' },
+		});
+		const { root } = await renderScreen(HostHome, ID);
+
+		buttonByText(root, en['tableAssignment.live.trial']).click();
+		await settle();
+
+		expect(root.textContent).toContain(en['tableAssignment.error.tooFewRegistrants']);
+	});
+
+	it('offers no trial in free mode', async () => {
+		mocks.store.current.session = makeSession({ mode: 'direct', status: 'registrationOpen' });
+		const { text } = await renderScreen(HostHome, ID);
+
+		expect(text).not.toContain(en['tableAssignment.live.trial']);
+	});
+
 	it('in free mode closes without computing', async () => {
 		mocks.store.current.session = makeSession({ mode: 'direct', status: 'registrationOpen' });
 		const { root } = await renderScreen(HostHome, ID);

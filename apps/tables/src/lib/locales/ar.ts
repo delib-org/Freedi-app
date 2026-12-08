@@ -85,6 +85,14 @@ const ar: Record<string, string> = {
 	'tableAssignment.preview.recompute': 'احسب من جديد',
 	'tableAssignment.preview.computing': 'جارٍ الحساب…',
 	'tableAssignment.preview.empty': 'لم يُحسب أي توزيع بعد.',
+	'tableAssignment.live.trial': 'تجربة التوزيع',
+	'tableAssignment.live.trialNote': 'يبقى التسجيل مفتوحًا. أنت وحدك ترى التجربة، ولا تُنشر أبدًا.',
+	'tableAssignment.preview.trial': 'توزيع تجريبي. التسجيل ما زال مفتوحًا ولا أحد يرى هذا.',
+	'tableAssignment.preview.trialNote':
+		'هذه تجربة فقط ولا يمكن نشرها. للنشر، أغلق التسجيل في الشاشة المباشرة.',
+	'tableAssignment.preview.trialOld':
+		'كانت هذه تجربة من قبل إغلاق التسجيل. احسب التوزيع الحقيقي الآن.',
+	'tableAssignment.error.trialRun': 'التوزيع التجريبي لا يُنشر أبدًا. احسب توزيعًا جديدًا وانشره.',
 	'tableAssignment.preview.closeFirst': 'أغلق التسجيل أولاً ثم احسب.',
 	'tableAssignment.preview.publish': 'نشر التوزيع',
 	'tableAssignment.preview.alreadyPublished': 'هذا التوزيع منشور بالفعل.',

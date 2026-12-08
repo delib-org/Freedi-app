@@ -37,6 +37,7 @@ export type TablesErrorReason =
 	| 'name-locked'
 	| 'too-few-registrants'
 	| 'preview-limit'
+	| 'trial-run'
 	| 'table-size-below-published'
 	| 'split-by-topic'
 	| 'one-topic'

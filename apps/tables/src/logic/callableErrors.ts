@@ -47,6 +47,7 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
 	'name-locked': 'tableAssignment.error.nameLocked',
 	'too-few-registrants': 'tableAssignment.error.tooFewRegistrants',
 	'preview-limit': 'tableAssignment.error.previewLimit',
+	'trial-run': 'tableAssignment.error.trialRun',
 	'table-size-below-published': 'tableAssignment.error.tableSizeBelowPublished',
 };
 

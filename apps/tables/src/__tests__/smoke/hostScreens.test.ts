@@ -359,12 +359,42 @@ describe('host preview', () => {
 		expect(root.querySelector('details.full-data')?.textContent).toContain('Quiet topic');
 	});
 
-	it('asks to close registration first', async () => {
-		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+	it('asks to close registration first while it is still a draft', async () => {
+		mocks.store.current.session = makeSession({ status: 'draft' });
 
 		const { text } = await renderScreen(HostPreview, ID);
 
 		expect(text).toContain(en['tableAssignment.preview.closeFirst']);
+	});
+
+	it('lets a ranked session try a split while registration is open', async () => {
+		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+
+		const { text } = await renderScreen(HostPreview, ID);
+
+		expect(text).not.toContain(en['tableAssignment.preview.closeFirst']);
+		expect(text).toContain(en['tableAssignment.preview.compute']);
+	});
+
+	it('shows a trial as a trial, with no publish button (Trello XFDGwUK0)', async () => {
+		mocks.store.current.session = makeSession({ status: 'registrationOpen' });
+		mocks.store.current.runs = [makeRun({ trial: true })];
+
+		const { text } = await renderScreen(HostPreview, ID);
+
+		expect(text).toContain(en['tableAssignment.preview.trial']);
+		expect(text).toContain(en['tableAssignment.preview.trialNote']);
+		expect(text).not.toContain(en['tableAssignment.preview.publish']);
+	});
+
+	it('asks for the real split when the trial is older than the closing', async () => {
+		mocks.store.current.session = makeSession({ status: 'registrationClosed' });
+		mocks.store.current.runs = [makeRun({ trial: true })];
+
+		const { text } = await renderScreen(HostPreview, ID);
+
+		expect(text).toContain(en['tableAssignment.preview.trialOld']);
+		expect(text).not.toContain(en['tableAssignment.preview.publish']);
 	});
 
 	it('has no preview in free mode: it shows the tables filling', async () => {
