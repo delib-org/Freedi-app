@@ -379,9 +379,30 @@
 }
 
 
-.dragHandle {
-  color: var(--text-muted, #a0aec0);
+// Grip of a reorder row. The drag listeners sit on the grip only, so the
+// browser must not claim a touch here for scrolling (dnd-kit needs
+// touch-action: none), and the target is a full finger wide on a phone.
+@mixin reorder-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
   cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.dragHandle {
+  @include reorder-grip;
+
+  color: var(--text-muted, #a0aec0);
 }
 
 .reorderNumber {
@@ -1795,13 +1816,9 @@
 }
 
 .flowDragHandle {
-  cursor: grab;
-  color: var(--text-muted, #718096);
-  padding: 0.25rem;
+  @include reorder-grip;
 
-  &:active {
-    cursor: grabbing;
-  }
+  color: var(--text-muted, #718096);
 }
 
 .flowItemBadge {
