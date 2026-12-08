@@ -6341,5 +6341,8 @@
   "The activities stay in their apps, and the stages based on this one lose this source.": "הפעילויות נשארות באפליקציות שלהן, והשלבים שמבוססים על השלב הזה מאבדים מקור.",
   "The stage was removed": "השלב הוסר",
   "The stage was skipped": "דילגנו על השלב",
-  "Write what we learned": "כתבו מה למדנו"
+  "Write what we learned": "כתבו מה למדנו",
+  "Signed it": "חתמו",
+  "Rejected it": "דחו",
+  "Commented": "הגיבו"
 }

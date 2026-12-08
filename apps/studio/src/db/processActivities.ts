@@ -20,9 +20,11 @@ import { logError } from '@/utils/logError';
 import {
 	useOrgActivities,
 	useQuestionProgressByIds,
+	useSignStats,
 	useStatementsByIds,
 	useSurveyStats,
 } from './orgActivities';
+import type { StudioSignStats } from './orgFunctions';
 import type { ProgressMap } from './progress';
 
 /**
@@ -31,6 +33,8 @@ import type { ProgressMap } from './progress';
  *  - a statement: the statement (title, run state, tool) and its
  *    `questionProgress` record;
  *  - a survey: the head question, the link record and `fn_studioSurveyStats`;
+ *  - a Sign document: the statement and `fn_studioSignStats` (signed,
+ *    rejected, commenters), since Sign never writes `questionProgress`;
  *  - a Tables registration: `tableAssignments/{id}` and
  *    `tableAssignmentCounters/{id}`, both `get`-readable when signed in.
  * A reference whose target is gone stays in the list as `notFound`. Live
@@ -166,6 +170,29 @@ function questionNumbers(
 	];
 }
 
+/** Live numbers of a Sign document: who signed, rejected and commented. */
+export function signNumbers(stats: StudioSignStats | undefined): StudioKeyNumberView[] {
+	if (!stats) return [];
+
+	return [
+		...liveNumber('Signed it', stats.signed, 'sign'),
+		...liveNumber('Rejected it', stats.rejected, 'sign'),
+		...liveNumber('Commented', stats.commenters, 'sign'),
+	];
+}
+
+/** The tool of a statement activity: the link's own (its host decided) wins. */
+export function statementTool(
+	ref: StudioProcessActivityRef,
+	statement: Statement | undefined,
+	stageTool: ProcessTool,
+): ProcessTool {
+	if (ref.tool) return ref.tool;
+	if (ref.kind === 'survey') return 'massConsensus';
+
+	return statement ? toolOfStatement(statement) : stageTool;
+}
+
 /**
  * The activities of one stage with their live state and numbers. `stage` may
  * be null (not loaded yet); the hook then returns an empty, loading list.
@@ -207,6 +234,17 @@ export function useStageActivities(
 	);
 
 	const statements = useStatementsByIds(statementIds);
+	const signIds = useMemo(() => {
+		const byId = new Map<string, Statement>(statements.data.map((s) => [s.statementId, s]));
+
+		return refs.flatMap((ref) =>
+			ref.kind === 'statement' &&
+			statementTool(ref, byId.get(ref.statementId), 'outside') === 'sign'
+				? [ref.statementId]
+				: [],
+		);
+	}, [refs, statements.data]);
+	const signStats = useSignStats(organizationId, signIds);
 	const progress = useQuestionProgressByIds(progressIds);
 	const links = useOrgActivities(organizationId);
 	const surveyStats = useSurveyStats(organizationId, surveyIds);
@@ -237,14 +275,7 @@ export function useStageActivities(
 			const statement = byId.get(ref.statementId);
 			const loaded = !statements.loading;
 			const lookup: ActivityLookup = statement ? 'found' : loaded ? 'notFound' : 'loading';
-			// The link's own tool (its host decided) wins over what the statement alone says.
-			const tool =
-				ref.tool ??
-				(ref.kind === 'survey'
-					? 'massConsensus'
-					: statement
-						? toolOfStatement(statement)
-						: stageTool);
+			const tool = statementTool(ref, statement, stageTool);
 			const runState = statement ? statementRunState(statement) : null;
 
 			if (ref.kind === 'survey') {
@@ -275,7 +306,11 @@ export function useStageActivities(
 				tool,
 				lookup,
 				runState,
-				numbers: statement ? questionNumbers(ref.statementId, progress.data, tool) : [],
+				numbers: !statement
+					? []
+					: tool === 'sign'
+						? signNumbers(signStats[ref.statementId])
+						: questionNumbers(ref.statementId, progress.data, tool),
 			};
 		});
 	}, [
@@ -286,6 +321,7 @@ export function useStageActivities(
 		progress.data,
 		links.data,
 		surveyStats,
+		signStats,
 		tables,
 	]);
 

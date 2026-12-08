@@ -35,6 +35,23 @@ function writeFlag(value: string | null): void {
 	}
 }
 
+type ChunkFactory = () => Promise<unknown>;
+
+/** Every lazy screen's loader, so the app can fetch them all while idle. */
+const factories = new Set<ChunkFactory>();
+
+/**
+ * Fetches every lazy screen now, in the background. A tab that already holds
+ * a screen's code never asks hosting for it again, so a deploy made while
+ * someone works cannot pull a chunk from under them and force the
+ * once-per-deploy reload below (Trello 6BPNqiLU: "the app reloads" while
+ * working on a stage). A failure here is ignored: the screen's own load
+ * still retries when it is opened.
+ */
+export function preloadLazyChunks(): Promise<void> {
+	return Promise.allSettled([...factories].map((factory) => factory())).then(() => undefined);
+}
+
 /**
  * `React.lazy` that reloads the page once when a chunk fails to load, so a
  * user who kept a tab open across a deploy gets the new build instead of a
@@ -45,6 +62,8 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
 	factory: () => Promise<{ default: T }>,
 	chunkName: string,
 ): LazyExoticComponent<T> {
+	factories.add(factory);
+
 	return lazy(async () => {
 		try {
 			const module = await factory();

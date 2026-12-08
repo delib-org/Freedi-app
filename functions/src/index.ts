@@ -268,6 +268,7 @@ import { fn_linkOrgStatement } from './organizations/fn_linkOrgStatement';
 import { fn_renameOrgActivity } from './organizations/fn_renameOrgActivity';
 import { fn_unlinkOrgStatement } from './organizations/fn_unlinkOrgStatement';
 import { fn_studioSurveyStats } from './organizations/fn_studioSurveyStats';
+import { fn_studioSignStats } from './organizations/fn_studioSignStats';
 
 // ── WizCol Studio: Process (תהליך), stages and the activities they reference ──
 import {
@@ -1076,6 +1077,7 @@ exports.fn_renameOrgActivity = fn_renameOrgActivity;
 exports.fn_unlinkOrgStatement = fn_unlinkOrgStatement;
 // How many people answered a linked crowd survey (MC's own numbers)
 exports.fn_studioSurveyStats = fn_studioSurveyStats;
+exports.fn_studioSignStats = fn_studioSignStats;
 
 // ── WizCol Studio: Process (תהליך) ──
 exports.fn_studioProcessCreate = fn_studioProcessCreate;
