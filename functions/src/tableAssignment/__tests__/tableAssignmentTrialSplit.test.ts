@@ -1,5 +1,6 @@
 import type { TableAssignmentRun } from '@freedi/shared-types';
 import { FakeFirestore } from '../../classroom/__tests__/fakeFirestore';
+import { MAX_PREVIEWS_PER_ANSWERS, MAX_TRIALS_PER_ANSWERS } from '../constants';
 import { computePreview } from '../fn_tablesComputePreview';
 import { publishRun } from '../fn_tablesPublishRun';
 import { setStatus } from '../fn_tablesSetStatus';
@@ -82,6 +83,25 @@ describe('trial split while registration is open (Trello XFDGwUK0)', () => {
 			status: 'published',
 			publishedRunId: real.runId,
 		});
+	});
+
+	it('rations trials apart: used-up trials never block the real split after closing', async () => {
+		const fake = new FakeFirestore();
+
+		seedOpenRoom(fake);
+		const fs = fake.asFirestore();
+		const compute = (seed: number): ReturnType<typeof computePreview> =>
+			computePreview(fs, HOST, { sessionId: SID }, NOW + seed, () => seed);
+
+		for (let seed = 1; seed <= MAX_TRIALS_PER_ANSWERS; seed += 1) await compute(seed);
+		await expectRefusal(compute(100), 'failed-precondition', 'preview-limit');
+
+		await setStatus(fs, HOST, { sessionId: SID, status: 'registrationClosed' }, NOW + 200);
+		const real: string[] = [];
+		for (let seed = 1; seed <= MAX_PREVIEWS_PER_ANSWERS; seed += 1) {
+			real.push((await compute(300 + seed)).runId);
+		}
+		expect(real.every((runId) => runOf(fake, runId).trial === undefined)).toBe(true);
 	});
 
 	it('refuses a trial for a split-by-topic session while it is open', async () => {
