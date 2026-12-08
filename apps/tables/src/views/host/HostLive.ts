@@ -159,6 +159,7 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 				openArrival.errorKey
 					? m('p.notice.notice--error', { role: 'alert' }, t(openArrival.errorKey))
 					: null,
+				isMix ? trialButton() : null,
 			];
 		}
 		const arrived = arrivedPeople(context.participants).length;

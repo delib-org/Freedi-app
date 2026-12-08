@@ -368,6 +368,17 @@ describe('Registration open', () => {
 		expect(mocks.api.setStatus).not.toHaveBeenCalled();
 	});
 
+	it('offers a trial before arrival opens too, while registration is open', async () => {
+		mocks.store.current.session = makeSession({ mode: 'ranked', status: 'registrationOpen' });
+		const { root, text } = await renderScreen(HostHome, ID);
+
+		expect(text).toContain(en['tableAssignment.arrival.open']);
+		buttonByText(root, en['tableAssignment.live.trial']).click();
+		await settle();
+
+		expect(mocks.api.computePreview).toHaveBeenCalledWith({ sessionId: SESSION_ID });
+	});
+
 	it('stays on the live screen with the reason when a trial is refused', async () => {
 		mocks.api.computePreview.mockRejectedValue({
 			code: 'functions/failed-precondition',
