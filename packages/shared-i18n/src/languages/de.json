@@ -6305,5 +6305,8 @@
   "The activities stay in their apps, and the stages based on this one lose this source.": "Die Aktivitäten bleiben in ihren Apps, und die darauf aufbauenden Phasen verlieren diese Quelle.",
   "The stage was removed": "Die Phase wurde entfernt",
   "The stage was skipped": "Die Phase wurde übersprungen",
-  "Write what we learned": "Schreibe, was wir gelernt haben"
+  "Write what we learned": "Schreibe, was wir gelernt haben",
+  "Signed it": "Unterschrieben",
+  "Rejected it": "Abgelehnt",
+  "Commented": "Kommentiert"
 }

@@ -6288,5 +6288,8 @@
   "The activities stay in their apps, and the stages based on this one lose this source.": "The activities stay in their apps, and the stages based on this one lose this source.",
   "The stage was removed": "The stage was removed",
   "The stage was skipped": "The stage was skipped",
-  "Write what we learned": "Write what we learned"
+  "Write what we learned": "Write what we learned",
+  "Signed it": "Signed it",
+  "Rejected it": "Rejected it",
+  "Commented": "Commented"
 }

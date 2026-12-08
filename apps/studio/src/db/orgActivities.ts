@@ -20,7 +20,12 @@ import {
 } from '@freedi/shared-types';
 import { db } from '@/firebase';
 import { logError } from '@/utils/logError';
-import { studioSurveyStats, type StudioSurveyStats } from './orgFunctions';
+import {
+	studioSignStats,
+	studioSurveyStats,
+	type StudioSignStats,
+	type StudioSurveyStats,
+} from './orgFunctions';
 import { useCollection, type SnapshotState } from './hooks';
 import type { ProgressMap } from './progress';
 
@@ -335,6 +340,46 @@ export function useSurveyStats(
 			})
 			.catch((error) => {
 				logError(error, { operation: 'db.useSurveyStats', metadata: { key } });
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [organizationId, key]);
+
+	return stats;
+}
+
+/**
+ * Who took part in the given Sign documents: signed, rejected, commenters.
+ * Sign never writes the question funnel Studio reads for a question, so these
+ * come from a callable that counts what Sign itself counts. Fetched once per
+ * set of documents, like the survey numbers.
+ */
+export function useSignStats(
+	organizationId: string | null | undefined,
+	documentIds: string[],
+): Record<string, StudioSignStats> {
+	const key = useMemo(() => [...documentIds].sort().join(','), [documentIds]);
+	const idsRef = useRef(documentIds);
+	idsRef.current = documentIds;
+	const [stats, setStats] = useState<Record<string, StudioSignStats>>({});
+
+	useEffect(() => {
+		const ids = idsRef.current;
+		if (!organizationId || ids.length === 0) {
+			setStats({});
+
+			return;
+		}
+
+		let cancelled = false;
+		studioSignStats({ organizationId, documentIds: ids })
+			.then((result) => {
+				if (!cancelled) setStats(result);
+			})
+			.catch((error) => {
+				logError(error, { operation: 'db.useSignStats', metadata: { key } });
 			});
 
 		return () => {

@@ -6303,5 +6303,8 @@
   "The activities stay in their apps, and the stages based on this one lose this source.": "فعالیت‌ها در برنامه‌های خود می‌مانند و مرحله‌هایی که بر پایه این مرحله‌اند، این منبع را از دست می‌دهند.",
   "The stage was removed": "مرحله حذف شد",
   "The stage was skipped": "از مرحله رد شدیم",
-  "Write what we learned": "آنچه یاد گرفتیم را بنویسید"
+  "Write what we learned": "آنچه یاد گرفتیم را بنویسید",
+  "Signed it": "امضا کردند",
+  "Rejected it": "رد کردند",
+  "Commented": "نظر دادند"
 }
