@@ -41,6 +41,28 @@ const NAME_MATCH_DEFAULT: TablesNameMatch = 'ask';
 /** Two results are enough to know a name is not unique. */
 const NAMESAKE_QUERY_LIMIT = 2;
 
+function parseCanLead(value: unknown): boolean | undefined {
+	if (value === undefined) return undefined;
+	if (typeof value !== 'boolean') {
+		throw new TablesError('invalid-argument', 'canLeadTable must be true or false');
+	}
+
+	return value;
+}
+
+/** The record with the volunteer mark set or cleared; no change when `canLead` is undefined. */
+function withLeadMark(
+	participant: TableAssignmentParticipant,
+	canLead: boolean | undefined,
+): TableAssignmentParticipant {
+	if (canLead === undefined) return participant;
+	const marked = { ...participant };
+
+	delete marked.canLeadTable;
+
+	return canLead ? { ...marked, canLeadTable: true } : marked;
+}
+
 function parseNameMatch(value: unknown): TablesNameMatch {
 	if (value === undefined) return NAME_MATCH_DEFAULT;
 	if (!NAME_MATCHES.includes(value as TablesNameMatch)) {
@@ -106,9 +128,13 @@ function updateName(
 	session: TableAssignment,
 	stored: TableAssignmentParticipant,
 	fullName: string,
+	canLead: boolean | undefined,
 ): TablesRegisterResponse {
 	if (!stored.claimedByName && session.status !== 'published') {
-		return saveRegistration(tx, firestore, { ...stored, fullName });
+		// The mark is the person's own until arranging; after that only the host changes it.
+		const mark = session.status === 'registrationOpen' ? canLead : undefined;
+
+		return saveRegistration(tx, firestore, withLeadMark({ ...stored, fullName }, mark));
 	}
 	if (tableAssignmentNameKey(fullName) !== tableAssignmentNameKey(cleanText(stored.fullName))) {
 		throw stored.claimedByName
@@ -165,6 +191,7 @@ export async function register(
 		TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH,
 	);
 	const nameMatch = parseNameMatch(req.nameMatch);
+	const canLead = parseCanLead(req.canLeadTable);
 	const ref = participantRef(firestore, tableAssignmentParticipantId(sessionId, uid));
 	const counter = await counterRef(firestore, sessionId).get();
 	const registeredSoFar = (counter.data() as TableAssignmentCounter | undefined)?.registered ?? 0;
@@ -186,6 +213,7 @@ export async function register(
 				session,
 				snap.data() as TableAssignmentParticipant,
 				fullName,
+				canLead,
 			);
 		}
 
@@ -214,7 +242,9 @@ export async function register(
 
 		const claimed = Boolean(namesake) && nameMatch === 'claim';
 
-		return saveRegistration(tx, firestore, claimed ? { ...fresh, claimedByName: true } : fresh);
+		const registration = claimed ? { ...fresh, claimedByName: true } : fresh;
+
+		return saveRegistration(tx, firestore, withLeadMark(registration, canLead));
 	});
 }
 

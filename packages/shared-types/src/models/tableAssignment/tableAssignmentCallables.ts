@@ -126,6 +126,12 @@ export interface TablesRegisterRequest {
 	fullName: string;
 	/** Defaults to `ask`. */
 	nameMatch?: TablesNameMatch;
+	/**
+	 * "I can lead a table". Omitted keeps what is stored. Changes are accepted
+	 * while registration is open; once arranged, only the host (`tablesMarkLead`)
+	 * changes the mark (a new registration after publishing may still volunteer).
+	 */
+	canLeadTable?: boolean;
 }
 export interface TablesRegisterResponse {
 	outcome: 'registered' | 'nameExists';
@@ -179,6 +185,21 @@ export interface TablesRemoveParticipantsFailure {
 export interface TablesRemoveParticipantsResponse {
 	removed: string[];
 	failed: TablesRemoveParticipantsFailure[];
+}
+
+/**
+ * `tablesMarkLead` (host, any status but `ended`): adds or removes the
+ * "can lead a table" mark of one registration. A ready preview goes stale
+ * (the marks are part of what a seating depends on). No-op success when the
+ * person is not registered.
+ */
+export interface TablesMarkLeadRequest {
+	sessionId: string;
+	uid: string;
+	canLead: boolean;
+}
+export interface TablesMarkLeadResponse {
+	canLeadTable: boolean;
 }
 
 /** One topic's new title in a `tablesFixDetails` call. */

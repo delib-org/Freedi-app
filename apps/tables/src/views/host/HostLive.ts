@@ -10,6 +10,7 @@ import { subscribeCounter } from '@/lib/tableAssignment/data';
 import { showsChoicesByTopic } from '@/logic/choicesByTopic';
 import { rememberCloseFlags } from '@/logic/closeFlags';
 import { deriveDirectTables, seatCountsFromParticipants } from '@/logic/directTables';
+import { volunteerCount } from '@/logic/tableLeads';
 import { isSplitSession } from '@/logic/topicPicker';
 import { ChoicesByTopic } from '@/components/ChoicesByTopic';
 import { CopyLink } from '@/components/CopyLink';
@@ -57,7 +58,7 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 		void end.run(() => tablesApi.setStatus({ sessionId, status: 'ended' }), { sessionId });
 	}
 
-	function countBlock(registered: number, tableSize: number): m.Vnode {
+	function countBlock(registered: number, tableSize: number, volunteers: number): m.Vnode {
 		const tables = Math.ceil(registered / Math.max(tableSize, 1));
 
 		return m('.live__count', [
@@ -71,6 +72,9 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 			),
 			registered > 0
 				? m('span.live__estimate', tPlural('tableAssignment.live.estimate', tables))
+				: null,
+			volunteers > 0
+				? m('span.live__estimate', tPlural('tableAssignment.tableLead.count', volunteers))
 				: null,
 			m(
 				m.route.Link,
@@ -209,7 +213,11 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 						t('tableAssignment.fixDetails'),
 					),
 				]),
-				countBlock(registered, session.settings.tableSize ?? 1),
+				countBlock(
+					registered,
+					session.settings.tableSize ?? 1,
+					volunteerCount(context.participants),
+				),
 				isOpen ? joinCard(url) : null,
 				isOpen && showsChoicesByTopic(session, topics)
 					? m(ChoicesByTopic, { sessionId, topics, registered })

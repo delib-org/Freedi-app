@@ -7,6 +7,7 @@ import { subscribeRun } from '@/lib/tableAssignment/data';
 import { deriveDirectTables, seatCountsFromParticipants } from '@/logic/directTables';
 import { formatMoment } from '@/logic/format';
 import { nameByUid } from '@/logic/participants';
+import { leadCoverage, volunteerCount } from '@/logic/tableLeads';
 import { isSplitSession, lonePersonTitles } from '@/logic/topicPicker';
 import { HostFrame } from '@/components/HostFrame';
 import type { HostContext } from '@/components/HostFrame';
@@ -143,13 +144,21 @@ const AssignmentBody: m.ClosureComponent<AssignmentBodyAttrs> = () => {
 							: formatMoment(published.publishedAt, getLang()),
 				}),
 			]),
+			volunteerCount(participants) > 0
+				? m(
+						'p.card__hint',
+						t('tableAssignment.tableLead.coverage', leadCoverage(published.tables, participants)),
+					)
+				: null,
 			isSplitSession(session)
 				? m(LoneTopicFlags, {
 						titles: lonePersonTitles(session.tableAssignmentId, topics),
 					})
 				: null,
 			actions(context),
-			m(TableCards, { tables: tableViewsFromRun(published, topics, nameByUid(participants)) }),
+			m(TableCards, {
+				tables: tableViewsFromRun(published, topics, nameByUid(participants), participants),
+			}),
 		];
 	}
 

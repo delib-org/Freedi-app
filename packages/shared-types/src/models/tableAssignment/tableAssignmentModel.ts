@@ -251,6 +251,12 @@ export const TableAssignmentParticipantSchema = object({
 	 * server keeps a hash of it apart to find the registration again.
 	 */
 	seatCode: optional(string()),
+	/**
+	 * "I can lead a table" (אשמח להנחות שולחן): the person volunteered, or the host
+	 * marked them. Absent means no. Never an assignment: the lead of a table is
+	 * derived from the marks of its members (tableAssignmentLeadOf).
+	 */
+	canLeadTable: optional(boolean()),
 });
 export type TableAssignmentParticipant = InferOutput<typeof TableAssignmentParticipantSchema>;
 
@@ -270,6 +276,8 @@ export const TableAssignmentRosterEntrySchema = object({
 	chosenTableIndex: optional(NonNegativeIntSchema),
 	/** Someone took this registration over by typing the same full name. */
 	claimedByName: optional(boolean()),
+	/** Volunteered to lead a table (or the host marked them). Not an answer: the host sees it. */
+	canLeadTable: optional(boolean()),
 });
 export type TableAssignmentRosterEntry = InferOutput<typeof TableAssignmentRosterEntrySchema>;
 
@@ -313,6 +321,35 @@ export function tableAssignmentTableSizes(people: number, tableSize: number): nu
 	const extra = people % tables;
 
 	return Array.from({ length: tables }, (_, i) => (i < extra ? base + 1 : base));
+}
+
+/** The part of a name card that decides who leads a table. */
+export type TableLeadCandidate = Pick<
+	TableAssignmentRosterEntry,
+	'uid' | 'registeredAt' | 'canLeadTable'
+>;
+
+/**
+ * The lead (מנחה שולחן) of a table: the earliest-registered member who carries
+ * the volunteer mark (ties: the smaller uid), or undefined when nobody does.
+ * Derived, never stored: it follows the table's members and the marks.
+ */
+export function tableAssignmentLeadOf(
+	members: readonly TableLeadCandidate[],
+): TableLeadCandidate | undefined {
+	let lead: TableLeadCandidate | undefined;
+	for (const member of members) {
+		if (!member.canLeadTable) continue;
+		if (
+			!lead ||
+			member.registeredAt < lead.registeredAt ||
+			(member.registeredAt === lead.registeredAt && member.uid < lead.uid)
+		) {
+			lead = member;
+		}
+	}
+
+	return lead;
 }
 
 export function tableAssignmentParticipantId(sessionId: string, uid: string): string {

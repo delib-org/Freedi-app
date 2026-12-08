@@ -42,6 +42,7 @@ function engineParticipant(p: TableAssignmentParticipant): Participant {
 		id: p.uid,
 		side: p.position === undefined ? undefined : [p.position],
 		preferences: p.preferences.slice(0, 1),
+		...(p.canLeadTable ? { canLead: true } : {}),
 	};
 }
 

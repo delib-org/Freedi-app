@@ -169,6 +169,7 @@ export async function computePreview(
 			id: p.uid,
 			side: p.position === undefined ? undefined : [p.position],
 			preferences: p.preferences,
+			...(p.canLeadTable ? { canLead: true } : {}),
 		}));
 	const engineTopics: Topic[] = topics.map((t) => ({ id: t.topicId, maxTables: t.maxTables }));
 

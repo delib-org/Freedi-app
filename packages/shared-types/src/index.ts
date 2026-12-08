@@ -1415,6 +1415,7 @@ export {
   tableAssignmentTopicCountOf,
   isTableAssignmentSplitByTopic,
   tableAssignmentTableSizes,
+  tableAssignmentLeadOf,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
   TableAssignmentStatus,
@@ -1434,6 +1435,7 @@ export type {
   TableAssignmentMetrics,
   TableAssignmentRun,
   TableAssignmentTopicCount,
+  TableLeadCandidate,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
   TablesCreateSessionRequest,
@@ -1455,6 +1457,8 @@ export type {
   TablesRemoveParticipantsRequest,
   TablesRemoveParticipantsFailure,
   TablesRemoveParticipantsResponse,
+  TablesMarkLeadRequest,
+  TablesMarkLeadResponse,
   TablesFixDetailsTopic,
   TablesFixDetailsRequest,
   TablesFixDetailsResponse,

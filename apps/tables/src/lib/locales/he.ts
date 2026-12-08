@@ -577,6 +577,25 @@ const he: Record<string, string> = {
 	'tableAssignment.home.intro.split':
 		'היום נשב בשולחנות קטנים. בוחרים נושא, ומספר השולחן יופיע כשההרשמה תיסגר.',
 	'tableAssignment.home.stepsHint.1': 'צעד אחד קצר, בערך דקה',
+	'tableAssignment.tableLead': 'מנחה שולחן',
+	'tableAssignment.tableLead.volunteer': 'אשמח להנחות שולחן',
+	'tableAssignment.tableLead.volunteer.hint': 'לפתוח את השיחה ולדאוג שכולם יישמעו. לא חובה.',
+	'tableAssignment.tableLead.volunteered': 'התנדבו להנחות',
+	'tableAssignment.tableLead.markAdd': 'הוספה כמנחה שולחן',
+	'tableAssignment.tableLead.markRemove': 'הסרה ממנחי השולחנות',
+	'tableAssignment.tableLead.markAdd.aria': 'הוספת {{name}} כמנחה שולחן',
+	'tableAssignment.tableLead.markRemove.aria': 'הסרת {{name}} ממנחי השולחנות',
+	'tableAssignment.tableLead.coverage': 'ל־{{leads}} מתוך {{tables}} שולחנות יש מנחה',
+	'tableAssignment.tableLead.count.one': 'אחד התנדב להנחות',
+	'tableAssignment.tableLead.count.two': '{{count}} התנדבו להנחות',
+	'tableAssignment.tableLead.count.few': '{{count}} התנדבו להנחות',
+	'tableAssignment.tableLead.count.many': '{{count}} התנדבו להנחות',
+	'tableAssignment.tableLead.count.other': '{{count}} התנדבו להנחות',
+	'tableAssignment.myTable.youLead': 'אתם מנחים את השולחן הזה',
+	'tableAssignment.myTable.lead': 'מנחה השולחן: {{name}}',
+	'tableAssignment.participants.filter': 'סינון הרשימה',
+	'tableAssignment.participants.filter.all': 'הכול',
+	'tableAssignment.count.volunteered': 'התנדבו להנחות',
 };
 
 export default he;

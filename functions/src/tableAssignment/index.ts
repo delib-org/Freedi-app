@@ -22,3 +22,4 @@ export { tablesFixDetails } from './fn_tablesFixDetails';
 export { tablesDeleteSession } from './fn_tablesDeleteSession';
 export { tablesSeatLink } from './fn_tablesSeatLink';
 export { tablesChoices } from './fn_tablesChoices';
+export { tablesMarkLead } from './fn_tablesMarkLead';

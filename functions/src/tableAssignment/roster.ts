@@ -13,8 +13,16 @@ import type {
 export function rosterEntryFrom(
 	participant: TableAssignmentParticipant,
 ): TableAssignmentRosterEntry {
-	const { sessionId, uid, fullName, registeredAt, preferences, chosenTableIndex, claimedByName } =
-		participant;
+	const {
+		sessionId,
+		uid,
+		fullName,
+		registeredAt,
+		preferences,
+		chosenTableIndex,
+		claimedByName,
+		canLeadTable,
+	} = participant;
 
 	return {
 		sessionId,
@@ -25,6 +33,7 @@ export function rosterEntryFrom(
 		hasPreferences: preferences.length > 0,
 		...(chosenTableIndex === undefined ? {} : { chosenTableIndex }),
 		...(claimedByName ? { claimedByName } : {}),
+		...(canLeadTable ? { canLeadTable } : {}),
 	};
 }
 

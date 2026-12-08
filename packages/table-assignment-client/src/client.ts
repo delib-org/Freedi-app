@@ -11,6 +11,8 @@ import type {
 	TablesDeleteSessionResponse,
 	TablesFixDetailsRequest,
 	TablesFixDetailsResponse,
+	TablesMarkLeadRequest,
+	TablesMarkLeadResponse,
 	TablesJoinTableRequest,
 	TablesJoinTableResponse,
 	TablesPublishRunRequest,
@@ -53,6 +55,7 @@ export const TABLES_CALLABLES = {
 	deleteSession: 'tablesDeleteSession',
 	seatLink: 'tablesSeatLink',
 	choices: 'tablesChoices',
+	markLead: 'tablesMarkLead',
 } as const;
 
 export interface TablesClient {
@@ -78,6 +81,7 @@ export interface TablesClient {
 	deleteSession(request: TablesDeleteSessionRequest): Promise<TablesDeleteSessionResponse>;
 	seatLink(request: TablesSeatLinkRequest): Promise<TablesSeatLinkResponse>;
 	choices(request: TablesChoicesRequest): Promise<TablesChoicesResponse>;
+	markLead(request: TablesMarkLeadRequest): Promise<TablesMarkLeadResponse>;
 }
 
 /**
@@ -109,5 +113,6 @@ export function createTablesClient(functions: Functions): TablesClient {
 		deleteSession: (request) => call(TABLES_CALLABLES.deleteSession, request),
 		seatLink: (request) => call(TABLES_CALLABLES.seatLink, request),
 		choices: (request) => call(TABLES_CALLABLES.choices, request),
+		markLead: (request) => call(TABLES_CALLABLES.markLead, request),
 	};
 }

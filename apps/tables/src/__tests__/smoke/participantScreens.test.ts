@@ -82,6 +82,29 @@ describe('the assignment link: step 1', () => {
 			sessionId: SESSION_ID,
 			fullName: 'Dana Levi',
 			nameMatch: 'ask',
+			canLeadTable: false,
+		});
+	});
+
+	it('offers "I can lead a table" and sends the choice with the name', async () => {
+		mocks.api.register.mockResolvedValue({ outcome: 'registered' });
+
+		const { root, text } = await renderScreen(ParticipantHome, ID);
+		const box = root.querySelector<HTMLInputElement>('input[type="checkbox"]');
+
+		expect(text).toContain(en['tableAssignment.tableLead.volunteer']);
+		expect(box?.checked).toBe(false);
+		box?.click();
+		typeName(root, 'Dana Levi');
+		await settle();
+		submitForm(root);
+		await settle();
+
+		expect(mocks.api.register).toHaveBeenCalledWith({
+			sessionId: SESSION_ID,
+			fullName: 'Dana Levi',
+			nameMatch: 'ask',
+			canLeadTable: true,
 		});
 	});
 
@@ -193,6 +216,7 @@ describe('is this you?', () => {
 			sessionId: SESSION_ID,
 			fullName: 'Dana Levi',
 			nameMatch: 'claim',
+			canLeadTable: false,
 		});
 		expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
 		expect(root.querySelector('[role="dialog"]')).toBeNull();
@@ -210,6 +234,7 @@ describe('is this you?', () => {
 			sessionId: SESSION_ID,
 			fullName: 'Dana Levi',
 			nameMatch: 'separate',
+			canLeadTable: false,
 		});
 	});
 

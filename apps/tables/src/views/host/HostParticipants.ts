@@ -3,6 +3,9 @@ import type { TableAssignmentRosterEntry } from '@freedi/shared-types';
 import { t, tPlural } from '@/lib/i18n';
 import { LiveValue } from '@/lib/live';
 import { subscribeRuns } from '@/lib/tableAssignment/data';
+import { Action } from '@/lib/action';
+import { tablesApi } from '@/lib/tableAssignment/client';
+import { onlyVolunteers, volunteerCount } from '@/logic/tableLeads';
 import { publishedRunOf, unseatedSincePublished } from '@/logic/latecomers';
 import {
 	allSelected,
@@ -30,10 +33,65 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 		subscribeRuns(initial.attrs.context.session.tableAssignmentId),
 	);
 	let search = '';
+	let volunteersOnly = false;
+	const markLead = new Action('tables.host.markLead', 'tableAssignment.error.statusRefused');
 	let removing: TableAssignmentRosterEntry | null = null;
 	let selected: ReadonlySet<string> = new Set();
 	/** Who the open batch dialog is about, fixed when it opened: the list shrinks as they are removed. */
 	let removingMany: readonly TableAssignmentRosterEntry[] | null = null;
+
+	/** Add or remove the "can lead a table" mark of one person. */
+	function leadToggle(person: TableAssignmentRosterEntry): m.Vnode {
+		const sessionId = person.sessionId;
+		const next = person.canLeadTable !== true;
+
+		return m(
+			'button.btn.btn--text',
+			{
+				type: 'button',
+				disabled: markLead.busy,
+				'aria-label': t(
+					next
+						? 'tableAssignment.tableLead.markAdd.aria'
+						: 'tableAssignment.tableLead.markRemove.aria',
+					{
+						name: person.fullName,
+					},
+				),
+				onclick: () =>
+					void markLead.run(
+						() => tablesApi.markLead({ sessionId, uid: person.uid, canLead: next }),
+						{ sessionId, uid: person.uid },
+					),
+			},
+			t(next ? 'tableAssignment.tableLead.markAdd' : 'tableAssignment.tableLead.markRemove'),
+		);
+	}
+
+	/** Everyone, or only those who volunteered to lead a table. */
+	function filterChips(): m.Vnode {
+		const chip = (labelKey: string, pressed: boolean, on: boolean): m.Vnode =>
+			m(
+				'button.roster__filter',
+				{
+					type: 'button',
+					'aria-pressed': String(pressed),
+					onclick: () => {
+						volunteersOnly = on;
+					},
+				},
+				t(labelKey),
+			);
+
+		return m(
+			'.roster__filters',
+			{ role: 'group', 'aria-label': t('tableAssignment.participants.filter') },
+			[
+				chip('tableAssignment.participants.filter.all', !volunteersOnly, false),
+				chip('tableAssignment.tableLead.volunteered', volunteersOnly, true),
+			],
+		);
+	}
 
 	function row(
 		person: TableAssignmentRosterEntry,
@@ -60,6 +118,10 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 			person.claimedByName
 				? m('span.pill.pill--neutral.roster__tag', t('tableAssignment.participants.claimedByName'))
 				: null,
+			person.canLeadTable
+				? m('span.pill.pill--success.roster__tag', t('tableAssignment.tableLead.volunteered'))
+				: null,
+			canRemove ? leadToggle(person) : null,
 			canRemove
 				? m(
 						'button.btn.btn--text',
@@ -134,7 +196,8 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 			);
 			const unseatedUids = new Set(unseated.map((person) => person.uid));
 			const canRemove = session.status !== 'ended';
-			const shown = rosterMatching(participants, search);
+			const volunteers = volunteerCount(participants);
+			const shown = onlyVolunteers(rosterMatching(participants, search), volunteersOnly);
 			const picked = selectedPeople(participants, selected);
 
 			if (participants.length === 0) {
@@ -149,6 +212,7 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 							[
 								['registered', summary.registered],
 								['withPreferences', summary.withPreferences],
+								...(volunteers > 0 ? ([['volunteered', volunteers]] as const) : []),
 								...(unseated.length > 0 ? ([['unseated', unseated.length]] as const) : []),
 							] as const
 						).map(([key, value]) =>
@@ -183,6 +247,10 @@ const ParticipantsBody: m.ClosureComponent<ParticipantsBodyAttrs> = (initial) =>
 							operation: 'tables.hostParticipants.copyNames',
 						}),
 					),
+					volunteers > 0 || volunteersOnly ? filterChips() : null,
+					markLead.errorKey
+						? m('p.notice.notice--error', { role: 'alert' }, t(markLead.errorKey))
+						: null,
 					canRemove ? bulkBar(shown, picked) : null,
 					m(
 						'ul.roster',

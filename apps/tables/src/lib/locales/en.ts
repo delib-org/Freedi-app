@@ -608,6 +608,26 @@ const en: Record<string, string> = {
 	'tableAssignment.home.intro.split':
 		'Today we sit at small tables. Choose a topic, and your table number appears when registration closes.',
 	'tableAssignment.home.stepsHint.1': 'One short step, about a minute',
+	'tableAssignment.tableLead': 'Table lead',
+	'tableAssignment.tableLead.volunteer': 'I can lead a table',
+	'tableAssignment.tableLead.volunteer.hint':
+		'Open the conversation and make sure everyone is heard. Optional.',
+	'tableAssignment.tableLead.volunteered': 'Volunteered to lead',
+	'tableAssignment.tableLead.markAdd': 'Add as table lead',
+	'tableAssignment.tableLead.markRemove': 'Remove from table leads',
+	'tableAssignment.tableLead.markAdd.aria': 'Add {{name}} as a table lead',
+	'tableAssignment.tableLead.markRemove.aria': 'Remove {{name}} from table leads',
+	'tableAssignment.tableLead.coverage': '{{leads}} of {{tables}} tables have a lead',
+	'tableAssignment.tableLead.count.one': '1 person volunteered to lead',
+	'tableAssignment.tableLead.count.two': '{{count}} people volunteered to lead',
+	'tableAssignment.tableLead.count.few': '{{count}} people volunteered to lead',
+	'tableAssignment.tableLead.count.many': '{{count}} people volunteered to lead',
+	'tableAssignment.tableLead.count.other': '{{count}} people volunteered to lead',
+	'tableAssignment.myTable.youLead': 'You lead this table',
+	'tableAssignment.myTable.lead': 'Table lead: {{name}}',
+	'tableAssignment.participants.filter': 'Filter the list',
+	'tableAssignment.participants.filter.all': 'Everyone',
+	'tableAssignment.count.volunteered': 'Volunteered to lead',
 };
 
 export default en;

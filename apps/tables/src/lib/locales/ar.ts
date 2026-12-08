@@ -591,6 +591,25 @@ const ar: Record<string, string> = {
 	'tableAssignment.home.intro.split':
 		'اليوم سنجلس إلى طاولات صغيرة. اختاروا موضوعًا، ويظهر رقم طاولتكم عند إغلاق التسجيل.',
 	'tableAssignment.home.stepsHint.1': 'خطوة قصيرة واحدة، دقيقة تقريبًا',
+	'tableAssignment.tableLead': 'ميسّر/ة الطاولة',
+	'tableAssignment.tableLead.volunteer': 'يمكنني تيسير طاولة',
+	'tableAssignment.tableLead.volunteer.hint': 'فتح الحوار والحرص على أن يُسمع الجميع. اختياري.',
+	'tableAssignment.tableLead.volunteered': 'تطوّعوا للتيسير',
+	'tableAssignment.tableLead.markAdd': 'إضافة كميسّر/ة طاولة',
+	'tableAssignment.tableLead.markRemove': 'إزالة من ميسّري الطاولات',
+	'tableAssignment.tableLead.markAdd.aria': 'إضافة {{name}} كميسّر/ة طاولة',
+	'tableAssignment.tableLead.markRemove.aria': 'إزالة {{name}} من ميسّري الطاولات',
+	'tableAssignment.tableLead.coverage': 'لدى {{leads}} من أصل {{tables}} طاولات ميسّر/ة',
+	'tableAssignment.tableLead.count.one': 'تطوّع شخص واحد للتيسير',
+	'tableAssignment.tableLead.count.two': 'تطوّع شخصان للتيسير',
+	'tableAssignment.tableLead.count.few': 'تطوّع {{count}} أشخاص للتيسير',
+	'tableAssignment.tableLead.count.many': 'تطوّع {{count}} شخصًا للتيسير',
+	'tableAssignment.tableLead.count.other': 'تطوّع {{count}} شخص للتيسير',
+	'tableAssignment.myTable.youLead': 'أنتم تيسّرون هذه الطاولة',
+	'tableAssignment.myTable.lead': 'ميسّر/ة الطاولة: {{name}}',
+	'tableAssignment.participants.filter': 'تصفية القائمة',
+	'tableAssignment.participants.filter.all': 'الجميع',
+	'tableAssignment.count.volunteered': 'تطوّعوا للتيسير',
 };
 
 export default ar;

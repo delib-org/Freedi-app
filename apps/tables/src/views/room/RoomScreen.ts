@@ -18,7 +18,7 @@ import { HostFrame } from '@/components/HostFrame';
 import type { HostContext } from '@/components/HostFrame';
 import { QrCode } from '@/components/QrCode';
 import { StateBox } from '@/components/StateBox';
-import { tableViewsFromDirect, tableViewsFromRun } from '@/components/TableCards';
+import { leadTag, tableViewsFromDirect, tableViewsFromRun } from '@/components/TableCards';
 import type { TableView } from '@/components/TableCards';
 
 interface RoomBodyAttrs {
@@ -69,7 +69,12 @@ const RoomSeats: m.ClosureComponent<SeatsAttrs> = () => {
 			]),
 			m(
 				'ul.room-table__names',
-				table.names.map((name, index) => m('li', { key: `${index}-${name}`, dir: 'auto' }, name)),
+				table.names.map((name, index) =>
+					m('li', { key: `${index}-${name}`, dir: 'auto' }, [
+						name,
+						index === 0 && table.leadName !== undefined ? [' ', leadTag()] : null,
+					]),
+				),
 			),
 		]);
 	}
@@ -168,7 +173,12 @@ const RoomBody: m.ClosureComponent<RoomBodyAttrs> = ({ attrs: first }) => {
 		if (!run.data) return m(StateBox, { kind: 'loading' });
 
 		return m(RoomSeats, {
-			tables: tableViewsFromRun(run.data, context.topics, nameByUid(context.participants)),
+			tables: tableViewsFromRun(
+				run.data,
+				context.topics,
+				nameByUid(context.participants),
+				context.participants,
+			),
 		});
 	}
 
