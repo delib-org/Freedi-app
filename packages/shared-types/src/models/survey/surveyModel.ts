@@ -121,6 +121,12 @@ export const SurveySettingsSchema = object({
    */
   cardColorIntensity: optional(pipe(number(), minValue(0), maxValue(1))),
   /**
+   * Play sound effects (swipe whoosh, rating-button click) while participants
+   * evaluate. Absent means on, so surveys saved before this setting keep their
+   * sounds; only an explicit `false` silences them.
+   */
+  soundEffects: optional(boolean()),
+  /**
    * How many people the survey concerns (N), including those it may not reach.
    * Absent means unknown; never 0 or null. Cascaded onto each question's
    * `evaluationSettings.targetPopulation`, which is what scoring reads.
