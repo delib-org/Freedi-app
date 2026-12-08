@@ -42,4 +42,41 @@ describe('OrgMemberGate', () => {
 		render(<OrgMemberGate />);
 		expect(screen.getByText('inside')).toBeTruthy();
 	});
+
+	it('keeps a confirmed screen on while the org data refreshes', () => {
+		useOrgMock.mockReturnValue({
+			loading: false,
+			isSystemAdmin: false,
+			currentRole: 'admin',
+			currentOrgId: 'org1',
+		});
+		const { rerender } = render(<OrgMemberGate />);
+		useOrgMock.mockReturnValue({
+			loading: true,
+			isSystemAdmin: false,
+			currentRole: undefined,
+			currentOrgId: 'org1',
+		});
+		rerender(<OrgMemberGate />);
+		expect(screen.getByText('inside')).toBeTruthy();
+	});
+
+	it('waits again when the person moves to another organization', () => {
+		useOrgMock.mockReturnValue({
+			loading: false,
+			isSystemAdmin: false,
+			currentRole: 'admin',
+			currentOrgId: 'org1',
+		});
+		const { rerender } = render(<OrgMemberGate />);
+		useOrgMock.mockReturnValue({
+			loading: true,
+			isSystemAdmin: false,
+			currentRole: undefined,
+			currentOrgId: 'org2',
+		});
+		rerender(<OrgMemberGate />);
+		expect(screen.queryByText('inside')).toBeNull();
+		expect(screen.getByText('Loading…')).toBeTruthy();
+	});
 });

@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import OrgMemberGate from '@/org/OrgMemberGate';
 import { OrgProvider } from '@/org/OrgContext';
 import { useDocumentDirection } from '@/hooks/useDocumentDirection';
+import { usePreloadLazyChunks } from '@/hooks/usePreloadLazyChunks';
 import { ToastUndoHost } from '@/components/atomic/molecules/ToastUndo';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
@@ -40,6 +41,7 @@ const PlanWithAI = lazyWithRetry(() => import('@/pages/PlanWithAI/PlanWithAI'), 
 
 export default function App() {
 	const { user, loading } = useAuth();
+	usePreloadLazyChunks(Boolean(user));
 	const { t } = useTranslation();
 	const location = useLocation();
 	useDocumentDirection();
