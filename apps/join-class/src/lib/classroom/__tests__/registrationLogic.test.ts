@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ClassRegistration, TableAssignment } from '@freedi/shared-types';
 import {
 	canCloseRegistration,
+	closeActionOf,
 	connectableRegistrations,
 	copyOfferOf,
 	isConnectedLesson,
@@ -171,5 +172,20 @@ describe('the board of a connected lesson', () => {
 		// the old fixed index 2 would have marked the Tables step of a lesson with no Side step
 		expect(sidesShownAt(withoutSide, 2)).toBe(false);
 		expect(sidesShownAt(withoutSide, 3)).toBe(false);
+	});
+});
+
+describe('closeActionOf (the button mirrors the Tables primary action)', () => {
+	const ranked = { mode: 'ranked', status: 'registrationOpen' } as const;
+
+	it('opens arrival first, then arranges the tables', () => {
+		expect(closeActionOf(ranked)).toBe('openArrival');
+		expect(closeActionOf({ ...ranked, arrivalOpenedAt: 5 })).toBe('arrange');
+	});
+
+	it('keeps "close" for a choose-a-table registration and offers nothing once closed', () => {
+		expect(closeActionOf({ mode: 'direct', status: 'registrationOpen' })).toBe('close');
+		expect(closeActionOf({ ...ranked, status: 'registrationClosed' })).toBeNull();
+		expect(closeActionOf(null)).toBeNull();
 	});
 });

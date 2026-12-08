@@ -97,14 +97,21 @@ export interface ClassCopySeatingResponse {
 /**
  * `classCloseRegistration` (admin, connected lesson): closes the registration
  * through the same server path as Tables (`tablesSetStatus` with
- * `registrationClosed`); the caller must host it. A "sit where you like"
+ * `registrationClosed`); the caller must host it. While arrival has not started the
+ * press starts it instead (`arrivalOpened`), as Tables' primary action does. A "sit where you like"
  * registration is published at once; a ranked one still needs its preview
  * published in Tables.
  */
 export interface ClassCloseRegistrationRequest {
 	mainId: string;
 }
-export type ClassCloseRegistrationResponse = TablesSetStatusResponse;
+export type ClassCloseRegistrationResponse = TablesSetStatusResponse & {
+	/**
+	 * The press opened the registration's arrival instead of arranging: Class's close
+	 * button mirrors the Tables primary action, "open arrival" first, then "arrange tables".
+	 */
+	arrivalOpened?: boolean;
+};
 
 /** Where an arrival left the caller. `tableN` is null before copying or with no free seat. */
 export interface ClassArrival {

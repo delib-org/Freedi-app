@@ -370,3 +370,34 @@
     box-shadow: none;
   }
 }
+
+// Filter chips above the people list (Manage people).
+.roster__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-sm);
+}
+
+.roster__filter {
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-md);
+  border: var(--hairline) solid var(--paper-line);
+  border-radius: var(--radius-full);
+  background: var(--paper-soft);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand-strong);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+// The table lead's tag beside a name in a table's list.
+.table-lead__tag {
+  font-size: var(--font-size-sm);
+}

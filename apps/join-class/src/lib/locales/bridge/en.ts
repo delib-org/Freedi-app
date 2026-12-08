@@ -22,7 +22,7 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.registrationClosed': 'Registration is closed',
 	'console.register_ahead.status.published': 'The seating is published',
 	'console.register_ahead.status.ended': 'Ended',
-	'console.register_ahead.arrived': '{{arrived}} of {{registered}} are here',
+	'console.register_ahead.arrived': '{{arrived}} of {{registered}} entered the discussion',
 	'console.register_ahead.gone':
 		'The registration was not found. You can remove it from the lesson.',
 	'console.register_ahead.side_removed':
@@ -32,6 +32,16 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.close_body':
 		'After closing nobody can register. When people choose topics, the tables are set at closing.',
 	'console.register_ahead.close_yes': 'Yes, close it',
+	'console.register_ahead.open_arrival': 'Open arrival',
+	'console.register_ahead.open_arrival_title': 'Open arrival?',
+	'console.register_ahead.open_arrival_body':
+		'From now on people registered tap "I\'m here", and only those who arrived are seated at tables.',
+	'console.register_ahead.open_arrival_yes': 'Yes, open it',
+	'console.register_ahead.arrange': 'Arrange tables',
+	'console.register_ahead.arrange_title': 'Arrange tables?',
+	'console.register_ahead.arrange_body':
+		'Only people who arrived are seated. Nobody can register after this.',
+	'console.register_ahead.arrange_yes': 'Yes, arrange',
 	'console.register_ahead.remove': 'Remove the registration from the lesson',
 	'console.register_ahead.remove_title': 'Remove the registration from the lesson?',
 	'console.register_ahead.remove_body':
@@ -52,7 +62,7 @@ const bridge: Record<string, string> = {
 		'The tables come again from the registration, and every move made here by hand is undone.',
 	'console.copy_seating.again_yes': 'Yes, update',
 	'console.copy_seating.result':
-		'{{tables}} tables brought · {{arrived}} already here · {{reserved}} not here yet',
+		'{{tables}} tables brought · {{arrived}} already entered the discussion · {{reserved}} not yet',
 	'console.copy_seating.not_ready.ranked': 'First publish the seating',
 	'console.copy_seating.not_ready.direct': 'First close the registration',
 	'console.copy_seating.not_tables_step': 'The tables can be brought only at the tables step.',
@@ -61,10 +71,11 @@ const bridge: Record<string, string> = {
 	'console.without_table': '{{count}} without a table',
 	'console.table_alone': 'Only one person at the table',
 	'console.table_size.from_registration': 'Set in the registration: {{n}}',
-	'console.no_device.pick_reserved': 'From those registered who are not here yet',
+	'console.no_device.pick_reserved':
+		'From those registered who have not entered the discussion yet',
 	'console.no_device.seat_taken': 'That seat is no longer free. Pick again.',
 	'console.support_registration_failed': 'We could not work out the support by position.',
-	'table.not_arrived': 'Not here yet',
+	'table.not_arrived': 'Not in the discussion yet',
 	'seat.invalid.title': 'This link is no longer active',
 	'seat.invalid.body': 'You can still come in with the code on the screen and your full name.',
 	'seat.moved.title': 'The discussion continues on another device',

@@ -19,6 +19,8 @@ export interface SeatingScore {
 	preferenceScore: number;
 	maxDeviation: number;
 	sumDeviation: number;
+	/** Tables that have at least one volunteer to lead them (Participant.canLead). */
+	leadCoverage: number;
 	/** Swaps evaluated to get here, the search's own measure of work. */
 	swapTries: number;
 }
@@ -26,6 +28,10 @@ export interface SeatingScore {
 interface SearchState {
 	seating: Seating;
 	deviations: number[];
+	/** Volunteers (Participant.canLead) at each table. */
+	leadCounts: number[];
+	/** Whether anyone volunteered at all: without a volunteer the lead phase is skipped. */
+	hasVolunteers: boolean;
 	swapTries: number;
 	score: SeatingScore;
 }
@@ -47,16 +53,20 @@ export function improveBySwaps(
 	const state = initialState(participants, plans, seating, population, options.maxRanked);
 	runPasses(participants, plans, population, options, state, rng, 'balance');
 	runPasses(participants, plans, population, options, state, rng, 'preference');
+	if (state.hasVolunteers) runPasses(participants, plans, population, options, state, rng, 'lead');
 
 	return { ...state.score, swapTries: state.swapTries };
 }
 
-type Phase = 'balance' | 'preference';
+type Phase = 'balance' | 'preference' | 'lead';
 
 /**
  * The balance phase runs first and takes any swap that evens out the room
  * while the worst table is outside tolerance, whatever it costs in
- * preferences. The preference phase then trades under the usual ceiling.
+ * preferences. The preference phase then trades under the usual ceiling. The
+ * lead phase comes last and ranks below both: it spreads the volunteers so
+ * more tables have one, but only with swaps that cost nobody a choice and
+ * keep the room inside the same ceiling.
  */
 function runPasses(
 	participants: readonly Participant[],
@@ -93,6 +103,9 @@ function initialState(
 	maxRanked: number,
 ): SearchState {
 	const deviations = seating.map((members) => deviationOf(members, participants, population));
+	const leadCounts = seating.map((members) =>
+		members.reduce((count, i) => count + (participants[i].canLead ? 1 : 0), 0),
+	);
 	const preferenceScore = seating.reduce(
 		(sum, members, t) =>
 			sum +
@@ -106,11 +119,14 @@ function initialState(
 	return {
 		seating,
 		deviations,
+		leadCounts,
+		hasVolunteers: leadCounts.some((count) => count > 0),
 		swapTries: 0,
 		score: {
 			preferenceScore,
 			maxDeviation: Math.max(0, ...deviations),
 			sumDeviation: sum(deviations),
+			leadCoverage: leadCounts.filter((count) => count > 0).length,
 			swapTries: 0,
 		},
 	};
@@ -168,6 +184,8 @@ function trySwap(
 	const pa = state.seating[a][ia];
 	const pb = state.seating[b][ib];
 	if (options.locked.has(pa) || options.locked.has(pb)) return false;
+	const leadMove = leadMoveOf(participants, state.leadCounts, [a, pa], [b, pb]);
+	if (phase === 'lead' && leadMove.coverageChange <= 0) return false;
 	state.swapTries++;
 
 	const gain = preferenceGain(
@@ -178,8 +196,13 @@ function trySwap(
 		options.maxRanked,
 	);
 	if (phase === 'preference' && gain < 0) return false;
+	if (phase === 'lead' && gain !== 0) return false;
 	if (phase === 'balance' && state.score.maxDeviation <= options.tolerance) return false;
-	if ((phase === 'balance' || gain === 0) && noSideToTrade(participants[pa], participants[pb]))
+	if (
+		phase !== 'lead' &&
+		(phase === 'balance' || gain === 0) &&
+		noSideToTrade(participants[pa], participants[pb])
+	)
 		return false;
 
 	state.seating[a][ia] = pb;
@@ -191,12 +214,15 @@ function trySwap(
 		maxDeviation: Math.max(maxElsewhere, devA, devB),
 		sumDeviation:
 			state.score.sumDeviation - state.deviations[a] - state.deviations[b] + devA + devB,
+		leadCoverage: state.score.leadCoverage + leadMove.coverageChange,
 		swapTries: 0,
 	};
 	const accepted =
 		phase === 'balance'
 			? evensOut(state.score, next)
-			: accepts(state.score, next, options.tolerance);
+			: phase === 'lead'
+				? staysInside(state.score, next, options.tolerance)
+				: accepts(state.score, next, options.tolerance);
 	if (!accepted) {
 		state.seating[a][ia] = pa;
 		state.seating[b][ib] = pb;
@@ -205,9 +231,45 @@ function trySwap(
 	}
 	state.deviations[a] = devA;
 	state.deviations[b] = devB;
+	state.leadCounts[a] = leadMove.countA;
+	state.leadCounts[b] = leadMove.countB;
 	state.score = next;
 
 	return true;
+}
+
+interface LeadMove {
+	/** Volunteers at each table after the swap. */
+	countA: number;
+	countB: number;
+	/** Tables that gain a volunteer minus tables that lose their only one. */
+	coverageChange: number;
+}
+
+/** What swapping two people does to the volunteers at their tables. */
+function leadMoveOf(
+	participants: readonly Participant[],
+	leadCounts: readonly number[],
+	[a, pa]: readonly [number, number],
+	[b, pb]: readonly [number, number],
+): LeadMove {
+	const toA = participants[pb].canLead ? 1 : 0;
+	const toB = participants[pa].canLead ? 1 : 0;
+	const countA = leadCounts[a] - toB + toA;
+	const countB = leadCounts[b] - toA + toB;
+	const covered = (count: number): number => (count > 0 ? 1 : 0);
+
+	return {
+		countA,
+		countB,
+		coverageChange:
+			covered(countA) + covered(countB) - covered(leadCounts[a]) - covered(leadCounts[b]),
+	};
+}
+
+/** The lead phase's swaps may not push the worst table past the ceiling the preference phase uses. */
+function staysInside(current: SeatingScore, next: SeatingScore, tolerance: number): boolean {
+	return next.maxDeviation <= Math.max(tolerance, current.maxDeviation) + IMPROVEMENT_EPSILON;
 }
 
 /**

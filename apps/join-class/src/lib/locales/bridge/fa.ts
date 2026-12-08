@@ -21,7 +21,7 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.registrationClosed': 'ثبت‌نام بسته شد',
 	'console.register_ahead.status.published': 'چینش میزها منتشر شد',
 	'console.register_ahead.status.ended': 'پایان یافت',
-	'console.register_ahead.arrived': '{{arrived}} نفر از {{registered}} نفر رسیده‌اند',
+	'console.register_ahead.arrived': '{{arrived}} نفر از {{registered}} نفر وارد گفت‌وگو شده‌اند',
 	'console.register_ahead.gone': 'ثبت‌نام پیدا نشد. می‌توانید آن را از درس بردارید.',
 	'console.register_ahead.side_removed':
 		'ثبت‌نام موضع را می‌پرسد، پس این درس مرحلهٔ «انتخاب سمت» ندارد.',
@@ -30,6 +30,16 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.close_body':
 		'پس از بستن، کسی نمی‌تواند ثبت‌نام کند. وقتی موضوع انتخاب می‌شود، میزها هنگام بستن مشخص می‌شوند.',
 	'console.register_ahead.close_yes': 'بله، بسته شود',
+	'console.register_ahead.open_arrival': 'باز کردن حضور',
+	'console.register_ahead.open_arrival_title': 'حضور باز شود؟',
+	'console.register_ahead.open_arrival_body':
+		'از اکنون ثبت‌نام‌شدگان «من اینجا هستم» را می‌زنند و فقط حاضران پشت میز می‌نشینند.',
+	'console.register_ahead.open_arrival_yes': 'بله، باز شود',
+	'console.register_ahead.arrange': 'چیدن میزها',
+	'console.register_ahead.arrange_title': 'میزها چیده شوند؟',
+	'console.register_ahead.arrange_body':
+		'فقط حاضران جا می‌گیرند. پس از آن کسی نمی‌تواند ثبت‌نام کند.',
+	'console.register_ahead.arrange_yes': 'بله، بچین',
 	'console.register_ahead.remove': 'برداشتن ثبت‌نام از درس',
 	'console.register_ahead.remove_title': 'ثبت‌نام از درس برداشته شود؟',
 	'console.register_ahead.remove_body':
@@ -47,7 +57,7 @@ const bridge: Record<string, string> = {
 		'میزها دوباره از ثبت‌نام می‌آیند و هر جابه‌جایی دستی که اینجا شده لغو می‌شود.',
 	'console.copy_seating.again_yes': 'بله، به‌روز شود',
 	'console.copy_seating.result':
-		'{{tables}} میز آورده شد · {{arrived}} نفر رسیده‌اند · {{reserved}} نفر هنوز نرسیده‌اند',
+		'{{tables}} میز آورده شد · {{arrived}} نفر وارد گفت‌وگو شده‌اند · {{reserved}} نفر هنوز نه',
 	'console.copy_seating.not_ready.ranked': 'ابتدا چینش میزها را منتشر کنید',
 	'console.copy_seating.not_ready.direct': 'ابتدا ثبت‌نام را ببندید',
 	'console.copy_seating.not_tables_step': 'میزها را فقط در مرحلهٔ تقسیم به میزها می‌شود آورد.',
@@ -56,10 +66,10 @@ const bridge: Record<string, string> = {
 	'console.without_table': '{{count}} نفر بدون میز',
 	'console.table_alone': 'فقط یک نفر پشت میز',
 	'console.table_size.from_registration': 'در ثبت‌نام تعیین شده: {{n}}',
-	'console.no_device.pick_reserved': 'از ثبت‌نام‌شدگانی که هنوز نرسیده‌اند',
+	'console.no_device.pick_reserved': 'از ثبت‌نام‌شدگانی که هنوز وارد گفت‌وگو نشده‌اند',
 	'console.no_device.seat_taken': 'این جا دیگر خالی نیست. دوباره انتخاب کنید.',
 	'console.support_registration_failed': 'محاسبهٔ حمایت بر اساس موضع ممکن نشد.',
-	'table.not_arrived': 'هنوز نرسیده‌اند',
+	'table.not_arrived': 'هنوز وارد گفت‌وگو نشده‌اند',
 	'seat.invalid.title': 'این پیوند دیگر فعال نیست',
 	'seat.invalid.body': 'می‌توانید با کد روی صفحه و نوشتن نام کامل وارد شوید.',
 	'seat.moved.title': 'گفتگو در دستگاه دیگری ادامه دارد',

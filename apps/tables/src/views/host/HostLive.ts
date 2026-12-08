@@ -10,6 +10,8 @@ import { subscribeCounter } from '@/lib/tableAssignment/data';
 import { showsChoicesByTopic } from '@/logic/choicesByTopic';
 import { rememberCloseFlags } from '@/logic/closeFlags';
 import { deriveDirectTables, seatCountsFromParticipants } from '@/logic/directTables';
+import { arrivalStageOf, arrivedPeople, hostPrimaryOf } from '@/logic/arrival';
+import { volunteerCount } from '@/logic/tableLeads';
 import { isSplitSession } from '@/logic/topicPicker';
 import { ChoicesByTopic } from '@/components/ChoicesByTopic';
 import { CopyLink } from '@/components/CopyLink';
@@ -32,6 +34,7 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 	const counter = new LiveValue('counter', subscribeCounter(sessionId));
 	const compute = computeActionFor(sessionId);
 	const close = new Action('tables.host.closeRegistration', 'tableAssignment.error.statusRefused');
+	const openArrival = new Action('tables.host.openArrival', 'tableAssignment.error.statusRefused');
 	const end = new Action('tables.host.endSession', 'tableAssignment.error.statusRefused');
 	let fixing = false;
 
@@ -57,7 +60,26 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 		void end.run(() => tablesApi.setStatus({ sessionId, status: 'ended' }), { sessionId });
 	}
 
-	function countBlock(registered: number, tableSize: number): m.Vnode {
+	function arrivalLine(context: HostContext, registered: number): m.Children {
+		if (arrivalStageOf(context.session) !== 'open') return null;
+		const here = arrivedPeople(context.participants).length;
+
+		return m(
+			m.route.Link,
+			{ href: hostScreenPath(sessionId, 'participants'), class: 'live__estimate live__here' },
+			t('tableAssignment.arrival.hereCount', {
+				here,
+				notYet: Math.max(registered - here, 0),
+			}),
+		);
+	}
+
+	function countBlock(
+		registered: number,
+		tableSize: number,
+		volunteers: number,
+		arrival: m.Children,
+	): m.Vnode {
 		const tables = Math.ceil(registered / Math.max(tableSize, 1));
 
 		return m('.live__count', [
@@ -69,8 +91,12 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 					m('span.live__number-label', tPlural('tableAssignment.live.registered', registered)),
 				],
 			),
+			arrival,
 			registered > 0
 				? m('span.live__estimate', tPlural('tableAssignment.live.estimate', tables))
+				: null,
+			volunteers > 0
+				? m('span.live__estimate', tPlural('tableAssignment.tableLead.count', volunteers))
 				: null,
 			m(
 				m.route.Link,
@@ -115,28 +141,55 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 
 		const isMix = session.mode === 'ranked';
 		const isSplit = isSplitSession(session);
+		const primary = hostPrimaryOf(session);
+
+		if (primary === 'openArrival') {
+			return [
+				m(
+					'button.btn.btn--primary.btn--cta',
+					{
+						type: 'button',
+						disabled: openArrival.busy,
+						onclick: () =>
+							void openArrival.run(() => tablesApi.openArrival({ sessionId }), { sessionId }),
+					},
+					t(openArrival.busy ? 'tableAssignment.saving' : 'tableAssignment.arrival.open'),
+				),
+				m('p.live__note', t('tableAssignment.arrival.openNote')),
+				openArrival.errorKey
+					? m('p.notice.notice--error', { role: 'alert' }, t(openArrival.errorKey))
+					: null,
+				isMix ? trialButton() : null,
+			];
+		}
+		const arrived = arrivedPeople(context.participants).length;
+		const nobodyHere = primary === 'arrange' && arrived === 0;
 		const onClose = (): void => {
 			if (isMix) void closeAndSplit(sessionId, close);
 			else if (isSplit) void closeAndPublish();
 			else closeFreeMode();
 		};
-		const label = isMix
-			? 'tableAssignment.live.close'
-			: isSplit
-				? 'tableAssignment.live.close.direct'
-				: 'tableAssignment.control.registrationClosed';
+		const label =
+			primary === 'arrange'
+				? 'tableAssignment.arrival.arrange'
+				: isMix
+					? 'tableAssignment.live.close'
+					: isSplit
+						? 'tableAssignment.live.close.direct'
+						: 'tableAssignment.control.registrationClosed';
 
 		return [
 			m(
 				'button.btn.btn--primary.btn--cta',
 				{
 					type: 'button',
-					disabled: close.busy || compute.busy,
+					disabled: close.busy || compute.busy || nobodyHere,
 					onclick: onClose,
 				},
 				t(close.busy || compute.busy ? 'tableAssignment.saving' : label),
 			),
 			close.errorKey ? m('p.notice.notice--error', { role: 'alert' }, t(close.errorKey)) : null,
+			nobodyHere ? m('p.live__note', t('tableAssignment.arrange.nobody')) : null,
 			isMix ? m('p.live__note', t('tableAssignment.live.closeNote')) : null,
 			isMix ? trialButton() : null,
 		];
@@ -209,7 +262,12 @@ export const LiveBody: m.ClosureComponent<LiveBodyAttrs> = ({ attrs: first }) =>
 						t('tableAssignment.fixDetails'),
 					),
 				]),
-				countBlock(registered, session.settings.tableSize ?? 1),
+				countBlock(
+					registered,
+					session.settings.tableSize ?? 1,
+					volunteerCount(context.participants),
+					arrivalLine(context, registered),
+				),
 				isOpen ? joinCard(url) : null,
 				isOpen && showsChoicesByTopic(session, topics)
 					? m(ChoicesByTopic, { sessionId, topics, registered })

@@ -3,6 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { functionConfig, isTableAssignmentSplitByTopic } from '@freedi/shared-types';
 import type {
 	TableAssignment,
+	TableAssignmentParticipant,
 	TableAssignmentStatus,
 	TablesSetStatusRequest,
 	TablesSetStatusResponse,
@@ -11,6 +12,7 @@ import { logError } from '../utils/errorHandling';
 import { db } from '../db';
 import { closeAndPublishSplit } from './directClose';
 import type { DirectCloseResult } from './directClose';
+import { seatingPool } from './arrival';
 import { eraseSessionAnswers } from './sessionData';
 import {
 	actorFrom,
@@ -18,6 +20,7 @@ import {
 	readSession,
 	requireId,
 	sessionRef,
+	participantsQuery,
 	topicsQuery,
 } from './tablesAccess';
 import { TablesError, toHttpsError } from './tablesErrors';
@@ -115,6 +118,26 @@ export async function setStatus(
 				session: current,
 				published: await closeAndPublishSplit(tx, firestore, current, now),
 			};
+		}
+		if (next === 'registrationClosed') {
+			// "Arrange tables": the press is the moment the seating pool is fixed (arrivals after it are latecomers).
+			if (current.arrivalOpenedAt !== undefined) {
+				const everyone = await tx.get(participantsQuery(firestore, sessionId));
+				const arrived = seatingPool(
+					current,
+					everyone.docs.map((d) => d.data() as TableAssignmentParticipant),
+				);
+				if (arrived.length === 0) {
+					throw new TablesError('failed-precondition', 'Nobody has arrived yet', 'nobody-arrived');
+				}
+			}
+			tx.update(sessionRef(firestore, sessionId), {
+				status: next,
+				arrangedAt: now,
+				lastUpdate: now,
+			});
+
+			return unchanged;
 		}
 		tx.update(sessionRef(firestore, sessionId), { status: next, lastUpdate: now });
 

@@ -12,6 +12,7 @@ import type {
 	TablesSavePreferencesResponse,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { arrivesBySaving, withArrival } from './arrival';
 import { planSplitLatecomerSeat } from './directClose';
 import { isUnseatedLatecomer } from './publishedSeating';
 import { rosterEntryFrom } from './roster';
@@ -59,6 +60,7 @@ export async function savePreferences(
 	firestore: Firestore,
 	uid: string,
 	req: TablesSavePreferencesRequest,
+	now: number = Date.now(),
 ): Promise<TablesSavePreferencesResponse> {
 	const sessionId = requireId(req?.sessionId, 'sessionId');
 	const preferences = parsePreferenceList(req.preferences);
@@ -102,11 +104,13 @@ export async function savePreferences(
 		delete stored.position;
 		moveTopicChoice(tx, firestore, session, stored.preferences[0], preferences[0]);
 		seat?.write();
-		const participant: TableAssignmentParticipant = withoutUndefined({
+		const saved: TableAssignmentParticipant = withoutUndefined({
 			...stored,
 			preferences,
 			position,
 		});
+		// Any save while arrival is open, or by a latecomer, counts as arriving.
+		const participant = arrivesBySaving(session) ? withArrival(saved, now) : saved;
 		tx.set(ref, participant);
 		tx.set(rosterRef(firestore, id), rosterEntryFrom(participant));
 

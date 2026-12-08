@@ -9,6 +9,7 @@ import { tablesApi } from '@/lib/tableAssignment/client';
 import { subscribeRuns } from '@/lib/tableAssignment/data';
 import { deriveDirectTables, seatCountsFromParticipants } from '@/logic/directTables';
 import { describeMetrics } from '@/logic/metrics';
+import { leadCoverage, volunteerCount } from '@/logic/tableLeads';
 import { nameByUid } from '@/logic/participants';
 import { previewVerdict } from '@/logic/previewVerdict';
 import type { PreviewVerdict } from '@/logic/previewVerdict';
@@ -17,6 +18,7 @@ import { latestRun } from '@/logic/runs';
 import { canComputeNow } from '@/logic/trialSplit';
 import { isSplitSession } from '@/logic/topicPicker';
 import { showsChoicesByTopic } from '@/logic/choicesByTopic';
+import { seatingPoolOf } from '@/logic/arrival';
 import { canPublish, isDraftStale } from '@/logic/stale';
 import { ChoiceSummary } from '@/components/ChoiceSummary';
 import { ChoicesByTopic } from '@/components/ChoicesByTopic';
@@ -151,7 +153,7 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 		const staleInput = {
 			run,
 			settings: session.settings,
-			registeredUids: participants.map((person) => person.uid),
+			registeredUids: seatingPoolOf(session, participants).map((person) => person.uid),
 			topicIds: topics.map((topic) => topic.topicId),
 		};
 		const seatedTopics = new Set(run.tables.map((table) => table.topicId));
@@ -163,7 +165,15 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 				canPublish(staleInput),
 				session.status === 'registrationOpen',
 			),
-			m(TableCards, { tables: previewTableViews(run, topics, nameByUid(participants)) }),
+			volunteerCount(participants) > 0
+				? m(
+						'p.card__hint',
+						t('tableAssignment.tableLead.coverage', leadCoverage(run.tables, participants)),
+					)
+				: null,
+			m(TableCards, {
+				tables: previewTableViews(run, topics, nameByUid(participants), participants),
+			}),
 			m(MetricsPanel, {
 				unusedTopics: topics.filter((topic) => !seatedTopics.has(topic.topicId)),
 				demand: showsChoicesByTopic(session, topics)

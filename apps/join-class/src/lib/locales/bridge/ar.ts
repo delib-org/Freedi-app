@@ -20,7 +20,7 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.registrationClosed': 'أُغلق التسجيل',
 	'console.register_ahead.status.published': 'نُشر توزيع الطاولات',
 	'console.register_ahead.status.ended': 'انتهى',
-	'console.register_ahead.arrived': 'وصل {{arrived}} من أصل {{registered}}',
+	'console.register_ahead.arrived': 'دخل {{arrived}} من أصل {{registered}} إلى النقاش',
 	'console.register_ahead.gone': 'لم يُعثر على التسجيل. يمكنكم إزالته من الدرس.',
 	'console.register_ahead.side_removed':
 		'يسأل التسجيل عن الموقف، لذلك لا توجد في الدرس خطوة «اختيار جانب».',
@@ -29,6 +29,15 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.close_body':
 		'بعد الإغلاق لا يمكن التسجيل. عندما يختار المشاركون المواضيع تُحدَّد الطاولات عند الإغلاق.',
 	'console.register_ahead.close_yes': 'نعم، أغلقوه',
+	'console.register_ahead.open_arrival': 'فتح الحضور',
+	'console.register_ahead.open_arrival_title': 'هل تفتحون الحضور؟',
+	'console.register_ahead.open_arrival_body':
+		'من الآن يضغط المسجَّلون "أنا هنا"، ولا يُوزَّع على الطاولات إلا من حضر.',
+	'console.register_ahead.open_arrival_yes': 'نعم، افتحوه',
+	'console.register_ahead.arrange': 'توزيع الطاولات',
+	'console.register_ahead.arrange_title': 'هل توزعون الطاولات؟',
+	'console.register_ahead.arrange_body': 'يُوزَّع من حضر فقط. لا يمكن التسجيل بعد ذلك.',
+	'console.register_ahead.arrange_yes': 'نعم، وزّعوا',
 	'console.register_ahead.remove': 'إزالة التسجيل من الدرس',
 	'console.register_ahead.remove_title': 'هل تزيلون التسجيل من الدرس؟',
 	'console.register_ahead.remove_body':
@@ -46,7 +55,7 @@ const bridge: Record<string, string> = {
 		'ستُجلب الطاولات من جديد من التسجيل، وسيُلغى كل نقل تمّ هنا يدويًا.',
 	'console.copy_seating.again_yes': 'نعم، حدّثوا',
 	'console.copy_seating.result':
-		'جُلبت {{tables}} طاولات · {{arrived}} وصلوا · {{reserved}} لم يصلوا بعد',
+		'جُلبت {{tables}} طاولات · {{arrived}} دخلوا إلى النقاش · {{reserved}} لم يدخلوا بعد',
 	'console.copy_seating.not_ready.ranked': 'انشروا توزيع الطاولات أولًا',
 	'console.copy_seating.not_ready.direct': 'أغلقوا التسجيل أولًا',
 	'console.copy_seating.not_tables_step': 'يمكن جلب الطاولات في خطوة توزيع الطاولات فقط.',
@@ -54,10 +63,10 @@ const bridge: Record<string, string> = {
 	'console.without_table': '{{count}} بلا طاولة',
 	'console.table_alone': 'شخص واحد فقط على الطاولة',
 	'console.table_size.from_registration': 'حُدِّد في التسجيل: {{n}}',
-	'console.no_device.pick_reserved': 'من المسجَّلين الذين لم يصلوا بعد',
+	'console.no_device.pick_reserved': 'من المسجَّلين الذين لم يدخلوا إلى النقاش بعد',
 	'console.no_device.seat_taken': 'هذا المقعد لم يعد متاحًا. اختاروا من جديد.',
 	'console.support_registration_failed': 'تعذّر حساب التأييد بحسب المواقف.',
-	'table.not_arrived': 'لم يصلوا بعد',
+	'table.not_arrived': 'لم يدخلوا إلى النقاش بعد',
 	'seat.invalid.title': 'هذا الرابط لم يعد فعّالًا',
 	'seat.invalid.body': 'يمكنكم الدخول بالرمز الظاهر على الشاشة وكتابة الاسم الكامل.',
 	'seat.moved.title': 'يستمر النقاش على جهاز آخر',

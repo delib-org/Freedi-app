@@ -140,3 +140,11 @@
     overflow-wrap: anywhere;
   }
 }
+
+// Who leads the table: one calm line under the topic.
+.my-table__lead {
+  margin: 0;
+  color: var(--brand-strong);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
