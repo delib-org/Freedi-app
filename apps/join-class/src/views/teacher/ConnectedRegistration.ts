@@ -3,11 +3,12 @@ import type { ClassRegistration, Statement } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { watchedRegistration } from '@/lib/classroom/registrationData';
 import {
-	canCloseRegistration,
+	closeActionOf,
 	isSeatingCopied,
 	registrationStatusKey,
 	tablesRegistrationUrl,
 } from '@/lib/classroom/registrationLogic';
+import type { CloseAction } from '@/lib/classroom/registrationLogic';
 import { askConfirm } from './ConfirmDialog';
 import { isBusy } from './consoleState';
 import { closeRegistration, disconnectRegistration } from './registrationActions';
@@ -24,11 +25,19 @@ export interface ConnectedRegistrationAttrs {
 	registration: ClassRegistration;
 }
 
-function confirmClose(mid: string): void {
+const CLOSE_KEYS: Readonly<Record<CloseAction, string>> = {
+	openArrival: 'console.register_ahead.open_arrival',
+	arrange: 'console.register_ahead.arrange',
+	close: 'console.register_ahead.close',
+};
+
+function confirmClose(mid: string, action: CloseAction): void {
+	const keys = CLOSE_KEYS[action];
+
 	askConfirm({
-		title: t('console.register_ahead.close_title'),
-		body: t('console.register_ahead.close_body'),
-		yesLabel: t('console.register_ahead.close_yes'),
+		title: t(`${keys}_title`),
+		body: t(`${keys}_body`),
+		yesLabel: t(`${keys}_yes`),
 		destructive: false,
 		run: () => void closeRegistration(mid),
 	});
@@ -52,6 +61,7 @@ export const ConnectedRegistration: m.Component<ConnectedRegistrationAttrs> = {
 		const copied = isSeatingCopied(main);
 		const title = assignment?.title ?? t('console.register_ahead');
 		const arrived = registration.arrivedCount ?? 0;
+		const closeAction = closeActionOf(assignment);
 
 		return m('section.registration-card', { 'data-testid': 'registration-connected' }, [
 			m('h2.registration-card__title', { dir: 'auto' }, title),
@@ -83,16 +93,16 @@ export const ConnectedRegistration: m.Component<ConnectedRegistrationAttrs> = {
 					},
 					t('console.register_ahead.manage'),
 				),
-				canCloseRegistration(assignment?.status)
+				closeAction
 					? m(
 							'button.btn.btn--secondary',
 							{
 								type: 'button',
 								'data-testid': 'registration-close',
 								disabled: isBusy('registration:close'),
-								onclick: () => confirmClose(mid),
+								onclick: () => confirmClose(mid, closeAction),
 							},
-							t('console.register_ahead.close'),
+							t(CLOSE_KEYS[closeAction]),
 						)
 					: null,
 				m(

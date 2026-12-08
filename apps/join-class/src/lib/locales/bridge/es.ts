@@ -23,7 +23,7 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.registrationClosed': 'La inscripción está cerrada',
 	'console.register_ahead.status.published': 'La distribución está publicada',
 	'console.register_ahead.status.ended': 'Terminada',
-	'console.register_ahead.arrived': '{{arrived}} de {{registered}} han llegado',
+	'console.register_ahead.arrived': '{{arrived}} de {{registered}} han entrado en la discusión',
 	'console.register_ahead.gone': 'No se encontró la inscripción. Pueden quitarla de la clase.',
 	'console.register_ahead.side_removed':
 		'La inscripción pregunta una posición, así que la clase no tiene el paso «Elegir un lado».',
@@ -32,6 +32,16 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.close_body':
 		'Después de cerrar nadie puede inscribirse. Cuando eligen temas, las mesas se fijan al cerrar.',
 	'console.register_ahead.close_yes': 'Sí, cerrar',
+	'console.register_ahead.open_arrival': 'Abrir la llegada',
+	'console.register_ahead.open_arrival_title': '¿Abrir la llegada?',
+	'console.register_ahead.open_arrival_body':
+		'Desde ahora las personas inscritas pulsan "Estoy aquí", y solo quienes llegaron se sientan en mesas.',
+	'console.register_ahead.open_arrival_yes': 'Sí, abrir',
+	'console.register_ahead.arrange': 'Organizar las mesas',
+	'console.register_ahead.arrange_title': '¿Organizar las mesas?',
+	'console.register_ahead.arrange_body':
+		'Solo se sienta a quienes llegaron. Después nadie puede inscribirse.',
+	'console.register_ahead.arrange_yes': 'Sí, organizar',
 	'console.register_ahead.remove': 'Quitar la inscripción de la clase',
 	'console.register_ahead.remove_title': '¿Quitar la inscripción de la clase?',
 	'console.register_ahead.remove_body':
@@ -52,7 +62,7 @@ const bridge: Record<string, string> = {
 		'Las mesas vuelven a venir de la inscripción y se deshace cualquier cambio hecho aquí a mano.',
 	'console.copy_seating.again_yes': 'Sí, actualizar',
 	'console.copy_seating.result':
-		'{{tables}} mesas traídas · {{arrived}} ya están · {{reserved}} aún no llegan',
+		'{{tables}} mesas traídas · {{arrived}} ya en la discusión · {{reserved}} aún no',
 	'console.copy_seating.not_ready.ranked': 'Primero se publica la distribución',
 	'console.copy_seating.not_ready.direct': 'Primero se cierra la inscripción',
 	'console.copy_seating.not_tables_step': 'Las mesas solo se pueden traer en el paso de las mesas.',
@@ -61,10 +71,11 @@ const bridge: Record<string, string> = {
 	'console.without_table': '{{count}} sin mesa',
 	'console.table_alone': 'Solo una persona en la mesa',
 	'console.table_size.from_registration': 'Definido en la inscripción: {{n}}',
-	'console.no_device.pick_reserved': 'De las personas inscritas que aún no llegan',
+	'console.no_device.pick_reserved':
+		'De las personas inscritas que aún no han entrado en la discusión',
 	'console.no_device.seat_taken': 'Ese lugar ya no está libre. Elijan de nuevo.',
 	'console.support_registration_failed': 'No pudimos calcular el apoyo por posición.',
-	'table.not_arrived': 'Aún no llegan',
+	'table.not_arrived': 'Aún no en la discusión',
 	'seat.invalid.title': 'Este enlace ya no está activo',
 	'seat.invalid.body': 'Puedes entrar con el código de la pantalla y tu nombre completo.',
 	'seat.moved.title': 'La conversación continúa en otro dispositivo',

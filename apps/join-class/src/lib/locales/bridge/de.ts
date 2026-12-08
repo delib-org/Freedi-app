@@ -22,7 +22,8 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.registrationClosed': 'Die Anmeldung ist geschlossen',
 	'console.register_ahead.status.published': 'Die Sitzordnung ist veröffentlicht',
 	'console.register_ahead.status.ended': 'Beendet',
-	'console.register_ahead.arrived': '{{arrived}} von {{registered}} sind da',
+	'console.register_ahead.arrived':
+		'{{arrived}} von {{registered}} sind in die Diskussion gekommen',
 	'console.register_ahead.gone':
 		'Die Anmeldung wurde nicht gefunden. Ihr könnt sie aus der Stunde entfernen.',
 	'console.register_ahead.side_removed':
@@ -32,6 +33,16 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.close_body':
 		'Nach dem Schließen kann sich niemand mehr anmelden. Wenn Themen gewählt werden, stehen die Tische beim Schließen fest.',
 	'console.register_ahead.close_yes': 'Ja, schließen',
+	'console.register_ahead.open_arrival': 'Ankunft öffnen',
+	'console.register_ahead.open_arrival_title': 'Ankunft öffnen?',
+	'console.register_ahead.open_arrival_body':
+		'Ab jetzt tippen Angemeldete "Ich bin da", und nur wer da ist, wird an Tische gesetzt.',
+	'console.register_ahead.open_arrival_yes': 'Ja, öffnen',
+	'console.register_ahead.arrange': 'Tische einteilen',
+	'console.register_ahead.arrange_title': 'Tische einteilen?',
+	'console.register_ahead.arrange_body':
+		'Nur wer da ist, wird eingeteilt. Danach kann sich niemand mehr anmelden.',
+	'console.register_ahead.arrange_yes': 'Ja, einteilen',
 	'console.register_ahead.remove': 'Anmeldung aus der Stunde entfernen',
 	'console.register_ahead.remove_title': 'Anmeldung aus der Stunde entfernen?',
 	'console.register_ahead.remove_body':
@@ -52,7 +63,7 @@ const bridge: Record<string, string> = {
 		'Die Tische kommen erneut aus der Anmeldung, und alle hier von Hand gemachten Verschiebungen gehen verloren.',
 	'console.copy_seating.again_yes': 'Ja, aktualisieren',
 	'console.copy_seating.result':
-		'{{tables}} Tische übernommen · {{arrived}} schon da · {{reserved}} noch nicht da',
+		'{{tables}} Tische übernommen · {{arrived}} schon in der Diskussion · {{reserved}} noch nicht',
 	'console.copy_seating.not_ready.ranked': 'Zuerst die Sitzordnung veröffentlichen',
 	'console.copy_seating.not_ready.direct': 'Zuerst die Anmeldung schließen',
 	'console.copy_seating.not_tables_step':
@@ -62,11 +73,11 @@ const bridge: Record<string, string> = {
 	'console.without_table': '{{count}} ohne Tisch',
 	'console.table_alone': 'Nur eine Person am Tisch',
 	'console.table_size.from_registration': 'In der Anmeldung festgelegt: {{n}}',
-	'console.no_device.pick_reserved': 'Aus den Angemeldeten, die noch nicht da sind',
+	'console.no_device.pick_reserved': 'Aus den Angemeldeten, die noch nicht in der Diskussion sind',
 	'console.no_device.seat_taken': 'Dieser Platz ist nicht mehr frei. Bitte neu wählen.',
 	'console.support_registration_failed':
 		'Die Unterstützung nach Position konnte nicht berechnet werden.',
-	'table.not_arrived': 'Noch nicht da',
+	'table.not_arrived': 'Noch nicht in der Diskussion',
 	'seat.invalid.title': 'Dieser Link ist nicht mehr aktiv',
 	'seat.invalid.body': 'Du kannst mit dem Code auf dem Bildschirm und deinem vollen Namen hinein.',
 	'seat.moved.title': 'Die Diskussion läuft auf einem anderen Gerät weiter',
