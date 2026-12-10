@@ -5,6 +5,7 @@ import { Statement, resolveEvaluationScaleKey } from '@freedi/shared-types';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
 import { getRequiredRatingsToAnnounce } from '@/lib/utils/minEvaluations';
 import { resolveCanAddOptions } from '@/lib/utils/participantOptions';
+import { getEntryAnswerPrompt } from '@/lib/utils/userSolutionSummary';
 import { resolveAnswerSettings } from '@/lib/pendingAnswers/answerSettings';
 import { cardColorIntensityStyle } from '@/lib/utils/cardColorIntensity';
 import { getOrCreateAnonymousUser } from '@/lib/utils/user';
@@ -143,8 +144,7 @@ export default function SolutionFeedClient({
             }));
           }
 
-          const shouldShowModal = !data.hasSubmitted && requiresSolution;
-          if (shouldShowModal) {
+          if (getEntryAnswerPrompt(requiresSolution, data.hasSubmitted).open) {
             setShowSolutionPrompt(true);
           }
         }

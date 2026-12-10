@@ -33,3 +33,32 @@ export function summarizeUserSolutions(
 
   return { hasSubmitted: solutionCount > 0, solutionCount };
 }
+
+/** How the "add your answer" prompt behaves when a participant enters a question. */
+export interface EntryAnswerPrompt {
+  /** Open the prompt now */
+  open: boolean;
+  /** Ask for the participant's first answer ("add yours first") rather than another one */
+  firstAnswer: boolean;
+}
+
+/**
+ * Decide the prompt a participant sees on entering a question.
+ *
+ * When the question asks for an answer before rating, the prompt opens on
+ * every entry - a returning participant who already answered is invited to
+ * add another one, and may skip it like anyone else. Only someone with no
+ * answer yet is asked for their first one.
+ *
+ * @param asksBeforeRating - The question's "ask for an answer before rating" setting, already gated on whether the participant may add answers
+ * @param hasSubmitted - Whether the participant already has an answer under the question
+ */
+export function getEntryAnswerPrompt(
+  asksBeforeRating: boolean,
+  hasSubmitted: boolean
+): EntryAnswerPrompt {
+  return {
+    open: asksBeforeRating,
+    firstAnswer: asksBeforeRating && !hasSubmitted,
+  };
+}
