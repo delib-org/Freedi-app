@@ -21,6 +21,12 @@ export const array = jest.fn((itemSchema?: unknown) => ({
 }));
 export const optional = jest.fn((schema?: unknown) => schema ?? createMockSchema());
 export const nullable = jest.fn((schema?: unknown) => schema ?? createMockSchema());
+export const nullish = jest.fn((schema?: unknown) => schema ?? createMockSchema());
+export const variant = jest.fn((key?: string, schemas?: unknown[]) => ({
+	...createMockSchema(),
+	key,
+	schemas,
+}));
 export const union = jest.fn((schemas?: unknown[]) => ({
 	...createMockSchema(),
 	schemas,
@@ -33,9 +39,11 @@ export const enum_ = jest.fn((values?: unknown) => ({
 	...createMockSchema(),
 	values,
 }));
+// Real valibot exposes the values as `.options`; shared-types reads it at load time.
 export const picklist = jest.fn((values?: unknown[]) => ({
 	...createMockSchema(),
 	values,
+	options: values ?? [],
 }));
 export const record = jest.fn((keySchema?: unknown, valueSchema?: unknown) => ({
 	...createMockSchema(),

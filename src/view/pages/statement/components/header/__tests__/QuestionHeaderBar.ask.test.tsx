@@ -17,6 +17,7 @@ jest.mock('@/controllers/hooks/reduxHooks', () => ({
 jest.mock('@/redux/creator/creatorSlice', () => ({ creatorSelector: () => mockUser }));
 jest.mock('@/redux/statements/statementsSlice', () => ({
 	statementSelector: () => () => undefined,
+	statementSubsSelector: () => () => [],
 }));
 jest.mock('@/view/components/approveMembers/WaitingList', () => ({
 	__esModule: true,
