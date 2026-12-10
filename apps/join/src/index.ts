@@ -9,6 +9,7 @@ import { mountAccessibilityWidget } from '@/components/AccessibilityWidget';
 import { Solutions } from '@/views/Solutions';
 import { Chat } from '@/views/Chat';
 import { MainHub } from '@/views/MainHub';
+import { Presentation } from '@/views/Presentation';
 import { Login } from '@/views/Login';
 import { Main } from '@/views/Main';
 import { Invite } from '@/views/Invite';
@@ -95,5 +96,6 @@ i18nReady.then(() => {
 		'/m/:mid': MainHub,
 		'/m/:mid/q/:qid': Solutions,
 		'/m/:mid/q/:qid/s/:sid': Chat,
+		'/m/:mid/present': requireAuth(Presentation),
 	});
 });

@@ -47,6 +47,8 @@ export const ClassPlanSchema = object({
 	ownerUid: string(),
 	createdAt: number(),
 	lastUpdate: number(),
+	/** When the teacher removed the plan (ms). Present = removed; restore deletes it. */
+	removedAt: optional(number()),
 });
 export type ClassPlan = InferOutput<typeof ClassPlanSchema>;
 
@@ -84,6 +86,8 @@ export const ClassGameSettingsSchema = object({
 	tableSize: optional(number()),
 	allowOwnQuestions: optional(boolean()),
 	sideQuestion: optional(string()),
+	/** The lesson look ('game' | 'solid') new lessons start with. Plain string (strict-parse trap); read through `lessonLookOf`. */
+	lessonLook: optional(string()),
 	/** @deprecated single video of old lessons; `introVideos` supersedes it. */
 	videoUrl: optional(string()),
 });
@@ -118,6 +122,8 @@ export const ClassGameSchema = object({
 	sourceMainId: optional(string()),
 	createdAt: number(),
 	lastUpdate: number(),
+	/** When the teacher removed the game (ms). Present = removed; restore deletes it. */
+	removedAt: optional(number()),
 });
 export type ClassGame = InferOutput<typeof ClassGameSchema>;
 

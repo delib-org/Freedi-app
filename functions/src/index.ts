@@ -47,6 +47,7 @@ import { skipWhenDispatcherOwns } from './statementDispatch/cutover';
 // Import function modules
 import { onChatStatementCreated } from './chat/fn_onChatStatementCreated';
 import { onChatEvaluationCreated } from './chat/fn_onChatEvaluationCreated';
+import { onResearchModeJob } from './researchMode/fn_onResearchModeJob';
 import { ssrChat } from './chat/ssrChat';
 import { rescoreStatement } from './chat/fn_rescoreStatement';
 import { redeemInvite, updateMembership } from './chat/fn_invite';
@@ -154,6 +155,7 @@ import {
 } from './engagement/notifications/queueProcessor';
 import { sendDailyDigests, processDailyDigests } from './engagement/scheduled/dailyDigest';
 import { sendWeeklyDigests, processWeeklyDigests } from './engagement/scheduled/weeklyDigest';
+import { sendResearchDigests } from './researchMode/fn_sendResearchDigests';
 import { sendLargeQuestionDigests } from './engagement/scheduled/largeQuestionDigestRun';
 import type { NotificationQueueItem } from '@freedi/shared-types';
 
@@ -250,6 +252,7 @@ import { resolveJoinIntents } from './engagement/joinForm/fn_resolveJoinIntents'
 import { fn_createJoinDelegateInvite } from './engagement/joinDelegate/fn_createJoinDelegateInvite';
 import { fn_acceptJoinDelegateInvite } from './engagement/joinDelegate/fn_acceptJoinDelegateInvite';
 import { fn_revokeJoinDelegate } from './engagement/joinDelegate/fn_revokeJoinDelegate';
+import { fn_joinDeleteStatementTree } from './engagement/joinDelete/fn_joinDeleteStatementTree';
 import { fn_onJoinDelegateInvitationCreated } from './engagement/joinDelegate/fn_onJoinDelegateInvitationCreated';
 import { fn_onCommentVerdictWritten } from './engagement/helperPoints/fn_onCommentVerdictWritten';
 
@@ -265,6 +268,18 @@ import { fn_linkOrgStatement } from './organizations/fn_linkOrgStatement';
 import { fn_renameOrgActivity } from './organizations/fn_renameOrgActivity';
 import { fn_unlinkOrgStatement } from './organizations/fn_unlinkOrgStatement';
 import { fn_studioSurveyStats } from './organizations/fn_studioSurveyStats';
+import { fn_studioSignStats } from './organizations/fn_studioSignStats';
+
+// ── WizCol Studio: Process (תהליך), stages and the activities they reference ──
+import {
+	fn_studioProcessCreate,
+	fn_studioProcessUpdate,
+	fn_studioProcessStageSave,
+	fn_studioProcessStageRemove,
+	fn_studioProcessResolveRef,
+	fn_studioProcessLinkActivity,
+	fn_studioProcessUnlinkActivity,
+} from './organizations/process';
 
 // ── "Start a question with AI" (WizCol Studio): planner, build, scheduled actions ──
 import {
@@ -634,6 +649,14 @@ exports.onChatEvaluationCreated = createFirestoreFunction(
 	onChatEvaluationCreated,
 	'onChatEvaluationCreated',
 	{ maxInstances: TRIGGER_MAX_INSTANCES.ratingSideEffect },
+);
+// Sign Research Mode. Starts only on its own job collection, so nothing else runs it.
+exports.onResearchModeJob = createFirestoreFunction(
+	`/${Collections.researchModeJobs}/{jobId}`,
+	onDocumentWritten,
+	onResearchModeJob,
+	'onResearchModeJob',
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.researchMode },
 );
 exports.ssrChat = ssrChat;
 exports.rescoreStatement = rescoreStatement;
@@ -1034,6 +1057,8 @@ exports.resolveJoinIntents = resolveJoinIntents;
 exports.fn_createJoinDelegateInvite = fn_createJoinDelegateInvite;
 exports.fn_acceptJoinDelegateInvite = fn_acceptJoinDelegateInvite;
 exports.fn_revokeJoinDelegate = fn_revokeJoinDelegate;
+// Join cascade delete of a sub-question or an answer with everything under it
+exports.fn_joinDeleteStatementTree = fn_joinDeleteStatementTree;
 exports.fn_onJoinDelegateInvitationCreated = fn_onJoinDelegateInvitationCreated;
 // Peer reward: author marks a comment helpful → commenter earns 1 credit
 exports.fn_onCommentVerdictWritten = fn_onCommentVerdictWritten;
@@ -1052,6 +1077,16 @@ exports.fn_renameOrgActivity = fn_renameOrgActivity;
 exports.fn_unlinkOrgStatement = fn_unlinkOrgStatement;
 // How many people answered a linked crowd survey (MC's own numbers)
 exports.fn_studioSurveyStats = fn_studioSurveyStats;
+exports.fn_studioSignStats = fn_studioSignStats;
+
+// ── WizCol Studio: Process (תהליך) ──
+exports.fn_studioProcessCreate = fn_studioProcessCreate;
+exports.fn_studioProcessUpdate = fn_studioProcessUpdate;
+exports.fn_studioProcessStageSave = fn_studioProcessStageSave;
+exports.fn_studioProcessStageRemove = fn_studioProcessStageRemove;
+exports.fn_studioProcessResolveRef = fn_studioProcessResolveRef;
+exports.fn_studioProcessLinkActivity = fn_studioProcessLinkActivity;
+exports.fn_studioProcessUnlinkActivity = fn_studioProcessUnlinkActivity;
 
 // ── "Start a question with AI" (WizCol Studio) ──
 exports.fn_studioPlanStart = fn_studioPlanStart;
@@ -1148,6 +1183,7 @@ exports.sendDailyDigests = sendDailyDigests;
 // Scheduled function: weekly digest (daily at 10:00 UTC, checks per-user day preference)
 exports.sendWeeklyDigests = sendWeeklyDigests;
 exports.sendLargeQuestionDigests = sendLargeQuestionDigests;
+exports.sendResearchDigests = sendResearchDigests;
 
 // HTTP endpoint for manual daily digest processing (admin auth required)
 exports.manualDailyDigest = wrapAdminHttpFunction(async (req: Request, res: Response) => {
@@ -1453,3 +1489,6 @@ export * from './tableAssignment';
 export { deliberation, updateDeliberations } from './deliberation/functions';
 exports.queueDeliberation = legacyStatementTriggers.queueDeliberation;
 export { createAgreementHandoff, redeemAgreementHandoff } from './deliberation/handoff';
+
+// Small WebP copy of each statement image, for cards (region me-central1, with the bucket)
+export { onStatementImageUploaded } from './images/fn_imageThumbnail';

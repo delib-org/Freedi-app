@@ -56,6 +56,13 @@
       color: var(--heat-comments-border);
     }
 
+    &.corroboration,
+    &.evaluation,
+    &.combined {
+      border-color: var(--heat-research-border);
+      color: var(--heat-research-border);
+    }
+
     &.rating {
       border-color: var(--heat-rating-border);
       color: var(--heat-rating-border);
@@ -193,6 +200,16 @@
     &.selected {
       background: var(--heat-suggestions-5);
       color: var(--heat-suggestions-border);
+    }
+  }
+
+  &.corroboration,
+  &.evaluation,
+  &.combined {
+    &:hover,
+    &.selected {
+      background: var(--heat-approval-5);
+      color: var(--heat-research-border);
     }
   }
 

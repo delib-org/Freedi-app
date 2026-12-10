@@ -69,10 +69,17 @@ export const CAMP_B_ABOVE = 60;
 export const SUPPORT_MIN = -1;
 export const SUPPORT_MAX = 1;
 
-/** Table size bounds: the teacher picks the group size at the tables (saved on the lesson). */
-export const MIN_TABLE_SIZE = 2;
-export const MAX_TABLE_SIZE = 8;
-export const DEFAULT_TABLE_SIZE = 6;
+/**
+ * Seats per table ("מקומות בשולחן"): the most people at one table, the same
+ * meaning and range as Tables (IA tables-class-bridge 2.2). The teacher chooses
+ * MIN_TABLE_SIZE..MAX_TABLE_SIZE; a lesson saved earlier with 2 still runs
+ * (STORED_MIN_TABLE_SIZE). A connected lesson reads its number from the registration.
+ */
+export const MIN_TABLE_SIZE = 3;
+export const MAX_TABLE_SIZE = 20;
+export const DEFAULT_TABLE_SIZE = 7;
+/** The smallest size a stored lesson may carry: lessons saved before the bridge were allowed 2. */
+export const STORED_MIN_TABLE_SIZE = 2;
 
 export const TableStepSchema = picklist(['pick', 'talk', 'write', 'rate']);
 export type TableStep = InferOutput<typeof TableStepSchema>;
@@ -92,6 +99,18 @@ export const NoDeviceMemberSchema = object({
 	name: string(),
 });
 export type NoDeviceMember = InferOutput<typeof NoDeviceMemberSchema>;
+
+/**
+ * A reserved seat (IA tables-class-bridge 5.4): a registered person seated by
+ * the registration who has not opened Class yet. A name only: no uid, no
+ * answers. `seatId` is an opaque server id (never the Tables uid); the
+ * teacher's "add without a device" passes it to turn the seat into that person.
+ */
+export const ReservedSeatSchema = object({
+	seatId: string(),
+	name: string(),
+});
+export type ReservedSeat = InferOutput<typeof ReservedSeatSchema>;
 
 /** A student without a device has no account: this prefix marks the id `classAddNoDevice` made. */
 export const NO_DEVICE_ID_PREFIX = 'nd_';
@@ -149,10 +168,21 @@ export const ClassTableSchema = object({
 	/** Passed this turn's minute (also in `spokenUids`); cleared with the turn fields. */
 	passedSpeakingUids: optional(array(string())),
 	/**
+	 * Proposals, at `write`: the tablemate who holds the pen (the one student who writes now).
+	 * Absent = the pen is free. Server-written; cleared when the table enters write or rate.
+	 */
+	writerUid: optional(string()),
+	/** Proposals, at `write`: tablemates who sent a proposal or passed. Absent = nobody yet. Server-written. */
+	writtenUids: optional(array(string())),
+	/**
 	 * Tablemates who pressed "move on" (the table moves on without the teacher when enough
 	 * did, see moveOnLogic.ts). Cleared when the table moves. Server-written.
 	 */
 	moveOnUids: optional(array(string())),
+	/** Copied from the registration: the topic's title. Absent in a one-topic event and in lessons without registration. */
+	topic: optional(string()),
+	/** Registered people seated here who have not arrived (not counted for turns or "move on"). Server-written. */
+	reservedSeats: optional(array(ReservedSeatSchema)),
 	updatedAt: number(),
 });
 export type ClassTable = InferOutput<typeof ClassTableSchema>;
@@ -169,11 +199,26 @@ export const DecisionSupportSchema = pipe(number(), minValue(SUPPORT_MIN), maxVa
 /**
  * Class fields on the student's workspace subscription
  * (`statementsSubscribe/{uid}--{mainId}`), spread into StatementSubscriptionSchema.
- * Student-writable (own doc): side, camp, decisionSupport. Server-written: tableId.
+ * Any signed-in user can read a subscription, so nothing private lives here:
+ * the side itself is on `classSides/{uid}--{mainId}` (classSideModel.ts).
+ * Student-writable (own doc): sidePickedAt. Server-written: tableId.
  */
 export const ClassSubscriptionFieldsSchema = {
+	/**
+	 * When the student first picked a side (ms). Says THAT they chose, never
+	 * WHICH: the teacher's "chose a side" mark. The rules accept it only from the
+	 * owner, in the write that leaves a camp on their private side doc.
+	 */
+	sidePickedAt: optional(number()),
+	/**
+	 * LEGACY, moved to `classSides` (Trello btMVQMM5). Still parsed so old docs
+	 * pass a strict parse; never written by this version; stripped by
+	 * functions/scripts/backfillClassSidesPrivate.ts. Do not read them on a client.
+	 */
 	side: optional(SideValueSchema),
+	/** LEGACY, see `side`. */
 	camp: optional(CampSchema),
+	/** LEGACY, see `side`. */
 	decisionSupport: optional(DecisionSupportSchema),
 	tableId: optional(string()),
 	/** IA 22: when the student last opened the replies on their own proposal (ms). Student-written. */
@@ -183,7 +228,34 @@ export const ClassSubscriptionFieldsSchema = {
 	 * The student's name form stays up until they save a name, which sets it back to false.
 	 */
 	renameRequested: optional(boolean()),
+	/**
+	 * Server-written: this device held a registration's seat and the person
+	 * opened it on another device (the latest device holds it). The phone shows
+	 * "הדיון ממשיך במכשיר אחר"; arriving again (name or link) clears it.
+	 */
+	seatMovedAt: optional(number()),
 };
+
+/**
+ * The lesson's connection to a Tables registration (IA tables-class-bridge
+ * 5.3), on the main statement's `statementSettings.classRegistration`.
+ * Server-written only (classConnectRegistration and the bridge callables).
+ */
+export const ClassRegistrationSchema = object({
+	tableAssignmentId: string(),
+	connectedAt: number(),
+	/** Connecting took 'side' out of the steps (the registration asks a position); removing puts it back. */
+	sideStepRemoved: optional(boolean()),
+	/** When the seating was last copied from the registration. Set = the lesson's tables own the seating. */
+	seatingCopiedAt: optional(number()),
+	/** The registration's seats per table when copied (3..20). Read here, never written to `tableSize`. */
+	seatsPerTable: optional(number()),
+	/** Registrations a device arrived on (first arrival only; a move to another device does not count). */
+	arrivedCount: optional(number()),
+	/** People who joined without registration (first join only), capped at CLASS_WALK_INS_MAX. */
+	walkInCount: optional(number()),
+});
+export type ClassRegistration = InferOutput<typeof ClassRegistrationSchema>;
 
 /** IA 22: the longest reply on a proposal, in characters (callable + phone). */
 export const CLASS_REPLY_MAX_LENGTH = 200;
@@ -218,6 +290,19 @@ export const ClassReplyStatementFieldsSchema = {
 	replyPushAt: optional(number()),
 	/** Pushes sent to the author about this proposal (cap per lesson). */
 	replyPushCount: optional(number()),
+	/**
+	 * Server-written on a student's proposal or reply published while the AI
+	 * language check could not answer (model down, unreadable answer): when it
+	 * was published, in ms. Asks the teacher to look; it is NOT a verdict on the
+	 * student. A later edit that passes the check removes it.
+	 */
+	classLanguageUncheckedAt: optional(number()),
+	/**
+	 * Server-written (classEditProposal) when the author rewrites a sent
+	 * proposal, in ms. A rating also moves `lastUpdate`, so only this field says
+	 * "the text changed": a reply older than it was answered by a newer version.
+	 */
+	classEditedAt: optional(number()),
 };
 
 /** IA 24.3: the longest proposal a student sends, in characters (callables + phone). */

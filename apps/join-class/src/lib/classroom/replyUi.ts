@@ -28,6 +28,13 @@ export interface ReplyUiState {
 	hiddenProposals: ReadonlySet<string>;
 	/** Opens the replies of a proposal by id; set by the reply host once it is running. */
 	openById: ((proposalId: string) => void) | null;
+	/** The comment pinned above the edit box while the owner rewrites (see improveFromReplies). */
+	pinned: PinnedReply | null;
+}
+
+export interface PinnedReply {
+	proposalId: string;
+	reply: Statement;
 }
 
 let improveOwner: object | null = null;
@@ -39,6 +46,7 @@ export const replyUi: ReplyUiState = {
 	improve: null,
 	hiddenProposals: new Set<string>(),
 	openById: null,
+	pinned: null,
 };
 
 export function openReplies(target: ReplyTarget): void {
@@ -75,16 +83,23 @@ export function clearImproveHandler(owner: object): void {
 	replyUi.improve = null;
 }
 
-/** "Improve my proposal": the sheet closes and the screen's edit box opens. */
-export function improveFromReplies(): void {
+/** "Improve my proposal using this comment": the sheet closes, the edit box opens with the comment pinned above it. */
+export function improveFromReplies(reply?: Statement): void {
 	const improve = replyUi.improve;
 	const proposalId = replyUi.open?.proposal.statementId;
+	replyUi.pinned = reply && proposalId ? { proposalId, reply } : null;
 	replyUi.open = null;
 	improve?.(proposalId);
 	m.redraw();
 }
 
+/** The edit box closed or the new version was saved: the comment is no longer pinned. */
+export function clearPinnedReply(): void {
+	replyUi.pinned = null;
+}
+
 export function resetReplyUi(): void {
+	replyUi.pinned = null;
 	replyUi.open = null;
 	replyUi.toMe = [];
 	replyUi.readAt = undefined;

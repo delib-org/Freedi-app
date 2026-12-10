@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { StatementType } from '@freedi/shared-types';
 import NodeToolbar from '../NodeToolbar';
 import { canDeleteNode, canEditNode } from '../../mapHelpers/nodeMenuLabels';
@@ -100,5 +100,153 @@ describe('NodeToolbar', () => {
 
 		expect(screen.getByText('t:Counted into the merged idea')).toBeTruthy();
 		expect((screen.getByLabelText('t:Agree') as HTMLButtonElement).disabled).toBe(true);
+	});
+});
+
+describe('NodeToolbar phone sheet', () => {
+	const originalMatchMedia = window.matchMedia;
+
+	function mockViewport(isPhone: boolean): void {
+		window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+			matches: isPhone && query.includes('max-width: 767px'),
+			media: query,
+			addEventListener: jest.fn(),
+			removeEventListener: jest.fn(),
+		}));
+	}
+
+	beforeEach(() => mockViewport(true));
+
+	afterEach(() => {
+		window.matchMedia = originalMatchMedia;
+	});
+
+	function renderSheet(onClose: () => void): void {
+		render(
+			<NodeToolbar
+				anchorTop={200}
+				anchorBottom={240}
+				anchorLeft={300}
+				onOpen={jest.fn()}
+				onClose={onClose}
+			/>,
+		);
+	}
+
+	it('renders as a dialog, takes focus and keeps the actions', () => {
+		renderSheet(jest.fn());
+
+		const dialog = screen.getByRole('dialog');
+
+		expect(document.activeElement).toBe(dialog);
+		expect(screen.getByText('t:map.node.open')).toBeTruthy();
+	});
+
+	it('closes from the close button', () => {
+		const onClose = jest.fn();
+		renderSheet(onClose);
+
+		fireEvent.click(screen.getByLabelText('t:Close'));
+
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it('closes on Escape', () => {
+		const onClose = jest.fn();
+		renderSheet(onClose);
+
+		fireEvent.keyDown(document, { key: 'Escape' });
+
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it('stays a floating panel on desktop', () => {
+		mockViewport(false);
+		renderSheet(jest.fn());
+
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(screen.queryByLabelText('t:Close')).toBeNull();
+	});
+
+	describe('add actions', () => {
+		const child = { label: 'Add answer +', run: jest.fn() };
+		const sibling = { label: 'Add question +', run: jest.fn() };
+
+		function renderWithAdds(addActions: { child?: typeof child; sibling?: typeof sibling }) {
+			const onAdd = jest.fn();
+			render(
+				<NodeToolbar
+					anchorTop={200}
+					anchorBottom={240}
+					anchorLeft={300}
+					onOpen={jest.fn()}
+					onClose={jest.fn()}
+					addActions={addActions}
+					onAdd={onAdd}
+				/>,
+			);
+
+			return onAdd;
+		}
+
+		it('shows both add actions first and hands the action to onAdd', () => {
+			const onAdd = renderWithAdds({ child, sibling });
+			const labels = screen.getAllByRole('button').map((b) => b.textContent);
+
+			expect(labels.indexOf('Add answer +')).toBeLessThan(labels.indexOf('t:map.node.open'));
+			expect(labels.indexOf('Add question +')).toBeLessThan(labels.indexOf('t:map.node.open'));
+
+			fireEvent.click(screen.getByText('Add answer +'));
+			fireEvent.click(screen.getByText('Add question +'));
+
+			expect(onAdd).toHaveBeenNthCalledWith(1, child);
+			expect(onAdd).toHaveBeenNthCalledWith(2, sibling);
+		});
+
+		it('shows the sub-question action between answer and sibling', () => {
+			const subQuestion = { label: 'Add sub-question +', run: jest.fn() };
+			const onAdd = jest.fn();
+			render(
+				<NodeToolbar
+					anchorTop={200}
+					anchorBottom={240}
+					anchorLeft={300}
+					onOpen={jest.fn()}
+					onClose={jest.fn()}
+					addActions={{ child, subQuestion, sibling }}
+					onAdd={onAdd}
+				/>,
+			);
+			const labels = screen.getAllByRole('button').map((b) => b.textContent);
+
+			expect(labels.indexOf('Add answer +')).toBeLessThan(labels.indexOf('Add sub-question +'));
+			expect(labels.indexOf('Add sub-question +')).toBeLessThan(labels.indexOf('Add question +'));
+
+			fireEvent.click(screen.getByText('Add sub-question +'));
+
+			expect(onAdd).toHaveBeenCalledWith(subQuestion);
+		});
+
+		it('omits an action the pill would not show', () => {
+			renderWithAdds({ sibling });
+
+			expect(screen.queryByText('Add answer +')).toBeNull();
+			expect(screen.getByText('Add question +')).toBeTruthy();
+		});
+
+		it('shows no add actions when none are allowed', () => {
+			renderWithAdds({});
+
+			expect(screen.queryByText('Add answer +')).toBeNull();
+			expect(screen.queryByText('Add question +')).toBeNull();
+		});
+
+		it('keeps the desktop toolbar free of add actions', () => {
+			mockViewport(false);
+			renderWithAdds({ child, sibling });
+
+			expect(screen.queryByText('Add answer +')).toBeNull();
+			expect(screen.queryByText('Add question +')).toBeNull();
+		});
 	});
 });

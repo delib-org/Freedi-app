@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { Sheet } from '@/view/components/atomic/molecules/Sheet';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
+import StakeholdersBlock from '@/view/pages/statement/components/addStatement/StakeholdersBlock';
 import { AskSpace, NEW_SPACE, NO_SPACE, useAskInSpace } from './useAskInSpace';
 import styles from './AskQuestionSheet.module.scss';
 
@@ -128,6 +129,7 @@ function AskQuestionForm({
 				rows={4}
 				data-testid="ask-question-text"
 			/>
+			<StakeholdersBlock model={ask.stakeholders} isDisabled={busy} />
 			<p id={hintId} className={styles.ask__hint}>
 				{t('The question opens in the "Collecting" stage. You can change it in the host tools.')}
 			</p>

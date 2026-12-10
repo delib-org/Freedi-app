@@ -3,7 +3,8 @@ import type { Statement } from '@freedi/shared-types';
 import type { Unsubscribe } from '@/lib/firebase';
 import { setEvaluation } from '@/lib/userEvaluations';
 import { t } from '@/lib/i18n';
-import { listenClassOptions, listenMates, listenMyRatings, matesOf } from '@/lib/classroom/c3Data';
+import { currentUid, listenMates, listenMyRatings, matesOf } from '@/lib/classroom/c3Data';
+import { subscribeClassOptions } from '@/lib/classroom/classOptionsStore';
 import type { Mate } from '@/lib/classroom/c3Logic';
 
 /**
@@ -38,12 +39,18 @@ export class FlowFeed {
 		tableId: string | null,
 		ratingParents: readonly string[],
 		withMates = true,
+		withOptions = true,
 	): void {
-		if (mainId !== this.lessonId) {
+		// Only the steps that show proposals read the options (Table talk does not).
+		const optionsLesson = withOptions ? mainId : null;
+		if (optionsLesson !== this.lessonId) {
 			this.optionsStop?.();
-			this.lessonId = mainId;
+			this.optionsStop = null;
+			this.lessonId = optionsLesson;
 			this.optionsLoaded = false;
-			this.optionsStop = listenClassOptions(
+		}
+		if (withOptions && !this.optionsStop) {
+			this.optionsStop = subscribeClassOptions(
 				mainId,
 				(options) => {
 					this.options = options;
@@ -70,7 +77,8 @@ export class FlowFeed {
 				);
 			}
 		}
-		const key = [...ratingParents].sort().join('|');
+		// The uid is part of the key: a phone signed in again as another student reads that student's ratings.
+		const key = `${currentUid() ?? ''}:${[...ratingParents].sort().join('|')}`;
 		if (key !== this.ratingKey) {
 			this.ratingsStop?.();
 			this.ratingKey = key;

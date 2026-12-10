@@ -20,7 +20,6 @@ import { db } from '../db';
 import {
 	Collections,
 	AgoraCarriedAnswer,
-	AgoraCpBand,
 	AgoraCpBandSummary,
 	AgoraSession,
 	AgoraStagePlanItem,
@@ -35,6 +34,7 @@ import {
 	selectCarriedAnswers,
 	roundSpecOf,
 	cpOf,
+	countRaters,
 	groupByCpBand,
 	rankByCp,
 	isAgoraHidden,
@@ -43,6 +43,7 @@ import {
 import { logError } from '../utils/errorHandling';
 import { callLLM, extractJson, WORKER_MODEL } from '../config/openai-chat';
 import { closeRoundStage } from './roundStage';
+import { buildQuestionRecordPrompt } from './questionRecordPrompt';
 import { toCarriedAnswer, writeOutcome } from './carryOutcome';
 
 export { toCarriedAnswer, writeOutcome } from './carryOutcome';
@@ -87,25 +88,23 @@ export function buildQuestionStatement(params: {
 	return explanation ? { ...built, description: explanation } : built;
 }
 
-/** The band as the prompt names it — plain words, so the model bands as we do */
-const BAND_BRIEF: Record<AgoraCpBand, string> = {
-	strong: 'the room is firmly behind these — high agreement AND enough raters to trust it',
-	emerging: 'real support that is not yet firm — a mild yes, or too few raters to be sure',
-	contested: 'no agreement here — the room is split, or leans against',
-	unrated: 'nobody weighed these at all',
-};
+/** Who the record is written for, and how many of them there are */
+interface RecordAudience {
+	language: string;
+	/** Distinct students who rated at least one answer; absent on an older question doc */
+	questionRaters?: number;
+	/** Students who joined the session */
+	sessionStudents: number;
+}
+
+function toRatedAnswers(rows: readonly AgoraCarriedAnswer[]): { numberOfEvaluators: number }[] {
+	return rows.map((row) => ({ numberOfEvaluators: row.raters }));
+}
 
 interface BandedSummary {
 	/** The one-line overall record, for the folded carried-context card */
 	summary: string;
 	bands: AgoraCpBandSummary[];
-}
-
-/** The answers of one band, as the prompt lists them */
-function bandLines(rows: readonly AgoraCarriedAnswer[]): string {
-	return rows
-		.map((row) => `- [C_p ${cpOf(row).toFixed(2)}, ${row.raters} rated] ${row.statement}`)
-		.join('\n');
 }
 
 /** Mean C_p of a band, for the one figure its panel prints */
@@ -124,7 +123,7 @@ function bandConsensus(rows: readonly AgoraCarriedAnswer[]): number {
 async function summariseAnswers(
 	question: string,
 	selected: AgoraCarriedAnswer[],
-	language: string,
+	audience: RecordAudience,
 ): Promise<BandedSummary> {
 	if (selected.length === 0) return { summary: '', bands: [] };
 
@@ -141,20 +140,19 @@ async function summariseAnswers(
 	};
 	if (!process.env.OPENAI_API_KEY) return fixture;
 
-	const prompt = [
-		`Question: ${question}`,
-		'',
-		'Bands, strongest consensus first (C_p in brackets, -1..1; C_p is the average rating with a penalty for how few people rated):',
-		...groups.map(
-			(group) => `\n## band "${group.band}" — ${BAND_BRIEF[group.band]}\n${bandLines(group.rows)}`,
-		),
-	].join('\n');
+	const { system, user } = buildQuestionRecordPrompt({
+		question,
+		groups,
+		raters: countRaters(audience.questionRaters, toRatedAnswers(selected)),
+		sessionStudents: audience.sessionStudents,
+		language: audience.language,
+	});
 
 	try {
 		const raw = await callLLM({
 			model: WORKER_MODEL,
-			system: `You write the record of what a small group answered to a question, for the group itself — students and their teacher — to read in the next step of their conversation. The answers are already sorted into consensus bands for you; the band, not your own judgement, decides how firmly you may say the group holds something. Respond ONLY with JSON: {"summary": string, "bands": [{"band": string, "text": string}]}. "summary" is ONE sentence in language "${language}" saying where the group as a whole stands. Each "bands" entry echoes a band key you were given and holds 1-2 sentences in language "${language}" about THAT band's answers only: name their shared theme concretely, and for a weaker band say plainly why it is weaker (few raters, or a split room) without scolding anyone. Neutral, concrete, never invents an answer nobody gave, never crowns a band as the winner.`,
-			user: prompt,
+			system,
+			user,
 			maxTokens: 700,
 			temperature: 0.3,
 			jsonMode: true,
@@ -212,13 +210,15 @@ export async function closeQuestionStage(
 	}
 	try {
 		const sessionRef = db.collection(Collections.agoraSessions).doc(sessionId);
-		const [sessionSnap, answersSnap] = await Promise.all([
+		const [sessionSnap, answersSnap, questionSnap] = await Promise.all([
 			sessionRef.get(),
 			db
 				.collection(Collections.statements)
 				.where('agoraSessionId', '==', sessionId)
 				.where('statementType', '==', StatementType.option)
 				.get(),
+			// One read: the question's own count of distinct raters, for the record
+			db.collection(Collections.statements).doc(item.statementId).get(),
 		]);
 		if (!sessionSnap.exists) return;
 		const session = sessionSnap.data() as AgoraSession;
@@ -236,7 +236,12 @@ export async function closeQuestionStage(
 			.doc(session.topicPackageId)
 			.get();
 		const language = (topicSnap.data() as AgoraTopicPackage | undefined)?.language ?? 'he';
-		const { summary, bands } = await summariseAnswers(item.title ?? '', selected, language);
+		const question = questionSnap.data() as Statement | undefined;
+		const { summary, bands } = await summariseAnswers(item.title ?? '', selected, {
+			language,
+			questionRaters: question?.evaluation?.asParentTotalEvaluators,
+			sessionStudents: session.participantCount,
+		});
 
 		const outcome: AgoraStageOutcome = {
 			selected,

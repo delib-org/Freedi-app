@@ -8,12 +8,16 @@ import { getServerOffset, remainingMs, serverNow } from '@/lib/classroom/serverC
 import { moveStudent } from './consoleActions';
 import { consoleState, isBusy } from './consoleState';
 import { answerMark, askMark, type TableMode } from '@/lib/classroom/tableTurnConsole';
+import { TableBridgeLines } from './TableBridgeLines';
 import { noDeviceForm, proposalsTurnLine, tableModeOf, turnLine } from './TableCard';
 import { tableSpeakMs } from '@/lib/classroom/speakTime';
 import { getMainStatement } from '@/lib/store';
 import { noDeviceButtons, stepButtons, turnButtons } from './tableSheetTurn';
 import { targetName } from './dragController';
 import { confirmResetTurns } from './consoleConfirms';
+import { tableTalkNowKey } from '@/lib/classroom/tableTalkState';
+import { noneLeftNow } from '@/lib/classroom/ownQuestions';
+import { noteStudentMoved } from './moveHook';
 import { actForRowLabel, openActFor } from './actFor/actForState';
 
 /**
@@ -37,6 +41,8 @@ export interface TableSheetPanelAttrs {
 	onClose: () => void;
 	/** The lesson's name: the back bar at the top of the sheet goes up to the console. */
 	lessonName: string;
+	/** The lesson uses a registration (topic, reserved names, lone-person flag). */
+	connected?: boolean;
 }
 
 let showNoDevice = false;
@@ -49,15 +55,19 @@ function memberRow(
 	mode: TableMode,
 ): m.Vnode {
 	const name = student?.name ?? uid.slice(0, 4);
-	const chose = (student?.camp ?? null) !== null;
+	const chose = student?.chosen === true;
 	const now = serverNow();
 	const ask = mode === 'tableTalk' ? askMark(table, uid, now) : '';
 	const answer = mode === 'tableTalk' ? answerMark(table, uid, now) : '';
 
 	return m('li.table-sheet__member', { key: uid }, [
-		m('span.table-sheet__member-mark', { 'aria-hidden': 'true' }, chose ? '●' : '○'),
+		m('span.table-sheet__member-mark', { 'aria-hidden': 'true' }, chose ? '✓' : '○'),
 		ask ? m('span.table-sheet__member-turn', { 'aria-hidden': 'true' }, ask) : null,
 		m('span.table-sheet__member-name', name),
+		m(
+			`span.table-sheet__member-side.table-sheet__member-side--${chose ? 'chose' : 'none'}`,
+			t(chose ? 'console.side_chose' : 'console.side_none'),
+		),
 		answer ? m('span.table-sheet__member-turn', { 'aria-hidden': 'true' }, answer) : null,
 		turnButtons(table, uid, name, mode, now),
 		m(
@@ -68,7 +78,9 @@ function memberRow(
 					const el = e.target as HTMLSelectElement;
 					const raw = el.value;
 					el.value = '';
-					if (raw !== '') void moveStudent(consoleState.mainId, uid, Number(raw));
+					if (raw === '') return;
+					noteStudentMoved();
+					void moveStudent(consoleState.mainId, uid, Number(raw));
 				},
 			},
 			[
@@ -107,11 +119,21 @@ function currentLine(attrs: TableSheetPanelAttrs, table: ClassTable): m.Children
 
 	return [
 		m('p.table-sheet__now', [
-			m('strong', t(tableStepKey(table, attrs.plenum))),
+			m(
+				'strong',
+				t(
+					attrs.tableTalk
+						? tableTalkNowKey(table, serverNow(), noneLeftNow(table))
+						: tableStepKey(table, attrs.plenum),
+				),
+			),
 			attrs.tableTalk ? ` · ${turnLine(table)}` : null,
 			tableModeOf(attrs) === 'proposals' ? ` · ${proposalsTurnLine(table)}` : null,
 		]),
-		m('p.table-sheet__question', question ? question.statement : t('console.no_question_yet')),
+		// At Proposals the question is the lesson's, not a pick: "no question yet" would be wrong.
+		tableModeOf(attrs) === 'proposals'
+			? null
+			: m('p.table-sheet__question', question ? question.statement : t('console.no_question_yet')),
 		timer.kind === 'running'
 			? m(
 					'p.table-sheet__timer',
@@ -190,7 +212,11 @@ export const TableSheetPanel: m.Component<TableSheetPanelAttrs> = {
 											)
 										: null,
 								]),
-								m('h3.table-sheet__section', t('console.members')),
+								m(TableBridgeLines, { table, connected: attrs.connected === true }),
+								m(
+									'h3.table-sheet__section',
+									`${t('console.members')} · ${table.memberUids.length + table.noDeviceMembers.length}`,
+								),
 								m('ul.table-sheet__members', [
 									table.memberUids.map((uid) =>
 										memberRow(byUid.get(uid), uid, table, tableNumbers, tableModeOf(attrs)),
@@ -218,7 +244,7 @@ export const TableSheetPanel: m.Component<TableSheetPanelAttrs> = {
 									),
 								]),
 								showNoDevice
-									? noDeviceForm(attrs.mainId, table.n)
+									? noDeviceForm(attrs.mainId, table.n, table.reservedSeats ?? [])
 									: m(
 											'button.btn.btn--tertiary',
 											{

@@ -1,6 +1,6 @@
 import m from 'mithril';
 import { proposalsDone, proposalsMaxTurns, proposalsTurnOf } from '@freedi/shared-types';
-import type { ClassTable } from '@freedi/shared-types';
+import type { ClassTable, ReservedSeat } from '@freedi/shared-types';
 import { getLang, t } from '@/lib/i18n';
 import { getServerOffset, remainingMs, serverNow } from '@/lib/classroom/serverClock';
 import { maxTurns } from '@/lib/classroom/turnMoment';
@@ -22,10 +22,17 @@ import {
 	type QuickAction,
 	type TableMode,
 } from '@/lib/classroom/tableTurnConsole';
+import { tableTalkNowKey } from '@/lib/classroom/tableTalkState';
 import { addNoDevice, tableAction } from './consoleActions';
 import { consoleState, isBusy } from './consoleState';
 import { openActFor } from './actFor/actForState';
 import { MemberChip } from './MemberChip';
+import { ProposalsSpeakerRow } from './ProposalsSpeakerRow';
+import { ProposalsWriteRow } from './ProposalsWriteRow';
+import { proposalsWriterOf } from '@/lib/classroom/proposalsWriter';
+import { proposalsSpeakerOf } from '@/lib/classroom/proposalsSpeaker';
+import { TableBridgeLines } from './TableBridgeLines';
+import { TableStepMarker } from './TableStepMarker';
 import { dropAttrs } from './dragController';
 
 /**
@@ -41,12 +48,19 @@ export interface TableCardAttrs {
 	tableTalk: boolean;
 	/** The class is past the tables' work (vote, summary): members only, no step line, timer or action. */
 	done?: boolean;
+	/**
+	 * Dividing into tables and Choosing a side: the card shows names only (no turn, no "now" line,
+	 * no timer, no quick buttons): at these steps the tables do nothing yet (design 5).
+	 */
+	namesOnly?: boolean;
 	/** Table talk: the question this table is answering, one line. */
 	questionText?: string;
 	mainId: string;
 	tableNumbers: readonly number[];
 	/** After the Side step: each member shows whether they chose a side (never which). */
 	showSides?: boolean;
+	/** The lesson uses a registration: the table shows its topic, reserved names and the lone-person flag. */
+	connected?: boolean;
 	// >>> allProposals BEGIN
 	/** "כל ההצעות": "n/m rated everything" for this table. */
 	ratedLine?: string;
@@ -138,7 +152,13 @@ export function quickLabel(quick: QuickAction): string {
 
 function waitRows(attrs: TableCardAttrs): m.Children {
 	const { table, students } = attrs;
-	const line = statusLine(table, tableModeOf(attrs), serverNow(), noneLeftNow(table));
+	const line = statusLine(
+		table,
+		tableModeOf(attrs),
+		serverNow(),
+		noneLeftNow(table),
+		consoleState.stepEnteredAt,
+	);
 	if (!line) return null;
 	const names = (line.nameUids ?? []).map((uid) => nameOf(uid, students));
 	const params: Record<string, string | number> = { ...(line.params ?? {}) };
@@ -187,7 +207,35 @@ function timerRows(attrs: TableCardAttrs): m.Children {
 	];
 }
 
-export function noDeviceForm(mainId: string, n: number): m.Vnode {
+/**
+ * Proposals talk: who holds the floor (name, glyph, time left) or "Nobody is speaking".
+ * Proposals write: who holds the pen and how many sent. Else the timer rows.
+ */
+function speakerOrTimerRows(attrs: TableCardAttrs): m.Children {
+	const proposals = tableModeOf(attrs) === 'proposals';
+	if (!proposals) return timerRows(attrs);
+	const writer = proposalsWriterOf(attrs.table);
+	if (writer) {
+		return m(ProposalsWriteRow, {
+			writer,
+			name: writer.uid ? nameOf(writer.uid, attrs.students, attrs.table) : '',
+		});
+	}
+	// Rating has no row (the marker says it), and once everyone has spoken "Nobody is speaking"
+	// would only contradict the "Everyone spoke" line.
+	if (attrs.table.step !== 'talk' || proposalsDoneNow(attrs.table, 'proposals')) return null;
+	const speaker = proposalsSpeakerOf(attrs.table, serverNow());
+	if (!speaker) return null;
+	const name = speaker.kind === 'speaking' ? nameOf(speaker.uid, attrs.students, attrs.table) : '';
+
+	return m(ProposalsSpeakerRow, { speaker, name });
+}
+
+export function noDeviceForm(
+	mainId: string,
+	n: number,
+	reserved: readonly ReservedSeat[] = [],
+): m.Vnode {
 	const submit = (): void => {
 		const name = noDeviceName.trim();
 		if (!name) return;
@@ -208,6 +256,31 @@ export function noDeviceForm(mainId: string, n: number): m.Vnode {
 			},
 		},
 		[
+			reserved.length > 0
+				? m(
+						'div.table-card__nd-reserved',
+						{ role: 'group', 'aria-label': t('console.no_device.pick_reserved') },
+						[
+							m('p.table-card__nd-reserved-label', t('console.no_device.pick_reserved')),
+							reserved.map((seat) =>
+								m(
+									'button.btn.btn--tertiary.table-card__nd-pick',
+									{
+										key: seat.seatId,
+										type: 'button',
+										'data-testid': 'nd-pick-reserved',
+										disabled: isBusy(`nodevice:${n}`),
+										onclick: () =>
+											void addNoDevice(mainId, n, seat.name, seat.seatId).then((ok) => {
+												if (ok) consoleState.noDeviceFor = null;
+											}),
+									},
+									seat.name,
+								),
+							),
+						],
+					)
+				: null,
 			m('input.table-card__nd-input', {
 				type: 'text',
 				'aria-label': t('console.no_device_name'),
@@ -230,11 +303,48 @@ export function noDeviceForm(mainId: string, n: number): m.Vnode {
 	);
 }
 
+/**
+ * What the table is doing. At Proposals the read-only marker (Talking › Writing › Rating) says
+ * it, plus "Everyone spoke" once the talk is over; elsewhere the "Now: …" / "All done" line.
+ */
+function nowRow(
+	table: ClassTable,
+	mode: TableMode,
+	plenum: boolean,
+	propDone: boolean,
+): m.Children {
+	if (mode === 'proposals') {
+		return [
+			m(TableStepMarker, { current: table.step }),
+			propDone ? m('p.table-card__now.table-card__now--done', t('console.proposals_spoken')) : null,
+		];
+	}
+	const done = tableIsDone(table, mode, serverNow(), noneLeftNow(table), propDone);
+
+	// The modifier lets a finished table wear the "ready" mark; the words already say it.
+	return m(
+		'p.table-card__now',
+		{ class: done ? 'table-card__now--done' : '' },
+		done
+			? t('console.all_done')
+			: t(
+					mode === 'tableTalk'
+						? tableTalkNowKey(table, serverNow(), noneLeftNow(table))
+						: tableStepKey(table, plenum),
+				),
+	);
+}
+
 export const TableCard: m.Component<TableCardAttrs> = {
 	view({ attrs }) {
 		const { table, students, plenum, mainId } = attrs;
 		const mode = tableModeOf(attrs);
 		const propDone = proposalsDoneNow(table, mode);
+		// Nobody sits here: no marker, no "nobody is speaking", no step button; just that it is empty.
+		const empty = table.memberUids.length === 0 && table.noDeviceMembers.length === 0;
+		const bare = attrs.done === true || attrs.namesOnly === true || empty;
+		const floor = mode === 'proposals' && !bare ? proposalsSpeakerOf(table, serverNow()) : null;
+		const speakingUid = floor?.kind === 'speaking' ? floor.uid : null;
 		const drag = consoleState.drag;
 		const dragging = drag.mode === 'pointer' || drag.mode === 'keyboard';
 		const isSource = dragging && drag.from === table.n;
@@ -267,8 +377,8 @@ export const TableCard: m.Component<TableCardAttrs> = {
 						},
 						t('console.table_n', { n: table.n }),
 					),
-					attrs.tableTalk ? m('span.table-card__turn', turnLine(table)) : null,
-					mode === 'proposals' && !attrs.done
+					attrs.tableTalk && !empty ? m('span.table-card__turn', turnLine(table)) : null,
+					mode === 'proposals' && !bare
 						? m(
 								'span.table-card__turn',
 								{ 'data-testid': 'table-proposals-turn' },
@@ -279,18 +389,21 @@ export const TableCard: m.Component<TableCardAttrs> = {
 				attrs.ratedLine // >>> allProposals
 					? m('p.table-card__now', { 'data-testid': 'table-rated' }, attrs.ratedLine)
 					: null,
-				attrs.done
-					? null
-					: m(
-							'p.table-card__now',
-							tableIsDone(table, mode, serverNow(), noneLeftNow(table), propDone)
-								? t('console.all_done')
-								: t(tableStepKey(table, plenum)),
-						),
+				bare ? null : nowRow(table, mode, plenum, propDone),
 				attrs.tableTalk && attrs.questionText && table.questionId
-					? m('p.table-card__question', { dir: 'auto' }, attrs.questionText)
+					? m(
+							'p.table-card__question',
+							{ dir: 'auto', 'data-testid': 'table-card-question', title: attrs.questionText },
+							[
+								m('span.table-card__question-label', `${t('console.table_question')}: `),
+								attrs.questionText,
+							],
+						)
 					: null,
-				attrs.done ? null : timerRows(attrs),
+				bare ? null : speakerOrTimerRows(attrs),
+				empty && attrs.done !== true
+					? m('p.table-card__empty', { 'data-testid': 'table-empty' }, t('console.table_empty'))
+					: null,
 				attrs.tableTalk && table.askerUid
 					? m(
 							'p.table-card__asker',
@@ -303,7 +416,8 @@ export const TableCard: m.Component<TableCardAttrs> = {
 							key: uid,
 							uid,
 							name: nameOf(uid, students),
-							chosen: attrs.showSides ? (students.get(uid)?.camp ?? null) !== null : undefined,
+							speaking: speakingUid === uid,
+							chosen: attrs.showSides ? students.get(uid)?.chosen === true : undefined,
 							from: table.n,
 							tableNumbers: attrs.tableNumbers,
 							askMark: attrs.tableTalk ? askMark(table, uid, serverNow()) : undefined,
@@ -314,6 +428,7 @@ export const TableCard: m.Component<TableCardAttrs> = {
 						m(MemberChip, {
 							key: `nd:${nd.id}`,
 							name: nd.name,
+							speaking: speakingUid === nd.id,
 							noDevice: true,
 							onOpen: () => openActFor(nd.id),
 							from: table.n,
@@ -321,10 +436,11 @@ export const TableCard: m.Component<TableCardAttrs> = {
 						}),
 					),
 				]),
+				m(TableBridgeLines, { table, connected: attrs.connected === true }),
 				attrs.done
 					? null
 					: consoleState.noDeviceFor === table.n
-						? noDeviceForm(mainId, table.n)
+						? noDeviceForm(mainId, table.n, table.reservedSeats ?? [])
 						: m(
 								'button.btn.btn--tertiary.table-card__nd-open',
 								{
@@ -337,7 +453,7 @@ export const TableCard: m.Component<TableCardAttrs> = {
 								`+ ${t('console.no_device')}`,
 							),
 				(() => {
-					const quicks = attrs.done
+					const quicks = bare
 						? []
 						: [quickActionFor(table, mode, serverNow()), anotherTurnFor(table, mode, propDone)];
 					const shown = quicks.filter((quick): quick is QuickAction => quick !== null);

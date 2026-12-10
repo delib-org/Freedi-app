@@ -1,28 +1,43 @@
 ---
 name: parallel-work
-description: Develop several tasks at once with a team of sub-agents, one git worktree per lane. The main session is the orchestrator - it takes tasks from Tal's message, a plan/spec file or pending memory items, triages them with a cheap agent, confirms understanding with Tal, groups them into lanes (one worktree + one agent pipeline per lane, several in parallel), verifies with a reviewer agent, merges every green branch into local dev at the end, removes the worktrees it created, then hands Tal the exact deploy commands and asks once before running any of them. Use when Tal says "work in parallel", "parallel features", "spin up worktrees", "do these N tasks together", "several agents", "run the plan", or hands over a plan file to execute. It is also the engine behind /trello-dev. Never start it on your own initiative.
+description: Develop several tasks at once, one git worktree per lane, with sub-agents only where they pay for themselves. The main session is the orchestrator - it takes tasks from Tal's message, a plan/spec file or pending memory items, triages them (itself for a small batch, a cheap agent for a big one), confirms understanding with Tal, groups them into lanes (one worktree per lane, several in parallel; small tasks it does itself, larger ones go to an agent pipeline), verifies the evidence and reviews (itself or a reviewer agent), merges every green branch into local dev at the end, removes the worktrees it created, then hands Tal the exact deploy commands and asks once before running any of them. Use when Tal says "work in parallel", "parallel features", "spin up worktrees", "do these N tasks together", "several agents", "run the plan", or hands over a plan file to execute. It is also the engine behind /trello-dev. Never start it on your own initiative.
 ---
 
 # Parallel work
 
-You are the **orchestrator**. You never implement a task yourself. You collect the tasks,
-agree with Tal on what each one means, hand the work to sub-agents in isolated worktrees,
-check their evidence, merge everything into local `dev` at the end, remove the worktrees,
-and ask once about deploying. Your own context is the scarce resource: anything over a
-handful of tool calls is delegated, and every agent gets the cheapest model that can do
-its job.
+You are the **orchestrator**. You collect the tasks, agree with Tal on what each one means,
+get the work done in isolated worktrees, check the evidence, merge everything into local
+`dev` at the end, remove the worktrees, and ask once about deploying.
 
 Brief templates and the deploy map live in `references/`; helper scripts in `scripts/`.
 Read a reference when you reach the step that needs it, not before.
+
+## When an agent earns its place
+
+One strong agent with the right skill usually beats a fleet of specialists. A sub-agent
+knows only its brief, you see only its summary, and both handoffs lose detail; its mistakes
+come back sounding as sure as its findings. So the default is: **do it yourself, spawn only
+for a reason.** The reasons that count here:
+
+- **Real parallel work.** Two or more M/L tasks that share no files: one agent per lane, each
+  with a clean context that is thrown away at the end. This is what the skill is for.
+- **Context you do not want to keep.** A sweep across many files where only the conclusion
+  matters (triage of a big batch), or a long build whose file dumps would fill your context.
+- **A read that is not anchored on yours.** A review of work you briefed or wrote; the
+  reviewer gets the task and the code, never your conclusions.
+
+Not reasons: the task merely exists, a role in the table below is "supposed" to run, or a
+check you could run inline in a few tool calls. A small task (S) you do yourself, in its
+own worktree. When in doubt, do not spawn.
 
 ## The team (models, agents, effort)
 
 | Role | When | Model / agent | Effort |
 |---|---|---|---|
-| **Triage** | once per batch: apps, files, size, overlaps per task | `haiku` / `Explore` | low |
+| **Triage** | batches of four or more tasks, or tasks whose location is unknown; otherwise you triage | `haiku` / `Explore` | low |
 | **IA spec** | any new screen, flow, or "looks confusing" task | `opus` / `information-architect` | default |
-| **Implementer** | the task itself | `sonnet` / `react-firebase-engineer` (UI), `backend-security-engineer` (functions, rules), `scss-architect` (styling only), `general-purpose` (mixed) | default |
-| **Reviewer** | every M/L task after the implementer reports green | `sonnet` / `qa-code-auditor` | low |
+| **Implementer** | M and L tasks (and a bundle of four or more S tasks); up to three S tasks you do yourself | `sonnet` / `react-firebase-engineer` (UI), `backend-security-engineer` (functions, rules), `scss-architect` (styling only), `general-purpose` (mixed) | default |
+| **Reviewer** | every L task; M tasks that touch rules, security, privacy, shared types or more than one app, or whose diff is large; other M diffs you read yourself | `sonnet` / `qa-code-auditor` | low |
 | **Conflict resolver** | a branch that will not merge cleanly into dev | `sonnet` / `general-purpose` | default |
 | **Rescue** | second attempt after a sonnet failure; tricky debugging; security, privacy, rules | `opus` / same type (or `system-architect`, `privacy-guardian`) | high |
 
@@ -36,13 +51,17 @@ Rules that keep this cheap:
   context into every agent.
 - Continue an existing agent with `SendMessage` for a fix (same context, cheap). Start a
   fresh agent only when you change model or the agent's context is poisoned by a wrong path.
-- Read agents' **reports**, not their diffs. The reviewer reads diffs; you read verdicts.
-- Agents run in the background. Wait for the task notification; do not poll, do not do the
-  agent's work while it runs. Compact your own context between phases when it grows.
-- Three to five lanes at a time. Each lane runs its own `npm install`; more than five
-  thrashes the machine and the merge step.
+- Where a reviewer agent ran, read its verdict, not the diff. Where none ran, the diff is
+  yours to read (`git -C <worktree> diff dev...HEAD`); a report alone is never the review.
+- Agents run in the background. Wait for the task notification; do not poll and do not redo
+  an agent's work while it runs. That waiting time is when you do your own S tasks.
+  Compact your own context between phases when it grows.
+- Three to five lanes at a time, yours included. Each lane runs its own `npm install`; more
+  than five thrashes the machine and the merge step.
 - If Tal says "use a workflow" or "ultracode", the same lanes may run through the `Workflow`
-  tool; otherwise this skill uses the `Agent` tool only.
+  tool; otherwise this skill uses the `Agent` tool only. A workflow counts every agent
+  (IA + implementer + reviewer per lane), and the default guideline is under 10 per run:
+  five full L lanes is 15, so split the batch or ask Tal to raise the limit.
 
 ## Step 1 - Collect the tasks
 
@@ -61,10 +80,15 @@ file path plus section), and `apps` when known. Three sources; use whichever Tal
 Never start from nothing. If no source is given, ask which tasks to run. Never spin up
 worktrees because a job merely *looks* parallel; this skill runs when Tal asks for it.
 
-## Step 2 - Triage with one cheap agent
+## Step 2 - Triage
 
-Dispatch **one** `haiku` `Explore` agent (`effort: "low"`) with every task pasted in. It
-answers, per task, in a table you can forward to Tal:
+**Up to three tasks, or tasks that name their screen or file:** triage them yourself with a
+few searches. A handoff costs more than the lookups and loses detail on the way back.
+
+**Four or more tasks, or tasks you cannot place:** dispatch **one** `haiku` `Explore` agent
+(`effort: "low"`) with every task pasted in, and do not grep the repo yourself as well.
+
+Either way the result is the same table, per task, which you can forward to Tal:
 
 - app(s) and the two to five files most likely to change
 - size: **S** (one file, clear repro), **M** (a feature inside existing screens), **L** (new
@@ -72,7 +96,7 @@ answers, per task, in a table you can forward to Tal:
 - which other tasks in the batch touch the same files
 - whether an IA spec is needed (new screen/flow, or the task says "confusing"/"looks bad")
 
-You never grep the repo for this yourself. The triage table is the input to Steps 3 and 4.
+The triage table is the input to Steps 3 and 4.
 
 ## Step 3 - Confirm understanding before any work (Tal's rule)
 
@@ -86,8 +110,8 @@ task is unambiguous (a reported bug with a clear repro). Say that you are skippi
 
 ## Step 4 - Group tasks into lanes
 
-A **lane** is one git worktree, one branch, one agent pipeline. Lanes run in parallel;
-tasks inside a lane run one after another.
+A **lane** is one git worktree, one branch, one worker (an agent pipeline, or you). Lanes
+run in parallel; tasks inside a lane run one after another.
 
 - Tasks that share no files → **one lane each**. This is the normal case and is why the
   worktrees exist: no half-staged files bleed between tasks, and the branches merge cleanly.
@@ -95,10 +119,18 @@ tasks inside a lane run one after another.
   one agent, tasks in sequence**, one commit per task. Two agents editing the same file in
   two worktrees only produces a conflict you then pay a third agent to resolve.
 - **L tasks** get a pipeline inside their lane: IA agent first (its spec is pasted into the
-  implementer's brief), then the implementer, then the reviewer. **M tasks**: implementer
-  then reviewer. **S tasks**: implementer only; you verify the evidence yourself.
-- A single S task with nothing else in flight still gets its own worktree. The main tree is
-  shared with live sessions and is never an implementation target.
+  implementer's brief), then the implementer, then the reviewer.
+- **M tasks**: implementer agent, then a review. The reviewer agent runs when the task
+  touches Firestore rules, security, privacy, shared types or more than one app, or the
+  diff is large (roughly 150+ changed lines or 6+ files). Otherwise you read the diff
+  yourself against the task and the house rules.
+- **S tasks**: you do them yourself, all in **one orchestrator lane** (your own worktree,
+  one commit per task), while the agents' lanes run. Four or more S tasks would fill your
+  context: bundle them into one `sonnet` implementer lane instead.
+- If the whole batch is S tasks and at most one M, there is nothing to run in parallel: say
+  so and do the batch yourself in one worktree. Agents are for the lanes that need them.
+- Every lane gets its own worktree, yours too. The main tree is shared with live sessions
+  and is never an implementation target.
 
 Branch per lane: `feat/<slug>` (or `fix/<slug>`), created from `dev`. For a multi-task lane
 the branch name is the lane's theme and each task is its own commit.
@@ -107,13 +139,26 @@ the branch name is the lane's theme and each task is its own commit.
 
 Per lane: dispatch the lane's first agent with `isolation: "worktree"` (the Agent tool
 creates the worktree under `.claude/worktrees/agent-*`). The brief is the implementer
-template in `references/agent-brief.md` with the blanks filled. It tells the agent to run
-`scripts/prep-worktree.sh` first: a bare worktree has no env files, no `.firebaserc`, no
+template in `references/agent-brief.md` with the blanks filled. It tells the agent to branch from `dev` (`git checkout -b <branch> dev`;
+Agent worktrees start from `main`) and to run `scripts/prep-worktree.sh` first: a bare worktree has no env files, no `.firebaserc`, no
 `node_modules` and no built shared packages, and `typecheck` fails on files it never
 touched without them. For an L lane the first agent is the IA agent (no worktree needed;
 it only writes `docs/ia/<app>-<feature>.md` content into its report).
 
 Send all lanes' dispatches for the batch **in one message** so they run concurrently.
+
+**Your own lane** (S tasks): dispatch the agents first, then
+
+```bash
+git worktree add /Users/talyaron/Documents/Freedi-app.worktrees/<name> -b fix/<name> dev
+bash .claude/skills/parallel-work/scripts/prep-worktree.sh /Users/talyaron/Documents/Freedi-app.worktrees/<name> --apps=<...>
+```
+
+and work there with absolute paths and `git -C <worktree>` (or `EnterWorktree` with that
+`path`, and `ExitWorktree` `keep` before the merge step). Same bar as an agent: the house
+rules, tests for new logic, typecheck + lint + tests green for every app touched, one
+commit per task. If a task turns out bigger than S, stop and hand it to an implementer
+agent in that same worktree rather than pushing on.
 
 Emulators and dev servers can run from only one tree at a time on the default ports; an agent
 that must run the app uses the solo or alt port suite (CLAUDE.md).
@@ -131,15 +176,26 @@ and read the typecheck, lint and test tails it pasted, for **every app it touche
 (`functions`' `npm test` when it touched functions; `npm run test:rules` when it touched
 Firestore rules). A missing or red result → `SendMessage` the same agent once with the gap.
 A second failure → one `opus` rescue agent with a fresh brief that includes the failure
-output. A third failure → report to Tal; the lane stays open. Do not fix it yourself
-unless it is a one-line change.
+output. A third failure → report to Tal; the lane stays open. A gap that is a few lines
+in a file you can already see, fix yourself in that worktree and re-run the check; that is
+cheaper than another round trip. Anything larger goes back to the agent.
 
-For M and L tasks, then dispatch the **reviewer** (`sonnet` `qa-code-auditor`, low effort,
-reviewer template in the brief). Give it the task, Tal's decisions and the worktree path,
-never your own conclusions. It returns: does the diff do what the task says, house-rule
-violations (`any`, hardcoded colors, bare `console.error`, missing i18n keys), and a verdict.
-Findings go back to the implementer via `SendMessage`; the reviewer runs once more only if
-the fix was non-trivial.
+Your own lane gets the same check: run the two commands above and the checks yourself and
+keep the tails for the report.
+
+Then the review, by the rule in Step 4:
+
+- **Reviewer agent** (every L; M tasks on rules, security, privacy, shared types, several
+  apps, or a large diff; and any S/M work **you** wrote that touches rules or security, since
+  you cannot give your own code an unanchored read): `sonnet` `qa-code-auditor`, low effort,
+  reviewer template in the brief. Give it the task, Tal's decisions and the worktree path,
+  never your own conclusions. It returns: does the diff do what the task says, house-rule
+  violations (`any`, hardcoded colors, bare `console.error`, missing i18n keys), and a
+  verdict. Findings go back to the implementer via `SendMessage`; the reviewer runs once
+  more only if the fix was non-trivial.
+- **Your own read** (the other M tasks): `git -C <worktree> diff dev...HEAD`, checked
+  against the task, Tal's decisions and the same house rules. If the diff surprises you
+  (bigger than triage said, files outside the task), escalate to the reviewer agent.
 
 Flaky or pre-existing failures: the agent must prove "pre-existing" by showing the same test
 red on the base commit (in a throwaway worktree, never `git stash` in the shared main tree).
@@ -247,7 +303,8 @@ the same `cleanup-worktrees.sh` once the branch is merged.
 
 ## Etiquette
 
-- Cheap first, escalate on evidence. Say the model you used.
+- Yourself first, an agent for a reason (parallel lanes, context you will not keep, an
+  unanchored review). Cheapest model that fits; escalate on evidence. Say what you chose.
 - The main tree is shared by live sessions: never stash, never switch its branch, never
   reset it. Unexplained modified files there are someone else's work.
 - One agent per lane at a time; the reviewer starts only after the implementer is green.

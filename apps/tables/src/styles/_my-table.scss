@@ -115,6 +115,20 @@
     font-weight: var(--font-weight-bold);
   }
 
+  &__enter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    text-align: center;
+  }
+
+  &__enter-hint,
+  &__enter-failed {
+    margin: 0;
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-normal);
+  }
+
   &__names {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -125,4 +139,12 @@
     list-style: none;
     overflow-wrap: anywhere;
   }
+}
+
+// Who leads the table: one calm line under the topic.
+.my-table__lead {
+  margin: 0;
+  color: var(--brand-strong);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
 }

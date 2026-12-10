@@ -1,0 +1,90 @@
+// Stakeholders block of the creation sheets (IA: main-group-size-and-phrasing-help, part A).
+// Small on a phone: one lead line, two chips, and the number field only on demand.
+.stakeholders {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+
+	&__lead {
+		padding: 0;
+		color: var(--text-title);
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+	}
+
+	&__optional {
+		color: var(--text-meta);
+		font-weight: 400;
+	}
+
+	&__choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-xs);
+	}
+
+	&__choice {
+		min-height: 44px;
+		padding: var(--space-xs) var(--space-sm);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-chip, 999px);
+		background: transparent;
+		color: var(--text-body);
+		font: inherit;
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		cursor: pointer;
+
+		&--active {
+			border-color: var(--tone-lilac-ink);
+			background: var(--tone-lilac-ink);
+			color: var(--tone-lilac);
+		}
+
+		&:focus-visible {
+			outline: 3px solid var(--accent-violet);
+			outline-offset: 2px;
+		}
+	}
+
+	&__field {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-xs);
+	}
+
+	&__label {
+		color: var(--text-body);
+		font-size: var(--font-size-sm);
+	}
+
+	&__input {
+		max-inline-size: 12rem;
+		min-height: 44px;
+		padding: var(--space-xs) var(--space-sm);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-sm);
+		background: var(--card-default);
+		color: var(--text-title);
+		font: inherit;
+
+		&:focus-visible {
+			outline: 3px solid var(--accent-violet);
+			outline-offset: 2px;
+		}
+	}
+
+	&__hint {
+		margin: 0;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+	}
+
+	&:disabled {
+		opacity: 0.6;
+	}
+}

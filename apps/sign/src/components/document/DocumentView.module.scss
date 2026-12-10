@@ -434,6 +434,32 @@
   z-index: 100;
 }
 
+/* Research Mode: the text is still being agreed, so signing waits at its end. */
+.containerWide {
+  // Two columns of arguments and of proposals need the room
+  @media (min-width: 1200px) {
+    max-width: 1200px;
+  }
+}
+
+.footerInPage {
+  position: static;
+  margin-block-start: var(--spacing-xl);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+
+  > .footerContent {
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .signatureActions {
+    flex-wrap: wrap;
+  }
+}
+
 .footerContent {
   display: flex;
   align-items: center;

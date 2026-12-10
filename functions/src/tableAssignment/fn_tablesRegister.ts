@@ -23,7 +23,7 @@ import {
 	REGISTRATION_CAP_MIN,
 	REGISTRATION_CAP_PER_EXPECTED,
 } from './constants';
-import { deleteRegistrationRecords } from './removeRegistration';
+import { arrivesBySaving, withArrival } from './arrival';
 import { rosterEntryFrom } from './roster';
 import {
 	actorFrom,
@@ -35,12 +35,34 @@ import {
 	rosterRef,
 } from './tablesAccess';
 import { TablesError, toHttpsError } from './tablesErrors';
-import { cleanText, requireText, withoutUndefined } from './validation';
+import { cleanText, requireText } from './validation';
 
 const NAME_MATCHES: readonly TablesNameMatch[] = ['ask', 'claim', 'separate'];
 const NAME_MATCH_DEFAULT: TablesNameMatch = 'ask';
 /** Two results are enough to know a name is not unique. */
 const NAMESAKE_QUERY_LIMIT = 2;
+
+function parseCanLead(value: unknown): boolean | undefined {
+	if (value === undefined) return undefined;
+	if (typeof value !== 'boolean') {
+		throw new TablesError('invalid-argument', 'canLeadTable must be true or false');
+	}
+
+	return value;
+}
+
+/** The record with the volunteer mark set or cleared; no change when `canLead` is undefined. */
+function withLeadMark(
+	participant: TableAssignmentParticipant,
+	canLead: boolean | undefined,
+): TableAssignmentParticipant {
+	if (canLead === undefined) return participant;
+	const marked = { ...participant };
+
+	delete marked.canLeadTable;
+
+	return canLead ? { ...marked, canLeadTable: true } : marked;
+}
 
 function parseNameMatch(value: unknown): TablesNameMatch {
 	if (value === undefined) return NAME_MATCH_DEFAULT;
@@ -107,9 +129,20 @@ function updateName(
 	session: TableAssignment,
 	stored: TableAssignmentParticipant,
 	fullName: string,
+	canLead: boolean | undefined,
+	now: number,
 ): TablesRegisterResponse {
 	if (!stored.claimedByName && session.status !== 'published') {
-		return saveRegistration(tx, firestore, { ...stored, fullName });
+		// The mark is the person's own until arranging; after that only the host changes it.
+		const mark = session.status === 'registrationOpen' ? canLead : undefined;
+		const saved = withLeadMark({ ...stored, fullName }, mark);
+
+		// Any save while arrival is open counts as arriving.
+		return saveRegistration(
+			tx,
+			firestore,
+			arrivesBySaving(session) ? withArrival(saved, now) : saved,
+		);
 	}
 	if (tableAssignmentNameKey(fullName) !== tableAssignmentNameKey(cleanText(stored.fullName))) {
 		throw stored.claimedByName
@@ -128,26 +161,6 @@ function updateName(
 	return { outcome: 'registered', participant: stored };
 }
 
-/** Takes the namesake's place: its answers are gone, its seat and its place in the count stay. */
-function claimRegistration(
-	tx: Transaction,
-	firestore: Firestore,
-	namesake: TableAssignmentParticipant,
-	fresh: TableAssignmentParticipant,
-): TablesRegisterResponse {
-	deleteRegistrationRecords(tx, firestore, namesake);
-
-	return saveRegistration(
-		tx,
-		firestore,
-		withoutUndefined({
-			...fresh,
-			claimedByName: true,
-			chosenTableIndex: namesake.chosenTableIndex,
-		}),
-	);
-}
-
 /**
  * `tablesRegister` (any signed-in caller, anonymous included): upserts the
  * caller's private record and name card. Allowed while registration is open,
@@ -158,16 +171,19 @@ function claimRegistration(
  *
  * Return by full name: a caller who is not registered yet, typing a name that
  * exactly one other registration has, in a session with the setting on and
- * registration open, chooses through `nameMatch`. A claim replaces that
- * registration with an empty one: the old answers are gone and the caller
- * never receives them. A direct-mode seat passes to the caller, so the seat
- * counter and the count stay as they were, one person in, one out.
+ * registration open, chooses through `nameMatch`. A name is not a secret
+ * (audit S2), so a claim takes nothing from that registration: its answers,
+ * its seat and its personal link stay where they are. The caller gets a new,
+ * empty registration of their own (its personal link is a new code), marked
+ * `claimedByName` on the name card so the host sees two cards of one name and
+ * removes the one that is not real (the host's remove-participant flow). That
+ * is the "I lost my phone" path: the host resolves it.
  *
  * The counter is a blind increment, so a crowd registering at once does not
  * make every transaction contend on the same document. For the same reason
  * the registration cap reads the count before the transaction: it is a soft
  * limit that a burst can pass by a little, there to stop a flood. Only a new
- * registration is refused; an update or a claim adds nobody.
+ * registration is refused (a claim is one); an update adds nobody.
  */
 export async function register(
 	firestore: Firestore,
@@ -183,6 +199,7 @@ export async function register(
 		TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH,
 	);
 	const nameMatch = parseNameMatch(req.nameMatch);
+	const canLead = parseCanLead(req.canLeadTable);
 	const ref = participantRef(firestore, tableAssignmentParticipantId(sessionId, uid));
 	const counter = await counterRef(firestore, sessionId).get();
 	const registeredSoFar = (counter.data() as TableAssignmentCounter | undefined)?.registered ?? 0;
@@ -204,6 +221,8 @@ export async function register(
 				session,
 				snap.data() as TableAssignmentParticipant,
 				fullName,
+				canLead,
+				now,
 			);
 		}
 
@@ -216,7 +235,6 @@ export async function register(
 		};
 		const namesake = await findNamesake(tx, firestore, session, fullName);
 		if (namesake && nameMatch === 'ask') return { outcome: 'nameExists' };
-		if (namesake && nameMatch === 'claim') return claimRegistration(tx, firestore, namesake, fresh);
 		if (registeredSoFar >= registrationCap(session.settings.expectedParticipants)) {
 			throw new TablesError(
 				'failed-precondition',
@@ -231,12 +249,23 @@ export async function register(
 			{ merge: true },
 		);
 
-		return saveRegistration(tx, firestore, fresh);
+		const claimed = Boolean(namesake) && nameMatch === 'claim';
+
+		const registration = claimed ? { ...fresh, claimedByName: true } : fresh;
+
+		const saved = withLeadMark(registration, canLead);
+
+		// Registering while arrival is open, or after publishing, is arriving.
+		return saveRegistration(
+			tx,
+			firestore,
+			arrivesBySaving(session) ? withArrival(saved, now) : saved,
+		);
 	});
 }
 
 export const tablesRegister = onCall(
-	{ region: functionConfig.region },
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<TablesRegisterRequest>): Promise<TablesRegisterResponse> => {
 		let uid: string | undefined;
 		try {

@@ -3,7 +3,8 @@ import {
 	SUPPORT_MIN,
 	type ClassTable,
 	type Statement,
-	type SupportBySide,
+	type CampCounts,
+	type ShownSupportBySide,
 	type TableStep,
 } from '@freedi/shared-types';
 
@@ -67,14 +68,9 @@ export function idleCountdownText(totalSeconds: number): string {
 	return countdownView(totalSeconds * MS_PER_SECOND, totalSeconds * MS_PER_SECOND).text;
 }
 
-// ---- sub-step strip -----------------------------------------------------------
+// ---- sub-step marker -----------------------------------------------------------
 
 export type FlowKind = 'tableTalk' | 'proposals';
-
-/** The speak button: Table talk answers a question, Proposals offers a solution. */
-export function claimLabelKey(kind: FlowKind): 'turn.answer' | 'turn.propose' {
-	return kind === 'proposals' ? 'turn.propose' : 'turn.answer';
-}
 
 export const TABLE_SUBSTEPS: Record<'proposals', readonly TableStep[]> = {
 	proposals: ['talk', 'write', 'rate'],
@@ -89,33 +85,6 @@ export function officialSubstep(table: ClassTable | null): TableStep {
 	const step = table?.step ?? 'talk';
 
 	return TABLE_SUBSTEPS.proposals.includes(step) ? step : TABLE_SUBSTEPS.proposals[0];
-}
-
-export interface SubstepOverride {
-	step: TableStep;
-	officialAtPick: TableStep;
-	turnAtPick: number;
-}
-
-export interface SubstepView {
-	/** The screen the student is looking at. */
-	current: TableStep;
-	/** The table's step: where the phone lands, and the teacher's last call (Proposals: free sub-steps). */
-	official: TableStep;
-}
-
-/** `override` is the student's own pick; it lapses when the table moves on. */
-export function resolveSubstep(
-	table: ClassTable | null,
-	override: SubstepOverride | null,
-): SubstepView {
-	const official = officialSubstep(table);
-	const turn = table?.turn ?? 0;
-	const live =
-		override !== null && override.officialAtPick === official && override.turnAtPick === turn;
-	const current = live && override ? override.step : official;
-
-	return { current, official };
 }
 
 // ---- mates ------------------------------------------------------------
@@ -191,14 +160,14 @@ export function myProposals(proposals: readonly Statement[], uid: string): State
 
 export type BarCamp = 'a' | 'center' | 'b';
 
-export interface SupportBar {
-	camp: BarCamp;
-	mean: number;
-	n: number;
-	m: number;
-	/** 0..100 width of the filled part of the bar. */
-	percent: number;
-}
+/**
+ * One bar. A hidden camp (too few members or raters) came from the server with
+ * nothing in it: no mean, no size, so the bar has no numbers to show either.
+ * A shown camp has counts only when the server sent them (every camp 3+ strong).
+ */
+export type SupportBar =
+	| { camp: BarCamp; hidden: true }
+	| { camp: BarCamp; hidden: false; percent: number; counts: CampCounts | null };
 
 /** Order of the bars: the two sides and the middle between them. */
 export const BAR_ORDER: readonly BarCamp[] = ['a', 'center', 'b'];
@@ -209,11 +178,12 @@ export function supportPercent(mean: number): number {
 	return Math.round(((clamped - SUPPORT_MIN) / (SUPPORT_MAX - SUPPORT_MIN)) * 100);
 }
 
-export function supportBars(result: SupportBySide): SupportBar[] {
-	return BAR_ORDER.map((camp) => {
-		const { mean, n, m } = result[camp];
+export function supportBars(result: ShownSupportBySide): SupportBar[] {
+	return BAR_ORDER.map((camp): SupportBar => {
+		const shown = result[camp];
+		if (shown.hidden) return { camp, hidden: true };
 
-		return { camp, mean, n, m, percent: n > 0 ? supportPercent(mean) : 0 };
+		return { camp, hidden: false, percent: supportPercent(shown.mean), counts: shown.counts };
 	});
 }
 

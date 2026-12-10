@@ -5,10 +5,12 @@ jest.mock('firebase-functions', () => ({
 	logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-const checkForInappropriateContent = jest.fn();
+const checkMeaningfulSubmission = jest.fn();
 const detectAndSplitMultipleSuggestions = jest.fn();
+jest.mock('../services/submission-check-service', () => ({
+	checkMeaningfulSubmission: (...args: unknown[]) => checkMeaningfulSubmission(...args),
+}));
 jest.mock('../services/ai-service', () => ({
-	checkForInappropriateContent: (...args: unknown[]) => checkForInappropriateContent(...args),
 	detectAndSplitMultipleSuggestions: (...args: unknown[]) =>
 		detectAndSplitMultipleSuggestions(...args),
 }));
@@ -55,7 +57,7 @@ const okSearch = (ids: string[]) => ({
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	checkForInappropriateContent.mockResolvedValue({ isInappropriate: false });
+	checkMeaningfulSubmission.mockResolvedValue({ isInappropriate: false });
 	getCachedParentStatement.mockResolvedValue({
 		statementId: 'q1',
 		statement: 'The question',
@@ -69,7 +71,7 @@ describe('prepareSuggestion', () => {
 		const { response, status } = makeResponse();
 		await prepareSuggestion(makeRequest({ userInput: 'x' }), response, 'u1');
 		expect(status).toHaveBeenCalledWith(400);
-		expect(checkForInappropriateContent).not.toHaveBeenCalled();
+		expect(checkMeaningfulSubmission).not.toHaveBeenCalled();
 	});
 
 	it('returns split detection and similar suggestions from one request', async () => {
@@ -99,7 +101,7 @@ describe('prepareSuggestion', () => {
 		expect(body.similar.similarStatements.map((s: Statement) => s.statementId)).toEqual(['s1']);
 		expect(body.pieces).toBeUndefined();
 		// One moderation call, one question read, one search for the whole text
-		expect(checkForInappropriateContent).toHaveBeenCalledTimes(1);
+		expect(checkMeaningfulSubmission).toHaveBeenCalledTimes(1);
 		expect(getCachedParentStatement).toHaveBeenCalledTimes(1);
 		expect(searchSimilarStatements).toHaveBeenCalledTimes(1);
 	});
@@ -141,7 +143,7 @@ describe('prepareSuggestion', () => {
 	});
 
 	it('applies the moderation verdict last and discards the work', async () => {
-		checkForInappropriateContent.mockResolvedValue({
+		checkMeaningfulSubmission.mockResolvedValue({
 			isInappropriate: true,
 			reason: 'Please rephrase',
 			category: 'personal_attack',
@@ -169,7 +171,7 @@ describe('prepareSuggestion', () => {
 	});
 
 	it('marks the response when moderation was unavailable', async () => {
-		checkForInappropriateContent.mockResolvedValue({ isInappropriate: false, error: 'LLM down' });
+		checkMeaningfulSubmission.mockResolvedValue({ isInappropriate: false, error: 'LLM down' });
 		const { response, send } = makeResponse();
 
 		await prepareSuggestion(

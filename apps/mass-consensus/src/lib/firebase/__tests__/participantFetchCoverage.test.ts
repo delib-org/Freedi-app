@@ -10,7 +10,7 @@ const SEARCH_ROOTS = ['src', 'app'].map((directory) => join(APP_ROOT, directory)
 const IGNORED_DIRECTORIES = new Set(['__tests__', 'api']);
 
 const BARE_FETCH_TO_GATED_ROUTE =
-  /(?<![\w.])fetch\(\s*[`'"]\/api\/(?:evaluations\/|user-evaluations\/|user-solutions\/|comments\/|ai\/(?:feedback|rewrite-comment)|statements\/\$\{[^}]+\}\/(?:submit|batch|view|merge|prepare|detect-multi|check-similar|subscribe)|surveys\/\$\{[^}]+\}\/(?:enter|progress|detailed-progress|opening-slide\/mark-viewed|demographics\/\$\{[^}]+\}\/answers))/;
+  /(?<![\w.])fetch\(\s*[`'"]\/api\/(?:evaluations\/|user-evaluations\/|user-solutions\/|comments\/|ai\/(?:feedback|rewrite-comment|phrase-answer)|statements\/\$\{[^}]+\}\/(?:submit|batch|view|merge|prepare|detect-multi|check-similar|subscribe)|surveys\/\$\{[^}]+\}\/(?:enter|progress|detailed-progress|opening-slide\/mark-viewed|demographics\/\$\{[^}]+\}\/answers))/;
 
 function sourceFilesIn(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

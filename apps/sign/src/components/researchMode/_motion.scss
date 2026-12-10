@@ -1,0 +1,72 @@
+/*
+ * A menu, and a little slower the panel it opens. Opening and closing take as long and
+ * wait as long, so moving between two sentences leaves the page where it was.
+ */
+.bar,
+.section {
+  --slide: 0.32s;
+  --slide-panel: 0.42s;
+  --ease: cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+
+@keyframes slideOpen {
+  from {
+    grid-template-rows: 0fr;
+    margin-block-start: calc(-1 * var(--gap, 0px));
+    opacity: 0;
+  }
+}
+
+@keyframes slideClosed {
+  to {
+    grid-template-rows: 0fr;
+    margin-block-start: calc(-1 * var(--gap, 0px));
+    opacity: 0;
+  }
+}
+
+/* The gap its parent leaves before it comes and goes with it */
+.section > .slide {
+  --gap: 0px;
+}
+
+.wording > .slide {
+  --gap: var(--spacing-xs);
+}
+
+.argument > .slide {
+  --gap: 0.25rem;
+}
+
+/* Cut to size while it moves only: shadows and focus rings show afterwards */
+@keyframes cutWhileMoving {
+  from,
+  99% {
+    overflow: hidden;
+  }
+}
+
+.slide {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  animation: slideOpen var(--slide-panel) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.slide--leaving {
+  animation: slideClosed var(--slide-panel) var(--ease) forwards;
+  pointer-events: none;
+}
+
+.slideInner {
+  min-height: 0;
+  animation: cutWhileMoving var(--slide-panel);
+
+  .slide--leaving > & {
+    overflow: hidden;
+  }
+}

@@ -56,9 +56,17 @@ function authorOf(option: Statement): string | undefined {
 	return option.creatorId || option.creator?.uid || undefined;
 }
 
+/** Is `uid` seated at the table, by the table's own (server-written) member lists? */
+function isSeatedAt(table: ClassTable, uid: string): boolean {
+	return table.memberUids.includes(uid) || (table.noDeviceMembers ?? []).some((m) => m.id === uid);
+}
+
 /**
  * Who gets an auto +1: the author, plus the marker's co-authors who really
- * sit at that table. The marker is written by the client, so none of it is
+ * sit at that table, and only when the table writes together (`writingMode`
+ * 'table', read from the table doc, not from the client's `shared` flag): in
+ * `each` mode every student writes alone, so a co-author list is a forgery
+ * (class pentest M-6). The marker is written by the client, so none of it is
  * trusted on its own: the table must exist, belong to this workspace and have
  * the author seated, or nobody gets a +1 (a forged marker on one's own option
  * must not earn a self +1); and `coAuthors` is intersected with the seated
@@ -74,12 +82,11 @@ export function autoEvaluatorUids(option: Statement, table: ClassTable | undefin
 		!!table && table.tableId === marker.tableId && isInLesson(option, table.mainId);
 	if (!validTable) return [];
 	const members = table.memberUids;
-	const seated =
-		members.includes(author) || (table.noDeviceMembers ?? []).some((m) => m.id === author);
-	if (!seated) return [];
-	const coAuthors = (marker.coAuthors ?? []).filter(
-		(uid) => typeof uid === 'string' && members.includes(uid),
-	);
+	if (!isSeatedAt(table, author)) return [];
+	const coAuthors =
+		table.writingMode === 'table'
+			? (marker.coAuthors ?? []).filter((uid) => typeof uid === 'string' && members.includes(uid))
+			: [];
 
 	return [...new Set([author, ...coAuthors])];
 }
@@ -115,11 +122,16 @@ export function buildAutoEvaluation(
  * Should this option lock the table's writing mode? Only an answer to the
  * question the table is on right now: a late answer to the previous turn's
  * question (nextTurn already reset the table) or a proposal must not lock
- * the new turn's choice.
+ * the new turn's choice. And only by someone seated at this table: an
+ * outsider's forged answer must not lock the table's choice (class pentest M-6).
  */
 export function shouldLockWriting(table: ClassTable | undefined, option: Statement): boolean {
+	const author = authorOf(option);
+
 	return (
 		!!table &&
+		!!author &&
+		isSeatedAt(table, author) &&
 		!table.writingLocked &&
 		isInLesson(option, table.mainId) &&
 		typeof table.questionId === 'string' &&

@@ -47,6 +47,14 @@ import {
 	FACILITATOR_REDIRECT_DELAY_MS,
 } from './facilitator';
 import { showFacilitatorToast } from './facilitatorToast';
+import {
+	PROJECTOR_THEME_ATTRIBUTE,
+	applyThemeAttribute,
+	getThemeOverride,
+	isProjectorThemeOn,
+	resolveThemeAttribute,
+	resolveThemeStyle,
+} from './theme';
 
 let question: Statement | null = null;
 let allOptions: Statement[] = [];
@@ -746,16 +754,18 @@ export async function setMainStatementSetting(
  *  question doc when invoked from a sub-question). The view layer reads the
  *  resolved value and sets `<html data-theme="...">` so participants get the
  *  matching palette without a refresh. */
-export async function setThemeStyle(statementId: string, value: ThemeStyle): Promise<void> {
+export async function setThemeStyle(
+	statementId: string,
+	value: ThemeStyle | typeof PROJECTOR_THEME_ATTRIBUTE,
+): Promise<void> {
 	const ref = doc(db, Collections.statements, statementId);
-	await setDoc(
-		ref,
-		{
-			statementSettings: { themeStyle: value },
-			lastUpdate: Date.now(),
-		},
-		{ merge: true },
-	);
+	// Picking projector sets the flag and leaves `themeStyle` as it was; any
+	// other pick writes the style and clears the flag.
+	const statementSettings =
+		value === PROJECTOR_THEME_ATTRIBUTE
+			? { projectorTheme: true }
+			: { themeStyle: value, projectorTheme: false };
+	await setDoc(ref, { statementSettings, lastUpdate: Date.now() }, { merge: true });
 }
 
 /** Read the active theme style — prefers the question's setting, falls back
@@ -763,13 +773,13 @@ export async function setThemeStyle(statementId: string, value: ThemeStyle): Pro
  *  this on every render so a snapshot from either subscription propagates
  *  to `<html data-theme="...">` immediately. */
 export function getActiveThemeStyle(): ThemeStyle {
-	const fromQuestion = question?.statementSettings?.themeStyle;
-	if (fromQuestion) return fromQuestion;
+	return resolveThemeStyle(question, mainStatement);
+}
 
-	const fromMain = mainStatement?.statementSettings?.themeStyle;
-	if (fromMain) return fromMain;
-
-	return ThemeStyle.serious;
+/** True when the facilitator turned the projector theme on for this question
+ *  (or its hub). It wins over `getActiveThemeStyle()` in the DOM. */
+export function isProjectorThemeActive(): boolean {
+	return isProjectorThemeOn(question, mainStatement);
 }
 
 /** Sync `<html data-theme="...">` to the active theme style. Called from every
@@ -778,15 +788,10 @@ export function getActiveThemeStyle(): ThemeStyle {
  *  attribute so the default :root tokens apply (cheaper selector match). */
 export function applyThemeStyleToDOM(): void {
 	if (typeof document === 'undefined') return;
-	const style = getActiveThemeStyle();
-	const root = document.documentElement;
-	if (style === ThemeStyle.playfulKids) {
-		root.setAttribute('data-theme', 'playful-kids');
-	} else if (style === ThemeStyle.playfulTeen) {
-		root.setAttribute('data-theme', 'playful-teen');
-	} else {
-		root.removeAttribute('data-theme');
-	}
+	applyThemeAttribute(
+		document.documentElement,
+		getThemeOverride() ?? resolveThemeAttribute(question, mainStatement),
+	);
 }
 
 /** Admin "lead the session" from inside the Join app: writes
@@ -1011,7 +1016,7 @@ export async function loadQuestion(questionId: string): Promise<void> {
 	// so the first paint already knows whether to show admin-only UI. The
 	// same call also resolves any delegate record for the current user, so
 	// delegates see edit affordances on the first paint too.
-	await checkAdminStatus(questionId, question.creatorId);
+	await checkAdminStatus(questionId, question.creatorId, [question.parentId, question.topParentId]);
 
 	// Live-watch the user's own delegate record so a freshly accepted invite
 	// (or a revocation) takes effect without a refresh. Tear down any prior
@@ -1284,6 +1289,29 @@ export async function updateQuestionTitle(statementId: string, text: string): Pr
 	if (!isAdmin()) return;
 	const trimmed = text.trim();
 	if (!trimmed) return;
+	await setDoc(
+		doc(db, Collections.statements, statementId),
+		{ statement: trimmed, lastUpdate: Date.now() },
+		{ merge: true },
+	);
+}
+
+/** The title as stored right now, or null when the statement is gone. */
+export async function readQuestionTitle(statementId: string): Promise<string | null> {
+	const snap = await getDoc(doc(db, Collections.statements, statementId));
+	if (!snap.exists()) return null;
+	const title = snap.data()?.statement;
+
+	return typeof title === 'string' ? title : null;
+}
+
+/** Same write as `updateQuestionTitle`, but throws instead of silently doing
+ *  nothing when the user may not edit or the title is empty, so the undo path
+ *  can tell a refused write from a saved one. */
+export async function saveQuestionTitleStrict(statementId: string, text: string): Promise<void> {
+	if (!isAdmin()) throw new Error('Not authorized to edit this title');
+	const trimmed = text.trim();
+	if (!trimmed) throw new Error('Title cannot be empty');
 	await setDoc(
 		doc(db, Collections.statements, statementId),
 		{ statement: trimmed, lastUpdate: Date.now() },

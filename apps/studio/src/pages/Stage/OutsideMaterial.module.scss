@@ -1,0 +1,117 @@
+// "Link or file": plain rows of links, no cards; the form opens on request.
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+}
+
+.heading {
+	margin: 0;
+	color: var(--text-title);
+	font-size: var(--font-size-md);
+	font-weight: 700;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.item {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-block-size: 2.75rem;
+}
+
+// A link leading out: underlined, no fill.
+.link {
+	display: inline-flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: var(--space-xs);
+	min-inline-size: 0;
+	color: var(--text-link);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	overflow-wrap: anywhere;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+		border-radius: 4px;
+	}
+}
+
+.drop {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: var(--text-meta);
+	cursor: pointer;
+
+	&:hover {
+		background: var(--wash-primary);
+		color: var(--text-title);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: -2px;
+	}
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+	max-inline-size: 30rem;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	color: var(--text-meta);
+	font-size: var(--font-size-sm);
+}
+
+.input {
+	min-block-size: 2.75rem;
+	padding: 0 var(--space-sm);
+	border: 1px solid var(--border-light);
+	border-radius: 8px;
+	background: var(--card-default);
+	color: var(--text-title);
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 1px;
+	}
+}
+
+.error {
+	margin: 0;
+	color: var(--text-body);
+	font-size: var(--font-size-sm);
+}

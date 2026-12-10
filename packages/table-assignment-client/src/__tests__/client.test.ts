@@ -22,8 +22,14 @@ const WRAPPERS: ReadonlyArray<[keyof TablesClient, string]> = [
 	['publishRun', TABLES_CALLABLES.publishRun],
 	['cancelRegistration', TABLES_CALLABLES.cancelRegistration],
 	['removeParticipant', TABLES_CALLABLES.removeParticipant],
+	['removeParticipants', TABLES_CALLABLES.removeParticipants],
 	['fixDetails', TABLES_CALLABLES.fixDetails],
 	['deleteSession', TABLES_CALLABLES.deleteSession],
+	['seatLink', TABLES_CALLABLES.seatLink],
+	['markLead', TABLES_CALLABLES.markLead],
+	['openArrival', TABLES_CALLABLES.openArrival],
+	['arrive', TABLES_CALLABLES.arrive],
+	['markArrival', TABLES_CALLABLES.markArrival],
 ];
 
 describe('createTablesClient', () => {
@@ -31,21 +37,28 @@ describe('createTablesClient', () => {
 		jest.clearAllMocks();
 	});
 
-	it('covers all thirteen callables with their deployed names', () => {
+	it('covers all twenty callables with their deployed names', () => {
 		expect(Object.values(TABLES_CALLABLES).sort()).toEqual(
 			[
 				'tablesCancelRegistration',
+				'tablesChoices',
 				'tablesComputePreview',
 				'tablesCreateSession',
 				'tablesDeleteSession',
 				'tablesFixDetails',
 				'tablesJoinTable',
+				'tablesArrive',
+				'tablesMarkArrival',
+				'tablesMarkLead',
+				'tablesOpenArrival',
 				'tablesPublishRun',
 				'tablesRegister',
 				'tablesRemoveParticipant',
+				'tablesRemoveParticipants',
 				'tablesSavePreferences',
 				'tablesSaveSettings',
 				'tablesSaveTopics',
+				'tablesSeatLink',
 				'tablesSetStatus',
 			].sort(),
 		);

@@ -3,13 +3,15 @@ import type { ClassTableAction } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { getGuidingQuestions } from '@/lib/lesson';
 import { classTableStep } from '@/lib/classroom/api';
+import { trackTableChange } from '@/lib/classroom/classState';
+import { serverNow } from '@/lib/classroom/serverClock';
+import { predictTableAction } from '@/lib/classroom/tableOptimism';
 import { createTableQuestion } from '@/lib/classroom/c3Data';
 import { questionTextFrom } from '@/lib/classroom/questionLookup';
 import { getFetchedQuestionTexts, requestQuestionText } from '@/lib/classroom/questionText';
 import { Countdown, msLeft } from './Countdown';
 import { lessonSpeakMs, tableSpeakMs } from '@/lib/classroom/speakTime';
 import { isRaceRefusal, maxTurns, refusalReason } from '@/lib/classroom/turnMoment';
-import { claimLabelKey } from '@/lib/classroom/c3Logic';
 import { questionCapOf } from '@/lib/classroom/ownQuestions';
 import { allowOwnQuestionsOf, noQuestionsLeft } from '@freedi/shared-types';
 import { passedAnswer, tableTalkState, type TableTalkState } from '@/lib/classroom/tableTalkState';
@@ -17,6 +19,7 @@ import { FlowError, type FlowCtx, type FlowParts } from './flowTypes';
 import { QuestionPick, type PickQuestion } from './QuestionPick';
 import { TurnActions } from './TurnActions';
 import { MoveOn } from './MoveOn';
+import { QuestionCard } from './QuestionCard';
 import { moveOnView } from '@/lib/classroom/moveOn';
 import { ErrorLine } from './ErrorLine';
 
@@ -60,14 +63,25 @@ export function step(
 	onRace?: (reason: string | null) => void,
 ): void {
 	const { table } = ctx;
-	ctx.run(async () => {
-		try {
-			await classTableStep({ tableId: table.tableId, ...action });
-		} catch (error) {
-			if (!isRaceRefusal(error)) throw error;
-			onRace?.(refusalReason(error));
-		}
+	// A deterministic action shows its result at once; a race (claimSpeaker, claimPen) waits for the server.
+	const change = predictTableAction(table.tableId, action, {
+		uid: ctx.uid,
+		isAdmin: false,
+		now: serverNow(),
+		table,
+		main: ctx.main,
 	});
+	ctx.run(
+		async () => {
+			try {
+				await trackTableChange(change, () => classTableStep({ tableId: table.tableId, ...action }));
+			} catch (error) {
+				if (!isRaceRefusal(error)) throw error;
+				onRace?.(refusalReason(error));
+			}
+		},
+		change ? { optimistic: { key: action.action } } : undefined,
+	);
 }
 
 function noteWasFirst(ctx: FlowCtx, kind: 'turn' | 'floor'): void {
@@ -211,7 +225,7 @@ function answerActions(ctx: FlowCtx): m.Children {
 
 	return m(TurnActions, {
 		primary: {
-			label: t(self.busy ? 'turn.saving' : claimLabelKey(ctx.kind)),
+			label: t(self.busy ? 'turn.saving' : 'turn.answer'),
 			testId: 'table-answer',
 			disabled: self.busy,
 			onclick: () =>
@@ -291,13 +305,14 @@ interface Screen {
 	questionHeading?: boolean;
 }
 
-function talkScreen(ctx: FlowCtx, state: TableTalkState, question: string): Screen {
+function talkScreen(ctx: FlowCtx, state: TableTalkState): Screen {
 	const { table, uid } = ctx;
 	const first = wasFirstLine(ctx);
 	const firstNote = first ? m('p.tt__quiet', { 'data-testid': 'was-first' }, first) : null;
+	// The heading names the card ("The question on the table"); the card carries the text.
 	const base = {
-		heading: question,
-		questionHeading: true,
+		heading: t('turn.question_label'),
+		questionHeading: false,
 		down: true,
 		action: null as m.Children,
 	};
@@ -435,7 +450,8 @@ export function tableTalkParts(ctx: FlowCtx): FlowParts {
 	} else if (state === 'P1' || state === 'P2') {
 		screen = pickScreen(ctx, state, teacherUsedUp, teacher.length === 0, allowOwnQuestionsOf(main));
 	} else {
-		screen = talkScreen(ctx, state, question);
+		screen = talkScreen(ctx, state);
+		screen = { ...screen, body: [m(QuestionCard, { text: question }), screen.body] };
 	}
 
 	return {
@@ -456,10 +472,5 @@ export function tableTalkParts(ctx: FlowCtx): FlowParts {
 			? m('.tt__footer', { key: `${state}:${table.turn}` }, screen.action)
 			: null,
 		down: screen.down,
-		askerLine: null,
-		askerMark: false,
-		barExtra: null,
-		overlay: null,
-		showStrip: false,
 	};
 }

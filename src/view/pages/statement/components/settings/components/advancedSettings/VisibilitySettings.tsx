@@ -164,14 +164,9 @@ const VisibilitySettings: FC<VisibilitySettingsProps> = ({
 				icon={FileText}
 			/>
 			{statement.isDocument && (
-				<a
-					href={getSignDocumentUrl(statement.statementId)}
-					target="_blank"
-					rel="noopener noreferrer"
-					className={styles.signAppLink}
-				>
+				<a href={getSignDocumentUrl(statement.statementId)} className={styles.signAppLink}>
 					<ExternalLink size={16} />
-					{t('Open in Freedi Sign')}
+					{t('Open in Sign')}
 				</a>
 			)}
 		</>

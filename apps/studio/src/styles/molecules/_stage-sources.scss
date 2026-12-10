@@ -1,0 +1,69 @@
+// StageSources molecule — "Based on", the processing note and "Used in".
+// Links to stages are plain rows on the page, no cards and no borders: the
+// number and the name carry the meaning, the stage mark carries the state.
+// The processing note is content (the screen renders it with a side line).
+// Usage: <div class="stage-sources"><section class="stage-sources__block">…</section></div>
+
+.stage-sources {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+
+	&__block {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-xs);
+	}
+
+	&__heading {
+		margin: 0;
+		color: var(--text-title);
+		font-size: var(--font-size-md);
+		font-weight: 700;
+	}
+
+	&__empty {
+		margin: 0;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+	}
+
+	&__list {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__item {
+		display: block;
+	}
+
+	// The whole row is the link; hover darkens the mark's ring, never a fill.
+	&__link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-xs);
+		min-block-size: 2.75rem;
+		color: var(--text-link);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+			border-radius: 4px;
+		}
+	}
+
+	&__number {
+		color: var(--text-meta);
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__name {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+}

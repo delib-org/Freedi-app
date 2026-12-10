@@ -9,13 +9,19 @@ import { tablesApi } from '@/lib/tableAssignment/client';
 import { subscribeRuns } from '@/lib/tableAssignment/data';
 import { deriveDirectTables, seatCountsFromParticipants } from '@/logic/directTables';
 import { describeMetrics } from '@/logic/metrics';
+import { leadCoverage, volunteerCount } from '@/logic/tableLeads';
 import { nameByUid } from '@/logic/participants';
 import { previewVerdict } from '@/logic/previewVerdict';
 import type { PreviewVerdict } from '@/logic/previewVerdict';
 import { publishedRunOf, unseatedSincePublished } from '@/logic/latecomers';
 import { latestRun } from '@/logic/runs';
+import { canComputeNow } from '@/logic/trialSplit';
+import { isSplitSession } from '@/logic/topicPicker';
+import { showsChoicesByTopic } from '@/logic/choicesByTopic';
+import { seatingPoolOf } from '@/logic/arrival';
 import { canPublish, isDraftStale } from '@/logic/stale';
 import { ChoiceSummary } from '@/components/ChoiceSummary';
+import { ChoicesByTopic } from '@/components/ChoicesByTopic';
 import { HostFrame } from '@/components/HostFrame';
 import type { HostContext } from '@/components/HostFrame';
 import { MetricsPanel } from '@/components/MetricsPanel';
@@ -70,13 +76,55 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 		);
 	}
 
+	/** A trial has no publish button: while open it can be tried again, once closed it is replaced. */
+	function trialActions(stillOpen: boolean): m.Children {
+		return [
+			m(
+				'p.notice',
+				{ role: 'status' },
+				t(stillOpen ? 'tableAssignment.preview.trialNote' : 'tableAssignment.preview.trialOld'),
+			),
+			computeButton(!stillOpen, true, false),
+			computeAction.errorKey
+				? m('p.notice.notice--error', { role: 'alert' }, t(computeAction.errorKey))
+				: null,
+		];
+	}
+
+	function publishActions(
+		run: TableAssignmentRun,
+		verdict: PreviewVerdict,
+		publishable: boolean,
+	): m.Children {
+		const computeFirst = verdict !== 'good' && verdict !== 'choicesOnly';
+
+		return [
+			computeFirst ? computeButton(true, true, false) : null,
+			m(
+				'button.btn',
+				{
+					type: 'button',
+					class: computeFirst ? 'btn--outline' : 'btn--primary btn--cta',
+					disabled: !publishable || publish.busy,
+					onclick: () => void publishNow(run),
+				},
+				t(publish.busy ? 'tableAssignment.saving' : 'tableAssignment.preview.publish'),
+			),
+			computeFirst ? null : computeButton(false, true, false),
+			publish.errorKey ? m('p.notice.notice--error', { role: 'alert' }, t(publish.errorKey)) : null,
+			computeAction.errorKey
+				? m('p.notice.notice--error', { role: 'alert' }, t(computeAction.errorKey))
+				: null,
+		];
+	}
+
 	function verdictSection(
 		run: TableAssignmentRun,
 		verdict: PreviewVerdict,
 		publishable: boolean,
+		stillOpen: boolean,
 	): m.Vnode {
 		const metrics = describeMetrics(run.metrics);
-		const computeFirst = verdict !== 'good' && verdict !== 'choicesOnly';
 
 		return m('section.verdict', [
 			m('.verdict__main', [
@@ -93,26 +141,10 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 				),
 				m(ChoiceSummary, { view: metrics }),
 			]),
-			m('.verdict__actions', [
-				computeFirst ? computeButton(true, true, false) : null,
-				m(
-					'button.btn',
-					{
-						type: 'button',
-						class: computeFirst ? 'btn--outline' : 'btn--primary btn--cta',
-						disabled: !publishable || publish.busy,
-						onclick: () => void publishNow(run),
-					},
-					t(publish.busy ? 'tableAssignment.saving' : 'tableAssignment.preview.publish'),
-				),
-				computeFirst ? null : computeButton(false, true, false),
-				publish.errorKey
-					? m('p.notice.notice--error', { role: 'alert' }, t(publish.errorKey))
-					: null,
-				computeAction.errorKey
-					? m('p.notice.notice--error', { role: 'alert' }, t(computeAction.errorKey))
-					: null,
-			]),
+			m(
+				'.verdict__actions',
+				run.trial ? trialActions(stillOpen) : publishActions(run, verdict, publishable),
+			),
 		]);
 	}
 
@@ -121,7 +153,7 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 		const staleInput = {
 			run,
 			settings: session.settings,
-			registeredUids: participants.map((person) => person.uid),
+			registeredUids: seatingPoolOf(session, participants).map((person) => person.uid),
 			topicIds: topics.map((topic) => topic.topicId),
 		};
 		const seatedTopics = new Set(run.tables.map((table) => table.topicId));
@@ -131,10 +163,27 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 				run,
 				previewVerdict(run.metrics, isDraftStale(staleInput)),
 				canPublish(staleInput),
+				session.status === 'registrationOpen',
 			),
-			m(TableCards, { tables: previewTableViews(run, topics, nameByUid(participants)) }),
+			volunteerCount(participants) > 0
+				? m(
+						'p.card__hint',
+						t('tableAssignment.tableLead.coverage', leadCoverage(run.tables, participants)),
+					)
+				: null,
+			m(TableCards, {
+				tables: previewTableViews(run, topics, nameByUid(participants), participants),
+			}),
 			m(MetricsPanel, {
 				unusedTopics: topics.filter((topic) => !seatedTopics.has(topic.topicId)),
+				demand: showsChoicesByTopic(session, topics)
+					? m(ChoicesByTopic, {
+							sessionId,
+							topics,
+							registered: participants.length,
+							headingless: true,
+						})
+					: null,
 			}),
 		];
 	}
@@ -196,13 +245,16 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 			: m('p.notice', { role: 'status' }, tPlural('tableAssignment.preview.newcomers', newcomers));
 	}
 
-	function head(context: HostContext): m.Vnode {
+	function head(context: HostContext, trial: boolean): m.Vnode {
 		return m('.preview__head', [
-			m('span.preview__not-public', t('tableAssignment.preview.notPublic')),
+			m(
+				'span.preview__not-public',
+				t(trial ? 'tableAssignment.preview.trial' : 'tableAssignment.preview.notPublic'),
+			),
 			m(
 				m.route.Link,
 				{ href: hostScreenPath(sessionId, 'participants'), class: 'btn btn--text' },
-				t('tableAssignment.screen.participants'),
+				t('tableAssignment.participants.manage'),
 			),
 			m(
 				'button.btn.btn--text',
@@ -237,17 +289,17 @@ const PreviewBody: m.ClosureComponent<PreviewBodyAttrs> = (initial) => {
 			const { context } = attrs;
 			const { session } = context;
 
-			if (session.mode === 'direct') return directLive(context);
+			if (session.mode === 'direct' && !isSplitSession(session)) return directLive(context);
 			if (runs.state === 'loading') return m(StateBox, { kind: 'loading' });
 			if (runs.state === 'denied' || runs.state === 'error') {
 				return m(StateBox, { kind: runs.state, onRetry: () => runs.retry() });
 			}
 
-			const canCompute = session.status === 'registrationClosed' || session.status === 'published';
+			const canCompute = canComputeNow(session);
 			const run = latestRun(runs.data ?? []);
 
 			return [
-				head(context),
+				head(context, run?.trial === true),
 				newcomersNote(context),
 				canCompute
 					? null

@@ -23,6 +23,20 @@ async function expectCode(promise: Promise<unknown>, code: string): Promise<void
 	await expect(promise).rejects.toMatchObject({ code });
 }
 
+/** The lesson's plan moved to another step (the tests above sit at Table talk, index 4). */
+function moveLessonTo(fake: FakeFirestore, stepIndex: number): void {
+	const main = fake.read(`statements/${MAIN}`) as {
+		statementSettings: { lessonPlan: Record<string, unknown> };
+	};
+	fake.seed(`statements/${MAIN}`, {
+		...main,
+		statementSettings: {
+			...main.statementSettings,
+			lessonPlan: { ...main.statementSettings.lessonPlan, stepIndex },
+		},
+	});
+}
+
 function seedLesson(fake: FakeFirestore, students = 12, tableSize?: number): string[] {
 	fake.seed(`statements/${MAIN}`, {
 		statementId: MAIN,
@@ -103,7 +117,7 @@ describe('classAssignTables', () => {
 		const fake = new FakeFirestore();
 		const uids = seedLesson(fake, 12);
 		const res = await assignTables(fake.asFirestore(), TEACHER, { mainId: MAIN }, fixedRng());
-		expect(res).toEqual({ tables: 2, placed: 12 }); // default size 6
+		expect(res).toEqual({ tables: 2, placed: 12 }); // default: at most 7 a table
 		const tables = fake.list('classTables') as unknown as ClassTable[];
 		expect(tables.map((t) => t.n).sort()).toEqual([1, 2]);
 		expect(tables.flatMap((t) => t.memberUids).sort()).toEqual(uids);
@@ -135,15 +149,16 @@ describe('classAssignTables', () => {
 			{ mainId: MAIN, tableSize: 5, replace: true },
 			fixedRng(),
 		);
-		expect(res).toEqual({ tables: 2, placed: 11 }); // 11 at size 5: 5 + 6
-		expect(fake.list('classTables')).toHaveLength(2);
+		expect(res).toEqual({ tables: 3, placed: 11 }); // 11 at most 5 a table: 4 + 4 + 3
+		expect(fake.list('classTables')).toHaveLength(3);
 		expect(fake.read(`statementsSubscribe/s00--${MAIN}`)?.tableId).toBeUndefined();
 	});
 
 	it('rejects a bad table size', async () => {
 		const fake = new FakeFirestore();
 		seedLesson(fake);
-		for (const tableSize of [1, 9, 4.5, Number.NaN, '5' as unknown as number]) {
+		// 2 is gone (IA tables-class-bridge 2.2): the range is 3..20.
+		for (const tableSize of [1, 2, 21, 4.5, Number.NaN, '5' as unknown as number]) {
 			await expectCode(
 				assignTables(fake.asFirestore(), TEACHER, { mainId: MAIN, tableSize }),
 				'invalid-argument',
@@ -151,10 +166,11 @@ describe('classAssignTables', () => {
 		}
 	});
 
-	it('accepts any size from 2 to 8 as a fallback', async () => {
+	it('accepts any size from 3 to 20 as a fallback', async () => {
 		for (const [tableSize, tables] of [
-			[2, 6],
+			[3, 4],
 			[8, 2],
+			[20, 1],
 		] as const) {
 			const fake = new FakeFirestore();
 			seedLesson(fake, 12);
@@ -174,7 +190,7 @@ describe('classAssignTables', () => {
 		expect(again.tables).toBe(4);
 	});
 
-	it('an unusable saved size falls back to the default (6)', async () => {
+	it('an unusable saved size falls back to the default (7)', async () => {
 		const fake = new FakeFirestore();
 		seedLesson(fake, 12, 99);
 		const res = await assignTables(fake.asFirestore(), TEACHER, { mainId: MAIN }, fixedRng());
@@ -402,6 +418,7 @@ describe('classTableStep + classAllTablesTo', () => {
 	it('lets the teacher move one table and all tables', async () => {
 		const { fake, table } = await seated();
 		const db = fake.asFirestore();
+		moveLessonTo(fake, 5); // Proposals: "talk" is the proposals turn
 		expect((await tableStep(db, TEACHER, { tableId: table.tableId, action: 'toRate' })).step).toBe(
 			'rate',
 		);
@@ -427,9 +444,33 @@ describe('classTableStep + classAllTablesTo', () => {
 		);
 	});
 
+	it('at Table talk, all tables to talk sends a table with no question to the pick and clears presses', async () => {
+		const { fake } = await seated();
+		const db = fake.asFirestore();
+		const [with1, without] = fake.list('classTables').map((t) => t.tableId as string);
+		fake.seed(`classTables/${with1}`, {
+			...(fake.read(`classTables/${with1}`) ?? {}),
+			step: 'pick',
+			questionId: 'q1',
+			moveOnUids: ['x'],
+		});
+		fake.seed(`classTables/${without}`, {
+			...(fake.read(`classTables/${without}`) ?? {}),
+			step: 'talk',
+			spokenUids: ['x'],
+			moveOnUids: ['x'],
+		});
+		await allTablesTo(db, TEACHER, { mainId: MAIN, step: 'talk' });
+		expect(fake.read(`classTables/${with1}`)).toMatchObject({ step: 'talk', questionId: 'q1' });
+		expect(fake.read(`classTables/${with1}`)).not.toHaveProperty('moveOnUids');
+		expect(fake.read(`classTables/${without}`)).toMatchObject({ step: 'pick', spokenUids: [] });
+		expect(fake.read(`classTables/${without}`)).not.toHaveProperty('moveOnUids');
+	});
+
 	it('"another turn, all tables" with the turns the console saw advances each table once', async () => {
 		const { fake } = await seated();
 		const db = fake.asFirestore();
+		moveLessonTo(fake, 5);
 		await allTablesTo(db, TEACHER, { mainId: MAIN, step: 'talk' });
 		const [t1, t2] = fake.list('classTables').map((t) => t.tableId as string);
 		// table 1 got a turn on its own: the tables are at different turns
@@ -539,10 +580,19 @@ describe('classFreezeBallot + classCloseBallot', () => {
 			statementSettings: { classRole: 'challenge', ballot: { candidateIds: ['p1', 'p2'] } },
 		});
 
-		fake.seed('statements/ch', {
-			...fake.read('statements/ch'),
-			selections: { p1: 1, p2: 3, none: 2, p3: 9 },
-		});
+		// The tally is counted from the vote docs: withdrawals (none) and non-candidates (p3) do not count.
+		const cast: Array<[string, string]> = [
+			['a', 'p1'],
+			['b', 'p2'],
+			['c', 'p2'],
+			['d', 'p2'],
+			['e', 'none'],
+			['f', 'none'],
+			['g', 'p3'],
+		];
+		cast.forEach(([uid, option]) =>
+			fake.seed(`votes/${uid}--ch`, { voteId: `${uid}--ch`, parentId: 'ch', statementId: option }),
+		);
 		const closed = await closeBallot(db, TEACHER, { mainId: MAIN });
 		expect(closed.decisionId).toBe('p2');
 		expect(fake.read('statements/ch')).toMatchObject({

@@ -1,0 +1,204 @@
+:root {
+	--btn-primary: #7c9cf0;
+	--btn-primary-hover: #94b0f7;
+	--text-title: #ffffff;
+	--text-body: #d9d4f0;
+	--text-caption: #a79fd0;
+	--space-deep: #07041a;
+	--space-mid: #1a0b3d;
+	--space-glow: #3a1a7a;
+	--card-default: rgba(255, 255, 255, 0.07);
+	--border-light: rgba(255, 255, 255, 0.18);
+	--qr-paper: #ffffff;
+	--error: #ff8a80;
+	--padding: 1rem;
+	--radius: 20px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans Hebrew', 'Noto Sans Arabic', sans-serif;
+	color: var(--text-body);
+	background-color: var(--space-deep);
+	background-image:
+		radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.9), transparent),
+		radial-gradient(1px 1px at 78% 12%, rgba(255, 255, 255, 0.7), transparent),
+		radial-gradient(1.5px 1.5px at 40% 72%, rgba(255, 255, 255, 0.8), transparent),
+		radial-gradient(1px 1px at 88% 64%, rgba(255, 255, 255, 0.6), transparent),
+		radial-gradient(1px 1px at 22% 88%, rgba(255, 255, 255, 0.7), transparent),
+		radial-gradient(1px 1px at 62% 34%, rgba(255, 255, 255, 0.5), transparent),
+		radial-gradient(ellipse at 50% -10%, var(--space-glow) 0%, transparent 60%),
+		linear-gradient(180deg, var(--space-mid) 0%, var(--space-deep) 100%);
+	background-attachment: fixed;
+}
+
+#app {
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: var(--padding);
+}
+
+.qr {
+	&__lang {
+		align-self: flex-end;
+		margin-block-end: var(--padding);
+		padding: 0.4rem 0.6rem;
+		border: 1px solid var(--border-light);
+		border-radius: 8px;
+		background: rgba(255, 255, 255, 0.08);
+		color: var(--text-body);
+		font: inherit;
+
+		option { color: #191e29; }
+	}
+
+	&__logo {
+		display: block;
+		width: min(16rem, 70vw);
+		height: auto;
+		margin: 0 auto var(--padding);
+	}
+
+	&__card {
+		width: 100%;
+		max-width: 28rem;
+		padding: calc(var(--padding) * 1.5);
+		background: var(--card-default);
+		border: 1px solid var(--border-light);
+		border-radius: var(--radius);
+		backdrop-filter: blur(14px);
+		box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45);
+	}
+
+	&__title {
+		margin: 0;
+		font-size: 1.75rem;
+		color: var(--text-title);
+	}
+
+	&__subtitle {
+		margin: 0.25rem 0 var(--padding);
+		color: var(--text-caption);
+	}
+
+	&__label {
+		display: block;
+		margin-block-end: 0.35rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--text-title);
+	}
+
+	&__field {
+		position: relative;
+	}
+
+	&__input {
+		width: 100%;
+		padding: 0.8rem 2.6rem 0.8rem 0.9rem;
+		border: 2px solid var(--border-light);
+		border-radius: 12px;
+		font: inherit;
+		color: var(--text-title);
+		background: rgba(255, 255, 255, 0.06);
+
+		&::placeholder { color: var(--text-caption); }
+
+		&:focus {
+			outline: none;
+			border-color: var(--btn-primary);
+			box-shadow: 0 0 0 3px rgba(124, 156, 240, 0.35);
+		}
+	}
+
+	&__clear {
+		position: absolute;
+		inset-block: 0;
+		right: 0.4rem; /* the input is always LTR, so the button stays on its right edge */
+		width: 2rem;
+		border: 0;
+		background: none;
+		font-size: 1.4rem;
+		color: var(--text-caption);
+		cursor: pointer;
+
+		&:focus-visible { outline: 2px solid var(--btn-primary); border-radius: 8px; }
+	}
+
+	&__stage {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		aspect-ratio: 1;
+		margin-block: var(--padding);
+		border: 2px dashed var(--border-light);
+		border-radius: 12px;
+		overflow: hidden;
+		&:has(.qr__code:not([hidden])) { border-style: solid; border-color: transparent; background: var(--qr-paper); }
+	}
+
+	&__empty {
+		margin: 0;
+		padding: var(--padding);
+		text-align: center;
+		color: var(--text-caption);
+	}
+
+	&__code {
+		width: 100%;
+		height: 100%;
+		padding: 0.5rem;
+
+		svg { width: 100%; height: 100%; display: block; }
+	}
+
+	&__error {
+		margin: 0 0 var(--padding);
+		color: var(--error);
+		text-align: center;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	&__btn {
+		flex: 1 1 auto;
+		padding: 0.7rem 1rem;
+		border: 2px solid var(--btn-primary);
+		border-radius: 20px;
+		background: transparent;
+		color: var(--btn-primary);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		transition: background 0.15s ease, color 0.15s ease;
+
+		&:hover { background: rgba(124, 156, 240, 0.18); }
+		&:focus-visible { outline: 3px solid rgba(124, 156, 240, 0.6); outline-offset: 2px; }
+
+		&--primary {
+			background: var(--btn-primary);
+			color: var(--space-deep);
+			&:hover { background: var(--btn-primary-hover); }
+		}
+	}
+
+	&__toast {
+		min-height: 1.4rem;
+		margin: 0.75rem 0 0;
+		text-align: center;
+		color: var(--text-caption);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.qr__btn { transition: none; }
+}

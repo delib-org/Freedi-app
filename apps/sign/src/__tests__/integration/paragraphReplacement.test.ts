@@ -1,4 +1,7 @@
 /**
+ * @jest-environment node
+ */
+/**
  * Integration Tests for Paragraph Replacement System
  *
  * Tests the end-to-end flow of:

@@ -1,4 +1,24 @@
 import type {
+	ClassArriveByNameRequest,
+	ClassArriveByNameResponse,
+	ClassCloseRegistrationRequest,
+	ClassCloseRegistrationResponse,
+	ClassConnectRegistrationRequest,
+	ClassConnectRegistrationResponse,
+	ClassCopySeatingRequest,
+	ClassCopySeatingResponse,
+	ClassDisconnectRegistrationRequest,
+	ClassDisconnectRegistrationResponse,
+	ClassRegistrationSupportRequest,
+	ClassRegistrationSupportResponse,
+	ClassResolveSeatClaimRequest,
+	ClassResolveSeatClaimResponse,
+	ClassResolveCodeRequest,
+	ClassResolveCodeResponse,
+	ClassSeatByCodeRequest,
+	ClassSeatByCodeResponse,
+	ClassSupportBySideRequest,
+	ClassSupportBySideResponse,
 	ClassAddNoDeviceRequest,
 	ClassAddNoDeviceResponse,
 	ClassAllTablesToRequest,
@@ -27,18 +47,24 @@ import type {
 	ClassMoveStudentResponse,
 	ClassRequestRenameRequest,
 	ClassRequestRenameResponse,
+	ClassEnterTableTalkRequest,
+	ClassEnterTableTalkResponse,
 	ClassResetTurnsRequest,
 	ClassResetTurnsResponse,
 	ClassResetVoteRequest,
 	ClassResetVoteResponse,
 	ClassSetItemHiddenRequest,
 	ClassSetItemHiddenResponse,
+	ClassSetLessonRemovedRequest,
+	ClassSetLessonRemovedResponse,
 	ClassSetLessonStatusRequest,
 	ClassSetLessonStatusResponse,
 	ClassTableStepRequest,
 	ClassTableStepResponse,
 } from '@freedi/shared-types';
 import { functions, httpsCallable } from '../firebase';
+import { captureException } from '../sentry';
+import { isRaceRefusal } from './turnMoment';
 
 /**
  * Typed wrappers around the classroom callables (region me-west1 — the shared
@@ -49,13 +75,14 @@ import { functions, httpsCallable } from '../firebase';
  * rethrown so the view can show its own message.
  */
 
-async function call<Req, Res>(name: string, payload: Req): Promise<Res> {
+export async function call<Req, Res>(name: string, payload: Req): Promise<Res> {
 	try {
 		const result = await httpsCallable<Req, Res>(functions, name)(payload);
 
 		return result.data;
 	} catch (error) {
-		console.error(`[Classroom] ${name} failed:`, error);
+		// "Someone was first" is an expected race the screen already shows, not a failure.
+		if (!isRaceRefusal(error)) captureException(error, { operation: `classroom.${name}` });
 		throw error;
 	}
 }
@@ -118,6 +145,13 @@ export function classSetLessonStatus(
 	return call('classSetLessonStatus', req);
 }
 
+/** Admin: take a lesson off the lists, or put it back. Refused while the lesson is running. */
+export function classSetLessonRemoved(
+	req: ClassSetLessonRemovedRequest,
+): Promise<ClassSetLessonRemovedResponse> {
+	return call('classSetLessonRemoved', req);
+}
+
 /** Owner of the plan: play a prepared game with a class (or none). Safe to repeat with the same `newMainId`. */
 export function classStartLesson(req: ClassStartLessonRequest): Promise<ClassStartLessonResponse> {
 	return call('classStartLesson', req);
@@ -128,6 +162,13 @@ export function classSnapshotGame(
 	req: ClassSnapshotGameRequest,
 ): Promise<ClassSnapshotGameResponse> {
 	return call('classSnapshotGame', req);
+}
+
+/** Admin, right after the move to Table talk: every table starts the step clean. */
+export function classEnterTableTalk(
+	req: ClassEnterTableTalkRequest,
+): Promise<ClassEnterTableTalkResponse> {
+	return call('classEnterTableTalk', req);
 }
 
 /** Admin, at Table talk: give the turns back to every table, or to table `n` (IA 18.4). */
@@ -172,4 +213,70 @@ export function classEditProposal(
 	req: ClassEditProposalRequest,
 ): Promise<ClassEditProposalResponse> {
 	return call('classEditProposal', req);
+}
+
+// ---- the Tables-Class bridge (IA tables-class-bridge) -----------------------
+
+/** Admin, who also hosts the registration: connect it to this lesson (idempotent). */
+export function classConnectRegistration(
+	req: ClassConnectRegistrationRequest,
+): Promise<ClassConnectRegistrationResponse> {
+	return call('classConnectRegistration', req);
+}
+
+/** Admin: remove the connection, until the seating is copied (else reason `seating-copied`). */
+export function classDisconnectRegistration(
+	req: ClassDisconnectRegistrationRequest,
+): Promise<ClassDisconnectRegistrationResponse> {
+	return call('classDisconnectRegistration', req);
+}
+
+/** Admin, at the Tables step: bring the published tables into the lesson (`replace` = "עדכון מההרשמה"). */
+export function classCopySeating(req: ClassCopySeatingRequest): Promise<ClassCopySeatingResponse> {
+	return call('classCopySeating', req);
+}
+
+/** Admin: close the registration from Class (the same server path as Tables). */
+export function classCloseRegistration(
+	req: ClassCloseRegistrationRequest,
+): Promise<ClassCloseRegistrationResponse> {
+	return call('classCloseRegistration', req);
+}
+
+/** Anyone signed in: exchange a personal link's code for the seat. */
+export function classSeatByCode(req: ClassSeatByCodeRequest): Promise<ClassSeatByCodeResponse> {
+	return call('classSeatByCode', req);
+}
+
+/** Anyone signed in: the name gate of a connected lesson. */
+export function classArriveByName(
+	req: ClassArriveByNameRequest,
+): Promise<ClassArriveByNameResponse> {
+	return call('classArriveByName', req);
+}
+
+/** Anyone signed in: the lesson behind a six-digit class code (rate limited; null = no such code). */
+export function classResolveCode(req: ClassResolveCodeRequest): Promise<ClassResolveCodeResponse> {
+	return call('classResolveCode', req);
+}
+
+/** Admin: approve or deny an "it's me" request (the seat moves only on approve). */
+export function classResolveSeatClaim(
+	req: ClassResolveSeatClaimRequest,
+): Promise<ClassResolveSeatClaimResponse> {
+	return call('classResolveSeatClaim', req);
+}
+
+/** Admin (or a member when the challenge shows support to everyone): support by the registration's poles. */
+export function classRegistrationSupport(
+	req: ClassRegistrationSupportRequest,
+): Promise<ClassRegistrationSupportResponse> {
+	return call('classRegistrationSupport', req);
+}
+
+/** Admin (or a member when the challenge shows support to everyone), at Vote / Summary: the lesson's own support by side. */
+export function classSupportBySide(
+	req: ClassSupportBySideRequest,
+): Promise<ClassSupportBySideResponse> {
+	return call('classSupportBySide', req);
 }

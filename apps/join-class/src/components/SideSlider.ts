@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { SIDE_MAX, SIDE_MIN } from '@freedi/shared-types';
+import { SIDE_MAX, SIDE_MIN, campOf } from '@freedi/shared-types';
 import { isRTL, t } from '@/lib/i18n';
 import { sideWordKey } from '@/views/student/c2/c2Helpers';
 
@@ -17,6 +17,8 @@ export interface SideSliderAttrs {
 	claimA?: string | null;
 	claimB?: string | null;
 	onInput: (value: number) => void;
+	/** Read-only: the sides are locked (the thumb shows the saved side). */
+	disabled?: boolean;
 }
 
 function character(side: 'a' | 'b', name: string, claim: string | null | undefined): m.Vnode {
@@ -29,12 +31,13 @@ function character(side: 'a' | 'b', name: string, claim: string | null | undefin
 
 export const SideSlider: m.Component<SideSliderAttrs> = {
 	view({ attrs }) {
-		const { value, nameA, nameB, claimA, claimB, onInput } = attrs;
+		const { value, nameA, nameB, claimA, claimB, onInput, disabled } = attrs;
 		const word = t(sideWordKey(value), {
 			name: sideWordKey(value) === 'side.near_a' ? nameA : nameB,
 		});
 
-		return m('.side-slider', { dir: 'ltr' }, [
+		// `data-camp`: where the thumb stands, so a look can draw the thumb as that side's mark.
+		return m('.side-slider', { dir: 'ltr', 'data-camp': campOf(value) }, [
 			m('.side-slider__ends', [character('a', nameA, claimA), character('b', nameB, claimB)]),
 			m('.side-slider__field', [
 				m('.side-slider__track', { 'aria-hidden': 'true' }, [
@@ -51,6 +54,7 @@ export const SideSlider: m.Component<SideSliderAttrs> = {
 					value,
 					'aria-label': t('side.aria', { a: nameA, b: nameB }),
 					'aria-valuetext': word,
+					disabled: disabled === true,
 					oninput: (e: Event) => onInput(Number((e.target as HTMLInputElement).value)),
 				}),
 			]),

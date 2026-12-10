@@ -1,0 +1,17 @@
+@use '@freedi/shared-styles/mixins' as *;
+
+// Layout only — the cards, the grid and the buttons bring their own look.
+.placeholders {
+	display: block;
+}
+
+.search {
+	max-inline-size: 24rem;
+}
+
+.ended {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-md);
+}

@@ -87,20 +87,19 @@ export default function SimilarSolutions({
       <div className={`${styles.container} ${styles.encourageMode}`}>
         {/* Header - Encourages unique ideas */}
         <div className={styles.header}>
-          <h2>{t('similarIdeasExist') || 'Similar ideas exist'} 💭</h2>
           <p>{t('yoursMightBeDifferent') || 'But yours might be different!'}</p>
         </div>
 
         {/* Primary: YOUR SOLUTION */}
         <div className={styles.section}>
           <div className={styles.yourSolutionCard}>
-            <div className={styles.yourSolutionLabel}>{t('yourIdea') || 'Your idea:'}</div>
+            <div className={styles.yourSolutionLabel}>{t('mc.yourAnswer')}</div>
             <p className={styles.yourSolutionText}>{userSuggestion}</p>
             <button
               onClick={() => onSelect(null)}
               className={`${styles.chooseButton} ${styles.primary}`}
             >
-              {t('addAsNewSolution') || 'Add as New Answer'} ✨
+              {t('mc.pendingAnswer.addAsNew')}
             </button>
           </div>
         </div>
@@ -125,7 +124,7 @@ export default function SimilarSolutions({
                 onClick={() => handleMerge(solution.statementId)}
                 className={`${styles.chooseButton} ${styles.secondary}`}
               >
-                {t('mergeWithThis') || 'Merge with this'}
+                {t('mc.pendingAnswer.merge')}
               </button>
             </div>
           ))}
@@ -145,7 +144,6 @@ export default function SimilarSolutions({
       <div className={`${styles.container} ${styles.balancedMode}`}>
         {/* Header - Neutral */}
         <div className={styles.header}>
-          <h2>{t('similarSuggestionsFound') || 'We found similar answers'} 🔍</h2>
           <p>{t('chooseHowToProceed') || 'Choose how you\'d like to proceed'}</p>
         </div>
 
@@ -156,7 +154,7 @@ export default function SimilarSolutions({
             className={`${styles.balancedButton} ${styles.addNew}`}
           >
             <span className={styles.balancedIcon}>✨</span>
-            <span className={styles.balancedLabel}>{t('addAsNew') || 'Add as New'}</span>
+            <span className={styles.balancedLabel}>{t('mc.pendingAnswer.addAsNew')}</span>
             <span className={styles.balancedDesc}>{t('createUniqueSuggestion') || 'Create your unique answer'}</span>
           </button>
           <button
@@ -164,14 +162,14 @@ export default function SimilarSolutions({
             className={`${styles.balancedButton} ${styles.merge}`}
           >
             <span className={styles.balancedIcon}>🤝</span>
-            <span className={styles.balancedLabel}>{t('mergeWithBest') || 'Merge with Best Match'}</span>
+            <span className={styles.balancedLabel}>{t('mc.pendingAnswer.merge')}</span>
             <span className={styles.balancedDesc}>{t('strengthenExisting') || 'Strengthen existing idea'}</span>
           </button>
         </div>
 
         {/* Your Suggestion Preview */}
         <div className={styles.suggestionPreview}>
-          <span className={styles.previewLabel}>{t('yourSuggestion') || 'Your answer:'}</span>
+          <span className={styles.previewLabel}>{t('mc.yourAnswer')}</span>
           <p>{userSuggestion}</p>
         </div>
 
@@ -195,7 +193,7 @@ export default function SimilarSolutions({
                 onClick={() => handleMerge(solution.statementId)}
                 className={styles.mergeSmallButton}
               >
-                {t('merge') || 'Merge'}
+                {t('mc.pendingAnswer.merge')}
               </button>
             </div>
           ))}
@@ -238,7 +236,7 @@ export default function SimilarSolutions({
                 onClick={handleConfirmKeepSeparate}
                 className={styles.keepSeparateConfirmButton}
               >
-                {t('keepSeparate') || 'Keep Separate'}
+                {t('mc.pendingAnswer.addAsNew')}
               </button>
             </div>
           </div>
@@ -247,7 +245,6 @@ export default function SimilarSolutions({
 
       {/* Header - Updated messaging for merge-first approach */}
       <div className={styles.header}>
-        <h2>{t('similarProposalFound') || 'Similar proposal found!'} 👥</h2>
         <p>{t('yourIdeaWillBeMerged') || 'Your idea will be merged to strengthen this proposal'}</p>
       </div>
 
@@ -280,7 +277,7 @@ export default function SimilarSolutions({
             onClick={() => handleMerge(bestSimilar.statementId)}
             className={`${styles.chooseButton} ${styles.primary}`}
           >
-            {t('mergeAndStrengthen') || 'Merge & Strengthen'} ✨
+            {t('mc.pendingAnswer.merge')}
           </button>
         </div>
       </div>
@@ -306,7 +303,7 @@ export default function SimilarSolutions({
                 onClick={() => handleMerge(solution.statementId)}
                 className={`${styles.chooseButton} ${styles.secondary}`}
               >
-                {t('mergeWithThis') || 'Merge with this'}
+                {t('mc.pendingAnswer.merge')}
               </button>
             </div>
           ))}
@@ -319,7 +316,7 @@ export default function SimilarSolutions({
           onClick={handleKeepSeparateClick}
           className={styles.keepSeparateLink}
         >
-          {t('keepAsSeparateProposal') || 'Keep as separate proposal'}
+          {t('mc.pendingAnswer.addAsNew')}
         </button>
       </div>
 

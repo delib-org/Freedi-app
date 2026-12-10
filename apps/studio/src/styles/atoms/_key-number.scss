@@ -1,0 +1,96 @@
+// KeyNumber atom — one headline number with its caption. Information, not a
+// control: no fill, no edge. Where it comes from is a glyph and a line, never
+// colour:
+//   live   the tool's icon after the caption
+//   typed  a pencil after the caption; managers also get a dotted underline
+//          under the value (the "you can edit this" sign)
+// Usage: <div class="key-number"><span class="key-number__value">78</span><span class="key-number__caption">…</span></div>
+
+.key-number {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-inline-size: 4.5rem;
+
+	&__value {
+		appearance: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text-title);
+		font: inherit;
+		font-size: var(--font-size-xl, 1.5rem);
+		font-weight: 700;
+		line-height: 1.2;
+		font-variant-numeric: tabular-nums;
+		text-align: start;
+	}
+
+	&__caption {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+		line-height: 1.3;
+	}
+
+	&__mark {
+		color: var(--text-meta);
+		font-size: var(--font-size-xs);
+	}
+
+	// ---- Modifiers: source --------------------------------------------------
+
+	&--typed {
+		.key-number__mark {
+			cursor: help;
+		}
+	}
+
+	// ---- Modifiers: a manager may edit the typed value in place -------------
+
+	&--editable {
+		.key-number__value {
+			min-block-size: 2.75rem;
+			cursor: text;
+			text-decoration: underline dotted;
+			text-decoration-color: var(--text-meta);
+			text-underline-offset: 0.25em;
+
+			&:focus-visible {
+				outline: 2px solid var(--btn-primary);
+				outline-offset: 2px;
+				border-radius: 4px;
+			}
+		}
+	}
+
+	// The field that replaces the value while it is edited.
+	&__input {
+		inline-size: 6rem;
+		min-block-size: 2.75rem;
+		padding: 0 var(--space-sm, 0.5rem);
+		border: 1px solid var(--border-light);
+		border-radius: 8px;
+		background: var(--card-default);
+		color: var(--text-title);
+		font: inherit;
+		font-size: var(--font-size-lg, 1.125rem);
+		font-variant-numeric: tabular-nums;
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 1px;
+		}
+	}
+
+	// ---- Modifiers: live numbers still loading keep their slot --------------
+
+	&--loading {
+		.key-number__value {
+			color: var(--text-meta);
+		}
+	}
+}

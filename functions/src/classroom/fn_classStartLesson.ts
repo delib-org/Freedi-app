@@ -9,11 +9,13 @@ import type {
 	User,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceCallableRateLimit } from '../utils/rateLimit';
 import { requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { classHomeTarget, classRef, classTargetFromDoc, teacherHomeTarget } from './classHome';
 import { requireApprovedTeacher } from '../agora/libraryAccess';
-import { actorUserOf, loadOwnGame, loadOwnPlan } from './classPlanAccess';
+import { actorUserOf, loadOwnGame, loadOwnPlan, requireTeacherAccount } from './classPlanAccess';
 import { requireGameSnapshot } from './cloneLesson';
 import { startLessonUnderHome } from './startLesson';
 import type { StartLessonDeps } from './startLesson';
@@ -43,6 +45,13 @@ export function lessonNameOf(raw: unknown, gameTitle: string, className: string)
 	return cleanLessonName(cls ? `${title} ${LESSON_NAME_WITH} ${cls}` : title);
 }
 
+function requireStartIds(req: ClassStartLessonRequest | undefined): void {
+	requireId(req?.planId, 'planId');
+	requireId(req?.gameId, 'gameId');
+	requireId(req?.newMainId, 'newMainId');
+	requireClassId(req?.classId);
+}
+
 function requireClassId(value: unknown): string | null {
 	if (value === null || value === undefined) return null;
 
@@ -69,6 +78,10 @@ export async function startLesson(
 	const gameId = requireId(req?.gameId, 'gameId');
 	const newMainId = requireId(req?.newMainId, 'newMainId');
 	const classId = requireClassId(req?.classId);
+	// Teachers start lessons from a Google account (the teacher routes require
+	// one); an anonymous account must not mint lessons, homes and class codes
+	// (audit S9).
+	requireTeacherAccount(actor);
 
 	if (classId) {
 		if (!deps.assertApprovedTeacher) {
@@ -127,8 +140,14 @@ export const classStartLesson = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			const actor = actorUserOf(request, uid);
+			// Cheap refusals first: an anonymous account or a malformed request must not
+			// spend the global daily counter every teacher shares (class pentest H-3).
+			requireTeacherAccount(actor);
+			requireStartIds(request.data);
+			await enforceCallableRateLimit(request, RATE_BUDGETS.classStartLesson, uid);
 
-			return await startLesson(db, actorUserOf(request, uid), request.data, {
+			return await startLesson(db, actor, request.data, {
 				assertApprovedTeacher: async () => {
 					await requireApprovedTeacher(request);
 				},

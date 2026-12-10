@@ -10,15 +10,15 @@ npm run test:rules        # against an emulator you already have up
 npm run test:rules:exec   # starts a firestore emulator, runs, tears it down
 ```
 
-`next-rules/*.next.mjs` test the private-level read rules (`accessScope`) that
-are not on dev yet: they ship last, from `fix/private-statement-reads`, after a
-separate yes (see `docs/security/access-scope-release.md`, "Stage 2: the
-rules"). They fail against dev's rules, so `npm run test:rules` skips them. Run
-them only against the new rules: `npm run test:rules:next`.
-
 The emulator port is **8081** (from `firebase.json`), not Firebase's default
 8080. Pointing this harness at 8080 quietly starts a second emulator with no
 rules loaded, and then every assertion passes for the wrong reason.
+
+`classroom/class-live-drafts.test.mjs` tests `database.rules.json` and needs the
+Database emulator. `npm run test:rules:exec` starts it, and `firebase emulators:exec`
+announces it in `FIREBASE_DATABASE_EMULATOR_HOST`; against an emulator you already
+run, set `DATABASE_EMULATOR_PORT` (9000 in `firebase.json`). Without either that
+suite is skipped.
 
 `storage.test.mjs` also needs the Storage emulator, because `storage.rules`
 reads Firestore. Start both together on a `demo-` project and tell the harness
@@ -28,6 +28,28 @@ the Storage port; without `STORAGE_EMULATOR_PORT` that suite is skipped:
 firebase emulators:start --project demo-freedi-rules-storage --only firestore,storage
 STORAGE_EMULATOR_PORT=9199 npm run test:rules
 ```
+
+## Differential check of the statementsSubscribe block
+
+`differential/subscriptionDiff.mjs` runs one case table (`differential/subscriptionCases.mjs`:
+about 12,000 creates, updates and deletes over every access kind, legacy doc shapes, the
+shapes each app writes, and every actor) against TWO rule files and lists every case whose
+allow / deny differs. Use it before changing the subscription block, which serves every app:
+
+```bash
+git show dev:firestore.rules > /tmp/base.rules
+firebase emulators:exec --only firestore \
+  "node tests/rules/differential/subscriptionDiff.mjs /tmp/base.rules firestore.rules /tmp/diff.json"
+```
+
+Cases that write a join-class privacy field (side / camp / decisionSupport / sidePickedAt) are
+expected to differ and are reported apart; the exit code is 1 when any other case differs.
+It runs the READS too (every read shape the apps send, by owner, tablemate, other table,
+stranger, admin, creator, system admin, signed out): only reads of a Class lesson's
+subscriptions, the unfiltered dashboard query and another person's legacy doc without
+`statementId` are expected to differ (Trello sN881XCU, `join-class-subscription-reads.test.mjs`).
+`RULES_FILE=/tmp/base.rules node --test subscription-access-shapes.test.mjs` runs that suite
+against another rules file the same way.
 
 ## Why its own `package.json`
 

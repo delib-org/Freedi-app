@@ -14,6 +14,7 @@
  */
 
 import { a11yStore } from '../lib/accessibility';
+import { clampTop, firstClearTop, readSavedTop, saveTop } from '../lib/a11yPlacement';
 import {
 	t,
 	getLang,
@@ -24,6 +25,16 @@ import {
 } from '../lib/i18n';
 
 const AUTO_CLOSE_MS = 10_000;
+
+/** Keeping the tab off pressable content: how far apart the spots tried are, and the pause after a change. */
+const PLACEMENT_STEP_PX = 48;
+const PLACEMENT_TOP_MIN_PX = 8;
+const PLACEMENT_BOTTOM_GAP_PX = 100;
+const PLACEMENT_DEBOUNCE_MS = 300;
+/** Heights inside the 44 px tab that are probed for something pressable beneath it. */
+const PLACEMENT_PROBES_PX = [4, 22, 40];
+const PRESSABLE =
+	'a[href], button, input, select, textarea, summary, label, [role="button"], [role="tab"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])';
 
 // --------------------------------------------------------------------------
 // SVG icons (inlined to avoid any asset pipeline dependency)
@@ -54,6 +65,33 @@ const LIGHT_CONTRAST_SVG = `
   <circle cx="12" cy="12" r="10"/>
 </svg>`;
 
+/** True when a line of the element's own text is drawn at this point (not just its empty padding). */
+function hasTextAt(el: Element, x: number, y: number): boolean {
+	try {
+		for (const node of Array.from(el.childNodes)) {
+			if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			const hit = Array.from(range.getClientRects()).some(
+				(r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom,
+			);
+			if (hit) return true;
+		}
+	} catch {
+		// no layout (a test DOM): nothing can be said to be under the tab
+	}
+
+	return false;
+}
+
+function safeStorage(): Storage | null {
+	try {
+		return window.localStorage;
+	} catch {
+		return null;
+	}
+}
+
 // --------------------------------------------------------------------------
 // Widget class
 // --------------------------------------------------------------------------
@@ -65,13 +103,16 @@ export class AccessibilityWidget {
 
 	// Language row references — refreshed on every lang/force change so the
 	// select tracks programmatic changes (admin pushed a defaultLanguage) and
-	// the lock chip appears/disappears as forceLanguage flips.
+	// the row hides/returns as the teacher's lock flips.
 	private langSelect: HTMLSelectElement | null = null;
-	private langLockChip: HTMLSpanElement | null = null;
+	private langRow: HTMLDivElement | null = null;
 	private langRowLabel: HTMLSpanElement | null = null;
 	private unsubscribeLang: (() => void) | null = null;
 
 	private isOpen = false;
+	private placementTimer: ReturnType<typeof setTimeout> | null = null;
+	private placementObserver: MutationObserver | null = null;
+	private onResizePlacement: (() => void) | null = null;
 	private autoCloseTimer: ReturnType<typeof setTimeout> | null = null;
 
 	// Drag state
@@ -85,7 +126,12 @@ export class AccessibilityWidget {
 	private positionTop: number;
 
 	constructor() {
-		this.positionTop = Math.max(80, window.innerHeight * 0.3);
+		const saved = readSavedTop(safeStorage());
+		this.positionTop =
+			saved === null
+				? Math.max(80, window.innerHeight * 0.3)
+				: clampTop(saved, window.innerHeight, PLACEMENT_TOP_MIN_PX, PLACEMENT_BOTTOM_GAP_PX);
+		// It may still step aside (not saved) when it would cover something pressable.
 
 		this.root = this.buildRoot();
 		this.triggerBtn = this.buildTriggerButton();
@@ -106,6 +152,7 @@ export class AccessibilityWidget {
 		// so the select value, lock chip, and translated labels stay accurate.
 		this.unsubscribeLang = onLangChange(() => this.updateUI());
 		this.updateUI();
+		this.watchPlacement();
 	}
 
 	// --------------------------------------------------------------------------
@@ -203,8 +250,7 @@ export class AccessibilityWidget {
 		// OS-level keyboard, RTL handling, and (on mobile) the OS's own picker —
 		// by far the most familiar pattern for "pick from a list of 7". Native
 		// language names (with dir="auto" on each option) sidestep the political
-		// baggage of flags. The whole row is disabled with a lock chip when the
-		// facilitator has set forceLanguage.
+		// baggage of flags. The whole row is hidden while the teacher's lock is on.
 		const languageRow = document.createElement('div');
 		languageRow.className = 'a11y-widget__row a11y-widget__row--language';
 		languageRow.setAttribute('role', 'group');
@@ -235,16 +281,9 @@ export class AccessibilityWidget {
 		});
 		this.langSelect = langSelect;
 
-		const lockChip = document.createElement('span');
-		lockChip.className = 'a11y-widget__lang-lock';
-		lockChip.setAttribute('role', 'note');
-		lockChip.textContent = t('a11y.language.locked');
-		lockChip.hidden = true;
-		this.langLockChip = lockChip;
-
 		languageRow.appendChild(langLabel);
 		languageRow.appendChild(langSelect);
-		languageRow.appendChild(lockChip);
+		this.langRow = languageRow;
 
 		panel.appendChild(fontRow);
 		panel.appendChild(contrastRow);
@@ -295,7 +334,9 @@ export class AccessibilityWidget {
 			this.triggerBtn.classList.remove('a11y-widget__trigger--active');
 		}
 
-		// Language row sync — value, disabled state, lock chip, label texts.
+		this.refreshLabels();
+
+		// Language row sync — value, visibility, label texts.
 		// We refresh translated strings here too so a language change made in the
 		// widget itself flips its own labels without needing a separate code path.
 		const forced = isLanguageForced();
@@ -304,20 +345,38 @@ export class AccessibilityWidget {
 			if (this.langSelect.value !== activeLang) {
 				this.langSelect.value = activeLang;
 			}
-			this.langSelect.disabled = forced;
 			this.langSelect.setAttribute('aria-label', t('a11y.language'));
 		}
 		if (this.langRowLabel) {
 			this.langRowLabel.textContent = t('a11y.language');
 		}
-		if (this.langLockChip) {
-			this.langLockChip.textContent = t('a11y.language.locked');
-			this.langLockChip.hidden = !forced;
-		}
+		// A teacher's lock removes the choice altogether rather than greying it out.
+		if (this.langRow) this.langRow.hidden = forced;
 		// Trigger button aria-label may include "language" — refresh on each
 		// language change so screen readers announce the localized version.
 		this.triggerBtn.setAttribute('aria-label', t('a11y.trigger'));
 		this.panel.setAttribute('aria-label', t('a11y.panel_label'));
+	}
+
+	/** The panel is built once; its words follow the language (it was left English in a Hebrew UI). */
+	private refreshLabels(): void {
+		const setText = (selector: string, text: string): void => {
+			const el = this.panel.querySelector<HTMLElement>(selector);
+			if (el) el.textContent = text;
+		};
+		const setLabel = (selector: string, text: string): void => {
+			this.panel.querySelector<HTMLElement>(selector)?.setAttribute('aria-label', text);
+		};
+		setText('.a11y-widget__contrast-btn--high span', t('a11y.high_contrast'));
+		setText('.a11y-widget__contrast-btn--light span', t('a11y.light_contrast'));
+		setLabel('.a11y-widget__row--font', t('a11y.font_size'));
+		setLabel('.a11y-widget__row--contrast', t('a11y.contrast'));
+		setLabel('.a11y-widget__row--language', t('a11y.language'));
+		const [decrease, increase] = Array.from(
+			this.panel.querySelectorAll<HTMLElement>('.a11y-widget__icon-btn'),
+		);
+		decrease?.setAttribute('aria-label', t('a11y.decrease_font'));
+		increase?.setAttribute('aria-label', t('a11y.increase_font'));
 	}
 
 	// --------------------------------------------------------------------------
@@ -422,6 +481,8 @@ export class AccessibilityWidget {
 				if (!this.dragMoved) {
 					// It was a tap, not a drag — toggle the panel
 					this.togglePanel();
+				} else {
+					saveTop(safeStorage(), this.positionTop);
 				}
 
 				this.isDragging = false;
@@ -474,10 +535,71 @@ export class AccessibilityWidget {
 	}
 
 	// --------------------------------------------------------------------------
+	// Stay off pressable content (the tab is 44 px: it must not cover a radio or a tab)
+	// --------------------------------------------------------------------------
+	private isBlockedAt(top: number): boolean {
+		const rect = this.triggerBtn.getBoundingClientRect();
+		const x = rect.left + rect.width / 2;
+
+		return PLACEMENT_PROBES_PX.some((offset) =>
+			document
+				.elementsFromPoint(x, top + offset)
+				.some(
+					(el) =>
+						!this.root.contains(el) &&
+						(el.closest(PRESSABLE) !== null || hasTextAt(el, x, top + offset)),
+				),
+		);
+	}
+
+	private placeClear(): void {
+		// A tab the user dragged, or an open panel, is not moved under their hand.
+		if (this.dragMoved || this.isOpen || typeof document.elementsFromPoint !== 'function') return;
+		const max = window.innerHeight - PLACEMENT_BOTTOM_GAP_PX;
+		const top = firstClearTop(
+			this.positionTop,
+			PLACEMENT_STEP_PX,
+			PLACEMENT_TOP_MIN_PX,
+			max,
+			(candidate) => this.isBlockedAt(candidate),
+		);
+		if (top === null || top === this.positionTop) return;
+		this.positionTop = top;
+		this.root.style.top = `${top}px`;
+	}
+
+	private schedulePlacement(): void {
+		if (this.placementTimer !== null) clearTimeout(this.placementTimer);
+		this.placementTimer = setTimeout(() => this.placeClear(), PLACEMENT_DEBOUNCE_MS);
+	}
+
+	private watchPlacement(): void {
+		this.schedulePlacement();
+		this.onResizePlacement = () => {
+			// A smaller window must not leave the tab below the fold: clamp now, then look for a clear spot.
+			this.positionTop = clampTop(
+				this.positionTop,
+				window.innerHeight,
+				PLACEMENT_TOP_MIN_PX,
+				PLACEMENT_BOTTOM_GAP_PX,
+			);
+			this.root.style.top = `${this.positionTop}px`;
+			this.schedulePlacement();
+		};
+		window.addEventListener('resize', this.onResizePlacement);
+		if (typeof MutationObserver === 'undefined') return;
+		this.placementObserver = new MutationObserver(() => this.schedulePlacement());
+		this.placementObserver.observe(document.body, { childList: true, subtree: true });
+	}
+
+	// --------------------------------------------------------------------------
 	// Public teardown (optional — useful for tests or SPA unmount)
 	// --------------------------------------------------------------------------
 	destroy(): void {
 		this.clearAutoClose();
+		this.placementObserver?.disconnect();
+		if (this.onResizePlacement) window.removeEventListener('resize', this.onResizePlacement);
+		if (this.placementTimer !== null) clearTimeout(this.placementTimer);
 		this.unsubscribeLang?.();
 		this.unsubscribeLang = null;
 		this.root.remove();

@@ -1,0 +1,123 @@
+.settings {
+	width: min(24rem, calc(100vw - 2rem));
+	padding: calc(var(--padding) * 1.5);
+	border: 1px solid var(--glass-border);
+	border-radius: var(--radius);
+	background: var(--bg-mid);
+	color: var(--text-body);
+	box-shadow: var(--shadow);
+
+	&::backdrop {
+		background: var(--backdrop);
+		backdrop-filter: blur(6px);
+	}
+
+	&__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-block-end: var(--padding);
+	}
+
+	&__title {
+		margin: 0;
+		font-size: 1.25rem;
+		font-weight: 500;
+	}
+
+	&__close {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--glass);
+		color: var(--text-muted);
+
+		&:hover { color: var(--text-body); }
+	}
+
+	&__label {
+		display: block;
+		margin-block: var(--padding) 0.5rem;
+		font-size: 0.9rem;
+		color: var(--text-muted);
+	}
+
+	&__row {
+		display: flex;
+		align-items: center;
+		gap: var(--gap);
+	}
+
+	&__range {
+		--fill: 70%;
+
+		flex: 1;
+		height: 2.75rem;
+		margin: 0;
+		background: transparent;
+		appearance: none;
+
+		&::-webkit-slider-runnable-track {
+			height: 6px;
+			border-radius: var(--pill);
+			background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
+		}
+
+		&::-moz-range-track {
+			height: 6px;
+			border-radius: var(--pill);
+			background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
+		}
+
+		&::-webkit-slider-thumb {
+			width: 1.5rem;
+			height: 1.5rem;
+			margin-top: -9px;
+			border: 0;
+			border-radius: 50%;
+			background: var(--digits);
+			box-shadow: var(--shadow);
+			appearance: none;
+		}
+
+		// A right-to-left slider fills from the right.
+		:root[dir='rtl'] &::-webkit-slider-runnable-track {
+			background: linear-gradient(to left, var(--accent) var(--fill), var(--track) var(--fill));
+		}
+
+		:root[dir='rtl'] &::-moz-range-track {
+			background: linear-gradient(to left, var(--accent) var(--fill), var(--track) var(--fill));
+		}
+
+		&::-moz-range-thumb {
+			width: 1.5rem;
+			height: 1.5rem;
+			border: 0;
+			border-radius: 50%;
+			background: var(--digits);
+		}
+	}
+
+	&__value {
+		min-width: 3.5rem;
+		font-family: var(--font-digits);
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	&__select {
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0 0.75rem;
+		border: 1px solid var(--glass-border);
+		border-radius: 0.75rem;
+		background: var(--glass);
+		color: var(--text-body);
+		font: inherit;
+
+		option { background: var(--bg-mid); color: var(--text-body); }
+	}
+}

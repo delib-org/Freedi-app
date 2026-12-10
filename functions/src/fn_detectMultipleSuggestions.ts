@@ -5,6 +5,7 @@ import {
 	checkForInappropriateContent,
 	DetectedSuggestion,
 } from './services/ai-service';
+import { checkMeaningfulSubmission } from './services/submission-check-service';
 import { getCachedParentStatement } from './services/cached-statement-service';
 import { logModerationRejection } from './services/moderation-log-service';
 
@@ -15,6 +16,8 @@ interface DetectMultipleSuggestionsRequest {
 	userInput: string;
 	questionId: string;
 	userId: string;
+	/** Sent by Mass Consensus, which also refuses gibberish. */
+	requireMeaning?: boolean;
 }
 
 /**
@@ -44,7 +47,8 @@ export async function detectMultipleSuggestions(
 	const startTime = Date.now();
 
 	try {
-		const { userInput, questionId } = request.body as DetectMultipleSuggestionsRequest;
+		const { userInput, questionId, requireMeaning } =
+			request.body as DetectMultipleSuggestionsRequest;
 
 		// Validate required fields
 		if (!userInput) {
@@ -68,7 +72,10 @@ export async function detectMultipleSuggestions(
 
 		// Moderation runs alongside the detection; its verdict is applied last so a
 		// clean submission never waits for it. Never cached.
-		const moderationPromise = checkForInappropriateContent(userInput);
+		const moderationPromise =
+			requireMeaning === true
+				? checkMeaningfulSubmission(userInput)
+				: checkForInappropriateContent(userInput);
 
 		// Question context, when we have it
 		let questionContext = '';

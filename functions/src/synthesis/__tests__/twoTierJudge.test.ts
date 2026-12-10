@@ -20,9 +20,9 @@ import type {
 
 /**
  * twoTierJudge cuts LLM verification cost by:
- *   - auto-accepting cosine ≥ 0.94 (no LLM)
+ *   - NEVER auto-accepting on similarity (every member above 0.60 is judged)
  *   - auto-rejecting cosine < 0.60 (no LLM)
- *   - LLM only on the gray band [0.60, 0.94)
+ *   - LLM on everything at or above 0.60
  *   - judging member↔medoid (linear) instead of all-pairs (quadratic)
  *
  * These tests pin those branches without making real LLM calls.
@@ -99,27 +99,53 @@ describe('pickMedoid', () => {
 });
 
 describe('twoTierJudge', () => {
-	it('auto-accepts members with cosine >= 0.94 without calling LLM', async () => {
-		const m1 = memberWithCosineToBase('m1', 't1', 0.99, 1);
-		const m2 = memberWithCosineToBase('m2', 't2', 0.96, 2);
+	it('sends a 0.97-cosine member to the judge and excludes it when the judge says opposite', async () => {
+		// Similarity may nominate a member; it never approves one. A stance-reversed
+		// near-duplicate sits at ~0.97 and must not be auto-accepted.
+		const m1 = memberWithCosineToBase('m1', 't1', 0.97, 1);
+		const m2 = memberWithCosineToBase('m2', 't2', 0.99, 2);
 		const members = new Map<string, ClusterMember>([
 			[baseMedoid.id, baseMedoid],
 			[m1.id, m1],
 			[m2.id, m2],
 		]);
+		mockJudgeCached.mockImplementation(async (pairs: EquivalencePair[]) =>
+			pairs.map((p) => ({
+				pairId: p.pairId,
+				verdict: p.pairId.includes('m1') ? 'opposite' : 'same',
+				reason: 'mocked',
+			})),
+		);
 
 		const result = await twoTierJudge(
 			[{ clusterId: 'c1', memberIds: [baseMedoid.id, m1.id, m2.id] }],
 			members,
 		);
 
-		expect(mockJudgeCached).not.toHaveBeenCalled();
-		expect(result.stats.autoAcceptCount).toBe(2);
-		expect(result.stats.autoRejectCount).toBe(0);
-		expect(result.stats.grayBandCount).toBe(0);
+		expect(mockJudgeCached).toHaveBeenCalledTimes(1);
+		expect(mockJudgeCached.mock.calls[0][0]).toHaveLength(2);
+		expect(result.stats.autoAcceptCount).toBe(0);
+		expect(result.stats.grayBandCount).toBe(2);
 		expect(result.verifiedClusters).toHaveLength(1);
-		expect(result.verifiedClusters[0].verifiedBy).toBe('cosine+llm');
-		expect(result.verifiedClusters[0].memberIds.sort()).toEqual(['m1', 'm2', 'medoid']);
+		expect(result.verifiedClusters[0].memberIds.sort()).toEqual(['m2', 'medoid']);
+		expect(result.verifiedClusters[0].dissentMemberIds).toEqual(['m1']);
+	});
+
+	it('an explicit autoAcceptBand is still honoured for a caller that passes one', async () => {
+		const m1 = memberWithCosineToBase('m1', 't1', 0.99, 1);
+		const members = new Map<string, ClusterMember>([
+			[baseMedoid.id, baseMedoid],
+			[m1.id, m1],
+		]);
+
+		const result = await twoTierJudge(
+			[{ clusterId: 'c1', memberIds: [baseMedoid.id, m1.id] }],
+			members,
+			{ autoAcceptBand: 0.94 },
+		);
+
+		expect(mockJudgeCached).not.toHaveBeenCalled();
+		expect(result.stats.autoAcceptCount).toBe(1);
 	});
 
 	it('auto-rejects members with cosine < 0.60 without calling LLM', async () => {
@@ -226,6 +252,11 @@ describe('twoTierJudge', () => {
 			[a3.id, a3],
 			[outlier.id, outlier],
 		]);
+		// The judge agrees with all three high-cosine members (it is the only
+		// thing that can approve them now).
+		mockJudgeCached.mockImplementation(async (pairs: EquivalencePair[]) =>
+			pairs.map((p) => ({ pairId: p.pairId, verdict: 'same', reason: 'mocked' })),
+		);
 
 		const result = await twoTierJudge(
 			[
@@ -237,9 +268,11 @@ describe('twoTierJudge', () => {
 			members,
 		);
 
-		// No LLM needed (all extremes), outlier auto-rejected.
-		expect(mockJudgeCached).not.toHaveBeenCalled();
-		expect(result.stats.autoAcceptCount).toBe(3);
+		// The three high-cosine members are judged (one batch of 3), the outlier
+		// is auto-rejected without a call.
+		expect(mockJudgeCached).toHaveBeenCalledTimes(1);
+		expect(mockJudgeCached.mock.calls[0][0]).toHaveLength(3);
+		expect(result.stats.autoAcceptCount).toBe(0);
 		expect(result.stats.autoRejectCount).toBe(1);
 
 		// Cluster kept (>=80% agree) but the outlier is NOT in the synth.
@@ -275,50 +308,33 @@ describe('twoTierJudge', () => {
 		expect(result.droppedClusters).toHaveLength(1);
 	});
 
-	it('respects the maxLlmCalls cap and marks remaining clusters cosine-only', async () => {
-		// Two clusters, each with one gray-band member. Cap = 1 → first cluster's
-		// gray pair gets LLM, second gets cosine-only fallback.
-		const grayA = memberWithCosineToBase('gA', 'gA', 0.87, 1);
-		const grayB = memberWithCosineToBase('gB', 'gB', 0.87, 2);
-		const accept1 = memberWithCosineToBase('a1', 'a1', 0.99, 3);
-		const accept2 = memberWithCosineToBase('a2', 'a2', 0.99, 4);
-		const medoid2: ClusterMember = {
-			id: 'medoid2',
-			text: 'm2 text',
-			embedding: baseMedoid.embedding,
-		};
+	it('with maxLlmCalls 1 and three gray-band members only the judged-and-agreed one is kept', async () => {
+		// The cap never converts unjudged members into accepted ones.
+		const g1 = memberWithCosineToBase('g1', 'g1', 0.87, 1);
+		const g2 = memberWithCosineToBase('g2', 'g2', 0.87, 2);
+		const g3 = memberWithCosineToBase('g3', 'g3', 0.87, 3);
 		const members = new Map<string, ClusterMember>([
 			[baseMedoid.id, baseMedoid],
-			[medoid2.id, medoid2],
-			[grayA.id, grayA],
-			[grayB.id, grayB],
-			[accept1.id, accept1],
-			[accept2.id, accept2],
+			[g1.id, g1],
+			[g2.id, g2],
+			[g3.id, g3],
 		]);
-
-		mockJudgeCached.mockImplementation(async (pairs: EquivalencePair[]) => {
-			return pairs.map((p) => ({
-				pairId: p.pairId,
-				verdict: 'same',
-				reason: 'mocked',
-			})) as EquivalenceResult[];
-		});
+		mockJudgeCached.mockImplementation(async (pairs: EquivalencePair[]) =>
+			pairs.map((p) => ({ pairId: p.pairId, verdict: 'same', reason: 'mocked' })),
+		);
 
 		const result = await twoTierJudge(
-			[
-				{ clusterId: 'c1', memberIds: [baseMedoid.id, accept1.id, grayA.id] },
-				{ clusterId: 'c2', memberIds: [medoid2.id, accept2.id, grayB.id] },
-			],
+			[{ clusterId: 'c1', memberIds: [baseMedoid.id, g1.id, g2.id, g3.id] }],
 			members,
-			{ maxLlmCalls: 1 },
+			{ maxLlmCalls: 1, splitFloor: 0.25 },
 		);
 
 		expect(result.stats.llmCallsCapped).toBe(true);
 		expect(result.stats.llmCallsMade).toBe(1);
-		// Both clusters should be kept; one is cosine+llm, the other cosine-only.
-		expect(result.verifiedClusters).toHaveLength(2);
-		const cosineOnly = result.verifiedClusters.filter((c) => c.verifiedBy === 'cosine-only');
-		expect(cosineOnly).toHaveLength(1);
+		expect(result.verifiedClusters).toHaveLength(1);
+		expect(result.verifiedClusters[0].memberIds.sort()).toEqual(['g1', 'medoid']);
+		expect(result.verifiedClusters.some((c) => c.verifiedBy === 'cosine-only')).toBe(false);
+		expect(result.refinedFromDissent).toHaveLength(0);
 	});
 
 	it('drops singleton-only clusters as not meaningfully verifiable', async () => {

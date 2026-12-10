@@ -10,14 +10,8 @@ import { computeEffectiveClusterVote } from '../../condensation/clusterVoteRule'
 import { collectTreeIds, computeEffectiveTreeVote } from '../../condensation/clusterTree';
 import { loadClusterTree } from '../../condensation/clusterTreeLoader';
 import { updateUserDemographicEvaluation } from '../../fn_polarizationIndex';
-import {
-	generateSynthesizedProposal,
-	mapStatementToWithEvaluation,
-} from '../../services/integration-ai-service';
-import { embeddingCache } from '../../services/embedding-cache-service';
-import { embeddingService } from '../../services/embedding-service';
-import { readClaimFields } from '../../services/claim-registry-service';
-import { applyClaimTextChange } from '../consolidation/claimMutation';
+import { computeOpposedEvaluators } from './opposedEvaluators';
+import { maybeRegenerateSynthTitle } from './regenerateSynthTitle';
 
 /**
  * Live-synth cluster recompute pipeline.
@@ -179,154 +173,6 @@ interface RecomputeResult {
 }
 
 /**
- * Synth-only: regenerate the AI-authored title/description to reflect the
- * current member set, then re-embed the cluster so future vector searches
- * use the fresh text. Topic clusters don't refresh — their label is
- * intentionally stable.
- *
- * Idempotent: short-circuits when `lastTitleRegeneratedMembers` already
- * equals the current member count. Fail-open: if the LLM refuses or the
- * call throws, we keep the existing title and continue (logged, not
- * thrown). The next member arrival will re-attempt the regen.
- */
-async function maybeRegenerateSynthTitle(cluster: Statement, clusterId: string): Promise<boolean> {
-	const flags = cluster as Statement & {
-		lastTitleRegeneratedMembers?: number;
-	};
-	if (cluster.derivedByPipeline !== 'synthesis') {
-		// Topic clusters don't refresh their label.
-		return false;
-	}
-	const members = cluster.integratedOptions ?? [];
-	if (members.length < 2) return false;
-	if (flags.lastTitleRegeneratedMembers === members.length) return false;
-
-	// Fetch member option docs in one round-trip via getAll.
-	const memberRefs = members.map((id) => db().collection(Collections.statements).doc(id));
-	const memberSnaps = await db().getAll(...memberRefs);
-	const memberStatements = memberSnaps.filter((s) => s.exists).map((s) => s.data() as Statement);
-	if (memberStatements.length < 2) return false;
-
-	// Use the parent question as context, matching the spawn-path prompt.
-	const parentSnap = await db().collection(Collections.statements).doc(cluster.parentId).get();
-	const questionContext = parentSnap.exists
-		? (parentSnap.data() as Statement).statement || cluster.parentId
-		: cluster.parentId;
-
-	let proposal: Awaited<ReturnType<typeof generateSynthesizedProposal>>;
-	try {
-		proposal = await generateSynthesizedProposal(
-			memberStatements.map(mapStatementToWithEvaluation),
-			questionContext,
-			{ parentId: cluster.parentId },
-		);
-	} catch (error) {
-		logger.warn('recomputeSynthCluster: title regen LLM failed; keeping current title', {
-			clusterId,
-			error: error instanceof Error ? error.message : String(error),
-		});
-
-		return false;
-	}
-
-	if (proposal.cannotSynthesize === true) {
-		// LLM judges the current member set can no longer synthesize. Keep
-		// the existing title (it's the best we have). Log so an admin can
-		// review whether the cluster has drifted off-topic.
-		logger.info('recomputeSynthCluster: cannotSynthesize on regen; preserving title', {
-			clusterId,
-			memberCount: memberStatements.length,
-			reason: proposal.reason,
-		});
-
-		return false;
-	}
-
-	const now = Date.now();
-	try {
-		await db()
-			.collection(Collections.statements)
-			.doc(clusterId)
-			.update({
-				statement: proposal.title,
-				description: proposal.description ?? '',
-				lastTitleRegeneratedMembers: memberStatements.length,
-				lastTitleRegeneratedAt: now,
-				lastUpdate: now,
-			});
-	} catch (error) {
-		logger.warn('recomputeSynthCluster: title-update write failed', {
-			clusterId,
-			error: error instanceof Error ? error.message : String(error),
-		});
-
-		return false;
-	}
-
-	// Claim-registry mutation protocol: the regenerated title IS the cluster's
-	// canonical claim on registry questions. Classify how the meaning moved;
-	// narrow/different triggers a batched member re-validation and detached
-	// members auto-reprocess (docs/architecture/CLAIM_REGISTRY.md §3).
-	if (readClaimFields(cluster) !== null) {
-		try {
-			const mutation = await applyClaimTextChange({
-				cluster,
-				newClaim: proposal.title,
-				newExplanation: proposal.description ?? '',
-				triggerSource: 'clusterRecompute:title-regen',
-			});
-			if (mutation.change !== 'none') {
-				logger.info('recomputeSynthCluster: claim mutation applied', {
-					clusterId,
-					change: mutation.change,
-					detachedCount: mutation.detachedIds.length,
-				});
-			}
-		} catch (error) {
-			logger.warn('recomputeSynthCluster: claim mutation failed (non-fatal)', {
-				clusterId,
-				error: error instanceof Error ? error.message : String(error),
-			});
-		}
-	}
-
-	// Re-embed the synth so future neighbor queries use the fresh title.
-	// Without this, the cluster keeps matching by its founding-pair
-	// embedding even though its display text has moved on.
-	try {
-		const newEmbedding = await embeddingService.generateEmbedding(
-			proposal.title,
-			cluster.parentId,
-			{
-				parentId: cluster.parentId,
-			},
-		);
-		await embeddingCache.saveEmbedding(
-			clusterId,
-			newEmbedding.embedding,
-			cluster.parentId,
-			proposal.title,
-			undefined,
-			newEmbedding.model,
-		);
-	} catch (error) {
-		logger.warn('recomputeSynthCluster: re-embed after title regen failed', {
-			clusterId,
-			error: error instanceof Error ? error.message : String(error),
-		});
-		// Non-fatal — title is written; embedding will lag until next regen.
-	}
-
-	logger.info('recomputeSynthCluster: title regenerated', {
-		clusterId,
-		memberCount: memberStatements.length,
-		titlePreview: proposal.title.substring(0, 80),
-	});
-
-	return true;
-}
-
-/**
  * Recompute a single cluster's denormalized evaluation aggregate AND fan
  * out per-evaluator polarization-index updates so the demographic MAD
  * breakdown stays current. Reuses existing primitives:
@@ -419,6 +265,24 @@ export async function recomputeSynthCluster(clusterId: string): Promise<Recomput
 				error: error instanceof Error ? error.message : String(error),
 			});
 		}
+	}
+
+	// Measurement only (never feeds the score, the vote rule or membership):
+	// how many participants backed one member and opposed another.
+	try {
+		const opposed = computeOpposedEvaluators(allEvals, integrated);
+		// Skip the write when nothing moved: this runs on every vote.
+		if (JSON.stringify(opposed) !== JSON.stringify(cluster.opposedEvaluators)) {
+			await db()
+				.collection(Collections.statements)
+				.doc(clusterId)
+				.update({ opposedEvaluators: opposed });
+		}
+	} catch (error) {
+		logger.warn('recomputeSynthCluster: opposedEvaluators write failed (non-fatal)', {
+			clusterId,
+			error: error instanceof Error ? error.message : String(error),
+		});
 	}
 
 	// 3. Synth-only: regenerate the AI-authored title to reflect the current

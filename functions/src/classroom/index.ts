@@ -17,13 +17,28 @@ export { classTableStep } from './fn_classTableStep';
 export { classAllTablesTo } from './fn_classAllTablesTo';
 export { classFreezeBallot, classCloseBallot, classPauseBallot } from './fn_classBallot';
 export { classResetTurns } from './fn_classResetTurns';
+export { classEnterTableTalk } from './fn_classEnterTableTalk';
 export { classResetVote } from './fn_classResetVote';
+export { classSupportBySide } from './fn_classSupportBySide';
 export { classSetItemHidden } from './fn_classSetItemHidden';
 export { classPostReply } from './fn_classPostReply';
 export { classPostProposal } from './fn_classPostProposal';
 export { classEditProposal } from './fn_classEditProposal';
 export { classCastVoteFor } from './fn_classCastVoteFor';
 export { classSetLessonStatus } from './fn_classSetLessonStatus';
+export { classSetLessonRemoved } from './fn_classSetLessonRemoved';
 export { classCloneLesson } from './fn_classCloneLesson';
 export { classStartLesson } from './fn_classStartLesson';
+export { classResolveCode } from './fn_classResolveCode';
 export { classSnapshotGame } from './fn_classSnapshotGame';
+// Tables-Class bridge (IA tables-class-bridge): a lesson that seats a Tables registration.
+export {
+	classConnectRegistration,
+	classDisconnectRegistration,
+} from './registration/fn_classRegistrationConnection';
+export { classCopySeating } from './registration/fn_classCopySeating';
+export { classCloseRegistration } from './registration/fn_classCloseRegistration';
+export { classSeatByCode } from './registration/fn_classSeatByCode';
+export { classArriveByName } from './registration/fn_classArriveByName';
+export { classResolveSeatClaim } from './registration/fn_classResolveSeatClaim';
+export { classRegistrationSupport } from './registration/fn_classRegistrationSupport';

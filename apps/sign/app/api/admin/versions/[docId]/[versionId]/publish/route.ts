@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
+import { isDocumentInResearchMode, OUTSIDE_REPLACEMENT_ERROR } from '@/lib/admin/documentStatus';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import {
 	Collections,
@@ -104,6 +105,10 @@ export async function POST(
 		}
 
 		const applyToDocument = body.applyToDocument ?? true;
+
+		if (applyToDocument && (await isDocumentInResearchMode(db, docId))) {
+			return NextResponse.json({ error: OUTSIDE_REPLACEMENT_ERROR }, { status: 409 });
+		}
 
 		// Get all version changes and apply only approved/modified ones
 		const changesSnapshot = await db

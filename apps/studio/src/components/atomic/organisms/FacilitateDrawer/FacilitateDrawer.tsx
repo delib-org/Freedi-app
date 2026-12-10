@@ -40,7 +40,8 @@ export interface FacilitateDrawerProps {
 	status: ActivityRunState;
 	onStatusChange: (next: ActivityRunState) => Promise<void> | void;
 	onNudge: (payload: NudgePayload) => Promise<void>;
-	onMove: (direction: 'up' | 'down') => Promise<void> | void;
+	/** Absent for activities that are not children of the top (linked ones): no move items. */
+	onMove?: (direction: 'up' | 'down') => Promise<void> | void;
 	onArchive: () => Promise<void> | void;
 	/** Join activities: route of the live run view (`run/:id`). */
 	runHref?: string;
@@ -450,24 +451,28 @@ const FacilitateDrawer: FC<FacilitateDrawerProps> = ({
 								</button>
 								{menuOpen && (
 									<div className="drawer__menu" role="menu" aria-label={t('More actions')}>
-										<button
-											type="button"
-											role="menuitem"
-											className="drawer__menu-item"
-											disabled={index === 0}
-											onClick={() => void runAction('move', () => onMove('up'))}
-										>
-											{t('Move up')}
-										</button>
-										<button
-											type="button"
-											role="menuitem"
-											className="drawer__menu-item"
-											disabled={index >= total - 1}
-											onClick={() => void runAction('move', () => onMove('down'))}
-										>
-											{t('Move down')}
-										</button>
+										{onMove && (
+											<>
+												<button
+													type="button"
+													role="menuitem"
+													className="drawer__menu-item"
+													disabled={index === 0}
+													onClick={() => void runAction('move', () => onMove('up'))}
+												>
+													{t('Move up')}
+												</button>
+												<button
+													type="button"
+													role="menuitem"
+													className="drawer__menu-item"
+													disabled={index >= total - 1}
+													onClick={() => void runAction('move', () => onMove('down'))}
+												>
+													{t('Move down')}
+												</button>
+											</>
+										)}
 										<button
 											type="button"
 											role="menuitem"

@@ -1,0 +1,227 @@
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--spacing-lg) var(--spacing-xl);
+  margin-block-start: var(--spacing-sm);
+}
+
+.side--strengthen,
+.argument--strengthen {
+  --tone: var(--agree);
+}
+
+.side--critique,
+.argument--critique {
+  --tone: var(--disagree);
+}
+
+.sideTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0 0 var(--spacing-sm);
+  color: var(--text-primary);
+  font-size: var(--h6-font-size);
+}
+
+.argumentList {
+  gap: var(--spacing-lg);
+}
+
+/* The signs stand in one column, the texts in another. */
+.argument {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-start: 40px;
+
+  > .sign {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+  }
+}
+
+.sides > section > .argumentList > .argument {
+  padding-inline-start: 0;
+
+  // The column already says it
+  > .sign {
+    clip-path: inset(50%);
+  }
+}
+
+.nested {
+  margin-block-start: var(--spacing-sm);
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  .name {
+    font-weight: 400;
+  }
+}
+
+.sign {
+  // Says which side; not a button to add with
+  color: color-mix(in srgb, var(--tone) 55%, var(--text-primary));
+
+  svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 3;
+  }
+}
+
+.argumentText {
+  margin: 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.together {
+  display: inline-flex;
+  color: var(--text-primary);
+}
+
+.verdict {
+  --tone: var(--text-secondary);
+  display: inline-flex;
+  color: var(--text-primary);
+
+  &--stands {
+    --tone: var(--agree);
+  }
+
+  &--falls {
+    --tone: var(--disagree);
+  }
+
+  svg {
+    fill: color-mix(in srgb, var(--tone) 35%, transparent);
+  }
+}
+
+.host {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.parent {
+  margin: 0;
+  padding: 0;
+  color: var(--text-body);
+  font-style: italic;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.step {
+  width: 44px;
+  height: 44px;
+}
+
+.question {
+  width: 100%;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.add,
+.chip,
+.summary,
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: 44px;
+  padding-inline: var(--spacing-sm);
+  text-align: start;
+}
+
+.add {
+  justify-self: start;
+  font-weight: 600;
+}
+
+.summary {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.composer {
+  display: grid;
+  margin-block-start: var(--spacing-sm);
+  gap: var(--spacing-xs);
+  width: 100%;
+
+  textarea,
+  input[type='url'] {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--spacing-sm);
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-md);
+    background: var(--card-default);
+    color: var(--text-primary);
+    font: inherit;
+  }
+}
+
+.choice {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.polarity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: var(--spacing-xs);
+  min-height: 44px;
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--btn-primary);
+    outline-offset: 2px;
+  }
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.bar button,
+.section button {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

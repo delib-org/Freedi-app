@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId, getVerifiedDisplayName } from '@/lib/auth/requestIdentity';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
+import type { Firestore } from 'firebase-admin/firestore';
+import { isDocumentInResearchMode } from '@/lib/admin/documentStatus';
+import { denyForeignResearchTarget } from '@/lib/researchMode/access';
+import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
 import {
 	clearTestData,
 	purgeUserData,
 	deleteStatement,
+	isDocumentText,
 	restoreBatch,
 	listBatches,
 } from '@/lib/admin/dataManagement';
@@ -61,6 +66,10 @@ interface DataManagementRequest {
 	confirmTitle?: string;
 }
 
+async function rescoreIfResearch(db: Firestore, docId: string): Promise<void> {
+	if (await isDocumentInResearchMode(db, docId)) await requestJob(db, 'document', docId);
+}
+
 /**
  * POST /api/admin/data-management/[docId]
  * Destructive admin actions. All deletions are recoverable via `restore`.
@@ -91,6 +100,7 @@ export async function POST(
 		switch (body.action) {
 			case 'clearTestData': {
 				const result = await clearTestData(db, docId, userId, adminName, now);
+				await rescoreIfResearch(db, docId);
 
 				return NextResponse.json({ success: true, ...result });
 			}
@@ -100,6 +110,7 @@ export async function POST(
 					return NextResponse.json({ error: 'targetUserId is required' }, { status: 400 });
 				}
 				const result = await purgeUserData(db, docId, body.targetUserId, userId, adminName, now);
+				await rescoreIfResearch(db, docId);
 
 				return NextResponse.json({ success: true, ...result });
 			}
@@ -108,7 +119,13 @@ export async function POST(
 				if (!body.statementId) {
 					return NextResponse.json({ error: 'statementId is required' }, { status: 400 });
 				}
+				const foreign = await denyForeignResearchTarget(db, body.statementId, docId);
+				if (foreign) return foreign;
+				if (await isDocumentText(db, body.statementId)) {
+					return NextResponse.json({ error: 'This proposal became the text of the document' }, { status: 409 });
+				}
 				const result = await deleteStatement(db, docId, body.statementId, userId, adminName, now);
+				await rescoreIfResearch(db, docId);
 
 				return NextResponse.json({ success: true, ...result });
 			}
@@ -118,6 +135,7 @@ export async function POST(
 					return NextResponse.json({ error: 'batchId is required' }, { status: 400 });
 				}
 				const result = await restoreBatch(db, docId, body.batchId, userId, now);
+				await rescoreIfResearch(db, docId);
 
 				return NextResponse.json({ success: true, ...result });
 			}

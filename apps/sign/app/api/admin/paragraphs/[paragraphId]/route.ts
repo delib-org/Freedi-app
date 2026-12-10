@@ -3,6 +3,8 @@ import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, Paragraph, ParagraphType, Statement, StatementType } from '@freedi/shared-types';
+import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
+import { wasWordingTested } from '@/lib/researchMode/wordings';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -103,6 +105,12 @@ export async function PATCH(
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
+    const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+    if (foreign) return foreign;
+    if (adminAccess.isViewer && (await findPlace(db, paragraphId))) {
+      return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
+    }
+
     // Verify paragraph exists
     const paragraphRef = db.collection(Collections.statements).doc(paragraphId);
     const paragraphSnap = await paragraphRef.get();
@@ -130,6 +138,16 @@ export async function PATCH(
 
     if (!content) {
       return NextResponse.json({ error: 'Missing content field' }, { status: 400 });
+    }
+
+    const place = await findPlace(db, paragraphId);
+    if (place && content !== place.paragraph.statement) {
+      const wasTested =
+        place.paragraph.researchCurrentWordingId !== undefined ||
+        (await db.runTransaction((transaction) => wasWordingTested(transaction, db, place.paragraph)));
+      if (wasTested) {
+        return NextResponse.json({ error: 'This text was already tested. Propose a new wording instead.' }, { status: 409 });
+      }
     }
 
     // Update the paragraph statement

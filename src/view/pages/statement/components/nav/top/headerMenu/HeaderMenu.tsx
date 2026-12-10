@@ -11,12 +11,15 @@ import TriangleIcon from '@/assets/icons/triangle.svg?react';
 import HomeIcon from '@/assets/icons/homeIcon.svg?react';
 import MapIcon from '@/assets/icons/navMainPageIcon.svg?react';
 import AskIcon from '@/assets/icons/addQuestion.svg?react';
+import GlobeIcon from '@/assets/icons/globe.svg?react';
+import { ChevronDown, FileSignature } from 'lucide-react';
 
 // Components
 import Menu from '@/view/components/menu/Menu';
 import MenuOption from '@/view/components/menu/MenuOption';
 import ChangeLanguage from '@/view/components/changeLanguage/ChangeLanguage';
 import LanguagePill from '@/view/components/atomic/atoms/LanguagePill/LanguagePill';
+import { LANGUAGES } from '@/constants/Languages';
 
 // Styles
 import styles from './HeaderMenu.module.scss';
@@ -43,6 +46,8 @@ interface HeaderMenuProps {
 	isFollowMeActive?: boolean;
 	/** 'tint' sits on a tinted header: no painted wrapper, language moves into the menu. */
 	variant?: 'default' | 'tint';
+	/** When set, the menu has an "Open in Sign" row right after Share. */
+	signUrl?: string;
 	/** Extra rows appended to the menu (e.g. notification settings). */
 	extraItems?: ReactNode;
 }
@@ -66,10 +71,12 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 	onAskQuestion,
 	isFollowMeActive,
 	variant = 'default',
+	signUrl,
 	extraItems,
 }) => {
 	const [showLanguagePopover, setShowLanguagePopover] = useState(false);
 	const languagePillRef = useRef<HTMLButtonElement>(null);
+	const languageRowRef = useRef<HTMLButtonElement>(null);
 
 	const menuIconStyle = {
 		color: headerStyle.backgroundColor,
@@ -98,6 +105,38 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				/>
 			)}
 		</span>
+	);
+
+	const currentLanguageName = LANGUAGES.find((lang) => lang.code === currentLanguage)?.label ?? '';
+
+	// In the tint menu the language is an ordinary row; its list opens in place under it.
+	const languageRow = (
+		<>
+			<MenuOption
+				label={t('Language')}
+				icon={<GlobeIcon style={{ width: '24px' }} />}
+				onOptionClick={() => setShowLanguagePopover((prev) => !prev)}
+				buttonRef={languageRowRef}
+				aria-expanded={showLanguagePopover}
+			>
+				<span className={styles.languageCurrent}>{currentLanguageName}</span>
+				<span
+					className={`${styles.languageChevron} ${showLanguagePopover ? styles['languageChevron--open'] : ''}`}
+				>
+					<ChevronDown size={16} aria-hidden="true" />
+				</span>
+			</MenuOption>
+			{showLanguagePopover && (
+				<div className={styles.menuLanguage}>
+					<ChangeLanguage
+						onClose={() => setShowLanguagePopover(false)}
+						returnFocusRef={languageRowRef}
+						isInline
+						align="end"
+					/>
+				</div>
+			)}
+		</>
 	);
 
 	const handleNavigateToMap = (screen: Screen) => {
@@ -146,6 +185,13 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					icon={<ShareIcon style={menuIconStyle} />}
 					onOptionClick={onShare}
 				/>
+				{signUrl && (
+					<MenuOption
+						label={t('Open in Sign')}
+						icon={<FileSignature size={20} style={{ width: '24px' }} />}
+						onOptionClick={() => window.location.assign(signUrl)}
+					/>
+				)}
 
 				<MenuOption
 					label={t('Agreement Map')}
@@ -203,7 +249,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					</>
 				)}
 				{extraItems}
-				{isTint && <div className={styles.menuLanguage}>{languagePill}</div>}
+				{isTint && languageRow}
 			</Menu>
 
 			{variant === 'default' && languagePill}

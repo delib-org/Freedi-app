@@ -3,6 +3,7 @@ import { Collections, getRandomUID, isHomeId } from '@freedi/shared-types';
 import type { ClassGameSnapshot, ClassLessonLink, Statement, User } from '@freedi/shared-types';
 import { logError } from '../utils/errorHandling';
 import { ClassroomError } from './classroomErrors';
+import { publicUser } from './creatorPublic';
 import { asTopLevelLesson, buildLessonFromSnapshot, generateClassCode } from './cloneLesson';
 import {
 	readHomeAdmins,
@@ -73,7 +74,7 @@ async function adminUsers(actor: User, target: HomeTarget, resolve: ResolveUsers
 	const others = target.adminUids.filter((uid) => uid !== actor.uid);
 	const resolved = others.length > 0 ? await resolve(others) : [];
 
-	return [actor, ...resolved];
+	return [actor, ...resolved.map(publicUser)];
 }
 
 /** Best effort, after the commit: a failure leaves copies the next start retries. */
@@ -104,12 +105,14 @@ export async function startLessonUnderHome(
 	const random = deps.random ?? Math.random;
 	const newId = deps.newId ?? getRandomUID;
 	const { target, newMainId } = input;
+	// The creator of every statement written here: no email, no photo (class pentest H-1).
+	const actor = publicUser(input.actor);
 	// A client-chosen id must never take a home's id (it would squat that home).
 	if (isHomeId(newMainId) || newMainId === target?.homeId) {
 		throw new ClassroomError('invalid-argument', 'newMainId must be a new id');
 	}
 	const users = target
-		? await adminUsers(input.actor, target, deps.resolveUsers ?? resolveUsersFromAuth)
+		? await adminUsers(actor, target, deps.resolveUsers ?? resolveUsersFromAuth)
 		: [];
 	const statements = firestore.collection(Collections.statements);
 	const mainRef = statements.doc(newMainId);
@@ -162,7 +165,7 @@ export async function startLessonUnderHome(
 				existing: homeSnap.exists ? (homeSnap.data() as Statement) : undefined,
 				existingAdmins: admins,
 				systemAdmins,
-				creator: input.actor,
+				creator: actor,
 				users,
 				now: at,
 			}).revokedUids;
@@ -172,7 +175,7 @@ export async function startLessonUnderHome(
 			homeId: target?.homeId ?? NO_HOME,
 			lessonId: newMainId,
 			title: input.title,
-			creator: input.actor,
+			creator: actor,
 			classCode,
 			now: at,
 			newId,

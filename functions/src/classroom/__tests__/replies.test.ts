@@ -1,5 +1,6 @@
+import type { Firestore } from 'firebase-admin/firestore';
 import type { Message } from 'firebase-admin/messaging';
-import { CLASS_REPLY_MAX_LENGTH } from '@freedi/shared-types';
+import { CLASS_LANGUAGE_FLAGS_COLLECTION, CLASS_REPLY_MAX_LENGTH } from '@freedi/shared-types';
 import type { ClassPostReplyRequest } from '@freedi/shared-types';
 import { postReply } from '../fn_classPostReply';
 import type { PostReplyDeps } from '../fn_classPostReply';
@@ -99,7 +100,7 @@ function harness(flagged = false, invalid: string[] = []): Harness {
 		sent,
 		clock,
 		deps: {
-			detect: async () => flagged,
+			detect: async () => (flagged ? 'offensive' : 'clean'),
 			send: async (messages) => {
 				sent.push(messages);
 
@@ -152,6 +153,21 @@ describe('classPostReply', () => {
 			classReply: { role: 'author' },
 		});
 		expect(fake.read(`statements/${PROPOSAL}`)).toMatchObject({ replyCount: 2 });
+	});
+
+	it('publishes a reply the check could not judge, marked for the teacher', async () => {
+		const fake = seedLesson();
+		const h = harness();
+		const request = req();
+		const res = await postReply(fake.asFirestore(), CLASSMATE, request, {
+			...h.deps,
+			detect: async () => 'unchecked',
+		});
+		expect(res).toEqual({ ok: true, replyId: request.replyId });
+		expect(fake.read(`statements/${request.replyId}`)).toMatchObject({
+			classLanguageUncheckedAt: NOW,
+		});
+		expect(fake.list(CLASS_LANGUAGE_FLAGS_COLLECTION)).toHaveLength(0);
 	});
 
 	it('refuses hurtful words: nothing written, the client keeps the text', async () => {
@@ -223,6 +239,37 @@ describe('classPostReply', () => {
 		expect(fake.read(`statements/${PROPOSAL}`)).toMatchObject({ replyCount: 1 });
 	});
 
+	it('does not answer ok for a replyId that is any other existing doc (class pentest L-5)', async () => {
+		const fake = seedLesson();
+		const db = fake.asFirestore();
+		const before = fake.read(`statements/${PROPOSAL}`);
+		for (const taken of [PROPOSAL, 'answer', 'ch', MAIN]) {
+			await expect(
+				postReply(
+					db,
+					CLASSMATE,
+					{ mainId: MAIN, proposalId: PROPOSAL, replyId: taken, text: 'Hi' },
+					harness().deps,
+				),
+			).rejects.toMatchObject({ code: 'already-exists' });
+		}
+		expect(fake.read(`statements/${PROPOSAL}`)).toEqual(before);
+	});
+
+	it("does not answer ok for another student's reply id, nor for the same id under another proposal", async () => {
+		const fake = seedLesson();
+		const db = fake.asFirestore();
+		const mine = req();
+		await postReply(db, CLASSMATE, mine, harness().deps);
+		await expect(postReply(db, AUTHOR, mine, harness().deps)).rejects.toMatchObject({
+			code: 'already-exists',
+		});
+		fake.seed('statements/p2', { ...fake.read(`statements/${PROPOSAL}`), statementId: 'p2' });
+		await expect(
+			postReply(db, CLASSMATE, { ...mine, proposalId: 'p2' }, harness().deps),
+		).rejects.toMatchObject({ code: 'already-exists' });
+	});
+
 	it('pushes the author once per window, with no reply text or name in the body', async () => {
 		const fake = seedLesson();
 		device(fake, 'tok-a');
@@ -255,6 +302,44 @@ describe('classPostReply', () => {
 			replyPushBody('en', 3),
 		);
 		expect(fake.read(`statements/${PROPOSAL}`)).toMatchObject({ replyPushCount: 2 });
+	});
+
+	it('answers sent when the unread count fails after the reply is saved', async () => {
+		const fake = seedLesson();
+		device(fake, 'tok-a');
+		const base = fake.asFirestore();
+		let committed = false;
+		// Every read after the commit fails, as a Firestore outage would.
+		const flaky = new Proxy(base, {
+			get(target, prop, receiver) {
+				if (prop === 'runTransaction') {
+					return async (fn: Parameters<Firestore['runTransaction']>[0]) => {
+						const result = await target.runTransaction(fn);
+						committed = true;
+
+						return result;
+					};
+				}
+				if (prop === 'collection' && committed) {
+					return () => {
+						throw new Error('unavailable');
+					};
+				}
+
+				return Reflect.get(target, prop, receiver);
+			},
+		});
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const h = harness();
+		const request = req();
+		await expect(postReply(flaky, CLASSMATE, request, h.deps)).resolves.toEqual({
+			ok: true,
+			replyId: request.replyId,
+		});
+		expect(fake.read(`statements/${request.replyId}`)).toBeDefined();
+		expect(h.sent).toHaveLength(0);
+		expect(consoleError).toHaveBeenCalled();
+		consoleError.mockRestore();
 	});
 
 	it('never pushes the author about their own reply, and drops invalid devices', async () => {

@@ -1,28 +1,23 @@
 import m from 'mithril';
-import {
-	noDeviceCountOf,
-	supportBySide,
-	type Statement,
-	type StatementSubscription,
-} from '@freedi/shared-types';
+import { noDeviceCountOf, studentCountOf, type Statement } from '@freedi/shared-types';
 import '@/styles/student-c3.scss';
+import '@/styles/night/c3.scss';
 import { StudentFrame } from '@/components/StudentFrame';
 import { t } from '@/lib/i18n';
 import { getChallengeQuestion } from '@/lib/lesson';
 import { getSubQuestions } from '@/lib/store';
 import { classState } from '@/lib/classroom/classState';
-import { listenRoster } from '@/lib/classroom/listeners';
 import { currentUid } from '@/lib/classroom/c3Data';
 import { setMyDecisionSupport } from '@/lib/classroom/studentWrites';
 import { gateOf, sideNamesOf } from '@/lib/classroom/classSettings';
-import { presentCount, summaryOf } from '@/lib/classroom/voteSummary';
+import { summaryOf } from '@/lib/classroom/voteSummary';
 import { liveResultsOn, supportVisibleToClass } from '@/lib/classroom/voteResults';
-import type { Unsubscribe } from '@/lib/firebase';
 import { DecisionCard } from './DecisionCard';
 import { ErrorLine } from './ErrorLine';
 import { FlowFeed } from './FlowFeed';
 import { RateFaces } from './RateFaces';
 import { SupportBySide } from './SupportBySide';
+import { supportForScreen } from '@/lib/classroom/registrationSupport';
 import { VoteResults } from './VoteResults';
 
 export interface SummaryScreenAttrs {
@@ -31,8 +26,6 @@ export interface SummaryScreenAttrs {
 
 class SummaryState {
 	feed = new FlowFeed();
-	roster: StatementSubscription[] = [];
-	rosterStop: Unsubscribe | null = null;
 	pending: number | undefined;
 	error: string | null = null;
 }
@@ -46,22 +39,11 @@ class SummaryState {
  */
 export const SummaryScreen: m.ClassComponent<SummaryScreenAttrs> = {
 	oninit(vnode) {
-		const self = new SummaryState();
-		(vnode.state as { self?: SummaryState }).self = self;
-		self.rosterStop = listenRoster(
-			vnode.attrs.main.statementId,
-			(subs) => {
-				self.roster = subs;
-				m.redraw();
-			},
-			(error) => console.error('[C3] roster listener error:', error),
-		);
+		(vnode.state as { self?: SummaryState }).self = new SummaryState();
 	},
 
 	onremove(vnode) {
-		const self = (vnode.state as { self?: SummaryState }).self;
-		self?.feed.stop();
-		self?.rosterStop?.();
+		(vnode.state as { self?: SummaryState }).self?.feed.stop();
 	},
 
 	view(vnode) {
@@ -69,15 +51,19 @@ export const SummaryScreen: m.ClassComponent<SummaryScreenAttrs> = {
 		const { main } = vnode.attrs;
 		const challenge = getChallengeQuestion(getSubQuestions());
 		self.feed.sync(main, main.statementId, null, [], false);
+		// The class size from the server: a phone may not read the class's subscriptions (Trello sN881XCU).
+		const students = studentCountOf(main);
 		const summary = summaryOf({
 			ballot: challenge?.statementSettings?.ballot ?? null,
 			selections: challenge?.selections,
 			proposals: self.feed.options,
-			present: presentCount(self.roster, main.creatorId) + noDeviceCountOf(main),
+			present: (students ?? 0) + noDeviceCountOf(main),
 			resultsShown: liveResultsOn(challenge),
 		});
-		const mine = self.pending ?? classState.mySubscription?.decisionSupport;
-		const result = supportBySide(self.roster, gateOf(challenge, main));
+		const mine = self.pending ?? classState.mySide?.decisionSupport;
+		const shared = supportVisibleToClass(challenge);
+		// Totals from the server (the sides are private), only when the teacher shared them.
+		const registered = supportForScreen(main, main.statementId, shared);
 		const rate = (score: number): void => {
 			self.pending = score;
 			self.error = null;
@@ -104,7 +90,12 @@ export const SummaryScreen: m.ClassComponent<SummaryScreenAttrs> = {
 						note: summary.kind === 'none' ? note : null,
 					})
 				: null,
-			m(VoteResults, { summary, proposals: self.feed.options, uid: currentUid() }),
+			m(VoteResults, {
+				summary,
+				proposals: self.feed.options,
+				uid: currentUid(),
+				turnoutShown: students !== null,
+			}),
 			summary.showSupport
 				? [
 						m('h2.summary__ask', { id: 'summary-ask' }, t('summary.how_much')),
@@ -115,11 +106,11 @@ export const SummaryScreen: m.ClassComponent<SummaryScreenAttrs> = {
 							testPrefix: 'support-face',
 						}),
 						m(ErrorLine, { message: self.error }),
-						supportVisibleToClass(challenge)
+						shared && registered.kind === 'ready'
 							? m(SupportBySide, {
-									result,
+									result: registered.result,
 									gate: gateOf(challenge, main),
-									names: sideNamesOf(main),
+									names: registered.names ?? sideNamesOf(main),
 								})
 							: m('p.summary__support-later', { role: 'status' }, t('summary.support_later')),
 					]

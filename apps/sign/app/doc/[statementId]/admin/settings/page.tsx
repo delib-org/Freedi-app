@@ -12,6 +12,8 @@ import { TextDirection, TocPosition, ExplanationVideoMode, FooterMode, DEFAULT_L
 import GoogleDocsImport from '@/components/import/GoogleDocsImport';
 import { useAdminContext } from '../AdminContext';
 import DangerZone from '../DangerZone';
+import ResearchModeSettings from './ResearchModeSettings';
+import type { ResearchModeSettings as ResearchModeFields } from '@freedi/shared-types';
 import styles from '../admin.module.scss';
 
 /**
@@ -32,7 +34,7 @@ function getYouTubeEmbedUrl(url: string): string {
   return '';
 }
 
-interface Settings {
+interface Settings extends ResearchModeFields {
   allowComments: boolean;
   allowApprovals: boolean;
   enableSuggestions: boolean;
@@ -426,6 +428,14 @@ export default function AdminSettingsPage() {
           />
         </div>
       </section>
+
+      <ResearchModeSettings
+        settings={settings}
+        onChange={(change) => {
+          setSettings((prev) => ({ ...prev, ...change }));
+          setSaved(false);
+        }}
+      />
 
       {/* Header Styling Settings */}
       <section className={styles.settingsSection}>

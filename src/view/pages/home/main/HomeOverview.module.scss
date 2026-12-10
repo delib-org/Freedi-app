@@ -46,6 +46,19 @@
 		line-height: 1.5;
 	}
 
+	&__results {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	&__resultsTitle {
+		margin: 0;
+		color: var(--text-title);
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
 	&__lists,
 	&__stack {
 		display: flex;

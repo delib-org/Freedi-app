@@ -18,7 +18,7 @@ let _generativeModel: CompatGenerativeModel | null = null;
 /**
  * Initializes and retrieves the Generative AI model.
  */
-async function getGenerativeAIModel(): Promise<CompatGenerativeModel> {
+export async function getGenerativeAIModel(): Promise<CompatGenerativeModel> {
 	if (_generativeModel) {
 		return _generativeModel;
 	}

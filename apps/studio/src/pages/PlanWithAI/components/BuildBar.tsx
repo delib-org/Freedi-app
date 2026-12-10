@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import type { StudioPlan } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { Button } from '@/components/atomic/atoms/Button';
-import ConfirmDialog from '@/pages/QuestionDashboard/components/ConfirmDialog';
+import ConfirmDialog from '@/pages/_activity/ConfirmDialog';
 import type { PlanPhase } from '../planTypes';
 
 /**

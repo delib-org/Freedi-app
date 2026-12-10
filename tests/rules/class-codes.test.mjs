@@ -10,13 +10,18 @@ import {
 	setDoc,
 	updateDoc,
 	where,
+	writeBatch,
 } from 'firebase/firestore';
 import { makeEnv, seed } from './helpers.mjs';
 
 /**
  * `classCodes/{code}` is join-class's six-digit class code -> workspace lookup
- * behind /c/:code. Any signed-in user reads it (students are anonymous); only
- * an admin of the workspace it points at creates or updates it; nobody deletes.
+ * behind /c/:code. Students resolve codes through the rate-limited
+ * classResolveCode callable (audit S9), so only an admin of the workspace a code
+ * points at reads it; a missing code is refused like anyone else's (class pen
+ * test X4b: no free-code oracle). Only that admin creates it, for a lesson
+ * with no code yet, in the write that stamps it on the lesson (X8), or
+ * updates it; nobody deletes.
  */
 describe('classCodes', () => {
 	let env;
@@ -34,6 +39,14 @@ describe('classCodes', () => {
 	before(async () => {
 		env = await makeEnv('class-codes');
 		await seed(env, async (db) => {
+			await setDoc(doc(db, 'statements', MAIN), {
+				statementId: MAIN,
+				statement: 'lesson',
+				parentId: 'top',
+				topParentId: MAIN,
+				creatorId: TEACHER,
+				statementSettings: { lessonPlan: { steps: ['waiting'], stepIndex: 0 } },
+			});
 			await setDoc(doc(db, 'statementsSubscribe', `${TEACHER}--${MAIN}`), {
 				statementId: MAIN,
 				userId: TEACHER,
@@ -57,8 +70,15 @@ describe('classCodes', () => {
 		await env?.cleanup();
 	});
 
-	it('lets any signed-in user resolve a code', async () => {
-		await assertSucceeds(getDoc(doc(env.authenticatedContext(STUDENT).firestore(), 'classCodes', CODE)));
+	it("lets the workspace's admin read its code, and nobody else (audit S9)", async () => {
+		await assertSucceeds(getDoc(doc(env.authenticatedContext(TEACHER).firestore(), 'classCodes', CODE)));
+		await assertFails(getDoc(doc(env.authenticatedContext(STUDENT).firestore(), 'classCodes', CODE)));
+		await assertFails(getDoc(doc(env.authenticatedContext(OTHER_TEACHER).firestore(), 'classCodes', CODE)));
+	});
+
+	it('refuses a get of a free code too: a used code and a free one look the same (X4b)', async () => {
+		await assertFails(getDoc(doc(env.authenticatedContext(OTHER_TEACHER).firestore(), 'classCodes', '999999')));
+		await assertFails(getDoc(doc(env.authenticatedContext(TEACHER).firestore(), 'classCodes', '999999')));
 	});
 
 	it('refuses listing the collection, even when signed in', async () => {
@@ -71,9 +91,13 @@ describe('classCodes', () => {
 		await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'classCodes', CODE)));
 	});
 
-	it('lets an admin of the workspace create a code for it', async () => {
+	it('lets an admin of a lesson with no code claim one, in the write that stamps it on the lesson', async () => {
 		const db = env.authenticatedContext(TEACHER).firestore();
-		await assertSucceeds(setDoc(doc(db, 'classCodes', '654321'), entry()));
+		await assertFails(setDoc(doc(db, 'classCodes', '654321'), entry()));
+		const batch = writeBatch(db);
+		batch.set(doc(db, 'classCodes', '654321'), entry());
+		batch.set(doc(db, 'statements', MAIN), { statementSettings: { classCode: '654321' }, lastUpdate: T0 }, { merge: true });
+		await assertSucceeds(batch.commit());
 	});
 
 	it('refuses a student creating a code', async () => {

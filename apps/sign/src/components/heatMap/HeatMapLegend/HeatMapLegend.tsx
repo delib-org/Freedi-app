@@ -1,8 +1,9 @@
 'use client';
 
 import clsx from 'clsx';
+import { useTranslation } from '@freedi/shared-i18n/next';
 import { useHeatMapStore, selectHeatMapConfig, selectIsHeatMapLoading } from '@/store/heatMapStore';
-import { HeatMapType, HeatLevel } from '@/types/heatMap';
+import { HeatMapType, HeatLevel, isResearchHeatType } from '@/types/heatMap';
 import styles from './HeatMapLegend.module.scss';
 
 interface HeatMapLegendProps {
@@ -18,6 +19,14 @@ interface LegendConfig {
     label: string;
   }>;
 }
+
+const SIGNED_LEVELS: LegendConfig['levels'] = [
+  { level: 1, label: '-1 to -0.5' },
+  { level: 2, label: '-0.5 to -0.1' },
+  { level: 3, label: '-0.1 to +0.1' },
+  { level: 4, label: '+0.1 to +0.5' },
+  { level: 5, label: '+0.5 to +1' },
+];
 
 const LEGEND_CONFIGS: Record<Exclude<HeatMapType, 'none'>, LegendConfig> = {
   approval: {
@@ -80,9 +89,35 @@ const LEGEND_CONFIGS: Record<Exclude<HeatMapType, 'none'>, LegendConfig> = {
       { level: 5, label: '11+' },
     ],
   },
+  // Research Mode: title and ends are translation keys
+  corroboration: {
+    title: 'researchMode.corroboration',
+    lowLabel: 'heatMap.fails',
+    highLabel: 'heatMap.holds',
+    levels: [
+      { level: 1, label: '<30%' },
+      { level: 2, label: '30-44%' },
+      { level: 3, label: '45-54%' },
+      { level: 4, label: '55-69%' },
+      { level: 5, label: '70%+' },
+    ],
+  },
+  evaluation: {
+    title: 'researchMode.evaluation',
+    lowLabel: 'heatMap.against',
+    highLabel: 'heatMap.for',
+    levels: SIGNED_LEVELS,
+  },
+  combined: {
+    title: 'researchMode.combinedScore',
+    lowLabel: 'heatMapLow',
+    highLabel: 'heatMapHigh',
+    levels: SIGNED_LEVELS,
+  },
 };
 
 export default function HeatMapLegend({ className }: HeatMapLegendProps) {
+  const { t } = useTranslation();
   const config = useHeatMapStore(selectHeatMapConfig);
   const isLoading = useHeatMapStore(selectIsHeatMapLoading);
 
@@ -91,7 +126,10 @@ export default function HeatMapLegend({ className }: HeatMapLegendProps) {
     return null;
   }
 
-  const legendConfig = LEGEND_CONFIGS[config.type];
+  const { type } = config;
+  const say = (text: string): string => (isResearchHeatType(type) ? t(text) : text);
+  const legend = LEGEND_CONFIGS[type];
+  const legendConfig = { ...legend, title: say(legend.title), lowLabel: say(legend.lowLabel), highLabel: say(legend.highLabel) };
 
   return (
     <div
@@ -119,7 +157,9 @@ export default function HeatMapLegend({ className }: HeatMapLegendProps) {
               className={styles.colorSwatch}
               aria-hidden="true"
             />
-            <span className={styles.label}>{label}</span>
+            <span className={styles.label}>
+              <bdi dir="ltr">{label}</bdi>
+            </span>
           </div>
         ))}
       </div>

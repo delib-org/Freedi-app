@@ -1,22 +1,43 @@
 import m from 'mithril';
-import type { ClassTable, StatementSubscription } from '@freedi/shared-types';
+import type {
+	ClassSide,
+	ClassSideLock,
+	ClassTable,
+	StatementSubscription,
+} from '@freedi/shared-types';
 import type { Unsubscribe } from '../firebase';
 import { ensureMemberSubscription } from './studentWrites';
 import { initServerClock } from './serverClock';
 import { getMainStatement, getSubQuestions } from '../store';
 import { getChallengeQuestion, lessonStepOf } from '../lessonCore';
-import { startStudentNotices } from './studentNotices';
+import { showStudentNotice, startStudentNotices } from './studentNotices';
 import type { NoticeSnapshot } from './noticeLogic';
-import { listenMySubscription, listenRoster, listenTable, listenTables } from './listeners';
+import {
+	listenMySide,
+	listenMySubscription,
+	listenSideLock,
+	listenRoster,
+	listenTable,
+	listenTables,
+	readMySubscriptionFromServer,
+} from './listeners';
+import type { RosterSubscription } from './rosterPrivacy';
+import { OptimisticOverlay } from './optimisticOverlay';
+import type { TableChange } from './tableOptimism';
+import { captureException } from '../sentry';
+import { onUserReplaced } from '../user';
+import { t } from '../i18n';
 
 /**
  * Module-level classroom state that views read (Join's store pattern: plain
  * module state + `m.redraw()` when a listener delivers). Views never hold their
  * own copies; they call `watchClass` in oninit and the returned stop in onremove.
  *
- *   student: mySubscription (side / camp / decisionSupport / tableId) and the
- *            student's own `table` (re-targeted when `tableId` changes)
- *   teacher: `tables` (all, sorted by n) and `roster` (all subscriptions)
+ *   student: mySubscription (tableId, sidePickedAt), mySide (their own private
+ *            side / camp / decisionSupport) and the student's own `table`
+ *            (re-targeted when `tableId` changes)
+ *   teacher: `tables` (all, sorted by n) and `roster` (all subscriptions, never
+ *            anyone's side: see rosterPrivacy.ts)
  */
 
 export interface ClassState {
@@ -29,8 +50,12 @@ export interface ClassState {
 	mySubscription: StatementSubscription | null;
 	/** The listener on `mySubscription` has answered once (null then means "no such doc"). */
 	mySubscriptionLoaded: boolean;
-	/** Every subscription of the workspace (teacher / projector). */
-	roster: StatementSubscription[];
+	/** The signed-in student's own private side doc (null until they pick or rate). */
+	mySide: ClassSide | null;
+	/** The lesson's side lock (decision C): set = sides frozen for good. Student only. */
+	sideLock: ClassSideLock | null;
+	/** Every subscription of the workspace (teacher / projector), without any side. */
+	roster: RosterSubscription[];
 }
 
 export const classState: ClassState = {
@@ -39,15 +64,69 @@ export const classState: ClassState = {
 	tables: [],
 	mySubscription: null,
 	mySubscriptionLoaded: false,
+	mySide: null,
+	sideLock: null,
 	roster: [],
 };
 
+/**
+ * What the server last sent for the tables, apart from `classState`, which shows
+ * it with the pending optimistic changes laid over it (see optimisticOverlay.ts).
+ * The student's own table is a list of one so the same changes apply to it.
+ */
+const server: { tables: ClassTable[]; table: ClassTable | null } = { tables: [], table: null };
+
+function showTables(): void {
+	classState.tables = tableOverlay.view(server.tables);
+	classState.table = server.table ? (tableOverlay.view([server.table])[0] ?? null) : null;
+}
+
+const tableOverlay = new OptimisticOverlay<ClassTable[]>(
+	() => {
+		showTables();
+		m.redraw();
+	},
+	(error) => captureException(error, { operation: 'classState.optimisticTables' }),
+);
+
+/**
+ * Run a table call and show its expected result at once. If the call fails the
+ * screen goes back to the server's data and the error is thrown to the caller.
+ * A `null` change just runs the call.
+ */
+export function trackTableChange<R>(
+	change: TableChange | null,
+	call: () => Promise<R>,
+): Promise<R> {
+	// What the server shows now: a snapshot that merely repeats it cannot confirm the change.
+	const baseline = server.tables.length > 0 ? server.tables : server.table ? [server.table] : [];
+
+	return change ? tableOverlay.track(change, call, baseline) : call();
+}
+
+function setServerTables(tables: ClassTable[]): void {
+	server.tables = tables;
+	tableOverlay.reconcile(tables);
+	showTables();
+}
+
+function setServerTable(table: ClassTable | null): void {
+	server.table = table;
+	if (table) tableOverlay.reconcile([table]);
+	showTables();
+}
+
 export function resetClassState(mainId: string | null = null): void {
+	tableOverlay.clear();
+	server.tables = [];
+	server.table = null;
 	classState.mainId = mainId;
 	classState.table = null;
 	classState.tables = [];
 	classState.mySubscription = null;
 	classState.mySubscriptionLoaded = false;
+	classState.mySide = null;
+	classState.sideLock = null;
 	classState.roster = [];
 }
 
@@ -71,14 +150,60 @@ function readNoticeSnapshot(): NoticeSnapshot | null {
 	};
 }
 
+/** Firestore's refusal to read: `code` is "permission-denied". */
+export function isPermissionDenied(error: unknown): boolean {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'code' in error &&
+		(error as { code?: unknown }).code === 'permission-denied'
+	);
+}
+
+/** How long a table denial waits for the student's subscription to show they were moved. */
+export const MOVE_CONFIRM_WAIT_MS = 4_000;
+
 export type ClassWatchRole = 'student' | 'teacher';
+
+export interface ClassWatchOptions {
+	/**
+	 * Student role: join the lesson as soon as the screen opens (the ordinary join). False in a
+	 * connected lesson, where everyone comes in through the name gate (`classArriveByName`).
+	 */
+	autoJoin?: boolean;
+}
 
 /**
  * Start the listeners for a role and return one stop function.
- * student: ensures the member subscription exists, then my subscription + my table.
+ * student: ensures the member subscription exists, then my subscription, my side + my table.
  * teacher: all tables + the roster.
  */
-export function watchClass(mainId: string, role: ClassWatchRole): () => void {
+export function watchClass(
+	mainId: string,
+	role: ClassWatchRole,
+	options: ClassWatchOptions = {},
+): () => void {
+	let stopInner = startWatching(mainId, role, options);
+	if (role !== 'student') return stopInner;
+	// The phone was signed in again as another anonymous student: every listener above belongs
+	// to the old uid, so they start again for the new one and the student is told.
+	const stopUserWatch = onUserReplaced(() => {
+		stopInner();
+		stopInner = startWatching(mainId, role, options);
+		showStudentNotice(t('identity.replaced'));
+	});
+
+	return () => {
+		stopUserWatch();
+		stopInner();
+	};
+}
+
+function startWatching(
+	mainId: string,
+	role: ClassWatchRole,
+	options: ClassWatchOptions,
+): () => void {
 	resetClassState(mainId);
 	void initServerClock();
 	const stops: Unsubscribe[] = [];
@@ -90,12 +215,36 @@ export function watchClass(mainId: string, role: ClassWatchRole): () => void {
 		console.error('[Classroom] listener error:', error);
 	};
 
+	// A student who is moved loses the right to read the old table, often before their own
+	// subscription (with the new tableId) reaches the server or this phone. So a permission-denied
+	// on a table is confirmed first: the server's copy of the subscription, then the next
+	// subscription snapshot within MOVE_CONFIRM_WAIT_MS. If the subscription no longer names that
+	// table the denial is expected and the stream just stops. Otherwise it is a real fault and
+	// takes the normal error path (log, onError, retries).
+	const moveWaiters: Array<() => void> = [];
+
+	const confirmMoved = (failedTableId: string) => async (): Promise<boolean> => {
+		const moved = (): boolean => stopped || watchedTableId !== failedTableId;
+		if (moved()) return true;
+		const sub = await readMySubscriptionFromServer(mainId);
+		if (sub?.tableId !== failedTableId || moved()) return true;
+		await new Promise<void>((resolve) => {
+			const timer = setTimeout(resolve, MOVE_CONFIRM_WAIT_MS);
+			moveWaiters.push(() => {
+				clearTimeout(timer);
+				resolve();
+			});
+		});
+
+		return moved();
+	};
+
 	if (role === 'teacher') {
 		stops.push(
 			listenTables(
 				mainId,
 				(tables) => {
-					classState.tables = tables;
+					setServerTables(tables);
 					m.redraw();
 				},
 				onError,
@@ -110,9 +259,25 @@ export function watchClass(mainId: string, role: ClassWatchRole): () => void {
 			),
 		);
 	} else {
-		void ensureMemberSubscription(mainId).catch(() => undefined);
+		if (options.autoJoin !== false) void ensureMemberSubscription(mainId).catch(() => undefined);
 		stops.push(
 			startStudentNotices(readNoticeSnapshot),
+			listenMySide(
+				mainId,
+				(side) => {
+					classState.mySide = side;
+					m.redraw();
+				},
+				onError,
+			),
+			listenSideLock(
+				mainId,
+				(lock) => {
+					classState.sideLock = lock;
+					m.redraw();
+				},
+				onError,
+			),
 			listenMySubscription(
 				mainId,
 				(sub) => {
@@ -121,17 +286,19 @@ export function watchClass(mainId: string, role: ClassWatchRole): () => void {
 					const tableId = sub?.tableId;
 					if (tableId !== watchedTableId) {
 						watchedTableId = tableId;
+						for (const wake of moveWaiters.splice(0)) wake();
 						tableStop?.();
 						tableStop = null;
-						classState.table = null;
+						setServerTable(null);
 						if (tableId && !stopped) {
 							tableStop = listenTable(
 								tableId,
 								(table) => {
-									classState.table = table;
+									setServerTable(table);
 									m.redraw();
 								},
 								onError,
+								confirmMoved(tableId),
 							);
 						}
 					}

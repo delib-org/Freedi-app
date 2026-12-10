@@ -16,7 +16,11 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
-import { containsBadLanguage } from '../fn_profanityChecker';
+import { logError } from '../utils/errorHandling';
+import { RATE_BUDGETS } from '../config/rateBudgets';
+import { enforceClassRateLimit } from './classroomRateLimit';
+import { checkLanguage } from '../fn_profanityChecker';
+import type { LanguageVerdict } from '../fn_profanityChecker';
 import { loadMain, requireId, requireUid, subscriptionRef } from './classroomAccess';
 import { creatorOf, loadMembership } from './classroomMembers';
 import { writeLanguageFlag } from './languageFlags';
@@ -47,8 +51,11 @@ import type { ReplyDevice, ReplyPushSender } from './replyPush';
  */
 
 export interface PostReplyDeps {
-	/** True when the text should be refused. Fails open (see containsBadLanguage). */
-	detect: (text: string) => Promise<boolean>;
+	/**
+	 * The language check; never throws (see checkLanguage). `unchecked` publishes
+	 * the reply with `classLanguageUncheckedAt` for the teacher to look at.
+	 */
+	detect: (text: string) => Promise<LanguageVerdict>;
 	send?: ReplyPushSender;
 	now?: () => number;
 }
@@ -77,6 +84,41 @@ async function unreadCount(
 	return Math.max(1, unreadForAuthor(list, authorUid, readAt));
 }
 
+interface PushTarget {
+	mainId: string;
+	proposalId: string;
+	authorUid: string;
+	main: Statement;
+}
+
+/**
+ * The "someone replied" push, after the reply is committed. Never throws: the
+ * reply is saved, so a failed unread count or send must not answer the student
+ * with an error (they would send it again).
+ */
+async function pushAfterCommit(
+	firestore: Firestore,
+	devices: readonly ReplyDevice[],
+	{ mainId, proposalId, authorUid, main }: PushTarget,
+	deps: PostReplyDeps,
+): Promise<void> {
+	try {
+		const count = await unreadCount(firestore, mainId, proposalId, authorUid);
+		await sendReplyPush(
+			firestore,
+			devices,
+			{ mainId, proposalId, lessonTitle: main.statement, count },
+			deps.send,
+		);
+	} catch (error) {
+		logError(error, {
+			operation: 'classroom.classPostReply.push',
+			statementId: proposalId,
+			metadata: { mainId, devices: devices.length },
+		});
+	}
+}
+
 export async function postReply(
 	firestore: Firestore,
 	actorUid: string,
@@ -98,7 +140,8 @@ export async function postReply(
 	const question = questionSnap?.exists ? (questionSnap.data() as Statement) : undefined;
 	assertReplyTarget(proposal, question, mainId);
 
-	if (!teacher && (await deps.detect(text))) {
+	const verdict: LanguageVerdict = teacher ? 'clean' : await deps.detect(text);
+	if (verdict === 'offensive') {
 		// Not published; the teacher is flagged (IA 24.4). The flag never fails the refusal.
 		await writeLanguageFlag(firestore, {
 			mainId,
@@ -140,8 +183,15 @@ export async function postReply(
 			tx.get(replyRef),
 			tx.get(statementRef(firestore, proposalId)),
 		]);
-		// A retry after a dropped answer: the reply is already there.
-		if (existing.exists) return false;
+		if (existing.exists) {
+			// A retry after a dropped answer: only this caller's own reply to this proposal
+			// counts. Any other doc at that id is a collision, answered as one (class pentest
+			// L-5), so ok:true never confirms a write that did not happen.
+			const own = existing.data() as Statement | undefined;
+			if (own?.creatorId === actorUid && own.parentId === proposalId && own.classReply)
+				return false;
+			throw new ClassroomError('already-exists', 'That reply id is taken');
+		}
 		const current = (fresh.data() as Statement | undefined) ?? proposal;
 		const decision = decideReplyPush({
 			now,
@@ -152,7 +202,13 @@ export async function postReply(
 			lastPushAt: current.replyPushAt,
 			pushCount: current.replyPushCount,
 		});
-		tx.set(replyRef, { ...built, createdAt: now, lastUpdate: now, classReply: marker });
+		tx.set(replyRef, {
+			...built,
+			createdAt: now,
+			lastUpdate: now,
+			classReply: marker,
+			...(verdict === 'unchecked' ? { classLanguageUncheckedAt: now } : {}),
+		});
 		tx.update(statementRef(firestore, proposalId), {
 			replyCount: (current.replyCount ?? 0) + 1,
 			lastReplyAt: now,
@@ -164,19 +220,8 @@ export async function postReply(
 		return decision.send;
 	});
 
-	if (push) {
-		await sendReplyPush(
-			firestore,
-			devices,
-			{
-				mainId,
-				proposalId,
-				lessonTitle: main.statement,
-				count: await unreadCount(firestore, mainId, proposalId, authorUid),
-			},
-			deps.send,
-		);
-	}
+	if (push)
+		await pushAfterCommit(firestore, devices, { mainId, proposalId, authorUid, main }, deps);
 
 	return { ok: true, replyId };
 }
@@ -187,8 +232,15 @@ export const classPostReply = onCall(
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classPostReply,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
 
-			return await postReply(db, uid, request.data, { detect: containsBadLanguage });
+			return await postReply(db, uid, request.data, { detect: checkLanguage });
 		} catch (error) {
 			// Never the text: it is a child's words, and this is Cloud Logging.
 			throw toHttpsError(error, {

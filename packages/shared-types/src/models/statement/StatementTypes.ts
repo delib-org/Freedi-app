@@ -47,6 +47,8 @@ import { QuestionnaireSchema } from '../questionnaire/questionnaireModel';
 import { FairDivisionSelectionSchema } from './fairDivision';
 import { VotingSettingsSchema } from '../vote/votingModel';
 import { EvidenceType } from '../evidence/evidenceModel';
+import { ResearchLink, ResearchScoreSchema, ResearchValiditySchema } from '../researchMode/researchModeModel';
+import { ResearchEarlierWordingsSchema } from '../researchMode/researchReplacement';
 import { ParagraphType, ListTypeSchema } from '../paragraph/paragraphModel';
 import { PopperHebbianScoreSchema } from '../popper/popperTypes';
 import { ParagraphSchema } from '../paragraph/paragraphModel';
@@ -201,6 +203,33 @@ export const StatementSchema = object({
 	 * Transitive: includes the absorbed cluster's own absorbedClusterIds.
 	 */
 	absorbedClusterIds: optional(array(string())),
+	/**
+	 * Detection only (never acted on automatically): set when the synthesis
+	 * writer refused to regenerate this group's text, i.e. it judges the current
+	 * members are no longer one proposal. Cleared by the next successful
+	 * regeneration. `at` is a timestamp in milliseconds.
+	 */
+	synthesisSuspect: optional(
+		object({
+			at: number(),
+			reason: string(),
+			memberCount: number(),
+			// Each proposed sub-group is { ids }: Firestore cannot nest an array in an array.
+			splitProposal: optional(array(object({ ids: array(string()) }))),
+		}),
+	),
+	/**
+	 * Measurement only: how many participants rated one member of this synthesis
+	 * group clearly above +T and another member clearly below -T. No user ids are
+	 * stored. `pairs` holds at most the ten most frequent member pairs.
+	 */
+	opposedEvaluators: optional(
+		object({
+			count: number(),
+			evaluatorsWithTwoOrMoreMemberVotes: number(),
+			pairs: array(object({ a: string(), b: string(), count: number() })),
+		}),
+	),
 	integratedInto: optional(string()), // cluster statement ID this original was merged into (set with hide:true by performIntegration; cleared on reverse)
 	derivedFromStatementId: optional(string()), // origin statement when this option was synthesized by a pipeline (e.g. compound-response decomposition)
 	derivedByPipeline: optional(picklist(['topic-cluster', 'synthesis'])), // identifies the pipeline that created this synthetic option (used for idempotent rerun)
@@ -272,6 +301,12 @@ export const StatementSchema = object({
 			main: optional(string()), // the main image of the statement
 			more: optional(array(string())), // the other images of the statement
 			alt: optional(string()), // text alternative for the main image, read by screen readers
+			// Small WebP copy for cards, written by fn_imageThumbnail. Only valid
+			// while thumbOf === main: a replaced main leaves a stale thumb behind.
+			thumb: optional(string()),
+			thumbOf: optional(string()), // the main URL the thumb was made from
+			thumbWidth: optional(number()), // px, for srcset
+			mainWidth: optional(number()), // px, for srcset
 		}),
 	),
 	totalEvaluators: optional(number()), // the total number of evaluators of the statement
@@ -389,6 +424,23 @@ export const StatementSchema = object({
 	evidenceStatus: optional(enum_(EvidenceStatus)), // drives the "evaluating…" chip
 	activeScorerVersion: optional(string()),
 	corroborationScore: optional(number()), // [0,1] C — option/evidence only
+	// Sign Research Mode, server-written. Separate from Chat's corroborationScore.
+	researchScore: optional(ResearchScoreSchema), // on a wording (paragraph/option)
+	researchValidity: optional(ResearchValiditySchema), // on an argument (evidence)
+	researchDocumentId: optional(string()), // on an argument: the Sign document it is in
+	researchSourceUrl: optional(string()), // on an argument: where others can check it
+	researchImprovesOn: optional(string()), // on a proposal: the wording it answers
+	researchLink: optional(enum_(ResearchLink)), // on evidence that is not an argument
+	researchPartOf: optional(array(string())), // on a premise or consequence: the wordings that have it
+	researchCarriedFrom: optional(string()), // on a critique: the one it repeats on a new text
+	researchIsAnswered: optional(boolean()), // on a carried critique: its critic says the new text answers it
+	researchSupersededBy: optional(string()), // on an argument: its new version, with the answer in it
+	researchAnswers: optional(string()), // on a proposal or argument: the question it answers
+	researchAnswerText: optional(string()), // the answer, before it became part of the sentence
+	researchCurrentWordingId: optional(string()), // on a paragraph: the option whose text it has now
+	researchEarlierWordings: optional(ResearchEarlierWordingsSchema), // on a paragraph
+	researchFirstDocumentId: optional(string()), // on a document: the first document of its question; access follows it
+	researchIsDraft: optional(boolean()), // on a document: still a draft, seen by its author only
 	// question aggregates (question nodes only):
 	optionCount: optional(number()),
 	leadingOptionId: optional(string()),

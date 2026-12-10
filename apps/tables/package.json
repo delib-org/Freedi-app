@@ -18,8 +18,10 @@
     "@freedi/shared-types": "file:../../packages/shared-types",
     "@freedi/table-assignment-client": "file:../../packages/table-assignment-client",
     "@sentry/browser": "^9.42.1",
+    "dompurify": "^3.4.17",
     "firebase": "^12.18.0",
-    "mithril": "^2.2.8",
+    "marked": "15.0.12",
+    "mithril": "npm:@talyaron1/mithril@^2.4.0",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
@@ -29,6 +31,7 @@
     "sass": "^1.94.2",
     "typescript": "^5.7.3",
     "vite": "^6.0.7",
+    "vite-plugin-pwa": "^0.21.2",
     "vitest": "^4.0.18"
   }
 }

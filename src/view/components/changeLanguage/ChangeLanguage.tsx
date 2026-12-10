@@ -12,9 +12,16 @@ interface ChangeLanguageProps {
 	returnFocusRef?: RefObject<HTMLElement>;
 	/** Pin the popover to the inline-end edge (default: end). Use 'center' on the splash. */
 	align?: 'end' | 'center';
+	/** Inside a menu that clips what floats past its edge: open in place and push the menu down. */
+	isInline?: boolean;
 }
 
-const ChangeLanguage: FC<ChangeLanguageProps> = ({ onClose, returnFocusRef, align = 'end' }) => {
+const ChangeLanguage: FC<ChangeLanguageProps> = ({
+	onClose,
+	returnFocusRef,
+	align = 'end',
+	isInline = false,
+}) => {
 	const { t, changeLanguage, currentLanguage } = useTranslation();
 	const popoverRef = useRef<HTMLDivElement>(null);
 	const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -100,7 +107,7 @@ const ChangeLanguage: FC<ChangeLanguageProps> = ({ onClose, returnFocusRef, alig
 	return (
 		<div
 			ref={popoverRef}
-			className={`${styles.popover} ${align === 'center' ? styles.alignCenter : styles.alignEnd}`}
+			className={`${styles.popover} ${align === 'center' ? styles.alignCenter : styles.alignEnd} ${isInline ? styles.inline : ''}`}
 			role="listbox"
 			aria-label={t('Language selection')}
 			onKeyDown={handleListKeyDown}

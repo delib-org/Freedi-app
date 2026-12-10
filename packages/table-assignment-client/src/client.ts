@@ -11,6 +11,14 @@ import type {
 	TablesDeleteSessionResponse,
 	TablesFixDetailsRequest,
 	TablesFixDetailsResponse,
+	TablesOpenArrivalRequest,
+	TablesOpenArrivalResponse,
+	TablesArriveRequest,
+	TablesArriveResponse,
+	TablesMarkArrivalRequest,
+	TablesMarkArrivalResponse,
+	TablesMarkLeadRequest,
+	TablesMarkLeadResponse,
 	TablesJoinTableRequest,
 	TablesJoinTableResponse,
 	TablesPublishRunRequest,
@@ -19,12 +27,18 @@ import type {
 	TablesRegisterResponse,
 	TablesRemoveParticipantRequest,
 	TablesRemoveParticipantResponse,
+	TablesRemoveParticipantsRequest,
+	TablesRemoveParticipantsResponse,
 	TablesSavePreferencesRequest,
 	TablesSavePreferencesResponse,
 	TablesSaveSettingsRequest,
 	TablesSaveSettingsResponse,
 	TablesSaveTopicsRequest,
 	TablesSaveTopicsResponse,
+	TablesChoicesRequest,
+	TablesChoicesResponse,
+	TablesSeatLinkRequest,
+	TablesSeatLinkResponse,
 	TablesSetStatusRequest,
 	TablesSetStatusResponse,
 } from '@freedi/shared-types';
@@ -42,8 +56,15 @@ export const TABLES_CALLABLES = {
 	publishRun: 'tablesPublishRun',
 	cancelRegistration: 'tablesCancelRegistration',
 	removeParticipant: 'tablesRemoveParticipant',
+	removeParticipants: 'tablesRemoveParticipants',
 	fixDetails: 'tablesFixDetails',
 	deleteSession: 'tablesDeleteSession',
+	seatLink: 'tablesSeatLink',
+	choices: 'tablesChoices',
+	markLead: 'tablesMarkLead',
+	openArrival: 'tablesOpenArrival',
+	arrive: 'tablesArrive',
+	markArrival: 'tablesMarkArrival',
 } as const;
 
 export interface TablesClient {
@@ -62,8 +83,17 @@ export interface TablesClient {
 	removeParticipant(
 		request: TablesRemoveParticipantRequest,
 	): Promise<TablesRemoveParticipantResponse>;
+	removeParticipants(
+		request: TablesRemoveParticipantsRequest,
+	): Promise<TablesRemoveParticipantsResponse>;
 	fixDetails(request: TablesFixDetailsRequest): Promise<TablesFixDetailsResponse>;
 	deleteSession(request: TablesDeleteSessionRequest): Promise<TablesDeleteSessionResponse>;
+	seatLink(request: TablesSeatLinkRequest): Promise<TablesSeatLinkResponse>;
+	choices(request: TablesChoicesRequest): Promise<TablesChoicesResponse>;
+	markLead(request: TablesMarkLeadRequest): Promise<TablesMarkLeadResponse>;
+	openArrival(request: TablesOpenArrivalRequest): Promise<TablesOpenArrivalResponse>;
+	arrive(request: TablesArriveRequest): Promise<TablesArriveResponse>;
+	markArrival(request: TablesMarkArrivalRequest): Promise<TablesMarkArrivalResponse>;
 }
 
 /**
@@ -90,7 +120,14 @@ export function createTablesClient(functions: Functions): TablesClient {
 		publishRun: (request) => call(TABLES_CALLABLES.publishRun, request),
 		cancelRegistration: (request) => call(TABLES_CALLABLES.cancelRegistration, request),
 		removeParticipant: (request) => call(TABLES_CALLABLES.removeParticipant, request),
+		removeParticipants: (request) => call(TABLES_CALLABLES.removeParticipants, request),
 		fixDetails: (request) => call(TABLES_CALLABLES.fixDetails, request),
 		deleteSession: (request) => call(TABLES_CALLABLES.deleteSession, request),
+		seatLink: (request) => call(TABLES_CALLABLES.seatLink, request),
+		choices: (request) => call(TABLES_CALLABLES.choices, request),
+		markLead: (request) => call(TABLES_CALLABLES.markLead, request),
+		openArrival: (request) => call(TABLES_CALLABLES.openArrival, request),
+		arrive: (request) => call(TABLES_CALLABLES.arrive, request),
+		markArrival: (request) => call(TABLES_CALLABLES.markArrival, request),
 	};
 }

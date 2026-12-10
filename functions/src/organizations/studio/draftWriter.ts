@@ -13,6 +13,8 @@ import { array, object, optional, parse, string } from 'valibot';
 import { db } from '../../db';
 import { TAXONOMY_MODEL, callLLM, extractJson } from '../../config/openai-chat';
 import { detectLanguage, dominantLanguage } from '../../services/topic-cluster/language';
+import { declaredPopulationOf } from '../../evaluation/resolveQuestionPopulation';
+import { renderDraftGroupRules, renderDraftSource } from './draftGroupFacts';
 import { languageName } from './planSession';
 
 /**
@@ -30,13 +32,18 @@ export interface DraftSuggestion {
 	statementId: string;
 	sourceId: string;
 	text: string;
+	/** Internal ranking score: orders and cuts the suggestions, never shown to readers. */
 	consensus: number;
+	/** Average rating on the stored -1..1 scale. */
+	averageEvaluation: number;
 	numberOfEvaluators: number;
 }
 
 export interface DraftSource {
 	statement: Statement;
 	suggestions: DraftSuggestion[];
+	/** N a human declared on the question or its top group; absent when none. */
+	declaredPopulation?: number;
 }
 
 export interface DraftParagraph {
@@ -73,6 +80,7 @@ function toSuggestion(s: Statement, sourceId: string): DraftSuggestion {
 		sourceId,
 		text: s.statement.trim().slice(0, SUGGESTION_MAX_CHARS),
 		consensus: typeof s.consensus === 'number' ? s.consensus : 0,
+		averageEvaluation: s.evaluation?.averageEvaluation || 0,
 		numberOfEvaluators: s.evaluation?.numberOfEvaluators ?? 0,
 	};
 }
@@ -101,9 +109,27 @@ export function applyCutoff(
 	return byConsensus.slice(0, n);
 }
 
+/**
+ * The declared N of a source question, from documents the draft run already
+ * holds: the question itself and the top group. No extra read.
+ */
+function sourcePopulation(statement: Statement, top: Statement | undefined): number | undefined {
+	const isOwnTop = statement.parentId === 'top' || statement.topParentId === statement.statementId;
+	if (isOwnTop) return declaredPopulationOf(statement, statement);
+	const sharesTop = top !== undefined && top.statementId === statement.topParentId;
+
+	return declaredPopulationOf(statement, sharesTop ? top : undefined);
+}
+
+/**
+ * @param top The top group of the sources, when the caller already loaded it.
+ *   It only supplies the declared group size; without it a source falls back
+ *   to the N declared on the question itself.
+ */
 export async function loadDraftSources(
 	sourceIds: string[],
 	cutoff: StudioDraftCutoff,
+	top?: Statement,
 ): Promise<DraftSource[]> {
 	const sources: DraftSource[] = [];
 	for (const sourceId of sourceIds) {
@@ -124,7 +150,12 @@ export async function loadDraftSources(
 			cutoff,
 			chosenIds,
 		);
-		sources.push({ statement, suggestions });
+		const declaredPopulation = sourcePopulation(statement, top);
+		sources.push({
+			statement,
+			suggestions,
+			...(declaredPopulation !== undefined ? { declaredPopulation } : {}),
+		});
 	}
 
 	return sources;
@@ -138,16 +169,7 @@ export function draftLanguage(sources: DraftSource[], fallback: string): string 
 }
 
 function renderSources(sources: DraftSource[]): string {
-	return sources
-		.map((source) => {
-			const lines = source.suggestions.map(
-				(s) =>
-					`[id=${s.statementId} | consensus=${s.consensus.toFixed(2)} | raters=${s.numberOfEvaluators}] ${s.text}`,
-			);
-
-			return `### Question: ${source.statement.statement}\n${lines.join('\n')}`;
-		})
-		.join('\n\n');
+	return sources.map(renderDraftSource).join('\n\n');
 }
 
 export function buildDraftPrompt(input: {
@@ -157,17 +179,19 @@ export function buildDraftPrompt(input: {
 	languageCode: string;
 }): { system: string; user: string } {
 	const lang = languageName(input.languageCode);
-	const system = `You write the DRAFT of an agreement for a community, from the suggestions its members made and rated. The draft goes to an administrator for review and then to the whole public for paragraph-by-paragraph comment in a document tool.
+	const system = `You write the DRAFT of an agreement for a group of people, from the suggestions its members made and rated. The draft goes to an administrator for review and then to the people it concerns for paragraph-by-paragraph comment in a document tool.
 
 Write everything in ${lang}.
 
 Rules:
-- Propose what should be DONE, in the community's own terms. Do not summarize "what people said".
-- Weight suggestions by consensus and number of raters; the strongest ones shape the structure.
+- Propose what should be DONE, in the group's own terms. Do not summarize "what people said".
+- Weight suggestions by their average rating and number of raters; they are listed strongest first, and the strongest ones shape the structure.
 - NEVER WIDEN SCOPE and NEVER ADD COMMITMENTS: no facts, numbers, beneficiaries, deadlines, mechanisms or conditions that no suggestion stated. Where suggestions do not say HOW, leave it open.
 - EVERY SUGGESTION MUST REMAIN VISIBLE: each included suggestion's concrete ask must be recognizable in some paragraph, and that paragraph lists its id in sourceIds. Keep the more concrete wording when two say the same thing.
-- Where strong suggestions CONTRADICT each other, or the consensus is thin, do NOT invent a compromise: put it in openGaps as a clear question, citing the ids on each side.
+- Where strong suggestions CONTRADICT each other, or a suggestion's average rating is mixed or negative, do NOT invent a compromise: put it in openGaps as a clear question, citing the ids on each side. Few raters alone do not make a highly rated suggestion an open question.
 - Structure: 2–6 sections with short headings; 1–4 paragraphs per section, 40–120 words each; one idea per paragraph so people can comment precisely.
+
+${renderDraftGroupRules(input.sources)}
 
 Return ONLY JSON:
 {
@@ -177,7 +201,7 @@ Return ONLY JSON:
 }`;
 	const user = `Main question: ${input.topQuestion}
 ${input.intent ? `What the administrator wants this draft to be: ${input.intent}\n` : ''}
-SOURCE SUGGESTIONS (verified community input, with consensus 0..1 and rater counts):
+SOURCE SUGGESTIONS (verified input from the people who took part; each question states who rated, each suggestion its raters and average rating):
 
 ${renderSources(input.sources)}`;
 

@@ -6,6 +6,7 @@ import {
 	StatementType,
 	Creator,
 	Paragraph,
+	EvaluationUI,
 } from '@freedi/shared-types';
 import { createStatement, setStatementToDB } from './setStatements';
 import {
@@ -42,6 +43,21 @@ interface CreateStatementWithSubscriptionParams {
 	 * seeding answers in bulk.
 	 */
 	announceAnswer?: boolean;
+	/**
+	 * The number of stakeholders the host declared while creating (a whole number
+	 * from 1). Written with the statement as `evaluationSettings.targetPopulation`;
+	 * absent writes nothing, so the statement inherits or stays open-population.
+	 */
+	stakeholderCount?: number;
+}
+
+/** A group has no evaluation settings of its own, and the schema requires `evaluationUI`. */
+function declareStakeholderCount(statement: Statement, stakeholderCount: number): void {
+	statement.evaluationSettings = {
+		...statement.evaluationSettings,
+		evaluationUI: statement.evaluationSettings?.evaluationUI ?? EvaluationUI.suggestions,
+		targetPopulation: stakeholderCount,
+	};
 }
 
 export async function createStatementWithSubscription({
@@ -55,6 +71,7 @@ export async function createStatementWithSubscription({
 	dispatch,
 	onServerWriteError,
 	announceAnswer = true,
+	stakeholderCount,
 }: CreateStatementWithSubscriptionParams): Promise<string> {
 	const statementType = newStatement?.statementType || StatementType.question;
 
@@ -83,6 +100,10 @@ export async function createStatementWithSubscription({
 			..._newStatement.questionSettings,
 			compoundSettings: newStatement.questionSettings.compoundSettings,
 		};
+	}
+
+	if (stakeholderCount !== undefined && stakeholderCount > 0) {
+		declareStakeholderCount(_newStatement, stakeholderCount);
 	}
 
 	// Immediately add to Redux with optimistic state

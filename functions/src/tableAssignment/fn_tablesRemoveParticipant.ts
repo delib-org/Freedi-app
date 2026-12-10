@@ -55,14 +55,14 @@ export async function removeParticipant(
 		}
 		await assertNotSeatedInPublishedRun(tx, firestore, session, uid);
 		const registration = await loadRegistration(tx, firestore, sessionId, uid);
-		if (registration) deleteCountedRegistration(tx, firestore, registration);
+		if (registration) deleteCountedRegistration(tx, firestore, registration, session);
 
 		return { removed: true };
 	});
 }
 
 export const tablesRemoveParticipant = onCall(
-	{ region: functionConfig.region },
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (
 		request: CallableRequest<TablesRemoveParticipantRequest>,
 	): Promise<TablesRemoveParticipantResponse> => {

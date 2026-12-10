@@ -17,10 +17,11 @@ import {
 import { DeliberationType, SortType, ThemeStyle } from '../TypeEnums';
 import {
 	ClassBallotSchema,
+	ClassRegistrationSchema,
 	ClassVoteDisplaySchema,
 	MAX_TABLE_SIZE,
-	MIN_TABLE_SIZE,
 	RoundPhaseSchema,
+	STORED_MIN_TABLE_SIZE,
 } from '../classroom/classroomModel';
 
 /**
@@ -32,8 +33,8 @@ export const JoinFormFieldTypeSchema = picklist(['text', 'phone', 'email']);
 export type JoinFormFieldType = InferOutput<typeof JoinFormFieldTypeSchema>;
 
 export const JoinFormFieldSchema = object({
-	id: string(),       // stable slug used as the form key
-	label: string(),    // display label (admin-provided, admin handles translation)
+	id: string(), // stable slug used as the form key
+	label: string(), // display label (admin-provided, admin handles translation)
 	type: JoinFormFieldTypeSchema,
 	required: boolean(),
 });
@@ -267,7 +268,6 @@ export type RatingMode = InferOutput<typeof RatingModeSchema>;
 export const VotingOptionsSourceSchema = picklist(['all', 'positivelyEvaluated']);
 export type VotingOptionsSource = InferOutput<typeof VotingOptionsSourceSchema>;
 
-
 /**
  * join-class (classroom): the step keys of a lesson. A lesson stores its own
  * ordered list in `LessonPlan.steps` and `stepIndex` points into THAT list:
@@ -428,6 +428,11 @@ export const StatementSettingsSchema = object({
 	// palette tuned for legibility (system prefers-color-scheme still drives
 	// light vs dark). Default = serious (current earth-tone palette).
 	themeStyle: optional(enum_(ThemeStyle)),
+	// Join app: projector presentation theme (white, black, huge type). A
+	// separate flag rather than a ThemeStyle value on purpose: older deployed
+	// builds parse StatementSchema with a closed enum, and an unknown enum value
+	// would fail the whole parse. When true it wins over `themeStyle`.
+	projectorTheme: optional(boolean()),
 	// Join app: facilitator-controlled lifecycle gate. Default (undefined) is
 	// treated as 'live'. 'frozen' blocks joining/un-joining/evaluation while
 	// still showing the question; 'closed' replaces the question with a
@@ -474,6 +479,10 @@ export const StatementSettingsSchema = object({
 	proposalLimit: optional(string()),
 	// join-class: students without a device in the whole lesson. Server-written (classAddNoDevice, classAssignTables): phones cannot read other tables. Main statement only.
 	noDeviceCount: optional(number()),
+	// join-class: students (member subscriptions) who joined the lesson. Server-written on every
+	// join and leave (fn_subscriptionLifecycle): a phone may read only its own table's
+	// subscriptions (Trello sN881XCU), so it counts the class from here. Main statement only.
+	studentCount: optional(number()),
 	// join-class: this main statement is a LESSON (a played game): one game of a lesson plan
 	// played with one class. Written only by the server (classStartLesson / the migration).
 	// `classId` null = no class (the lesson sits under the teacher home). Strings only, no
@@ -487,6 +496,10 @@ export const StatementSettingsSchema = object({
 			lessonName: optional(string()),
 		}),
 	),
+	// join-class: when the teacher removed this lesson from her lists (ms). Present = removed,
+	// restore deletes it. Written only by classSetLessonRemoved; reopen clears it. A number on
+	// purpose (strict-parse trap). Main statement only.
+	lessonRemovedAt: optional(number()),
 	// join-class: this top-level group statement is a HOME holding lessons: kind 'class'
 	// (id jcClass_{classId}) or 'teacher' (id jcTeacher_{uid}). Written only by the server.
 	// Students never get() a home (firestore.rules). `kind` is a plain string on purpose.
@@ -499,9 +512,12 @@ export const StatementSettingsSchema = object({
 	),
 	// join-class: the lesson's look, followed live by students and the projector. Absent = 'game'. Main statement only.
 	lessonLook: optional(LessonLookSchema),
-	// join-class: group size at the tables, a whole number MIN_TABLE_SIZE..MAX_TABLE_SIZE (2..8). Absent = DEFAULT_TABLE_SIZE (6). Main statement only.
-	tableSize: optional(pipe(number(), integer(), minValue(MIN_TABLE_SIZE), maxValue(MAX_TABLE_SIZE))),
+	// join-class: seats per table (the most at one table), chosen MIN_TABLE_SIZE..MAX_TABLE_SIZE (3..20); a lesson saved earlier may hold 2 (STORED_MIN_TABLE_SIZE). Absent = DEFAULT_TABLE_SIZE (7). Main statement only.
+	tableSize: optional(
+		pipe(number(), integer(), minValue(STORED_MIN_TABLE_SIZE), maxValue(MAX_TABLE_SIZE)),
+	),
+	// join-class: the lesson's connection to a Tables registration (IA tables-class-bridge). Server-written. Main statement only.
+	classRegistration: optional(ClassRegistrationSchema),
 });
-
 
 export type StatementSettings = InferOutput<typeof StatementSettingsSchema>;

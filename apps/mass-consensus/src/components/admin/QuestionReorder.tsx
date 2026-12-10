@@ -6,16 +6,11 @@ import { useTranslation } from '@freedi/shared-i18n/next';
 import {
   DndContext,
   closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
   DragEndEvent,
 } from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -26,6 +21,7 @@ import {
   withAllowSuggestions,
 } from '@/lib/utils/settingsUtils';
 import styles from './Admin.module.scss';
+import { useReorderSensors } from './useReorderSensors';
 
 interface QuestionReorderProps {
   questions: Statement[];
@@ -237,12 +233,7 @@ export default function QuestionReorder({
 }: QuestionReorderProps) {
   const { t } = useTranslation();
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
+  const sensors = useReorderSensors();
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;

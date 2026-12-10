@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { supportBySide } from '@freedi/shared-types';
+import { supportForScreen } from '@/lib/classroom/registrationSupport';
 import { t } from '@/lib/i18n';
 import { classState } from '@/lib/classroom/classState';
 import { gateOf, sideNamesOf } from '@/lib/classroom/classSettings';
@@ -15,13 +15,14 @@ import {
 	voteResults,
 } from '@/lib/classroom/voteResults';
 import { presentCount, summaryOf } from '@/lib/classroom/voteSummary';
+import { decisionVisibleToClass } from '@/lib/classroom/decision';
 import { noDeviceTotal } from '@/lib/classroom/actFor';
 import type { SummaryRow, VoteSummary } from '@/lib/classroom/voteSummary';
 import { playFlip, recordPositions } from '@/lib/flipReorder';
 import type { Positions } from '@/lib/flipReorder';
 import { GateStage } from './GateStage';
 import { ballotOptions, gateView } from './gateLogic';
-import { readBallot, studentsOf, supportPercent, tallyBars, voteStatus } from './projectorLogic';
+import { readBallot, supportPercent, tallyBars, voteStatus } from './projectorLogic';
 
 /**
  * The projector's Vote and Summary steps. The tally follows the teacher's
@@ -192,17 +193,30 @@ export function resultsBlock(summary: VoteSummary): m.Children {
 }
 
 function supportBlock(): m.Vnode {
-	const challenge = projectorData.challenge;
-	const names = sideNamesOf(projectorData.main);
-	const support = supportBySide(
-		studentsOf(classState.roster, projectorData.main?.creatorId),
-		gateOf(challenge, projectorData.main),
-	);
+	// Totals from the server: the sides are private (Trello btMVQMM5).
+	const registered = supportForScreen(projectorData.main, projectorData.main?.statementId ?? '');
+	const names =
+		(registered.kind === 'ready' && registered.names) || sideNamesOf(projectorData.main);
+	// Until the server answers, only the explanation (no "too few" line that is not true yet).
+	if (registered.kind !== 'ready') {
+		return m('section.projector-support-block', [
+			m('p.projector-support__explain', t('summary.by_side_explain')),
+		]);
+	}
+	const support = registered.result;
 	const rows = [
 		{ key: 'a', label: names.a, camp: support.a },
 		{ key: 'center', label: t('projector.center'), camp: support.center },
 		{ key: 'b', label: names.b, camp: support.b },
 	];
+
+	// Every camp hidden (fewer than two big enough): one line, not three identical rows.
+	if (rows.every((row) => row.camp.hidden)) {
+		return m('section.projector-support-block', [
+			m('p.projector-support__explain', t('summary.by_side_explain')),
+			m('p.projector-support__too-few', t('summary.too_few')),
+		]);
+	}
 
 	return m('section.projector-support-block', [
 		m('p.projector-support__explain', t('summary.by_side_explain')),
@@ -212,12 +226,20 @@ function supportBlock(): m.Vnode {
 			rows.map((row) =>
 				m(`li.projector-support__row.projector-support__row--${row.key}`, { key: row.key }, [
 					m('span.projector-support__label', row.label),
+					row.camp.hidden
+						? m('span.projector-support__too-few', t('summary.too_few'))
+						: m(
+								'span.projector-support__track',
+								{ style: barStyle(supportPercent(row.camp.mean)) },
+								[m('span.projector-support__fill')],
+							),
+					// no numbers for a hidden camp, nor when the server sent no counts (an empty cell keeps the grid)
 					m(
-						'span.projector-support__track',
-						{ style: barStyle(row.camp.n === 0 ? 0 : supportPercent(row.camp.mean)) },
-						[m('span.projector-support__fill')],
+						'span.projector-support__n',
+						!row.camp.hidden && row.camp.counts
+							? t('projector.rated', { n: row.camp.counts.n, m: row.camp.counts.m })
+							: '',
 					),
-					m('span.projector-support__n', t('projector.rated', { n: row.camp.n, m: row.camp.m })),
 				]),
 			),
 		),
@@ -240,7 +262,7 @@ export function summaryStage(): m.Vnode {
 		resultsShown: liveResultsOn(challenge),
 	});
 	// Closed results: no decision card at all (not even an empty one), it would be the winner.
-	const decided = (summary.kind === 'none' || summary.kind === 'closed') && !summary.resultsHidden;
+	const decided = decisionVisibleToClass(summary);
 
 	return m('section.projector-step.projector-step--summary', [
 		summary.kind === 'none' ? m('p.projector-results__note', t('summary.no_vote')) : null,

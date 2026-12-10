@@ -1,0 +1,127 @@
+// ProcessCard molecule — one process on the Processes list.
+//
+// Content first: name, goal, status, "stage n of total". On a phone there are
+// no boxes: cards are separated by space and a hairline. From the tablet width
+// the grid (`.question-card-grid`) shows them as cards. The row of small nodes
+// is a picture of the same sentence (hidden from assistive tech); the node's
+// shape is the state, never colour alone. Hover darkens the card's edge, not
+// its background.
+// Usage: <a class="process-card process-card--running">…</a>
+
+@use '@freedi/shared-styles/mixins' as *;
+
+.process-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	padding-block: var(--space-sm);
+	border-block-end: 1px solid var(--border-light);
+	color: var(--text-body);
+	text-decoration: none;
+
+	@include tablet {
+		padding: var(--space-md);
+		border: 1px solid var(--border-light);
+		border-radius: 12px;
+		background: var(--card-default);
+		transition: border-color var(--motion-base) ease-in-out;
+
+		&:hover {
+			border-color: var(--text-title);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+		border-radius: 8px;
+	}
+
+	// ---- Elements ----------------------------------------------------------
+
+	&__head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--space-xs);
+	}
+
+	&__name {
+		min-inline-size: 0;
+		color: var(--text-title);
+		font-size: var(--font-size-md);
+		font-weight: 700;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+
+	// The goal is content: body ink, a line at its side.
+	&__goal {
+		padding-inline-start: var(--space-xs);
+		border-inline-start: 2px solid var(--border-light);
+		font-size: var(--font-size-sm);
+		line-height: 1.4;
+		@include line-clamp(2);
+	}
+
+	&__foot {
+		display: flex;
+		align-items: center;
+		gap: var(--space-xs);
+		min-block-size: 2.75rem;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+	}
+
+	&__nodes {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		max-inline-size: 50%;
+	}
+
+	&__node {
+		box-sizing: border-box;
+		inline-size: 0.625rem;
+		block-size: 0.625rem;
+		border: 2px solid var(--stage-planned-dot);
+		border-radius: 50%;
+		background: var(--card-default);
+
+		&--open {
+			border-color: var(--stage-open-dot);
+			background: var(--stage-open-dot);
+		}
+
+		&--closed {
+			border-color: var(--stage-closed-dot);
+			background: var(--stage-closed-dot);
+		}
+
+		&--skipped {
+			border-style: dashed;
+			border-color: var(--stage-skipped-dot);
+		}
+	}
+
+	&__summary {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	// › flips with the reading direction.
+	&__chevron {
+		flex: 0 0 auto;
+		font-size: 1.25rem;
+		line-height: 1;
+
+		@include rtl {
+			transform: scaleX(-1);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}

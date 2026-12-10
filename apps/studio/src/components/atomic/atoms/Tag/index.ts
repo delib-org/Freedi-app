@@ -11,6 +11,6 @@ export { default as RoleBadge, ROLE_LABELS } from './RoleBadge';
 export type { RoleBadgeProps } from './RoleBadge';
 export { default as ActivityTypeChip } from './ActivityTypeChip';
 export type { ActivityTypeChipProps } from './ActivityTypeChip';
-export { getActivityPresentation } from './activityPresentation';
-export type { ActivityPresentation } from './activityPresentation';
+export { getActivityPresentation, getToolPresentation } from './activityPresentation';
+export type { ActivityPresentation, ToolPresentation } from './activityPresentation';
 export { ACTION_GLYPHS, ACTION_LABELS } from './scheduledActionPresentation';

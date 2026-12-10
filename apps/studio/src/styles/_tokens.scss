@@ -23,6 +23,32 @@
 	--status-closed-ink: var(--text-title);
 	--status-closed-dot: var(--text-title);
 
+	// --- Process stage state (planned → open → closed, or skipped) -----------
+	// Derived from the run-state tokens above: "open" and "closed" mean the same
+	// at both levels. State is never colour-only: StageMark and Tag always carry
+	// a shape and a word. Process status (planning / running / goal reached /
+	// goal not reached) reads from these as well; "not reached" is a fact, not
+	// an error, so it uses the neutral closed tokens.
+	--stage-planned-wash: var(--status-queued-wash);
+	--stage-planned-ink: var(--status-queued-ink);
+	--stage-planned-dot: var(--status-queued-dot);
+
+	--stage-open-wash: var(--status-open-wash);
+	--stage-open-ink: var(--status-open-ink);
+	--stage-open-dot: var(--status-open-dot);
+
+	--stage-closed-wash: var(--status-closed-wash);
+	--stage-closed-ink: var(--status-closed-ink);
+	--stage-closed-dot: var(--status-closed-dot);
+
+	--stage-skipped-wash: var(--wash-neutral);
+	--stage-skipped-ink: var(--text-meta);
+	--stage-skipped-dot: var(--lighter);
+
+	// The path's rail: resting line, and the darker stretch up to the last closed stage.
+	--stage-rail: var(--border-light);
+	--stage-rail-done: var(--text-title);
+
 	// --- Participation funnel (entered ⊇ suggested ⊇ evaluated) -------------
 	// Three steps of the same hue so the funnel reads as one series.
 	--funnel-entered: color-mix(in srgb, var(--btn-primary) 30%, var(--card-default));
@@ -57,6 +83,18 @@
 	--action-close: var(--status-closed-dot);
 	--action-nudge: var(--btn-primary);
 	--action-draft: var(--activity-sign);
+
+	// --- Motion (ui-polish: menu 0.32s, panel 0.42s) -------------------------
+	// Overrides the platform's 180ms / 240ms for Studio only; --motion-fast
+	// (hover colour) stays as the platform has it. prefers-reduced-motion
+	// is handled per component, as before.
+	--motion-base: 320ms;
+	--motion-slow: 420ms;
+
+	// --- Secondary button: flat tinted pill --------------------------------
+	--secondary-tint: color-mix(in srgb, var(--btn-primary) 14%, var(--card-default));
+	--secondary-tint-hover: color-mix(in srgb, var(--btn-primary) 24%, var(--card-default));
+	--secondary-tint-active: color-mix(in srgb, var(--btn-primary) 32%, var(--card-default));
 
 	// --- Layout ----------------------------------------------------------------
 	--studio-sidebar-width: 15rem; // 240px — expanded navigation

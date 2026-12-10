@@ -5,11 +5,19 @@ import { initSentry, setSentryUser } from '@/lib/sentry';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
 import { initI18n } from '@/lib/i18n';
+import { applySurfaceOf } from '@/lib/surface';
+import { withSurface } from '@/lib/surfaceRoutes';
 import { mountAccessibilityWidget } from '@/components/AccessibilityWidget';
 import { MainHub } from '@/views/MainHub';
 import { Login } from '@/views/Login';
 import { ClassCode } from '@/views/ClassCode';
 import { FrontDoor } from '@/views/FrontDoor';
+import { SeatExchange } from '@/views/seat/SeatExchange';
+
+// The surface of the URL being opened, before anything renders: the page ground
+// and the look's font are then already right under the boot splash. Every later
+// route change is handled by `withSurface` below.
+applySurfaceOf(document.documentElement, window.location.pathname);
 
 initSentry();
 // Kicked off before the i18n await below so the auth handshake and the locale
@@ -92,12 +100,15 @@ i18nReady.then(() => {
 
 	if (!root) return;
 
-	m.route(root, '/', {
+	const routes: m.RouteDefs = {
 		'/c/:code': ClassCode,
+		// The personal link from Tables' "My table": exchanged for the seat, then replaced by /m/:mid.
+		'/seat/:seatCode': SeatExchange,
 		// Unknown paths (the old /q/*, /m/:mid/q/*, /invite) fall to this default route.
 		'/': frontDoor,
 		'/login': Login,
-		'/m/:mid': MainHub,
+		// Keyed by the lesson id: a route change from one lesson to another remounts the hub (re-inits).
+		'/m/:mid': { render: () => m(MainHub, { key: m.route.param('mid') }) },
 		// Teacher routes (classroom). Lazy, so students never download them.
 		'/t': teacherRoute(() => import('@/views/teacher/TeacherHome').then((mod) => mod.TeacherHome)),
 		// The plan screens come before '/t/:mid...', which would take 'plans' for a lesson id.
@@ -113,11 +124,17 @@ i18nReady.then(() => {
 		'/t/:mid/plan': teacherRoute(() =>
 			import('@/views/teacher/PlanScreen').then((mod) => mod.PlanScreen),
 		),
+		'/t/:mid/registration': teacherRoute(() =>
+			import('@/views/teacher/RegistrationPage').then((mod) => mod.RegistrationPage),
+		),
 		'/t/:mid/table/:n': teacherRoute(() =>
 			import('@/views/teacher/TableSheet').then((mod) => mod.TableSheet),
 		),
 		'/t/:mid/screen': teacherRoute(() =>
 			import('@/views/teacher/TeacherProjector').then((mod) => mod.TeacherProjector),
 		),
-	});
+	};
+
+	// Each route draws on its surface (`<html data-surface>`, lib/surface.ts).
+	m.route(root, '/', withSurface(routes, document.documentElement));
 });

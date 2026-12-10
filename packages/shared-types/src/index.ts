@@ -289,6 +289,7 @@ export {
 export {
   statementToSimpleStatement
 } from "./models/statement/statementToSimple";
+export { getImageSources, type ImageSources } from "./models/statement/imageSources";
 export type {
   StatementSettings,
   JoinFormField,
@@ -667,6 +668,32 @@ export {
   calcConfidenceIndex,
 } from "./utils/consensusCalculation";
 
+// What an AI text may say about how many people stand behind a result
+export {
+  GROUP_SIZE,
+  RATING_LEVEL,
+  QUESTION_GROUP_WORDING,
+  SCORE_AND_STRENGTH_RULES,
+  SCORE_STAYS_INTERNAL_RULE,
+  STRENGTH_FROM_RATINGS_RULE,
+  SMALL_GROUP_FORBIDDEN_WORDING,
+  OUTPUT_LANGUAGE_RULE,
+  buildGroupFacts,
+  countRaters,
+  describeAnswerRating,
+  groupFactLines,
+  groupReachRules,
+  renderGroupFacts,
+  renderAgreementRules,
+} from "./utils/groupFacts";
+export type {
+  GroupCoverage,
+  GroupFacts,
+  GroupFactsInput,
+  GroupWording,
+  AnswerRating,
+} from "./utils/groupFacts";
+
 // Stakeholder population resolution (N for the finite-population correction)
 export {
   resolveStakeholderCount,
@@ -840,6 +867,14 @@ export {
 
 // Evidence models
 export { EvidenceType } from "./models/evidence/evidenceModel";
+export * from "./models/researchMode/researchModeModel";
+export * from "./models/researchMode/researchModeTree";
+export * from "./models/researchMode/researchReplacement";
+export * from "./models/researchMode/researchFollower";
+export * from "./models/researchMode/researchDraft";
+export * from "./models/researchMode/carriedCritique";
+export * from "./models/researchMode/partStanding";
+export * from "./models/researchMode/researchFamily";
 
 // Popper Hebbian models
 export type { PopperHebbianScore } from "./models/popper/popperTypes";
@@ -974,6 +1009,16 @@ export {
   isActivityStatement,
 } from "./models/event/activityRegistry";
 
+// Event Control Center — run state (shared with the server) and Studio process tool registry
+export type { ActivityRunState, SignDocumentRunSettings } from "./models/event/activityRunState";
+export {
+  getSignDocumentSettings,
+  toDocumentRunState,
+  statementRunState,
+} from "./models/event/activityRunState";
+export type { ProcessToolDef } from "./models/event/processToolRegistry";
+export { PROCESS_TOOL_REGISTRY, toolOfStatement, acceptToolHint } from "./models/event/processToolRegistry";
+
 // Cross-App Statement Router — route registry (v1)
 export type { RouteTargetDef, RouteMinRole } from "./models/event/routeRegistry";
 export {
@@ -1009,6 +1054,12 @@ export {
 	countMeaningfulWords,
 	isMeaningfulSuggestion,
 } from './utils/meaningfulText';
+export {
+	MEANINGLESS_CATEGORY,
+	MEANING_CHECK_SYSTEM,
+	buildMeaningCheckInput,
+	parseMeaningVerdict,
+} from './utils/meaningCheck';
 export {
   NON_SEARCHABLE_STATEMENT_TYPES,
   statementToSearchCandidate,
@@ -1058,6 +1109,9 @@ export {
   MIN_TABLE_SIZE,
   MAX_TABLE_SIZE,
   DEFAULT_TABLE_SIZE,
+  STORED_MIN_TABLE_SIZE,
+  ReservedSeatSchema,
+  ClassRegistrationSchema,
   TableStepSchema,
   WritingModeSchema,
   CampSchema,
@@ -1093,16 +1147,87 @@ export type {
   ClassLanguageFlag,
   ClassLanguageFlagKind,
   ClassProposalLimit,
+  ReservedSeat,
+  ClassRegistration,
 } from './models/classroom/classroomModel';
+export {
+  CLASS_SIDES_COLLECTION,
+  CLASS_SIDE_PRIVATE_FIELDS,
+  CLASS_FLAGS_COLLECTION,
+  CLASS_FLAG_LEGACY_SIDE_WRITES,
+  CLASS_SIDE_LOCKED_STEPS,
+  CLASS_SIDE_LOCKS_COLLECTION,
+  ClassSideSchema,
+  classSideId,
+  mergeClassSide,
+  sidesLocked,
+  sidesFrozen,
+} from './models/classroom/classSideModel';
+export {
+  CLASS_SIDE_MIN_SHOWN,
+  CLASS_SIDE_MIN_SHOWN_CAMPS,
+  shownSupport,
+} from './models/classroom/classSupportShown';
+export type { CampCounts, ShownCampSupport, ShownSupportBySide } from './models/classroom/classSupportShown';
+export type {
+  ClassSide,
+  ClassSideLock,
+  ClassSideValues,
+  ClassSupportBySideRequest,
+  ClassSupportBySideResponse,
+} from './models/classroom/classSideModel';
+export {
+  classRegistrationOf,
+  isRegistrationConnectable,
+  seatsPerTableOf,
+  reservedSeatsOf,
+  presentCountOf,
+  takenSeatsOf,
+  isTableAlone,
+} from './models/classroom/classRegistrationLogic';
+export type {
+  ClassRegistrationErrorReason,
+  ClassConnectRegistrationRequest,
+  ClassConnectRegistrationResponse,
+  ClassDisconnectRegistrationRequest,
+  ClassDisconnectRegistrationResponse,
+  ClassCopySeatingRequest,
+  ClassCopySeatingResponse,
+  ClassCloseRegistrationRequest,
+  ClassCloseRegistrationResponse,
+  ClassArrival,
+  ClassSeatByCodeRequest,
+  ClassSeatByCodeResponse,
+  ClassNameAnswer,
+  ClassNameChoice,
+  ClassArriveByNameRequest,
+  ClassArriveByNameResponse,
+  ClassRegistrationSupportRequest,
+  ClassRegistrationSupportResponse,
+  ClassSeatClaim,
+  ClassSeatClaimStatus,
+  ClassResolveSeatClaimRequest,
+  ClassResolveSeatClaimResponse,
+  ClassResolveCodeRequest,
+  ClassResolveCodeResponse,
+} from './models/classroom/classRegistrationCallables';
+export {
+  CLASS_SEAT_CLAIMS_COLLECTION,
+  CLASS_WALK_INS_MAX,
+  classSeatClaimId,
+} from './models/classroom/classRegistrationCallables';
 export {
   campOf,
   supportBySide,
   decideBallot,
   lessonStatusOf,
+  isLessonRemovable,
   planLessonStatus,
   notAskedUids,
   speakerTimeOver,
   everyoneSpoke,
+  everyoneWrote,
+  wroteAlready,
   tableDone,
   floorOpen,
   othersAnswered,
@@ -1117,6 +1242,7 @@ export {
   proposalLimitOf,
   mayAddProposal,
   noDeviceCountOf,
+  studentCountOf,
   proposalsTurnOf,
   proposalsMaxTurns,
   proposalsTurnOver,
@@ -1210,6 +1336,8 @@ export type {
   ClassCloseBallotResponse,
   ClassPauseBallotRequest,
   ClassPauseBallotResponse,
+  ClassEnterTableTalkRequest,
+  ClassEnterTableTalkResponse,
   ClassResetTurnsRequest,
   ClassResetTurnsResponse,
   ClassResetVoteRequest,
@@ -1232,6 +1360,8 @@ export type {
   ClassCloneLessonResponse,
   ClassSetLessonStatusRequest,
   ClassSetLessonStatusResponse,
+  ClassSetLessonRemovedRequest,
+  ClassSetLessonRemovedResponse,
   LessonStatusAction,
 } from './models/classroom/classroomCallables';
 
@@ -1253,6 +1383,14 @@ export {
   TABLE_ASSIGNMENT_TITLE_MAX_LENGTH,
   TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH,
   TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH,
+  TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH,
+  TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH,
+  TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES,
+  TABLE_ASSIGNMENT_EXPLANATION_STORAGE_PREFIX,
+  TableAssignmentExplanationPageSchema,
+  TABLE_ASSIGNMENT_EVENT_DATE_PATTERN,
+  TABLE_ASSIGNMENT_EVENT_TIME_PATTERN,
+  TableAssignmentEventSchema,
   TableAssignmentStatusSchema,
   TableAssignmentModeSchema,
   TableAssignmentPositionQuestionSchema,
@@ -1272,11 +1410,22 @@ export {
   tableAssignmentNameKey,
   TABLE_ASSIGNMENT_STRICTNESS,
   TABLE_ASSIGNMENT_POSITION_STOPS,
+  TABLE_ASSIGNMENT_TOPIC_COUNTS,
+  TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT,
+  tableAssignmentTopicCountOf,
+  isTableAssignmentSplitByTopic,
+  tableAssignmentTableSizes,
+  tableAssignmentLeadOf,
+  tableAssignmentHasArrival,
+  isTableAssignmentArrivalOpen,
+  tableAssignmentSeatingPool,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
   TableAssignmentStatus,
   TableAssignmentMode,
   TableAssignmentPositionQuestion,
+  TableAssignmentEvent,
+  TableAssignmentExplanationPage,
   TableAssignmentSettings,
   TableAssignment,
   TableAssignmentTopic,
@@ -1288,6 +1437,8 @@ export type {
   TableAssignmentRunTable,
   TableAssignmentMetrics,
   TableAssignmentRun,
+  TableAssignmentTopicCount,
+  TableLeadCandidate,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
   TablesCreateSessionRequest,
@@ -1306,6 +1457,17 @@ export type {
   TablesCancelRegistrationResponse,
   TablesRemoveParticipantRequest,
   TablesRemoveParticipantResponse,
+  TablesRemoveParticipantsRequest,
+  TablesRemoveParticipantsFailure,
+  TablesRemoveParticipantsResponse,
+  TablesOpenArrivalRequest,
+  TablesOpenArrivalResponse,
+  TablesArriveRequest,
+  TablesArriveResponse,
+  TablesMarkArrivalRequest,
+  TablesMarkArrivalResponse,
+  TablesMarkLeadRequest,
+  TablesMarkLeadResponse,
   TablesFixDetailsTopic,
   TablesFixDetailsRequest,
   TablesFixDetailsResponse,
@@ -1319,7 +1481,15 @@ export type {
   TablesPublishRunResponse,
   TablesDeleteSessionRequest,
   TablesDeleteSessionResponse,
+  TablesSeatLinkRequest,
+  TablesSeatLinkResponse,
+  TablesChoicesRequest,
+  TablesChoicesResponse,
+  TablesChoicesCounts,
+  TablesChoicesWithheld,
+  TablesTopicDemand,
 } from './models/tableAssignment/tableAssignmentCallables';
+export { TABLE_ASSIGNMENT_REMOVE_BATCH_MAX } from './models/tableAssignment/tableAssignmentCallables';
 
 // Theme rebuild ("Re-theme with AI") callable contract
 export type {
@@ -1421,3 +1591,14 @@ export {
 export type { AccessScopeLevel, AccessScopeParent } from "./models/statement/accessScope";
 export { childTopParentId } from "./models/statement/treeFields";
 export type { TreeParent } from "./models/statement/treeFields";
+
+// Join cascade delete callable contract (fn_joinDeleteStatementTree)
+export {
+	JOIN_DELETE_STATEMENT_ID_MAX_LENGTH,
+	JOIN_DELETE_STATEMENT_ID_PATTERN,
+	JoinDeleteStatementTreeRequestSchema,
+} from './models/statement/joinDeleteStatementTree';
+export type {
+	JoinDeleteStatementTreeRequest,
+	JoinDeleteStatementTreeResponse,
+} from './models/statement/joinDeleteStatementTree';

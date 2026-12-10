@@ -107,7 +107,7 @@ export async function createVersionHistory(
 			},
 
 			// Keep document metadata
-			doc: paragraph.doc,
+			...(paragraph.doc && { doc: paragraph.doc }),
 		};
 
 		// Store version history

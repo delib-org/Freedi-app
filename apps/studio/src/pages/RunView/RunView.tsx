@@ -8,11 +8,12 @@ import { StatusPill } from '@/components/atomic/atoms/StatusPill';
 import { QRCodePanel } from '@/components/atomic/molecules/QRCodePanel';
 import { StatusControl } from '@/components/atomic/molecules/StatusControl';
 import { activityUrlResolver } from '@/config';
-import { useChildren, useStatement } from '@/db/orgStatements';
-import { useQuestionProgressByTop } from '@/db/progress';
+import { useQuestionProgressByIds } from '@/db/orgActivities';
+import { useStatement } from '@/db/orgStatements';
+import { useStageIdOfActivity } from '@/db/process';
 import { useOrg } from '@/org/OrgContext';
 import { logError } from '@/utils/logError';
-import { useStatusWithUndo } from '@/pages/QuestionDashboard/useStatusWithUndo';
+import { useStatusWithUndo } from '@/pages/_activity/useStatusWithUndo';
 import FollowMeToggle from './components/FollowMeToggle';
 import RunCounters from './components/RunCounters';
 import { isFollowingActivity } from './db/followMe';
@@ -21,32 +22,38 @@ import styles from './RunView.module.scss';
 /**
  * RunView — full-screen projector view for one activity: big QR + link,
  * status, live counters, "Follow me" and a way into Join's advanced controls.
- * Route: /orgs/:orgId/questions/:qId/run/:aId (no AppShell).
+ * Route: /orgs/:orgId/processes/:processId/run/:aId (no AppShell).
+ * The activity is read by its own id, so a session linked into a stage from
+ * somewhere else runs here too; the way back goes to the stage that holds it.
  */
 const PROJECTOR_QR_SIZE = 480;
 
 export default function RunView() {
 	const {
 		orgId = '',
-		qId = '',
+		processId = '',
 		aId = '',
-	} = useParams<{ orgId: string; qId: string; aId: string }>();
+	} = useParams<{ orgId: string; processId: string; aId: string }>();
 	const { t } = useTranslation();
 	const { canManage } = useOrg();
 	const changeStatus = useStatusWithUndo();
 	const [statusBusy, setStatusBusy] = useState(false);
 
-	const { data: question } = useStatement(qId);
-	const { data: children, loading } = useChildren(qId);
-	const { data: progressById } = useQuestionProgressByTop(qId);
+	const { data: question } = useStatement(processId);
+	const { data: statement, loading } = useStatement(aId);
+	const progressIds = useMemo(() => [aId], [aId]);
+	const { data: progressById } = useQuestionProgressByIds(progressIds);
+	const stageId = useStageIdOfActivity(orgId, processId, aId);
 
 	const activity = useMemo(
-		() => deriveActivities(children, activityUrlResolver).find((a) => a.statementId === aId),
-		[children, aId],
+		() => (statement ? deriveActivities([statement], activityUrlResolver)[0] : undefined),
+		[statement],
 	);
 
-	const dashboardHref = `/orgs/${orgId}/questions/${qId}?activity=${aId}`;
-	const hubLink = activityUrlResolver.getJoinHubLink(qId);
+	const stageHref = `/orgs/${orgId}/processes/${processId}/stages/${stageId}?activity=${aId}`;
+	// The session's own top question owns its hub; a linked session's top is not this process.
+	const hubTopId = statement?.topParentId || processId;
+	const hubLink = activityUrlResolver.getJoinHubLink(hubTopId);
 	const advancedHref = hubLink ? `${hubLink.href}/q/${aId}` : activity?.admin?.href;
 	const following = isFollowingActivity(question?.joinFollowMe, aId);
 
@@ -63,11 +70,11 @@ export default function RunView() {
 	};
 
 	const backLink = (
-		<Link to={dashboardHref} className={styles.back}>
+		<Link to={stageHref} className={styles.back}>
 			<span className={styles.backArrow} aria-hidden="true">
 				‹
 			</span>
-			{t('Back to dashboard')}
+			{t('Back to the stage')}
 		</Link>
 	);
 
@@ -134,9 +141,9 @@ export default function RunView() {
 						<RunCounters progress={progressById[aId]} />
 					</section>
 
-					{canManage && activity && (
+					{canManage && activity && statement?.parentId === processId && (
 						<section className={styles.block}>
-							<FollowMeToggle topId={qId} activityId={aId} active={following} />
+							<FollowMeToggle topId={processId} activityId={aId} active={following} />
 						</section>
 					)}
 

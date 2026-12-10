@@ -1,0 +1,24 @@
+// The host's "Install app" offer: a button (or an iPhone hint) and a dismiss.
+
+.install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--hairline) solid var(--paper-line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-soft);
+
+  &__hint {
+    flex: 1 1 14rem;
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--font-size-note);
+  }
+
+  &__dismiss {
+    margin-inline-start: auto;
+  }
+}

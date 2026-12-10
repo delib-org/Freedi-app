@@ -1,0 +1,117 @@
+// =============================================================================
+// Phrasing help — "Make it clear and neutral" under the new-suggestion textarea.
+// Block: .phrasing (components/PhrasingHelp.ts). The proposal's two main
+// actions reuse .btn; everything else is a quiet link so it never competes
+// with the modal's own Add button.
+// =============================================================================
+
+.phrasing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-sm);
+
+  // Before/after card
+  &--proposal {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1.5px solid var(--border-medium);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+  }
+
+  &__ask,
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: var(--touch-target);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--terra-500);
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color var(--dur-quick) var(--ease-out);
+
+    &:hover:not(:disabled) {
+      color: var(--terra-700);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--focus-ring-color);
+      outline-offset: 2px;
+      border-radius: var(--radius-xs);
+    }
+
+    &:disabled {
+      color: var(--ink-soft);
+      text-decoration: none;
+      cursor: not-allowed;
+    }
+  }
+
+  &__link {
+    color: var(--ink-muted);
+
+    &:hover:not(:disabled) {
+      color: var(--ink);
+    }
+  }
+
+  &__note,
+  &__intro {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+    color: var(--ink-muted);
+  }
+
+  &__wording {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 1.5px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+
+    &--suggested {
+      border-color: var(--teal-500);
+      background: var(--teal-50);
+    }
+  }
+
+  &__label {
+    font-family: var(--font-body);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--ink-soft);
+  }
+
+  &__text {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-normal);
+    color: var(--ink);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+}

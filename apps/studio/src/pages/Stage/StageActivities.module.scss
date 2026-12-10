@@ -1,0 +1,41 @@
+// The activities block of a stage: heading with one flat button, the quiet
+// mismatch line, the rows, and the buttons that add or link.
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+	min-inline-size: 0;
+}
+
+.heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-sm);
+}
+
+.title {
+	margin: 0;
+	color: var(--text-title);
+	font-size: var(--font-size-md);
+	font-weight: 700;
+}
+
+.actions,
+.labelActions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.labelError {
+	margin: 0;
+	padding: var(--space-xs) var(--space-sm);
+	border-radius: 8px;
+	background: var(--error-bg);
+	color: var(--error-text);
+	font-size: var(--font-size-sm);
+}

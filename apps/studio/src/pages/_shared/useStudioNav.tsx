@@ -107,8 +107,8 @@ export function useStudioNav(scope: StudioScope): AppShellNavItem[] {
 	if (scope.kind === 'org' && scope.organizationId) {
 		const base = `/orgs/${scope.organizationId}`;
 		items.push({
-			id: 'questions',
-			label: t('Questions'),
+			id: 'processes',
+			label: t('Processes'),
 			to: base,
 			icon: QuestionsIcon,
 			end: true,

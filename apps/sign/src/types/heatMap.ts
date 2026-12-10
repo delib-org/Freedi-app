@@ -12,7 +12,29 @@
  * - suggestions: Shows suggestion count per paragraph
  * - none: Heat map disabled
  */
-export type HeatMapType = 'approval' | 'comments' | 'rating' | 'viewership' | 'suggestions' | 'none';
+export type HeatMapType = 'approval' | 'comments' | 'rating' | 'viewership' | 'suggestions' | ResearchHeatType | 'none';
+
+/**
+ * Research Mode only, from the score of each paragraph's current text:
+ * - corroboration: how well it holds up to the arguments (0 to 1)
+ * - evaluation: what people want (-1 to 1)
+ * - combined: both, the score that decides a replacement (-1 to 1)
+ */
+export type ResearchHeatType = 'corroboration' | 'evaluation' | 'combined';
+
+export const RESEARCH_HEAT_TYPES: readonly ResearchHeatType[] = ['corroboration', 'evaluation', 'combined'];
+
+export function isResearchHeatType(type: HeatMapType): type is ResearchHeatType {
+  return (RESEARCH_HEAT_TYPES as readonly HeatMapType[]).includes(type);
+}
+
+/** Filled in the browser from the Research Mode view; paragraphId -> value. */
+export interface ResearchHeatData {
+  corroboration: Record<string, number>;
+  evaluation: Record<string, number>;
+  evaluationCount: Record<string, number>;
+  combined: Record<string, number>;
+}
 
 /**
  * Heat intensity levels (1-5)
@@ -75,6 +97,9 @@ export interface HeatMapThresholds {
   rating: readonly [number, number, number, number];
   viewership: readonly [number, number, number, number];
   suggestions: readonly [number, number, number, number];
+  corroboration: readonly [number, number, number, number];
+  evaluation: readonly [number, number, number, number];
+  combined: readonly [number, number, number, number];
 }
 
 /**
@@ -91,6 +116,11 @@ export const HEAT_MAP_THRESHOLDS: HeatMapThresholds = {
   viewership: [20, 40, 60, 80],
   // Suggestions: 1 = L1, 2-3 = L2, 4-6 = L3, 7-10 = L4, 11+ = L5
   suggestions: [2, 4, 7, 11],
+  // Corroboration (0 to 1): an untested text stays at 0.5, the middle level
+  corroboration: [0.3, 0.45, 0.55, 0.7],
+  // Evaluation and combined (-1 to 1): as approval
+  evaluation: [-0.5, -0.1, 0.1, 0.5],
+  combined: [-0.5, -0.1, 0.1, 0.5],
 } as const;
 
 /**
@@ -134,6 +164,14 @@ export function formatHeatValue(
       return value.toFixed(1);
     case 'suggestions':
       return value.toString();
+    case 'corroboration':
+      return `${Math.round(value * 100)}%`;
+    case 'evaluation':
+    case 'combined': {
+      const signed = `${value > 0 ? '+' : ''}${value.toFixed(2)}`;
+
+      return count !== undefined ? `${signed} (${count})` : signed;
+    }
   }
 }
 
@@ -142,7 +180,7 @@ export function formatHeatValue(
  */
 export function getHeatMapValue(
   paragraphId: string,
-  type: Exclude<HeatMapType, 'none'>,
+  type: Exclude<HeatMapType, 'none' | ResearchHeatType>,
   data: HeatMapData
 ): HeatMapValue | null {
   const rawValue = data[type][paragraphId];
@@ -158,6 +196,26 @@ export function getHeatMapValue(
   } else if (type === 'approval') {
     count = data.approvalCount?.[paragraphId];
   }
+
+  return {
+    type,
+    level: calculateHeatLevel(rawValue, type),
+    rawValue,
+    displayValue: formatHeatValue(rawValue, type, count),
+  };
+}
+
+/**
+ * Get a Research Mode heat map value for a paragraph
+ */
+export function getResearchHeatValue(
+  paragraphId: string,
+  type: ResearchHeatType,
+  data: ResearchHeatData
+): HeatMapValue | null {
+  const rawValue = data[type][paragraphId];
+  if (rawValue === undefined) return null;
+  const count = type === 'evaluation' ? data.evaluationCount[paragraphId] : undefined;
 
   return {
     type,

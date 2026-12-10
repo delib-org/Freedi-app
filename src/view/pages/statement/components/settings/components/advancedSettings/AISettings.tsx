@@ -6,10 +6,21 @@ import {
 	StatementSettings,
 	StatementType,
 } from '@freedi/shared-types';
-import { Search, Target, Database, Scissors, Zap, PenLine, GitMerge, Map } from 'lucide-react';
+import {
+	Search,
+	Target,
+	Database,
+	Scissors,
+	Zap,
+	PenLine,
+	GitMerge,
+	Map,
+	Sparkles,
+} from 'lucide-react';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
+import { isPhrasingHelpEnabled } from '@/helpers/phrasingHelpSetting';
 import styles from './EnhancedAdvancedSettings.module.scss';
 import ToggleSwitch from './ToggleSwitch';
 import GroupingSettings from './GroupingSettings';
@@ -141,6 +152,14 @@ const AISettings: FC<AISettingsProps> = ({
 						'What happens at the moment a user submits a suggestion — in submission order.',
 					)}
 				>
+					<ToggleSwitch
+						isChecked={isPhrasingHelpEnabled(settings)}
+						onChange={(checked) => handleSettingChange('enableAIImprovement', checked)}
+						label={t('phrasing.name')}
+						description={t('phrasing.settingDesc')}
+						icon={Sparkles}
+						data-testid="phrasing-help-toggle"
+					/>
 					<ToggleSwitch
 						isChecked={settings.defaultLookForSimilarities ?? false}
 						onChange={(checked) => handleSettingChange('defaultLookForSimilarities', checked)}

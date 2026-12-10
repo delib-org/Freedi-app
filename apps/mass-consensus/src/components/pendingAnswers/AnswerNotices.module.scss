@@ -1,0 +1,196 @@
+/**
+ * Answer notices layer: the quiet "checking" line and one notice per pending
+ * answer that needs the participant. Fixed to the top of the screen, under the
+ * accessibility button's row, so it never covers the rating buttons or the
+ * bottom navigation bar. Logical properties throughout: Hebrew is the primary
+ * language.
+ *
+ * The --mc-* roles are undefined in the light theme (see styles/_themes.scss),
+ * so each one falls back to the light design token.
+ */
+// Height of the accessibility button fixed to the top inline-start corner
+$top-controls-height: 2.75rem;
+// Two notices fit before the list scrolls, so the rating card stays in view
+$notices-max-height: 12rem;
+// Tap target (WCAG 2.5.5)
+$tap-target: 2.75rem;
+
+.layer {
+  position: fixed;
+  top: calc(#{$top-controls-height} + var(--spacing-sm) * 2);
+  inset-inline: var(--spacing-sm);
+  // Above the bottom navigation (100), below modals (1000) and toasts
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  // Only the notices themselves take taps; the card underneath stays usable
+  pointer-events: none;
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0.25rem var(--spacing-sm);
+  border: 1px solid var(--mc-border, var(--btn-secondary));
+  border-radius: var(--radius-full);
+  background: var(--mc-surface, var(--card-default));
+  box-shadow: var(--shadow-sm);
+  color: var(--mc-text, var(--text-body));
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  &__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--btn-primary);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: 100%;
+  max-width: 28rem;
+  max-height: $notices-max-height;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  pointer-events: auto;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: 1px solid var(--mc-border, var(--btn-secondary));
+  border-inline-start: 4px solid var(--btn-primary);
+  border-radius: var(--radius-sm);
+  background: var(--mc-surface, var(--card-default));
+  box-shadow: var(--shadow-md);
+  animation: arrive 0.25s ease-out;
+
+  &--refused {
+    border-inline-start-color: var(--disagree);
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__tag {
+    display: inline-block;
+    margin-block-end: 0.125rem;
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--radius-full);
+    background: var(--mc-surface-subtle, var(--btn-secondary));
+    color: var(--mc-text, var(--text-body));
+    font-size: 0.75rem;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--mc-text-strong, var(--text-primary));
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  &__reason {
+    margin: 0;
+    color: var(--mc-text, var(--text-body));
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  // The start of the participant's own text, so two notices are told apart
+  &__quote {
+    margin: 0;
+    overflow: hidden;
+    color: var(--mc-text-muted, var(--text-secondary));
+    font-size: 0.8125rem;
+    font-style: italic;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 0.25rem;
+  }
+
+  &__action,
+  &__close {
+    min-width: $tap-target;
+    min-height: $tap-target;
+    padding: 0 var(--spacing-sm);
+    border-radius: var(--radius-full);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--btn-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  // Text colour on its own inverse: AA contrast in every theme, which white
+  // on --btn-primary does not reach in the light one
+  &__action {
+    border: none;
+    background: var(--mc-text-strong, var(--text-primary));
+    color: var(--mc-surface, var(--card-default));
+
+    &:hover {
+      opacity: 0.9;
+    }
+  }
+
+  &__close {
+    border: 1px solid var(--mc-border, var(--btn-secondary));
+    background: transparent;
+    color: var(--mc-text, var(--text-body));
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice,
+  .quiet__dot {
+    animation: none;
+  }
+}

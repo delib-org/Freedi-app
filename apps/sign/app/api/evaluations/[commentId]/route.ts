@@ -7,6 +7,7 @@ import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { Collections } from '@freedi/shared-types';
 import { isUserBlocked } from '@/lib/admin/blocklist';
 import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentStatus';
+import { findPlace } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
@@ -142,9 +143,18 @@ export async function POST(
 
     const comment = commentRef.data();
 
+    // Research Mode: arguments and wordings have their own routes
+    if (comment?.researchValidity || (await findPlace(db, commentId))) {
+      return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
+    }
+
     const evalDocumentId = comment?.topParentId || commentId;
     const denied = await denyWithoutDocumentAccess(db, evalDocumentId, await getParticipantIdentity(request));
     if (denied) return denied;
+
+    if (comment?.parentId && (await findPlace(db, comment.parentId))) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
+    }
 
     if (await isUserBlocked(db, evalDocumentId, effectiveId)) {
       return NextResponse.json(
@@ -279,6 +289,17 @@ export async function DELETE(
         { error: 'Evaluation not found' },
         { status: 404 }
       );
+    }
+
+    // Research Mode wordings have their own route
+    if (await findPlace(db, commentId)) {
+      return NextResponse.json({ error: 'Evaluation not found' }, { status: 404 });
+    }
+
+    const commentSnap = await db.collection(Collections.statements).doc(commentId).get();
+    const parentId = commentSnap.data()?.parentId;
+    if (parentId && (await findPlace(db, parentId))) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
     }
 
     const oldEval = evalSnap.data()?.evaluation || 0;

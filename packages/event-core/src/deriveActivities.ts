@@ -2,12 +2,21 @@ import {
 	getActivityType,
 	getActivityDef,
 	isActivityStatement,
+	statementRunState,
+	getSignDocumentSettings,
+	toDocumentRunState,
+	type ActivityRunState,
 	type ActivityTypeDef,
-	type QuestionStatus,
+	type SignDocumentRunSettings,
 	type Statement,
 	ActivityType,
 } from '@freedi/shared-types';
 import type { ActivityLink, ActivityUrlResolver } from './activityUrls';
+
+// The run-state logic lives in shared-types (the server shares it); re-exported
+// here so every existing consumer keeps its import.
+export { getSignDocumentSettings, toDocumentRunState };
+export type { ActivityRunState, SignDocumentRunSettings };
 
 /**
  * Event Control Center — activity derivation (framework-agnostic).
@@ -16,26 +25,6 @@ import type { ActivityLink, ActivityUrlResolver } from './activityUrls';
  * ordered activity list. Pure read layer: no writes, no new documents — the
  * Event is an optional index over the existing Statement subtree.
  */
-
-/**
- * The universal run-state vocabulary shown to facilitators.
- *
- * Questions never report `queued` (an undefined `questionStatus` is live, see
- * toRunState); Sign documents do — a hidden document is in admin review and
- * not yet open for comment (see toDocumentRunState).
- */
-export type ActivityRunState = 'queued' | 'open' | 'frozen' | 'closed';
-
-/**
- * The Sign app's per-document settings, as far as the run state is concerned.
- * A document Statement carries them as an untyped `signSettings` map (the
- * Statement schema does not declare it), so they are read defensively.
- */
-export interface SignDocumentRunSettings {
-	isHidden?: boolean;
-	isFrozen?: boolean;
-	enableSuggestions?: boolean;
-}
 
 export interface DerivedActivity {
 	statementId: string;
@@ -50,80 +39,10 @@ export interface DerivedActivity {
 	surveyId?: string;
 }
 
-/**
- * Map a question's `statementSettings.questionStatus` onto the run-state pill.
- *
- * An UNDEFINED status means OPEN, not queued: the Join app (and every other
- * engine) treats a question with no `questionStatus` as live — participants
- * can suggest and evaluate the moment it exists, and the field is only
- * written when a facilitator explicitly freezes/closes/re-opens it. Showing
- * such a question as "Queued" would tell the facilitator it is not running
- * while participants are already inside it.
- */
-function toRunState(status: QuestionStatus | undefined): ActivityRunState {
-	switch (status) {
-		case 'frozen':
-			return 'frozen';
-		case 'closed':
-			return 'closed';
-		case 'live':
-		default:
-			return 'open';
-	}
-}
-
-function readBoolean(map: Record<string, unknown>, key: string): boolean | undefined {
-	const value = map[key];
-
-	return typeof value === 'boolean' ? value : undefined;
-}
-
-/** Typed accessor over the untyped `signSettings` map of a Sign document. */
-export function getSignDocumentSettings(statement: Statement): SignDocumentRunSettings {
-	const raw = (statement as unknown as { signSettings?: unknown }).signSettings;
-	if (typeof raw !== 'object' || raw === null) return {};
-	const map = raw as Record<string, unknown>;
-
-	return {
-		isHidden: readBoolean(map, 'isHidden'),
-		isFrozen: readBoolean(map, 'isFrozen'),
-		enableSuggestions: readBoolean(map, 'enableSuggestions'),
-	};
-}
-
-/**
- * A Sign document's run state comes from `signSettings`, not `questionStatus`:
- *   hidden (admin-only, in review)      → queued
- *   frozen                              → frozen
- *   suggestions disabled (and visible)  → closed
- *   otherwise                           → open (for comment)
- */
-export function toDocumentRunState(settings: SignDocumentRunSettings): ActivityRunState {
-	if (settings.isHidden === true) return 'queued';
-	if (settings.isFrozen === true) return 'frozen';
-	if (settings.enableSuggestions === false) return 'closed';
-
-	return 'open';
-}
-
-function deriveRunState(
-	statement: Statement,
-	type: ActivityType,
-	def: ActivityTypeDef,
-): ActivityRunState {
-	if (type === ActivityType.signDocument) {
-		return toDocumentRunState(getSignDocumentSettings(statement));
-	}
-
-	return def.statusSource === 'questionStatus'
-		? toRunState(statement.statementSettings?.questionStatus)
-		: 'open';
-}
-
 function toActivity(statement: Statement, resolver: ActivityUrlResolver): DerivedActivity {
 	const type = getActivityType(statement);
 	const def = getActivityDef(type);
-	const runState = deriveRunState(statement, type, def);
+	const runState = statementRunState(statement);
 
 	const surveyId =
 		type === ActivityType.massConsensus

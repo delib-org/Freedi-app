@@ -1,0 +1,103 @@
+// Key numbers of a stage: a quiet row of numbers, then the add form on request.
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+}
+
+.heading {
+	margin: 0;
+	color: var(--text-title);
+	font-size: var(--font-size-md);
+	font-weight: 700;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--space-md) var(--space-lg);
+}
+
+.typed {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: var(--space-xs);
+}
+
+// Removing a typed number: a bare mark with a name for screen readers, shown on hover and focus.
+.drop {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: var(--text-meta);
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity var(--motion-base) var(--motion-ease);
+
+	.typed:hover &,
+	.typed:focus-within &,
+	&:focus-visible {
+		opacity: 1;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: -2px;
+	}
+
+	// Touch has no hover: the mark stays visible.
+	@media (hover: none) {
+		opacity: 1;
+	}
+}
+
+.form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--space-sm);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	color: var(--text-meta);
+	font-size: var(--font-size-sm);
+}
+
+.input {
+	min-block-size: 2.75rem;
+	padding: 0 var(--space-sm);
+	border: 1px solid var(--border-light);
+	border-radius: 8px;
+	background: var(--card-default);
+	color: var(--text-title);
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 1px;
+	}
+}
+
+.actions {
+	display: flex;
+	gap: var(--space-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.drop {
+		transition: none;
+	}
+}

@@ -6,7 +6,7 @@ import {
 	DEFAULT_SPEAK_SECONDS,
 	DEFAULT_TABLE_SIZE,
 	MAX_TABLE_SIZE,
-	MIN_TABLE_SIZE,
+	STORED_MIN_TABLE_SIZE,
 	PROPOSALS_TURNS_CHOICES,
 	SPEAK_SECONDS_CHOICES,
 	Camp,
@@ -30,8 +30,10 @@ export interface LessonSettingsHolder {
 		| 'proposalsTurns'
 		| 'proposalLimit'
 		| 'noDeviceCount'
+		| 'studentCount'
 		| 'lessonLook'
 		| 'tableSize'
+		| 'classRegistration'
 	> | null;
 }
 
@@ -40,13 +42,17 @@ export function lessonLookOf(main: LessonSettingsHolder | null | undefined): Les
 	return main?.statementSettings?.lessonLook === 'solid' ? 'solid' : 'game';
 }
 
-/** Group size at the tables: the lesson's whole number in 2..8, else the default (6). */
+/**
+ * Seats per table of a lesson without registration: its whole number in 2..20
+ * (2 only on lessons saved before the bridge), else the default (7). A
+ * connected lesson reads the registration's number (seatsPerTableOf).
+ */
 export function tableSizeOf(main: LessonSettingsHolder | null | undefined): number {
 	const own = main?.statementSettings?.tableSize;
 
 	return typeof own === 'number' &&
 		Number.isInteger(own) &&
-		own >= MIN_TABLE_SIZE &&
+		own >= STORED_MIN_TABLE_SIZE &&
 		own <= MAX_TABLE_SIZE
 		? own
 		: DEFAULT_TABLE_SIZE;
@@ -97,6 +103,18 @@ export function noDeviceCountOf(main: LessonSettingsHolder | null | undefined): 
 	return typeof count === 'number' && count > 0 ? count : 0;
 }
 
+/**
+ * Students (with a device) who joined the lesson, as the server counts them;
+ * null while the server has not counted this lesson yet. For phones, which
+ * may read only their own table's subscriptions (Trello sN881XCU); the
+ * teacher's screens count from the roster.
+ */
+export function studentCountOf(main: LessonSettingsHolder | null | undefined): number | null {
+	const count = main?.statementSettings?.studentCount;
+
+	return typeof count === 'number' && Number.isInteger(count) && count >= 0 ? count : null;
+}
+
 /** The table's current turn at Proposals, 1-based; absent = the first. */
 export function proposalsTurnOf(table: Pick<ClassTable, 'proposalsTurn'>): number {
 	return typeof table.proposalsTurn === 'number' && table.proposalsTurn >= 1
@@ -138,6 +156,19 @@ export function spokeThisTurn(
  */
 export function proposalsTurnOver(table: SpokenFields, now: number): boolean {
 	return everyoneSpoke(table, now);
+}
+
+/** Proposals, at write: this tablemate sent a proposal or passed. */
+export function wroteAlready(table: Pick<ClassTable, 'writtenUids'>, uid: string): boolean {
+	return (table.writtenUids ?? []).includes(uid);
+}
+
+/**
+ * Proposals, at write: every tablemate with a phone sent or passed, so the table moves to rate.
+ * People without a phone never gate (they are not in `memberUids`).
+ */
+export function everyoneWrote(table: Pick<ClassTable, 'memberUids' | 'writtenUids'>): boolean {
+	return table.memberUids.length > 0 && table.memberUids.every((uid) => wroteAlready(table, uid));
 }
 
 /** Proposals: the turn is over and no turn is left. The table waits for the teacher. */
@@ -265,6 +296,20 @@ export function decideBallot(
 /** The lesson's status; a plan without one is live. */
 export function lessonStatusOf(plan: Pick<LessonPlan, 'status'> | undefined | null): LessonStatus {
 	return plan?.status ?? 'live';
+}
+
+/**
+ * A lesson the teacher may remove from her lists: one that ended, or one that
+ * has not started (live or no status, still on step 0). Never one that is
+ * running, paused or kept open (docs/ia/join-class-remove-lessons.md 2).
+ */
+export function isLessonRemovable(
+	plan: Pick<LessonPlan, 'status' | 'stepIndex'> | undefined | null,
+): boolean {
+	const status = lessonStatusOf(plan);
+	if (status === 'ended') return true;
+
+	return status === 'live' && (plan?.stepIndex ?? 0) === 0;
 }
 
 /** What a status move writes. `shiftMs` is the pause length to add to table timers (resume only). */

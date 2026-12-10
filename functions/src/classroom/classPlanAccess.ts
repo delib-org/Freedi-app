@@ -61,3 +61,14 @@ export function actorUserOf<T>(request: CallableRequest<T>, uid: string): User {
 		isAnonymous: request.auth?.token?.firebase?.sign_in_provider === 'anonymous',
 	};
 }
+
+/**
+ * Teachers act from a Google account; an anonymous account must not mint lessons,
+ * homes or class codes (audit S9, class pentest M-2). Call it before any rate
+ * budget is charged.
+ */
+export function requireTeacherAccount(actor: User): void {
+	if (actor.isAnonymous === true) {
+		throw new ClassroomError('permission-denied', 'Sign in with a teacher account first');
+	}
+}

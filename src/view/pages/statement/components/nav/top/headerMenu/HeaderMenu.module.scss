@@ -29,8 +29,27 @@
 }
 
 .menuLanguage {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-min, 44px);
   padding-inline: 12px;
+  padding-block-end: 0.5rem;
+}
+
+.languageCurrent {
+  color: var(--text-caption);
+  font-size: 0.875rem;
+}
+
+.languageChevron {
+  display: flex;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .languageChevron {
+    transition: none;
+  }
 }

@@ -13,6 +13,15 @@ function canonicalAnswers(participants: readonly TableAssignmentParticipant[]): 
 		.map((p) => [p.uid, p.preferences, p.position ?? null]);
 }
 
+function volunteersOf(participants: readonly TableAssignmentParticipant[]): { leads?: string[] } {
+	const leads = participants
+		.filter((p) => p.canLeadTable)
+		.map((p) => p.uid)
+		.sort();
+
+	return leads.length > 0 ? { leads } : {};
+}
+
 function sha256(value: unknown): string {
 	return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
@@ -45,6 +54,8 @@ export function computeInputHash(
 			.sort((a, b) => a.order - b.order || a.topicId.localeCompare(b.topicId))
 			.map((t) => [t.topicId, t.maxTables ?? null, t.order]),
 		participants: canonicalAnswers(participants),
+		// Who volunteered changes who sits where; absent when nobody did, so older hashes still match.
+		...volunteersOf(participants),
 	};
 
 	return sha256(canonical);

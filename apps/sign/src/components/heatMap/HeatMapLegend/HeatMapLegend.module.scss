@@ -91,7 +91,10 @@
 }
 
 // Approval colors
-.approval {
+.approval,
+.corroboration,
+.evaluation,
+.combined {
   .level-1 .colorSwatch {
     background: var(--heat-approval-1);
   }

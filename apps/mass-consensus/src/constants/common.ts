@@ -30,6 +30,8 @@ export const UI = {
   AUTOSAVE_DELAY: 800,
   /** How long the "participants can't add options" notice stays up */
   ADD_DISABLED_TOAST_MS: 5000,
+  /** How long the "got it" and "your answer was added" toasts stay up */
+  PENDING_ANSWER_TOAST_MS: 4000,
   /** Quiet time before the picker asks for "Similar by meaning" (each call costs an embedding) */
   MEANING_SEARCH_DEBOUNCE: 600,
   /** How long the "Undo" toast stays up after a survey question is removed */
@@ -116,6 +118,19 @@ export const PROGRESS = {
 export const API = {
   REQUEST_TIMEOUT: 30 * TIME.SECOND,
   MAX_DURATION_MESSAGE: 'This may take up to 30 seconds',
+} as const;
+
+/**
+ * Phrasing help: a participant asks AI for a clear, neutral wording of their
+ * answer before adding it (same server prompt as the main app).
+ */
+export const PHRASING_HELP = {
+  /** How long a phone waits for a proposal before the request is given up. */
+  REQUEST_TIMEOUT_MS: 20 * TIME.SECOND,
+  /** Failures in a row after which the help is shown as unavailable for this box. */
+  MAX_FAILURES_IN_A_ROW: 2,
+  /** Longest text the server accepts (functions: PHRASING_MAX_INPUT_LENGTH). */
+  MAX_INPUT_LENGTH: 6000,
 } as const;
 
 /**

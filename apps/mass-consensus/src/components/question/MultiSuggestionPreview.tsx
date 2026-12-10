@@ -22,7 +22,7 @@ const MultiSuggestionPreview: FC<MultiSuggestionPreviewProps> = ({
   onBack,
   isSubmitting,
 }) => {
-  const { t } = useTranslation();
+  const { t, tWithParams } = useTranslation();
   const [suggestions, setSuggestions] = useState<SplitSuggestion[]>(initialSuggestions);
 
   const handleUpdateSuggestion = (id: string, updates: Partial<SplitSuggestion>) => {
@@ -58,7 +58,6 @@ const MultiSuggestionPreview: FC<MultiSuggestionPreviewProps> = ({
           <div className={styles.iconWrapper} aria-hidden="true">
             <span role="img" aria-label={t('Multiple ideas')}>&#x2728;</span>
           </div>
-          <h2 className={styles.title}>{t('Multiple Ideas Detected')}</h2>
           <p className={styles.subtitle}>
             {t('We found several ideas in your text. Submit them separately for better visibility and voting.')}
           </p>
@@ -199,7 +198,7 @@ const MultiSuggestionPreview: FC<MultiSuggestionPreviewProps> = ({
             onClick={onDismiss}
             disabled={isSubmitting}
           >
-            {t('Submit Original As-Is')}
+            {t('mc.pendingAnswer.keepAsOne')}
           </button>
 
           <button
@@ -215,13 +214,7 @@ const MultiSuggestionPreview: FC<MultiSuggestionPreviewProps> = ({
                 {t('Submitting...')}
               </span>
             ) : (
-              <>
-                {t('Submit')}
-                <span className={styles.confirmCount} aria-label={`${activeSuggestionsCount} ${activeSuggestionsCount === 1 ? t('mc.answer') : t('mc.answers')}`}>
-                  {activeSuggestionsCount}
-                </span>
-                {activeSuggestionsCount === 1 ? t('mc.answerLabel') : t('mc.answersLabel')}
-              </>
+              tWithParams('mc.pendingAnswer.split', { count: activeSuggestionsCount })
             )}
           </button>
         </div>

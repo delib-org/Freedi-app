@@ -164,3 +164,26 @@
   gap: var(--space-sm);
   min-block-size: var(--tap-target);
 }
+
+// "I can lead a table": a tick box with its words and a quiet hint under it.
+.field--check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+
+  .field__check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-block-size: var(--tap-target);
+    cursor: pointer;
+
+    input {
+      flex: none;
+      inline-size: var(--space-lg);
+      block-size: var(--space-lg);
+      margin: 0;
+      accent-color: var(--brand);
+    }
+  }
+}

@@ -61,6 +61,8 @@ export interface StatementSearchState {
 	semantic: SearchMatch[];
 	/** True while there is not yet anything meaningful to show for the query. */
 	isLoading: boolean;
+	/** True while more lexical matches may still arrive, even if some are already in. */
+	isIncomplete: boolean;
 	/** True while the whole tree is being downloaded for local search. */
 	isLoadingTree: boolean;
 	/** True while "similar meaning" hits are on their way. */
@@ -82,6 +84,7 @@ const EMPTY_STATE: StatementSearchState = {
 	lexical: [],
 	semantic: [],
 	isLoading: false,
+	isIncomplete: false,
 	isLoadingTree: false,
 	isSearchingMeaning: false,
 	coverage: null,
@@ -345,14 +348,18 @@ export function useStatementSearch(scope: SearchScope | null, query: string): St
 
 	const waitingForCandidates =
 		subscriptionScope !== undefined && cache === undefined && fetchingScope === subscriptionScope;
+	const waitingForRest = subscriptionScope !== undefined && serverPending;
 	const waitingForTree =
 		rootId !== undefined && (treeMode === 'pending' || (serverRanksLexical && serverPending));
+
+	const isIncomplete = waitingForCandidates || waitingForRest || waitingForTree;
 
 	return {
 		query: debounced,
 		lexical,
 		semantic,
-		isLoading: lexical.length === 0 && (waitingForCandidates || waitingForTree),
+		isLoading: lexical.length === 0 && isIncomplete,
+		isIncomplete,
 		isLoadingTree: rootId !== undefined && loadingTreeId === rootId,
 		isSearchingMeaning: wantsMeaning && serverPending,
 		coverage: serverRanksLexical ? (current?.response?.coverage ?? null) : null,

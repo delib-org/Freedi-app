@@ -1,0 +1,88 @@
+// StageText — content with a line at its side. Layout and look of one block of
+// the stage's own words; tokens only. Hover darkens the side line, never a fill.
+
+.text,
+.field {
+	display: block;
+	inline-size: 100%;
+	box-sizing: border-box;
+	margin: 0;
+	padding-block: var(--space-xs);
+	padding-inline: var(--space-sm) 0;
+	border: 0;
+	border-inline-start: 2px solid var(--border-light);
+	border-radius: 0;
+	background: none;
+	color: var(--text-body);
+	font: inherit;
+	font-size: var(--font-size-md);
+	line-height: 1.5;
+	text-align: start;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.pressable {
+	appearance: none;
+	cursor: text;
+	transition: border-color var(--motion-base) var(--motion-ease);
+
+	&:hover {
+		border-inline-start-color: var(--text-title);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+}
+
+.field {
+	resize: vertical;
+	min-block-size: 3.5rem;
+	border-inline-start-color: var(--text-title);
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+}
+
+// The quiet one-line prompt. Under a closed stage it leads the screen.
+.prompt {
+	appearance: none;
+	display: block;
+	min-block-size: 2.75rem;
+	margin: 0;
+	padding-block: var(--space-xs);
+	padding-inline: var(--space-sm) 0;
+	border: 0;
+	border-inline-start: 2px dashed var(--border-light);
+	background: none;
+	color: var(--text-meta);
+	font: inherit;
+	text-align: start;
+	cursor: text;
+
+	&:hover {
+		border-inline-start-color: var(--text-title);
+		color: var(--text-body);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
+	}
+}
+
+.prominent {
+	color: var(--text-body);
+	font-size: var(--font-size-lg);
+	border-inline-start-color: var(--text-title);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pressable {
+		transition: none;
+	}
+}

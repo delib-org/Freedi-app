@@ -20,15 +20,27 @@ import { IdentityDisplayProvider } from '../providers/IdentityDisplayProvider';
 import { IdentityDisplayMode } from '@/types/demographics';
 import ResearchConsentBanner from '../shared/ResearchConsentBanner';
 import SignButton from './SignButton';
+import ParagraphSkeleton from './ParagraphSkeleton';
+import { hasWordings } from '@/lib/researchMode/view';
 
 // Import ParagraphCard dynamically to prevent SSR hydration mismatches
 const ParagraphCard = dynamic(() => import('../paragraph/ParagraphCard'), {
   ssr: false,
-  loading: () => <div style={{ minHeight: '100px', background: 'var(--card-default, #f5f5f5)', borderRadius: '8px', margin: '1rem 0' }} />,
+  loading: () => <ParagraphSkeleton />,
 });
 const InsertionPoint = dynamic(() => import('../paragraph/InsertionPoint'), {
   ssr: false,
 });
+const ResearchModeProvider = dynamic(() => import('../researchMode/ResearchModeProvider'));
+const DocumentQuestions = dynamic(() => import('../researchMode/DocumentQuestions'), { ssr: false });
+const ResearchWorkBar = dynamic(() => import('../researchMode/ResearchWorkBar'), { ssr: false });
+const ResearchHeatMapSync = dynamic(() => import('../researchMode/ResearchHeatMapSync'), { ssr: false });
+const FilteredParagraph = dynamic(() => import('../researchMode/FilteredParagraph'), {
+  ssr: false,
+  loading: () => <ParagraphSkeleton />,
+});
+const FamilyLine = dynamic(() => import('../researchMode/documents/FamilyLine'), { ssr: false });
+const DraftBar = dynamic(() => import('../researchMode/documents/DraftBar'), { ssr: false });
 import RejectButton from './RejectButton';
 import SatisfactionScale from './SatisfactionScale';
 import ExplanationButton from './ExplanationButton';
@@ -85,6 +97,27 @@ interface DocumentViewProps {
   footerMode?: FooterMode;
   /** When true, research logging is enabled and consent banner should be shown */
   enableResearchLogging?: boolean;
+  /** When true, paragraphs show their wordings and arguments instead of the interaction bar */
+  researchMode?: boolean;
+}
+
+interface ResearchScopeProps {
+  on: boolean;
+  documentId: string;
+  isDocumentAdmin: boolean;
+  children: React.ReactNode;
+}
+
+/** With the mode off it adds nothing around the page. */
+function ResearchScope({ on, documentId, isDocumentAdmin, children }: ResearchScopeProps) {
+  return on ? (
+    <ResearchModeProvider documentId={documentId} isDocumentAdmin={isDocumentAdmin}>
+      <ResearchHeatMapSync />
+      {children}
+    </ResearchModeProvider>
+  ) : (
+    <>{children}</>
+  );
 }
 
 export default function DocumentView({
@@ -117,6 +150,7 @@ export default function DocumentView({
   showSignatureCounts = true,
   footerMode = 'sign',
   enableResearchLogging = false,
+  researchMode = false,
 }: DocumentViewProps) {
   const { t } = useTranslation();
 
@@ -208,6 +242,7 @@ export default function DocumentView({
         hideUserIdentity={hideUserIdentity}
         headingNumbers={headingNumbers}
       >
+        <ResearchScope on={researchMode} documentId={document.statementId} isDocumentAdmin={isAdmin}>
         <div
           className={`${styles.pageLayout} ${showToc ? styles.pageLayoutWithToc : ''}`}
           dir={resolvedDirection}
@@ -221,7 +256,7 @@ export default function DocumentView({
             />
           )}
 
-          <div className={styles.container}>
+          <div className={researchMode ? `${styles.container} ${styles.containerWide}` : styles.container}>
             {/* Top Bar with Logo and User Avatar */}
             <div className={styles.topBar}>
               {/* Mobile TOC hamburger menu */}
@@ -240,7 +275,7 @@ export default function DocumentView({
                 />
               </a>
               <div className={styles.topBarActions}>
-                <button
+                {!researchMode && <button
                   type="button"
                   className={`${styles.commentsToggle} ${showAllInteractions ? styles.commentsToggleActive : ''}`}
                   onClick={toggleShowAllInteractions}
@@ -251,7 +286,7 @@ export default function DocumentView({
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
                   </svg>
-                </button>
+                </button>}
                 {isAdmin && (
                   <a href={`/doc/${document.statementId}/admin`} className={styles.adminButton}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -271,13 +306,17 @@ export default function DocumentView({
 
             {/* Document Header */}
             <header className={styles.header}>
+          {document.researchIsDraft === true && (
+            <DraftBar documentId={document.statementId} place="view" isDraft />
+          )}
+          {researchMode && <FamilyLine documentId={document.statementId} />}
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{document.statement}</h1>
             <VersionSelector documentId={document.statementId} />
           </div>
 
-          {/* Progress indicator */}
-          {user && paragraphs.length > 0 && (
+          {/* Progress indicator; in Research Mode paragraphs are not approved one by one */}
+          {!researchMode && user && paragraphs.length > 0 && (
             <ProgressBar
               initialEvaluations={userEvaluations}
               totalParagraphs={paragraphs.length}
@@ -298,6 +337,9 @@ export default function DocumentView({
           </div>
         )}
 
+        {researchMode && <ResearchWorkBar />}
+        {researchMode && <DocumentQuestions />}
+
         {/* Paragraphs */}
         <main className={styles.content}>
           {paragraphs.length === 0 ? (
@@ -305,21 +347,24 @@ export default function DocumentView({
               <p>{t('noParagraphsYet') || 'No paragraphs in this document yet.'}</p>
             </div>
           ) : (
-            paragraphs.map((paragraph) =>
-              paragraph.isInsertionPoint ? (
-                frozen ? null : (
-                <InsertionPoint
-                  key={paragraph.paragraphId}
-                  paragraph={paragraph}
-                  documentId={document.statementId}
-                  isLoggedIn={!!user}
-                  enableSuggestions={enableSuggestions}
-                  hideUserIdentity={hideUserIdentity}
-                  requireGoogleLogin={requireGoogleLogin}
-                  isAnonymous={!user || user.isAnonymous}
-                />
-                )
-              ) : (
+            paragraphs.map((paragraph) => {
+              if (paragraph.isInsertionPoint) {
+                return frozen ? null : (
+                  <InsertionPoint
+                    key={paragraph.paragraphId}
+                    paragraph={paragraph}
+                    documentId={document.statementId}
+                    isLoggedIn={!!user}
+                    enableSuggestions={enableSuggestions}
+                    hideUserIdentity={hideUserIdentity}
+                    requireGoogleLogin={requireGoogleLogin}
+                    isAnonymous={!user || user.isAnonymous}
+                  />
+                );
+              }
+
+              const isResearched = researchMode && hasWordings(paragraph);
+              const card = (
                 <ParagraphCard
                   key={paragraph.paragraphId}
                   paragraph={paragraph}
@@ -338,16 +383,30 @@ export default function DocumentView({
                   headingNumber={headingNumbers.get(paragraph.paragraphId)}
                   requireGoogleLogin={requireGoogleLogin}
                   isAnonymous={!user || user.isAnonymous}
-                  frozen={frozen}
+                  // Its wordings replace the interaction bar
+                  frozen={frozen || isResearched}
                 />
-              )
-            )
+              );
+
+              return researchMode ? (
+                <FilteredParagraph
+                  key={paragraph.paragraphId}
+                  paragraphId={paragraph.paragraphId}
+                  hasWordings={isResearched}
+                  text={paragraph.content}
+                >
+                  {card}
+                </FilteredParagraph>
+              ) : (
+                card
+              );
+            })
           )}
             </main>
 
             {/* Sign/Reject buttons at bottom */}
             {paragraphs.length > 0 && !document.agreementMeta && (
-              <footer className={styles.footer}>
+              <footer className={researchMode ? `${styles.footer} ${styles.footerInPage}` : styles.footer}>
                 <div className={styles.footerContent}>
                 <div className={styles.signatureStatus}>
                   {frozen ? (
@@ -380,7 +439,7 @@ export default function DocumentView({
                     </p>
                   ) : (
                     <p className={styles.unsignedStatus}>
-                      {t('reviewAndSign') || 'Review all paragraphs and sign or reject the document'}
+                      {researchMode ? t('researchMode.signHelp') : t('reviewAndSign') || 'Review all paragraphs and sign or reject the document'}
                     </p>
                   )}
                 </div>
@@ -447,6 +506,7 @@ export default function DocumentView({
             <AccessibilityWidget documentId={document.statementId} />
           </div>
         </div>
+        </ResearchScope>
       </DocumentClient>
       </IdentityDisplayProvider>
   );

@@ -1533,6 +1533,20 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "openedInClass",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "statementsSubscribe",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "statementType",
           "order": "ASCENDING"
         },

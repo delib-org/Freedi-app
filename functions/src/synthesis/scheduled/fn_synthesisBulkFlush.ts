@@ -5,7 +5,8 @@ import { Collections, functionConfig, type Statement } from '@freedi/shared-type
 import { type ClusterableInput } from '../bulkCluster';
 import { buildCandidateClusters } from '../candidateClusters';
 import { embeddingCache } from '../../services/embedding-cache-service';
-import { attachOptionToCluster, isCluster } from '../pipeline/clusterOps';
+import { isCluster, isSynth } from '../pipeline/clusterOps';
+import { enqueueItem, ensureQueueRun } from '../queue/enqueue';
 
 /**
  * Scheduled bulk-flush sweep.
@@ -18,6 +19,13 @@ import { attachOptionToCluster, isCluster } from '../pipeline/clusterOps';
  * primitive the admin `synthesizeIdeasPreview` callable uses) on a 2-minute
  * cadence, scoped to parents that have had recent spawn activity.
  *
+ * CANDIDATE FINDER ONLY: this sweep never attaches. A cosine edge at a fixed
+ * threshold may nominate an orphan; it never approves a merge, because the
+ * threshold is one constant for every embedding model (distinct proposals sit
+ * at 0.899-0.944 under Hebrew 3-large; stance-reversed twins at ~0.969).
+ * Orphans are re-enqueued for the normal pipeline, whose Pass 1 applies the
+ * cohesion gate and the equivalence judge.
+ *
  * Design constraints (per the hybrid design):
  *   - Live pipeline keeps owning the latency-sensitive attach hot path.
  *   - This sweep runs OFF the request path; users see attaches happen at
@@ -25,12 +33,10 @@ import { attachOptionToCluster, isCluster } from '../pipeline/clusterOps';
  *   - Bounded work: at most BULK_LIMIT parents per tick (50). Excess waits.
  *   - Quiet-period gate: skip parents with activity in the last 30s so we
  *     don't fight a burst that's still in progress.
- *   - First pass is attach-only: for each detected dense cluster from
- *     the cosine-edge components, find the existing synth that shares the most members
- *     with the dense cluster and attach the orphan members. Spawn-from-bulk
- *     and synth-to-synth merging are intentionally deferred to a later
- *     iteration (the reJudge sweep) — attach alone closes the dominant
- *     fragmentation case where live-synth produced 2-member synths.
+ *   - For each detected dense cluster from the cosine-edge components, find
+ *     the existing synth that shares the most members with it and re-enqueue
+ *     the orphan members for the pipeline. Spawn-from-bulk and synth-to-synth
+ *     merging stay with the reJudge sweep.
  */
 
 const QUIET_PERIOD_MS = 30_000;
@@ -48,10 +54,10 @@ function db() {
 	return getFirestore();
 }
 
-async function processParent(parentId: string): Promise<{
+export async function processParent(parentId: string): Promise<{
 	optionsConsidered: number;
 	denseClusters: number;
-	attaches: number;
+	requeued: number;
 }> {
 	// Fetch all option statements parented to this question.
 	const snap = await db()
@@ -69,14 +75,14 @@ async function processParent(parentId: string): Promise<{
 	const existingClusters = allDocs.filter((s) => isCluster(s) && !s.hide);
 
 	if (plainOptions.length < MIN_OPTIONS_FOR_BULK) {
-		return { optionsConsidered: plainOptions.length, denseClusters: 0, attaches: 0 };
+		return { optionsConsidered: plainOptions.length, denseClusters: 0, requeued: 0 };
 	}
 
 	// Batch-fetch embeddings for plain options.
 	const optionIds = plainOptions.map((o) => o.statementId);
 	const embeddingMap = await embeddingCache.getBatchEmbeddings(optionIds);
 	if (!embeddingMap || typeof embeddingMap.get !== 'function') {
-		return { optionsConsidered: plainOptions.length, denseClusters: 0, attaches: 0 };
+		return { optionsConsidered: plainOptions.length, denseClusters: 0, requeued: 0 };
 	}
 
 	const clusterables: ClusterableInput[] = [];
@@ -86,7 +92,7 @@ async function processParent(parentId: string): Promise<{
 	}
 
 	if (clusterables.length < MIN_OPTIONS_FOR_BULK) {
-		return { optionsConsidered: plainOptions.length, denseClusters: 0, attaches: 0 };
+		return { optionsConsidered: plainOptions.length, denseClusters: 0, requeued: 0 };
 	}
 
 	// Map clusterId → existing cluster (for attach lookups) and a reverse
@@ -106,7 +112,7 @@ async function processParent(parentId: string): Promise<{
 		clusterables.map((c) => c.id),
 		{ parentId },
 	);
-	let attaches = 0;
+	const orphanIds = new Set<string>();
 
 	for (const dense of bulk.clusters) {
 		if (dense.memberIds.length < 2) continue;
@@ -132,7 +138,8 @@ async function processParent(parentId: string): Promise<{
 		if (sorted.length >= 2 && sorted[0][1] === sorted[1][1]) continue;
 		const targetClusterId = sorted[0][0];
 		const targetCluster = clusterById.get(targetClusterId);
-		if (!targetCluster) continue;
+		// Synthesis groups only; topic clusters are the theme layer's business.
+		if (!targetCluster || !isSynth(targetCluster)) continue;
 
 		// Attach orphan members (those in the dense cluster but NOT yet in
 		// the target cluster) to the target.
@@ -147,24 +154,30 @@ async function processParent(parentId: string): Promise<{
 			const owner = memberToCluster.get(memberId);
 			if (owner && owner.statementId !== targetClusterId) continue;
 
-			const result = await attachOptionToCluster({
-				cluster: targetCluster,
-				option: orphanOption,
-				similarity: 0, // bulk-driven; not a per-pair cosine
-				triggerSource: 'bulkFlush',
-			});
-			if (result.attached) {
-				targetMembers.add(memberId);
-				memberToCluster.set(memberId, targetCluster);
-				attaches++;
-			}
+			orphanIds.add(memberId);
 		}
 	}
+
+	// Hand every nominated orphan to the normal pipeline (idempotent per option).
+	let requeued = 0;
+	for (const optionId of orphanIds) {
+		try {
+			await enqueueItem({ questionId: parentId, kind: 'process-option', optionId });
+			requeued++;
+		} catch (error) {
+			logger.warn('synthesis.bulkFlush: enqueue failed', {
+				parentId,
+				optionId,
+				error: error instanceof Error ? error.message : String(error),
+			});
+		}
+	}
+	if (requeued > 0) await ensureQueueRun(parentId, requeued, 'selective');
 
 	return {
 		optionsConsidered: plainOptions.length,
 		denseClusters: bulk.clusters.length,
-		attaches,
+		requeued,
 	};
 }
 
@@ -183,7 +196,7 @@ export const fn_synthesisBulkFlush = onSchedule(
 			if (requests.empty) return;
 
 			let processed = 0;
-			let totalAttaches = 0;
+			let totalRequeued = 0;
 			let totalDense = 0;
 			for (const reqDoc of requests.docs) {
 				const data = reqDoc.data() as BulkRequestDoc;
@@ -194,14 +207,14 @@ export const fn_synthesisBulkFlush = onSchedule(
 				const parentId = data.parentId ?? reqDoc.id;
 				try {
 					const result = await processParent(parentId);
-					totalAttaches += result.attaches;
+					totalRequeued += result.requeued;
 					totalDense += result.denseClusters;
 					processed++;
 					logger.info('synthesis.bulkFlush.parent', {
 						parentId,
 						optionsConsidered: result.optionsConsidered,
 						denseClusters: result.denseClusters,
-						attaches: result.attaches,
+						requeued: result.requeued,
 					});
 				} catch (error) {
 					logger.warn('synthesis.bulkFlush: parent processing failed', {
@@ -221,7 +234,7 @@ export const fn_synthesisBulkFlush = onSchedule(
 
 			logger.info('synthesis.bulkFlush.summary', {
 				processed,
-				totalAttaches,
+				totalRequeued,
 				totalDense,
 				durationMs: Date.now() - startedAt,
 			});

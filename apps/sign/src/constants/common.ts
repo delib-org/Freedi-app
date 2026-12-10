@@ -99,6 +99,8 @@ export const VALIDATION = {
  * Suggestion feature constants
  */
 export const SUGGESTIONS = {
+  /** Research Mode: proposals of one person on one paragraph */
+  MAX_PER_RESEARCHER: 20,
   MIN_LENGTH: 10,
   MAX_LENGTH: 5000,
   MAX_REASONING_LENGTH: 1000,

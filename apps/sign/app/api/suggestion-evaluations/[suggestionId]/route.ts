@@ -7,6 +7,8 @@ import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { Collections, calcBinaryConsensus } from '@freedi/shared-types';
 import type { Statement, StatementEvaluation } from '@freedi/shared-types';
 import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentStatus';
+import { guardResearchWrite } from '@/lib/researchMode/access';
+import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
 
 interface EvaluationInput {
@@ -197,7 +199,19 @@ export async function POST(
 
     const suggestion = suggestionSnap.data() as Statement | undefined;
 
-    if (suggestion?.creatorId === userId) {
+    // Research Mode: arguments have their own route, and whoever imported the
+    // document may evaluate the current wording, which is not their proposal.
+    if (suggestion?.researchValidity) {
+      return NextResponse.json({ error: 'Suggestion not found' }, { status: 404 });
+    }
+    const research = await guardResearchWrite(request, db, suggestionId);
+    const researchPlace = research.place;
+    const isCurrentWording = researchPlace?.paragraph.statementId === suggestionId;
+    if (researchPlace?.isEarlier) {
+      return research.denied ?? NextResponse.json({ error: 'This wording was replaced' }, { status: 409 });
+    }
+
+    if (suggestion?.creatorId === userId && !isCurrentWording) {
       return NextResponse.json(
         { error: 'Cannot evaluate your own suggestion' },
         { status: 403 }
@@ -206,6 +220,8 @@ export async function POST(
 
     const denied = await denyWithoutDocumentAccess(db, suggestion?.topParentId || suggestionId, await getParticipantIdentity(request));
     if (denied) return denied;
+
+    if (research.denied) return research.denied;
 
     if (await isDocumentFrozen(db, suggestion?.topParentId || '')) {
       return NextResponse.json(
@@ -232,6 +248,8 @@ export async function POST(
       evaluation,
       updatedAt: Date.now(),
       source: 'sign' as const,
+      // Only evaluations cast in Research Mode count for its score
+      ...(researchPlace && { isResearcher: true }),
       evaluator: {
         displayName,
         uid: userId,
@@ -244,6 +262,7 @@ export async function POST(
     // Compute diffs and atomically update statement
     const diffs = computeEvalDiffs(oldEval, evaluation);
     await atomicUpdateStatement(db, suggestionId, diffs, isNew);
+    if (researchPlace) await requestJob(db, 'wording', suggestionId);
 
     logger.info(`[Suggestion Evaluations API] ${isNew ? 'Created' : 'Updated'} evaluation: ${evaluationId} (diff: pro=${diffs.proDiff}, con=${diffs.conDiff})`);
 
@@ -293,6 +312,12 @@ export async function DELETE(
       );
     }
 
+    const research = await guardResearchWrite(request, db, suggestionId);
+    if (research.denied) return research.denied;
+    if (research.place?.isEarlier) {
+      return NextResponse.json({ error: 'This wording was replaced' }, { status: 409 });
+    }
+
     const oldEval = evalSnap.data()?.evaluation || 0;
 
     // Mark with source before deleting so Firebase function skips the trigger
@@ -302,6 +327,7 @@ export async function DELETE(
     // Compute reverse diffs (newEval = 0 since we're removing) and atomically update
     const diffs = computeEvalDiffs(oldEval, 0);
     await atomicUpdateStatement(db, suggestionId, diffs, false);
+    if (research.place) await requestJob(db, 'wording', suggestionId);
 
     logger.info(`[Suggestion Evaluations API] Deleted evaluation: ${evaluationId} (reversed: pro=${diffs.proDiff}, con=${diffs.conDiff})`);
 

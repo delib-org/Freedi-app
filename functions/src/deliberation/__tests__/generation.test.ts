@@ -16,7 +16,18 @@ jest.mock('../../db', () => ({
 jest.mock('../../fn_summarizeDiscussion', () => ({
 	generateAndSaveSummary: (...args: unknown[]) => mockGenerateAndSaveSummary(...args),
 }));
-jest.mock('../../organizations/studio/draftWriter', () => ({ generateDraft: jest.fn() }));
+const mockGenerateDraft = jest.fn();
+const mockResolvePopulation = jest.fn();
+const mockLogError = jest.fn();
+jest.mock('../../organizations/studio/draftWriter', () => ({
+	generateDraft: (...args: unknown[]) => mockGenerateDraft(...args),
+}));
+jest.mock('../../evaluation/resolveQuestionPopulation', () => ({
+	resolveLoadedQuestionPopulation: (...args: unknown[]) => mockResolvePopulation(...args),
+}));
+jest.mock('../../utils/errorHandling', () => ({
+	logError: (...args: unknown[]) => mockLogError(...args),
+}));
 jest.mock('../policy', () => ({
 	POLICY: { leaseMs: 1000 },
 	reserveGeneration: jest.fn().mockResolvedValue(undefined),
@@ -31,12 +42,18 @@ jest.mock('../records', () => ({
 	sha: jest.fn(),
 	sourcesHash: jest.fn().mockReturnValue('hash-1'),
 	statements: {
-		doc: jest.fn().mockReturnValue({ update: (...a: unknown[]) => mockStatementUpdate(...a) }),
+		doc: jest.fn().mockReturnValue({
+			update: (...a: unknown[]) => mockStatementUpdate(...a),
+			get: async () => ({ exists: false, data: () => undefined }),
+		}),
 	},
 	workflows: {
 		doc: jest.fn().mockReturnValue({
 			set: (...args: unknown[]) => mockSet(...args),
 			get: async () => ({ data: () => ({ enabledBy: 'admin-1' }) }),
+			collection: jest.fn().mockReturnValue({
+				doc: jest.fn().mockReturnValue({ set: jest.fn().mockResolvedValue(undefined) }),
+			}),
 		}),
 	},
 }));
@@ -95,5 +112,66 @@ describe('deliberation generate(summary)', () => {
 		expect(mockSet).toHaveBeenCalledWith(expect.objectContaining({ summaryHash: 'hash-1' }), {
 			merge: true,
 		});
+	});
+});
+
+describe('deliberation generate(agreement)', () => {
+	const question = { statementId: 'q1', statement: 'Q', creatorId: 'c1', topParentId: 'top-1' };
+	const draft = { title: 'T', sections: [], openGaps: [] };
+	const savedKey = process.env.OPENAI_API_KEY;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		process.env.OPENAI_API_KEY = 'test-key';
+		mockGenerateDraft.mockResolvedValue(draft);
+		mockSelectedSources.mockReturnValue([
+			{
+				statementId: 's1',
+				statement: 'A',
+				consensus: 0.33,
+				evaluation: { numberOfEvaluators: 5, averageEvaluation: 1 },
+			},
+		]);
+	});
+
+	afterAll(() => {
+		if (savedKey === undefined) delete process.env.OPENAI_API_KEY;
+		else process.env.OPENAI_API_KEY = savedKey;
+	});
+
+	it('hands the draft writer the declared group size and each average rating', async () => {
+		mockResolvePopulation.mockResolvedValue(5);
+
+		await generate(question as never, 'agreement', false, 'admin-1');
+
+		expect(mockResolvePopulation).toHaveBeenCalledWith(expect.anything(), 'q1', question);
+		const [source] = mockGenerateDraft.mock.calls[0][0].sources;
+		expect(source.declaredPopulation).toBe(5);
+		expect(source.suggestions).toEqual([
+			{
+				statementId: 's1',
+				sourceId: 'q1',
+				text: 'A',
+				consensus: 0.33,
+				averageEvaluation: 1,
+				numberOfEvaluators: 5,
+			},
+		]);
+	});
+
+	it('still writes the agreement, as "size not defined", when the lookup fails', async () => {
+		mockResolvePopulation.mockRejectedValue(new Error('offline'));
+
+		await generate(question as never, 'agreement', false, 'admin-1');
+
+		const [source] = mockGenerateDraft.mock.calls[0][0].sources;
+		expect(source).not.toHaveProperty('declaredPopulation');
+		expect(mockLogError).toHaveBeenCalledWith(
+			expect.any(Error),
+			expect.objectContaining({
+				operation: 'deliberation.generateAgreement.resolvePopulation',
+				statementId: 'q1',
+			}),
+		);
 	});
 });

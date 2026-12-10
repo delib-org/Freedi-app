@@ -16,8 +16,8 @@
  *   - paragraphViews    (dwell time, by visitorId + documentId)
  */
 
-import { Firestore, FieldValue, DocumentData } from 'firebase-admin/firestore';
-import { Collections } from '@freedi/shared-types';
+import { Firestore, FieldValue, DocumentData, QuerySnapshot } from 'firebase-admin/firestore';
+import { Collections, currentWordingIdOf, isEarlierWording, NotificationFrequency, researchFollowerId, Statement, StatementType } from '@freedi/shared-types';
 import { logger } from '@/lib/utils/logger';
 
 /** Archive of deleted documents, grouped into restorable batches. */
@@ -55,6 +55,8 @@ interface ArchivedItem {
 	docId: string;
 	/** Full snapshot of the document data. */
 	data: DocumentData;
+	/** Only these fields were taken away; the document itself stayed. */
+	isPartial?: boolean;
 	/**
 	 * Consensus reversal to apply on delete (and re-apply on restore) when this
 	 * item is an evaluation whose target statement survives the batch.
@@ -67,8 +69,99 @@ interface CollectedDoc {
 	collection: string;
 	docId: string;
 	data: DocumentData;
+	/** The document stays, with this change; `data` is what restoring puts back. */
+	change?: DocumentData;
+	isPartial?: boolean;
 	/** For evaluations: the target statement + the raw evaluation value. */
 	evaluation?: { statementId: string; value: number };
+}
+
+const REMOVED_USER = 'removed';
+const ANONYMOUS_AUTHOR: DocumentData = {
+	creatorId: REMOVED_USER,
+	creator: { uid: REMOVED_USER, displayName: '', email: '', photoURL: '', isAnonymous: true },
+};
+
+/** Sign Research Mode: the statement is, or was, the text of its paragraph. */
+async function isWordingOfDocument(db: Firestore, statementId: string, data: DocumentData): Promise<boolean> {
+	if (data.statementType !== StatementType.option || data.researchScore === undefined) return false;
+	const paragraph = (await db.collection(Collections.statements).doc(data.parentId).get()).data() as Statement | undefined;
+
+	return (
+		paragraph !== undefined &&
+		(currentWordingIdOf(paragraph) === statementId || isEarlierWording(paragraph, statementId))
+	);
+}
+
+export async function isDocumentText(db: Firestore, statementId: string): Promise<boolean> {
+	const snap = await db.collection(Collections.statements).doc(statementId).get();
+
+	return snap.exists && isWordingOfDocument(db, statementId, snap.data() as DocumentData);
+}
+
+/** The text of a document outlives its author's account, without the author. */
+async function keepDocumentText(db: Firestore, collected: CollectedDoc[]): Promise<CollectedDoc[]> {
+	return Promise.all(
+		collected.map(async (item) =>
+			item.collection === Collections.statements && (await isWordingOfDocument(db, item.docId, item.data))
+				? { ...item, change: ANONYMOUS_AUTHOR }
+				: item
+		)
+	);
+}
+
+/**
+ * Sign Research Mode: not archived, so a restore cannot undo a later choice.
+ * "Off" stays, or an invited person would get email again.
+ */
+async function stopFollowing(db: Firestore, documentId: string, userId: string): Promise<void> {
+	const ref = db.collection(Collections.researchFollowers).doc(researchFollowerId(documentId, userId));
+	const frequency: unknown = (await ref.get()).data()?.frequency;
+	if (frequency !== undefined && frequency !== NotificationFrequency.NONE) await ref.delete();
+}
+
+/** When every proposal goes, the text a paragraph has starts again as its own. */
+async function collectReplacements(db: Firestore, documentId: string, collected: CollectedDoc[]): Promise<CollectedDoc[]> {
+	if (!collected.some(({ data }) => data.researchScore !== undefined)) return [];
+	const { docs } = await db.collection(Collections.statements).where('parentId', '==', documentId).get();
+
+	return docs
+		.filter((d) => d.data().researchCurrentWordingId !== undefined)
+		.map((d) => {
+			const { researchCurrentWordingId, researchEarlierWordings = [] } = d.data();
+
+			return {
+				collection: Collections.statements,
+				docId: d.id,
+				data: { researchCurrentWordingId, researchEarlierWordings },
+				isPartial: true,
+				change: {
+					researchCurrentWordingId: FieldValue.delete(),
+					researchEarlierWordings: FieldValue.delete(),
+				},
+			};
+		});
+}
+
+/** Arguments of Sign Research Mode; only the server writes that field. */
+function researchArguments(snapshot: QuerySnapshot): CollectedDoc[] {
+	return snapshot.docs
+		.filter((d) => d.data().researchValidity !== undefined)
+		.map((d) => ({ collection: Collections.statements, docId: d.id, data: d.data() }));
+}
+
+/**
+ * The document itself, its paragraphs (an older one may be stored as an option)
+ * and their earlier versions. They belong to the document, not to whoever wrote
+ * or imported them, so clearing people's data never removes them.
+ */
+function isPartOfDocument(documentId: string, statementId: string, data: DocumentData): boolean {
+	return (
+		statementId === documentId ||
+		data.statementType === StatementType.document ||
+		data.statementType === StatementType.paragraph ||
+		data.doc?.isOfficialParagraph === true
+	);
 }
 
 /**
@@ -81,7 +174,7 @@ async function collectUserDocs(
 ): Promise<CollectedDoc[]> {
 	const collected: CollectedDoc[] = [];
 
-	const [signaturesSnap, statementsSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap] =
+	const [signaturesSnap, statementsSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap, examinationsSnap, argumentsSnap] =
 		await Promise.all([
 			db.collection(Collections.signatures)
 				.where('documentId', '==', documentId)
@@ -107,12 +200,26 @@ async function collectUserDocs(
 				.where('documentId', '==', documentId)
 				.where('visitorId', '==', targetUserId)
 				.get(),
+			db.collection(Collections.researchExaminations)
+				.where('documentId', '==', documentId)
+				.where('evaluatorId', '==', targetUserId)
+				.get(),
+			db.collection(Collections.statements)
+				.where('researchDocumentId', '==', documentId)
+				.where('creatorId', '==', targetUserId)
+				.get(),
 		]);
 
 	signaturesSnap.docs.forEach((d) => collected.push({ collection: Collections.signatures, docId: d.id, data: d.data() }));
-	statementsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	collected.push(...researchArguments(argumentsSnap));
+	statementsSnap.docs
+		// Collected above, by the document they are in
+		.filter((d) => d.data().researchValidity === undefined)
+		.filter((d) => !isPartOfDocument(documentId, d.id, d.data()))
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	approvalsSnap.docs.forEach((d) => collected.push({ collection: Collections.approval, docId: d.id, data: d.data() }));
 	usersDataSnap.docs.forEach((d) => collected.push({ collection: Collections.usersData, docId: d.id, data: d.data() }));
+	examinationsSnap.docs.forEach((d) => collected.push({ collection: Collections.researchExaminations, docId: d.id, data: d.data() }));
 	viewsSnap.docs.forEach((d) => collected.push({ collection: PARAGRAPH_VIEWS_COLLECTION, docId: d.id, data: d.data() }));
 	evaluationsSnap.docs.forEach((d) => {
 		const data = d.data();
@@ -138,7 +245,7 @@ async function collectAllInteractionDocs(
 ): Promise<CollectedDoc[]> {
 	const collected: CollectedDoc[] = [];
 
-	const [signaturesSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap, commentsSnap, suggestionsSnap] =
+	const [signaturesSnap, evaluationsSnap, approvalsSnap, usersDataSnap, viewsSnap, commentsSnap, suggestionsSnap, examinationsSnap, argumentsSnap] =
 		await Promise.all([
 			db.collection(Collections.signatures).where('documentId', '==', documentId).get(),
 			db.collection(Collections.evaluations).where('documentId', '==', documentId).get(),
@@ -154,14 +261,24 @@ async function collectAllInteractionDocs(
 				.where('topParentId', '==', documentId)
 				.where('statementType', '==', 'option')
 				.get(),
+			db.collection(Collections.researchExaminations).where('documentId', '==', documentId).get(),
+			db.collection(Collections.statements)
+				.where('researchDocumentId', '==', documentId)
+				.get(),
 		]);
 
 	signaturesSnap.docs.forEach((d) => collected.push({ collection: Collections.signatures, docId: d.id, data: d.data() }));
 	approvalsSnap.docs.forEach((d) => collected.push({ collection: Collections.approval, docId: d.id, data: d.data() }));
 	usersDataSnap.docs.forEach((d) => collected.push({ collection: Collections.usersData, docId: d.id, data: d.data() }));
+	examinationsSnap.docs.forEach((d) => collected.push({ collection: Collections.researchExaminations, docId: d.id, data: d.data() }));
 	viewsSnap.docs.forEach((d) => collected.push({ collection: PARAGRAPH_VIEWS_COLLECTION, docId: d.id, data: d.data() }));
-	commentsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
-	suggestionsSnap.docs.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	collected.push(...researchArguments(argumentsSnap));
+	commentsSnap.docs
+		.filter((d) => !isPartOfDocument(documentId, d.id, d.data()))
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
+	suggestionsSnap.docs
+		.filter((d) => !isPartOfDocument(documentId, d.id, d.data()))
+		.forEach((d) => collected.push({ collection: Collections.statements, docId: d.id, data: d.data() }));
 	evaluationsSnap.docs.forEach((d) => {
 		const data = d.data();
 		collected.push({
@@ -208,7 +325,7 @@ async function archiveAndDelete(
 
 	// statementIds being deleted in this batch — their consensus is moot.
 	const deletedStatementIds = new Set(
-		collected.filter((c) => c.collection === Collections.statements).map((c) => c.docId)
+		collected.filter((c) => c.collection === Collections.statements && !c.change).map((c) => c.docId)
 	);
 
 	// 1. Pre-stamp evaluations with source:'sign' so the backend delete-trigger
@@ -232,6 +349,7 @@ async function archiveAndDelete(
 			collection: doc.collection,
 			docId: doc.docId,
 			data: doc.data,
+			...(doc.isPartial && { isPartial: true }),
 		};
 
 		// Consensus reversal only when the target statement survives this batch.
@@ -252,7 +370,8 @@ async function archiveAndDelete(
 		ops.push((batch) => batch.set(itemRef, item));
 
 		const liveRef = db.collection(doc.collection).doc(doc.docId);
-		ops.push((batch) => batch.delete(liveRef));
+		const { change } = doc;
+		ops.push((batch) => (change ? batch.update(liveRef, change) : batch.delete(liveRef)));
 	}
 
 	// One consensus update per target statement (reverse the sum of removed votes).
@@ -288,7 +407,8 @@ export async function purgeUserData(
 	deletedByName: string | undefined,
 	deletedAt: number
 ): Promise<{ batchId: string; itemCount: number }> {
-	const collected = await collectUserDocs(db, documentId, targetUserId);
+	const collected = await keepDocumentText(db, await collectUserDocs(db, documentId, targetUserId));
+	await stopFollowing(db, documentId, targetUserId);
 
 	return archiveAndDelete(
 		db,
@@ -307,7 +427,8 @@ export async function clearTestData(
 	deletedByName: string | undefined,
 	deletedAt: number
 ): Promise<{ batchId: string; itemCount: number }> {
-	const collected = await collectAllInteractionDocs(db, documentId);
+	const interactions = await collectAllInteractionDocs(db, documentId);
+	const collected = [...interactions, ...(await collectReplacements(db, documentId, interactions))];
 
 	return archiveAndDelete(
 		db,
@@ -396,7 +517,7 @@ export async function restoreBatch(
 
 		// Re-create the original document.
 		const liveRef = db.collection(item.collection).doc(item.docId);
-		ops.push((b) => b.set(liveRef, item.data));
+		ops.push((b) => (item.isPartial ? b.update(liveRef, item.data) : b.set(liveRef, item.data)));
 
 		// Re-apply the consensus contribution we reversed on delete.
 		if (item.consensusReversal) {

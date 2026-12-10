@@ -135,6 +135,10 @@ export async function isVerifiedDocumentAdmin(
 
 export interface DocumentVisibility {
   signSettings?: { isPublic?: boolean; isHidden?: boolean };
+  creatorId?: string;
+  /** On another document for the same question: the first one, whose access it has. */
+  researchFirstDocumentId?: string;
+  researchIsDraft?: boolean;
 }
 
 /**
@@ -156,6 +160,12 @@ export async function canAccessDocument(
     if (!snapshot.exists) return false;
     document = snapshot.data() as DocumentVisibility;
   }
+
+  // A draft is its author's alone; a published sister opens to whoever opens the first.
+  if (document.researchIsDraft === true) {
+    return identity?.verified === true && !identity.isAnonymous && document.creatorId === identity.uid;
+  }
+  if (document.researchFirstDocumentId) return canAccessDocument(db, document.researchFirstDocumentId, identity);
 
   const settings = document.signSettings;
   if (settings?.isHidden === true) return isVerifiedDocumentAdmin(db, documentId, identity);

@@ -2,8 +2,10 @@
 
 import { useState, useCallback } from 'react';
 import clsx from 'clsx';
+import { useTranslation } from '@freedi/shared-i18n/next';
 import { useHeatMapControls } from '@/hooks/useHeatMap';
-import { HeatMapType } from '@/types/heatMap';
+import { selectHasResearchHeatMaps, useHeatMapStore } from '@/store/heatMapStore';
+import { HeatMapType, isResearchHeatType } from '@/types/heatMap';
 import styles from './HeatMapToolbar.module.scss';
 
 interface HeatMapToolbarProps {
@@ -70,11 +72,47 @@ const HEAT_MAP_OPTIONS: HeatMapOption[] = [
     ),
     colorClass: 'viewership',
   },
+  // Research Mode: labels are translation keys, the names the mode uses
+  {
+    type: 'corroboration',
+    label: 'researchMode.corroboration',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      </svg>
+    ),
+    colorClass: 'corroboration',
+  },
+  {
+    type: 'evaluation',
+    label: 'researchMode.evaluation',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+      </svg>
+    ),
+    colorClass: 'evaluation',
+  },
+  {
+    type: 'combined',
+    label: 'researchMode.combinedScore',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="9" cy="12" r="6" />
+        <circle cx="15" cy="12" r="6" />
+      </svg>
+    ),
+    colorClass: 'combined',
+  },
 ];
 
 export default function HeatMapToolbar({ className }: HeatMapToolbarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useTranslation();
   const { currentType, isEnabled, selectType, disable, isLoading } = useHeatMapControls();
+  const hasResearch = useHeatMapStore(selectHasResearchHeatMaps);
+  const options = HEAT_MAP_OPTIONS.filter(({ type }) => hasResearch || !isResearchHeatType(type));
+  const labelOf = ({ type, label }: HeatMapOption): string => (isResearchHeatType(type) ? t(label) : label);
 
   const handleToggleExpand = useCallback(() => {
     setIsExpanded((prev) => !prev);
@@ -103,7 +141,7 @@ export default function HeatMapToolbar({ className }: HeatMapToolbarProps) {
     []
   );
 
-  const currentOption = HEAT_MAP_OPTIONS.find((opt) => opt.type === currentType);
+  const currentOption = options.find((opt) => opt.type === currentType);
 
   return (
     <div className={clsx(styles.toolbar, isExpanded && styles.expanded, className)}>
@@ -153,7 +191,7 @@ export default function HeatMapToolbar({ className }: HeatMapToolbarProps) {
             <span>Heat Maps</span>
           </div>
           <div className={styles.menuDivider} />
-          {HEAT_MAP_OPTIONS.map((option) => (
+          {options.map((option) => (
             <button
               key={option.type}
               type="button"
@@ -166,10 +204,10 @@ export default function HeatMapToolbar({ className }: HeatMapToolbarProps) {
               onClick={() => handleSelectType(option.type)}
               onKeyDown={(e) => handleKeyDown(e, () => handleSelectType(option.type))}
               aria-checked={currentType === option.type}
-              title={option.label}
+              title={labelOf(option)}
             >
               {option.icon}
-              <span className={styles.optionLabel}>{option.label}</span>
+              <span className={styles.optionLabel}>{labelOf(option)}</span>
             </button>
           ))}
 

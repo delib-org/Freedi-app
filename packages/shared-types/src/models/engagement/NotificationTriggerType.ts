@@ -14,6 +14,10 @@ export enum NotificationTriggerType {
 	BADGE_EARNED = 'badge_earned',
 	STREAK_REMINDER = 'streak_reminder',
 	WELCOME_BACK = 'welcome_back',
+	/** Sign Research Mode: a new wording or argument, one email each */
+	RESEARCH_UPDATE = 'research_update',
+	/** Sign Research Mode: a day's wordings and arguments of one document */
+	RESEARCH_DIGEST = 'research_digest',
 	EVIDENCE_ADDED = 'evidence_added',
 	MENTION = 'mention',
 	/** A facilitator/consultant nudged a question's subscribers (Studio) */

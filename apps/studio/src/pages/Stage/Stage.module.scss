@@ -1,0 +1,36 @@
+// The stage's page: on a phone one column (the stage under the process head);
+// on a wide screen the compact path stands beside it. The body is a container,
+// so the choice follows the room the page really has (the app's side menu
+// takes some of it), not the window.
+.body {
+	container: stage-page / inline-size;
+	padding-block: var(--space-md);
+}
+
+.layout {
+	display: block;
+}
+
+// Hidden (and out of the reading order) until there is room beside the stage.
+.path {
+	display: none;
+}
+
+.stage {
+	min-inline-size: 0;
+}
+
+@container stage-page (min-width: 52rem) {
+	.layout {
+		display: grid;
+		grid-template-columns: 18rem minmax(0, 1fr);
+		column-gap: var(--space-lg);
+		align-items: start;
+	}
+
+	.path {
+		display: block;
+		position: sticky;
+		inset-block-start: var(--space-md);
+	}
+}

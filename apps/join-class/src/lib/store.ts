@@ -28,7 +28,7 @@ import {
 } from '@freedi/shared-types';
 import { checkAdminStatus, isAdmin } from './admin';
 import { applyLessonLookOf } from './lessonLook';
-import { classSizePatch, storedClassSize } from './classroom/classSize';
+import { classSizeOf, classSizePatch } from './classroom/classSize';
 import {
 	getEffectiveEvaluation as _getEffectiveEvaluation,
 	setEvaluation as _setEvaluation,
@@ -215,7 +215,7 @@ function buildCreator(): Creator | null {
 		displayName,
 		photoURL: user.photoURL,
 		isAnonymous: user.isAnonymous,
-		email: user.email,
+		// No email: a creator is copied onto statements the whole class can read.
 	};
 }
 
@@ -444,9 +444,9 @@ export async function createSubQuestion(
 	const main = mainStatement;
 	const topParentId = main?.topParentId || mainId;
 	const parents = [...(main?.parents ?? []), mainId];
-	// The class size is the lesson's: a question added later carries a copy (an
-	// open-population lesson stays open, so nothing is copied then).
-	const classSize = storedClassSize(main);
+	// The class size is the lesson's: a question added later carries a copy
+	// (a lesson without a number counts as the default).
+	const classSize = classSizeOf(main);
 
 	const newQuestion = createStatementObject({
 		statement: trimmed,
@@ -472,7 +472,7 @@ export async function createSubQuestion(
 	await setDoc(doc(db, Collections.statements, newQuestion.statementId), {
 		...newQuestion,
 		...(initial?.order !== undefined ? { order: initial.order } : {}),
-		...(classSize !== undefined ? classSizePatch(classSize, false) : {}),
+		...classSizePatch(classSize, false),
 	});
 
 	return newQuestion.statementId;
@@ -512,19 +512,31 @@ export async function updateQuestionTitle(statementId: string, text: string): Pr
 	);
 }
 
-export function subscribeMainStatement(mainId: string): Unsubscribe {
-	return resilientOnSnapshot('mainStatement', doc(db, Collections.statements, mainId), (snap) => {
-		if (!snap.exists()) {
-			mainStatement = null;
-			applyThemeStyleToDOM();
-			m.redraw();
+/** `onError` hears a read the server refused or lost for good (the lesson cannot be shown). */
+export function subscribeMainStatement(
+	mainId: string,
+	onError?: (error: Error) => void,
+): Unsubscribe {
+	return resilientOnSnapshot(
+		'mainStatement',
+		doc(db, Collections.statements, mainId),
+		(snap) => {
+			if (!snap.exists()) {
+				mainStatement = null;
+				applyThemeStyleToDOM();
+				m.redraw();
 
-			return;
-		}
-		mainStatement = snap.data() as Statement;
-		syncMainStatementLanguage();
-		m.redraw();
-	});
+				return;
+			}
+			mainStatement = snap.data() as Statement;
+			syncMainStatementLanguage();
+			m.redraw();
+		},
+		(error) => {
+			console.error('[store] the main statement listener failed:', mainId, error);
+			onError?.(error);
+		},
+	);
 }
 
 export function subscribeSubQuestions(mainId: string): Unsubscribe {

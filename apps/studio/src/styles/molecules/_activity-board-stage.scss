@@ -1,0 +1,209 @@
+// ActivityBoard additions for a STAGE: the activities of one stage as label-led
+// rows. A stage's row has a label cell and no type or order cell (every activity
+// of a stage runs on the stage's tool; the order is the label). Rows are plain
+// lines on the page, not cards: no border, no box; a hover darkens the side
+// line, never the row's background (ui-polish). The presentation map for the
+// tools Studio did not show before (Tables, Class, outside) is the accent
+// modifiers at the end.
+// Usage: <ul class="stage-activities__list"><li class="stage-activity">…</li></ul>
+
+@use '@freedi/shared-styles/mixins' as *;
+
+.stage-activities {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+	min-inline-size: 0;
+
+	&__tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--space-sm);
+	}
+
+	&__list {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__none {
+		margin: 0;
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+	}
+}
+
+.stage-activity {
+	--stage-activity-accent: var(--text-title);
+
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-sm);
+	min-block-size: var(--studio-row-min-height);
+	padding-block: var(--space-xs);
+	padding-inline: var(--space-sm) 0;
+	border-inline-start: 2px solid var(--border-light);
+	transition: border-color var(--motion-base) var(--motion-ease);
+
+	&:hover,
+	&:focus-within {
+		border-inline-start-color: var(--stage-activity-accent);
+	}
+
+	// ---- Elements ----------------------------------------------------------
+
+	&__main {
+		display: flex;
+		flex: 1 1 12rem;
+		flex-direction: column;
+		gap: 0.125rem;
+		min-inline-size: 0;
+		text-align: start;
+	}
+
+	// The row opens the activity's panel: a bare text button, underlined on focus.
+	&__open {
+		appearance: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		min-block-size: 2.75rem;
+		justify-content: center;
+		cursor: pointer;
+
+		&:hover .stage-activity__label {
+			text-decoration: underline;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+			border-radius: 4px;
+		}
+	}
+
+	&__label {
+		color: var(--text-title);
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	&__title {
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+		overflow-wrap: anywhere;
+	}
+
+	&__label-field {
+		inline-size: 100%;
+		min-block-size: 2.75rem;
+		box-sizing: border-box;
+		padding: 0 var(--space-sm);
+		border: 1px solid var(--border-light);
+		border-radius: 8px;
+		background: var(--card-default);
+		color: var(--text-title);
+		font: inherit;
+		font-weight: 600;
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 1px;
+		}
+	}
+
+	&__state {
+		flex: 0 0 auto;
+	}
+
+	// One number per row, in an aligned column (the same width in every row).
+	&__number {
+		flex: 0 0 auto;
+		min-inline-size: 2.5rem;
+		color: var(--text-title);
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+		text-align: end;
+	}
+
+	&__menu {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		margin-inline-start: auto;
+	}
+
+	// The flat button of a row whose activity is gone.
+	&__remove {
+		appearance: none;
+		min-block-size: 2.75rem;
+		margin: 0;
+		padding: 0 var(--space-md);
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--wash-primary);
+		color: var(--text-title);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+		}
+	}
+
+	// ---- Modifiers ---------------------------------------------------------
+
+	&--selected {
+		border-inline-start-color: var(--btn-primary);
+		border-inline-start-width: 4px;
+	}
+
+	&--missing .stage-activity__label {
+		color: var(--text-meta);
+	}
+
+	// ---- Presentation map: the accent of each tool -------------------------
+
+	&--tool-mc {
+		--stage-activity-accent: var(--activity-mc);
+	}
+
+	&--tool-join {
+		--stage-activity-accent: var(--activity-join);
+	}
+
+	&--tool-sign {
+		--stage-activity-accent: var(--activity-sign);
+	}
+
+	&--tool-main {
+		--stage-activity-accent: var(--activity-deliberation);
+	}
+
+	&--tool-tables,
+	&--tool-class,
+	&--tool-outside {
+		--stage-activity-accent: var(--text-title);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+
+	@media (prefers-contrast: more) {
+		&__remove {
+			background: transparent;
+			outline: 1px solid var(--text-title);
+		}
+	}
+}

@@ -27,6 +27,8 @@ export interface MergedQuestionSettings {
   autoMergeSimilar: boolean;
   /** How strongly evaluation cards are tinted, 0 (white) to 1 (full colour) */
   cardColorIntensity: number;
+  /** Play swipe and rating sound effects (survey-level only; on unless turned off) */
+  soundEffects: boolean;
   /**
    * Participants may not add their own options to this question ("admin
    * options only"). Beats the survey-wide "allow suggestions" switch and turns
@@ -186,6 +188,9 @@ export function getMergedSettings(
 
     // Card tint (survey-level only, no per-question override)
     cardColorIntensity: clampCardColorIntensity(surveySettings.cardColorIntensity),
+
+    // Sound effects (survey-level only): on unless an admin turned them off
+    soundEffects: surveySettings.soundEffects !== false,
   };
 }
 

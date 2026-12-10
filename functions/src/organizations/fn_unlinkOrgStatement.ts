@@ -46,7 +46,12 @@ export const fn_unlinkOrgStatement = onCall(
 		const covered = activity.surveyQuestionIds ?? [statementId];
 		const demote = await demotableSubscribers(covered, activity.grantedTo ?? []);
 
-		await commitInChunks(unlinkActivityWrites(organizationId, statementId, demote, Date.now()));
+		// A record made by a process stage link never counted as a board card.
+		await commitInChunks(
+			unlinkActivityWrites(organizationId, statementId, demote, Date.now(), {
+				countAsBoardCard: activity.viaProcess !== true,
+			}),
+		);
 
 		logger.info('[fn_unlinkOrgStatement] Link removed', {
 			organizationId,

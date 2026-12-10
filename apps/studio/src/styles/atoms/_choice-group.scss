@@ -1,0 +1,54 @@
+// ChoiceGroup atom — choices of ONE question (purpose, outcome, tool) sharing
+// one pill. It is the shared `.segmented-control` with a wrapping modifier, so
+// every label stays readable at 320px in every language instead of scrolling.
+// The chosen choice is solid: `--text-title` fill, `--card-default` text.
+// High contrast gets an outline in place of the tint.
+// Usage: <div class="segmented-control segmented-control--wrap" role="radiogroup">…</div>
+
+.segmented-control--wrap {
+	display: flex;
+	flex-wrap: wrap;
+	inline-size: 100%;
+	background: var(--wash-primary);
+	border-radius: 1.375rem;
+
+	.segmented-control__segment {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		border-radius: 1.25rem;
+		color: var(--text-title);
+		white-space: normal;
+		text-align: center;
+
+		&:hover:not(.segmented-control__segment--active):not(:disabled) {
+			background: color-mix(in srgb, var(--text-title) 8%, transparent);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 1;
+			color: var(--text-meta);
+		}
+
+		&--active {
+			background: var(--text-title);
+			color: var(--card-default);
+			box-shadow: none;
+		}
+	}
+
+	// The shared control scrolls sideways on a phone; this one wraps instead.
+	@media (max-width: 600px) {
+		overflow-x: visible;
+	}
+
+	@media (prefers-contrast: more) {
+		background: transparent;
+		outline: 1px solid var(--text-title);
+
+		.segmented-control__segment--active {
+			outline: 2px solid var(--text-title);
+			outline-offset: -2px;
+		}
+	}
+}

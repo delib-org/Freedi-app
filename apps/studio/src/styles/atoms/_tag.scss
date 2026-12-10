@@ -73,6 +73,60 @@
 		color: var(--status-closed-ink);
 	}
 
+	// ---- Modifiers: process stage state (planned / open / closed / skipped) -
+
+	&--stage-planned {
+		--tag-dot: var(--stage-planned-dot);
+
+		background: var(--stage-planned-wash);
+		color: var(--stage-planned-ink);
+	}
+
+	&--stage-open {
+		--tag-dot: var(--stage-open-dot);
+
+		background: var(--stage-open-wash);
+		color: var(--stage-open-ink);
+	}
+
+	&--stage-closed {
+		--tag-dot: var(--stage-closed-dot);
+
+		background: var(--stage-closed-wash);
+		color: var(--stage-closed-ink);
+	}
+
+	&--stage-skipped {
+		--tag-dot: var(--stage-skipped-dot);
+
+		background: var(--stage-skipped-wash);
+		color: var(--stage-skipped-ink);
+	}
+
+	// ---- Modifiers: process status (never a danger colour) -----------------
+
+	&--process-planning {
+		--tag-dot: var(--stage-planned-dot);
+
+		background: var(--stage-planned-wash);
+		color: var(--stage-planned-ink);
+	}
+
+	&--process-running {
+		--tag-dot: var(--stage-open-dot);
+
+		background: var(--stage-open-wash);
+		color: var(--stage-open-ink);
+	}
+
+	&--process-goal-reached,
+	&--process-goal-not-reached {
+		--tag-dot: var(--stage-closed-dot);
+
+		background: var(--stage-closed-wash);
+		color: var(--stage-closed-ink);
+	}
+
 	// ---- Modifiers: role ---------------------------------------------------
 
 	&--role-owner {

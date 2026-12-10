@@ -116,7 +116,8 @@ function hashIp(ip: string): string {
 	return createHash('sha256').update(ip).digest('hex').slice(0, 32);
 }
 
-function isExhausted(error: unknown): boolean {
+/** True for a plain refusal (the counter is full), false for a limiter failure. */
+export function isExhausted(error: unknown): boolean {
 	return error instanceof HttpsError && error.code === 'resource-exhausted';
 }
 
@@ -143,18 +144,23 @@ async function reserveCounter(budget: RateBudget, uid: string, slot: WindowSlot)
  * Narrowest first, so a single abuser exhausts their own uid and address before
  * touching the global counter. Otherwise one script could lock every other
  * participant out for the day by burning the shared budget.
+ *
+ * `scope` (a Firestore id, e.g. a lesson) narrows the uid counter to that scope:
+ * one person's budget in one lesson does not spend their budget in another.
+ * A budget without `globalPerDay` keeps no global counter.
  */
 export async function reserveRateBudget(
 	budget: RateBudget,
 	uid: string,
 	ip: string | undefined,
 	now: number = Date.now(),
+	scope?: string,
 ): Promise<void> {
 	const collection = API_RATE_LIMITS_COLLECTION;
 
 	await reserveCounter(budget, uid, {
 		collection,
-		docId: `${budget.name}__uid__${uid}`,
+		docId: scope ? `${budget.name}__uid__${uid}__${scope}` : `${budget.name}__uid__${uid}`,
 		limit: budget.perUidPerHour,
 		windowMs: HOUR_MS,
 		label: `${budget.name} per-uid`,
@@ -174,6 +180,7 @@ export async function reserveRateBudget(
 		});
 	}
 
+	if (budget.globalPerDay === undefined) return;
 	const shards = shardCount(budget.globalPerDay);
 	await reserveCounter(budget, uid, {
 		collection,
@@ -215,14 +222,18 @@ export async function passesHttpRateLimit(
 	}
 }
 
-/** Callable form. Throws `resource-exhausted` when the call may not proceed. */
+/**
+ * Callable form. Throws `resource-exhausted` when the call may not proceed.
+ * `scope` narrows the uid counter (see reserveRateBudget).
+ */
 export async function enforceCallableRateLimit(
 	request: CallableRequest<unknown>,
 	budget: RateBudget,
 	uid: string,
+	scope?: string,
 ): Promise<void> {
 	try {
-		await reserveRateBudget(budget, uid, clientIp(request.rawRequest));
+		await reserveRateBudget(budget, uid, clientIp(request.rawRequest), Date.now(), scope);
 	} catch (error) {
 		logLimiterFailure(error, budget, uid);
 		throw new HttpsError('resource-exhausted', 'Too many requests. Please try again later.');

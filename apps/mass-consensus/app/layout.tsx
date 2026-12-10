@@ -13,6 +13,7 @@ import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import ConnectionLostHandler from '@/components/shared/ConnectionLostHandler';
 import { ReduxProvider } from '@/components/providers/ReduxProvider';
 import { ToastProvider } from '@/components/shared/Toast';
+import { PendingAnswersProvider } from '@/components/pendingAnswers/PendingAnswersProvider';
 import AccessibilityButton from '@/components/accessibility/AccessibilityButton';
 import { ACCESSIBILITY } from '@/constants/common';
 import { a11yHtmlAttributes, parseA11yCookie } from '@/lib/accessibility/a11yPrefs';
@@ -95,8 +96,11 @@ export default async function RootLayout({
           <ReduxProvider>
             <AuthProvider>
               <ToastProvider>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {children as any}
+                {/* Above every route, so answer notices survive moving between questions */}
+                <PendingAnswersProvider>
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {children as any}
+                </PendingAnswersProvider>
               </ToastProvider>
             </AuthProvider>
             <ConnectionLostHandler />

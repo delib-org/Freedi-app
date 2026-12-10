@@ -78,7 +78,9 @@ export async function GET(
       .where('parentId', '==', docId)
       .get();
 
-    const paragraphIds = paragraphsSnap.docs.map((doc) => doc.id);
+    // Questions and remarks of Research Mode are not paragraphs
+    const paragraphDocs = paragraphsSnap.docs.filter((doc) => doc.data().researchValidity === undefined);
+    const paragraphIds = paragraphDocs.map((doc) => doc.id);
 
     // Get comments count (comments are child statements with statementType 'statement')
     const commentCountByParagraph = new Map<string, number>();
@@ -116,7 +118,7 @@ export async function GET(
 
     // Build paragraph stats
     const paragraphStats: ParagraphStat[] = [];
-    for (const paragraphDoc of paragraphsSnap.docs) {
+    for (const paragraphDoc of paragraphDocs) {
       const paragraph = paragraphDoc.data();
       const paragraphId = paragraphDoc.id;
 

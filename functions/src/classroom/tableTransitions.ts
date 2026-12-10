@@ -23,6 +23,7 @@ import {
 } from './tableGuards';
 import type { ActorRole, TransitionContext } from './tableGuards';
 import { moveOn } from './tableMoveOn';
+import { claimPen, passWriting, releasePen, withoutPen } from './tablePen';
 
 export { ALLOWED_FROM, actorRole };
 export type { ActorRole, TransitionContext };
@@ -378,8 +379,20 @@ function applyAction(
 			if (role !== 'admin' && !table.questionId) {
 				throw new ClassroomError('failed-precondition', 'Choose a question first', 'no-question');
 			}
+			// Table talk: "students pick first". A table with no question goes to (or stays on) the
+			// pick; the talk starts only when a student claims a turn with a question.
+			if (!table.questionId && isTableTalk(table, ctx.lessonStep)) {
+				return table.step === 'pick'
+					? base
+					: {
+							...withoutTurnFields(base),
+							step: 'pick',
+							askerUid: null,
+							writingMode: 'each',
+						};
+			}
 			const talk: ClassTable = {
-				...withoutPassedSpeaking(withoutSpeaker(base)),
+				...withoutPassedSpeaking(withoutSpeaker(withoutPen(base))),
 				step: 'talk',
 				spokenUids: [],
 			};
@@ -389,7 +402,7 @@ function applyAction(
 		}
 		case 'nextSpeaker': {
 			const { uid } = action;
-			const noDevice = table.noDeviceMembers.some((m) => m.id === uid);
+			const noDevice = (table.noDeviceMembers ?? []).some((m) => m.id === uid);
 			if (!table.memberUids.includes(uid) && !(noDevice && isTableTalk(table, ctx.lessonStep))) {
 				throw new ClassroomError('invalid-argument', 'The next speaker must sit at this table');
 			}
@@ -418,7 +431,10 @@ function applyAction(
 					? [...table.spokenUids, table.speakerUid]
 					: table.spokenUids;
 
-			return { ...withoutSpeaker(base), step: 'write', spokenUids: spoken };
+			const writing: ClassTable = { ...withoutSpeaker(base), step: 'write', spokenUids: spoken };
+
+			// A repeated tap on a table that already writes keeps the pen as it is.
+			return table.step === 'write' ? writing : withoutPen(writing);
 		}
 		case 'setWritingMode':
 			if (table.writingLocked) {
@@ -430,7 +446,7 @@ function applyAction(
 
 			return { ...base, writingMode: action.mode };
 		case 'toRate':
-			return { ...withoutSpeaker(base), step: 'rate' };
+			return withoutPen({ ...withoutSpeaker(base), step: 'rate' });
 		case 'nextTurn':
 			return nextTurn(table, base);
 		case 'claimTurn':
@@ -445,6 +461,12 @@ function applyAction(
 			return passSpeaking(table, base, action, ctx);
 		case 'moveOn':
 			return moveOn(base, ctx, action);
+		case 'claimPen':
+			return claimPen(base, ctx.actorUid);
+		case 'passWriting':
+			return passWriting(base, action, ctx);
+		case 'releasePen':
+			return releasePen(base);
 		case 'nextProposalsTurn':
 			// A tap that names an earlier turn arrived after the table moved on: nothing to do.
 			if (action.fromTurn !== undefined && action.fromTurn !== proposalsTurnOf(table)) return table;

@@ -20,7 +20,12 @@ import {
 } from '@freedi/shared-types';
 import { db } from '@/firebase';
 import { logError } from '@/utils/logError';
-import { studioSurveyStats, type StudioSurveyStats } from './orgFunctions';
+import {
+	studioSignStats,
+	studioSurveyStats,
+	type StudioSignStats,
+	type StudioSurveyStats,
+} from './orgFunctions';
 import { useCollection, type SnapshotState } from './hooks';
 import type { ProgressMap } from './progress';
 
@@ -228,6 +233,13 @@ export interface LinkableQuestion {
 	/** True when the question is a top-level one (not an activity under another). */
 	isTopLevel: boolean;
 	createdAt: number;
+	/** A Sign document (a question, option or agreement flagged `isDocument`). */
+	isDocument?: boolean;
+}
+
+/** A Sign document the person administers: the subscription or its statement says so. */
+function isDocumentSub(sub: StatementSubscription): boolean {
+	return sub.isDocument === true || sub.statement?.isDocument === true;
 }
 
 /**
@@ -241,7 +253,9 @@ export interface LinkableQuestion {
  */
 export function useLinkableQuestions(
 	userId: string | null | undefined,
+	options: { includeDocuments?: boolean } = {},
 ): SnapshotState<LinkableQuestion[]> {
+	const includeDocuments = options.includeDocuments === true;
 	const q = userId
 		? query(collection(db, Collections.statementsSubscribe), where('userId', '==', userId))
 		: null;
@@ -257,7 +271,8 @@ export function useLinkableQuestions(
 			.filter(
 				(sub) =>
 					(sub.role === Role.admin || sub.role === Role.creator) &&
-					sub.statement?.statementType === StatementType.question,
+					(sub.statement?.statementType === StatementType.question ||
+						(includeDocuments && isDocumentSub(sub))),
 			)
 			.filter((sub) => {
 				if (seen.has(sub.statementId)) return false;
@@ -270,9 +285,10 @@ export function useLinkableQuestions(
 				title: sub.statement?.statement ?? sub.statementId,
 				isTopLevel: (sub.parentId ?? sub.statement?.parentId) === 'top',
 				createdAt: sub.statement?.createdAt ?? sub.createdAt ?? 0,
+				...(isDocumentSub(sub) ? { isDocument: true } : {}),
 			}))
 			.sort((a, b) => b.createdAt - a.createdAt);
-	}, [data]);
+	}, [data, includeDocuments]);
 
 	return { data: questions, loading, error };
 }
@@ -324,6 +340,46 @@ export function useSurveyStats(
 			})
 			.catch((error) => {
 				logError(error, { operation: 'db.useSurveyStats', metadata: { key } });
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [organizationId, key]);
+
+	return stats;
+}
+
+/**
+ * Who took part in the given Sign documents: signed, rejected, commenters.
+ * Sign never writes the question funnel Studio reads for a question, so these
+ * come from a callable that counts what Sign itself counts. Fetched once per
+ * set of documents, like the survey numbers.
+ */
+export function useSignStats(
+	organizationId: string | null | undefined,
+	documentIds: string[],
+): Record<string, StudioSignStats> {
+	const key = useMemo(() => [...documentIds].sort().join(','), [documentIds]);
+	const idsRef = useRef(documentIds);
+	idsRef.current = documentIds;
+	const [stats, setStats] = useState<Record<string, StudioSignStats>>({});
+
+	useEffect(() => {
+		const ids = idsRef.current;
+		if (!organizationId || ids.length === 0) {
+			setStats({});
+
+			return;
+		}
+
+		let cancelled = false;
+		studioSignStats({ organizationId, documentIds: ids })
+			.then((result) => {
+				if (!cancelled) setStats(result);
+			})
+			.catch((error) => {
+				logError(error, { operation: 'db.useSignStats', metadata: { key } });
 			});
 
 		return () => {

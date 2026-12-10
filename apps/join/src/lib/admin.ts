@@ -9,6 +9,7 @@ import {
 } from '@freedi/shared-types';
 import { db, doc, getDoc } from './firebase';
 import { getUserState } from './user';
+import { captureException } from './sentry';
 
 /** Matches `getStatementSubscriptionId` from shared-types but accepts the
  *  Firebase auth User (whose displayName is nullable) without type friction. */
@@ -22,7 +23,11 @@ function buildSubId(userId: string, statementId: string): string {
  * A user is considered admin of a question if:
  *   1. `user.uid === question.creatorId`, OR
  *   2. a document exists at `statementsSubscribe/{userId}--{questionId}` with
- *      role of either `admin` or `statement-creator`.
+ *      role of either `admin` or `statement-creator`, OR
+ *   3. the same subscription exists on an ancestor of the question (its parent
+ *      or top-level statement). `firestore.rules` grants those admins the same
+ *      write/delete rights on every statement below (`checkParentAdmin`,
+ *      `checkTopParentAdmin`), so the UI must offer them the controls too.
  *
  * Independently, a user can be a *delegate* on the question via a
  * `joinDelegates/{questionId}--{userId}` doc with one or both of the
@@ -83,6 +88,20 @@ export function canEditOption(
 		: !!currentDelegate.permissions.canManageParticipantSolutions;
 }
 
+/** Subscription roles that make a user an admin of a statement. */
+export function isAdminRole(role: unknown): boolean {
+	return role === Role.admin || role === Role.creator;
+}
+
+function uniqueIds(ids: ReadonlyArray<string | null | undefined>): string[] {
+	const out: string[] = [];
+	for (const id of ids) {
+		if (id && id !== 'top' && !out.includes(id)) out.push(id);
+	}
+
+	return out;
+}
+
 /** Internal: clear all delegate/admin state. Called whenever we re-resolve
  *  for a different question so previous-question state can't leak. */
 function resetState(questionId: string | null): void {
@@ -96,7 +115,11 @@ function resetState(questionId: string | null): void {
  * Safe to call repeatedly; resets state first so navigation across questions
  * cannot leak prior context.
  */
-export async function checkAdminStatus(questionId: string, creatorId: string): Promise<void> {
+export async function checkAdminStatus(
+	questionId: string,
+	creatorId: string,
+	ancestorIds: ReadonlyArray<string | null | undefined> = [],
+): Promise<void> {
 	resetState(questionId);
 
 	const user = getUserState().user;
@@ -110,11 +133,11 @@ export async function checkAdminStatus(questionId: string, creatorId: string): P
 	}
 
 	try {
-		const subId = buildSubId(user.uid, questionId);
-		const snap = await getDoc(doc(db, Collections.statementsSubscribe, subId));
-		if (snap.exists()) {
-			const role = snap.data()?.role;
-			if (role === Role.admin || role === Role.creator) {
+		for (const scopeId of uniqueIds([questionId, ...ancestorIds])) {
+			const snap = await getDoc(
+				doc(db, Collections.statementsSubscribe, buildSubId(user.uid, scopeId)),
+			);
+			if (snap.exists() && isAdminRole(snap.data()?.role)) {
 				if (currentQuestionId === questionId) {
 					isAdminFlag = true;
 					m.redraw();
@@ -123,8 +146,8 @@ export async function checkAdminStatus(questionId: string, creatorId: string): P
 				return;
 			}
 		}
-	} catch {
-		/* ignore — fall through to delegate probe */
+	} catch (err) {
+		captureException(err, { operation: 'admin.checkAdminStatus', questionId });
 	}
 
 	// Not an admin. Check whether the user has a delegate record on this

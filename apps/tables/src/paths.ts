@@ -25,7 +25,7 @@ export function participantHomePath(sessionId: string): string {
 	return `/sessions/${encodeURIComponent(sessionId)}`;
 }
 
-export type ParticipantSubScreen = 'name' | 'preferences' | 'position' | 'my-table';
+export type ParticipantSubScreen = 'name' | 'explanation' | 'preferences' | 'position' | 'my-table';
 
 export function participantScreenPath(sessionId: string, screen: ParticipantSubScreen): string {
 	return `${participantHomePath(sessionId)}/${screen}`;

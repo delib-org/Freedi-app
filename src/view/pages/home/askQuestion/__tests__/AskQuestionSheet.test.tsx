@@ -31,12 +31,20 @@ jest.mock('@/controllers/db/statements/createStatementWithSubscription', () => (
 	createStatementWithSubscription: (params: unknown) => mockCreate(params),
 }));
 jest.mock('@/utils/errorHandling', () => ({ logError: jest.fn() }));
+jest.mock('@/redux/statements/statementsSlice', () => ({
+	statementSelector:
+		(id: string | undefined) => (state: { statements: { statements: Statement[] } }) =>
+			state.statements.statements.find((s) => s.statementId === id),
+	// Nobody holds a subscription here; a space is hosted through creatorId.
+	statementSubscriptionSelector: () => () => undefined,
+}));
 
 interface CreateParams {
 	newStatementParent: Statement | 'top';
 	title: string;
 	newStatement: Partial<Statement>;
 	newStatementQuestionType?: string;
+	stakeholderCount?: number;
 	dispatch: (action: AnyAction) => void;
 }
 
@@ -229,5 +237,120 @@ describe('AskQuestionSheet', () => {
 		expect(screen.getByText('Something went wrong. Please try again.')).toBeInTheDocument();
 		expect(screen.getByTestId('ask-question-text')).toHaveValue('What to plant?');
 		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
+	describe('number of stakeholders', () => {
+		const hosted = (count?: number): AskSpace => ({
+			id: 'space-2',
+			title: 'Kibbutz',
+			statement: {
+				...makeStatement('space-2', 'Kibbutz'),
+				parentId: 'top',
+				creatorId: 'u1',
+				...(count ? { evaluationSettings: { targetPopulation: count } } : {}),
+			} as Statement,
+		});
+
+		function typeQuestion() {
+			fireEvent.change(screen.getByTestId('ask-question-text'), { target: { value: 'Where to?' } });
+		}
+
+		it('is optional: an untouched block writes no number', async () => {
+			mockCreate.mockImplementation(succeedWith('q1'));
+			renderSheet([]);
+
+			typeQuestion();
+			await submit();
+
+			expect((mockCreate.mock.calls[0][0] as CreateParams).stakeholderCount).toBeUndefined();
+		});
+
+		it('writes a known number on a question that has no space', async () => {
+			mockCreate.mockImplementation(succeedWith('q1'));
+			renderSheet([]);
+
+			typeQuestion();
+			fireEvent.click(screen.getByTestId('stakeholders-known'));
+			fireEvent.change(screen.getByTestId('stakeholders-count'), { target: { value: '5' } });
+			await submit();
+
+			expect((mockCreate.mock.calls[0][0] as CreateParams).stakeholderCount).toBe(5);
+		});
+
+		it('"A known number" with an empty field does not block the submit', async () => {
+			mockCreate.mockImplementation(succeedWith('q1'));
+			renderSheet([]);
+
+			typeQuestion();
+			fireEvent.click(screen.getByTestId('stakeholders-known'));
+
+			expect(screen.getByTestId('ask-question-submit')).toBeEnabled();
+			await submit();
+			expect((mockCreate.mock.calls[0][0] as CreateParams).stakeholderCount).toBeUndefined();
+		});
+
+		it('with a new space, the number goes on the space and the question inherits', async () => {
+			mockCreate.mockImplementation((params: CreateParams) =>
+				succeedWith(params.newStatement.statementType === StatementType.group ? 's9' : 'q9')(
+					params,
+				),
+			);
+			renderSheet([]);
+
+			fireEvent.click(screen.getByTestId('ask-space-__new-space__'));
+			fireEvent.change(screen.getByTestId('ask-space-name'), { target: { value: 'Garden' } });
+			typeQuestion();
+			fireEvent.click(screen.getByTestId('stakeholders-known'));
+			fireEvent.change(screen.getByTestId('stakeholders-count'), { target: { value: '12' } });
+			await submit();
+
+			const [spaceCall, questionCall] = mockCreate.mock.calls.map((c) => c[0] as CreateParams);
+			expect(spaceCall.stakeholderCount).toBe(12);
+			expect(questionCall.stakeholderCount).toBeUndefined();
+		});
+
+		it('in a hosted space with a number, shows it as inherited and writes nothing', async () => {
+			mockCreate.mockImplementation(succeedWith('q1'));
+			renderSheet([hosted(30)], 'space-2');
+
+			expect(screen.getByRole('button', { name: 'people.sameAsGroup' })).toHaveAttribute(
+				'aria-pressed',
+				'true',
+			);
+			expect(screen.queryByTestId('stakeholders-open')).not.toBeInTheDocument();
+			typeQuestion();
+			await submit();
+
+			expect((mockCreate.mock.calls[0][0] as CreateParams).stakeholderCount).toBeUndefined();
+		});
+
+		it('"Change for this question" prefills the inherited value and writes the typed one', async () => {
+			mockCreate.mockImplementation(succeedWith('q1'));
+			renderSheet([hosted(30)], 'space-2');
+
+			fireEvent.click(screen.getByRole('button', { name: 'people.changeHere' }));
+			expect(screen.getByTestId('stakeholders-count')).toHaveValue(30);
+			fireEvent.change(screen.getByTestId('stakeholders-count'), { target: { value: '8' } });
+			typeQuestion();
+			await submit();
+
+			expect((mockCreate.mock.calls[0][0] as CreateParams).stakeholderCount).toBe(8);
+		});
+
+		it('keeps a typed number when the space chip changes', () => {
+			renderSheet([hosted()], 'space-2');
+
+			fireEvent.click(screen.getByTestId('stakeholders-known'));
+			fireEvent.change(screen.getByTestId('stakeholders-count'), { target: { value: '7' } });
+			fireEvent.click(screen.getByTestId('ask-space-top'));
+
+			expect(screen.getByTestId('stakeholders-count')).toHaveValue(7);
+		});
+
+		it('is hidden in a space the person does not host', () => {
+			renderSheet([trip], 'space-1');
+
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+		});
 	});
 });

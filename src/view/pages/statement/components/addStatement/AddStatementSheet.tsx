@@ -22,6 +22,12 @@ import type {
 import { INTENT_TO_TYPE } from '@/redux/statements/newStatementSlice';
 import { useCreateStatementFlow } from './useCreateStatementFlow';
 import SimilarAnswersInline from './SimilarAnswersInline';
+import StakeholdersBlock from './StakeholdersBlock';
+import { useStakeholdersBlock } from './useStakeholdersBlock';
+import type { FlowDraft } from './createStatementFlow';
+import { isPhrasingHelpOffered } from './phrasingHelpState';
+import { usePhrasingHelp } from './usePhrasingHelp';
+import PhrasingHelp from './PhrasingHelp';
 import styles from './AddStatementSheet.module.scss';
 
 export interface AddStatementSheetProps {
@@ -98,12 +104,16 @@ const AddStatementSheet: FC<AddStatementSheetProps> = ({
 		[onCreated, isHome, parentStatement, navigate, onClose],
 	);
 
+	const stakeholders = useStakeholdersBlock(parentStatement);
+	const asksStakeholders = intent === 'question' && commit === 'db';
+
 	const flow = useCreateStatementFlow({
 		parentStatement,
 		intent,
 		origin,
 		commit,
 		questionType,
+		stakeholderCount: asksStakeholders ? stakeholders.count : undefined,
 		onDone: handleDone,
 	});
 	const { state, config } = flow;
@@ -119,7 +129,29 @@ const AddStatementSheet: FC<AddStatementSheetProps> = ({
 		onClose();
 	}, [flow, onClose, state.step, state.pending]);
 
-	const canSubmit = state.draft.title.trim().length > 0 && !state.pending && state.step === 'draft';
+	const phrasing = usePhrasingHelp({
+		parent: parentStatement,
+		draft: state.draft,
+		isOffered: isPhrasingHelpOffered({
+			parent: parentStatement,
+			intent,
+			commit,
+			hasPreCheck: config.preCheck,
+		}),
+	});
+	const phrasingHoldsDraft = phrasing.status === 'loading' || phrasing.status === 'proposal';
+	// Input keeps its own copy of the text, so a new wording remounts the fields.
+	const [wordingVersion, setWordingVersion] = useState(0);
+	const handleApplyWording = (wording: FlowDraft) => {
+		flow.setDraft(wording);
+		setWordingVersion((version) => version + 1);
+	};
+
+	const canSubmit =
+		state.draft.title.trim().length > 0 &&
+		!state.pending &&
+		state.step === 'draft' &&
+		!phrasingHoldsDraft;
 
 	const handleSubmit = (ev: FormEvent) => {
 		ev.preventDefault();
@@ -235,29 +267,35 @@ const AddStatementSheet: FC<AddStatementSheetProps> = ({
 						/>
 					)}
 
-					<Input
-						label={t('question.sheet.titleLabel')}
-						placeholder={t(
-							intent === 'answer'
-								? 'question.sheet.titlePlaceholderAnswer'
-								: intent === 'question'
-									? 'question.sheet.titlePlaceholderQuestion'
-									: 'question.sheet.titlePlaceholderSpace',
-						)}
-						name="title"
-						value={state.draft.title}
-						onChange={(value) => flow.setDraft({ title: value })}
-						autoFocus
-					/>
-					<Textarea
-						label={t('question.sheet.descriptionLabel')}
-						placeholder={t('question.sheet.descriptionPlaceholder')}
-						name="description"
-						value={state.draft.description}
-						onChange={(value) => flow.setDraft({ description: value })}
-						minRows={2}
-						maxRows={8}
-					/>
+					<fieldset key={wordingVersion} className={styles.fields} disabled={phrasingHoldsDraft}>
+						<Input
+							label={t('question.sheet.titleLabel')}
+							placeholder={t(
+								intent === 'answer'
+									? 'question.sheet.titlePlaceholderAnswer'
+									: intent === 'question'
+										? 'question.sheet.titlePlaceholderQuestion'
+										: 'question.sheet.titlePlaceholderSpace',
+							)}
+							name="title"
+							value={state.draft.title}
+							onChange={(value) => flow.setDraft({ title: value })}
+							autoFocus
+						/>
+						<Textarea
+							label={t('question.sheet.descriptionLabel')}
+							placeholder={t('question.sheet.descriptionPlaceholder')}
+							name="description"
+							value={state.draft.description}
+							onChange={(value) => flow.setDraft({ description: value })}
+							minRows={2}
+							maxRows={8}
+						/>
+					</fieldset>
+					{asksStakeholders && (
+						<StakeholdersBlock model={stakeholders} isDisabled={state.pending} />
+					)}
+					<PhrasingHelp model={phrasing} onApply={handleApplyWording} />
 
 					<div className={styles.chips} aria-live="polite">
 						{config.preCheck && (

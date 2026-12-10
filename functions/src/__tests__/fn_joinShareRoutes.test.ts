@@ -335,6 +335,62 @@ describe('fn_joinShareRoutes', () => {
 			expect(global.fetch).not.toHaveBeenCalled();
 		});
 
+		describe('statements that must not be previewed', () => {
+			const cases: Array<[string, Record<string, unknown>]> = [
+				['a hidden statement', { hide: true }],
+				['an invitation-only statement', { membership: { access: 'secret' } }],
+				['a moderated statement', { membership: { access: 'moderated' } }],
+				['a class lesson', { statementSettings: { lessonPlan: { steps: [], stepIndex: 0 } } }],
+				['a class question', { statementSettings: { classRole: 'challenge' } }],
+				['a class proposal', { classTable: { tableId: 't1' } }],
+			];
+
+			it.each(cases)('gives the default card for %s', async (_name, fields) => {
+				mockDocGet.mockResolvedValue({
+					exists: true,
+					data: () => ({ statement: 'Secret title', ...fields }),
+				});
+				mockSubQuestionsGet.mockResolvedValue({ docs: [] });
+				const { res, body } = fakeResponse();
+
+				await handleShareRequest(fakeRequest('/q/QID', WHATSAPP_UA), res);
+
+				expect(body()).not.toContain('Secret title');
+				expect(body()).toContain('og:title');
+			});
+
+			it('gives the default card when the top parent is a class lesson', async () => {
+				mockDocGet
+					.mockResolvedValueOnce({
+						exists: true,
+						data: () => ({ statement: 'A proposal text', topParentId: 'LESSON' }),
+					})
+					.mockResolvedValueOnce({
+						exists: true,
+						data: () => ({ statementSettings: { lessonPlan: { steps: [], stepIndex: 0 } } }),
+					});
+				mockSubQuestionsGet.mockResolvedValue({ docs: [] });
+				const { res, body } = fakeResponse();
+
+				await handleShareRequest(fakeRequest('/q/QID', WHATSAPP_UA), res);
+
+				expect(body()).not.toContain('A proposal text');
+			});
+
+			it('still previews a public question', async () => {
+				mockDocGet.mockResolvedValue({
+					exists: true,
+					data: () => ({ statement: 'Open question', membership: { access: 'openToAll' } }),
+				});
+				mockSubQuestionsGet.mockResolvedValue({ docs: [] });
+				const { res, body } = fakeResponse();
+
+				await handleShareRequest(fakeRequest('/q/QID', WHATSAPP_UA), res);
+
+				expect(body()).toContain('Open question');
+			});
+		});
+
 		it('escapes statement text so it cannot break out of the meta attribute', async () => {
 			mockDocGet.mockResolvedValue({
 				exists: true,

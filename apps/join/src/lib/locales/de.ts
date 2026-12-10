@@ -138,6 +138,9 @@ const de: Record<string, string> = {
 	'admin.crowd_section': 'Vorschläge der Teilnehmenden',
 	'admin.edit_title': 'Klicken zum Bearbeiten, Enter zum Speichern',
 	'admin.edit_title_aria': 'Fragentitel bearbeiten: {{name}}',
+	'admin.title_undo': 'Titeländerung rückgängig machen',
+	'admin.title_redo': 'Titeländerung wiederherstellen',
+	'admin.title_conflict': 'Der Titel wurde von jemand anderem geändert.',
 	'common.anonymous': 'Anonym',
 	poweredByWizCol: 'Smarte Entscheidungen mit WizCol',
 	shareMessage:
@@ -232,6 +235,22 @@ const de: Record<string, string> = {
 	'facilitator.theme.serious': 'Seriös',
 	'facilitator.theme.playfulKids': 'Kinder',
 	'facilitator.theme.playfulTeen': 'Teen',
+	'facilitator.theme.projector': 'Beamer',
+	'facilitator.action.present': 'Präsentationsmodus',
+	'facilitator.action.present.help':
+		'Jeder neue Vorschlag aus allen Fragen auf einem Bildschirm, für den Beamer.',
+	'presentation.exit': 'Beenden',
+	'presentation.exitAria': 'Präsentationsmodus beenden',
+	'presentation.fullscreen': 'Vollbild',
+	'presentation.counter': '1 Vorschlag',
+	'presentation.counter_plural': '{{count}} Vorschläge',
+	'presentation.empty': 'Warten auf die ersten Vorschläge…',
+	'presentation.qr.label': 'Scannen und mitmachen',
+	'presentation.feedAria': 'Neue Vorschläge, der neueste oben',
+	'presentation.itemAria': '{{question}}: {{suggestion}}',
+	'presentation.noPermission':
+		'Nur Moderatoren dieses Arbeitsbereichs können den Präsentationsmodus öffnen.',
+	'presentation.backToHub': 'Zurück zu den Fragen',
 	'facilitator.section.room': 'Raum',
 	'facilitator.section.display': 'Anzeige & Reihenfolge',
 	'facilitator.section.participation': 'Teilnahme',
@@ -303,6 +322,21 @@ const de: Record<string, string> = {
 	'mainHub.hidden.unhide': 'Für Teilnehmende anzeigen',
 	'mainHub.hidden.hideAria': '{{name}} vor Teilnehmenden ausblenden',
 	'mainHub.hidden.unhideAria': '{{name}} für Teilnehmende anzeigen',
+	'mainHub.delete.title': 'Diese Frage löschen?',
+	'mainHub.delete.aria': 'Frage {{name}} löschen',
+	'mainHub.delete.tooltip': 'Frage löschen',
+	'mainHub.editTitle.aria': 'Titel von {{name}} bearbeiten',
+	'mainHub.editTitle.tooltip': 'Titel bearbeiten',
+	'mainHub.delete.message':
+		'„{{name}}“ und alles darunter wird endgültig gelöscht. Mitgelöschte Antworten: {{count}}. Das lässt sich nicht rückgängig machen.',
+	'mainHub.delete.counting': 'Die zu löschenden Antworten werden gezählt…',
+	'mainHub.delete.countFailed':
+		'Die Antworten konnten nicht gezählt werden. Schließe dieses Fenster und versuche es erneut.',
+	'mainHub.delete.failed':
+		'Einige Antworten konnten nicht gelöscht werden, deshalb wurde die Frage behalten. Noch darunter liegende Antworten: {{count}}.',
+	'mainHub.delete.cancel': 'Abbrechen',
+	'mainHub.delete.confirm': 'Löschen',
+	'mainHub.delete.busy': 'Wird gelöscht…',
 	'nav.back': 'Zurück',
 	'facilitator.action.followMe': 'Folgt mir',
 	'facilitator.action.followMe.stop': 'Folgen beenden',
@@ -462,6 +496,21 @@ const de: Record<string, string> = {
 	'common.time.hours': '{{count}}h',
 	'common.time.minutes': '{{count}}m',
 	'common.time.lessThanMin': '<1m',
+	'phrasing.name': 'Klare und neutrale Formulierung',
+	'phrasing.ask': 'Klar und neutral formulieren',
+	'phrasing.loading': 'Wir arbeiten an der Formulierung…',
+	'phrasing.intro':
+		'Eine klare, neutrale Formulierung deiner Idee, die alle gleich verstehen. Du entscheidest.',
+	'phrasing.yours': 'Deine Formulierung',
+	'phrasing.suggested': 'Vorgeschlagene Formulierung',
+	'phrasing.use': 'Diese Formulierung verwenden',
+	'phrasing.edit': 'Diese Formulierung bearbeiten',
+	'phrasing.keep': 'Meine Formulierung behalten',
+	'phrasing.same': 'Deine Formulierung ist schon klar und neutral. Nichts zu ändern.',
+	'phrasing.error': 'Wir konnten gerade keine Formulierung vorschlagen. Dein Text ist unverändert.',
+	'phrasing.unavailable':
+		'Die Formulierungshilfe ist gerade nicht verfügbar. Du kannst deine Antwort so hinzufügen, wie sie ist.',
+	'phrasing.retry': 'Erneut versuchen',
 };
 
 export default de;

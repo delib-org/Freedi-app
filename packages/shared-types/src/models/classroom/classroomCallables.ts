@@ -13,7 +13,9 @@ export interface ClassAssignTablesRequest {
 	/**
 	 * Only a fallback for a lesson that has no saved size: the lesson's own
 	 * `statementSettings.tableSize` always wins (tableSizeOf). Whole number in
-	 * MIN_TABLE_SIZE..MAX_TABLE_SIZE.
+	 * MIN_TABLE_SIZE..MAX_TABLE_SIZE (3..20): the most at one table. A lesson
+	 * connected to a registration is refused (reason `registration-connected`):
+	 * its tables come from classCopySeating.
 	 */
 	tableSize?: number;
 	replace?: boolean;
@@ -45,11 +47,18 @@ export interface ClassRequestRenameResponse {
 	ok: true;
 }
 
-/** `classAddNoDevice` (admin). Adds a named student without a phone to table `n`. */
+/**
+ * `classAddNoDevice` (admin). Adds a named student without a phone to table `n`.
+ * With `seatId` (a reserved seat of a connected lesson, IA tables-class-bridge
+ * 5.4) the registered person arrives without a phone: that seat becomes them,
+ * under the registration's name, and `name` is not needed. Refused with
+ * reason `seat-taken` when the seat is no longer reserved.
+ */
 export interface ClassAddNoDeviceRequest {
 	mainId: string;
 	n: number;
-	name: string;
+	name?: string;
+	seatId?: string;
 }
 export interface ClassAddNoDeviceResponse {
 	id: string;
@@ -88,6 +97,23 @@ export type ClassTableAction =
 	 * running minute; a seated member who has not spoken this turn passes their turn (IA 25.6).
 	 */
 	| { action: 'passSpeaking'; uid?: string }
+	/**
+	 * Proposals, at write: "I want to write". Takes the table's one pen when it is free; the first
+	 * tap wins, a tap that loses the race is refused as `pen-taken` (not an error for the phone).
+	 */
+	| { action: 'claimPen' }
+	/**
+	 * Proposals, at write: the pen holder gives the pen back without sending or passing (they left
+	 * the screen). They have not written yet, so they may take it again. Refused as `no-pen` for
+	 * anyone else.
+	 */
+	| { action: 'releasePen' }
+	/**
+	 * Proposals, at write: pass writing (a member for themselves, or an admin naming `uid`, which
+	 * also frees a stuck pen). Counts as written; when every tablemate with a phone wrote or passed,
+	 * the table moves to rate.
+	 */
+	| { action: 'passWriting'; uid?: string }
 	/**
 	 * "Move on" (a seated tablemate): a toggle of the caller's press. When enough tablemates
 	 * pressed (2; all of a table of fewer than 3) the table moves on: Table talk marks everyone
@@ -159,6 +185,18 @@ export interface ClassCloseBallotRequest {
 export interface ClassCloseBallotResponse {
 	decisionId: string | null;
 	closedAt: number;
+}
+
+/**
+ * `classEnterTableTalk` (admin). Called right after the lesson moves to Table talk:
+ * every table starts the step clean (step 'talk', no pen, no speaker). `proposalsTurn`
+ * and `spokenUids` are left alone. `reset` counts the tables.
+ */
+export interface ClassEnterTableTalkRequest {
+	mainId: string;
+}
+export interface ClassEnterTableTalkResponse {
+	reset: number;
 }
 
 /**
@@ -284,6 +322,21 @@ export interface ClassSetLessonStatusRequest {
 export interface ClassSetLessonStatusResponse {
 	status: 'live' | 'paused' | 'open' | 'ended';
 	statusAt: number;
+}
+
+/**
+ * `classSetLessonRemoved` (admin). Removes a lesson from the teacher's lists, or
+ * restores it: sets or clears `statementSettings.lessonRemovedAt`. Never deletes.
+ * Refused while the lesson is live, paused or open, or has started. Repeats are no-ops.
+ */
+export interface ClassSetLessonRemovedRequest {
+	mainId: string;
+	removed: boolean;
+}
+export interface ClassSetLessonRemovedResponse {
+	removed: boolean;
+	/** When it was removed (ms); absent after a restore. */
+	removedAt?: number;
 }
 
 /**

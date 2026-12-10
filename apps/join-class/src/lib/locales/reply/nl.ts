@@ -13,7 +13,7 @@ const reply: Record<string, string> = {
 	'reply.by_teacher': 'Docent',
 	'reply.new_n': '{{n}} nieuwe reacties',
 	'reply.new_one': '1 nieuwe reactie',
-	'reply.improve': 'Mijn voorstel verbeteren',
+	'reply.improve': 'Mijn voorstel verbeteren met deze reactie',
 	'reply.improve_closed': 'Voorstellen konden worden verbeterd tot de stemming openging',
 	'reply.refused':
 		'De reactie is niet verstuurd: er staan woorden in die kunnen kwetsen. Schrijf hem opnieuw, in andere woorden.',
@@ -48,6 +48,10 @@ const reply: Record<string, string> = {
 	'proposal.refused':
 		'Het voorstel is niet verstuurd: er staan woorden in die kunnen kwetsen. Schrijf het opnieuw, in andere woorden.',
 	'text.checking': 'Controleren…',
+	'reply.updated_after': 'Bijgewerkt na jouw reactie',
+	'reply.pinned_label': 'De reactie waarop je antwoordt',
+	'reply.rewrite_guide': 'Schrijf het duidelijker op en druk dan op ‘Nieuwe versie opslaan’',
+	'proposal.save_new_version': 'Nieuwe versie opslaan',
 };
 
 export default reply;

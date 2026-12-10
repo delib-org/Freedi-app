@@ -15,9 +15,11 @@ import {
 	ENGINE_SEED_RANGE,
 	MAX_PREVIEWS_PER_ANSWERS,
 	MAX_PREVIEWS_PER_SESSION,
+	MAX_TRIALS_PER_ANSWERS,
+	MAX_TRIALS_PER_SESSION,
 	MIN_REGISTRANTS_FOR_PREVIEW,
 } from './constants';
-import { pinnedTablesOf } from './publishedSeating';
+import { pinnedTablesOf, seatsByEngine } from './publishedSeating';
 import { coarseRunFields } from './runPrivacy';
 import { loadRunInputs } from './runInputs';
 import type { PreviewBudgetDoc } from './tablesAccess';
@@ -58,6 +60,11 @@ function assertComputable(session: TableAssignment): void {
 			`Cannot compute while the session is ${session.status}`,
 		);
 	}
+}
+
+/** Registration still open: the host is trying a split, not making the real one. */
+function isTrial(session: TableAssignment): boolean {
+	return session.status === 'registrationOpen';
 }
 
 /** Previews already counted on this budget; refuses when it is spent. */
@@ -101,6 +108,10 @@ async function publishedPinnedTables(
  * hard constraint, preferences maximised inside it) is the engine's; nothing
  * is re-implemented here.
  *
+ * While registration is still open the run is a trial (`trial: true`): the host
+ * sees how the tables would look, and tablesPublishRun refuses it. Trials have
+ * their own smaller budgets, so trying never uses up the real split.
+ *
  * Once the tables are published, a recompute pins them: the people seated stay
  * where they are, and only those the published run does not seat are placed (at
  * a free seat of a topic they ranked, or at a table opened for them).
@@ -124,7 +135,7 @@ export async function computePreview(
 	if (!sessionSnap.exists) throw new TablesError('not-found', 'Session not found');
 	const session = sessionSnap.data() as TableAssignment;
 	assertHost(session, uid);
-	if (session.mode !== 'ranked') {
+	if (!seatsByEngine(session)) {
 		throw new TablesError('failed-precondition', 'Only ranked sessions are computed');
 	}
 	assertComputable(session);
@@ -141,11 +152,15 @@ export async function computePreview(
 			'too-few-registrants',
 		);
 	}
-	const answersBudgetRef = previewBudgetRef(firestore, sessionId, answersHash);
-	const sessionBudgetRef = sessionPreviewBudgetRef(firestore, sessionId);
+	const trial = isTrial(session);
+	const limits = trial
+		? { answers: MAX_TRIALS_PER_ANSWERS, session: MAX_TRIALS_PER_SESSION }
+		: { answers: MAX_PREVIEWS_PER_ANSWERS, session: MAX_PREVIEWS_PER_SESSION };
+	const answersBudgetRef = previewBudgetRef(firestore, sessionId, answersHash, trial);
+	const sessionBudgetRef = sessionPreviewBudgetRef(firestore, sessionId, trial);
 	// A spent budget is refused before the engine runs; the transaction below has the final say.
-	spendablePreviews(await answersBudgetRef.get(), MAX_PREVIEWS_PER_ANSWERS);
-	spendablePreviews(await sessionBudgetRef.get(), MAX_PREVIEWS_PER_SESSION);
+	spendablePreviews(await answersBudgetRef.get(), limits.answers);
+	spendablePreviews(await sessionBudgetRef.get(), limits.session);
 
 	// By uid, so the same seed gives the same seating whatever order the query returned.
 	const engineParticipants: Participant[] = [...participants]
@@ -154,6 +169,7 @@ export async function computePreview(
 			id: p.uid,
 			side: p.position === undefined ? undefined : [p.position],
 			preferences: p.preferences,
+			...(p.canLeadTable ? { canLead: true } : {}),
 		}));
 	const engineTopics: Topic[] = topics.map((t) => ({ id: t.topicId, maxTables: t.maxTables }));
 
@@ -189,20 +205,27 @@ export async function computePreview(
 	// published a moment ago is no longer 'ready' here and is never overwritten.
 	await firestore.runTransaction(async (tx) => {
 		// Read again here: a session ended or deleted meanwhile must not get a new run.
-		assertComputable(await readSession(tx, firestore, sessionId));
+		const current = await readSession(tx, firestore, sessionId);
+		assertComputable(current);
+		if (isTrial(current) !== trial) {
+			throw new TablesError(
+				'aborted',
+				'Registration opened or closed while computing; compute again',
+			);
+		}
 		const [older, answersBudget, sessionBudget] = await Promise.all([
 			tx.get(readyRunsQuery(firestore, sessionId)),
 			tx.get(answersBudgetRef),
 			tx.get(sessionBudgetRef),
 		]);
-		const forAnswers = spendablePreviews(answersBudget, MAX_PREVIEWS_PER_ANSWERS);
-		const forSession = spendablePreviews(sessionBudget, MAX_PREVIEWS_PER_SESSION);
+		const forAnswers = spendablePreviews(answersBudget, limits.answers);
+		const forSession = spendablePreviews(sessionBudget, limits.session);
 		older.docs.forEach((d) => {
 			if ((d.data() as TableAssignmentRun).status === 'ready') {
 				tx.update(d.ref, { status: 'superseded' });
 			}
 		});
-		tx.set(runRef(firestore, runId), run);
+		tx.set(runRef(firestore, runId), trial ? { ...run, trial: true } : run);
 		tx.set(runInputRef(firestore, runId), { sessionId, inputHash });
 		const spentOnAnswers: PreviewBudgetDoc = { sessionId, computed: forAnswers + 1 };
 		const spentOnSession: PreviewBudgetDoc = { sessionId, computed: forSession + 1 };

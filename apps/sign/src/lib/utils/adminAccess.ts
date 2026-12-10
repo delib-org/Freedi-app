@@ -58,6 +58,12 @@ export async function checkAdminAccess(
 
 		const document = docSnap.data() as Statement;
 
+		// Another document for the same question: once published, its admins are
+		// the first document's, so its author changes it only the way others do.
+		if (document.researchFirstDocumentId && document.researchIsDraft !== true) {
+			return checkAdminAccess(db, document.researchFirstDocumentId, userId, 0);
+		}
+
 		// Check if user is the owner (document creator)
 		const isOwner = document.creator?.uid === userId || document.creatorId === userId;
 
@@ -255,8 +261,13 @@ export async function checkDocumentAccess(
 		const adminAccess = await checkAdminAccess(db, documentId, userId);
 		if (adminAccess.isAdmin) return true;
 
-		// 2. Check statementsSubscribe (main app group membership)
-		const subscriptionId = `${userId}--${documentId}`;
+		// 2. Check statementsSubscribe (main app group membership). Another
+		// document for the same question has the members of the first one.
+		const document = (await db.collection(Collections.statements).doc(documentId).get()).data() as
+			| Statement
+			| undefined;
+		if (document?.researchIsDraft === true) return false;
+		const subscriptionId = `${userId}--${document?.researchFirstDocumentId ?? documentId}`;
 		const subRef = db.collection(Collections.statementsSubscribe).doc(subscriptionId);
 		const subSnap = await subRef.get();
 

@@ -7,7 +7,8 @@
  * orderBy / limit / startAfter, get/create/set (with { merge })/update,
  * getAll, batch and runTransaction (reads then writes, applied at the end).
  * FieldValue.delete() comes from jest.setup.ts's mock as `{ _delete: true }`
- * and a merged FieldValue.increment(n) as `{ _increment: n }`;
+ * and FieldValue.increment(n) as `{ _increment: n }` (applied by update and
+ * by a merged set);
  * a dotted update key ('statementSettings.ballot') writes a nested field, as
  * Firestore does.
  */
@@ -77,7 +78,9 @@ function applyUpdate(target: Data, patch: Data): Data {
 			node = node[part] as Data;
 		}
 		const last = parts[parts.length - 1];
+		const increment = incrementOf(value);
 		if (isDelete(value)) delete node[last];
+		else if (increment !== undefined) node[last] = ((node[last] as number) ?? 0) + increment;
 		else node[last] = clone(value);
 	}
 
@@ -153,6 +156,13 @@ function inCollection(path: string, collection: string): boolean {
 
 export class FakeFirestore {
 	readonly docs = new Map<string, Data>();
+	/**
+	 * Opt in: run transactions one after another, which is what Firestore's serializable
+	 * isolation gives (a conflicting transaction is retried against the committed state).
+	 * Off by default: the fake otherwise lets parallel transactions read before either writes.
+	 */
+	serializeTransactions = false;
+	private txQueue: Promise<unknown> = Promise.resolve();
 
 	seed(path: string, data: Data): void {
 		this.docs.set(path, clone(data));
@@ -294,7 +304,16 @@ export class FakeFirestore {
 					},
 				};
 			},
-			runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+			runTransaction: <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+				if (!this.serializeTransactions) return runOnce(fn);
+				const turn = this.txQueue.then(() => runOnce(fn));
+				this.txQueue = turn.catch(() => undefined);
+
+				return turn;
+			},
+		};
+		const runOnce = async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+			{
 				const ops: Op[] = [];
 				const tx = {
 					...makeWriter(ops),
@@ -306,7 +325,7 @@ export class FakeFirestore {
 				ops.forEach((op) => op());
 
 				return result;
-			},
+			}
 		};
 
 		return api as unknown as Firestore;

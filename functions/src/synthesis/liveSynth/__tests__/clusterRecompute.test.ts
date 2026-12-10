@@ -351,3 +351,34 @@ describe('recomputeSynthCluster', () => {
 		expect(result.evaluatorCount).toBe(2);
 	});
 });
+
+describe('recomputeSynthCluster opposedEvaluators measurement', () => {
+	it('stores the opposed-evaluator summary without touching the consensus', async () => {
+		const updateMock = jest.fn().mockResolvedValue(undefined);
+		const getMock = jest.fn().mockResolvedValue({
+			exists: true,
+			data: () => ({ statementId: 'cluster1', integratedOptions: ['X1', 'X2'], isCluster: true }),
+		});
+		const docMock = jest.fn().mockReturnValue({ get: getMock, update: updateMock });
+		mockGetFirestore.mockReturnValue({ collection: jest.fn().mockReturnValue({ doc: docMock }) });
+		mockRecomputeClusterEvaluation.mockResolvedValue({ agreement: 0.42, numberOfEvaluators: 3 });
+		mockFetchEvaluationsForIds.mockResolvedValue([
+			evalRec({ evaluatorId: 'A', statementId: 'X1', value: 1 }),
+			evalRec({ evaluatorId: 'A', statementId: 'X2', value: -1 }),
+			evalRec({ evaluatorId: 'B', statementId: 'X1', value: 1 }),
+			evalRec({ evaluatorId: 'B', statementId: 'X2', value: 0.8 }),
+			evalRec({ evaluatorId: 'C', statementId: 'X1', value: 1 }),
+		]);
+
+		const result = await recomputeSynthCluster('cluster1');
+
+		expect(result.consensus).toBeCloseTo(0.42);
+		expect(updateMock).toHaveBeenCalledWith({
+			opposedEvaluators: {
+				count: 1,
+				evaluatorsWithTwoOrMoreMemberVotes: 2,
+				pairs: [{ a: 'X1', b: 'X2', count: 1 }],
+			},
+		});
+	});
+});

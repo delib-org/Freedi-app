@@ -15,9 +15,9 @@ import type {
 } from '@freedi/shared-types';
 import { number, record, safeParse, string } from 'valibot';
 import { db } from '../db';
-import { assertWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
+import { assertWorkspaceAdminTogether, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
-import { assertLessonRunning } from './lessonStatusGuard';
+import { assertLessonRunning, lessonStepOf } from './lessonStatusGuard';
 
 /**
  * `classAllTablesTo` (admin): put every table of the lesson on one step
@@ -50,6 +50,23 @@ function freshTalkPatch(
 	};
 }
 
+/**
+ * Table talk is "students pick first": a table with no question goes to (or stays on) the pick
+ * instead of talking, as the table's own `toTalk` does. Only the turn's fields are cleared
+ * (the turn count and the questions already used stay).
+ */
+function backToPickPatch(): Record<string, unknown> {
+	return {
+		step: 'pick',
+		askerUid: null,
+		writingMode: 'each',
+		writingLocked: false,
+		spokenUids: [],
+		questionId: FieldValue.delete(),
+		passedSpeakingUids: FieldValue.delete(),
+	};
+}
+
 export async function allTablesTo(
 	firestore: Firestore,
 	actorUid: string,
@@ -72,12 +89,17 @@ export async function allTablesTo(
 		}
 		fromTurns = turns.output;
 	}
-	assertLessonRunning(await assertWorkspaceAdmin(firestore, mainId, actorUid));
-
-	const snap = await firestore
+	// The tables are read while the lesson and the caller's role are checked: none needs the others.
+	const tablesRead = firestore
 		.collection(CLASS_TABLES_COLLECTION)
 		.where('mainId', '==', mainId)
 		.get();
+	tablesRead.catch(() => undefined);
+	const main = await assertWorkspaceAdminTogether(firestore, mainId, actorUid);
+	assertLessonRunning(main);
+	const atTableTalk = lessonStepOf(main) === 'tableTalk';
+
+	const snap = await tablesRead;
 	if (snap.empty) return { updated: 0 };
 	const now = Date.now();
 	const batch = firestore.batch();
@@ -90,10 +112,20 @@ export async function allTablesTo(
 			speakerEndsAt: FieldValue.delete(),
 			speakerMs: FieldValue.delete(),
 		};
-		if (step === 'talk') {
-			const fresh = freshTalkPatch(d.data() as ClassTable, newTurn, fromTurns);
+		const table = d.data() as ClassTable;
+		// A table that enters a step starts the pen afresh; a repeated tap on the step it is at keeps it.
+		if (table.step !== step) {
+			patch.writerUid = FieldValue.delete();
+			patch.writtenUids = FieldValue.delete();
+			// "Move on" presses belong to one moment of the table: another step drops them.
+			patch.moveOnUids = FieldValue.delete();
+		}
+		if (step === 'talk' && atTableTalk && !table.questionId) {
+			Object.assign(patch, backToPickPatch(), { moveOnUids: FieldValue.delete() });
+		} else if (step === 'talk') {
+			const fresh = freshTalkPatch(table, newTurn, fromTurns);
 			if (!fresh) return;
-			Object.assign(patch, fresh);
+			Object.assign(patch, fresh, { moveOnUids: FieldValue.delete() });
 		}
 		updated += 1;
 		batch.update(d.ref, patch);

@@ -26,6 +26,9 @@ function renderHome(overrides: Partial<React.ComponentProps<typeof HomeOverview>
 			questions={questions}
 			loading={false}
 			locale="en"
+			searchText=""
+			onSearchTextChange={jest.fn()}
+			search={{ spaces: [], questions: [], searching: false, failed: false }}
 			onOpenStatement={onOpenStatement}
 			onCreateQuestion={jest.fn()}
 			onCreateGroup={jest.fn()}
@@ -106,5 +109,43 @@ describe('HomeOverview', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Ask a question' }));
 
 		expect(onCreateQuestion).toHaveBeenCalledTimes(1);
+	});
+
+	describe('while searching', () => {
+		const results = { spaces: [], questions: [], searching: false, failed: false };
+
+		it('shows a matching space even when no question matches', () => {
+			const { onOpenStatement } = renderHome({
+				searchText: 'Hatz',
+				search: { ...results, spaces },
+			});
+
+			expect(screen.queryByText(/Nothing found/)).not.toBeInTheDocument();
+			fireEvent.click(screen.getByTestId('home-space-card'));
+			expect(onOpenStatement).toHaveBeenCalledWith('space-1');
+		});
+
+		it('shows spaces and questions together', () => {
+			renderHome({ searchText: 'h', search: { ...results, spaces, questions } });
+
+			expect(screen.getByTestId('home-search-spaces')).toBeInTheDocument();
+			expect(screen.getByTestId('home-search-questions')).toBeInTheDocument();
+		});
+
+		it('says nothing was found only once the search is over', () => {
+			renderHome({ searchText: 'zzz', search: { ...results, searching: true } });
+			expect(screen.queryByText(/Nothing found/)).not.toBeInTheDocument();
+			expect(screen.getByText('Searching…')).toBeInTheDocument();
+		});
+
+		it('says nothing was found when both lists are empty', () => {
+			renderHome({ searchText: 'zzz', search: results });
+			expect(screen.getByText('Nothing found for "zzz".')).toBeInTheDocument();
+		});
+
+		it('does not claim nothing was found when the search failed', () => {
+			renderHome({ searchText: 'zzz', search: { ...results, failed: true } });
+			expect(screen.getByText('Search is not available right now')).toBeInTheDocument();
+		});
 	});
 });

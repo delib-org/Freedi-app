@@ -7,7 +7,9 @@
  *                                    ("clean slate" before re-running a round).
  *
  * Both cascade to the option's descendant Statements so a delete doesn't leave
- * orphans behind in `statements`:
+ * orphans behind in `statements`. `deleteOption` does it on the server
+ * (`fn_joinDeleteStatementTree`, statementTreeDeletion.ts), which decides who
+ * may delete; `deleteAllOptions` still deletes from the browser:
  *
  *   option
  *     ├── paragraph children        (statementType === paragraph)
@@ -24,15 +26,16 @@
  * evaluation docs are invisible once their option is gone (every read path is
  * keyed by a live optionId), so leaving them is the safer trade.
  *
- * Authorization mirrors `firestore.rules` (`allow delete: if isAuthorized()`):
- * question admins, workspace/system admins, the option's own creator, and
- * per-question delegates holding the matching solution scope. The client-side
- * gate below is a UX guard — the rules are the real enforcement.
+ * Who may delete one option: its creator, an admin of its question or of any
+ * question above it, and per-question delegates holding the matching solution
+ * scope. The client-side gate below is a UX guard — the callable (and, for
+ * `deleteAllOptions`, firestore.rules) is the real enforcement.
  */
 
 import { Collections, Statement, StatementType, readScopesOf } from '@freedi/shared-types';
 import { db, collection, doc, getDocs, query, where, writeBatch } from './firebase';
 import { isAdmin, canEditOption } from './admin';
+import { deleteStatementTree } from './statementTreeDeletion';
 
 /** Firestore hard limit on writes per batch. */
 const BATCH_LIMIT = 500;
@@ -100,17 +103,17 @@ async function deleteStatementIds(ids: string[]): Promise<void> {
 }
 
 /**
- * Permanently delete one option and everything under it. Throws when the
- * active user isn't authorized so the caller can surface the failure rather
- * than silently no-op.
+ * Permanently delete one option and everything under it, on the server.
+ * Throws when the active user isn't authorized (here or by the callable's
+ * `permission-denied`) so the caller can surface the failure rather than
+ * silently no-op.
  */
 export async function deleteOption(option: Statement): Promise<void> {
 	if (!canEditOption(option)) {
 		throw new Error('Not authorized to delete this option');
 	}
 
-	const descendants = await collectDescendantIds([option.statementId], readScopesOf(option));
-	await deleteStatementIds([...descendants, option.statementId]);
+	await deleteStatementTree(option.statementId);
 }
 
 /**

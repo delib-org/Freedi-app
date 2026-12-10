@@ -11,6 +11,7 @@ import {
 import { classCastVoteFor } from '@/lib/classroom/api';
 import { listenStudentVote } from '@/lib/classroom/c3Data';
 import { readDraft } from '@/lib/classroom/c3Draft';
+import { getUserState } from '@/lib/user';
 import { VoteCaster } from '@/lib/classroom/voteCaster';
 import type { Unsubscribe } from '@/lib/firebase';
 
@@ -50,7 +51,7 @@ export class StudentSlot {
 
 	constructor(mainId: string, studentId: string) {
 		this.studentId = studentId;
-		this.newText = readDraft(draftScopeOf(mainId, studentId), 'proposal');
+		this.newText = readDraft(draftUidOf(), draftScopeOf(mainId, studentId), 'proposal');
 		this.caster = new VoteCaster({
 			// The student's id is fixed here: no later state can point this caster at someone else.
 			write: async (optionId) => {
@@ -66,6 +67,11 @@ export class StudentSlot {
 				),
 		});
 	}
+}
+
+/** Whose phone the drafts are kept for: the signed-in teacher. */
+export function draftUidOf(): string {
+	return getUserState().user?.uid ?? '';
 }
 
 /** The local draft of a proposal for one student, kept apart from every other student's. */

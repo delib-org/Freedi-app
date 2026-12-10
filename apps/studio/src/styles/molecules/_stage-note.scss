@@ -1,0 +1,67 @@
+// StageNote molecule — one quiet line with one action (a mismatch, a broken
+// source, a missing activity). Information, not an alert: glyph in meta ink,
+// sentence in body ink, no wash and no warning colour; the action is a flat
+// pill. It never blocks anything.
+// Usage: <div class="stage-note" role="status"><span class="stage-note__glyph">ⓘ</span>…</div>
+
+.stage-note {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-sm);
+	min-block-size: 2.75rem;
+	color: var(--text-body);
+	font-size: var(--font-size-sm);
+	line-height: 1.4;
+
+	&__glyph {
+		flex: 0 0 auto;
+		color: var(--text-meta);
+	}
+
+	&__text {
+		flex: 1 1 12rem;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	// The one flat button: tinted pill, dark ink, 44px, no border, no shadow.
+	&__action {
+		appearance: none;
+		flex: 0 0 auto;
+		min-block-size: 2.75rem;
+		margin: 0;
+		padding: 0 var(--space-md);
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--wash-primary);
+		color: var(--text-title);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		transition: opacity var(--motion-base) var(--motion-ease);
+
+		&:hover {
+			opacity: 0.85;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&__action {
+			transition: none;
+		}
+	}
+
+	// High contrast: an outline in place of the tint.
+	@media (prefers-contrast: more) {
+		&__action {
+			background: transparent;
+			outline: 1px solid var(--text-title);
+		}
+	}
+}

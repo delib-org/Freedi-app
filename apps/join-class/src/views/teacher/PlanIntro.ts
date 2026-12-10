@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n';
 import { INTRO_VIDEOS_MAX } from '@/lib/classroom/introVideos';
 import { fieldValue, getFieldError, getMainId } from './planController';
 import { IntroEditor } from './IntroEditor';
+import { subHead } from './planSectionHead';
 import {
 	VIDEO_TITLE_MAX,
 	VIDEO_URL_MAX,
@@ -11,8 +12,10 @@ import {
 	canAddVideo,
 	commitVideoTitle,
 	commitVideoUrl,
+	getBlocksLoad,
 	getIntroAnnouncement,
 	introReorder,
+	introTextValue,
 	isUrlInvalid,
 	moveVideo,
 	onVideoInput,
@@ -256,25 +259,57 @@ function focusIntroSection(section: HTMLElement): void {
 	focusWhenReady();
 }
 
+/** The teacher opened the introduction (or the console's link asked for it) on this visit. */
+let introOpened = false;
+
+/** The introduction shows itself once it has something in it; until then it is one button. */
+function introHasContent(): boolean {
+	return introTextValue().trim() !== '' || videoRows().length > 0;
+}
+
+function addIntroButton(): m.Vnode {
+	return m(
+		'button.plan__add.plan-intro__add',
+		{
+			type: 'button',
+			'data-testid': 'plan-intro-add',
+			onclick: () => {
+				introOpened = true;
+				m.redraw.sync();
+				document.getElementById('intro-text')?.focus();
+			},
+		},
+		m('span.plan__add-label', t('plan.intro.add')),
+	);
+}
+
 export const PlanIntro: m.Component = {
 	oninit() {
+		introOpened = m.route.param('focus') === 'intro';
 		void openIntro(getMainId());
 	},
 
 	onremove() {
+		introOpened = false;
 		teardownIntro();
 	},
 
 	view() {
+		const load = getBlocksLoad();
+		const open = introOpened || load === 'error' || (load === 'ready' && introHasContent());
+		if (!open) {
+			return m('.plan__intro.plan__intro--closed', load === 'ready' ? addIntroButton() : null);
+		}
+
 		return m(
-			'section.plan__intro',
+			'div.plan__intro',
 			{
+				role: 'group',
 				'aria-labelledby': 'plan-intro-title',
 				oncreate: (vnode: m.VnodeDOM) => focusIntroSection(vnode.dom as HTMLElement),
 			},
 			[
-				m('h2.plan__section-title', { id: 'plan-intro-title' }, t('plan.intro.title')),
-				m('p.plan__help', t('plan.intro.help')),
+				subHead('plan-intro-title', t('plan.intro.title'), t('plan.intro.help')),
 				m(IntroEditor),
 				videos(),
 			],

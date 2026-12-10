@@ -7,6 +7,7 @@ import { Collections, StatementType, inheritedAccessScope } from '@freedi/shared
 import { isUserBlocked } from '@/lib/admin/blocklist';
 import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentStatus';
 import { getDemographicName } from '@/lib/firebase/demographicQueries';
+import { findPlace } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
@@ -113,6 +114,11 @@ export async function POST(
         { error: FROZEN_DOCUMENT_ERROR },
         { status: 403 }
       );
+    }
+
+    // Research Mode: old comments are read-only notes, new ones are arguments
+    if (await findPlace(db, paragraphId)) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
     }
 
     // Enforce the document's "require Google login" setting server-side —
@@ -275,6 +281,15 @@ export async function PUT(
       );
     }
 
+    // Research Mode: arguments and wordings have their own routes
+    if (comment?.researchValidity || (await findPlace(db, commentId))) {
+      return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
+    }
+
+    if (comment?.parentId && (await findPlace(db, comment.parentId))) {
+      return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
+    }
+
     // Update the comment
     await db.collection(Collections.statements).doc(commentId).update({
       statement: statement.trim(),
@@ -347,6 +362,11 @@ export async function DELETE(
         { error: 'Not authorized to delete this comment' },
         { status: 403 }
       );
+    }
+
+    // Research Mode: arguments and wordings have their own routes
+    if (comment?.researchValidity || (await findPlace(db, commentId))) {
+      return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
     }
 
     // Soft delete by setting hide flag

@@ -47,14 +47,14 @@ export async function cancelRegistration(
 				'claimed-by-name',
 			);
 		}
-		deleteCountedRegistration(tx, firestore, registration);
+		deleteCountedRegistration(tx, firestore, registration, session);
 
 		return { cancelled: true };
 	});
 }
 
 export const tablesCancelRegistration = onCall(
-	{ region: functionConfig.region },
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (
 		request: CallableRequest<TablesCancelRegistrationRequest>,
 	): Promise<TablesCancelRegistrationResponse> => {

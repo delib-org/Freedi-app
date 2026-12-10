@@ -56,6 +56,12 @@ interface GlobalClusterRequest {
 	questionId: string;
 }
 
+/** A synthesis group skipped because the writer call failed (nothing was created). */
+interface WriterFailedGroup {
+	memberIds: string[];
+	reason: string;
+}
+
 interface GlobalClusterResponse {
 	clustersReversed: number;
 	docsArchived: number;
@@ -67,6 +73,8 @@ interface GlobalClusterResponse {
 	standalone: number;
 	clusterThreshold: number;
 	synthThreshold: number;
+	/** Groups skipped because the synthesis writer failed; re-run to retry them. */
+	writerFailedGroups: WriterFailedGroup[];
 }
 
 const MAX_CONCURRENT_GROUPS = 5;
@@ -307,6 +315,7 @@ export const globalCluster = onCall<GlobalClusterRequest>(
 		const creatorDisplayName = adminData?.displayName || 'Admin';
 		const creatorDefaultLanguage = adminData?.defaultLanguage || 'en';
 
+		const writerFailedGroups: WriterFailedGroup[] = [];
 		const integrate = async (
 			members: Item[],
 			intent: 'synthesis' | 'topic-cluster',
@@ -329,6 +338,21 @@ export const globalCluster = onCall<GlobalClusterRequest>(
 					const proposal = await generateSynthesizedProposal(llmInputs, questionContext, {
 						parentId: questionId,
 					});
+					if (proposal.failed === true) {
+						// Fail-closed: a failed writer call creates nothing. The group is
+						// skipped (members stay standalone) and reported in the response.
+						logger.warn('globalCluster: writer call failed; group skipped', {
+							questionId,
+							memberIds: members.map((m) => m.id),
+							reason: proposal.reason,
+						});
+						writerFailedGroups.push({
+							memberIds: members.map((m) => m.id),
+							reason: proposal.reason,
+						});
+
+						return null;
+					}
 					if (proposal.cannotSynthesize === true) {
 						const label = await generateTopicLabel(
 							members.map((m) => m.statement),
@@ -422,6 +446,7 @@ export const globalCluster = onCall<GlobalClusterRequest>(
 			standalone: topicPass.singletons.length,
 			clusterThreshold: settings.clusterThreshold,
 			synthThreshold: settings.attachThreshold,
+			writerFailedGroups,
 		};
 		logger.info('globalCluster.complete', { questionId, uid, ...response });
 

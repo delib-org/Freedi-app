@@ -99,6 +99,10 @@ let currentQuestionId: string | null = null;
 let unsubscribe: RtdbUnsubscribe | null = null;
 let drafts: Record<string, LiveDraft> = {};
 let broadcasting = false;
+// A start in flight, and the stop-generation it began in (single-flight start/stop).
+let startFlight: Promise<void> | null = null;
+let startFlightGen = 0;
+let broadcastGen = 0;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let myDisconnect: OnDisconnect | null = null;
@@ -202,7 +206,7 @@ function parseWatchers(value: unknown): Record<string, number> {
 }
 
 export function teardownLiveDrafts(): void {
-	if (broadcasting) void stopBroadcast();
+	if (broadcasting || startFlight) void stopBroadcast();
 	if (watching) void stopWatching();
 	if (unsubscribe) {
 		unsubscribe();
@@ -259,35 +263,70 @@ function myDraftPath(): string | null {
 	return `liveDrafts/${currentQuestionId}/${creator.uid}`;
 }
 
-/** Start streaming the composer's draft to everyone on this sub-question. */
-export async function startBroadcast(initialText: string): Promise<void> {
+/** Written in place of the student's name: the table resolves names from its own roster (R8). */
+const ANONYMOUS_NAME = 'Anonymous';
+
+/**
+ * Start streaming the composer's draft to everyone on this sub-question. Single-flight: a second
+ * call while one is starting shares that start; a stop that arrives mid-start makes the start
+ * clean up after itself, so neither a second heartbeat nor a ghost "is writing" draft is left.
+ */
+export function startBroadcast(initialText: string): Promise<void> {
+	if (broadcasting) return Promise.resolve();
+	if (startFlight && startFlightGen === broadcastGen) return startFlight;
+
+	const prior = startFlight ?? Promise.resolve();
+	const gen = broadcastGen;
+	startFlightGen = gen;
+	const flight = prior.then(() => (broadcasting ? undefined : runStart(initialText, gen)));
+	startFlight = flight;
+	void flight.finally(() => {
+		if (startFlight === flight) startFlight = null;
+	});
+
+	return flight;
+}
+
+async function runStart(initialText: string, gen: number): Promise<void> {
 	const rtdb = getRtdb();
 	const creator = getCreator();
 	const path = myDraftPath();
-	if (!rtdb || !creator || !path || broadcasting) return;
+	if (!rtdb || !creator || !path || gen !== broadcastGen) return;
 
 	const now = Date.now();
 	const node = rtdbRef(rtdb, path);
+	let disconnect: OnDisconnect | null = null;
 
 	try {
 		await rtdbSet(node, {
 			userId: creator.uid,
-			displayName: creator.displayName || 'Anonymous',
+			// Only the uid identifies the writer; the name is not published (the rules need some text).
+			displayName: ANONYMOUS_NAME,
 			color: getUserColor(creator.uid),
 			text: initialText.slice(0, MAX_TEXT),
 			lastUpdate: now,
 			ttl: now + TTL_MS,
 		});
+		disconnect = rtdbOnDisconnect(node);
+		await disconnect.remove();
 
-		myDisconnect = rtdbOnDisconnect(node);
-		await myDisconnect.remove();
+		if (gen !== broadcastGen) {
+			// Stopped while starting: take the draft back down at once.
+			await disconnect.cancel();
+			await rtdbRemove(node);
 
+			return;
+		}
+
+		myDisconnect = disconnect;
 		broadcasting = true;
+		if (heartbeatTimer) clearInterval(heartbeatTimer);
 		heartbeatTimer = setInterval(() => void sendHeartbeat(), HEARTBEAT_MS);
 
 		// Belt-and-braces: RTDB re-arms onDisconnect on reconnect by itself,
 		// but an immediate heartbeat on tab return refreshes staleness fast.
 		if (typeof document !== 'undefined') {
+			if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
 			visibilityHandler = () => {
 				if (document.visibilityState === 'visible' && broadcasting) void sendHeartbeat();
 			};
@@ -342,6 +381,11 @@ async function flushPendingText(): Promise<void> {
 }
 
 export async function stopBroadcast(): Promise<void> {
+	// Anything still starting sees the new generation and takes its own draft back down.
+	broadcastGen++;
+	// The path is read now: a teardown clears the question right after calling this.
+	const path = myDraftPath();
+	if (startFlight) await startFlight;
 	if (!broadcasting) return;
 	broadcasting = false;
 
@@ -360,7 +404,6 @@ export async function stopBroadcast(): Promise<void> {
 	pendingText = null;
 
 	const rtdb = getRtdb();
-	const path = myDraftPath();
 
 	try {
 		if (myDisconnect) {
@@ -483,7 +526,7 @@ export async function sendReaction(broadcasterId: string, emoji: string): Promis
 	try {
 		await rtdbSet(rtdbRef(rtdb, path), {
 			emoji,
-			displayName: creator.displayName || 'Anonymous',
+			displayName: ANONYMOUS_NAME,
 			timestamp: now,
 		});
 	} catch (error) {

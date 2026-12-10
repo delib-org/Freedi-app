@@ -62,18 +62,19 @@ export function getSignDocumentUrl(statementId: string): string {
 }
 
 /**
+ * Get the Sign app URL for the list of a question's documents
+ * @param questionId - The ID of the question that holds the documents
+ * @returns Full URL to the Sign app documents page
+ */
+export function getSignDocumentsUrl(questionId: string): string {
+	return `${SIGN_APP_BASE_URL}/documents/${questionId}`;
+}
+
+/**
  * Get the Sign app admin URL for a document
  * @param statementId - The ID of the statement/document
  * @returns Full URL to the Sign app admin panel
  */
 export function getSignAdminUrl(statementId: string): string {
 	return `${SIGN_APP_BASE_URL}/doc/${statementId}/admin`;
-}
-
-/**
- * Check if a statement can be opened in the Sign app
- * Options and documents can be signed
- */
-export function canOpenInSignApp(statementType: string): boolean {
-	return ['option', 'document', 'question'].includes(statementType);
 }

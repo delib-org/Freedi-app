@@ -11,9 +11,14 @@ import { ensureClassCode } from '@/lib/lesson';
 import { markOpenedInClass } from '@/lib/joinSubscriptions';
 import { watchClass } from '@/lib/classroom/classState';
 import { watchLanguageFlags } from '@/lib/classroom/languageFlags';
+import { watchSeatClaims } from '@/lib/classroom/seatClaims';
 import type { Unsubscribe } from '@/lib/firebase';
-import { resetConsoleState, stopWatchingOptions } from './consoleState';
-import { showUnsavedClassSize } from './classSizeActions';
+import { t } from '@/lib/i18n';
+import { act, consoleState, resetConsoleState, stopWatchingOptions } from './consoleState';
+import { hasUnsavedClassSize, showUnsavedClassSize } from './classSizeActions';
+import { storedClassSize } from '@/lib/classroom/classSize';
+import { fillDefaultClassSize } from '@/lib/classroom/classSizeApi';
+import { captureException } from '@/lib/sentry';
 import { stopActFor } from './actFor/actForState';
 
 /**
@@ -110,6 +115,8 @@ async function openConsole(mainId: string): Promise<void> {
 	const mine = generation;
 	resetConsoleState(mainId);
 	// a number the new-lesson form could not write is told plainly, with a retry
+	// (read before showing it, which forgets it)
+	const typedNumberPending = hasUnsavedClassSize(mainId);
 	showUnsavedClassSize(mainId);
 	session.status = 'loading';
 	session.mainId = mainId;
@@ -145,14 +152,29 @@ async function openConsole(mainId: string): Promise<void> {
 		// Admins get the join code on open (a no-op when it already exists).
 		await ensureClassCode(mainId).catch((err: unknown) => {
 			console.error('[TeacherConsole] ensureClassCode failed:', err);
+			// Without a code the class cannot join: say so, with a retry.
+			consoleState.failure = {
+				label: t('console.act_class_code'),
+				retry: () =>
+					void act('classCode', t('console.act_class_code'), () => ensureClassCode(mainId)),
+			};
 		});
 		if (mine !== generation) return;
 		await loadMainStatement(mainId);
 		if (mine !== generation) return;
+		// A lesson without a class size counts as the default: store it once, so
+		// the server scores with the number the console shows. Never over a number
+		// the teacher typed that is still waiting for its retry.
+		if (!typedNumberPending && storedClassSize(getMainStatement()) === undefined) {
+			void fillDefaultClassSize(mainId).catch((err: unknown) => {
+				captureException(err, { operation: 'teacherConsole.fillDefaultClassSize', mainId });
+			});
+		}
 		stops = [
 			subscribeMainStatement(mainId),
 			subscribeSubQuestions(mainId),
 			watchLanguageFlags(mainId),
+			watchSeatClaims(mainId),
 		];
 		stopClass = watchClass(mainId, 'teacher');
 		tick = window.setInterval(() => m.redraw(), TICK_MS);

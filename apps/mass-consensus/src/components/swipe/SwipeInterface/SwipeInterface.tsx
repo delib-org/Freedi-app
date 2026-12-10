@@ -22,6 +22,7 @@ import { useSwipeCardImages } from '@/hooks/useSwipeCardImages';
 import SolutionPromptModal from '@/components/question/SolutionPromptModal';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
 import { resolveCanAddOptions } from '@/lib/utils/participantOptions';
+import { resolveAnswerSettings } from '@/lib/pendingAnswers/answerSettings';
 import { cardColorIntensityStyle } from '@/lib/utils/cardColorIntensity';
 import {
   setCardStack,
@@ -37,12 +38,13 @@ import {
   selectShowProposalPrompt,
 } from '@/store/slices/swipeSelectors';
 import { submitRating, fetchPreviousEvaluations } from '@/controllers/swipeController';
-import { submitComment } from '@/controllers/commentController';
+import { MeaninglessCommentError, submitComment } from '@/controllers/commentController';
 import { resolveEvaluationScaleKey } from '@freedi/shared-types';
 import { useVisualScale } from '../SwipeCard/visualScale';
 import type { RatingValue } from '../RatingButton';
 import { useTranslation } from '@freedi/shared-i18n/next';
 import { logError } from '@/lib/utils/errorHandling';
+import { MEANINGLESS_MESSAGE_KEY } from '@/lib/utils/moderationMessage';
 import { getParagraphsText } from '@/lib/utils/paragraphUtils';
 import { useToast } from '@/components/shared/Toast';
 import {
@@ -112,7 +114,6 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
   // Check if user must add solution first
   const requiresSolution = canAdd && (mergedSettings?.askUserForASolutionBeforeEvaluation ?? true);
   const [hasCheckedUserSolutions, setHasCheckedUserSolutions] = useState(false);
-  const [, setHasSubmittedSolution] = useState(false);
   const [showSolutionPrompt, setShowSolutionPrompt] = useState(false);
 
   // Check if user has submitted solutions (for "add solution first" feature)
@@ -124,8 +125,6 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
         const response = await participantFetch(`/api/user-solutions/${question.statementId}`);
         if (response.ok) {
           const data = await response.json();
-          setHasSubmittedSolution(data.hasSubmitted);
-
           const shouldShowModal = !data.hasSubmitted && requiresSolution;
           if (shouldShowModal) {
             setShowSolutionPrompt(true);
@@ -317,16 +316,10 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
     }, 300); // Wait for animation to complete
   };
 
-  const handleProposalSuccess = () => {
+  // The confirmation toast comes from PendingAnswersProvider
+  const handleProposalSubmitted = () => {
     dispatch(proposalSubmitted());
     setShowProposalModal(false);
-
-    showToast({
-      type: 'success',
-      title: t('Proposal Submitted!'),
-      message: t('Thank you for sharing your idea with the community.'),
-      duration: 5000,
-    });
   };
 
   const handleProposalDismiss = () => {
@@ -335,6 +328,17 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
 
     // Track that prompt was dismissed
     trackProposalPromptDismissed(question.statementId, userId);
+  };
+
+  const answerModalProps = {
+    question: {
+      questionId: question.statementId,
+      questionNumber,
+      questionText: question.statement,
+      questionDescription: getParagraphsText(question.paragraphs),
+    },
+    author: { userId, userName, surveyId },
+    settings: resolveAnswerSettings(question, mergedSettings),
   };
 
   const handleOpenComment = () => {
@@ -362,11 +366,15 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
       });
 
       setShowCommentModal(false);
-    } catch {
+    } catch (error) {
       showToast({
         type: 'error',
         title: t('Submission Failed'),
-        message: t('Failed to submit comment. Please try again.'),
+        message: t(
+          error instanceof MeaninglessCommentError
+            ? MEANINGLESS_MESSAGE_KEY
+            : 'Failed to submit comment. Please try again.',
+        ),
         duration: 5000,
       });
       throw new Error('Comment submission failed');
@@ -397,6 +405,7 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
             programmaticThrow={programmaticThrow}
             onCommentClick={handleOpenComment}
             onImageEditClick={cardImages.onImageEditClick}
+            soundEffects={mergedSettings?.soundEffects ?? true}
           />
         </div>
       ) : (
@@ -424,28 +433,13 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
         </div>
       )}
 
-      {/* Proposal Modal - uses SolutionPromptModal for full AI check + similarity search */}
+      {/* Add an answer: closes on submit, the answer is checked in the background */}
       {canAdd && (
         <SolutionPromptModal
           isOpen={showProposalModal}
           onClose={handleProposalDismiss}
-          onSubmitSuccess={handleProposalSuccess}
-          questionId={question.statementId}
-          questionText={question.statement}
-          questionNumber={questionNumber}
-          questionDescription={getParagraphsText(question.paragraphs)}
-          minWords={question.statementSettings?.minResponseWords}
-          userId={userId}
-          userName={userName}
-          surveyId={surveyId}
-          suggestionMode={mergedSettings?.suggestionMode}
-          autoSplitMultiSuggestions={
-            mergedSettings?.autoSplitMultiSuggestions ??
-            question.statementSettings?.autoSplitMultiSuggestions
-          }
-          autoMergeSimilar={
-            mergedSettings?.autoMergeSimilar ?? question.statementSettings?.autoMergeSimilar
-          }
+          onSubmitted={handleProposalSubmitted}
+          {...answerModalProps}
         />
       )}
 
@@ -470,33 +464,14 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
         />
       )}
 
-      {/* Solution Prompt Modal - "Add solution first" feature */}
+      {/* "Add your answer first": a submitted answer unlocks rating at once, even if it is refused later */}
       {canAdd && (
         <SolutionPromptModal
           isOpen={showSolutionPrompt}
           onClose={() => setShowSolutionPrompt(false)}
-          onSubmitSuccess={() => {
-            setShowSolutionPrompt(false);
-            setHasSubmittedSolution(true);
-          }}
-          questionId={question.statementId}
-          questionText={question.statement}
-          questionNumber={questionNumber}
-          questionDescription={getParagraphsText(question.paragraphs)}
-          minWords={question.statementSettings?.minResponseWords}
-          userId={userId}
-          userName={userName}
-          surveyId={surveyId}
-          suggestionMode={mergedSettings?.suggestionMode}
-          autoSplitMultiSuggestions={
-            mergedSettings?.autoSplitMultiSuggestions ??
-            question.statementSettings?.autoSplitMultiSuggestions
-          }
-          autoMergeSimilar={
-            mergedSettings?.autoMergeSimilar ?? question.statementSettings?.autoMergeSimilar
-          }
+          onSubmitted={() => setShowSolutionPrompt(false)}
+          {...answerModalProps}
           requiresSolution={requiresSolution}
-          hasCheckedUserSolutions={hasCheckedUserSolutions}
         />
       )}
     </div>

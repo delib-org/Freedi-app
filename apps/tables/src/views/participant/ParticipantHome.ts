@@ -2,8 +2,12 @@ import m from 'mithril';
 import type { TableAssignment } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { safeStorage } from '@/lib/safeStorage';
+import { hasSeenExplanation, showsExplanationFirst } from '@/logic/explanation';
 import { forgetRegistration, loadMemory } from '@/logic/localDraft';
+import { usesArrival } from '@/logic/arrival';
 import { participantStage } from '@/logic/participantStage';
+import { isSplitSession } from '@/logic/topicPicker';
+import { nextStep } from '@/logic/steps';
 import type { ParticipantStage } from '@/logic/participantStage';
 import { ParticipantFrame } from '@/components/ParticipantFrame';
 import type { ParticipantContext } from '@/components/ParticipantFrame';
@@ -11,6 +15,7 @@ import { Redirect } from '@/components/Redirect';
 import { StateBox } from '@/components/StateBox';
 import { WaitingTableArt } from '@/components/TableArt';
 import { joinIntro, NameForm } from '@/views/participant/ParticipantName';
+import { ParticipantArrive } from '@/views/participant/ParticipantArrive';
 import { ParticipantWaiting } from '@/views/participant/ParticipantWaiting';
 import { participantHomePath, participantScreenPath } from '@/paths';
 
@@ -19,11 +24,14 @@ function stageOf(context: ParticipantContext): ParticipantStage {
 
 	return participantStage({
 		status: session.status,
-		mode: session.mode,
+		// A split session publishes tables at closing, so it follows the published run like a mix.
+		mode: isSplitSession(session) ? 'ranked' : session.mode,
 		registered: me !== null,
 		hasChosenTable: me?.chosenTableIndex !== undefined,
 		lost,
 		seated: context.seated,
+		arrivalStarted: usesArrival(session),
+		arrived: me?.arrivedAt !== undefined,
 	});
 }
 
@@ -114,14 +122,27 @@ const HomeBody: m.ClosureComponent<{ context: ParticipantContext }> = () => {
 			const registerAgain = (): void => forgetRegistration(id, uid, safeStorage);
 
 			// Move on only once the record is here, so step 2 does not find it missing.
-			if (registering && context.me) {
-				return m(Redirect, { to: participantScreenPath(id, 'preferences'), push: true });
+			const next = nextStep(session, 'name');
+
+			if (registering && context.me && next) {
+				return m(Redirect, { to: participantScreenPath(id, next), push: true });
 			}
 
 			switch (stageOf(context)) {
 				case 'notOpen':
 					return notOpen(context);
 				case 'name':
+					// The host's page comes first, once; browser back from the name form returns to it.
+					if (
+						showsExplanationFirst({
+							session,
+							stage: 'name',
+							seen: hasSeenExplanation(id, safeStorage),
+						})
+					) {
+						return m(Redirect, { to: participantScreenPath(id, 'explanation') });
+					}
+
 					return m(
 						NameForm,
 						{
@@ -135,7 +156,12 @@ const HomeBody: m.ClosureComponent<{ context: ParticipantContext }> = () => {
 					);
 				case 'checkingSeat':
 					return m(StateBox, { kind: 'loading' });
+				case 'arrive':
+					return m(ParticipantArrive, { context });
+				case 'arranging':
+					return plainMessage(context, 'tableAssignment.stage.arranging');
 				case 'waiting':
+				case 'waitingHere':
 				case 'waitingClosed':
 				case 'waitingForSeat':
 					return m(ParticipantWaiting, { context });
@@ -156,7 +182,11 @@ const HomeBody: m.ClosureComponent<{ context: ParticipantContext }> = () => {
 };
 
 function homeBarLabel(context: ParticipantContext): string | undefined {
-	return context.me && stageOf(context).startsWith('waiting') ? context.session.title : undefined;
+	const stage = stageOf(context);
+
+	return context.me && (stage.startsWith('waiting') || stage === 'arrive')
+		? context.session.title
+		: undefined;
 }
 
 /** `/sessions/:id`: the assignment link. */

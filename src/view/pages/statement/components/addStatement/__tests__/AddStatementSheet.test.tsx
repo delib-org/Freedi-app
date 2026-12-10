@@ -17,7 +17,46 @@ const flow = {
 	abandon: jest.fn(),
 };
 
-jest.mock('../useCreateStatementFlow', () => ({ useCreateStatementFlow: () => flow }));
+let flowOptions: { stakeholderCount?: number } = {};
+const stakeholders = {
+	canSet: true,
+	inherited: { count: undefined, isFromGroup: false },
+	draft: { choice: 'known', isOverride: false, countText: '5' },
+	count: 5,
+	toggleChoice: jest.fn(),
+	setOverride: jest.fn(),
+	setCountText: jest.fn(),
+};
+
+jest.mock('../useCreateStatementFlow', () => ({
+	useCreateStatementFlow: (options: { stakeholderCount?: number }) => {
+		flowOptions = options;
+
+		return flow;
+	},
+}));
+jest.mock('../useStakeholdersBlock', () => ({ useStakeholdersBlock: () => stakeholders }));
+
+const idlePhrasing = {
+	status: 'idle',
+	isVisible: true,
+	canAsk: true,
+	original: null as { title: string; description: string } | null,
+	proposal: null as { title: string; description: string } | null,
+	ask: jest.fn(),
+	cancel: jest.fn(),
+	closeProposal: jest.fn(),
+};
+let phrasing = { ...idlePhrasing };
+let phrasingOptions: { isOffered?: boolean } = {};
+
+jest.mock('../usePhrasingHelp', () => ({
+	usePhrasingHelp: (options: { isOffered: boolean }) => {
+		phrasingOptions = options;
+
+		return phrasing;
+	},
+}));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
 	useTranslation: () => ({ t: (k: string) => k, dir: 'ltr' }),
 }));
@@ -75,6 +114,7 @@ describe('AddStatementSheet', () => {
 		jest.clearAllMocks();
 		flow.state = { ...initialFlowState };
 		flow.config = { preCheck: false, multiSplit: false, similarity: false };
+		phrasing = { ...idlePhrasing };
 		document.body.classList.remove('modal-open');
 	});
 
@@ -153,5 +193,83 @@ describe('AddStatementSheet', () => {
 		fireEvent.keyDown(document, { key: 'Escape' });
 		expect(flow.abandon).toHaveBeenCalled();
 		expect(onClose).toHaveBeenCalled();
+	});
+
+	describe('number of stakeholders', () => {
+		it('asks it for a new question and carries the number into the flow', () => {
+			renderSheet({ intent: 'question' });
+
+			expect(screen.getByTestId('stakeholders-block')).toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBe(5);
+		});
+
+		it('does not ask it for an answer or a space', () => {
+			const first = renderSheet({ intent: 'answer' });
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBeUndefined();
+			first.unmount();
+
+			renderSheet({ intent: 'group', parentStatement: 'top' });
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBeUndefined();
+		});
+
+		it('does not ask it for a temp node that never reaches the database', () => {
+			renderSheet({ intent: 'question', commit: 'storeTemp' });
+
+			expect(screen.queryByTestId('stakeholders-block')).not.toBeInTheDocument();
+			expect(flowOptions.stakeholderCount).toBeUndefined();
+		});
+	});
+
+	describe('phrasing help', () => {
+		const proposal = { title: 'Close Main Street to cars', description: 'On Fridays.' };
+
+		it('is offered for an answer, by default', () => {
+			renderSheet({ intent: 'answer' });
+
+			expect(phrasingOptions.isOffered).toBe(true);
+			expect(screen.getByTestId('phrasing-ask')).toBeInTheDocument();
+		});
+
+		it('is not offered for a question, a temp node, the refinery, or when turned off', () => {
+			renderSheet({ intent: 'question' }).unmount();
+			expect(phrasingOptions.isOffered).toBe(false);
+
+			renderSheet({ commit: 'storeTemp' }).unmount();
+			expect(phrasingOptions.isOffered).toBe(false);
+
+			renderSheet({ parentStatement: question({ enableAIImprovement: false }) }).unmount();
+			expect(phrasingOptions.isOffered).toBe(false);
+
+			flow.config = { ...flow.config, preCheck: true };
+			renderSheet();
+			expect(phrasingOptions.isOffered).toBe(false);
+		});
+
+		it('while a proposal is open the draft cannot be submitted; using it only fills the fields', () => {
+			flow.state = { ...initialFlowState, draft: { title: 'close main st', description: '' } };
+			phrasing = {
+				...idlePhrasing,
+				status: 'proposal',
+				original: { title: 'close main st', description: '' },
+				proposal,
+			};
+			renderSheet();
+
+			expect(document.getElementById('add-statement-submit')).toBeDisabled();
+			fireEvent.keyDown(screen.getByTestId('add-statement-form'), { key: 'Enter', ctrlKey: true });
+			fireEvent.click(screen.getByTestId('phrasing-use'));
+
+			expect(flow.setDraft).toHaveBeenCalledWith(proposal);
+			expect(flow.submit).not.toHaveBeenCalled();
+		});
+
+		it('while loading the fields are locked', () => {
+			phrasing = { ...idlePhrasing, status: 'loading' };
+			renderSheet();
+
+			expect(screen.getByRole('textbox', { name: 'question.sheet.titleLabel' })).toBeDisabled();
+		});
 	});
 });
