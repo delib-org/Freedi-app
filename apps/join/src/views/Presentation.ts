@@ -19,15 +19,18 @@ import type { PresentationFeed, WallItem } from '@/lib/presentationFeed';
 import { captureFlipPositions, playFlipAnimation } from '@/lib/flipAnimate';
 import { QRShare } from '@/components/QRShare';
 import { SplashLoader } from '@/views/Splash';
-import type { Unsubscribe } from '@/lib/firebase';
+import { startWhenStillMounted } from '@/lib/presentationStartup';
 
 let loading = true;
 let error: string | null = null;
 let forbidden = false;
 let mainId = '';
-let mainUnsub: Unsubscribe | null = null;
-let subUnsub: Unsubscribe | null = null;
 let feed: PresentationFeed | null = null;
+// Tears down everything the screen subscribed to once it started.
+let stopAll: (() => void) | null = null;
+// Bumped on every mount and unmount: an async startup that finds its own
+// number stale knows the screen was left and must not subscribe anything.
+let session = 0;
 let wakeLock: WakeLockSentinel | null = null;
 let flipBefore: Map<string, DOMRect> | null = null;
 
@@ -58,17 +61,26 @@ function onKeydown(e: KeyboardEvent): void {
 	exit();
 }
 
-async function requestWakeLock(): Promise<void> {
+async function requestWakeLock(mine: number): Promise<void> {
 	if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
 	try {
-		wakeLock = await navigator.wakeLock.request('screen');
+		const lock = await navigator.wakeLock.request('screen');
+		if (mine !== session) {
+			// Left while the request was in flight: give it straight back.
+			void lock.release().catch((err: unknown) => {
+				logError(err, { operation: 'Presentation.releaseWakeLock', statementId: mainId });
+			});
+
+			return;
+		}
+		wakeLock = lock;
 	} catch (err) {
 		logError(err, { operation: 'Presentation.requestWakeLock', statementId: mainId });
 	}
 }
 
 function onVisibility(): void {
-	if (document.visibilityState === 'visible' && wakeLock === null) void requestWakeLock();
+	if (document.visibilityState === 'visible' && wakeLock === null) void requestWakeLock(session);
 }
 
 function releaseWakeLock(): void {
@@ -211,31 +223,54 @@ export const Presentation: m.Component = {
 			return;
 		}
 
+		const mine = ++session;
+		const isDisposed = (): boolean => mine !== session;
+
 		try {
-			await ensureUser();
-			await loadMainStatement(mainId);
-			const main = getMainStatement();
-			if (main) {
-				// Admin status first, as MainHub does: a cold deep link must not
-				// let "follow me" redirect the facilitator's own screen away.
-				await checkAdminStatus(mainId, main.creatorId);
-				if (isAdmin()) {
-					mainUnsub = subscribeMainStatement(mainId);
-					subUnsub = subscribeSubQuestions(mainId);
+			const outcome = await startWhenStillMounted(
+				isDisposed,
+				async () => {
+					await ensureUser();
+					await loadMainStatement(mainId);
+					const main = getMainStatement();
+					if (!main) return false;
+					// Admin status first, as MainHub does: a cold deep link must not
+					// let "follow me" redirect the facilitator's own screen away.
+					await checkAdminStatus(mainId, main.creatorId);
+					if (!isAdmin()) {
+						if (!isDisposed()) forbidden = true;
+
+						return false;
+					}
+
+					return true;
+				},
+				() => {
+					const mainUnsub = subscribeMainStatement(mainId);
+					const subUnsub = subscribeSubQuestions(mainId);
 					feed = createPresentationFeed(() => m.redraw());
 					syncQuestions();
-					void requestWakeLock();
-				} else {
-					forbidden = true;
-				}
-			}
+					void requestWakeLock(mine);
+
+					return () => {
+						mainUnsub();
+						subUnsub();
+						feed?.destroy();
+						feed = null;
+					};
+				},
+				(teardown) => {
+					stopAll = teardown;
+				},
+			);
+			if (outcome === 'disposed') return;
 		} catch (err) {
+			if (isDisposed()) return;
 			logError(err, { operation: 'Presentation.oninit', statementId: mainId });
 			error = t('solutions.error.failed');
-		} finally {
-			loading = false;
-			m.redraw();
 		}
+		loading = false;
+		m.redraw();
 	},
 
 	onbeforeupdate() {
@@ -247,10 +282,9 @@ export const Presentation: m.Component = {
 	onremove() {
 		window.removeEventListener('keydown', onKeydown);
 		document.removeEventListener('visibilitychange', onVisibility);
-		mainUnsub?.();
-		subUnsub?.();
-		mainUnsub = null;
-		subUnsub = null;
+		session++;
+		stopAll?.();
+		stopAll = null;
 		feed?.destroy();
 		feed = null;
 		releaseWakeLock();
