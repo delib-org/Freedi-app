@@ -46,3 +46,16 @@ export function applyThemeAttribute(root: HTMLElement, attribute: string | null)
 		root.setAttribute('data-theme', attribute);
 	}
 }
+
+// A screen (the presentation wall) can pin the theme regardless of what the
+// question or hub says. The store re-applies the theme on every snapshot, so
+// the pin has to live where it does.
+let themeOverride: string | null = null;
+
+export function setThemeOverride(attribute: string | null): void {
+	themeOverride = attribute;
+}
+
+export function getThemeOverride(): string | null {
+	return themeOverride;
+}

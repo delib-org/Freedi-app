@@ -50,6 +50,7 @@ import { showFacilitatorToast } from './facilitatorToast';
 import {
 	PROJECTOR_THEME_ATTRIBUTE,
 	applyThemeAttribute,
+	getThemeOverride,
 	isProjectorThemeOn,
 	resolveThemeAttribute,
 	resolveThemeStyle,
@@ -787,7 +788,10 @@ export function isProjectorThemeActive(): boolean {
  *  attribute so the default :root tokens apply (cheaper selector match). */
 export function applyThemeStyleToDOM(): void {
 	if (typeof document === 'undefined') return;
-	applyThemeAttribute(document.documentElement, resolveThemeAttribute(question, mainStatement));
+	applyThemeAttribute(
+		document.documentElement,
+		getThemeOverride() ?? resolveThemeAttribute(question, mainStatement),
+	);
 }
 
 /** Admin "lead the session" from inside the Join app: writes

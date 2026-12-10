@@ -38,6 +38,7 @@ import {
 } from '@/lib/store';
 import { t, getAvailableLanguages, getLang } from '@/lib/i18n';
 import { renderThemeSegmented } from './ThemePicker';
+import { renderPresentRow } from './PresentRow';
 import { ManualReorder, ManualReorderMode } from '@/components/ManualReorder';
 import { DelegateInviteForm } from '@/components/DelegateInviteForm';
 import { DelegateInviteList } from '@/components/DelegateInviteList';
@@ -1818,6 +1819,7 @@ export const FacilitatorPanel: m.Component = {
 										: t('facilitator.action.followMe.help'),
 								),
 							]),
+							mainId ? renderPresentRow(mainId) : null,
 							canFlipShowQR
 								? renderToggle({
 										icon: '📲',
