@@ -2,6 +2,12 @@
   "name": "@freedi/evidence",
   "version": "1.0.0",
   "description": "Pure, framework-agnostic dialectical evidence engine (corroboration scorer, containment, taxonomy, convergence) for Freedi apps and functions",
+  "license": "GPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/delib-org/Freedi-app.git",
+    "directory": "packages/evidence"
+  },
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/cjs/index.d.ts",
@@ -23,10 +29,14 @@
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run clean && npm run build"
   },
   "devDependencies": {
     "typescript": "^5.3.0",
     "vitest": "^4.0.18"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
