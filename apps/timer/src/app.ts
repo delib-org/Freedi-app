@@ -15,11 +15,15 @@ import { createScreen } from './view/screen';
 import { createSettingsDialog } from './view/settingsDialog';
 import { createPhasesSheet } from './view/phasesSheet';
 import { phaseLabel } from './view/phasePicker';
+import { createInstallSheet } from './view/installSheet';
+import { startInstallApp } from './lib/installApp';
 
 const SECOND_MS = 1000;
 /** A backstop for when animation frames stop (a hidden page) so the gong still fires. */
 const BACKSTOP_MS = 250;
 const NOTICE_MS = 5000;
+/** Let the first screen settle before the install sheet rises over it. */
+const INSTALL_DELAY_MS = 1500;
 
 export function mountApp(host: HTMLElement): void {
 	const storage = defaultStorage();
@@ -58,6 +62,7 @@ export function mountApp(host: HTMLElement): void {
 	};
 
 	const render = (): void => {
+		offerInstall();
 		const now = Date.now();
 		const left = remainingMs(turn, now);
 		const strings = stringsFor(lang);
@@ -205,6 +210,30 @@ export function mountApp(host: HTMLElement): void {
 		},
 	});
 
+	// First visit: offer to install, once per device, only on the Set screen with nothing else open.
+	const installSheet = createInstallSheet({
+		onInstall: () => void installApp.promptInstall(),
+		onClosed: () => installApp.markOffered(),
+	});
+	let installReady = false;
+	let installTimer: number | undefined;
+	const installApp = startInstallApp(storage, () => offerInstall());
+
+	function offerInstall(): void {
+		const offer = installApp.offer();
+
+		if (!installReady || offer === 'none' || installSheet.root.open) return;
+		if (turn.state !== 'set' || settings.root.open || phasesSheet.root.open) return;
+		window.clearTimeout(installTimer);
+		installTimer = window.setTimeout(() => {
+			const now = installApp.offer();
+
+			if (now === 'none' || installSheet.root.open || turn.state !== 'set') return;
+			if (settings.root.open || phasesSheet.root.open) return;
+			installSheet.open(now, stringsFor(lang));
+		}, INSTALL_DELAY_MS);
+	}
+
 	const phasesSheet = createPhasesSheet({
 		onChange: changePhases,
 		onClear: () => changePhases([]),
@@ -236,7 +265,7 @@ export function mountApp(host: HTMLElement): void {
 
 	// A laptop on the table: Space starts, pauses, continues and starts the next turn.
 	document.addEventListener('keydown', (event) => {
-		if (event.target !== document.body || settings.root.open || phasesSheet.root.open) return;
+		if (event.target !== document.body || settings.root.open || phasesSheet.root.open || installSheet.root.open) return;
 		if (event.key === ' ' || event.key === 'Enter') {
 			event.preventDefault();
 			if (turn.state === 'set' || turn.state === 'timeUp') beginTurn();
@@ -249,12 +278,13 @@ export function mountApp(host: HTMLElement): void {
 	});
 
 	applyLang();
-	host.replaceChildren(screen.root, settings.root, phasesSheet.root);
+	host.replaceChildren(screen.root, settings.root, phasesSheet.root, installSheet.root);
 	if (notice) {
 		noticeTimer = window.setTimeout(() => {
 			notice = null;
 			render();
 		}, NOTICE_MS);
 	}
+	installReady = true;
 	render();
 }

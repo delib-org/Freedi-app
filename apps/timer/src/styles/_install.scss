@@ -1,0 +1,105 @@
+// The once-per-device install sheet. Same glass dialog family as .settings.
+.install {
+	position: fixed;
+	inset-block: auto 0;
+	width: min(26rem, calc(100vw - 2rem));
+	margin-block-end: calc(var(--padding) + env(safe-area-inset-bottom));
+	padding: calc(var(--padding) * 1.5);
+	border: 1px solid var(--glass-border);
+	border-radius: var(--radius);
+	background: var(--bg-mid);
+	color: var(--text-body);
+	box-shadow: var(--shadow);
+	text-align: center;
+
+	&[open] {
+		animation: install-rise var(--slow) var(--ease);
+	}
+
+	&::backdrop {
+		background: var(--backdrop);
+		backdrop-filter: blur(6px);
+	}
+
+	&__close {
+		position: absolute;
+		inset-block-start: 0.5rem;
+		inset-inline-end: 0.5rem;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--text-muted);
+
+		&:hover { color: var(--text-body); }
+	}
+
+	&__logo {
+		width: 4rem;
+		height: 4rem;
+		border-radius: 1rem;
+		box-shadow: var(--shadow);
+	}
+
+	&__title {
+		margin: var(--padding) 0 0.5rem;
+		font-size: 1.25rem;
+		font-weight: 500;
+	}
+
+	&__body,
+	&__steps {
+		margin: 0 0 var(--padding);
+		color: var(--text-muted);
+		line-height: 1.5;
+	}
+
+	&__steps {
+		color: var(--text-body);
+		font-weight: 500;
+	}
+
+	&__actions {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	&__primary,
+	&__later {
+		min-height: 3rem;
+		border-radius: var(--pill);
+		font: inherit;
+		font-weight: 500;
+	}
+
+	&__primary {
+		border: 0;
+		background: var(--accent);
+		color: var(--accent-ink);
+
+		&:hover { filter: brightness(1.08); }
+	}
+
+	&__later {
+		border: 1px solid var(--glass-border);
+		background: var(--glass);
+		color: var(--text-body);
+
+		&:hover { background: var(--glass-strong); }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&[open] { animation: none; }
+	}
+}
+
+@keyframes install-rise {
+	from {
+		opacity: 0;
+		transform: translateY(1.5rem);
+	}
+}
