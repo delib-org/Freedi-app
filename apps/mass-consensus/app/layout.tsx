@@ -11,6 +11,7 @@ import clientTranslationKeys from '@/generated/i18nClientKeys.json';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import ConnectionLostHandler from '@/components/shared/ConnectionLostHandler';
+import InstallPromptGuard from '@/components/shared/InstallPromptGuard';
 import { ReduxProvider } from '@/components/providers/ReduxProvider';
 import { ToastProvider } from '@/components/shared/Toast';
 import { PendingAnswersProvider } from '@/components/pendingAnswers/PendingAnswersProvider';
@@ -104,6 +105,7 @@ export default async function RootLayout({
               </ToastProvider>
             </AuthProvider>
             <ConnectionLostHandler />
+            <InstallPromptGuard />
             <AccessibilityButton initialPrefs={a11yPrefs} />
           </ReduxProvider>
         </NextTranslationProvider>

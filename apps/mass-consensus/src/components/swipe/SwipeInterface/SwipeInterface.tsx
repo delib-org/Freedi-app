@@ -22,6 +22,7 @@ import { useSwipeCardImages } from '@/hooks/useSwipeCardImages';
 import SolutionPromptModal from '@/components/question/SolutionPromptModal';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
 import { resolveCanAddOptions } from '@/lib/utils/participantOptions';
+import { getEntryAnswerPrompt } from '@/lib/utils/userSolutionSummary';
 import { resolveAnswerSettings } from '@/lib/pendingAnswers/answerSettings';
 import { cardColorIntensityStyle } from '@/lib/utils/cardColorIntensity';
 import {
@@ -115,6 +116,7 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
   const requiresSolution = canAdd && (mergedSettings?.askUserForASolutionBeforeEvaluation ?? true);
   const [hasCheckedUserSolutions, setHasCheckedUserSolutions] = useState(false);
   const [showSolutionPrompt, setShowSolutionPrompt] = useState(false);
+  const [asksFirstAnswer, setAsksFirstAnswer] = useState(requiresSolution);
 
   // Check if user has submitted solutions (for "add solution first" feature)
   useEffect(() => {
@@ -125,8 +127,9 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
         const response = await participantFetch(`/api/user-solutions/${question.statementId}`);
         if (response.ok) {
           const data = await response.json();
-          const shouldShowModal = !data.hasSubmitted && requiresSolution;
-          if (shouldShowModal) {
+          const entryPrompt = getEntryAnswerPrompt(requiresSolution, data.hasSubmitted);
+          setAsksFirstAnswer(entryPrompt.firstAnswer);
+          if (entryPrompt.open) {
             setShowSolutionPrompt(true);
           }
         }
@@ -469,9 +472,12 @@ const SwipeInterface: React.FC<SwipeInterfaceProps> = ({
         <SolutionPromptModal
           isOpen={showSolutionPrompt}
           onClose={() => setShowSolutionPrompt(false)}
-          onSubmitted={() => setShowSolutionPrompt(false)}
+          onSubmitted={() => {
+            setShowSolutionPrompt(false);
+            setAsksFirstAnswer(false);
+          }}
           {...answerModalProps}
-          requiresSolution={requiresSolution}
+          requiresSolution={asksFirstAnswer}
         />
       )}
     </div>
