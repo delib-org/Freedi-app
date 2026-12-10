@@ -275,6 +275,7 @@ const he: Record<string, string> = {
 	'facilitator.theme.serious': 'רציני',
 	'facilitator.theme.playfulKids': 'ילדים',
 	'facilitator.theme.playfulTeen': 'נוער',
+	'facilitator.theme.projector': 'מקרן',
 	'facilitator.section.room': 'החדר',
 	'facilitator.section.display': 'תצוגה וסדר',
 	'facilitator.section.participation': 'השתתפות',

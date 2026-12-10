@@ -212,6 +212,7 @@ const fa: Record<string, string> = {
 	'facilitator.theme.serious': 'جدی',
 	'facilitator.theme.playfulKids': 'کودکان',
 	'facilitator.theme.playfulTeen': 'نوجوانان',
+	'facilitator.theme.projector': 'پروژکتور',
 	'facilitator.section.room': 'اتاق',
 	'facilitator.section.display': 'نمایش و ترتیب',
 	'facilitator.section.participation': 'مشارکت',

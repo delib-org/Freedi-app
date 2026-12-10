@@ -296,6 +296,7 @@ const en: Record<string, string> = {
 	'facilitator.theme.serious': 'Serious',
 	'facilitator.theme.playfulKids': 'Kids',
 	'facilitator.theme.playfulTeen': 'Teen',
+	'facilitator.theme.projector': 'Projector',
 	'facilitator.section.room': 'Room',
 	'facilitator.section.display': 'Display & order',
 	'facilitator.section.participation': 'Participation',

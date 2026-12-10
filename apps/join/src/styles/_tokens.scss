@@ -663,3 +663,60 @@
     @include hc-tokens;
   }
 }
+
+// =============================================================================
+// Projector — white paper, black ink, thick borders, large heavy type.
+// Chosen by the facilitator (statementSettings.projectorTheme) for a room shown
+// on a projector. Reuses the high-contrast palette (all text pairs ≥ 7:1, AAA),
+// then drops soft greys, shadows and motion, and scales the type up. Always
+// light: the dark-scheme media queries target `:root`, which this attribute
+// selector outranks.
+// =============================================================================
+:root[data-theme="projector"] {
+  @include hc-tokens;
+
+  // No subtle greys: page and wells are white, thick black edges do the separating.
+  --paper-soft: #ffffff;
+  --paper-deep: #d9d9d9;
+  --ink-soft: #000000;
+  --ink-faint: #1a1a1a;       // 17:1 ✓ AAA
+
+  // Strong, unmistakable agree / disagree (both ≥ 7:1 on white)
+  --agree: #00632b;           // 7.6:1 ✓ AAA
+  --disagree: #b00020;        // 7.5:1 ✓ AAA
+  --danger: #b00020;
+  --warning: #8a3b00;         // 7.5:1 ✓ AAA
+  --success: #00632b;
+
+  --border-light: #000000;
+  --border-card: #000000;
+
+  // Large, heavy type
+  --font-size-xs: 1rem;
+  --font-size-sm: 1.125rem;
+  --font-size-base: 1.375rem;
+  --font-size-lg: 1.625rem;
+  --font-size-xl: 2rem;
+  --font-size-2xl: 2.5rem;
+  --font-size-3xl: 3.25rem;
+  --font-weight-normal: 600;
+  --font-weight-medium: 700;
+  --font-weight-semibold: 800;
+  --font-weight-bold: 800;
+
+  // No soft shadows, no decorative motion
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-inset: none;
+  --shadow-stamp: none;
+  --dur-quick: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --dur-celebrate: 0ms;
+  --dur-reorder: 0ms;
+
+  --max-width: 960px;
+  --focus-ring-width: 5px;
+}

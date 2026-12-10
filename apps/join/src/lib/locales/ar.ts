@@ -247,6 +247,7 @@ const ar: Record<string, string> = {
 	'facilitator.theme.serious': 'جاد',
 	'facilitator.theme.playfulKids': 'أطفال',
 	'facilitator.theme.playfulTeen': 'مراهقين',
+	'facilitator.theme.projector': 'عرض على شاشة',
 	'facilitator.section.room': 'الغرفة',
 	'facilitator.section.display': 'العرض والترتيب',
 	'facilitator.section.participation': 'المشاركة',

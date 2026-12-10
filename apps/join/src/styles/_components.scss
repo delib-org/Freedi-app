@@ -6037,3 +6037,40 @@ $facilitator-panel-width: 300px;
   font-weight: var(--font-weight-semibold);
   color: var(--ink-muted);
 }
+
+// -----------------------------------------------------------------------------
+// Projector theme — component-level overrides only where tokens don't reach:
+// no glass, gradients or decorative motion, and a real edge on every card.
+// -----------------------------------------------------------------------------
+:root[data-theme="projector"] {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    backdrop-filter: none !important;
+    text-shadow: none !important;
+  }
+
+  .login__card,
+  .solution-card,
+  .question-card,
+  .facilitator-panel {
+    background-image: none;
+    border: 3px solid var(--ink);
+    box-shadow: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    border-width: 3px;
+    border-color: var(--ink);
+  }
+}

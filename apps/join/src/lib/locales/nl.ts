@@ -228,6 +228,7 @@ const nl: Record<string, string> = {
 	'facilitator.theme.serious': 'Serieus',
 	'facilitator.theme.playfulKids': 'Kids',
 	'facilitator.theme.playfulTeen': 'Tieners',
+	'facilitator.theme.projector': 'Beamer',
 	'facilitator.section.room': 'Ruimte',
 	'facilitator.section.display': 'Weergave & volgorde',
 	'facilitator.section.participation': 'Deelname',

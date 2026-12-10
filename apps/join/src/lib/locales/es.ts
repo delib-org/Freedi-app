@@ -231,6 +231,7 @@ const es: Record<string, string> = {
 	'facilitator.theme.serious': 'Serio',
 	'facilitator.theme.playfulKids': 'Niños',
 	'facilitator.theme.playfulTeen': 'Adolescentes',
+	'facilitator.theme.projector': 'Proyector',
 	'facilitator.section.room': 'Sala',
 	'facilitator.section.display': 'Visualización y orden',
 	'facilitator.section.participation': 'Participación',

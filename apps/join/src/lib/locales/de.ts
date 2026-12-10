@@ -235,6 +235,7 @@ const de: Record<string, string> = {
 	'facilitator.theme.serious': 'Seriös',
 	'facilitator.theme.playfulKids': 'Kinder',
 	'facilitator.theme.playfulTeen': 'Teen',
+	'facilitator.theme.projector': 'Beamer',
 	'facilitator.section.room': 'Raum',
 	'facilitator.section.display': 'Anzeige & Reihenfolge',
 	'facilitator.section.participation': 'Teilnahme',
