@@ -144,6 +144,10 @@ interface QRShareAttrs {
 	/** Used in the Web Share API title and as the heading shown above the QR
 	 *  in the fullscreen presenter overlay. Falls back to a generic label. */
 	title?: string;
+	/** Line under the compact QR. Defaults to `qrShare.label`. */
+	label?: string;
+	/** Hide the share / copy buttons (a projector wall is not a place to click). */
+	hideActions?: boolean;
 }
 
 // `m.trust(svg)` requires re-running on every URL change. Each render computes
@@ -193,28 +197,30 @@ export const QRShare: m.Component<QRShareAttrs> = {
 				compactSvg ? m.trust(compactSvg) : null,
 			),
 			m('.qr-share__body', [
-				m('p.qr-share__label', { id: 'qr-share-label' }, t('qrShare.label')),
-				m('.qr-share__actions', [
-					canShare
-						? m(
-								'button.btn.btn--primary.btn--small.qr-share__action',
+				m('p.qr-share__label', { id: 'qr-share-label' }, vnode.attrs.label ?? t('qrShare.label')),
+				vnode.attrs.hideActions
+					? null
+					: m('.qr-share__actions', [
+							canShare
+								? m(
+										'button.btn.btn--primary.btn--small.qr-share__action',
+										{
+											type: 'button',
+											onclick: () => void shareLink(url, title),
+										},
+										t('qrShare.share'),
+									)
+								: null,
+							m(
+								'button.btn.btn--secondary.btn--small.qr-share__action',
 								{
 									type: 'button',
-									onclick: () => void shareLink(url, title),
+									onclick: () => void copyLink(url),
+									'aria-live': 'polite',
 								},
-								t('qrShare.share'),
-							)
-						: null,
-					m(
-						'button.btn.btn--secondary.btn--small.qr-share__action',
-						{
-							type: 'button',
-							onclick: () => void copyLink(url),
-							'aria-live': 'polite',
-						},
-						copyFeedbackVisible ? t('qrShare.copied') : t('qrShare.copy'),
-					),
-				]),
+								copyFeedbackVisible ? t('qrShare.copied') : t('qrShare.copy'),
+							),
+						]),
 			]),
 			presenterOpen
 				? m(

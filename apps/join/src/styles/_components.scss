@@ -6037,3 +6037,245 @@ $facilitator-panel-width: 300px;
   font-weight: var(--font-weight-semibold);
   color: var(--ink-muted);
 }
+
+// -----------------------------------------------------------------------------
+// Projector theme — component-level overrides only where tokens don't reach:
+// no glass, gradients or decorative motion, and a real edge on every card.
+// -----------------------------------------------------------------------------
+:root[data-theme="projector"] {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  // The presentation wall keeps its motion: arrival is the point of that screen.
+  *:not(.presentation, .presentation *),
+  *:not(.presentation, .presentation *)::before,
+  *:not(.presentation, .presentation *)::after {
+    animation: none !important;
+    transition: none !important;
+    backdrop-filter: none !important;
+    text-shadow: none !important;
+  }
+
+  .login__card,
+  .solution-card,
+  .question-card,
+  .facilitator-panel {
+    background-image: none;
+    border: 3px solid var(--ink);
+    box-shadow: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    border-width: 3px;
+    border-color: var(--ink);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Presentation mode — live wall of new suggestions across a workspace, shown on
+// a projector (always under the projector theme tokens). Question -> suggestion,
+// newest on top, never scrolls. See docs/ia/join-presentation-mode.md.
+// -----------------------------------------------------------------------------
+.presentation {
+  // The projector theme zeroes motion tokens; the wall opts back in.
+  --dur-reorder: 600ms;
+  --dur-base: 300ms;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  height: 100dvh;
+  padding: var(--space-lg) var(--space-2xl);
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+
+  &__header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-lg);
+    padding-block-end: var(--space-md);
+    border-block-end: 4px solid var(--ink);
+
+    // The compact QR keeps its card, but sits inline in the header.
+    .qr-share {
+      flex: 0 0 auto;
+      flex-direction: row;
+      margin: 0;
+      padding: var(--space-sm);
+      border: 3px solid var(--ink);
+      box-shadow: none;
+    }
+  }
+
+  &__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__counter {
+    flex: 0 0 auto;
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--space-sm);
+  }
+
+  &__feed {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+
+  &__empty {
+    margin: auto;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+  }
+
+  &__item {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--bg-card);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-sm);
+
+    &--new {
+      outline: 4px solid var(--ink);
+      outline-offset: 3px;
+      animation: presentation-item-in var(--dur-slow, 380ms) var(--ease-out) both;
+
+      .presentation__mark {
+        opacity: 1;
+      }
+    }
+  }
+
+  // "New" emphasis that does not rely on colour: a thick bar on the inline-start
+  // edge that fades out by opacity when the item settles.
+  &__mark {
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 14px;
+    margin-inline-start: calc(-1 * var(--space-sm));
+    background: var(--ink);
+    border-radius: var(--radius-xs);
+    opacity: 0;
+    transition: opacity 1.2s var(--ease-out);
+  }
+
+  &__line {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-md);
+    min-width: 0;
+  }
+
+  &__question {
+    flex: 0 1 36%;
+    min-width: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__arrow {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    // The arrow points in the reading direction.
+    :root[dir="rtl"] & {
+      transform: scaleX(-1);
+    }
+  }
+
+  &__suggestion {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: -webkit-box;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-snug);
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  // Facilitator-only control: invisible to the room until pointer hover or
+  // keyboard focus.
+  &__hide {
+    flex: 0 0 auto;
+    padding: var(--space-xs) var(--space-md);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--ink);
+    background: var(--bg-card);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    opacity: 0;
+
+    .presentation__item:hover &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes presentation-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presentation {
+    &__item--new {
+      animation: none;
+    }
+  }
+}

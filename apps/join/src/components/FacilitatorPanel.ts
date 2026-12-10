@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { CutoffBy, ResultsBy, SortType, Statement, ThemeStyle } from '@freedi/shared-types';
+import { CutoffBy, ResultsBy, SortType, Statement } from '@freedi/shared-types';
 import type {
 	JoinFormConfig,
 	JoinFormDestination,
@@ -18,9 +18,6 @@ import {
 	getPowerFollowMePath,
 	getMainStatement,
 	setMainStatementSetting,
-	setThemeStyle,
-	getActiveThemeStyle,
-	applyThemeStyleToDOM,
 	setStatementLanguage,
 	getActiveLanguageScope,
 	testSheetAccess,
@@ -40,6 +37,8 @@ import {
 	type ManualOrderSettings,
 } from '@/lib/store';
 import { t, getAvailableLanguages, getLang } from '@/lib/i18n';
+import { renderThemeSegmented } from './ThemePicker';
+import { renderPresentRow } from './PresentRow';
 import { ManualReorder, ManualReorderMode } from '@/components/ManualReorder';
 import { DelegateInviteForm } from '@/components/DelegateInviteForm';
 import { DelegateInviteList } from '@/components/DelegateInviteList';
@@ -757,39 +756,6 @@ function renderActivationThresholdSection(question: Statement | null): m.Vnode |
 	]);
 }
 
-/** Three-segment theme picker (Serious / Kids / Teen). Writes to the *main*
- *  statement when there's a hub in scope so the chosen mood applies to the
- *  whole join experience; falls back to the question doc on legacy
- *  non-facilitated routes. The DOM `<html data-theme>` attribute is applied
- *  optimistically on click, and the snapshot listener reapplies it once
- *  Firestore confirms — so the palette swaps in instantly without a refresh. */
-// Order goes Serious → Teen → Kids — left-to-right reads as a vibrancy ramp,
-// from formal earth tones, through warm pinks/lavenders, to the full neon
-// psychedelic kit.
-const THEME_OPTIONS: Array<{ value: ThemeStyle; icon: string; labelKey: string }> = [
-	{ value: ThemeStyle.serious, icon: '🎩', labelKey: 'facilitator.theme.serious' },
-	{ value: ThemeStyle.playfulTeen, icon: '🌸', labelKey: 'facilitator.theme.playfulTeen' },
-	{ value: ThemeStyle.playfulKids, icon: '🎈', labelKey: 'facilitator.theme.playfulKids' },
-];
-
-async function pickThemeStyle(
-	value: ThemeStyle,
-	targetId: string,
-	target: Statement,
-): Promise<void> {
-	// Optimistic local update + DOM swap so the palette flips before the
-	// Firestore round-trip completes. The snapshot listener will overwrite
-	// these with the confirmed value (typically identical) once it lands.
-	if (target.statementSettings) {
-		target.statementSettings.themeStyle = value;
-	} else {
-		target.statementSettings = { themeStyle: value };
-	}
-	applyThemeStyleToDOM();
-	m.redraw();
-	await setThemeStyle(targetId, value);
-}
-
 /** Hub-scoped (with a question fallback) language picker + force toggle.
  *  Writes `defaultLanguage` and `forceLanguage` to the main statement so the
  *  whole join experience speaks the chosen language — every participant on
@@ -858,51 +824,6 @@ function renderLanguageRow(question: Statement | null, main: Statement | null): 
 			]),
 		]),
 		m('.facilitator-panel__row-help', t('facilitator.language.help')),
-	]);
-}
-
-function renderThemeSegmented(question: Statement | null, main: Statement | null): m.Vnode | null {
-	// Theme is hub-scoped when there's a main statement — picking a mood for
-	// "the room" feels right, and a single write applies to every sub-question.
-	// On legacy non-facilitated routes (`/q/:qid`) we fall back to the question
-	// itself so the picker still works.
-	const target = main ?? question;
-	if (!target) return null;
-
-	const active = getActiveThemeStyle();
-	const label = t('facilitator.theme.label');
-
-	return m('.facilitator-panel__row', [
-		m('.facilitator-panel__row-main', [
-			m('span.facilitator-panel__row-label', [
-				m('span.facilitator-panel__row-icon', { 'aria-hidden': 'true' }, '🎨'),
-				label,
-			]),
-			m(
-				'.facilitator-panel__segmented',
-				{ role: 'radiogroup', 'aria-label': label },
-				THEME_OPTIONS.map((opt) => {
-					const isActive = active === opt.value;
-					const optLabel = t(opt.labelKey);
-
-					return m(
-						`button.facilitator-panel__segment.facilitator-panel__segment--icon${isActive ? '.facilitator-panel__segment--active' : ''}`,
-						{
-							type: 'button',
-							role: 'radio',
-							'aria-checked': isActive ? 'true' : 'false',
-							'aria-label': optLabel,
-							title: optLabel,
-							onclick: () => {
-								void pickThemeStyle(opt.value, target.statementId, target);
-							},
-						},
-						m('span.facilitator-panel__segment-icon', { 'aria-hidden': 'true' }, opt.icon),
-					);
-				}),
-			),
-		]),
-		m('.facilitator-panel__row-help', t('facilitator.theme.help')),
 	]);
 }
 
@@ -1898,6 +1819,7 @@ export const FacilitatorPanel: m.Component = {
 										: t('facilitator.action.followMe.help'),
 								),
 							]),
+							mainId ? renderPresentRow(mainId) : null,
 							canFlipShowQR
 								? renderToggle({
 										icon: '📲',

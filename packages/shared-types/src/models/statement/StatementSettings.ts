@@ -428,6 +428,11 @@ export const StatementSettingsSchema = object({
 	// palette tuned for legibility (system prefers-color-scheme still drives
 	// light vs dark). Default = serious (current earth-tone palette).
 	themeStyle: optional(enum_(ThemeStyle)),
+	// Join app: projector presentation theme (white, black, huge type). A
+	// separate flag rather than a ThemeStyle value on purpose: older deployed
+	// builds parse StatementSchema with a closed enum, and an unknown enum value
+	// would fail the whole parse. When true it wins over `themeStyle`.
+	projectorTheme: optional(boolean()),
 	// Join app: facilitator-controlled lifecycle gate. Default (undefined) is
 	// treated as 'live'. 'frozen' blocks joining/un-joining/evaluation while
 	// still showing the question; 'closed' replaces the question with a
