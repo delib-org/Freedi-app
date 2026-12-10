@@ -1,6 +1,7 @@
 import { getDoc, updateDoc, runTransaction } from 'firebase/firestore';
 import { FireStore } from '../config';
 import { store } from '@/redux/store';
+import { deleteStatement } from '@/redux/statements/statementsSlice';
 import { isAnswerHeldByModeration, Statement } from '@freedi/shared-types';
 
 import { parse, string } from 'valibot';
@@ -42,10 +43,10 @@ export async function toggleStatementHide(statementId: string): Promise<boolean 
 
 		const statementRef = createStatementRef(statementId);
 
-		const hide = await runTransaction(FireStore, async (transaction) => {
+		const hide = await runTransaction(FireStore, async (transaction): Promise<boolean | null> => {
 			const statementDB = await transaction.get(statementRef);
 
-			if (!statementDB.exists()) throw new Error('Statement not found');
+			if (!statementDB.exists()) return null;
 			const statementDBData = statementDB.data() as Statement;
 
 			const newHide = !(statementDBData.hide === true);
@@ -59,6 +60,17 @@ export async function toggleStatementHide(statementId: string): Promise<boolean 
 
 			return newHide;
 		});
+
+		if (hide === null) {
+			// Deleted on the server while its card was still on screen: take the card away.
+			store.dispatch(deleteStatement(statementId));
+			console.info(
+				'toggleStatementHide: statement no longer exists, removed its card',
+				statementId,
+			);
+
+			return undefined;
+		}
 
 		return hide;
 	} catch (error) {

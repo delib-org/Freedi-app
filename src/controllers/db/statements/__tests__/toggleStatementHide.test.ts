@@ -15,7 +15,13 @@ jest.mock('firebase/firestore', () => ({
 	),
 }));
 jest.mock('../../config', () => ({ FireStore: {} }));
-jest.mock('@/redux/store', () => ({ store: { getState: jest.fn() } }));
+const mockDispatch = jest.fn();
+jest.mock('@/redux/store', () => ({
+	store: { getState: jest.fn(), dispatch: (...args: unknown[]) => mockDispatch(...args) },
+}));
+jest.mock('@/redux/statements/statementsSlice', () => ({
+	deleteStatement: (id: string) => ({ type: 'delete', payload: id }),
+}));
 jest.mock('@/services/logger', () => ({ logger: { info: jest.fn() } }));
 jest.mock('@/utils/firebaseUtils', () => ({
 	createStatementRef: jest.fn(() => ({ id: 'ref' })),
@@ -23,12 +29,16 @@ jest.mock('@/utils/firebaseUtils', () => ({
 }));
 jest.mock('@/utils/errorHandling', () => ({ logError: jest.fn() }));
 
+import { logError } from '@/utils/errorHandling';
+
 import { toggleStatementHide } from '../statementVisibility';
 
 const MARK = { reason: 'inappropriate-language', hiddenAt: 1, eventId: 'e' };
 
 beforeEach(() => {
 	transactionUpdate.mockClear();
+	mockDispatch.mockClear();
+	(logError as jest.Mock).mockClear();
 });
 
 describe('toggleStatementHide and the automatic check', () => {
@@ -65,5 +75,18 @@ describe('toggleStatementHide and the automatic check', () => {
 		await expect(toggleStatementHide('answer-1')).resolves.toBe(true);
 
 		expect(transactionUpdate).toHaveBeenCalledWith(expect.anything(), { hide: true });
+	});
+});
+
+describe('toggleStatementHide on a statement already deleted on the server', () => {
+	it('removes its card instead of reporting an error (Sentry FREEDI-APP-3V)', async () => {
+		storedStatement = undefined;
+		jest.spyOn(console, 'info').mockImplementation(() => undefined);
+
+		await expect(toggleStatementHide('answer-1')).resolves.toBeUndefined();
+
+		expect(transactionUpdate).not.toHaveBeenCalled();
+		expect(mockDispatch).toHaveBeenCalledWith({ type: 'delete', payload: 'answer-1' });
+		expect(logError).not.toHaveBeenCalled();
 	});
 });
