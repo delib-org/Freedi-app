@@ -1,0 +1,43 @@
+// Answer card (Join look): circles, chips row under them.
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	inline-size: 100%;
+	min-width: 0;
+}
+
+// Footer layout (`compact`): the wrapper dissolves so the circles, the chips and
+// the hint become flex items of the host's footer. `order` puts the circles
+// first, then the host's action row (2) and the chips (3); the hint closes it.
+.card--compact {
+	display: contents;
+}
+
+.faces {
+	--circle-max: 2.25rem;
+	--circle-min: 2.25rem;
+	--circle-row-gap: var(--space-xs);
+	--circle-row-justify: flex-start;
+
+	flex: 0 1 auto;
+	min-width: 0;
+	order: 1;
+}
+
+// A long row keeps its own line on a phone, at full tap size.
+@media (max-width: 600px) {
+	.faces--wrap-on-phone {
+		--circle-max: 3.5rem;
+		--circle-min: 2.75rem;
+		--circle-row-gap: var(--space-sm);
+		--circle-row-justify: center;
+
+		flex: 0 0 100%;
+	}
+}
+
+.hint {
+	flex: 0 0 100%;
+	order: 4;
+}

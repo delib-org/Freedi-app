@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from 'react';
-import { ArrowUpRight, FileSignature } from 'lucide-react';
+import { ArrowUpRight, FileSignature, ImagePlus } from 'lucide-react';
 import DeleteIcon from '@/assets/icons/delete.svg?react';
 import DocumentIcon from '@/assets/icons/document.svg?react';
 import EditIcon from '@/assets/icons/editIcon.svg?react';
@@ -33,6 +33,8 @@ interface Props {
 	setIsEdit: (isEdit: boolean) => void;
 	handleSetOption: () => void;
 	onIntegrate?: () => void;
+	/** Admin-only: opens the image upload. Leave out when the answer has an image. */
+	onAddImage?: () => void;
 }
 
 const SolutionMenu: FC<Props> = ({
@@ -46,6 +48,7 @@ const SolutionMenu: FC<Props> = ({
 	setIsEdit,
 	handleSetOption,
 	onIntegrate,
+	onAddImage,
 }) => {
 	const { t } = useTranslation();
 	const user = useSelector(creatorSelector);
@@ -150,6 +153,16 @@ const SolutionMenu: FC<Props> = ({
 						label={isDocumentMarked ? t('Unmark as a Document') : t('Mark as a Document')}
 						onOptionClick={() => {
 							toggleIsDocument(statement.statementId);
+							setIsCardMenuOpen(false);
+						}}
+					/>
+				)}
+				{isAdmin && onAddImage && (
+					<MenuOption
+						label={t('Add Image')}
+						icon={<ImagePlus size={20} />}
+						onOptionClick={() => {
+							onAddImage();
 							setIsCardMenuOpen(false);
 						}}
 					/>
