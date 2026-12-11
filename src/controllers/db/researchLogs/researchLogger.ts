@@ -34,7 +34,7 @@ import {
 import type { ResearchLog } from '@freedi/shared-types';
 import { logError } from '@/utils/errorHandling';
 import { store } from '@/redux/store';
-import { downloadFile } from '@/utils/exportUtils';
+import { downloadFile } from '@freedi/shared-utils';
 import { getCachedConsent } from './researchConsentService';
 
 const SESSION_ID = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;

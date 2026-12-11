@@ -35,6 +35,7 @@ import {
 	STUDIO_PROCESS_MAX_STAGES,
 	STUDIO_PROCESS_MAX_TOOLS_PER_STAGE,
 } from './StudioProcess';
+import type { FullExportResponse } from '../../utils/exportFormat';
 
 /**
  * Wire contracts of the Studio process callables (region me-west1). Clients and
@@ -248,6 +249,22 @@ export type StudioProcessUnlinkActivityRequest = InferOutput<
 export interface StudioProcessUnlinkActivityResponse {
 	removed: boolean;
 }
+
+// ─── fn_studioActivityExport ───────────────────────────────────────────────
+
+/**
+ * Export of one question of an activity, in the Main app's admin-export format.
+ * `questionId` is the activity's statement or one of a survey's questions.
+ */
+export const StudioActivityExportRequestSchema = object({
+	organizationId: string(),
+	processId: string(),
+	activityId: string(),
+	questionId: string(),
+});
+export type StudioActivityExportRequest = InferOutput<typeof StudioActivityExportRequestSchema>;
+/** Same rows and meta as `FullExportResponse`. */
+export type StudioActivityExportResponse = FullExportResponse;
 
 /** Names of the seven callables, for typed `httpsCallable` wrappers. */
 export const STUDIO_PROCESS_CALLABLE_NAMES = [

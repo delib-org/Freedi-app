@@ -1,15 +1,15 @@
 /**
- * Tests for exportUtils
+ * Tests for exportFile
  *
  * Tests JSON/CSV export formatting, object flattening, and CSV escaping.
  */
 
-jest.mock('@/utils/errorHandling', () => ({
+jest.mock('../errorHandling', () => ({
 	logError: jest.fn(),
 }));
 
 import { toExportRows } from '@freedi/shared-types';
-import { flattenObject, createJSONExportFromRows, createCSVExportFromRows } from '../exportUtils';
+import { flattenObject, createJSONExportFromRows, createCSVExportFromRows } from '../exportFile';
 
 type RowsArgs = Parameters<typeof toExportRows>;
 
