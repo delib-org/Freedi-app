@@ -279,29 +279,15 @@ const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfCluster
 	const showMetaRow = (memberOfClusters && memberOfClusters.length > 0) || (showBadges ?? false);
 	const showAddImage = !image && isAdmin;
 
-	// Bottom row like Join: action pills at the start, the chat as a small round
-	// button at the end.
-	const actionRow =
-		showAddImage || showChat ? (
-			<div className={styles.actionRow}>
-				<div className={styles.actions}>
-					{showAddImage && (
-						<button
-							type="button"
-							onClick={() => setShowImageUpload(true)}
-							className={styles.pillButton}
-						>
-							{t('Add Image')}
-						</button>
-					)}
-				</div>
-				{showChat && (
-					<div className={styles.chat}>
-						<StatementChatMore statement={statement} variant="round" opensSheet />
-					</div>
-				)}
+	// Bottom row like Join: the chat as a small round button at the end. (Add
+	// image lives in the card's menu.)
+	const actionRow = showChat ? (
+		<div className={styles.actionRow}>
+			<div className={styles.chat}>
+				<StatementChatMore statement={statement} variant="round" opensSheet />
 			</div>
-		) : null;
+		</div>
+	) : null;
 
 	return (
 		<div
@@ -449,6 +435,7 @@ const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfCluster
 							setIsEdit={setIsEdit}
 							handleSetOption={handleSetOption}
 							onIntegrate={() => setShowIntegrationModal(true)}
+							onAddImage={showAddImage ? () => setShowImageUpload(true) : undefined}
 						/>
 					</div>
 				</div>

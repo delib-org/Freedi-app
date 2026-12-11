@@ -97,7 +97,7 @@ describe('ResultsStrip', () => {
 		expect(screen.getByText('2')).toBeInTheDocument();
 	});
 
-	it('explains the consensus gate with a caption while below the minimum', () => {
+	it('explains the consensus gate with an (i) button instead of a line of text', () => {
 		render(
 			<ResultsStrip
 				statement={makeStatement(0.9, { numberOfEvaluators: 2, sumEvaluations: 2 })}
@@ -105,9 +105,27 @@ describe('ResultsStrip', () => {
 			/>,
 		);
 
-		expect(screen.getByTestId('results-strip-caption')).toHaveTextContent(
-			'Consensus will show after 5 evaluators',
+		const hint = screen.getByTestId('results-strip-hint');
+		const trigger = hint.closest('button');
+
+		expect(hint).toHaveTextContent('Consensus will show after 5 evaluators');
+		// A real button: reachable by keyboard, named for screen readers.
+		expect(trigger).not.toBeNull();
+		expect(trigger).toHaveAccessibleName('Consensus will show after 5 evaluators');
+	});
+
+	it('opens the same sentence as a popup on keyboard focus', () => {
+		render(
+			<ResultsStrip
+				statement={makeStatement(0.9, { numberOfEvaluators: 2, sumEvaluations: 2 })}
+				minEvaluators={5}
+			/>,
 		);
+
+		const trigger = screen.getByTestId('results-strip-hint').closest('button') as HTMLElement;
+		fireEvent.focus(trigger);
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Consensus will show after 5 evaluators');
 	});
 
 	it('drops the caption once consensus is shown', () => {
@@ -115,7 +133,7 @@ describe('ResultsStrip', () => {
 			<ResultsStrip statement={makeStatement(0.9, { numberOfEvaluators: 5, sumEvaluations: 2 })} />,
 		);
 
-		expect(screen.queryByTestId('results-strip-caption')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('results-strip-hint')).not.toBeInTheDocument();
 	});
 
 	it('marks a negative score so it does not read as an achievement', () => {

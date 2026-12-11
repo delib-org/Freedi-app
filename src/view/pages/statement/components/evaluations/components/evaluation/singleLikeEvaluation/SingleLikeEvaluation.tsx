@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from 'react';
+import { FC, ReactNode, useEffect, useState } from 'react';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import {
 	evaluationSelector,
@@ -17,6 +17,7 @@ import { logError } from '@/utils/errorHandling';
 import { getPseudoName } from '@/utils/temporalNameGenerator';
 import { EvaluationCircle, EvaluationCircleRow } from '../shared/EvaluationCircle';
 import ScoreRevealHint from '../shared/ScoreRevealHint';
+import CardEvaluationLayout from '../shared/CardEvaluationLayout';
 import { enhancedEvaluationsThumbs } from '../enhancedEvaluation/EnhancedEvaluationModel';
 import type { EvaluationVariant } from '../Evaluation';
 import LikeChips from './LikeChips';
@@ -30,6 +31,10 @@ interface Props {
 	enableEvaluation?: boolean;
 	/** 'card' = Join's look: one filled face, results as chips. */
 	variant?: EvaluationVariant;
+	/** Footer layout (card only): see CardEvaluationLayout. */
+	compact?: boolean;
+	/** With `compact`: the host's action row; the caller must not render it again. */
+	footerSlot?: ReactNode;
 }
 
 const SingleLikeEvaluation: FC<Props> = ({
@@ -39,6 +44,8 @@ const SingleLikeEvaluation: FC<Props> = ({
 	showRevealHint = false,
 	enableEvaluation = true,
 	variant = 'default',
+	compact = false,
+	footerSlot,
 }) => {
 	const { t } = useTranslation();
 
@@ -218,26 +225,38 @@ const SingleLikeEvaluation: FC<Props> = ({
 		);
 
 		return (
-			<div className={styles.cardEvaluation}>
-				<EvaluationCircleRow hasSelection={isLiked} label={t('Rating scale')}>
-					{enableEvaluation ? (
-						circle
-					) : (
-						<Tooltip content={t('Voting is currently disabled by the moderator')} position="top">
-							{circle}
-						</Tooltip>
-					)}
-				</EvaluationCircleRow>
-				{shouldDisplayScore && (
-					<LikeChips
-						likesCount={likesCount}
-						likePercentage={likePercentage}
-						showPercentage={totalEvaluators > 0}
-					/>
-				)}
-				{showRevealHint && <ScoreRevealHint />}
+			<>
+				<CardEvaluationLayout
+					compact={compact}
+					footerSlot={footerSlot}
+					faces={
+						<EvaluationCircleRow hasSelection={isLiked} label={t('Rating scale')}>
+							{enableEvaluation ? (
+								circle
+							) : (
+								<Tooltip
+									content={t('Voting is currently disabled by the moderator')}
+									position="top"
+								>
+									{circle}
+								</Tooltip>
+							)}
+						</EvaluationCircleRow>
+					}
+					results={
+						shouldDisplayScore && (
+							<LikeChips
+								likesCount={likesCount}
+								likePercentage={likePercentage}
+								showPercentage={totalEvaluators > 0}
+								inline={compact}
+							/>
+						)
+					}
+					hint={showRevealHint && <ScoreRevealHint />}
+				/>
 				{modals}
-			</div>
+			</>
 		);
 	}
 
