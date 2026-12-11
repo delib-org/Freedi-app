@@ -266,7 +266,7 @@ export type StudioActivityExportRequest = InferOutput<typeof StudioActivityExpor
 /** Same rows and meta as `FullExportResponse`. */
 export type StudioActivityExportResponse = FullExportResponse;
 
-/** Names of the seven callables, for typed `httpsCallable` wrappers. */
+/** Names of the eight callables, for typed `httpsCallable` wrappers. */
 export const STUDIO_PROCESS_CALLABLE_NAMES = [
 	'fn_studioProcessCreate',
 	'fn_studioProcessUpdate',
@@ -275,6 +275,7 @@ export const STUDIO_PROCESS_CALLABLE_NAMES = [
 	'fn_studioProcessResolveRef',
 	'fn_studioProcessLinkActivity',
 	'fn_studioProcessUnlinkActivity',
+	'fn_studioActivityExport',
 ] as const;
 export const StudioProcessCallableNameSchema = picklist(STUDIO_PROCESS_CALLABLE_NAMES);
 export type StudioProcessCallableName = InferOutput<typeof StudioProcessCallableNameSchema>;

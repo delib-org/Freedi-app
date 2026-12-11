@@ -372,9 +372,7 @@ function rankJoin({ question, children }: LensInput): LensRanking {
 	return {
 		lens: 'join',
 		answers: rankJoinCrowd(question, all).map((statement) => toRanked(statement)),
-		facilitatorAnswers: rankJoinFacilitator(question, all).map((statement) =>
-			toRanked(statement),
-		),
+		facilitatorAnswers: rankJoinFacilitator(question, all).map((statement) => toRanked(statement)),
 		leadingCount: 0,
 		hiddenCount: hiddenCountOf(children),
 		omittedCount: 0,

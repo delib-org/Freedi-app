@@ -126,7 +126,10 @@ describe('Freedi lens (main)', () => {
 	});
 
 	it('ignores children that are not answers', () => {
-		const comment = { ...answer('c', { score: 1, raters: 9 }), statementType: StatementType.statement };
+		const comment = {
+			...answer('c', { score: 1, raters: 9 }),
+			statementType: StatementType.statement,
+		};
 
 		expect(ids(rankForLens('main', input([comment, answer('a')])).answers)).toEqual(['a']);
 	});
@@ -293,8 +296,14 @@ describe('Join lens', () => {
 			answer('b', { score: 0.9, raters: 3, createdAt: 1 }),
 		];
 
-		const random = rankForLens('join', input(children, settings({ defaultSortType: SortType.random })));
-		const newest = rankForLens('join', input(children, settings({ defaultSortType: SortType.newest })));
+		const random = rankForLens(
+			'join',
+			input(children, settings({ defaultSortType: SortType.random })),
+		);
+		const newest = rankForLens(
+			'join',
+			input(children, settings({ defaultSortType: SortType.newest })),
+		);
 
 		expect(ids(random.answers)).toEqual(['b', 'a']);
 		expect(random.note).toBe('randomFallback');
@@ -311,10 +320,7 @@ describe('Join lens', () => {
 
 		const ranking = rankForLens(
 			'join',
-			input(
-				children,
-				settings({ manualOptionOrder: ['b'], defaultSortType: SortType.random }),
-			),
+			input(children, settings({ manualOptionOrder: ['b'], defaultSortType: SortType.random })),
 		);
 
 		expect(ids(ranking.answers)).toEqual(['b', 'a', 'c']);
@@ -353,7 +359,11 @@ describe('Join lens', () => {
 		} as never);
 
 		expect(ids(rankForLens('join', input(children, on)).answers)).toEqual(['cluster', 'solo']);
-		expect(ids(rankForLens('join', input(children, both)).answers)).toEqual(['m1', 'cluster', 'solo']);
+		expect(ids(rankForLens('join', input(children, both)).answers)).toEqual([
+			'm1',
+			'cluster',
+			'solo',
+		]);
 		expect(ids(rankForLens('join', input(children)).answers)).toEqual(['m1', 'cluster', 'solo']);
 	});
 
@@ -418,7 +428,9 @@ describe('across lenses', () => {
 		expect(areResultsHiddenFromParticipants(question())).toBe(false);
 		expect(
 			areResultsHiddenFromParticipants(
-				question({ statementSettings: { showEvaluation: false } as Statement['statementSettings'] }),
+				question({
+					statementSettings: { showEvaluation: false } as Statement['statementSettings'],
+				}),
 			),
 		).toBe(true);
 	});

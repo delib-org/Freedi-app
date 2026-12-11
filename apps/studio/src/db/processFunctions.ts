@@ -1,5 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
 import type {
+	StudioActivityExportRequest,
+	StudioActivityExportResponse,
 	StudioProcessCallableName,
 	StudioProcessCreateRequest,
 	StudioProcessCreateResponse,
@@ -72,3 +74,9 @@ export const studioProcessUnlinkActivity = callable<
 	StudioProcessUnlinkActivityRequest,
 	StudioProcessUnlinkActivityResponse
 >('fn_studioProcessUnlinkActivity');
+
+/** One question of an activity, in the Main app's admin-export format. Owner or admin of the organization only. */
+export const studioActivityExport = callable<
+	StudioActivityExportRequest,
+	StudioActivityExportResponse
+>('fn_studioActivityExport');
