@@ -1,8 +1,7 @@
-// The full export is built from server rows only (`fullExport` callable) and must never be fed Redux state.
+// The full export is built from server rows only (`fullExport` / `fn_studioActivityExport`) and must never be fed Redux state.
 /**
- * Export Utilities
- *
- * Functions for exporting statement data in JSON and CSV formats.
+ * Export file builders, shared by the Main app and Studio so the two files
+ * cannot drift: JSON/CSV formatting and the browser download.
  */
 
 import {
@@ -12,7 +11,7 @@ import {
 	FullExportMeta,
 	PROPERTY_DOCUMENTATION,
 } from '@freedi/shared-types';
-import { logError } from '@/utils/errorHandling';
+import { logError } from './errorHandling';
 
 export { PROPERTY_DOCUMENTATION };
 

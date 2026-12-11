@@ -45,6 +45,8 @@ export interface FacilitateDrawerProps {
 	onArchive: () => Promise<void> | void;
 	/** Join activities: route of the live run view (`run/:id`). */
 	runHref?: string;
+	/** Activities with answers: route of the results screen (`results/:id`). */
+	resultsHref?: string;
 	/** MC activity without a survey yet → MC's pre-seeded "new survey" page. */
 	setupSurveyHref?: string;
 	/** Viewer mode — no status control, nudge, or agenda menu. */
@@ -86,6 +88,7 @@ const FacilitateDrawer: FC<FacilitateDrawerProps> = ({
 	onMove,
 	onArchive,
 	runHref,
+	resultsHref,
 	setupSurveyHref,
 	readOnly = false,
 	returnFocusTo,
@@ -232,6 +235,17 @@ const FacilitateDrawer: FC<FacilitateDrawerProps> = ({
 								variant="primary"
 								fullWidth
 								onClick={() => navigate(runHref)}
+							/>
+						</div>
+					)}
+
+					{resultsHref && (
+						<div className="drawer__run">
+							<Button
+								text={t('Results')}
+								variant="secondary"
+								fullWidth
+								onClick={() => navigate(resultsHref)}
 							/>
 						</div>
 					)}

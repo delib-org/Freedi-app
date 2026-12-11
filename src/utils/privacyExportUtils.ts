@@ -20,7 +20,7 @@ import type { CounterProgress } from '@freedi/shared-types';
 import { getQuestionProgress } from '@/controllers/db/questionProgress/getQuestionProgress';
 import { logError } from '@/utils/errorHandling';
 import { isDerivedStatement, resolveDerivedPipeline } from '@/utils/derivedStatement';
-import { downloadFile } from '@/utils/exportUtils';
+import { downloadFile } from '@freedi/shared-utils';
 import { secureShuffle } from '@/utils/secureShuffle';
 import {
 	PRIVACY_CONFIG,

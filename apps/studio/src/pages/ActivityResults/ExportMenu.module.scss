@@ -1,0 +1,21 @@
+.export {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-sm);
+}
+
+.trigger {
+	padding-inline: var(--space-md);
+	font-size: var(--font-size-sm);
+}
+
+.hint,
+.message {
+	font-size: var(--font-size-xs);
+	color: var(--text-meta);
+}
+
+.message {
+	color: var(--text-title);
+}

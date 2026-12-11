@@ -32,9 +32,9 @@ import EventDashboard from '@/pages/EventDashboard';
 // Heavy per-process screens load on demand.
 const Process = lazyWithRetry(() => import('@/pages/Process'), 'Process');
 const Stage = lazyWithRetry(() => import('@/pages/Stage'), 'Stage');
-const SurveyResults = lazyWithRetry(
-	() => import('@/pages/SurveyResults/SurveyResults'),
-	'SurveyResults',
+const ActivityResults = lazyWithRetry(
+	() => import('@/pages/ActivityResults/ActivityResults'),
+	'ActivityResults',
 );
 const RunView = lazyWithRetry(() => import('@/pages/RunView/RunView'), 'RunView');
 const PlanWithAI = lazyWithRetry(() => import('@/pages/PlanWithAI/PlanWithAI'), 'PlanWithAI');
@@ -79,7 +79,7 @@ export default function App() {
 							<Route path="/orgs/:orgId/processes/:processId/stages/:stageId" element={<Stage />} />
 							<Route
 								path="/orgs/:orgId/processes/:processId/results/:aId"
-								element={<SurveyResults />}
+								element={<ActivityResults />}
 							/>
 							<Route path="/orgs/:orgId/processes/:processId/plan" element={<PlanWithAI />} />
 							<Route path="/orgs/:orgId/processes/:processId/run/:aId" element={<RunView />} />

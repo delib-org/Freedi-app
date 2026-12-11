@@ -2,7 +2,7 @@ import { getFunctionsUrl, auth } from '../config';
 import { logError } from '@/utils/errorHandling';
 import { logger } from '@/services/logger';
 import { convertToCSV } from '@/utils/privacyExportUtils';
-import { downloadFile } from '@/utils/exportUtils';
+import { downloadFile } from '@freedi/shared-utils';
 import type { PrivacyPreservingExportData } from '@/types/privacyExport';
 import type { ExportFormat } from '@/types/export';
 

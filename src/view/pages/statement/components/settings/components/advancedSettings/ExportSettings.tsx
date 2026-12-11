@@ -4,7 +4,7 @@ import { Download, Users, FlaskConical, Sparkles } from 'lucide-react';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
-import { buildExportFile } from '@/utils/exportUtils';
+import { buildExportFile } from '@freedi/shared-utils';
 import { fetchFullExport } from '@/controllers/db/fullExport/fullExportController';
 import { exportPrivacyPreservingData } from '@/utils/privacyExportUtils';
 import { logError } from '@/utils/errorHandling';

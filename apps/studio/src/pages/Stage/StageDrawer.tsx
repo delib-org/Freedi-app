@@ -7,6 +7,7 @@ import { useQuestionProgressByIds } from '@/db/orgActivities';
 import type { StageActivityView } from '@/db/processActivities';
 import { useScheduledActionsByTop } from '@/db/scheduledActions';
 import { archiveStatement } from '@/db/statements';
+import { studioHrefsOf } from '@/process/activityHrefs';
 import ConfirmDialog from '../_activity/ConfirmDialog';
 import DashboardDrawer from '../_activity/DashboardDrawer';
 
@@ -53,6 +54,10 @@ const StageDrawer: FC<StageDrawerProps> = ({
 	const { data: scheduled } = useScheduledActionsByTop(orgId, processId);
 	const selected = activities.find((activity) => activity.statementId === selectedId);
 	const processHref = `/orgs/${orgId}/processes/${processId}`;
+	const selectedItem = items.find((item) => item.statement?.statementId === selectedId);
+	const resultsHref = selectedItem
+		? studioHrefsOf(selectedItem.ref, selectedItem.tool, processHref).results
+		: undefined;
 
 	return (
 		<>
@@ -64,6 +69,7 @@ const StageDrawer: FC<StageDrawerProps> = ({
 							? `${processHref}/run/${selected.statementId}`
 							: undefined
 					}
+					resultsHref={resultsHref}
 					returnTo={`${window.location.origin}${stageHref}?activity=${selected.statementId}`}
 					canReorder={false}
 					activity={selected}

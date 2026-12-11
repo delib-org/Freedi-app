@@ -279,6 +279,7 @@ import {
 	fn_studioProcessResolveRef,
 	fn_studioProcessLinkActivity,
 	fn_studioProcessUnlinkActivity,
+	fn_studioActivityExport,
 } from './organizations/process';
 
 // ── "Start a question with AI" (WizCol Studio): planner, build, scheduled actions ──
@@ -1087,6 +1088,7 @@ exports.fn_studioProcessStageRemove = fn_studioProcessStageRemove;
 exports.fn_studioProcessResolveRef = fn_studioProcessResolveRef;
 exports.fn_studioProcessLinkActivity = fn_studioProcessLinkActivity;
 exports.fn_studioProcessUnlinkActivity = fn_studioProcessUnlinkActivity;
+exports.fn_studioActivityExport = fn_studioActivityExport;
 
 // ── "Start a question with AI" (WizCol Studio) ──
 exports.fn_studioPlanStart = fn_studioPlanStart;

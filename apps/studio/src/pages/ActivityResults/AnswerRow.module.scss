@@ -1,0 +1,35 @@
+// One answer: the sentence first, its numbers under it, small. The leading
+// group is marked by a line at its side, not by a box.
+
+.row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	padding-block: var(--space-sm);
+	padding-inline-start: var(--space-sm);
+	border-inline-start: 3px solid var(--border-light);
+	border-block-end: 1px solid var(--border-light);
+	list-style: none;
+}
+
+.leading {
+	border-inline-start-color: var(--btn-primary);
+}
+
+.text {
+	color: var(--text-body);
+	overflow-wrap: anywhere;
+}
+
+.stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs) var(--space-md);
+	font-size: var(--font-size-xs);
+	color: var(--text-meta);
+}
+
+.score {
+	font-weight: 600;
+	color: var(--text-title);
+}
