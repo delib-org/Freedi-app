@@ -21,6 +21,12 @@ import { hasAdminSubscription } from './utils/subscriptionIdentity';
 import { stampWorkflowSummary } from './deliberation/records';
 import { filterDividedOptions, summaryCoversDivided } from './utils/dividedOptions';
 import { resolveQuestionPopulation } from './evaluation/resolveQuestionPopulation';
+import {
+	findForeignWords,
+	languageNameOf,
+	renderSingleLanguageRule,
+	resolveSummaryLanguage,
+} from './utils/summaryLanguage';
 
 interface SummarizeDiscussionRequest {
 	statementId: string;
@@ -88,26 +94,6 @@ export const BRIEF_SUMMARY_MAX_OUTPUT_TOKENS = 2048;
 
 /** Sub-questions are gathered up to this many levels below the root question. */
 const MAX_SUB_QUESTION_DEPTH = 2;
-
-const LANGUAGE_NAMES: Record<string, string> = {
-	he: 'Hebrew',
-	ar: 'Arabic',
-	en: 'English',
-	es: 'Spanish',
-	fr: 'French',
-	de: 'German',
-	nl: 'Dutch',
-};
-
-/**
- * Detects language from text based on character patterns
- */
-function detectLanguage(text: string): string {
-	if (/[\u0590-\u05FF]/.test(text)) return 'he'; // Hebrew
-	if (/[\u0600-\u06FF]/.test(text)) return 'ar'; // Arabic
-
-	return 'en'; // Default to English
-}
 
 /**
  * Firebase callable function to generate AI-powered summary of a discussion
@@ -246,6 +232,17 @@ async function buildQuestionTree(
 	return { statement, solutions, children };
 }
 
+/** Every text the summary is built from: questions, answers and their details. */
+function collectSourceText(node: QuestionNode, dividedOptions: Statement[] = []): string {
+	return [
+		node.statement.statement,
+		getParagraphsText(node.statement.paragraphs),
+		...node.solutions.flatMap((solution) => [solution.title, solution.description ?? '']),
+		...dividedOptions.flatMap((o) => [o.statement, getParagraphsText(o.paragraphs)]),
+		...node.children.map((child) => collectSourceText(child)),
+	].join('\n');
+}
+
 export function countSolutions(node: QuestionNode): number {
 	return (
 		node.solutions.length + node.children.reduce((sum, child) => sum + countSolutions(child), 0)
@@ -298,7 +295,7 @@ export function buildTreeSummaryPrompt(
 	adminPrompt?: string,
 	language: string = 'en',
 ): string {
-	const languageName = LANGUAGE_NAMES[language] || 'English';
+	const languageName = languageNameOf(language);
 	const question = tree.statement;
 	const questionContext = getParagraphsText(question.paragraphs);
 
@@ -341,6 +338,8 @@ Write a clear, integrative summary in ${languageName} that:
 
 ${renderAgreementRules(group)}
 
+${renderSingleLanguageRule(languageName)}
+
 **CRITICAL FORMATTING RULES - YOU MUST FOLLOW THESE**:
 - Use proper markdown headers for ALL section titles:
   - Use "## " (with space) for main sections (e.g., "## The Answer in Brief", "## What Was Agreed")
@@ -370,7 +369,7 @@ export function buildSummaryPrompt(
 	language: string = 'en',
 	dividedOptions: Statement[] = [],
 ): string {
-	const languageName = LANGUAGE_NAMES[language] || 'English';
+	const languageName = languageNameOf(language);
 
 	// Format solutions with their content and metrics
 	const solutionsText = solutions
@@ -431,6 +430,8 @@ Write a brief summary in ${languageName} that tells readers:
 2. **How strong is the agreement, and among how many?** - In one short sentence, following the agreement and group-size rules below.${dividedTask}
 
 ${renderAgreementRules(group)}
+
+${renderSingleLanguageRule(languageName)}
 
 **LENGTH - THIS IS THE MOST IMPORTANT RULE**:
 - The WHOLE summary must be at most ${SUMMARY_MAX_WORDS} words, including any section on where the group is divided. A person must be able to read it in one minute or less.
@@ -507,7 +508,7 @@ export async function generateAndSaveSummary(
 	});
 
 	// 5. Detect language and build prompt
-	const detectedLang = language || detectLanguage(question.statement);
+	const detectedLang = resolveSummaryLanguage(question.statement, language);
 	const useDeepSummary = maxDepth > 0 && subQuestionsCount > 0;
 	const prompt = useDeepSummary
 		? buildTreeSummaryPrompt(tree, group, adminPrompt, detectedLang)
@@ -537,6 +538,8 @@ export async function generateAndSaveSummary(
 			? Math.min(8192, baseTokens + totalSolutions * tokensPerSolution)
 			: BRIEF_SUMMARY_MAX_OUTPUT_TOKENS;
 
+		const sourceText = [collectSourceText(tree, dividedOptions), adminPrompt ?? ''].join('\n');
+		let correction = '';
 		let summaryText = '';
 		let attempts = 0;
 		const maxAttempts = 2;
@@ -545,7 +548,7 @@ export async function generateAndSaveSummary(
 			attempts++;
 
 			const result = await model.generateContent({
-				contents: [{ role: 'user', parts: [{ text: prompt }] }],
+				contents: [{ role: 'user', parts: [{ text: prompt + correction }] }],
 				generationConfig: {
 					temperature: 0.4,
 					maxOutputTokens,
@@ -577,6 +580,19 @@ export async function generateAndSaveSummary(
 			if (!endsWithPunctuation && trimmedText.length > 100 && attempts < maxAttempts) {
 				logger.warn('Summary appears truncated (no ending punctuation), retrying...');
 				continue;
+			}
+
+			const foreignWords = findForeignWords(summaryText, sourceText, detectedLang);
+			if (foreignWords.length > 0) {
+				logger.warn('Summary contains words from another language', {
+					statementId,
+					foreignWords,
+					attempt: attempts,
+				});
+				if (attempts < maxAttempts) {
+					correction = `\n\nA previous draft wrongly used these words from another language: ${foreignWords.join(', ')}. Write them in ${languageNameOf(detectedLang)}.`;
+					continue;
+				}
 			}
 
 			break; // Success - exit loop

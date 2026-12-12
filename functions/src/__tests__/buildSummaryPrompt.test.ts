@@ -97,4 +97,18 @@ describe('buildSummaryPrompt', () => {
 		expect(prompt).not.toContain('moderate consensus');
 		expect(prompt).toContain('This is a SMALL group');
 	});
+
+	it('demands one language and the calibrated agreement level', () => {
+		const prompt = buildSummaryPrompt(
+			question,
+			[{ title: 'A', consensus: 0.4885, averageEvaluation: 0.721, numberOfEvaluators: 34 }],
+			group,
+			undefined,
+			'he',
+		);
+
+		expect(prompt).toContain('in Hebrew only');
+		expect(prompt).toContain('(moderate)');
+		expect(prompt).toContain('never a stronger one');
+	});
 });
