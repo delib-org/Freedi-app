@@ -53,6 +53,7 @@ function vote(uid: string, statementId: string, value: number, parentId = Q): Ev
 		statementId,
 		parentId,
 		evaluation: value,
+		updatedAt: 1000,
 	} as unknown as Evaluation;
 }
 

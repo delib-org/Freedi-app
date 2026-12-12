@@ -9,6 +9,8 @@ import type { ExportFormat } from '@/types/export';
 export interface PrivacyExportRequest {
 	statementId: string;
 	kAnonymityThreshold?: number;
+	/** Epoch ms on a half hour: also count activity before and from this moment. */
+	splitAt?: number;
 }
 
 interface PrivacyExportApiResponse {

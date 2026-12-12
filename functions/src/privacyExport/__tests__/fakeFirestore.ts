@@ -1,7 +1,8 @@
 /**
- * In-memory Firestore for the privacy export tests: `collection().where()...get()`
- * with `==` and `in`, and `collection().doc(id).get()`. Read-only, which is all
- * the export does.
+ * In-memory Firestore for the export tests: `collection().where()...get()` with
+ * `==` and `in`, paging by document id, and `collection().doc(id).get()`.
+ * Read-only, which is all the exports do. A doc's `__createTime` (epoch ms)
+ * becomes the snapshot's `createTime`.
  */
 
 export type FakeDoc = Record<string, unknown>;
@@ -21,12 +22,41 @@ function matches(doc: FakeDoc, filters: Filter[]): boolean {
 	});
 }
 
-function query(docs: FakeDoc[], filters: Filter[]) {
+interface FakeSnapshot {
+	index: number;
+	data: () => FakeDoc;
+	createTime?: { toMillis: () => number };
+}
+
+function toSnapshot(doc: FakeDoc, index: number): FakeSnapshot {
+	const { __createTime: createTime, ...data } = doc;
+
 	return {
-		where: (field: string, op: string, value: unknown) =>
-			query(docs, [...filters, { field, op, value }]),
+		index,
+		data: () => data,
+		...(typeof createTime === 'number' ? { createTime: { toMillis: () => createTime } } : {}),
+	};
+}
+
+interface FakeQuery {
+	where: (field: string, op: string, value: unknown) => FakeQuery;
+	orderBy: (field: string) => FakeQuery;
+	limit: (size: number) => FakeQuery;
+	startAfter: (last: FakeSnapshot) => FakeQuery;
+	get: () => Promise<{ docs: FakeSnapshot[] }>;
+}
+
+function query(docs: FakeDoc[], filters: Filter[], size = Infinity, after = -1): FakeQuery {
+	return {
+		where: (field, op, value) => query(docs, [...filters, { field, op, value }], size, after),
+		orderBy: () => query(docs, filters, size, after),
+		limit: (n) => query(docs, filters, n, after),
+		startAfter: (last) => query(docs, filters, size, last.index),
 		get: async () => ({
-			docs: docs.filter((d) => matches(d, filters)).map((d) => ({ data: () => d })),
+			docs: docs
+				.map(toSnapshot)
+				.filter((snapshot) => snapshot.index > after && matches(docs[snapshot.index], filters))
+				.slice(0, size),
 		}),
 	};
 }

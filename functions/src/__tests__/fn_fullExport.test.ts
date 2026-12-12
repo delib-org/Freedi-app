@@ -5,11 +5,7 @@ jest.mock('../index', () => ({ db: {} }));
 jest.mock('../utils/errorHandling', () => ({ logError: jest.fn() }));
 
 import { applyFullExport } from '../fn_fullExport';
-
-interface FakeDoc {
-	id: string;
-	data: () => Record<string, unknown>;
-}
+import { createFakeFirestore } from '../privacyExport/__tests__/fakeFirestore';
 
 const MAIN = { statementId: 'q', statementType: 'question', creatorId: 'owner', parentId: 'top' };
 
@@ -32,37 +28,22 @@ interface FakeOptions {
 	subscriptionRole?: string;
 }
 
-/** Minimal Firestore: statements/{id}, statementsSubscribe/{id}, and a paged parentId query. */
+/** The question, whatever sits beneath it, and one optional subscription. */
 function fakeFirestore({ children, subscriptionRole }: FakeOptions): Firestore {
-	const docs: FakeDoc[] = children.map((c, i) => ({
-		id: String(i).padStart(6, '0'),
-		data: () => c,
-	}));
-	const queryFor = (startIndex: number, size: number): unknown => ({
-		startAfter: (last: FakeDoc) => queryFor(docs.findIndex((d) => d.id === last.id) + 1, size),
-		limit: (n: number) => queryFor(startIndex, n),
-		orderBy: () => queryFor(startIndex, size),
-		where: () => queryFor(startIndex, size),
-		get: async () => ({ docs: docs.slice(startIndex, startIndex + size) }),
-	});
+	const statements = createFakeFirestore({ statements: [MAIN, ...children] });
 
 	return {
-		collection: (name: string) => ({
-			doc: (id: string) => ({
-				get: async () => {
-					if (name === 'statements') {
-						return id === 'q'
-							? { exists: true, data: () => MAIN }
-							: { exists: false, data: () => undefined };
-					}
-
-					return subscriptionRole
-						? { exists: true, data: () => ({ role: subscriptionRole }) }
-						: { exists: false, data: () => undefined };
-				},
-			}),
-			where: () => queryFor(0, 500),
-		}),
+		collection: (name: string) =>
+			name === 'statements'
+				? statements.collection(name)
+				: {
+						doc: () => ({
+							get: async () => ({
+								exists: subscriptionRole !== undefined,
+								data: () => ({ role: subscriptionRole }),
+							}),
+						}),
+					},
 	} as unknown as Firestore;
 }
 
@@ -155,5 +136,80 @@ describe('applyFullExport', () => {
 
 		expect(result.subStatements).toHaveLength(1203);
 		expect(result.meta.total).toBe(1203);
+	});
+
+	describe('question → sub-questions → answers', () => {
+		const votes = {
+			agreement: 0.5972,
+			sumEvaluations: 3,
+			sumSquaredEvaluations: 3,
+			numberOfEvaluators: 4,
+			numberOfProEvaluators: 3,
+			numberOfConEvaluators: 0,
+		};
+		const answers = Array.from({ length: 7 }, (_, i) =>
+			child(`a${i}`, { parentId: 'sub1', evaluation: votes }),
+		);
+		const tree = [
+			child('sub1', {
+				statementType: 'question',
+				// The cached top five: what the old export stopped at.
+				results: answers.slice(0, 5),
+			}),
+			child('sub2', { statementType: 'question', hide: true }),
+			...answers,
+			child('hiddenAnswer', { parentId: 'sub1', hide: true }),
+			child('underHidden', { parentId: 'sub2' }),
+			child('deepQuestion', { parentId: 'a0', statementType: 'question' }),
+			child('deepAnswer', { parentId: 'deepQuestion' }),
+			child('chat', { parentId: 'a1', statementType: 'statement' }),
+			child('elsewhere', { parentId: 'another-question' }),
+		];
+
+		it('returns every answer at every level, hidden ones and their questions included', async () => {
+			const result = await applyFullExport(fakeFirestore({ children: tree }), 'owner', {
+				statementId: 'q',
+			});
+			const ids = result.subStatements.map((s) => s.statementId);
+
+			expect([...ids].sort()).toEqual(
+				[
+					...['sub1', 'sub2', 'hiddenAnswer', 'underHidden', 'deepQuestion', 'deepAnswer'],
+					...answers.map((a) => String(a.statementId)),
+				].sort(),
+			);
+			expect(new Set(ids).size).toBe(ids.length);
+			expect(result.meta).toMatchObject({ total: 13, hiddenCount: 2, questionCount: 4 });
+		});
+
+		it('gives each answer its own statistics and the stored consensus', async () => {
+			const result = await applyFullExport(fakeFirestore({ children: tree }), 'owner', {
+				statementId: 'q',
+			});
+			const answer = result.subStatements.find((s) => s.statementId === 'a6');
+
+			expect(answer).toMatchObject({
+				parentId: 'sub1',
+				consensus: 0.5972,
+				numberOfEvaluators: 4,
+				averageEvaluation: 0.75,
+				numberOfProEvaluators: 3,
+				numberOfConEvaluators: 0,
+			});
+			expect(answer?.standardDeviation).toBeCloseTo(Math.sqrt(0.75 - 0.75 ** 2), 10);
+		});
+
+		it('stops when questions point at each other', async () => {
+			const loop = [
+				child('x', { statementType: 'question' }),
+				child('y', { parentId: 'x', statementType: 'question' }),
+				{ ...child('x'), parentId: 'y', statementType: 'question' },
+			];
+			const result = await applyFullExport(fakeFirestore({ children: loop }), 'owner', {
+				statementId: 'q',
+			});
+
+			expect(result.subStatements.map((s) => s.statementId)).toEqual(['x', 'y']);
+		});
 	});
 });

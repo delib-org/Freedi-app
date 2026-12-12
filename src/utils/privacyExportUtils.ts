@@ -5,7 +5,7 @@
  * while maintaining k-anonymity for user privacy.
  */
 
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { FireStore } from '@/controllers/db/config';
 import {
 	Statement,
@@ -21,6 +21,7 @@ import { getQuestionProgress } from '@/controllers/db/questionProgress/getQuesti
 import { logError } from '@/utils/errorHandling';
 import { isDerivedStatement, resolveDerivedPipeline } from '@/utils/derivedStatement';
 import { downloadFile } from '@freedi/shared-utils';
+import { escapeCSV, questionSections } from '@/utils/privacyExportQuestionsCsv';
 import { secureShuffle } from '@/utils/secureShuffle';
 import {
 	PRIVACY_CONFIG,
@@ -93,6 +94,20 @@ async function fetchOptions(parentId: string): Promise<Statement[]> {
 			(s) =>
 				s.statementType === StatementType.option || s.statementType === StatementType.synthesis,
 		);
+}
+
+/** Whether the statement is split into sub-questions, which this client path does not read. */
+async function hasSubQuestions(parentId: string): Promise<boolean> {
+	const snapshot = await getDocs(
+		query(
+			collection(FireStore, Collections.statements),
+			where('parentId', '==', parentId),
+			where('statementType', '==', StatementType.question),
+			limit(1),
+		),
+	);
+
+	return !snapshot.empty;
 }
 
 /**
@@ -405,6 +420,12 @@ export async function createPrivacyPreservingExport(
 	const kThreshold = kAnonymityThreshold ?? PRIVACY_CONFIG.K_ANONYMITY_THRESHOLD;
 
 	try {
+		// Votes of a split question sit under its sub-questions. Reading one level
+		// here would hand the admin an empty file that looks like a real result.
+		if (await hasSubQuestions(parentStatement.statementId)) {
+			throw new Error('A question with sub-questions can only be exported by the server');
+		}
+
 		// Fetch all required data. Options come from Firestore (not the caller's
 		// possibly-partial Redux snapshot) so the option list is always complete
 		// and consistent with the evaluations fetched alongside it.
@@ -503,23 +524,6 @@ export async function createPrivacyPreservingExport(
 }
 
 /**
- * Escape CSV value - handles commas, quotes, and newlines
- */
-function escapeCSV(value: string | number | undefined | null): string {
-	if (value === null || value === undefined) {
-		return '';
-	}
-
-	const stringValue = String(value);
-
-	if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-		return `"${stringValue.replace(/"/g, '""')}"`;
-	}
-
-	return stringValue;
-}
-
-/**
  * Convert export data to CSV format
  */
 /** Fixed 3-decimal number, or an empty cell when the field is absent. */
@@ -574,11 +578,14 @@ export function convertToCSV(data: PrivacyPreservingExportData): string {
 	);
 	lines.push('');
 
+	lines.push(...questionSections(data));
+
 	// Section 2: Option Evaluation Summary
 	lines.push('# === OPTION EVALUATION SUMMARY ===');
 	lines.push(
 		'Option ID,Option Text,Total Evaluators,Average Evaluation,Pro Count,Con Count,Neutral Count,Sum Evaluations,Is Derived,Is Cluster,Derived By Pipeline,Integrated Options,' +
-			'Agreement,Agreement Index,Hidden,Stats Method,Merged Total Evaluators,Merged Average Evaluation,Merged Pro Count,Merged Con Count,Merged Neutral Count,Merged Sum Evaluations,Merged Agreement,Merged Agreement Index',
+			'Agreement,Agreement Index,Hidden,Stats Method,Merged Total Evaluators,Merged Average Evaluation,Merged Pro Count,Merged Con Count,Merged Neutral Count,Merged Sum Evaluations,Merged Agreement,Merged Agreement Index,' +
+			'Parent ID,Created At,Consensus,Number Of Evaluators,Number Of Pro Evaluators,Number Of Con Evaluators,Standard Deviation,Merged Standard Deviation',
 	);
 
 	data.optionEvaluations.forEach((opt) => {
@@ -608,6 +615,14 @@ export function convertToCSV(data: PrivacyPreservingExportData): string {
 				formatOptionalNumber(opt.mergedSumEvaluations),
 				formatOptionalNumber(opt.mergedAgreement),
 				formatOptionalNumber(opt.mergedAgreementIndex),
+				escapeCSV(opt.parentId),
+				opt.createdAt ?? '',
+				opt.consensus ?? '',
+				opt.numberOfEvaluators ?? '',
+				opt.numberOfProEvaluators ?? '',
+				opt.numberOfConEvaluators ?? '',
+				formatOptionalNumber(opt.standardDeviation),
+				formatOptionalNumber(opt.mergedStandardDeviation),
 			].join(','),
 		);
 	});
