@@ -36,6 +36,7 @@ export function createJSONExportFromRows(rows: ExportRows, meta?: FullExportMeta
 				source: 'server' as const,
 				includesHidden: true,
 				skippedEmptyThemes: meta.skippedEmptyThemes,
+				questionCount: meta.questionCount,
 			}),
 		},
 		mainStatement: rows.mainStatement,

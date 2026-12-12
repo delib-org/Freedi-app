@@ -54,6 +54,12 @@ export interface ExportableStatementData {
 	isVoted?: boolean;
 	results?: AnonymizedSimpleStatement[];
 	totalEvaluators?: number;
+	/** Distinct people who evaluated this row itself (a question's own row has none; see totalEvaluators) */
+	numberOfEvaluators?: number;
+	/** Plain mean of the evaluations (μ) */
+	averageEvaluation?: number;
+	/** Population standard deviation of the evaluations (σ) */
+	standardDeviation?: number;
 	// Pro/Con evaluator statistics
 	numberOfProEvaluators?: number; // count of evaluators who gave positive evaluations
 	numberOfConEvaluators?: number; // count of evaluators who gave negative evaluations
@@ -106,6 +112,8 @@ export interface ExportMetadata {
 	includesHidden?: boolean;
 	/** Theme containers left out because they hold no ideas */
 	skippedEmptyThemes?: number;
+	/** Questions covered: the exported one and every sub-question beneath it, at any depth */
+	questionCount?: number;
 }
 
 /**
@@ -137,6 +145,8 @@ export interface FullExportMeta {
 	hiddenCount: number;
 	/** Theme containers left out because they hold no ideas */
 	skippedEmptyThemes: number;
+	/** Questions read, the exported one included. Absent from servers that read one level only. */
+	questionCount?: number;
 	/** Epoch ms of the server read */
 	exportedAt: number;
 }
@@ -188,6 +198,19 @@ export function anonymizeSimpleStatement(
 }
 
 /**
+ * Population standard deviation from the stored sums: √(Σe²/n − μ²). Undefined
+ * without votes or when the document predates the stored sum of squares.
+ */
+function standardDeviationOf(evaluation: StatementEvaluation | undefined): number | undefined {
+	const n = evaluation?.numberOfEvaluators ?? 0;
+	const sumSquared = evaluation?.sumSquaredEvaluations;
+	if (!evaluation || n <= 0 || sumSquared === undefined) return undefined;
+	const mean = evaluation.sumEvaluations / n;
+
+	return Math.sqrt(Math.max(0, sumSquared / n - mean * mean));
+}
+
+/**
  * Extract exportable data from a Statement
  * IMPORTANT: This function anonymizes all data - no personal information is exported.
  * Creator names, user IDs, and joined users are stripped from the export.
@@ -199,6 +222,7 @@ export function extractExportableData(statement: Statement): ExportableStatement
 	const numberOfConEvaluators = evaluation?.numberOfConEvaluators ?? 0;
 	const sumPro = evaluation?.sumPro ?? 0;
 	const sumCon = evaluation?.sumCon ?? 0;
+	const hasVotes = evaluation !== undefined && evaluation.numberOfEvaluators > 0;
 
 	// Calculate average pro (only if there are pro evaluators)
 	const averagePro = numberOfProEvaluators > 0 ? sumPro / numberOfProEvaluators : undefined;
@@ -235,8 +259,13 @@ export function extractExportableData(statement: Statement): ExportableStatement
 			.filter((r): r is AnonymizedSimpleStatement => r !== undefined),
 		totalEvaluators: statement.totalEvaluators,
 		// Pro/Con evaluator statistics
-		numberOfProEvaluators: numberOfProEvaluators || undefined,
-		numberOfConEvaluators: numberOfConEvaluators || undefined,
+		numberOfEvaluators: evaluation?.numberOfEvaluators,
+		averageEvaluation: hasVotes
+			? (evaluation?.averageEvaluation ?? evaluation.sumEvaluations / evaluation.numberOfEvaluators)
+			: undefined,
+		standardDeviation: standardDeviationOf(evaluation),
+		numberOfProEvaluators: evaluation?.numberOfProEvaluators,
+		numberOfConEvaluators: evaluation?.numberOfConEvaluators,
 		averagePro,
 		averageCon,
 		isChosen: statement.isChosen,
@@ -302,7 +331,15 @@ export const PROPERTY_DOCUMENTATION: PropertyDocumentation = {
 	},
 	consensus: {
 		type: 'number',
-		description: 'Consensus score ranging from -1 (full disagreement) to 1 (full agreement)',
+		description:
+			'Consensus score C_p, from -1 (full disagreement) to 1 (full agreement). C_p = μ − t·SEM*, where ' +
+			'μ = Σe/n (averageEvaluation), n = numberOfEvaluators, e = one evaluation in [-1, 1], ' +
+			'SEM* = √(Σe² / (n + k − 1)) / √(n + k) with k = 2 phantom neutral votes, and ' +
+			't = the one-sided 95% critical value of the t-distribution with n + k − 1 degrees of freedom. ' +
+			'The result is never below -1. When a stakeholder count N is set on the question, ' +
+			'SEM* is multiplied by √(1 − n/N). It is a ranking score that is discounted for small samples, not an average. ' +
+			'Entries of `results` carry the same score',
+		example: 0.5972,
 	},
 	consensusValid: {
 		type: 'number',
@@ -340,11 +377,27 @@ export const PROPERTY_DOCUMENTATION: PropertyDocumentation = {
 	results: {
 		type: 'AnonymizedSimpleStatement[]',
 		description:
-			'Array of result statements (top performers in evaluation, anonymized - no creator info)',
+			'Top answers only, as cached on the question for display (anonymized - no creator info). Every answer, with its full statistics, is its own row with parentId = this statementId',
 	},
 	totalEvaluators: {
 		type: 'number',
-		description: 'Count of unique users who evaluated this statement',
+		description:
+			'On a question: count of unique users who evaluated at least one of its direct answers. For the votes on an answer itself use numberOfEvaluators',
+	},
+	numberOfEvaluators: {
+		type: 'number',
+		description:
+			'Count of unique users who evaluated this row itself, neutral (0) evaluations included. 0 or absent on questions, which are not voted on directly. On a synthesis or theme: one vote per user across its members',
+	},
+	averageEvaluation: {
+		type: 'number',
+		description:
+			'Plain mean of the evaluations of this row, from -1 to 1 (μ in the consensus formula). Absent without evaluations',
+	},
+	standardDeviation: {
+		type: 'number',
+		description:
+			'Population standard deviation of the evaluations, √(Σe²/n − μ²). Absent without evaluations, or when the stored sum of squares is missing',
 	},
 	numberOfProEvaluators: {
 		type: 'number',
@@ -420,27 +473,40 @@ export const PROPERTY_DOCUMENTATION: PropertyDocumentation = {
 };
 
 
+/** The `themeId` of every idea that has one, worked out question by question. */
+function themeIdsByStatement(statements: Statement[]): Map<string, string> {
+	const byParent = new Map<string, Statement[]>();
+	for (const statement of statements) {
+		const siblings = byParent.get(statement.parentId);
+		if (siblings) siblings.push(statement);
+		else byParent.set(statement.parentId, [statement]);
+	}
+
+	const themeIds = new Map<string, string>();
+	for (const siblings of byParent.values()) {
+		const { hasThemes, themeIdByAtomId, otherAtoms } = computeOtherIdeas(siblings);
+		if (!hasThemes) continue;
+		themeIdByAtomId.forEach((themeId, atomId) => themeIds.set(atomId, themeId));
+		otherAtoms.forEach((atom) => themeIds.set(atom.statementId, OTHER_IDEAS_EXPORT_ID));
+	}
+
+	return themeIds;
+}
+
 /**
- * Export rows with their `themeId` column. Only ideas (atoms) directly under the
- * exported statement get a value; the shared "Other ideas" rule decides which.
+ * Export rows with their `themeId` column. `descendants` may span several
+ * levels: themes belong to one question, so each question's ideas are matched
+ * to that question's themes only. The shared "Other ideas" rule decides which.
  */
 export function toExportRows(
 	main: Statement,
-	children: Statement[],
+	descendants: Statement[],
 ): { mainStatement: ExportableStatementData; subStatements: ExportableStatementData[] } {
-	const direct = children.filter((s) => s.parentId === main.statementId);
-	const { hasThemes, themeIdByAtomId, otherAtoms } = computeOtherIdeas(direct);
-	const otherIds = new Set(otherAtoms.map((atom) => atom.statementId));
-	const themeIdFor = (statementId: string): string => {
-		if (!hasThemes) return '';
-		if (otherIds.has(statementId)) return OTHER_IDEAS_EXPORT_ID;
-
-		return themeIdByAtomId.get(statementId) ?? '';
-	};
+	const themeIds = themeIdsByStatement(descendants);
 	const toRow = (statement: Statement): ExportableStatementData => ({
 		...extractExportableData(statement),
-		themeId: themeIdFor(statement.statementId),
+		themeId: themeIds.get(statement.statementId) ?? '',
 	});
 
-	return { mainStatement: toRow(main), subStatements: children.map(toRow) };
+	return { mainStatement: toRow(main), subStatements: descendants.map(toRow) };
 }

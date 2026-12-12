@@ -9,18 +9,25 @@
  * data never reaches the client.
  *
  * Request body:
- *   { statementId: string, kAnonymityThreshold?: number }
+ *   { statementId: string, kAnonymityThreshold?: number, splitAt?: number }
+ * `splitAt` (epoch ms, on a half hour) adds the totals before and from that moment.
  */
 
 import { Request, Response } from 'express';
 import { logError } from './utils/errorHandling';
 import { buildPrivacyExport } from './privacyExport/builder';
+import { SPLIT_GRID_MS } from './privacyExport/timeline';
+
+function isValidSplit(value: unknown): value is number {
+	return typeof value === 'number' && value > 0 && value % SPLIT_GRID_MS === 0;
+}
 
 export async function privacyExport(req: Request, res: Response): Promise<void> {
 	try {
 		const body = (req.body ?? {}) as {
 			statementId?: unknown;
 			kAnonymityThreshold?: unknown;
+			splitAt?: unknown;
 		};
 
 		const statementId = body.statementId;
@@ -38,7 +45,20 @@ export async function privacyExport(req: Request, res: Response): Promise<void> 
 				? Math.floor(body.kAnonymityThreshold)
 				: undefined;
 
-		const exportData = await buildPrivacyExport({ statementId, kAnonymityThreshold });
+		if (body.splitAt !== undefined && !isValidSplit(body.splitAt)) {
+			res.status(400).send({
+				ok: false,
+				error: 'Invalid input: splitAt must be a time in milliseconds on a full or half hour',
+			});
+
+			return;
+		}
+
+		const exportData = await buildPrivacyExport({
+			statementId,
+			kAnonymityThreshold,
+			splitAt: body.splitAt,
+		});
 
 		res.status(200).send({ ok: true, export: exportData });
 	} catch (error) {

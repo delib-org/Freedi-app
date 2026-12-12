@@ -168,8 +168,13 @@ describe('groupFacts', () => {
 		});
 
 		it.each([
-			[0.5, '+50', 'high'],
-			[0.2, '+20', 'moderate'],
+			[0.9, '+90', 'very high'],
+			// Real answers of 26-34 raters: scores 0.57, 0.52 and 0.49.
+			[0.846, '+85', 'high'],
+			[0.75, '+75', 'high'],
+			[0.721, '+72', 'moderate'],
+			[0.5, '+50', 'moderate'],
+			[0.2, '+20', 'low'],
 			[0, '0', 'mixed'],
 			[-0.4, '-40', 'negative'],
 		])('labels an average of %s as %s (%s)', (average, shown, level) => {

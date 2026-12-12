@@ -18,6 +18,7 @@ import {
 import { computeClusterEvaluationFromRawEvals } from '../condensation/aggregation';
 import { buildClusterTree, collectTreeIds } from '../condensation/clusterTree';
 import { calculateEvaluationStats } from './kAnonymity';
+import { buildActivityOverTime, type CastVote } from './timeline';
 import { DerivedPipeline, MergedOptionStats, OptionEvaluationSummary } from './types';
 
 /** Explains `statsMethod` and the merged columns; emitted as `statsNotes`. */
@@ -29,7 +30,21 @@ export const STATS_NOTES =
 	'derived option wins, otherwise the average of their votes on its members; members that are themselves derived ' +
 	'(a synthesis inside a theme) are resolved the same way, level by level. ' +
 	"Themes are not voted on directly: a theme's numbers are roll-ups of its members and its agreement is indicative only. " +
-	'When metadata.fpcApplied is true, agreement uses the finite-population correction with N = metadata.stakeholderCount.';
+	'When metadata.fpcApplied is true, agreement uses the finite-population correction with N = metadata.stakeholderCount ' +
+	'(a question with its own N carries it in questions[].stakeholderCount). ' +
+	'LEVELS: the export covers the question and every sub-question beneath it, at any depth; metadata.totalEvaluators, participation and activity ' +
+	'count each person once across all of them, and participation.enteredCount is a lower bound (the most-viewed question of the tree). ' +
+	'questions[] lists each question with its depth, hide flag, optionCount and its own participation and activity, without its sub-questions. ' +
+	'OPTION FIELDS: parentId is the question the option answers; createdAt is in milliseconds since the Unix epoch; hide marks a hidden option. ' +
+	'consensus is the stored score shown in the app, C_p = mean - t * SEM*, with SEM* = sqrt(sum(e^2) / (n + k - 1)) / sqrt(n + k), k = 2 and ' +
+	't the one-sided 95% critical value of the t-distribution with n + k - 1 degrees of freedom; agreement is the same formula recomputed now from the direct votes. ' +
+	'numberOfEvaluators, numberOfProEvaluators (evaluation > 0), numberOfConEvaluators (evaluation < 0) and standardDeviation (population, sqrt(sum(e^2) / n - mean^2)) ' +
+	'are the figures shown in the app: merged for a derived option that is a cluster, direct otherwise; mergedStandardDeviation is the merged one. ' +
+	'averageEvaluation is always the direct mean; for a cluster use mergedAverageEvaluation with numberOfEvaluators. ' +
+	'TIMES: activity holds counts only, in UTC. An evaluation is counted when it was first cast; changing it later does not move it. ' +
+	'evaluationPeriods are whole hours joined until at least k different people voted in the period (k = metadata.kAnonymityThreshold), so the counts are exact and add up to totalEvaluations; ' +
+	'periodsWithheld is true when fewer than k people voted in all. suggestionsByHour counts the suggestions participants wrote, without derived options (suggestionsWithoutTime: old ones with no creation time, counted nowhere else). ' +
+	'split appears when a moment was chosen for the export and gives the totals before it and from it on; like group sizes, these totals are shown even when small, never with evaluation values.';
 
 /**
  * Back-compat provenance markers written by the synthesis pipeline via an
@@ -69,6 +84,13 @@ function resolveDerivedPipeline(statement: Statement): DerivedPipeline {
 	}
 
 	return 'unknown-cluster';
+}
+
+/** Population standard deviation from the sums; undefined without votes. */
+function standardDeviation(sum: number, sumSquared: number, n: number): number | undefined {
+	if (n <= 0) return undefined;
+
+	return Math.sqrt(Math.max(0, sumSquared / n - (sum / n) ** 2));
 }
 
 /** Evaluations grouped by the statement they were cast on. */
@@ -149,62 +171,68 @@ export function computeMergedStats(
 			n,
 			stakeholderCount,
 		),
+		mergedStandardDeviation: standardDeviation(evaluation.sumEvaluations, sumSquared, n),
 	};
+}
+
+/** What an option's summary needs beyond the option itself. */
+export interface OptionSummaryContext {
+	byStatement: Map<string, Evaluation[]>;
+	/** Direct votes with the time each was cast, by option. */
+	votesByStatement: ReadonlyMap<string, CastVote[]>;
+	stakeholderCount: number | undefined;
+	optionsById: ReadonlyMap<string, Statement>;
+	k: number;
+	splitAt?: number;
 }
 
 /** One option's summary: direct stats, and merged stats for a cluster. */
 export function buildOptionSummary(
 	option: Statement,
-	byStatement: Map<string, Evaluation[]>,
-	stakeholderCount: number | undefined,
-	optionsById: ReadonlyMap<string, Statement> = new Map(),
+	context: OptionSummaryContext,
 ): OptionEvaluationSummary {
+	const { byStatement, votesByStatement, stakeholderCount, optionsById, k, splitAt } = context;
 	const direct = byStatement.get(option.statementId) ?? [];
 	const stats = calculateEvaluationStats(direct.map((e) => e.evaluation));
 	const derived = isDerivedStatement(option);
 	const isCluster = option.isCluster === true;
 	const n = stats.evaluatorCount;
+	const { sumEvaluations, sumSquaredEvaluations } = stats;
+	const merged = isCluster
+		? computeMergedStats(option, byStatement, stakeholderCount, optionsById)
+		: undefined;
 
 	return {
 		statementId: option.statementId,
 		statementText: option.statement,
+		parentId: option.parentId,
+		createdAt: option.createdAt,
+		consensus: option.evaluation?.agreement ?? option.consensus ?? 0,
+		numberOfEvaluators: merged?.mergedTotalEvaluators ?? n,
+		numberOfProEvaluators: merged?.mergedProCount ?? stats.proCount,
+		numberOfConEvaluators: merged?.mergedConCount ?? stats.conCount,
+		standardDeviation: merged
+			? merged.mergedStandardDeviation
+			: standardDeviation(sumEvaluations, sumSquaredEvaluations, n),
 		totalEvaluators: n,
 		averageEvaluation: stats.averageEvaluation,
 		proCount: stats.proCount,
 		conCount: stats.conCount,
 		neutralCount: stats.neutralCount,
-		sumEvaluations: stats.sumEvaluations,
-		agreement: calcAgreement(
-			stats.sumEvaluations,
-			stats.sumSquaredEvaluations,
-			n,
-			stakeholderCount,
-		),
-		agreementIndex: calcAgreementIndex(
-			stats.sumEvaluations,
-			stats.sumSquaredEvaluations,
-			n,
-			stakeholderCount,
-		),
+		sumEvaluations,
+		agreement: calcAgreement(sumEvaluations, sumSquaredEvaluations, n, stakeholderCount),
+		agreementIndex: calcAgreementIndex(sumEvaluations, sumSquaredEvaluations, n, stakeholderCount),
 		hide: option.hide === true,
 		isDerived: derived,
 		isCluster: option.isCluster,
 		derivedByPipeline: derived ? resolveDerivedPipeline(option) : undefined,
 		integratedOptions: derived ? option.integratedOptions : undefined,
 		statsMethod: isCluster ? 'direct+merged' : 'direct',
-		...(isCluster ? computeMergedStats(option, byStatement, stakeholderCount, optionsById) : {}),
+		...merged,
+		activity: buildActivityOverTime({
+			votes: votesByStatement.get(option.statementId) ?? [],
+			k,
+			splitAt,
+		}),
 	};
-}
-
-export function buildOptionSummaries(
-	options: Statement[],
-	evaluations: Evaluation[],
-	stakeholderCount: number | undefined,
-): OptionEvaluationSummary[] {
-	const byStatement = groupEvaluationsByStatement(evaluations);
-	const optionsById = indexOptions(options);
-
-	return options.map((option) =>
-		buildOptionSummary(option, byStatement, stakeholderCount, optionsById),
-	);
 }
