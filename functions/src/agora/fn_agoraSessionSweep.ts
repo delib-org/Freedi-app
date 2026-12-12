@@ -32,7 +32,8 @@ const ABANDONED_AFTER_MS = 6 * 60 * 60 * 1000;
  * spinner forever.
  */
 export const agoraSessionSweep = onSchedule(
-	{ schedule: '0 * * * *', region: functionConfig.region, timeoutSeconds: 540 },
+	// The shared bundle alone fills the default 256 MiB at startup.
+	{ schedule: '0 * * * *', region: functionConfig.region, timeoutSeconds: 540, memory: '512MiB' },
 	async () => {
 		try {
 			const stale = await db

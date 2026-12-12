@@ -105,6 +105,8 @@ export const summarizeDiscussion = onCall<SummarizeDiscussionRequest>(
 	{
 		region: functionConfig.region,
 		cors: [...ALLOWED_ORIGINS],
+		// The shared bundle alone fills the default 256 MiB at startup.
+		memory: '512MiB',
 	},
 	async (request): Promise<SummarizeDiscussionResponse> => {
 		const { statementId, adminPrompt, language, includeSubQuestions, includeDivided } =

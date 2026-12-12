@@ -18,7 +18,8 @@ import { advanceSession } from './stageAdvance';
  * stage kind (`stage`) Odyssey's admin and the older scripts send.
  */
 export const agoraAdvanceStage = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone fills the default 256 MiB at startup.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<Request>): Promise<Result> => {
 		const uid = request.auth?.uid;
 		if (!uid) {
