@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { OpeningSlide } from './OpeningSlide';
 import { SurveyWithQuestions } from '@/types/survey';
-import { useAuth } from '@/components/auth/AuthProvider';
-import { pingSurveyEntry } from '@/lib/utils/surveyEntryPing';
+import SurveyEntryTracker from './SurveyEntryTracker';
 
 interface SurveyEntryProps {
   survey: SurveyWithQuestions;
@@ -20,14 +19,6 @@ interface SurveyEntryProps {
  */
 export default function SurveyEntry({ survey }: SurveyEntryProps) {
   const router = useRouter();
-  const { isLoading } = useAuth();
-
-  // Record survey entry (fire-and-forget, idempotent per user+survey) so
-  // admins can see how many people entered vs. bounced without acting.
-  useEffect(() => {
-    if (isLoading) return;
-    pingSurveyEntry(survey.surveyId);
-  }, [isLoading, survey.surveyId]);
 
   useEffect(() => {
     if (!survey.showOpeningSlide) {
@@ -43,5 +34,12 @@ export default function SurveyEntry({ survey }: SurveyEntryProps) {
     router.push(`/s/${survey.surveyId}/q/0`);
   };
 
-  return <OpeningSlide survey={survey} onContinue={handleContinue} />;
+  // The slide is a screen of its own: someone who reads it and leaves did enter.
+  // Without a slide, the flow layout records the entry after the redirect.
+  return (
+    <>
+      <SurveyEntryTracker surveyId={survey.surveyId} />
+      <OpeningSlide survey={survey} onContinue={handleContinue} />
+    </>
+  );
 }

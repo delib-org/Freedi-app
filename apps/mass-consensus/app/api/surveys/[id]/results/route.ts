@@ -5,6 +5,7 @@ import {
   getSurveyDemographicQuestions,
   getAllSurveyDemographicAnswers,
   getAllSurveyProgress,
+  isCountedParticipant,
 } from '@/lib/firebase/surveys';
 import { verifyToken, extractBearerToken } from '@/lib/auth/verifyAdmin';
 import { denySurveyPermission } from '@/lib/auth/surveyAccess';
@@ -255,11 +256,16 @@ export async function GET(
     );
 
     // Fetch questions and demographics in parallel
-    const [surveyWithQuestions, demographicQuestions, demographicAnswers] = await Promise.all([
+    const [surveyWithQuestions, demographicQuestions, allDemographicAnswers] = await Promise.all([
       getSurveyWithQuestions(surveyId),
       getSurveyDemographicQuestions(surveyId, currentDemographicQuestionIds),
       getAllSurveyDemographicAnswers(surveyId),
     ]);
+
+    // The creator is not a participant, here or in the survey stats
+    const demographicAnswers = allDemographicAnswers.filter((a) =>
+      isCountedParticipant((a as UserDemographicQuestion & { userId?: string }).userId, survey)
+    );
 
     // Build question results with statement text
     const questions = (surveyWithQuestions?.questions || []).map((statement, index) => ({
@@ -278,6 +284,8 @@ export async function GET(
     ]);
     const { explicitEvaluatorIds: evaluatorIds, allEvaluatorIds } = identitySets;
     const { adderIds: solutionAdderIds, totalSolutions } = solutionStats;
+    // Their solutions still count in totalSolutions; only the people tallies drop them.
+    for (const ids of [evaluatorIds, allEvaluatorIds, solutionAdderIds]) ids.delete(survey.creatorId);
     const allParticipantIds = unionParticipantIds(allEvaluatorIds, solutionAdderIds);
 
     const evaluatorAnswers = demographicAnswers.filter((a) => {
@@ -310,6 +318,7 @@ export async function GET(
     }
     for (const progress of surveyProgressDocs) {
       if (progress.isTestData === true) continue;
+      if (!isCountedParticipant(progress.userId, survey)) continue;
       if (progress.userId) enteredIds.add(progress.userId);
     }
 

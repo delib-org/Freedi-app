@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { authedFetch } from '@/lib/api/authedFetch';
 import { Survey } from '@/types/survey';
 import ExportModal from './ExportModal';
+import SurveyFunnelStats from './SurveyFunnelStats';
 import TopAgreementsPanel from './TopAgreementsPanel';
 import styles from './Admin.module.scss';
 
@@ -303,6 +304,8 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
           />
         </div>
       </div>
+
+      <SurveyFunnelStats surveyId={survey.surveyId} />
 
       {/* Questions Section */}
       <div className={styles.resultsSection}>
