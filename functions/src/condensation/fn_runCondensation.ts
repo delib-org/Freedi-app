@@ -14,6 +14,7 @@ import { runCondensationPipeline } from './pipeline';
 import { notifyAuthorsOfGrouping } from './authorNotifications';
 import { recomputeAffectedClusters } from './recomputeAffectedClusters';
 import { TRIGGER_MAX_INSTANCES } from '../config/triggerLimits';
+import { HOT_TRIGGER_MEMORY } from '../utils/createFirestoreFunction';
 
 const db = getFirestore();
 
@@ -178,6 +179,7 @@ export const onEvaluationChangeRecomputeCondensationClusters = onDocumentWritten
 	{
 		document: `${Collections.evaluations}/{evaluationId}`,
 		region: functionConfig.region,
+		memory: HOT_TRIGGER_MEMORY,
 		maxInstances: TRIGGER_MAX_INSTANCES.ratingSideEffect,
 	},
 	async (event) => {

@@ -1251,6 +1251,7 @@ export { synthesisJobStart, synthesisJobCancel } from './synthesis/asyncJob/fn_s
 export { fn_synthesisHeartbeatSweep } from './synthesis/asyncJob/fn_synthesisHeartbeatSweep';
 export { fn_synthesisBulkFlush } from './synthesis/scheduled/fn_synthesisBulkFlush';
 export { fn_synthesisReJudge } from './synthesis/scheduled/fn_synthesisReJudge';
+export { fn_synthesisRecover } from './synthesis/scheduled/fn_synthesisRecover';
 
 import { dispatchSynthesisJobWrite } from './synthesis/asyncJob/fn_synthesisJobDispatch';
 
@@ -1291,7 +1292,7 @@ exports.liveSynthOnOptionCreate = createFirestoreFunction(
 		await liveSynthOnOptionCreate(event.data.data());
 	},
 	'liveSynthOnOptionCreate',
-	{ maxInstances: TRIGGER_MAX_INSTANCES.statementCreate },
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.statementCreate },
 );
 
 exports.liveSynthOnOptionUpdate = createFirestoreFunction(
@@ -1316,7 +1317,7 @@ exports.liveSynthOnOptionUpdate = createFirestoreFunction(
 		]);
 	},
 	'liveSynthOnOptionUpdate',
-	{ maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
 );
 
 // Living-only synthesis (Day 1–5). All entry points flow into `runSinglePipeline`.
@@ -1331,7 +1332,7 @@ exports.liveSynthOnOptionEvaluationChange = createFirestoreFunction(
 		await liveSynthOnOptionEvaluationChange(event.data.before.data(), event.data.after.data());
 	},
 	'liveSynthOnOptionEvaluationChange',
-	{ maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
 );
 
 export { processSynthesisQueue } from './synthesis/queue/processSynthesisQueue';

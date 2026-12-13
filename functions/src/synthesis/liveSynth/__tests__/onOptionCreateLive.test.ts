@@ -55,6 +55,12 @@ jest.mock('../auditLog', () => ({
 	recordLiveSynthEvent: (...args: unknown[]) => mockRecordLiveSynthEvent(...args),
 }));
 
+const mockMarkProcessed = jest.fn();
+jest.mock('../processedMarker', () => ({
+	...jest.requireActual('../processedMarker'),
+	markProcessed: (...args: unknown[]) => mockMarkProcessed(...args),
+}));
+
 import { liveSynthOnOptionCreate } from '../onOptionCreateLive';
 
 /**
@@ -546,4 +552,24 @@ describe('liveSynthOnOptionCreate', () => {
 		expect(mockGenerateEmbedding).toHaveBeenCalled();
 		expect(mockFindSimilarByEmbedding).toHaveBeenCalled();
 	}, 10000); // ensureEmbedding has a 5s wait loop; bump test timeout
+
+	it('leaves a processed marker once the pipeline finished', async () => {
+		setupFirestoreMockForGet();
+		mockGetBatchEmbeddings.mockResolvedValue(new Map([['opt1', [0.5, 0.5, 0.5]]]));
+		mockFindSimilarByEmbedding.mockResolvedValue([]);
+
+		await liveSynthOnOptionCreate(makeOption());
+
+		expect(mockMarkProcessed).toHaveBeenCalledWith('opt1', 'finished');
+	});
+
+	it('leaves no marker when the pipeline throws, so recovery picks the option up', async () => {
+		setupFirestoreMockForGet();
+		mockGetBatchEmbeddings.mockResolvedValue(new Map([['opt1', [0.5, 0.5, 0.5]]]));
+		mockFindSimilarByEmbedding.mockRejectedValue(new Error('vector search down'));
+
+		await liveSynthOnOptionCreate(makeOption());
+
+		expect(mockMarkProcessed).not.toHaveBeenCalled();
+	});
 });
