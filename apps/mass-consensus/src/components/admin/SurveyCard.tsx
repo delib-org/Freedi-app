@@ -8,6 +8,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { authedFetch } from '@/lib/api/authedFetch';
 import { Survey, SurveyStatus } from '@/types/survey';
 import ExportModal from './ExportModal';
+import { surveyResultsPath } from './surveyEditTabs';
 import styles from './Admin.module.scss';
 
 export interface SurveyStats {
@@ -160,6 +161,9 @@ export default function SurveyCard({ survey, stats, onDelete, onStatusChange }: 
           className={styles.cardAction}
         >
           {t('edit')}
+        </Link>
+        <Link href={surveyResultsPath(survey.surveyId)} className={styles.cardAction}>
+          {t('results')}
         </Link>
         {isActive && (
           <Link
