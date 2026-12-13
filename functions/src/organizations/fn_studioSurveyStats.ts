@@ -108,6 +108,14 @@ export const fn_studioSurveyStats = onCall(
 		});
 		if (ids.length === 0) return stats;
 
+		// A survey's creator tries it out and is never a participant, as in MC.
+		const surveyDocs = await Promise.all(
+			ids.map((id) => db.collection(Collections.surveys).doc(id).get()),
+		);
+		const creatorBySurvey = new Map(
+			surveyDocs.map((doc) => [doc.id, doc.data()?.creatorId as string | undefined]),
+		);
+
 		await Promise.all(
 			chunk(ids, IN_CHUNK).map(async (group) => {
 				const snap = await db
@@ -120,6 +128,8 @@ export const fn_studioSurveyStats = onCall(
 					if (data.isTestData === true) return;
 					const bucket = stats[data.surveyId as string];
 					if (!bucket) return;
+					const creatorId = creatorBySurvey.get(data.surveyId as string);
+					if (creatorId && data.userId === creatorId) return;
 					bucket.entered += 1;
 					if (hasFlowEngagement(data)) bucket.responded += 1;
 					if (data.isCompleted === true) bucket.completed += 1;

@@ -51,6 +51,8 @@ export {
 // Stats
 export {
   getBatchSurveyStats,
+  hasFlowEngagement,
+  isCountedParticipant,
   getSurveyStats,
 } from './surveyStats';
 export type { SurveyStatsOptions, SurveyStatsResult, QuestionFunnelItem } from './surveyStats';

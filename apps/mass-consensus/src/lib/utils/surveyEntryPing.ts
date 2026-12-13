@@ -5,6 +5,7 @@ import { participantFetch } from '@/lib/firebase/participantFetch';
  * counts in admin results.
  *
  * Guarded per page load so navigating between survey pages doesn't re-ping.
+ * A failed ping is forgotten, so the next survey screen that asks tries again.
  */
 
 const pingedSurveyIds = new Set<string>();
@@ -18,7 +19,12 @@ export function pingSurveyEntry(surveyId: string): void {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({}),
-  }).catch(() => {
-    // Non-blocking: entry tracking must never disturb the flow
-  });
+  })
+    .then((response) => {
+      if (!response.ok) pingedSurveyIds.delete(surveyId);
+    })
+    .catch(() => {
+      // Non-blocking: entry tracking must never disturb the flow
+      pingedSurveyIds.delete(surveyId);
+    });
 }

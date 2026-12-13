@@ -1,6 +1,7 @@
 import { getFirestoreAdmin } from '../admin';
 import { SURVEY_PROGRESS_COLLECTION } from './surveyHelpers';
 import { Collections } from '@freedi/shared-types';
+import type { Survey } from '@/types/survey';
 
 export interface SurveyStatsOptions {
   /** Include test data in stats (default: false) */
@@ -34,7 +35,7 @@ export interface SurveyStatsResult {
  * merely landed on the survey. Those must not count as "responses": a
  * response means the user advanced somewhere in the flow.
  */
-function hasFlowEngagement(data: FirebaseFirestore.DocumentData): boolean {
+export function hasFlowEngagement(data: FirebaseFirestore.DocumentData): boolean {
   return (
     data.isCompleted === true ||
     (Array.isArray(data.completedQuestionIds) && data.completedQuestionIds.length > 0) ||
@@ -46,15 +47,32 @@ function hasFlowEngagement(data: FirebaseFirestore.DocumentData): boolean {
   );
 }
 
+/** The survey fields the counts depend on. */
+export type CountedSurvey = Pick<Survey, 'surveyId' | 'creatorId'>;
+
+/**
+ * The survey's creator tries the survey out; they are never one of its
+ * participants, whether or not test mode was on.
+ */
+export function isCountedParticipant(
+  userId: string | undefined,
+  survey: Pick<Survey, 'creatorId'>
+): boolean {
+  return userId !== survey.creatorId;
+}
+
 /**
  * Get stats for multiple surveys in a single batch query
  * Much more efficient than calling getSurveyStats for each survey individually
  */
 export async function getBatchSurveyStats(
-  surveyIds: string[],
+  surveys: CountedSurvey[],
   options: SurveyStatsOptions = {}
 ): Promise<Record<string, SurveyStatsResult>> {
-  if (surveyIds.length === 0) return {};
+  if (surveys.length === 0) return {};
+
+  const surveyIds = surveys.map((survey) => survey.surveyId);
+  const surveyById = new Map(surveys.map((survey) => [survey.surveyId, survey]));
 
   const { includeTestData = false } = options;
   const db = getFirestoreAdmin();
@@ -78,6 +96,9 @@ export async function getBatchSurveyStats(
     for (const doc of progressSnapshot.docs) {
       const data = doc.data();
       const sid = data.surveyId as string;
+      const survey = surveyById.get(sid);
+      if (!survey || !isCountedParticipant(data.userId, survey)) continue;
+
       const isTest = data.isTestData === true;
 
       if (isTest && hasFlowEngagement(data)) {
@@ -112,7 +133,7 @@ export async function getBatchSurveyStats(
  * @param questionIds - If provided, also calculates per-question evaluation funnel
  */
 export async function getSurveyStats(
-  surveyId: string,
+  survey: CountedSurvey,
   options: SurveyStatsOptions = {},
   questionIds?: Array<{ id: string; text: string }>
 ): Promise<SurveyStatsResult> {
@@ -121,10 +142,12 @@ export async function getSurveyStats(
 
   const progressSnapshot = await db
     .collection(SURVEY_PROGRESS_COLLECTION)
-    .where('surveyId', '==', surveyId)
+    .where('surveyId', '==', survey.surveyId)
     .get();
 
-  const allDocs = progressSnapshot.docs;
+  const allDocs = progressSnapshot.docs.filter((doc) =>
+    isCountedParticipant(doc.data().userId, survey)
+  );
 
   // Separate test data from live data
   const liveDocs = allDocs.filter((doc) => doc.data().isTestData !== true);
@@ -170,7 +193,7 @@ export async function getSurveyStats(
   }
 
   // Per-question evaluation funnel
-  if (questionIds && questionIds.length > 0 && responseCount > 0) {
+  if (questionIds && questionIds.length > 0 && enteredCount > 0) {
     const funnelPromises = questionIds.map(async (q) => {
       // Count how many distinct users have a UserEvaluation doc for this question
       const evalSnapshot = await db
@@ -179,15 +202,16 @@ export async function getSurveyStats(
         .select('userId', 'isTestData')
         .get();
 
-      const usersEvaluated = includeTestData
-        ? evalSnapshot.docs.length
-        : evalSnapshot.docs.filter(doc => doc.data().isTestData !== true).length;
+      const usersEvaluated = evalSnapshot.docs
+        .map((doc) => doc.data())
+        .filter((data) => isCountedParticipant(data.userId, survey))
+        .filter((data) => includeTestData || data.isTestData !== true).length;
 
       return {
         questionId: q.id,
         questionText: q.text,
         usersEvaluated,
-        percentage: Math.round((usersEvaluated / responseCount) * 100),
+        percentage: Math.round((usersEvaluated / enteredCount) * 100),
       };
     });
 

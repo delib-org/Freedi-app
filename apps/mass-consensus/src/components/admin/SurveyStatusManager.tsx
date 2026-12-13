@@ -15,20 +15,12 @@ interface SurveyStatusManagerProps {
   onStatusChange: (updatedSurvey: Survey) => void;
 }
 
-interface QuestionFunnelItem {
-  questionId: string;
-  questionText: string;
-  usersEvaluated: number;
-  percentage: number;
-}
-
 interface SurveyStats {
   responseCount: number;
   completionCount: number;
   completionRate: number;
   testResponseCount?: number;
   testCompletionCount?: number;
-  questionFunnel?: QuestionFunnelItem[];
 }
 
 interface PilotDataCounts {
@@ -66,7 +58,7 @@ export default function SurveyStatusManager({ survey, onStatusChange }: SurveySt
 
         return;
       }
-      const response = await authedFetch(`/api/surveys/${survey.surveyId}/stats?includeFunnel=true`);
+      const response = await authedFetch(`/api/surveys/${survey.surveyId}/stats`);
       if (response.ok) {
         const data = await response.json();
         setStats(data);
@@ -400,96 +392,6 @@ export default function SurveyStatusManager({ survey, onStatusChange }: SurveySt
           )}
         </div>
       </div>
-
-      {/* Stats Section */}
-      {stats && (
-        <div className={styles.statsSection}>
-          <h3>{t('statistics')}</h3>
-          <p className={styles.statsNote}>
-            {(stats.testResponseCount ?? 0) > 0
-              ? `${t('liveResponses') || 'Live Responses'} (${t('excludingTestData') || 'excluding test data'})`
-              : ''
-            }
-          </p>
-          <div className={styles.statsGrid}>
-            <div className={styles.statCard}>
-              <span className={styles.statNumber}>{stats.responseCount}</span>
-              <span className={styles.statLabel}>{t('responses')}</span>
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statNumber}>{stats.completionCount}</span>
-              <span className={styles.statLabel}>{t('completions')}</span>
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statNumber}>{stats.completionRate}%</span>
-              <span className={styles.statLabel}>{t('completionRate')}</span>
-            </div>
-          </div>
-          {(stats.testResponseCount ?? 0) > 0 && (
-            <div className={styles.testStatsRow}>
-              <span className={styles.testStatsLabel}>{t('testData') || 'Test Data'}:</span>
-              <span>{stats.testResponseCount} {t('responses')}</span>
-              <span>|</span>
-              <span>{stats.testCompletionCount} {t('completions')}</span>
-            </div>
-          )}
-
-          {/* Per-question funnel */}
-          {stats.questionFunnel && stats.questionFunnel.length > 0 && (
-            <div className={styles.funnelSection}>
-              <h4 className={styles.funnelTitle}>{t('dropOffFunnel') || 'Drop-off Funnel'}</h4>
-              <div className={styles.funnelList}>
-                {/* Entry row */}
-                <div className={styles.funnelRow}>
-                  <div className={styles.funnelBarTrack}>
-                    <div className={styles.funnelBarFill} style={{ width: '100%' }} />
-                  </div>
-                  <div className={styles.funnelRowInfo}>
-                    <span className={styles.funnelRowLabel}>{t('enteredSurvey') || 'Entered survey'}</span>
-                    <span className={styles.funnelRowCount}>
-                      {stats.responseCount} <span className={styles.funnelRowPct}>(100%)</span>
-                    </span>
-                  </div>
-                </div>
-                {/* Per-question rows */}
-                {stats.questionFunnel.map((q, i) => (
-                  <div key={q.questionId} className={styles.funnelRow}>
-                    <div className={styles.funnelBarTrack}>
-                      <div
-                        className={styles.funnelBarFill}
-                        style={{ width: `${q.percentage}%` }}
-                      />
-                    </div>
-                    <div className={styles.funnelRowInfo}>
-                      <span className={styles.funnelRowLabel}>
-                        Q{i + 1}: {q.questionText}
-                      </span>
-                      <span className={styles.funnelRowCount}>
-                        {q.usersEvaluated} <span className={styles.funnelRowPct}>({q.percentage}%)</span>
-                      </span>
-                    </div>
-                  </div>
-                ))}
-                {/* Completed row */}
-                <div className={styles.funnelRow}>
-                  <div className={styles.funnelBarTrack}>
-                    <div
-                      className={`${styles.funnelBarFill} ${styles.funnelBarComplete}`}
-                      style={{ width: `${stats.completionRate}%` }}
-                    />
-                  </div>
-                  <div className={styles.funnelRowInfo}>
-                    <span className={styles.funnelRowLabel}>{t('completedSurvey') || 'Completed survey'}</span>
-                    <span className={styles.funnelRowCount}>
-                      {stats.completionCount} <span className={styles.funnelRowPct}>({stats.completionRate}%)</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Status Selection */}
       <div className={styles.statusSelection}>
