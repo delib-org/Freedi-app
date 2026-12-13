@@ -5,6 +5,7 @@ import { synthesisFlags } from '../featureFlags';
 import { runSinglePipeline } from '../pipeline/runSinglePipeline';
 import { embeddingService } from '../../services/embedding-service';
 import { embeddingCache } from '../../services/embedding-cache-service';
+import { markProcessed, shouldMarkProcessed } from './processedMarker';
 
 /**
  * Soft deadline for embedding generation. Past this the trigger gives up on
@@ -139,6 +140,9 @@ export async function liveSynthOnOptionCreate(rawStatement: unknown): Promise<vo
 			parent,
 			precomputedEmbedding: precomputed,
 		});
+		if (shouldMarkProcessed(result.reason)) {
+			await markProcessed(statement.statementId, 'finished');
+		}
 		logger.debug('liveSynth.onOptionCreate.pipelineResult', {
 			statementId: statement.statementId,
 			action: result.action,
