@@ -9,7 +9,17 @@ import {
   buildSurveyAccess,
 } from '@freedi/shared-types';
 import { authedFetch, NotAuthenticatedError } from '@/lib/api/authedFetch';
-import { logError } from '@/lib/utils/errorHandling';
+import { HttpError, httpErrorFromResponse, logError } from '@/lib/utils/errorHandling';
+
+const NO_ACCESS_STATUSES: readonly number[] = [403, 404];
+
+/**
+ * The server answers 404 rather than 403 to someone who may not see a survey,
+ * so either status means "this survey is not yours to manage".
+ */
+function isNoAccess(error: unknown): boolean {
+  return error instanceof HttpError && NO_ACCESS_STATUSES.includes(error.status);
+}
 
 /** A pending invitation as the roster endpoint returns it (no token hash). */
 export interface PendingInvitation {
@@ -35,6 +45,8 @@ export interface UseSurveyAdminsResult {
   invitations: PendingInvitation[];
   isLoading: boolean;
   error: string | null;
+  /** The signed-in user is neither the owner nor an admin of this survey */
+  hasNoAccess: boolean;
   refresh: () => Promise<void>;
 }
 
@@ -52,6 +64,7 @@ export function useSurveyAdmins(surveyId: string): UseSurveyAdminsResult {
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasNoAccess, setHasNoAccess] = useState(false);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -61,8 +74,7 @@ export function useSurveyAdmins(surveyId: string): UseSurveyAdminsResult {
       const response = await authedFetch(`/api/surveys/${surveyId}/admins`);
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error || 'Failed to load survey admins');
+        throw await httpErrorFromResponse(response, 'Failed to load survey admins');
       }
 
       const data = (await response.json()) as RosterResponse;
@@ -71,7 +83,18 @@ export function useSurveyAdmins(surveyId: string): UseSurveyAdminsResult {
       setAccess(data.access ?? buildSurveyAccess('viewer'));
       setAdmins(data.admins ?? []);
       setInvitations(data.invitations ?? []);
+      setHasNoAccess(false);
     } catch (err) {
+      // Opening a shared admin link without being an admin is an ordinary
+      // visit, not a failure: show it on screen, do not report it.
+      if (isNoAccess(err)) {
+        console.info('[useSurveyAdmins.refresh] No admin access to survey:', surveyId);
+        setAccess(null);
+        setHasNoAccess(true);
+
+        return;
+      }
+
       if (!(err instanceof NotAuthenticatedError)) {
         logError(err, {
           operation: 'useSurveyAdmins.refresh',
@@ -89,5 +112,5 @@ export function useSurveyAdmins(surveyId: string): UseSurveyAdminsResult {
     void refresh();
   }, [refresh]);
 
-  return { access, ownerId, admins, invitations, isLoading, error, refresh };
+  return { access, ownerId, admins, invitations, isLoading, error, hasNoAccess, refresh };
 }

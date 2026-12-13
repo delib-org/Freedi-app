@@ -3609,6 +3609,8 @@
   "youCanNowViewSurvey": "Sie können diese Umfrage und ihre Ergebnisse jetzt ansehen.",
   "openSurvey": "Umfrage öffnen",
   "backToSurveys": "Zurück zu den Umfragen",
+  "surveyNoAccessTitle": "Sie haben keinen Zugriff auf diese Umfrage",
+  "surveyNoAccessMessage": "Nur wer die Umfrage erstellt hat und ihre Administratoren können diese Seite öffnen. Bitten Sie um eine Einladung oder melden Sie sich mit dem eingeladenen Konto an.",
   "Add existing": "Vorhandene hinzufügen",
   "Add an existing question": "Eine vorhandene Frage hinzufügen",
   "Find a question": "Frage suchen",

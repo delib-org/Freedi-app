@@ -8,6 +8,7 @@ import SurveyShare from './SurveyShare';
 import SurveyStatusManager from './SurveyStatusManager';
 import SurveyResults from './SurveyResults';
 import SurveyAdminsPanel from './SurveyAdminsPanel';
+import SurveyNoAccess from './SurveyNoAccess';
 import { useSurveyAdmins } from '@/hooks/useSurveyAdmins';
 import type { SurveyEditTab } from './surveyEditTabs';
 
@@ -76,6 +77,12 @@ export default function SurveyEditView({
     cursor: 'pointer',
     fontWeight: 600,
   });
+
+  if (roster.hasNoAccess) return <SurveyNoAccess />;
+
+  // Nothing of the survey shows until we know the visitor may see it. A later
+  // roster refresh keeps `access`, so it never unmounts an open editor.
+  if (roster.isLoading && !roster.access) return <p role="status">{t('loading')}</p>;
 
   return (
     <div>

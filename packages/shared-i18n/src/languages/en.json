@@ -4326,6 +4326,8 @@
   "youCanNowViewSurvey": "You can now view this survey and its results.",
   "openSurvey": "Open the survey",
   "backToSurveys": "Back to surveys",
+  "surveyNoAccessTitle": "You don't have access to this survey",
+  "surveyNoAccessMessage": "Only its owner and admins can open this page. Ask the survey owner to invite you, or sign in with the account that was invited.",
   "Add existing": "Add existing",
   "Add an existing question": "Add an existing question",
   "Find a question": "Find a question",

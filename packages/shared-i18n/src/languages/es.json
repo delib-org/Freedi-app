@@ -3609,6 +3609,8 @@
   "youCanNowViewSurvey": "Ya puedes ver esta encuesta y sus resultados.",
   "openSurvey": "Abrir la encuesta",
   "backToSurveys": "Volver a las encuestas",
+  "surveyNoAccessTitle": "No tienes acceso a esta encuesta",
+  "surveyNoAccessMessage": "Solo quien creó la encuesta y sus administradores pueden abrir esta página. Pide una invitación o inicia sesión con la cuenta invitada.",
   "Add existing": "Añadir existente",
   "Add an existing question": "Añadir una pregunta existente",
   "Find a question": "Buscar una pregunta",

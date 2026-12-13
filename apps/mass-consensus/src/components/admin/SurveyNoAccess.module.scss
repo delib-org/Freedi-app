@@ -1,0 +1,47 @@
+// Shown in place of the survey to a signed-in user who does not manage it
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 460px;
+  width: 100%;
+  margin: 4rem auto;
+  padding: 2rem;
+  text-align: center;
+  background: var(--card-default);
+  border: 1px solid var(--btn-secondary);
+  border-radius: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+
+.message {
+  margin: 0;
+  color: var(--text-body);
+  line-height: 1.6;
+}
+
+.button {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  background: var(--btn-primary);
+  color: var(--white, #ffffff);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--btn-primary-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
