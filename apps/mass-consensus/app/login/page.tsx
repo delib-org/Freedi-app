@@ -28,7 +28,7 @@ export default function LoginPage() {
 
   // Redirect if already logged in
   useEffect(() => {
-    console.info('[LoginPage] Auth state:', { user: user?.email || null, isLoading, redirectUrl });
+    console.info('[LoginPage] Auth state:', { hasUser: user !== null, isLoading, redirectUrl });
     // Every visitor has an anonymous user now; only a real account counts here.
     if (isAuthenticated && !isLoading) {
       console.info('[LoginPage] User logged in, redirecting to:', redirectUrl);

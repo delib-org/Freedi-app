@@ -98,7 +98,8 @@ export function warmGoogleSignIn(): Promise<unknown> {
 export async function signInWithGoogle(): Promise<User | null> {
   try {
     const result = await signInWithPopup(auth, googleProvider, popupResolver);
-    console.info('[Firebase] Sign in successful:', result.user.email);
+    // No email here: Sentry keeps console lines with every later error.
+    console.info('[Firebase] Sign in successful');
     return result.user;
   } catch (error) {
     if (isUserCancelledAuthError(error)) {
