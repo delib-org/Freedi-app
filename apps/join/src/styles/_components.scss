@@ -6279,3 +6279,108 @@ $facilitator-panel-width: 300px;
     }
   }
 }
+
+// Phone: the facilitator opens the wall on a handset. The projector row layout
+// has no room there, so the header wraps (title on its own line, then count,
+// QR and actions) and each item stacks the question above its suggestion.
+@media (max-width: 640px) {
+  .presentation {
+    gap: var(--space-md);
+    padding: var(--space-md);
+
+    &__header {
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      padding-block-end: var(--space-sm);
+
+      .qr-share {
+        order: 2;
+        padding: var(--space-xs);
+      }
+
+      .qr-share__body {
+        display: none;
+      }
+
+      .qr-share__canvas {
+        width: 64px;
+        height: 64px;
+        padding: var(--space-xs);
+      }
+    }
+
+    &__title {
+      flex: 1 1 100%;
+      font-size: var(--font-size-lg);
+      line-height: var(--line-height-snug);
+      white-space: normal;
+    }
+
+    &__counter {
+      flex: 1 1 auto;
+      order: 1;
+      font-size: var(--font-size-base);
+    }
+
+    &__actions {
+      flex: 1 1 100%;
+      order: 3;
+
+      .presentation__action {
+        flex: 1 1 0;
+      }
+    }
+
+    // On a handset the facilitator reads the wall alone, so it may scroll.
+    &__feed {
+      gap: var(--space-sm);
+      overflow-y: auto;
+    }
+
+    &__empty {
+      font-size: var(--font-size-lg);
+    }
+
+    &__item {
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+
+      &--new {
+        outline-width: 3px;
+        outline-offset: -3px;
+      }
+    }
+
+    &__mark {
+      width: 8px;
+      margin-inline-start: 0;
+    }
+
+    &__line {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-xs);
+    }
+
+    &__question {
+      flex: 0 0 auto;
+      font-size: var(--font-size-sm);
+    }
+
+    &__arrow {
+      display: none;
+    }
+
+    &__suggestion {
+      font-size: var(--font-size-base);
+    }
+  }
+}
+
+// No hover on touch screens: the facilitator's Hide control is always there.
+@media (hover: none) {
+  .presentation__hide {
+    opacity: 1;
+  }
+}

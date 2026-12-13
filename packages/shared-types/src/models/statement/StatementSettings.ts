@@ -341,11 +341,10 @@ export const StatementSettingsSchema = object({
 	minJoinMembers: optional(number()), // Minimum members per option (for visual indicator)
 	maxJoinMembers: optional(number()), // Maximum members per option (for visual indicator + split trigger)
 	showEvaluation: optional(boolean()),
-	// Join app: when undefined or true, every option card renders the join
-	// row (Activist / Organizer buttons, or single Join when dualRoleJoin
-	// is explicitly false). Set false to hide all join buttons — admins use
-	// this for a pure-evaluation round. Default ON ("opt-out") so a fresh
-	// question keeps the join experience the participant expects.
+	// Join app: when true, every option card renders the join row (Activist /
+	// Organizer buttons, or single Join when dualRoleJoin is explicitly
+	// false). Default OFF (undefined/false): a fresh question is a pure
+	// evaluation round until the facilitator switches joining on.
 	showJoining: optional(boolean()),
 	// Join app: when true, every option card renders the results strip
 	// (consensus / average / evaluators) regardless of whether the 5-face

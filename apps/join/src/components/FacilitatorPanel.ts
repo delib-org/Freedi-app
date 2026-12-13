@@ -621,12 +621,12 @@ async function flipShowEvaluation(question: Statement): Promise<void> {
 }
 
 /** Show or hide the activist / organizer join row on every option card. The
- *  default is ON (`showJoining ?? true`) so existing questions keep the join
- *  experience the participant expects — admins explicitly write `false` to
- *  collapse the card to a pure-evaluation surface. Parallel to the
+ *  default is OFF (`showJoining ?? false`): a question starts as a pure
+ *  evaluation surface and the facilitator switches joining on when the room
+ *  is ready to commit. Parallel to the
  *  showEvaluation toggle above; the two combine independently. */
 async function flipShowJoining(question: Statement): Promise<void> {
-	const next = !(question.statementSettings?.showJoining ?? true);
+	const next = !(question.statementSettings?.showJoining ?? false);
 	await writeScopeSetting({ statementSettings: { showJoining: next } });
 }
 
@@ -1671,7 +1671,7 @@ export const FacilitatorPanel: m.Component = {
 		// Default ON ("opt-out"): undefined here means a fresh question that
 		// hasn't yet been touched by the facilitator should still surface
 		// joining as the primary participant action.
-		const showJoiningOn = hasQuestion ? (question!.statementSettings?.showJoining ?? true) : true;
+		const showJoiningOn = hasQuestion ? (question!.statementSettings?.showJoining ?? false) : false;
 		const main = getMainStatement();
 		// QR sharing follows the admin's location. On the hub the toggle writes to
 		// the main statement and the QR encodes the workspace URL; inside a
