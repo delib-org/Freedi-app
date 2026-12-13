@@ -80,6 +80,9 @@ export async function getBatchSurveyStats(
       const sid = data.surveyId as string;
       const isTest = data.isTestData === true;
 
+      if (isTest && hasFlowEngagement(data)) {
+        results[sid].testResponseCount = (results[sid].testResponseCount ?? 0) + 1;
+      }
       if (!includeTestData && isTest) continue;
 
       if (hasFlowEngagement(data)) {

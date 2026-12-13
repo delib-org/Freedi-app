@@ -22,7 +22,7 @@ jest.mock('@/lib/utils/logger', () => ({
   },
 }));
 
-import { getSurveyStats } from '../surveyStats';
+import { getBatchSurveyStats, getSurveyStats } from '../surveyStats';
 
 interface ProgressDocData {
   surveyId: string;
@@ -93,5 +93,26 @@ describe('getSurveyStats - entry tracking', () => {
     expect(allStats.enteredCount).toBe(3);
     expect(allStats.responseCount).toBe(2);
     expect(allStats.completionCount).toBe(1);
+  });
+});
+
+describe('getBatchSurveyStats - test data', () => {
+  it('reports test responses next to the real count instead of hiding them', async () => {
+    mockProgressDocs([
+      { surveyId: 's1', userId: 'u1', completedQuestionIds: ['q1'] },
+      { surveyId: 's1', userId: 'u2', completedQuestionIds: ['q1'], isTestData: true },
+      { surveyId: 's1', userId: 'u3', isCompleted: true, isTestData: true },
+      // Landed in test mode but never did anything
+      { surveyId: 's1', userId: 'u4', currentQuestionIndex: 0, isTestData: true },
+    ]);
+
+    const { s1 } = await getBatchSurveyStats(['s1']);
+
+    expect(s1).toEqual({
+      responseCount: 1,
+      completionCount: 0,
+      completionRate: 0,
+      testResponseCount: 2,
+    });
   });
 });

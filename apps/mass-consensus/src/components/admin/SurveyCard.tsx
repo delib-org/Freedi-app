@@ -15,6 +15,8 @@ export interface SurveyStats {
   responseCount: number;
   completionCount: number;
   completionRate: number;
+  /** Responses collected in test mode; not part of responseCount */
+  testResponseCount?: number;
 }
 
 interface SurveyCardProps {
@@ -89,6 +91,7 @@ export default function SurveyCard({ survey, stats, onDelete, onStatusChange }: 
     window.URL.revokeObjectURL(url);
   };
 
+  const testResponseCount = stats?.testResponseCount ?? 0;
   const isDraft = survey.status === SurveyStatus.draft;
   const isActive = survey.status === SurveyStatus.active;
 
@@ -97,9 +100,14 @@ export default function SurveyCard({ survey, stats, onDelete, onStatusChange }: 
       {/* Header with title and status */}
       <div className={styles.cardHeader}>
         <h3 className={styles.cardTitle}>{survey.title}</h3>
-        <span className={`${styles.statusBadge} ${getStatusBadgeClass()}`}>
-          {t(survey.status || 'draft')}
-        </span>
+        <div className={styles.cardBadges}>
+          {survey.isTestMode && (
+            <span className={styles.testModeBadge}>{t('testMode')}</span>
+          )}
+          <span className={`${styles.statusBadge} ${getStatusBadgeClass()}`}>
+            {t(survey.status || 'draft')}
+          </span>
+        </div>
       </div>
 
       {/* Description */}
@@ -131,6 +139,11 @@ export default function SurveyCard({ survey, stats, onDelete, onStatusChange }: 
                 style={{ width: `${stats.completionRate}%` }}
               />
             </div>
+            {testResponseCount > 0 && (
+              <p className={styles.testResponsesNote}>
+                {testResponseCount} {t('testResponsesNotCounted')}
+              </p>
+            )}
           </>
         ) : (
           <div className={styles.noStats}>

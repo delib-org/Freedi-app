@@ -51,7 +51,11 @@ describe('checkAnswer', () => {
 
     expect(outcome).toEqual({ status: 'added', result: { kind: 'added' } });
     expect(onSaving).toHaveBeenCalledTimes(1);
-    expect(bodyOf(stub.callsTo('submit')[0])).toEqual({ solutionText: TEXT, existingStatementId: null });
+    expect(bodyOf(stub.callsTo('submit')[0])).toEqual({
+      solutionText: TEXT,
+      existingStatementId: null,
+      surveyId: 's1',
+    });
   });
 
   it('asks the participant when a similar answer exists and auto-merge is off', async () => {
@@ -78,6 +82,7 @@ describe('checkAnswer', () => {
       targetStatementId: 'existing-1',
       solutionText: TEXT,
       autoMerge: true,
+      surveyId: 's1',
     });
     expect(mockSubmitRating).toHaveBeenCalledWith(QUESTION_ID, 'merged-1', 1, 'u1', 'Dana', 's1');
   });

@@ -1,6 +1,4 @@
-const SURVEY_EDIT_TABS = ['share', 'status', 'edit', 'results', 'admins'] as const;
-
-export type SurveyEditTab = (typeof SURVEY_EDIT_TABS)[number];
+export type SurveyEditTab = 'share' | 'status' | 'edit' | 'results' | 'admins';
 
 /** Tabs a link may open directly. The others wait for the caller's access to load. */
 const LINKABLE_TABS: readonly SurveyEditTab[] = ['share', 'results', 'admins'];

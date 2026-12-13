@@ -118,6 +118,7 @@ export {
   unmarkRetroactiveTestData,
   getRetroactiveTestDataCounts,
 } from './surveyTestData';
+export { releaseTestParticipant, releaseTestParticipantById } from './releaseTestParticipant';
 export type {
   TestDataCounts,
   ClearTestDataResult,
