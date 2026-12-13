@@ -1085,11 +1085,13 @@ export function getMainStatement(): Statement | null {
 }
 
 /** Hub-scoped permission: has the admin allowed participants to move between
- *  sub-questions on their own? When false (the default) participants only move
- *  where `powerFollowMe` sends them — hub cards are inert and no Back button is
+ *  sub-questions on their own? On by default — a room nobody configured must
+ *  not leave participants stuck on a hub of inert cards. Only an explicit
+ *  `false` (the facilitator switched it off) restricts them to where
+ *  `powerFollowMe` sends them: hub cards go inert and no Back button is
  *  rendered inside a question. Admins always navigate freely regardless. */
 export function isParticipantNavigationAllowed(): boolean {
-	return mainStatement?.statementSettings?.allowParticipantNavigation === true;
+	return mainStatement?.statementSettings?.allowParticipantNavigation !== false;
 }
 
 export function getSubQuestions(): Statement[] {

@@ -438,10 +438,10 @@ export const StatementSettingsSchema = object({
 	// still showing the question; 'closed' replaces the question with a
 	// "This question is closed" screen.
 	questionStatus: optional(QuestionStatusSchema),
-	// Join app: when true, participants (not just admins) may navigate the hub
-	// on their own — sub-question cards become clickable and a Back button
-	// appears inside each question. Default (undefined/false) keeps the
-	// facilitator-led flow where `powerFollowMe` is the only way to move.
+	// Join app: participants (not just admins) may navigate the hub on their
+	// own — sub-question cards are clickable and a Back button appears inside
+	// each question. On by default (undefined/true); only an explicit false
+	// gives the facilitator-led flow where `powerFollowMe` is the only way to move.
 	// Hub-scoped — only honoured on the main (top-parent) statement.
 	allowParticipantNavigation: optional(boolean()),
 	// join-class: the lesson's step plan + current step. Main (workspace) statement only.

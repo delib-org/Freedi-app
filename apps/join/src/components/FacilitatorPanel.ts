@@ -496,10 +496,10 @@ async function flipShowQR(target: Statement, scope: 'hub' | 'question'): Promise
 
 /** Hub-scoped: writes to the *main* statement so the permission applies to the
  *  whole workspace. When on, participants can open any sub-question from the
- *  hub themselves and get a Back button inside each question; when off (the
- *  default) they only move where "Follow me" sends them. */
+ *  hub themselves and get a Back button inside each question (the default);
+ *  when off they only move where "Follow me" sends them. */
 async function flipAllowParticipantNavigation(main: Statement): Promise<void> {
-	const next = !(main.statementSettings?.allowParticipantNavigation ?? false);
+	const next = !(main.statementSettings?.allowParticipantNavigation ?? true);
 	await setMainStatementSetting(main.statementId, {
 		statementSettings: { allowParticipantNavigation: next },
 	});
@@ -1691,7 +1691,7 @@ export const FacilitatorPanel: m.Component = {
 		// non-facilitated routes (`/q/:qid`) where there's no hub to navigate.
 		const canFlipNavigation = main !== null && Boolean(mainId);
 		const allowNavigationOn = canFlipNavigation
-			? (main!.statementSettings?.allowParticipantNavigation ?? false)
+			? (main!.statementSettings?.allowParticipantNavigation ?? true)
 			: false;
 
 		const positioned = handleY !== null;
