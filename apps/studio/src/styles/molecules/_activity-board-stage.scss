@@ -134,6 +134,33 @@
 		text-align: end;
 	}
 
+	// Results / Run: flat tinted buttons on the row itself.
+	&__actions {
+		display: flex;
+		flex: 0 0 auto;
+		flex-wrap: wrap;
+		gap: var(--space-xs);
+	}
+
+	&__action {
+		appearance: none;
+		min-block-size: 2.75rem;
+		margin: 0;
+		padding: 0 var(--space-md);
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--wash-primary);
+		color: var(--text-title);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+		}
+	}
+
 	&__menu {
 		display: flex;
 		flex: 0 0 auto;
@@ -201,6 +228,7 @@
 	}
 
 	@media (prefers-contrast: more) {
+		&__action,
 		&__remove {
 			background: transparent;
 			outline: 1px solid var(--text-title);
