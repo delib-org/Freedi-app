@@ -11,6 +11,7 @@ jest.mock('../verdict-cache-service', () => ({
 	judgeSemanticEquivalenceCached: jest.fn(),
 }));
 
+import { logger } from 'firebase-functions';
 import { judgeAutoMerge, type AutoMergeJudge } from '../auto-merge-gate';
 import type { EquivalenceVerdict } from '../semantic-equivalence-service';
 
@@ -63,13 +64,17 @@ describe('judgeAutoMerge', () => {
 		);
 	});
 
-	it('refuses and logs when the judge times out', async () => {
+	it('refuses without reporting an error when the judge times out', async () => {
 		const judge: AutoMergeJudge = () => new Promise(() => undefined);
 		const decision = await judgeAutoMerge(input, judge, 5);
 
 		expect(decision).toMatchObject({ allowed: false, verdict: 'judge-error' });
 		expect(decision.reason).toMatch(/timed out/);
-		expect(logError).toHaveBeenCalled();
+		expect(logError).not.toHaveBeenCalled();
+		expect(logger.info).toHaveBeenCalledWith(
+			'autoMergeGate.timeout',
+			expect.objectContaining({ questionId: 'q1', targetStatementId: 't1' }),
+		);
 	});
 
 	it('refuses when the judge returns no verdict', async () => {
