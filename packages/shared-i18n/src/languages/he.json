@@ -4364,6 +4364,8 @@
   "youCanNowViewSurvey": "מעכשיו אפשר לראות את הסקר הזה ואת התוצאות שלו.",
   "openSurvey": "פתיחת הסקר",
   "backToSurveys": "חזרה לסקרים",
+  "surveyNoAccessTitle": "אין לך גישה לסקר הזה",
+  "surveyNoAccessMessage": "רק מי שיצר את הסקר והמנהלים שלו יכולים לפתוח את העמוד הזה. אפשר לבקש הזמנה ממי שיצר את הסקר, או להתחבר עם החשבון שהוזמן.",
   "Add existing": "הוספת שאלה קיימת",
   "Add an existing question": "הוספת שאלה קיימת",
   "Find a question": "חיפוש שאלה",

@@ -108,12 +108,18 @@ export async function judgeAutoMerge(
 
 		return { allowed: false, verdict: result.verdict, reason: result.reason };
 	} catch (error) {
-		logError(error, {
-			operation: 'autoMergeGate.judgeAutoMerge',
-			userId,
-			statementId: targetStatementId,
-			metadata: { questionId, timeoutMs },
-		});
+		// A slow judge is expected now and then, and refusing the merge is the
+		// designed answer, so it goes to the function log and not to Sentry.
+		if (error instanceof JudgeTimeoutError) {
+			logger.info('autoMergeGate.timeout', { questionId, targetStatementId, timeoutMs });
+		} else {
+			logError(error, {
+				operation: 'autoMergeGate.judgeAutoMerge',
+				userId,
+				statementId: targetStatementId,
+				metadata: { questionId, timeoutMs },
+			});
+		}
 
 		return {
 			allowed: false,

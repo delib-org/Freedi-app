@@ -3609,6 +3609,8 @@
   "youCanNowViewSurvey": "Je kunt deze enquête en de resultaten nu bekijken.",
   "openSurvey": "Enquête openen",
   "backToSurveys": "Terug naar enquêtes",
+  "surveyNoAccessTitle": "Je hebt geen toegang tot deze enquête",
+  "surveyNoAccessMessage": "Alleen de maker van de enquête en de beheerders kunnen deze pagina openen. Vraag om een uitnodiging of log in met het uitgenodigde account.",
   "Add existing": "Bestaande toevoegen",
   "Add an existing question": "Een bestaande vraag toevoegen",
   "Find a question": "Zoek een vraag",

@@ -958,6 +958,8 @@
  "surveyDescriptionPlaceholder",
  "surveyFlow",
  "surveyLink",
+ "surveyNoAccessMessage",
+ "surveyNoAccessTitle",
  "surveyNotActiveWarning",
  "surveyOwner",
  "surveyOwnerHint",
