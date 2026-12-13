@@ -5,9 +5,14 @@ import { Collections } from '@freedi/shared-types';
 import { upsertEvaluation } from '@/lib/firebase/evaluations/evaluationWrites';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/utils/rateLimit';
 import { logger } from '@/lib/utils/logger';
+import type { Survey } from '@/types/survey';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
-import { getSurveyById, getStatementIdForSurvey } from '@/lib/firebase/surveys';
+import {
+  getSurveyById,
+  getStatementIdForSurvey,
+  releaseTestParticipant,
+} from '@/lib/firebase/surveys';
 
 /**
  * POST /api/evaluations/[id]
@@ -75,8 +80,9 @@ export async function POST(
     // polarization index uses this to look up the evaluator's demographic
     // answers directly instead of walking the parent chain.
     let demographicAnchorId: string | undefined;
+    let survey: Survey | null = null;
     if (typeof surveyId === 'string' && surveyId) {
-      const survey = await getSurveyById(surveyId);
+      survey = await getSurveyById(surveyId);
       if (survey) {
         demographicAnchorId = getStatementIdForSurvey(survey);
       } else {
@@ -94,6 +100,8 @@ export async function POST(
       evaluation,
       demographicAnchorId,
     });
+
+    if (survey) await releaseTestParticipant(survey, userId, parentId);
 
     // Research logging — check parent question's settings
     const topParentId = statement?.topParentId || parentId;

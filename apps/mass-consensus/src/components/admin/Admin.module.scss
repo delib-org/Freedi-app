@@ -1028,6 +1028,19 @@
   transition: width 0.3s ease;
 }
 
+.testResponsesNote {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-body, #4a5568);
+}
+
+.cardBadges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .noStats {
   text-align: center;
   color: var(--text-muted, #a0aec0);
@@ -1036,11 +1049,15 @@
 
 .cardActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: auto;
 }
 
 .cardAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 1;
   padding: 0.5rem 0.75rem;
   font-size: 0.8rem;
@@ -2105,7 +2122,8 @@
 .testModeBadge {
   display: inline-block;
   padding: 0.25rem 0.75rem;
-  background: #fbbf24;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid currentColor;
   color: var(--mc-warning-text, #92400e);
   font-size: 0.75rem;
   font-weight: 600;

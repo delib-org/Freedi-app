@@ -988,6 +988,7 @@
  "testModeDescription",
  "testModeWarning",
  "testResponses",
+ "testResponsesNotCounted",
  "text",
  "textarea",
  "thankYouForParticipating",
