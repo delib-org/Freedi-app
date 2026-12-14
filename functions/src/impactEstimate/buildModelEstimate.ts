@@ -1,5 +1,6 @@
 import { computeCard } from '@freedi/simulation-model';
 import type { ComputableCard, ModelPack } from '@freedi/simulation-model';
+import { withoutAssumptionLabel } from './sanitize';
 import type { ReadyEstimateFields } from './types';
 
 /**
@@ -51,7 +52,7 @@ export function buildModelEstimate(
 		},
 		collective: { title: computed.collectiveTitle, sentences: computed.collectiveSentences },
 		whoPays: { title: pack.blockTitles.whoPays, rows: computed.whoPays },
-		mainAssumption: computed.mainAssumption,
+		mainAssumption: withoutAssumptionLabel(computed.mainAssumption),
 		gaps: card.gaps.slice(0, MAX_GAPS),
 		disputed: isDisputedCard(card),
 	};

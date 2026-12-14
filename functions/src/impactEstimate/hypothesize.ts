@@ -3,7 +3,14 @@ import type { ImpactEstimatePayer } from '@freedi/shared-types';
 import type { MechanismCard, ModelPack } from '@freedi/simulation-model';
 import { runModelStep } from './askModel';
 import { HYPOTHESIS_SYSTEM, buildHypothesisInput } from './prompts';
-import { clampText, cleanText, parseJsonObject, requiredText, textList } from './sanitize';
+import {
+	clampText,
+	cleanText,
+	parseJsonObject,
+	requiredText,
+	textList,
+	withoutAssumptionLabel,
+} from './sanitize';
 import { ModelAnswerError } from './types';
 import type { AskModel, ReadyEstimateFields } from './types';
 
@@ -93,7 +100,9 @@ export function readHypothesis(raw: string): HypothesisDraft {
 		whoPays: readPayers(answer.whoPays),
 		// The contract has no field for evidence: what the model is certain of closes the reasoning.
 		reasoning: [reasoning, ...evidence].join(' '),
-		mainAssumption: requiredText(answer.mainAssumption, 'mainAssumption', SENTENCE_MAX_LENGTH),
+		mainAssumption: withoutAssumptionLabel(
+			requiredText(answer.mainAssumption, 'mainAssumption', SENTENCE_MAX_LENGTH),
+		),
 		gaps: textList(answer.gaps ?? [], 'gaps', MAX_GAPS, SENTENCE_MAX_LENGTH),
 		disputed: answer.disputed === true,
 	};

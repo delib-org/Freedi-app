@@ -77,6 +77,20 @@ describe('EstimatePage', () => {
 		expect(document.activeElement).toBe(root.querySelector('h1'));
 	});
 
+	it("a pack's short points are a list, one per line; full sentences stay one paragraph", () => {
+		const points = ['מחירי המותגים יורדים', 'גם משפחה שלא שינתה דבר חוסכת'];
+		const root = page({
+			estimate: estimateOf({
+				collective: { title: 'אם רבים יעשו זאת', sentences: points },
+				gaps: ['משפט ראשון.', 'משפט שני.'],
+			}),
+		});
+		const items = [...root.querySelectorAll('.model-list__item')].map((li) => li.textContent);
+
+		expect(items).toEqual(points);
+		expect(root.textContent).toContain('משפט ראשון. משפט שני.');
+	});
+
 	it('a hypothesis says so and offers no model', () => {
 		const root = page({ estimate: estimateOf({ kind: 'hypothesis', packId: null, cardId: null }) });
 

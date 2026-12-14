@@ -41,7 +41,8 @@ describe('runEstimatePipeline: a matched card with formulas', () => {
 			},
 			collective: { title: pack.blockTitles.collective, sentences: computed.collectiveSentences },
 			whoPays: { title: pack.blockTitles.whoPays, rows: computed.whoPays },
-			mainAssumption: computed.mainAssumption,
+			// The page's heading already says "ההנחה המרכזית": the card's own opening label is dropped.
+			mainAssumption: 'משפחה יכולה להחליף 40% מסל המזון שלה במוצרים לא ממותגים.',
 			gaps: card.gaps.slice(0, 3),
 			disputed: false,
 		});
@@ -124,6 +125,8 @@ describe('runEstimatePipeline: no card can compute the proposal', () => {
 				title: pack.blockTitles.whoPays,
 				rows: [{ who: 'תקציב המדינה', text: 'פחות הכנסות ממסים' }],
 			},
+			// The fixture's answer opens with the page's own heading; it is not said twice.
+			mainAssumption: 'הרשתות מעבירות את רוב ההנחה לקונים.',
 			disputed: false,
 		});
 		expect(estimate?.personal.headline).toBeUndefined();

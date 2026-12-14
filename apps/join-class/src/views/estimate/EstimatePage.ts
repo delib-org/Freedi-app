@@ -40,13 +40,25 @@ function titleOf(title: string | undefined, fallback: FallbackTitle): string {
 	return title?.trim() || t(`estimate.page.block.${fallback}`);
 }
 
-function paragraphs(sentences: readonly string[] | undefined): m.Children {
-	const text = (sentences ?? [])
-		.map((sentence) => sentence.trim())
-		.filter(Boolean)
-		.join(' ');
+/** A sentence that closes itself: several of them read as one paragraph. */
+const CLOSED_SENTENCE = /[.!?…:]$/;
 
-	return text ? m('p.estimate-card__text', { dir: 'auto' }, text) : null;
+/**
+ * A block's sentences. Full sentences run on as one paragraph; a pack's short
+ * points come without a full stop, so they are a list, one point per line
+ * (joined, they would read as one endless sentence).
+ */
+function paragraphs(sentences: readonly string[] | undefined): m.Children {
+	const shown = (sentences ?? []).map((sentence) => sentence.trim()).filter(Boolean);
+	if (shown.length === 0) return null;
+	if (shown.length === 1 || shown.every((sentence) => CLOSED_SENTENCE.test(sentence))) {
+		return m('p.estimate-card__text', { dir: 'auto' }, shown.join(' '));
+	}
+
+	return m(
+		'ul.model-list',
+		shown.map((sentence) => m('li.model-list__item', { dir: 'auto' }, sentence)),
+	);
 }
 
 function hasContent(block: ImpactEstimateBlock | undefined): block is ImpactEstimateBlock {

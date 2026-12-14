@@ -25,6 +25,19 @@ export function cleanText(text: string): string {
 	return scrubDashes(text).replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * The explanation page prints the main assumption under its own heading, "ההנחה
+ * המרכזית". A card (and a model, copying the cards) opens the sentence with the
+ * same words, which would then be read twice: the opening label is dropped.
+ */
+const ASSUMPTION_LABEL = /^ההנחה המרכזית\s*[:,]?\s*/;
+
+export function withoutAssumptionLabel(text: string): string {
+	const body = text.trim().replace(ASSUMPTION_LABEL, '');
+
+	return body === '' ? text.trim() : body;
+}
+
 /** At most `max` characters, cut at a word when one is near, with an ellipsis. */
 export function clampText(text: string, max: number): string {
 	if (text.length <= max) return text;

@@ -94,6 +94,40 @@ describe('EstimateSnapshot: a line is taken when the list refreshes, never under
 		expect(snapshot.of('p2')).toBeNull();
 	});
 
+	it('the switch turned on over cards already on screen: no line until the list changes', () => {
+		const snapshot = new EstimateSnapshot();
+		const estimates = { p1: estimateOf(), p2: estimateOf({ proposalId: 'p2' }) };
+		snapshot.sync(null, ['p1']);
+		snapshot.sync(source(estimates, false), ['p1']);
+		snapshot.sync(source(estimates), ['p1']);
+		expect(snapshot.of('p1')).toBeNull();
+		snapshot.sync(source(estimates), ['p1', 'p2']);
+
+		expect(snapshot.of('p1')?.proposalId).toBe('p1');
+		expect(snapshot.of('p2')?.proposalId).toBe('p2');
+	});
+
+	it("the switch turned on, mode 'new': the served cards stay bare, the next batch has its lines", () => {
+		const snapshot = new EstimateSnapshot();
+		const estimates = { p1: estimateOf(), p2: estimateOf({ proposalId: 'p2' }) };
+		snapshot.sync(null, ['p1'], 'new');
+		snapshot.sync(source(estimates), ['p1'], 'new');
+		snapshot.sync(source(estimates), ['p1', 'p2'], 'new');
+
+		expect(snapshot.of('p1')).toBeNull();
+		expect(snapshot.of('p2')?.proposalId).toBe('p2');
+	});
+
+	it('a list first drawn with the switch already on takes its lines when the estimates load', () => {
+		const snapshot = new EstimateSnapshot();
+		const estimates = { p1: estimateOf() };
+		snapshot.sync(null, []);
+		snapshot.sync(source(estimates, false), ['p1']);
+		snapshot.sync(source(estimates), ['p1']);
+
+		expect(snapshot.of('p1')?.proposalId).toBe('p1');
+	});
+
 	it('forgets everything when the class stops seeing estimates', () => {
 		const snapshot = new EstimateSnapshot();
 		snapshot.sync(source({ p1: estimateOf() }), ['p1']);
