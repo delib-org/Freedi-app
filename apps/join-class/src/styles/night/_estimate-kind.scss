@@ -1,0 +1,27 @@
+// =============================================================================
+// Night — the estimate's kind ("לפי המודל" / "השערה"): a small white pill with
+// the kind in words, green ink for a model, orange ink for a hypothesis. On a
+// card and on the sky alike. Used by the line (c3.scss) and the page
+// (estimate.scss).
+// =============================================================================
+
+@use 'mixins' as *;
+
+#{$night} .estimate-kind {
+  min-block-size: 22px;
+  padding: 1px 10px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--night-radius-pill);
+  background: var(--night-card-top);
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+#{$night} .estimate-kind--model {
+  color: var(--night-card-good-ink);
+}
+
+#{$night} .estimate-kind--hypothesis {
+  color: var(--night-card-primary-ink);
+}

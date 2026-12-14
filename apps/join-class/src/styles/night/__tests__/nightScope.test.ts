@@ -20,8 +20,8 @@ const SCOPE = ':root:not([data-look=solid]):not([data-high-contrast])[data-surfa
 const PROJECTOR_SCOPE =
 	':root:not([data-look=solid]):not([data-high-contrast])[data-surface=projector]';
 const SCOPES = [SCOPE, PROJECTOR_SCOPE];
-/** The stylesheets the app imports: the entry part and the three lazy ones. */
-const ENTRIES = ['index.scss', 'c2.scss', 'c3.scss', 'state.scss'];
+/** The stylesheets the app imports: the entry part and the lazy ones. */
+const ENTRIES = ['index.scss', 'c2.scss', 'c3.scss', 'state.scss', 'estimate.scss'];
 const TOKEN_FILE = '_tokens.scss';
 
 /**

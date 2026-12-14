@@ -1,0 +1,20 @@
+// =============================================================================
+// The student's lesson under an estimate page (views/MainHub.ts,
+// docs/ia/join-class-impact-estimate.md 7.2). The layer has no box of its own:
+// the lesson is laid out exactly as without it. While a page is open the lesson
+// stays in the DOM, out of sight and out of reach, and keeps its layout, so its
+// scroll offset is still there when the student comes back.
+// =============================================================================
+
+.lesson-layer {
+  display: contents;
+
+  &--under {
+    display: block;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

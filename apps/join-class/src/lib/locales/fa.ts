@@ -13,6 +13,7 @@ import bridge from './bridge/fa';
 import consoleUi from './consoleUi/fa';
 import frontDoor from './frontDoor/fa';
 import planSettings from './planSettings/fa';
+import estimate from './estimate/fa';
 
 const fa: Record<string, string> = {
 	...vote,
@@ -24,6 +25,7 @@ const fa: Record<string, string> = {
 	...bridge,
 	...consoleUi,
 	...frontDoor,
+	...estimate,
 	'step.waiting': 'در انتظار معلم',
 	'step.opening': 'شروع',
 	'step.side': 'انتخاب جانب',

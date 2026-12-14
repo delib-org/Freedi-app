@@ -1,0 +1,68 @@
+// Persian strings of the impact estimate on proposals
+// (docs/ia/join-class-impact-estimate.md 13): the line, the explanation page,
+// the model page and the teacher's settings group. Spread into
+// ../fa.ts, so they ship in the same locale chunk. Estimate text, pack names,
+// card names and block titles are content, never keys.
+
+const estimate: Record<string, string> = {
+	'estimate.label': 'برآورد',
+	'estimate.kind.model': 'بر پایه مدل',
+	'estimate.kind.hypothesis': 'فرضیه',
+	'estimate.why': 'چرا؟',
+	'estimate.why_aria': 'چرا؟ توضیح برآورد',
+	'estimate.arrived': 'برآوردی به پیشنهاد شما افزوده شد',
+	'estimate.back_lesson': 'بازگشت به درس',
+	'estimate.page.name': 'توضیح برآورد',
+	'estimate.page.intro_model':
+		'این یک برآورد اولیه است، نه پاسخ نهایی. می‌توانید آن را بررسی کنید و درباره‌اش بحث کنید.',
+	'estimate.page.intro_hypothesis':
+		'این فرضیه‌ای از هوش مصنوعی است. هنوز مدلی پشت آن نیست. می‌توانید آن را بررسی کنید و درباره‌اش بحث کنید.',
+	'estimate.page.understood_mine': 'فهمیدم که پیشنهاد تو این است:',
+	'estimate.page.understood': 'فهمیدم که پیشنهاد این است:',
+	'estimate.page.block.personal': 'برای کسی که این کار را می‌کند چه تغییری می‌کند',
+	'estimate.page.block.collective': 'اگر بسیاری این کار را بکنند',
+	'estimate.page.block.collective_law': 'اگر دولت این کار را بکند',
+	'estimate.page.block.who_pays': 'چه کسی هزینه می‌دهد',
+	'estimate.page.disputed': 'در این باره اختلاف نظر هست',
+	'estimate.page.assumption': 'فرض اصلی',
+	'estimate.page.gaps': 'آنچه برآورد در نظر نمی‌گیرد',
+	'estimate.page.to_model': 'به مدل کامل',
+	'estimate.page.loading': 'در حال بارگذاری توضیح',
+	'estimate.page.gone': 'اکنون برآوردی برای این پیشنهاد نیست.',
+	'estimate.model.title': 'مدل کامل',
+	'estimate.model.back': 'بازگشت به توضیح',
+	'estimate.model.pack_line': 'مدل: {{pack}} · نسخه {{version}}',
+	'estimate.model.claim': 'ادعا',
+	'estimate.model.plain': 'به زبان ساده',
+	'estimate.model.formulas': 'چگونه حساب می‌شود',
+	'estimate.model.parameters': 'عددهایی که مدل به کار می‌برد',
+	'estimate.model.param.value': 'مقدار',
+	'estimate.model.param.range': 'بازه: از {{low}} تا {{high}}',
+	'estimate.model.param.source': 'منبع',
+	'estimate.model.status.sourced': 'منبع دارد',
+	'estimate.model.status.partial': 'منبع ناقص',
+	'estimate.model.status.assumption': 'فرض ما',
+	'estimate.model.status.disputed': 'مورد اختلاف',
+	'estimate.model.confidence': 'چقدر می‌توان به این اعتماد کرد',
+	'estimate.model.gaps': 'آنچه مدل نمی‌داند',
+	'estimate.model.tests': 'نمونه‌هایی از گذشته',
+	'estimate.model.flag.law': 'فقط دولت می‌تواند این کار را بکند.',
+	'estimate.model.flag.paper': 'صرفه‌جویی در اینجا فقط روی کاغذ است.',
+	'estimate.model.flag.late': 'امروز چیزی تغییر نمی‌کند. اثر آن سال‌ها بعد می‌رسد.',
+	'estimate.model.gone': 'این مدل را پیدا نکردیم.',
+	'console.estimate.group': 'برآورد اثر',
+	'console.estimate.on': 'نمایش برآورد برای هر پیشنهاد',
+	'console.estimate.help':
+		'برآوردی کوتاه از هوش مصنوعی: اگر پیشنهاد اجرا شود چه می‌شود. فقط نویسنده پیشنهاد آن را می‌بیند، و شما.',
+	'console.estimate.help_from_now': 'برای پیشنهادهایی که از اکنون فرستاده یا ویرایش می‌شوند.',
+	'console.estimate.pack': 'بر پایه کدام مدل',
+	'console.estimate.pack_none': 'بدون مدل، فقط فرضیه',
+	'console.estimate.pack_help': 'پیشنهادی که با مدل جور نیست یک فرضیه می‌گیرد.',
+	'console.estimate.classmates': 'همه کلاس هنگام امتیازدهی برآوردها را می‌بینند',
+	'console.estimate.classmates_help': 'خاموش: فقط نویسنده هر پیشنهاد برآورد آن را می‌بیند.',
+	'console.estimate.status': 'برآورد اثر روشن است · {{pack}}',
+	'console.estimate.failed':
+		'برای این پیشنهاد برآوردی نیست. محاسبه موفق نبود و دانش‌آموزان چیزی نمی‌بینند.',
+};
+
+export default estimate;

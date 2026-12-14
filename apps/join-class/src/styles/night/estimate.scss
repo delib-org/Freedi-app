@@ -1,0 +1,131 @@
+// =============================================================================
+// Night — the explanation page and the model page (views/estimate/*,
+// docs/ia/join-class-impact-estimate.md 9). The page sits on the sky: its back
+// link, title and framing sentence are white; every block is a white reading
+// card. Loaded with the pages' own chunk, next to estimate-page.scss.
+// =============================================================================
+
+@use 'mixins' as *;
+@use 'estimate-kind';
+
+#{$night} .estimate-page {
+  gap: 14px;
+  padding: 20px 18px 28px;
+  background: transparent;
+  color: var(--night-on-sky);
+}
+
+#{$night} .estimate-page__back,
+#{$night} .estimate-page__link {
+  font-size: 16px;
+  font-weight: 600;
+  @include on-sky;
+}
+
+#{$night} .estimate-page__title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  @include on-sky(var(--night-text-shadow-strong));
+}
+
+#{$night} .estimate-page__intro,
+#{$night} .estimate-page__gone {
+  font-size: 15px;
+  line-height: 1.45;
+  @include on-sky;
+}
+
+#{$night} .estimate-page__skeleton-card {
+  border-radius: var(--night-radius-button);
+  background: var(--night-panel-gloss);
+}
+
+// ---- a block: a white card ------------------------------------------------------
+#{$night} .estimate-card {
+  gap: 4px;
+  padding: 14px 16px;
+  @include night-card(var(--night-radius-button), 5px, var(--night-drop-card-sm));
+}
+
+#{$night} .estimate-card__title,
+#{$night} .estimate-card__subtitle,
+#{$night} .estimate-card__eyebrow {
+  color: var(--night-card-ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+// Who pays is the cost side of the estimate: its heading is the card's red ink.
+#{$night} .estimate-card--pays .estimate-card__title {
+  color: var(--night-card-bad-ink);
+}
+
+#{$night} .estimate-card__lead {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+#{$night} .estimate-card__figure {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#{$night} .estimate-card__text {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+// ---- the model page ---------------------------------------------------------------
+#{$night} .model-formula {
+  border: 1.5px solid var(--night-card-line);
+  border-radius: var(--night-radius-input);
+  background: var(--night-card-top);
+  color: var(--night-card-ink);
+  font-size: 14px;
+}
+
+#{$night} .model-param {
+  border-block-start-color: var(--night-card-line);
+}
+
+#{$night} .model-param__name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#{$night} .model-param__symbol,
+#{$night} .model-param__label,
+#{$night} .model-param__range {
+  color: var(--night-card-ink-soft);
+  font-size: 14px;
+}
+
+#{$night} .model-param__value,
+#{$night} .model-list__item {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#{$night} .model-param__status {
+  padding: 1px 10px;
+  border-width: 1.5px;
+  background: var(--night-card-top);
+  color: var(--night-card-ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#{$night} .model-param__status--sourced {
+  color: var(--night-card-good-ink);
+}
+
+#{$night} .model-param__status--partial,
+#{$night} .model-param__status--assumption {
+  color: var(--night-card-primary-ink);
+}
+
+#{$night} .model-param__status--disputed {
+  color: var(--night-card-bad-ink);
+}

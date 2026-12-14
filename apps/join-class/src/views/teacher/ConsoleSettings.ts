@@ -5,23 +5,35 @@ import { ConsoleTableSettings } from './ConsoleTableSettings';
 import { ConsoleClassSize } from './ConsoleClassSize';
 import { ConsoleGateSetting } from './ConsoleGateSetting';
 import { LessonLookSettings } from './LessonLookSettings';
+import { ConsoleEstimateSettings, ESTIMATE_SETTINGS_CLASS } from './ConsoleEstimateSettings';
 
 /**
- * The console's small settings popover: the gate (also live on the gate board), class size, tables and the lesson's look. A native <details> (opens and closes with
+ * The console's small settings popover: the gate (also live on the gate board), class size, tables, the impact estimate and the lesson's look. A native <details> (opens and closes with
  * the keyboard); Escape and a click elsewhere close it too.
  */
 
 /** Whether the panel is open: the "More" panel and the step menu both ask to open it. */
 let settingsOpen = false;
 
-/** Open the settings (the step menu's "seats at a table" item lands here) and focus the first field of the tables group. */
-export function requestSettingsOpen(): void {
+/** The group of the popover a caller wants to land on. */
+export type SettingsGroup = 'tables' | 'estimate';
+
+const GROUP_SELECTOR: Record<SettingsGroup, string> = {
+	tables: '.table-settings',
+	estimate: `.${ESTIMATE_SETTINGS_CLASS}`,
+};
+
+/**
+ * Open the settings and focus the first field of a group: the tables (the step menu's
+ * "seats at a table" item) or the impact estimate ("change" on its status line in "מה כתבו").
+ */
+export function requestSettingsOpen(group: SettingsGroup = 'tables'): void {
 	settingsOpen = true;
 	// Draw now (the panel may have just been opened): the field exists only once drawn.
 	m.redraw.sync();
 	document
 		.querySelector<HTMLElement>(
-			'.console__settings .table-settings :is(input, select):not(:disabled)',
+			`.console__settings ${GROUP_SELECTOR[group]} :is(input, select):not(:disabled)`,
 		)
 		?.focus();
 }
@@ -48,6 +60,7 @@ export const ConsoleSettings: m.Component = {
 					m(ConsoleGateSetting),
 					m(ConsoleClassSize),
 					m(ConsoleTableSettings),
+					m(ConsoleEstimateSettings),
 					m(LessonLookSettings),
 				]),
 			],

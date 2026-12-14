@@ -13,6 +13,7 @@ import bridge from './bridge/es';
 import consoleUi from './consoleUi/es';
 import frontDoor from './frontDoor/es';
 import planSettings from './planSettings/es';
+import estimate from './estimate/es';
 
 const es: Record<string, string> = {
 	...vote,
@@ -24,6 +25,7 @@ const es: Record<string, string> = {
 	...bridge,
 	...consoleUi,
 	...frontDoor,
+	...estimate,
 	'step.waiting': 'Esperando al docente',
 	'step.opening': 'Apertura',
 	'step.side': 'Elegir postura',

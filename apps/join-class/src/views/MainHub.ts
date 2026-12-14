@@ -16,13 +16,31 @@ import { StudentStage } from '@/views/student/StudentStage';
 import { useStudentStage } from '@/views/student/useStudentStage';
 import { BrandLogo } from '@/components/BrandLogo';
 import type { Unsubscribe } from '@/lib/firebase';
+import '@/styles/lesson-layer.scss';
+import { studentPageKey, teacherTwinOf } from '@/lib/classroom/estimateRoutes';
+import type { StudentPage } from '@/lib/classroom/estimateRoutes';
+import { restoreStudentPlace } from '@/lib/classroom/estimateReturn';
+import { StudentPageHost } from '@/views/estimate/StudentPageHost';
 
 /**
  * `/m/:mid` - the lesson, student side. Only a loader: it fetches the main
  * statement, sends the lesson's teacher to the console (`/t/:mid`, unless
  * `?student=1`), shows "not a lesson" for any other statement, and otherwise
  * renders the student stage.
+ *
+ * The same hub serves the estimate pages (`/m/:mid/estimate/...`, `/m/:mid/model/...`,
+ * docs/ia/join-class-impact-estimate.md 7): the page is drawn OVER the stage, which
+ * stays mounted under it, so "back to the lesson" finds the same cards, in the same
+ * order, at the same scroll offset.
  */
+
+export interface MainHubAttrs {
+	/** An estimate page open over the lesson; absent on `/m/:mid`. */
+	page?: StudentPage;
+}
+
+/** A page was open at the last draw: when it closes, the student's place is restored. */
+let pageWasOpen = false;
 
 let loading = true;
 let failed = false;
@@ -116,7 +134,8 @@ async function startHub(): Promise<void> {
 		// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
 		if (stale()) return;
 		if (main && sendsToConsole(main)) {
-			m.route.set(`/t/${mainId}`, undefined, { replace: true });
+			// Her own look and her own back path: `/m/:mid/estimate/...` goes to its `/t` twin.
+			m.route.set(teacherTwinOf(m.route.get() || `/m/${mainId}`), undefined, { replace: true });
 
 			return;
 		}
@@ -140,9 +159,28 @@ async function startHub(): Promise<void> {
 	}
 }
 
-export const MainHub: m.Component = {
+/** The stage, and over it the page when one is open. Keyed, so the stage is never remounted by a page. */
+function stageWithPage(main: Statement, page: StudentPage | undefined): m.Children {
+	const stage = m(
+		'.lesson-layer',
+		{ key: 'stage', class: page ? 'lesson-layer--under' : '' },
+		m(StudentStage, { main, key: main.statementId }),
+	);
+	if (!page) return [stage];
+
+	return [stage, m(StudentPageHost, { key: `page:${studentPageKey(page)}`, main, page })];
+}
+
+export const MainHub: m.Component<MainHubAttrs> = {
 	oninit() {
+		pageWasOpen = false;
 		void startHub();
+	},
+
+	onupdate({ attrs }) {
+		const open = attrs.page !== undefined;
+		if (pageWasOpen && !open) restoreStudentPlace();
+		pageWasOpen = open;
 	},
 
 	onremove() {
@@ -150,7 +188,7 @@ export const MainHub: m.Component = {
 		teardown();
 	},
 
-	view() {
+	view({ attrs }) {
 		if (homeId) return notALesson();
 		if (loading) return m(SplashLoader);
 		if (unavailable) return lessonScreen('lesson.unavailable', false);
@@ -161,7 +199,7 @@ export const MainHub: m.Component = {
 
 		if (sendsToConsole(main)) return m(SplashLoader);
 		if (useStudentStage(main, isAdmin(), m.route.param('student'))) {
-			return m(StudentStage, { main, key: main.statementId });
+			return stageWithPage(main, attrs.page);
 		}
 
 		return notALesson();

@@ -7,6 +7,8 @@ import { setStudentStage } from '@/lib/studentStage';
 import { classState, watchClass } from '@/lib/classroom/classState';
 import { studentGateOf } from '@/lib/classroom/studentGate';
 import { stopClassOptions } from '@/lib/classroom/classOptionsStore';
+import { stopImpactEstimates, syncImpactEstimates } from '@/lib/classroom/impactEstimateStore';
+import type { StudentGate } from '@/lib/classroom/studentGate';
 import { gateMemory } from '@/lib/classroom/arrivalActions';
 import { isConnectedLesson } from '@/lib/classroom/registrationLogic';
 import { getCustomDisplayName } from '@/lib/store';
@@ -75,6 +77,18 @@ function renderState(main: Statement, status: 'paused' | 'ended'): m.Children {
 	return null;
 }
 
+/** What stands between this student and the lesson's steps (the name forms, a moved seat), or 'none'. */
+export function stageGateOf(main: Statement): StudentGate {
+	return studentGateOf({
+		connected: isConnectedLesson(main),
+		user: getUserState().user,
+		deviceName: getCustomDisplayName(),
+		sub: classState.mySubscription,
+		subLoaded: classState.mySubscriptionLoaded,
+		reenter: gateMemory.reenter,
+	});
+}
+
 interface StageState {
 	stop?: () => void;
 	stopReplies?: () => void;
@@ -113,6 +127,7 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		state.stopReplies?.();
 		// The shared options listener belongs to the student stage: it ends with it.
 		stopClassOptions();
+		stopImpactEstimates();
 	},
 
 	view({ attrs }) {
@@ -124,14 +139,7 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		}
 		// No student reaches any step without a name: the form comes before the step (Trello dZQmKXRY).
 		// A connected lesson asks the full name as registered, or says the seat moved to another device.
-		const gate = studentGateOf({
-			connected: isConnectedLesson(attrs.main),
-			user: getUserState().user,
-			deviceName: getCustomDisplayName(),
-			sub: classState.mySubscription,
-			subLoaded: classState.mySubscriptionLoaded,
-			reenter: gateMemory.reenter,
-		});
+		const gate = stageGateOf(attrs.main);
 		if (gate !== 'none') {
 			setStudentStage(null);
 			if (gate === 'seat-moved') return m(SeatMoved, { key: 'seat-moved' });
@@ -141,6 +149,12 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 
 			return m(NameGate, { mainId: attrs.main.statementId, key: 'name-gate' });
 		}
+		// The impact estimates of the lesson: no listener at all while the teacher has the feature off.
+		syncImpactEstimates({
+			main: attrs.main,
+			role: 'student',
+			uid: getUserState().user?.uid ?? null,
+		});
 		const plan = attrs.main.statementSettings?.lessonPlan;
 		const step = lessonStepOf(plan);
 		setStudentStage(step.key, { index: step.index, total: planStepKeys(plan).length });

@@ -1,0 +1,119 @@
+// =============================================================================
+// Mulberry: the teacher's estimate pages (/t/:mid/estimate/..., /t/:mid/model/...,
+// docs/ia/join-class-impact-estimate.md 9): the same two pages the students
+// read, as hairline cards on the look's ground. Its own small entry, imported by
+// the page components next to estimate-page.scss, so a student who opens a page
+// downloads only this and not the whole teacher look.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+@use 'estimate-kind';
+
+#{$mulberry} .estimate-shell {
+  background: var(--mul-ground);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .estimate-page {
+  gap: 16px;
+  max-inline-size: 720px;
+  padding: 24px 20px 40px;
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .estimate-page__title {
+  @include display(1.5rem, 700, 1.25);
+}
+
+#{$mulberry} .estimate-page__intro,
+#{$mulberry} .estimate-page__gone {
+  color: var(--mul-ink-mid);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+#{$mulberry} .estimate-page__link {
+  color: var(--mul-primary-text);
+  font-weight: 700;
+}
+
+#{$mulberry} .estimate-page__skeleton-card {
+  border-radius: var(--mul-radius-control);
+  background: var(--mul-well);
+}
+
+#{$mulberry} .estimate-card {
+  gap: 6px;
+  padding: 14px 18px;
+  @include hairline-card(var(--mul-shadow-xs));
+  border-radius: var(--mul-radius-control);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .estimate-card__title,
+#{$mulberry} .estimate-card__subtitle,
+#{$mulberry} .estimate-card__eyebrow {
+  @include section-label;
+}
+
+#{$mulberry} .estimate-card--pays .estimate-card__title {
+  color: var(--mul-danger-ink);
+}
+
+#{$mulberry} .estimate-card__lead {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+#{$mulberry} .estimate-card__figure {
+  @include display(1.5rem, 700, 1.25);
+}
+
+#{$mulberry} .estimate-card__text,
+#{$mulberry} .model-param__value,
+#{$mulberry} .model-list__item {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+#{$mulberry} .model-formula {
+  border: 1px solid var(--mul-line);
+  border-radius: var(--mul-radius-control);
+  background: var(--mul-well);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .model-param {
+  border-block-start-color: var(--mul-line);
+}
+
+#{$mulberry} .model-param__symbol,
+#{$mulberry} .model-param__label,
+#{$mulberry} .model-param__range {
+  color: var(--mul-ink-soft);
+  font-size: 0.875rem;
+}
+
+#{$mulberry} .model-param__status {
+  @include pill(var(--mul-ink-mid), var(--mul-well), 24px);
+  padding: 1px 10px;
+  font-size: 0.8125rem;
+}
+
+#{$mulberry} .model-param__status--sourced {
+  background: var(--mul-ready-bg);
+  color: var(--mul-ready-ink);
+}
+
+#{$mulberry} .model-param__status--partial,
+#{$mulberry} .model-param__status--assumption {
+  background: var(--mul-attention-bg);
+  color: var(--mul-attention-ink);
+}
+
+#{$mulberry} .model-param__status--disputed {
+  background: var(--mul-danger-bg);
+  color: var(--mul-danger-ink);
+}

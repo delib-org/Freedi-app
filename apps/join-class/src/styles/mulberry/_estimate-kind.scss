@@ -1,0 +1,24 @@
+// =============================================================================
+// Mulberry: the estimate's kind ("לפי המודל" / "השערה") as a status pill, the
+// look's "ready" green for a model and its "look here" amber for a hypothesis.
+// Used by the line on the console and by the teacher's estimate pages.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+#{$mulberry} .estimate-kind {
+  @include pill(var(--mul-ink-mid), var(--mul-well), 24px);
+  padding: 1px 10px;
+  font-size: 0.8125rem;
+}
+
+#{$mulberry} .estimate-kind--model {
+  background: var(--mul-ready-bg);
+  color: var(--mul-ready-ink);
+}
+
+#{$mulberry} .estimate-kind--hypothesis {
+  background: var(--mul-attention-bg);
+  color: var(--mul-attention-ink);
+}

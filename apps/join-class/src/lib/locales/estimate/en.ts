@@ -1,0 +1,68 @@
+// English strings of the impact estimate on proposals
+// (docs/ia/join-class-impact-estimate.md 13): the line, the explanation page,
+// the model page and the teacher's settings group. Spread into
+// ../en.ts, so they ship in the same locale chunk. Estimate text, pack names,
+// card names and block titles are content, never keys.
+
+const estimate: Record<string, string> = {
+	'estimate.label': 'Estimate',
+	'estimate.kind.model': 'From the model',
+	'estimate.kind.hypothesis': 'Hypothesis',
+	'estimate.why': 'Why?',
+	'estimate.why_aria': 'Why? The estimate explained',
+	'estimate.arrived': 'An estimate was added to your proposal',
+	'estimate.back_lesson': 'Back to the lesson',
+	'estimate.page.name': 'The estimate explained',
+	'estimate.page.intro_model':
+		'This is a first estimate, not a final answer. You can check it and argue with it.',
+	'estimate.page.intro_hypothesis':
+		"This is an AI's hypothesis. There is no model behind it yet. You can check it and argue with it.",
+	'estimate.page.understood_mine': 'I understood your proposal as:',
+	'estimate.page.understood': 'I understood the proposal as:',
+	'estimate.page.block.personal': 'What it changes for those who do it',
+	'estimate.page.block.collective': 'If many people do it',
+	'estimate.page.block.collective_law': 'If the state does it',
+	'estimate.page.block.who_pays': 'Who pays',
+	'estimate.page.disputed': 'People disagree about this',
+	'estimate.page.assumption': 'The main assumption',
+	'estimate.page.gaps': 'What the estimate leaves out',
+	'estimate.page.to_model': 'The full model',
+	'estimate.page.loading': 'Loading the explanation',
+	'estimate.page.gone': 'There is no estimate for this proposal right now.',
+	'estimate.model.title': 'The full model',
+	'estimate.model.back': 'Back to the explanation',
+	'estimate.model.pack_line': 'Model: {{pack}} · version {{version}}',
+	'estimate.model.claim': 'The claim',
+	'estimate.model.plain': 'In plain words',
+	'estimate.model.formulas': 'How it is calculated',
+	'estimate.model.parameters': 'The numbers the model uses',
+	'estimate.model.param.value': 'Value',
+	'estimate.model.param.range': 'Range: {{low}} to {{high}}',
+	'estimate.model.param.source': 'Source',
+	'estimate.model.status.sourced': 'Has a source',
+	'estimate.model.status.partial': 'Partly sourced',
+	'estimate.model.status.assumption': 'Our assumption',
+	'estimate.model.status.disputed': 'Disputed',
+	'estimate.model.confidence': 'How far to trust this',
+	'estimate.model.gaps': 'What the model does not know',
+	'estimate.model.tests': 'Cases from the past',
+	'estimate.model.flag.law': 'Only the state can do this.',
+	'estimate.model.flag.paper': 'The saving here is on paper only.',
+	'estimate.model.flag.late': 'Nothing changes today. The effect comes years later.',
+	'estimate.model.gone': 'We could not find this model.',
+	'console.estimate.group': 'Impact estimate',
+	'console.estimate.on': 'Show an estimate on every proposal',
+	'console.estimate.help':
+		'A short AI estimate of what would happen if the proposal were carried out. Only its writer sees it, and you.',
+	'console.estimate.help_from_now': 'Applies to proposals sent or edited from now on.',
+	'console.estimate.pack': 'Which model',
+	'console.estimate.pack_none': 'No model, hypothesis only',
+	'console.estimate.pack_help': 'A proposal that does not fit the model gets a hypothesis.',
+	'console.estimate.classmates': 'The whole class sees the estimates while rating',
+	'console.estimate.classmates_help': 'Off: only the writer of a proposal sees its estimate.',
+	'console.estimate.status': 'Impact estimate is on · {{pack}}',
+	'console.estimate.failed':
+		'No estimate for this proposal. The calculation failed, and students see nothing.',
+};
+
+export default estimate;

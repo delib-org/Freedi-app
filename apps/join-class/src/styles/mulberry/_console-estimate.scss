@@ -1,0 +1,45 @@
+// =============================================================================
+// Mulberry: the impact estimate on the console (docs/ia/join-class-impact-estimate.md):
+// the line under a proposal's text in "מה כתבו", the quiet note that a
+// calculation failed, and the read-only status line above the list.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+@use 'estimate-kind';
+
+#{$mulberry} .estimate-line {
+  align-self: stretch;
+  gap: 4px;
+  margin-block-start: 4px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--mul-line);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .estimate-line__label {
+  color: var(--mul-ink-soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+#{$mulberry} .estimate-line__text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#{$mulberry} .estimate-line__why {
+  color: var(--mul-primary-text);
+  font-weight: 700;
+}
+
+#{$mulberry} .estimate-line--failed {
+  color: var(--mul-ink-soft);
+  font-size: 0.875rem;
+}
+
+#{$mulberry} .estimate-status {
+  margin-block-end: 12px;
+  color: var(--mul-ink-mid);
+  font-size: 0.9375rem;
+}

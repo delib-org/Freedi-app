@@ -13,6 +13,7 @@ import bridge from './bridge/ar';
 import consoleUi from './consoleUi/ar';
 import frontDoor from './frontDoor/ar';
 import planSettings from './planSettings/ar';
+import estimate from './estimate/ar';
 
 const ar: Record<string, string> = {
 	...vote,
@@ -24,6 +25,7 @@ const ar: Record<string, string> = {
 	...bridge,
 	...consoleUi,
 	...frontDoor,
+	...estimate,
 	'step.waiting': 'في انتظار المعلم',
 	'step.opening': 'البداية',
 	'step.side': 'اختيار الجانب',

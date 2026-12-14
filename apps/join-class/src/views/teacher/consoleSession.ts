@@ -20,6 +20,7 @@ import { storedClassSize } from '@/lib/classroom/classSize';
 import { fillDefaultClassSize } from '@/lib/classroom/classSizeApi';
 import { captureException } from '@/lib/sentry';
 import { stopActFor } from './actFor/actForState';
+import { stopImpactEstimates } from '@/lib/classroom/impactEstimateStore';
 
 /**
  * Opening and closing the console for one lesson (shared by the console and the
@@ -68,6 +69,7 @@ function closeConsole(): void {
 	stopClass = null;
 	stopWatchingOptions();
 	stopActFor();
+	stopImpactEstimates();
 	if (tick !== null) {
 		window.clearInterval(tick);
 		tick = null;

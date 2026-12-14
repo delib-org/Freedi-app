@@ -7,6 +7,9 @@ import { FlipList } from '@/components/FlipList';
 import { RateFaces } from './RateFaces';
 import { TextCard } from './TextCard';
 import { ReplyEntry } from '../replies/ReplyEntry';
+import { EstimateSnapshot } from '@/lib/classroom/impactEstimateSnapshot';
+import { classmateEstimateSource } from '@/lib/classroom/impactEstimateStore';
+import { classmateEstimateNote, proposalTextId } from './estimateNotes';
 
 export interface RatedListAttrs {
 	/** Already filtered: no own items, no hidden ones. */
@@ -30,6 +33,8 @@ class RatedListState {
 	ratedIds = new Set<string>();
 	key = '';
 	open = false;
+	/** The class's estimates as they were at the last LIST refresh: a line never arrives under a finger. */
+	estimates = new EstimateSnapshot();
 }
 
 function eyebrowOf(item: Statement, challengeId: string | null, rated: boolean): string {
@@ -62,13 +67,22 @@ export const RatedList: m.ClassComponent<RatedListAttrs> = {
 				items.filter((i) => feed.ratingOf(i.statementId) !== undefined).map((i) => i.statementId),
 			);
 		}
+		// Proposals only, and only while the teacher lets the class see the estimates (null otherwise).
+		self.estimates.sync(
+			classmateEstimateSource(),
+			items.filter((i) => i.parentId === challengeId).map((i) => i.statementId),
+		);
 		const { open, rated } = partitionRateItems(items, self.ratedIds);
-		const card = (item: Statement): m.Children =>
-			m(TextCard, {
+		const card = (item: Statement): m.Children => {
+			const note = classmateEstimateNote(item, self.estimates);
+
+			return m(TextCard, {
 				key: item.statementId,
 				dataKey: item.statementId,
 				eyebrow: eyebrowOf(item, challengeId, feed.ratingOf(item.statementId) !== undefined),
 				text: item.statement,
+				note,
+				bodyId: note ? proposalTextId(item.statementId) : undefined,
 				footer: m(RateFaces, {
 					value: feed.ratingOf(item.statementId),
 					onRate: (score: number) => {
@@ -85,6 +99,7 @@ export const RatedList: m.ClassComponent<RatedListAttrs> = {
 							})
 						: null,
 			});
+		};
 		if (items.length === 0) return m('p.rated-list__empty', vnode.attrs.emptyText);
 		// Plenum: one list in rank order (best first), every card re-ratable.
 		if (vnode.attrs.plenum) {

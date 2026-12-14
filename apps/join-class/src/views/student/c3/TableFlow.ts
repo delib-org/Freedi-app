@@ -21,6 +21,7 @@ import { FlowError, FlowState, type FlowCtx, type FlowParts, type RunOptions } f
 import { proposalsParts } from './proposalsParts';
 import { SubStepStrip } from './SubStepStrip';
 import { tableTalkParts } from './tableTalkParts';
+import { liveRegionChildren } from './estimateArrival';
 
 export interface TableFlowAttrs {
 	main: Statement;
@@ -187,7 +188,8 @@ export const TableFlow: m.ClassComponent<TableFlowAttrs> = {
 					// No key here: the siblings below are unkeyed, and Mithril throws
 					// on a fragment that mixes keyed and unkeyed vnodes (blank screen).
 					{ 'aria-live': 'polite', 'data-testid': 'state-status' },
-					parts.status ?? '',
+					// Proposals: the author's estimate arriving is said here too, once.
+					liveRegionChildren(parts.status ?? ''),
 				),
 				parts.strip ? m(SubStepStrip, { current: parts.strip }) : null,
 				m(ErrorLine, {

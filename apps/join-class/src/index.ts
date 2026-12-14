@@ -109,6 +109,27 @@ i18nReady.then(() => {
 		'/login': Login,
 		// Keyed by the lesson id: a route change from one lesson to another remounts the hub (re-inits).
 		'/m/:mid': { render: () => m(MainHub, { key: m.route.param('mid') }) },
+		// The estimate pages of a lesson (IA impact estimate 7.1). The same hub, same key: the lesson
+		// stays mounted under the page, so "back to the lesson" finds the screen as it was left.
+		'/m/:mid/estimate/:proposalId': {
+			render: () =>
+				m(MainHub, {
+					key: m.route.param('mid'),
+					page: { kind: 'estimate', proposalId: m.route.param('proposalId') },
+				}),
+		},
+		'/m/:mid/model/:packId/:cardId': {
+			render: () =>
+				m(MainHub, {
+					key: m.route.param('mid'),
+					page: {
+						kind: 'model',
+						packId: m.route.param('packId'),
+						cardId: m.route.param('cardId'),
+						from: m.route.param('from') || undefined,
+					},
+				}),
+		},
 		// Teacher routes (classroom). Lazy, so students never download them.
 		'/t': teacherRoute(() => import('@/views/teacher/TeacherHome').then((mod) => mod.TeacherHome)),
 		// The plan screens come before '/t/:mid...', which would take 'plans' for a lesson id.
@@ -129,6 +150,13 @@ i18nReady.then(() => {
 		),
 		'/t/:mid/table/:n': teacherRoute(() =>
 			import('@/views/teacher/TableSheet').then((mod) => mod.TableSheet),
+		),
+		// The teacher's twins of the estimate pages, in her look, behind the same sign-in.
+		'/t/:mid/estimate/:proposalId': teacherRoute(() =>
+			import('@/views/estimate/TeacherEstimatePages').then((mod) => mod.TeacherEstimatePage),
+		),
+		'/t/:mid/model/:packId/:cardId': teacherRoute(() =>
+			import('@/views/estimate/TeacherEstimatePages').then((mod) => mod.TeacherModelPage),
 		),
 		'/t/:mid/screen': teacherRoute(() =>
 			import('@/views/teacher/TeacherProjector').then((mod) => mod.TeacherProjector),

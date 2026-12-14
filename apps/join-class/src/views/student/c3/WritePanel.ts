@@ -32,6 +32,7 @@ import { ReplyEntry } from '../replies/ReplyEntry';
 import { PinnedReply } from '../replies/PinnedReply';
 import { clearPinnedReply, replyUi } from '@/lib/classroom/replyUi';
 import { PushAsk } from '../replies/PushAsk';
+import { ownEstimateNote } from './estimateNotes';
 
 /**
  * 'pen': the student holds the table's one pen and writes a NEW proposal; the table
@@ -323,6 +324,10 @@ export const WritePanel: m.ClassComponent<WritePanelAttrs> = {
 						testId: 'proposal-box',
 					})
 				: null,
+			// The estimate of the SENT text (IA 5): not while the box holds other words, never at the pen.
+			(showBox && !pen && sentProposal && stateOf() === 'sent'
+				? ownEstimateNote(sentProposal, { standalone: true })
+				: undefined) ?? null,
 			!a.challenge ? m('p.write-panel__note', t('proposal.none')) : null,
 			pen ? m('p.write-panel__live', t('proposals.write.mine_line')) : null,
 			limitReached

@@ -3,6 +3,7 @@ import type {
 	ClassProposalLimit,
 	ClassTableAction,
 	ClassVoteOrder,
+	ImpactEstimateSettings,
 	LessonLook,
 	LessonStatusAction,
 	Statement,
@@ -239,6 +240,19 @@ export function setTableSetting(patch: TableSettingsPatch): Promise<boolean> {
 	return act(`tableSetting:${field}`, t('console.tables_group'), () =>
 		setMainStatementSetting(consoleState.mainId, {
 			statementSettings: patch,
+		} as Partial<Statement>),
+	);
+}
+
+/**
+ * The lesson's impact-estimate settings (IA impact estimate 8), saved whole on the main
+ * statement: the pack and the classmates switch keep their value while the feature is off.
+ * A setting, like the table-talk ones, so it works while the lesson is held too.
+ */
+export function setEstimateSettings(next: ImpactEstimateSettings): Promise<boolean> {
+	return act('estimateSetting', t('console.estimate.group'), () =>
+		setMainStatementSetting(consoleState.mainId, {
+			statementSettings: { impactEstimate: next },
 		} as Partial<Statement>),
 	);
 }

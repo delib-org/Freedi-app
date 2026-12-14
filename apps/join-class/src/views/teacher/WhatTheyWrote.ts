@@ -6,6 +6,16 @@ import { FlagsPanel } from './FlagsPanel';
 import { HideControl } from './HideControl';
 import { ProposalBlock } from './ProposalBlock';
 import { stopTeacherReplies, watchTeacherReplies } from './TeacherReplies';
+import { getMainStatement } from '@/lib/store';
+import { getUserState } from '@/lib/user';
+import { estimateViewOf } from '@/lib/classroom/impactEstimate';
+import type { EstimateView } from '@/lib/classroom/impactEstimate';
+import {
+	estimateFor,
+	estimateSettings,
+	syncImpactEstimates,
+} from '@/lib/classroom/impactEstimateStore';
+import { EstimateStatusLine } from './EstimateStatusLine';
 
 /**
  * "מה כתבו" (?view=texts): the teacher's language flags on top (IA 24.4), then
@@ -13,6 +23,8 @@ import { stopTeacherReplies, watchTeacherReplies } from './TeacherReplies';
  * reply thread under it (IA 24.1); an answer is a plain card. Hide / restore
  * (Join's `hide` flag) is one labelled control everywhere (IA 24.2) and, only
  * where the table has a "no device" member, "rate for ..." is offered.
+ * With the lesson's impact estimate on, a read-only status line sits above the
+ * list and every proposal carries its estimate line.
  */
 
 export interface WhatTheyWroteAttrs {
@@ -55,6 +67,16 @@ function card(text: WrittenText, noDeviceNames: readonly string[]): m.Vnode {
 	]);
 }
 
+/** The teacher sees the line on every proposal, hidden ones too, and is told when a calculation failed. */
+function teacherEstimateOf(text: WrittenText): EstimateView {
+	return estimateViewOf({
+		audience: 'teacher',
+		settings: estimateSettings(),
+		estimate: estimateFor(text.id),
+		proposal: { text: text.text, hidden: text.hidden },
+	});
+}
+
 /** The title row of a question; a table's own question carries the hide control. */
 function questionHead(group: QuestionGroup): m.Vnode {
 	return m('div.written__question-head', [
@@ -80,16 +102,27 @@ export const WhatTheyWrote: m.Component<WhatTheyWroteAttrs> = {
 	},
 
 	view({ attrs }) {
+		// One listener over the lesson's estimates, and none while the feature is off.
+		syncImpactEstimates({
+			main: getMainStatement(),
+			role: 'teacher',
+			uid: getUserState().user?.uid ?? null,
+		});
 		const total = attrs.groups.reduce(
 			(sum, g) => sum + g.groups.reduce((s, tg) => s + tg.texts.length, 0),
 			0,
 		);
 		if (total === 0) {
-			return m('div.written', [m(FlagsPanel), m('p.written__empty', t('console.texts_empty'))]);
+			return m('div.written', [
+				m(FlagsPanel),
+				m(EstimateStatusLine),
+				m('p.written__empty', t('console.texts_empty')),
+			]);
 		}
 
 		return m('div.written', [
 			m(FlagsPanel),
+			m(EstimateStatusLine),
 			attrs.groups
 				.filter((g) => g.groups.length > 0)
 				.map((g) =>
@@ -108,7 +141,11 @@ export const WhatTheyWrote: m.Component<WhatTheyWroteAttrs> = {
 										'ul.written__list',
 										tg.texts.map((text) =>
 											g.challenge
-												? m(ProposalBlock, { text, mainId: consoleState.mainId })
+												? m(ProposalBlock, {
+														text,
+														mainId: consoleState.mainId,
+														estimate: teacherEstimateOf(text),
+													})
 												: card(text, tg.noDeviceNames),
 										),
 									),

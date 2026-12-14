@@ -1,0 +1,264 @@
+// =============================================================================
+// The explanation page and the model page (views/estimate/*,
+// docs/ia/join-class-impact-estimate.md 9): one column of short cards, readable
+// on a 360px phone. This is the base (solid look, high contrast); night dresses
+// the student's page and Mulberry the teacher's, each in its own file.
+// =============================================================================
+
+$estimate-page-width: 40rem;
+$estimate-skeleton-height: 96px;
+
+// The teacher's route: the back bar, the page, the footer.
+.estimate-shell {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  background: var(--bg-page);
+}
+
+.estimate-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: $estimate-page-width;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  padding: var(--space-md) var(--space-md) var(--space-2xl);
+  background: var(--paper);
+  color: var(--ink);
+
+  // Inside the teacher's shell the page only takes the room it needs.
+  &--teacher {
+    flex: 1;
+    min-block-size: 0;
+    background: transparent;
+  }
+
+  &__back,
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-xs);
+    min-block-size: var(--touch-target);
+    color: inherit;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // "‹" points to the start side: flipped where the page reads right to left.
+  &__back-chevron {
+    display: inline-block;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+
+    &--stacked {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+
+    // Focus is put here on entry by the page, not by the keyboard.
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+  }
+
+  &__intro,
+  &__gone {
+    margin: 0;
+  }
+
+  &__skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  &__skeleton-card {
+    block-size: $estimate-skeleton-height;
+    border-radius: var(--radius-lg);
+    background: var(--paper-deep);
+  }
+}
+
+[dir='rtl'] .estimate-page__back-chevron {
+  transform: scaleX(-1);
+}
+
+// ---- a block of the page ------------------------------------------------------
+.estimate-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border: 1.5px solid var(--border-card, var(--border-medium));
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--ink);
+
+  &__title,
+  &__subtitle,
+  &__eyebrow {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-snug);
+  }
+
+  &__lead {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  // The one big figure of the page: the range.
+  &__figure {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
+  }
+
+  &__text {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__who {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // Two titled parts in one card (the assumption, what is left out; the formulas).
+  &__part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+
+    & + & {
+      margin-block-start: var(--space-sm);
+    }
+  }
+}
+
+// ---- the model page -----------------------------------------------------------
+// A formula is read left to right in every language.
+.model-formula {
+  margin: 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.model-params {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// One parameter: a labelled record, never a row of a table. It reads top to
+// bottom at any width, so nothing scrolls sideways on a phone.
+.model-param {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  border-block-start: 1px solid var(--paper-line);
+
+  &:first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+
+  &__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-sm);
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  &__symbol {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-normal);
+  }
+
+  &__fields {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--space-sm);
+    margin: 0;
+  }
+
+  &__label {
+    color: var(--ink-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  &__value {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__number {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__range {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  // The source's standing, in words inside an outlined pill.
+  &__status {
+    align-self: flex-start;
+    margin: 0;
+    padding: 1px var(--space-sm);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+
+  &__item {
+    overflow-wrap: anywhere;
+  }
+}

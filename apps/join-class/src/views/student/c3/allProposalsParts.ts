@@ -7,6 +7,8 @@ import { ownProposalCards } from './ownProposalCards';
 import { RateFaces } from './RateFaces';
 import { TextCard } from './TextCard';
 import { ReplyEntry } from '../replies/ReplyEntry';
+import type { EstimateSnapshot } from '@/lib/classroom/impactEstimateSnapshot';
+import { classmateEstimateNote, proposalTextId } from './estimateNotes';
 
 /**
  * The pieces of the "כל ההצעות" phone screen (IA 19.4): the board of served
@@ -19,6 +21,8 @@ export interface BoardInput {
 	pool: readonly Statement[];
 	ratingOf: (statementId: string) => number | undefined;
 	onRate: (item: Statement, score: number) => void;
+	/** The class's estimates, each taken when its card's batch was served. */
+	estimates: EstimateSnapshot;
 }
 
 function reducedMotion(): boolean {
@@ -55,6 +59,7 @@ function card(item: Statement, input: BoardInput, arriving: boolean, order: numb
 	const value = input.ratingOf(item.statementId);
 	const eyebrow =
 		value === undefined ? t('proposal.title') : `${t('proposal.title')} · ${t('rate.rated')}`;
+	const note = classmateEstimateNote(item, input.estimates);
 
 	return m(
 		'.all-proposals__card',
@@ -67,6 +72,8 @@ function card(item: Statement, input: BoardInput, arriving: boolean, order: numb
 		m(TextCard, {
 			eyebrow,
 			text: item.statement,
+			note,
+			bodyId: note ? proposalTextId(item.statementId) : undefined,
 			footer: m(RateFaces, {
 				value,
 				testPrefix: 'all-proposals-face',

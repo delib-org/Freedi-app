@@ -1,0 +1,40 @@
+// =============================================================================
+// Night — the estimate line on a proposal card (docs/ia/join-class-impact-estimate.md 5):
+// under the proposal's text, set apart by the card's own hairline, above the
+// faces. Under the write box it is a small card of its own. Loaded with the c3
+// views.
+// =============================================================================
+
+@use 'mixins' as *;
+@use 'estimate-kind';
+
+#{$night} .estimate-line {
+  gap: 6px;
+  margin-block-start: 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--night-card-line);
+  color: var(--night-card-ink);
+}
+
+#{$night} .estimate-line__label {
+  color: var(--night-card-ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#{$night} .estimate-line__text {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+#{$night} .estimate-line__why {
+  color: var(--night-card-ink);
+  font-weight: 600;
+}
+
+// Under the write box, on the sky: the small white card the push question uses.
+#{$night} .estimate-line--standalone {
+  padding: 12px 14px 14px;
+  @include night-card(var(--night-radius-input), var(--night-lip-sm), var(--night-drop-sm));
+}

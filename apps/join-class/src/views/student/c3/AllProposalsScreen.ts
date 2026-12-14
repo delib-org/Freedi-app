@@ -29,6 +29,9 @@ import {
 } from '@/lib/classroom/allProposalsBoard';
 import { selectBatch } from '@/lib/classroom/proposalSampler';
 import { clearImproveHandler, setImproveHandler } from '@/lib/classroom/replyUi';
+import { EstimateSnapshot } from '@/lib/classroom/impactEstimateSnapshot';
+import { classmateEstimateSource } from '@/lib/classroom/impactEstimateStore';
+import { liveRegionChildren } from './estimateArrival';
 import { ErrorLine } from './ErrorLine';
 import { FlowFeed } from './FlowFeed';
 import { WritePanel } from './WritePanel';
@@ -56,6 +59,8 @@ class AllProposalsState {
 	/** The proposal the box should open on ("Edit" on a pinned card, "improve" from the replies). */
 	editRequest: string | null = null;
 	liveFor: string | null = null;
+	/** The class's estimates, read for a card when its batch is served (never under a finger). */
+	estimates = new EstimateSnapshot();
 }
 
 function stateOf(vnode: m.Vnode<AllProposalsScreenAttrs>): AllProposalsState {
@@ -188,6 +193,11 @@ export const AllProposalsScreen: m.ClassComponent<AllProposalsScreenAttrs> = {
 		self.isRated = isRated;
 		if (!self.board) self.board = startBoard(pool, isRated, (c) => selectBatch(c));
 		syncArrival(self);
+		self.estimates.sync(
+			classmateEstimateSource(),
+			self.board.batches.flatMap((batch) => batch.ids),
+			'new',
+		);
 
 		const table = classState.table;
 		const canWrite = !!challenge && !!table && !challenge.statementSettings?.ballot;
@@ -215,7 +225,7 @@ export const AllProposalsScreen: m.ClassComponent<AllProposalsScreenAttrs> = {
 						t('allProposals.progress', { n: progress.rated, m: progress.total }),
 					)
 				: null,
-			m('p.visually-hidden', { 'aria-live': 'polite' }, self.arrival),
+			m('p.visually-hidden', { 'aria-live': 'polite' }, liveRegionChildren(self.arrival)),
 			m(ErrorLine, { message: self.error, onRetry: self.retry ?? undefined }),
 			ownCardView({
 				mine,
@@ -257,6 +267,7 @@ export const AllProposalsScreen: m.ClassComponent<AllProposalsScreenAttrs> = {
 						pool,
 						ratingOf: (id) => feed.ratingOf(id),
 						onRate: (item, score) => rateWithRetry(self, item, score),
+						estimates: self.estimates,
 					}),
 			done ? null : moreView(self, self.board, pool),
 			done
