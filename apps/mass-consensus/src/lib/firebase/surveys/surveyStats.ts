@@ -48,7 +48,7 @@ export function hasFlowEngagement(data: FirebaseFirestore.DocumentData): boolean
 }
 
 /** The survey fields the counts depend on. */
-export type CountedSurvey = Pick<Survey, 'surveyId' | 'creatorId'>;
+export type CountedSurvey = Pick<Survey, 'surveyId' | 'creatorId' | 'liveSince'>;
 
 /**
  * The survey's creator tries the survey out; they are never one of its
@@ -59,6 +59,16 @@ export function isCountedParticipant(
   survey: Pick<Survey, 'creatorId'>
 ): boolean {
   return userId !== survey.creatorId;
+}
+
+/** A progress record of a participant who started after the pilot (`liveSince`). */
+export function isCountedProgress(
+  progress: { userId?: string; startedAt?: number },
+  survey: Pick<Survey, 'creatorId' | 'liveSince'>
+): boolean {
+  if (!isCountedParticipant(progress.userId, survey)) return false;
+
+  return survey.liveSince === undefined || (progress.startedAt ?? 0) >= survey.liveSince;
 }
 
 /**
@@ -97,7 +107,7 @@ export async function getBatchSurveyStats(
       const data = doc.data();
       const sid = data.surveyId as string;
       const survey = surveyById.get(sid);
-      if (!survey || !isCountedParticipant(data.userId, survey)) continue;
+      if (!survey || !isCountedProgress(data, survey)) continue;
 
       const isTest = data.isTestData === true;
 
@@ -145,9 +155,7 @@ export async function getSurveyStats(
     .where('surveyId', '==', survey.surveyId)
     .get();
 
-  const allDocs = progressSnapshot.docs.filter((doc) =>
-    isCountedParticipant(doc.data().userId, survey)
-  );
+  const allDocs = progressSnapshot.docs.filter((doc) => isCountedProgress(doc.data(), survey));
 
   // Separate test data from live data
   const liveDocs = allDocs.filter((doc) => doc.data().isTestData !== true);

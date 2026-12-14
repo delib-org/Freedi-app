@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { authedFetch } from '@/lib/api/authedFetch';
 import { Survey, SurveyStatus, TestDataCounts } from '@/types/survey';
 import { logError } from '@/lib/utils/errorHandling';
+import LiveSinceField from './LiveSinceField';
 import SynthesisStatusSummary from './SynthesisStatusSummary';
 import styles from './Admin.module.scss';
 
@@ -196,6 +197,11 @@ export default function SurveyStatusManager({ survey, onStatusChange }: SurveySt
     }
   };
 
+  const handleLiveSinceSaved = (updatedSurvey: Survey) => {
+    onStatusChange(updatedSurvey);
+    fetchStats();
+  };
+
   const handleClearTestData = async () => {
     setIsClearingTestData(true);
     setError(null);
@@ -357,6 +363,7 @@ export default function SurveyStatusManager({ survey, onStatusChange }: SurveySt
           <p className={styles.pilotDataDescription}>
             {t('pilotDataDescription') || 'Mark all data collected up to now as pilot/test data. This is useful when transitioning from a pilot phase to live data collection. Data can be unmarked later if needed.'}
           </p>
+          <LiveSinceField survey={survey} onSaved={handleLiveSinceSaved} />
           <div className={styles.pilotDataActions}>
             {stats && stats.responseCount > 0 && (
               <button

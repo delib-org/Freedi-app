@@ -8,6 +8,7 @@ import { authedFetch } from '@/lib/api/authedFetch';
 import { Survey } from '@/types/survey';
 import ExportModal from './ExportModal';
 import SurveyFunnelStats from './SurveyFunnelStats';
+import type { ParticipationStats } from '@/lib/firebase/surveys/surveyParticipation';
 import TopAgreementsPanel from './TopAgreementsPanel';
 import styles from './Admin.module.scss';
 
@@ -33,14 +34,6 @@ interface DemographicQuestionResult {
     max: number;
     average: number;
   };
-}
-
-interface ParticipationStats {
-  totalEntered: number;
-  totalEvaluators: number;
-  totalSolutionAdders: number;
-  totalSolutions: number;
-  totalNotEngaged: number;
 }
 
 interface ResultsData {
@@ -71,7 +64,7 @@ const MAIN_APP_URL = process.env.NEXT_PUBLIC_MAIN_APP_URL || 'https://app.wizcol
  * Component to display survey results: questions and demographic data
  */
 export default function SurveyResults({ survey }: SurveyResultsProps) {
-  const { t } = useTranslation();
+  const { t, tWithParams, currentLanguage } = useTranslation();
   const router = useRouter();
   const { refreshToken } = useAuth();
   const [results, setResults] = useState<ResultsData | null>(null);
@@ -276,6 +269,13 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
             {t('downloadData')}
           </button>
         </div>
+        {survey.liveSince !== undefined && (
+          <p className={styles.statsNote}>
+            {tWithParams('Counting participants from {{date}}', {
+              date: new Date(survey.liveSince).toLocaleDateString(currentLanguage),
+            })}
+          </p>
+        )}
         <div className={styles.participationStatsGrid}>
           <ParticipationStatCard
             value={participation?.totalEntered ?? 0}
@@ -305,7 +305,7 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
         </div>
       </div>
 
-      <SurveyFunnelStats surveyId={survey.surveyId} />
+      {participation && <SurveyFunnelStats participation={participation} />}
 
       {/* Questions Section */}
       <div className={styles.resultsSection}>

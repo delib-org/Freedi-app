@@ -98,6 +98,14 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       if (deniedQuestions) return deniedQuestions;
     }
 
+    const liveSince: unknown = body.liveSince;
+    if (liveSince !== undefined && liveSince !== null && !Number.isFinite(liveSince)) {
+      return NextResponse.json(
+        { error: 'liveSince must be a time in milliseconds' },
+        { status: 400 }
+      );
+    }
+
     const updatedSurvey = await updateSurvey(surveyId, body);
 
     if (!updatedSurvey) {

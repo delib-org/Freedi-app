@@ -6339,5 +6339,9 @@
   "{{count}} more answers are not ranked in Mass Consensus": "{{count}} إجابات أخرى غير مرتبة في Mass Consensus",
   "From the facilitator": "من الميسّر",
   "Jump to question": "الانتقال إلى السؤال",
-  "Search answers": "البحث في الإجابات"
+  "Search answers": "البحث في الإجابات",
+  "Count participants from": "احتساب المشاركين ابتداءً من",
+  "People who came before this date, during the pilot, are not counted. Their answers stay.": "لا يُحتسب من دخلوا قبل هذا التاريخ أثناء المرحلة التجريبية. تبقى إجاباتهم.",
+  "Counting participants from {{date}}": "يُحتسب المشاركون ابتداءً من {{date}}",
+  "mc.participatedCount": "شاركوا"
 }

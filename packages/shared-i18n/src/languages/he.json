@@ -6375,5 +6375,9 @@
   "{{count}} more answers are not ranked in Mass Consensus": "עוד {{count}} תשובות לא מדורגות ב־Mass Consensus",
   "From the facilitator": "מהמנחה",
   "Jump to question": "מעבר לשאלה",
-  "Search answers": "חיפוש בתשובות"
+  "Search answers": "חיפוש בתשובות",
+  "Count participants from": "לספור משתתפים החל מ־",
+  "People who came before this date, during the pilot, are not counted. Their answers stay.": "מי שנכנסו לפני התאריך הזה, בזמן הפיילוט, לא נספרים. התשובות שלהם נשארות.",
+  "Counting participants from {{date}}": "נספרים משתתפים החל מ־{{date}}",
+  "mc.participatedCount": "השתתפו"
 }

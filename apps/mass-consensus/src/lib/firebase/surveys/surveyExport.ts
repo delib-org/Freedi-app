@@ -10,7 +10,7 @@ import {
   ExportStats,
 } from '@/types/export';
 import { getAllSolutionsSorted } from '../queries';
-import { hasFlowEngagement, isCountedParticipant } from './surveyStats';
+import { hasFlowEngagement, isCountedProgress } from './surveyStats';
 import { logger } from '@/lib/utils/logger';
 import { getSurveyById } from './surveyCrud';
 import { getAllSurveyDemographicQuestions } from './surveyDemographics';
@@ -76,9 +76,9 @@ export async function getSurveyExportData(
 
   // 6. Calculate stats
   // Same meaning as the admin screens: the creator and people who only opened
-  // the survey are in the raw records, but are not responses.
+  // the survey are in the raw records, but are not responses. Nor is the pilot.
   const countedResponses = filteredProgress.filter(
-    (p) => hasFlowEngagement(p) && isCountedParticipant(p.userId, survey)
+    (p) => hasFlowEngagement(p) && isCountedProgress(p, survey)
   );
   const totalResponses = countedResponses.length;
   const completedResponses = countedResponses.filter((p) => p.isCompleted === true).length;

@@ -6337,5 +6337,9 @@
   "{{count}} more answers are not ranked in Mass Consensus": "{{count}} پاسخ دیگر در Mass Consensus رتبه‌بندی نمی‌شود",
   "From the facilitator": "از طرف تسهیلگر",
   "Jump to question": "رفتن به پرسش",
-  "Search answers": "جستجو در پاسخ‌ها"
+  "Search answers": "جستجو در پاسخ‌ها",
+  "Count participants from": "شمارش شرکت‌کنندگان از",
+  "People who came before this date, during the pilot, are not counted. Their answers stay.": "کسانی که پیش از این تاریخ و در دوره آزمایشی آمده‌اند شمرده نمی‌شوند. پاسخ‌هایشان می‌ماند.",
+  "Counting participants from {{date}}": "شرکت‌کنندگان از {{date}} شمرده می‌شوند",
+  "mc.participatedCount": "مشارکت کردند"
 }

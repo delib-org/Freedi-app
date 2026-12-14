@@ -6339,5 +6339,9 @@
   "{{count}} more answers are not ranked in Mass Consensus": "{{count}} extra antwoorden worden in Mass Consensus niet gerangschikt",
   "From the facilitator": "Van de begeleider",
   "Jump to question": "Ga naar vraag",
-  "Search answers": "Antwoorden zoeken"
+  "Search answers": "Antwoorden zoeken",
+  "Count participants from": "Deelnemers tellen vanaf",
+  "People who came before this date, during the pilot, are not counted. Their answers stay.": "Mensen die vóór deze datum kwamen, tijdens de pilot, tellen niet mee. Hun antwoorden blijven staan.",
+  "Counting participants from {{date}}": "Deelnemers geteld vanaf {{date}}",
+  "mc.participatedCount": "Deden mee"
 }

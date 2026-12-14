@@ -35,6 +35,7 @@ interface ProgressDocData {
   isTestData?: boolean;
   hasViewedOpeningSlide?: boolean;
   enteredAt?: number;
+  startedAt?: number;
 }
 
 function makeDoc(data: ProgressDocData) {
@@ -148,5 +149,18 @@ describe('the survey creator', () => {
     expect(stats.questionFunnel).toEqual([
       { questionId: 'q1', questionText: 'Q', usersEvaluated: 1, percentage: 50 },
     ]);
+  });
+});
+
+describe('the pilot', () => {
+  it('is not counted once the survey has a liveSince', async () => {
+    mockProgressDocs([
+      { surveyId: 's1', userId: 'pilot', completedQuestionIds: ['q1'], startedAt: 99 },
+      { surveyId: 's1', userId: 'resident', completedQuestionIds: ['q1'], startedAt: 100 },
+    ]);
+    const survey = { ...SURVEY, liveSince: 100 };
+
+    expect(await getSurveyStats(survey)).toMatchObject({ enteredCount: 1, responseCount: 1 });
+    expect((await getBatchSurveyStats([survey])).s1.responseCount).toBe(1);
   });
 });

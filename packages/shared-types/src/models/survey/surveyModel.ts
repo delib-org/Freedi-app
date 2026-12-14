@@ -373,6 +373,8 @@ export const SurveySchema = object({
   showIntro: optional(boolean()),
   /** Whether the survey is currently in test mode - responses collected in test mode are flagged */
   isTestMode: optional(boolean()),
+  /** When the pilot ended (ms): people first seen before this are not counted as participants */
+  liveSince: optional(number()),
   /** Array of logos to display on opening slide */
   logos: optional(array(SurveyLogoSchema)),
   /** Markdown content for opening slide (headings, lists, links, images) */

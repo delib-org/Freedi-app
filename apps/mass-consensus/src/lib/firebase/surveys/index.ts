@@ -57,6 +57,9 @@ export {
 } from './surveyStats';
 export type { SurveyStatsOptions, SurveyStatsResult, QuestionFunnelItem } from './surveyStats';
 
+export { computeParticipation } from './surveyParticipation';
+export type { ParticipationStats, QuestionActivity } from './surveyParticipation';
+
 // Progress tracking
 export {
   getSurveyProgress,

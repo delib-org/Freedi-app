@@ -6339,5 +6339,9 @@
   "{{count}} more answers are not ranked in Mass Consensus": "{{count}} weitere Antworten sind in Mass Consensus nicht gereiht",
   "From the facilitator": "Von der Moderation",
   "Jump to question": "Zur Frage springen",
-  "Search answers": "Antworten durchsuchen"
+  "Search answers": "Antworten durchsuchen",
+  "Count participants from": "Teilnehmende zählen ab",
+  "People who came before this date, during the pilot, are not counted. Their answers stay.": "Personen, die vor diesem Datum in der Pilotphase kamen, werden nicht gezählt. Ihre Antworten bleiben.",
+  "Counting participants from {{date}}": "Gezählt werden Teilnehmende ab {{date}}",
+  "mc.participatedCount": "Haben teilgenommen"
 }

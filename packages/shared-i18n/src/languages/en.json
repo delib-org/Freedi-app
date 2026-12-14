@@ -6322,5 +6322,9 @@
   "{{count}} more answers are not ranked in Mass Consensus": "{{count}} more answers are not ranked in Mass Consensus",
   "From the facilitator": "From the facilitator",
   "Jump to question": "Jump to question",
-  "Search answers": "Search answers"
+  "Search answers": "Search answers",
+  "Count participants from": "Count participants from",
+  "People who came before this date, during the pilot, are not counted. Their answers stay.": "People who came before this date, during the pilot, are not counted. Their answers stay.",
+  "Counting participants from {{date}}": "Counting participants from {{date}}",
+  "mc.participatedCount": "Participated"
 }
