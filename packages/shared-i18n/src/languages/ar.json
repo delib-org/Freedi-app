@@ -6343,5 +6343,6 @@
   "Count participants from": "احتساب المشاركين ابتداءً من",
   "People who came before this date, during the pilot, are not counted. Their answers stay.": "لا يُحتسب من دخلوا قبل هذا التاريخ أثناء المرحلة التجريبية. تبقى إجاباتهم.",
   "Counting participants from {{date}}": "يُحتسب المشاركون ابتداءً من {{date}}",
-  "mc.participatedCount": "شاركوا"
+  "mc.participatedCount": "شاركوا",
+  "Filled in personal details": "أدخلوا بياناتهم الشخصية"
 }

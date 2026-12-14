@@ -34,6 +34,31 @@ describe('SurveyFunnelStats', () => {
     expect(screen.queryByText('testData:')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['before the questions', 0, ['enteredSurvey', 'Filled in personal details', 'Q1: First']],
+    ['after the questions', -1, ['enteredSurvey', 'Q1: First', 'Filled in personal details']],
+  ])('shows the personal details stage %s', (_place, position, firstLabels) => {
+    render(
+      <SurveyFunnelStats
+        participation={{ ...PARTICIPATION, details: { participants: 120, position } }}
+      />
+    );
+
+    expect(screen.getByText('Filled in personal details').parentElement).toHaveTextContent(
+      '120 (60%)'
+    );
+    const labels = screen
+      .getAllByText(/^(enteredSurvey|Filled in personal details|Q1: First)$/)
+      .map((label) => label.textContent);
+    expect(labels).toEqual(firstLabels);
+  });
+
+  it('has no personal details stage when the survey has no details page', () => {
+    render(<SurveyFunnelStats participation={PARTICIPATION} />);
+
+    expect(screen.queryByText('Filled in personal details')).not.toBeInTheDocument();
+  });
+
   it('says how many test participants were left out', () => {
     render(<SurveyFunnelStats participation={{ ...PARTICIPATION, totalTest: 7 }} />);
 

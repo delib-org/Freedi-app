@@ -8,6 +8,12 @@ interface SurveyFunnelStatsProps {
   participation: ParticipationStats;
 }
 
+interface FunnelStage {
+  id: string;
+  label: string;
+  count: number;
+}
+
 interface FunnelRowProps {
   label: string;
   count: number;
@@ -35,8 +41,26 @@ function FunnelRow({ label, count, percentage, isFinal = false }: FunnelRowProps
   );
 }
 
+/** The questions in order, with the personal details stage where people meet it. */
+function getFunnelStages(
+  { questions, details }: ParticipationStats,
+  detailsLabel: string
+): FunnelStage[] {
+  const stages = questions.map(({ questionId, questionText, participants }, index) => ({
+    id: questionId,
+    label: `Q${index + 1}: ${questionText}`,
+    count: participants,
+  }));
+  if (!details) return stages;
+
+  const index = details.position < 0 ? stages.length : details.position;
+  stages.splice(index, 0, { id: 'details', label: detailsLabel, count: details.participants });
+
+  return stages;
+}
+
 /**
- * Participation, completion, and how many people took part in each question.
+ * Participation, completion, personal details, and how many people took part in each question.
  * Every percentage is out of everyone who entered.
  */
 export default function SurveyFunnelStats({ participation }: SurveyFunnelStatsProps) {
@@ -75,14 +99,16 @@ export default function SurveyFunnelStats({ participation }: SurveyFunnelStatsPr
           <h4 className={styles.funnelTitle}>{t('dropOffFunnel')}</h4>
           <div className={styles.funnelList}>
             <FunnelRow label={t('enteredSurvey')} count={totalEntered} percentage={100} />
-            {questions.map(({ questionId, questionText, participants }, index) => (
-              <FunnelRow
-                key={questionId}
-                label={`Q${index + 1}: ${questionText}`}
-                count={participants}
-                percentage={percentOfEntered(participants)}
-              />
-            ))}
+            {getFunnelStages(participation, t('Filled in personal details')).map(
+              ({ id, label, count }) => (
+                <FunnelRow
+                  key={id}
+                  label={label}
+                  count={count}
+                  percentage={percentOfEntered(count)}
+                />
+              )
+            )}
             <FunnelRow
               label={t('completedSurvey')}
               count={totalCompleted}

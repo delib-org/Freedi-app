@@ -1,7 +1,8 @@
 import type { Survey } from '@/types/survey';
 import { isCountedParticipant } from './surveyStats';
 
-type CountingSurvey = Pick<Survey, 'creatorId' | 'liveSince'>;
+type CountingSurvey = Pick<Survey, 'creatorId' | 'liveSince'> &
+  Partial<Pick<Survey, 'demographicPages'>>;
 
 /** One thing a person did in the survey; `at` is missing on old records. */
 export interface ParticipantTrace {
@@ -42,6 +43,14 @@ export interface QuestionParticipation {
   participants: number;
 }
 
+/** The personal details stage of the survey */
+export interface DetailsParticipation {
+  /** People who filled in at least one personal detail */
+  participants: number;
+  /** Where the first details page sits: 0 = before the questions, n = after question n, -1 = after all */
+  position: number;
+}
+
 /** Always true: totalEntered = totalParticipated + totalNotEngaged */
 export interface ParticipationStats {
   totalEntered: number;
@@ -54,6 +63,8 @@ export interface ParticipationStats {
   /** People left out because they are flagged as test data */
   totalTest: number;
   questions: QuestionParticipation[];
+  /** Missing when the survey has no details page */
+  details?: DetailsParticipation;
 }
 
 export interface ParticipationResult {
@@ -81,6 +92,14 @@ function getFirstSeen(input: ParticipationInput): Map<string, number | undefined
   }
 
   return firstSeen;
+}
+
+/** Position of the details page people meet first; undefined when there is none. */
+function getDetailsPosition({ demographicPages = [] }: CountingSurvey): number | undefined {
+  const positions = demographicPages.map((page) => page.position);
+  const beforeTheEnd = positions.filter((position) => position >= 0);
+
+  return beforeTheEnd.length > 0 ? Math.min(...beforeTheEnd) : positions[0];
 }
 
 /**
@@ -124,6 +143,8 @@ export function computeParticipation(input: ParticipationInput): ParticipationRe
     return { questionId, questionText, participants: questionIds.size };
   });
 
+  const detailsPosition = getDetailsPosition(survey);
+  const detailsIds = new Set(countedIds(input.demographicAnswers));
   const completedIds = new Set(countedIds(progress.filter((p) => p.isCompleted === true)));
 
   return {
@@ -137,6 +158,9 @@ export function computeParticipation(input: ParticipationInput): ParticipationRe
       totalCompleted: completedIds.size,
       totalTest,
       questions: questionStats,
+      ...(detailsPosition !== undefined && {
+        details: { participants: detailsIds.size, position: detailsPosition },
+      }),
     },
     enteredIds,
     evaluatorIds,

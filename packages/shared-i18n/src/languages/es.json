@@ -6343,5 +6343,6 @@
   "Count participants from": "Contar participantes desde",
   "People who came before this date, during the pilot, are not counted. Their answers stay.": "No se cuenta a quienes entraron antes de esta fecha, durante el piloto. Sus respuestas se conservan.",
   "Counting participants from {{date}}": "Se cuentan los participantes desde el {{date}}",
-  "mc.participatedCount": "Participaron"
+  "mc.participatedCount": "Participaron",
+  "Filled in personal details": "Completaron sus datos personales"
 }

@@ -6341,5 +6341,6 @@
   "Count participants from": "شمارش شرکت‌کنندگان از",
   "People who came before this date, during the pilot, are not counted. Their answers stay.": "کسانی که پیش از این تاریخ و در دوره آزمایشی آمده‌اند شمرده نمی‌شوند. پاسخ‌هایشان می‌ماند.",
   "Counting participants from {{date}}": "شرکت‌کنندگان از {{date}} شمرده می‌شوند",
-  "mc.participatedCount": "مشارکت کردند"
+  "mc.participatedCount": "مشارکت کردند",
+  "Filled in personal details": "اطلاعات شخصی را پر کردند"
 }

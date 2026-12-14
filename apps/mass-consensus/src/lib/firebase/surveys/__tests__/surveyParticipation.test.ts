@@ -70,6 +70,51 @@ describe('computeParticipation', () => {
     expect(stats.questions[0].participants).toBe(2);
   });
 
+  describe('personal details', () => {
+    const page = (position: number) => ({
+      demographicPageId: `page-${position}`,
+      title: 'About you',
+      position,
+      required: true,
+      customQuestionIds: [],
+      includeInheritedQuestions: false,
+      excludedInheritedQuestionIds: [],
+    });
+    const demographicAnswers = [
+      { userId: 'pilot', at: 501 },
+      { userId: 'rater', at: 1101 },
+      { userId: 'rater', at: 1102 },
+      { userId: 'visitor', at: 1301 },
+      { userId: 'tester', at: 1501 },
+    ];
+
+    it('counts each counted person once, however many details they gave', () => {
+      const { stats } = computeParticipation(
+        input({
+          survey: { creatorId: 'maker', liveSince: LIVE, demographicPages: [page(0)] },
+          demographicAnswers,
+        })
+      );
+
+      expect(stats.details).toEqual({ participants: 2, position: 0 });
+    });
+
+    it.each([
+      [[-1, 2, 1], 1],
+      [[-1], -1],
+    ])('places pages at %j by the first one people meet', (positions, expected) => {
+      const { stats } = computeParticipation(
+        input({ survey: { creatorId: 'maker', demographicPages: positions.map(page) } })
+      );
+
+      expect(stats.details?.position).toBe(expected);
+    });
+
+    it('is missing when the survey has no details page', () => {
+      expect(computeParticipation(input({ demographicAnswers })).stats.details).toBeUndefined();
+    });
+  });
+
   it('keeps out a pilot participant who came back later', () => {
     const { enteredIds } = computeParticipation({
       survey: { creatorId: 'maker', liveSince: LIVE },

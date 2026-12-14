@@ -6326,5 +6326,6 @@
   "Count participants from": "Count participants from",
   "People who came before this date, during the pilot, are not counted. Their answers stay.": "People who came before this date, during the pilot, are not counted. Their answers stay.",
   "Counting participants from {{date}}": "Counting participants from {{date}}",
-  "mc.participatedCount": "Participated"
+  "mc.participatedCount": "Participated",
+  "Filled in personal details": "Filled in personal details"
 }
