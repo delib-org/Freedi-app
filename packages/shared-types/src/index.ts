@@ -1602,3 +1602,23 @@ export type {
 	JoinDeleteStatementTreeRequest,
 	JoinDeleteStatementTreeResponse,
 } from './models/statement/joinDeleteStatementTree';
+
+export {
+  IMPACT_ESTIMATES_COLLECTION,
+  IMPACT_ESTIMATE_HISTORY_SUBCOLLECTION,
+  IMPACT_MODEL_GAPS_COLLECTION,
+  IMPACT_MODEL_GAP_DAYS,
+  IMPACT_LINE_SENTENCE_MAX,
+  impactEstimateSettingsOf,
+  impactTextKey,
+  isShownEstimate,
+} from './models/classroom/impactEstimate';
+export type {
+  ImpactEstimate,
+  ImpactEstimateBlock,
+  ImpactEstimateKind,
+  ImpactEstimatePayer,
+  ImpactEstimateSettings,
+  ImpactEstimateStatus,
+  ImpactModelGap,
+} from './models/classroom/impactEstimate';

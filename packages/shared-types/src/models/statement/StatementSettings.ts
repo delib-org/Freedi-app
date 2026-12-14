@@ -476,6 +476,14 @@ export const StatementSettingsSchema = object({
 	proposalsTurns: optional(number()),
 	// join-class: proposals per author, 'one' or 'unlimited'. Absent = one. A string, not a picklist (strict-parse trap): read it through proposalLimitOf. Main statement only.
 	proposalLimit: optional(string()),
+	// join-class: the impact estimate on proposals (docs/ia/join-class-impact-estimate.md). Absent = off. Read it through impactEstimateSettingsOf. Main statement only.
+	impactEstimate: optional(
+		object({
+			enabled: optional(boolean()),
+			packId: optional(nullable(string())),
+			showToClassmates: optional(boolean()),
+		}),
+	),
 	// join-class: students without a device in the whole lesson. Server-written (classAddNoDevice, classAssignTables): phones cannot read other tables. Main statement only.
 	noDeviceCount: optional(number()),
 	// join-class: students (member subscriptions) who joined the lesson. Server-written on every
