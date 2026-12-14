@@ -1,0 +1,100 @@
+{
+	"id": "excise",
+	"name": "להוריד את המס על הדלק",
+	"claim": "הורדת הבלו מוזילה כל ליטר, אבל המדינה מפסידה בדיוק את מה שהנהגים חוסכים.",
+	"plain": "הליטרים שלך, כפול ההוזלה לליטר",
+	"flags": {
+		"law": true,
+		"paper": false,
+		"late": false
+	},
+	"confidence": {
+		"personal": "סביר",
+		"collective": "סביר"
+	},
+	"parameters": {
+		"F": {
+			"value": 100,
+			"low": 60,
+			"high": 140,
+			"unit": "ליטר לחודש",
+			"description": "צריכת הדלק של משפחה עם רכב",
+			"source": "הנחה",
+			"status": "assumption"
+		},
+		"db": {
+			"value": 1,
+			"low": 1,
+			"high": 1,
+			"unit": "₪ לליטר",
+			"description": "גודל הורדת הבלו שמוצעת",
+			"source": "חלק מההצעה",
+			"status": "assumption"
+		},
+		"v": {
+			"value": 0.18,
+			"low": 0.18,
+			"high": 0.18,
+			"unit": "חלק",
+			"description": "שיעור המע״מ",
+			"source": "מע״מ 18%",
+			"status": "sourced"
+		}
+	},
+	"formulas": {
+		"personal": "S = F * db * (1 + v)",
+		"collective": "dT = N * car * S\nS_all = S - dT / N",
+		"whoPays": "dT = N * car * S\nno_car = - dT / N"
+	},
+	"outputs": [
+		{
+			"name": "S",
+			"expr": "F * db * (1 + v)"
+		},
+		{
+			"name": "dT",
+			"expr": "N * CAR * S"
+		},
+		{
+			"name": "per",
+			"expr": "dT / N"
+		},
+		{
+			"name": "C",
+			"expr": "S - dT / N"
+		}
+	],
+	"personalOutput": "S",
+	"collective": [
+		{
+			"text": "המדינה מפסידה כ־{big:dT} בחודש, כ־{big:dT*12} בשנה"
+		},
+		{
+			"text": "אם החסר מושלם במס אחר, משפחה עם רכב נשארת עם {nis:C} בחודש"
+		},
+		{
+			"text": "משפחה בלי רכב לא חוסכת דבר, ומשלמת כ־{nis:per} בחודש"
+		}
+	],
+	"whoPays": [
+		{
+			"who": "קופת המדינה",
+			"text": "כ־{big:dT*12} בשנה"
+		},
+		{
+			"who": "משפחות בלי רכב",
+			"text": "כ־{nis:per} בחודש, בלי לקבל דבר"
+		}
+	],
+	"linePersonal": "חוסך כ־{rangeShort} בחודש למשפחה עם רכב.",
+	"lineCollective": "אם המדינה תעשה זאת, היא מפסידה כ־{big:dT*12} בשנה, וגם משפחות בלי רכב משלמות.",
+	"mainAssumption": "ההנחה המרכזית: משפחה עם רכב צורכת {num:p.F} ליטר דלק בחודש.",
+	"gaps": [
+		"דלק זול מעודד נסיעה ברכב: יותר גודש וזיהום",
+		"המדינה יכולה לקצץ בהוצאות במקום להעלות מס אחר",
+		"המודל מניח שכל משפחה עם רכב צורכת אותה כמות"
+	],
+	"tests": [
+		"הפחתות הבלו הזמניות ב־2022 וב־2026"
+	]
+}

@@ -1,0 +1,31 @@
+{
+	"id": "cost-of-living",
+	"name": "יוקר המחיה",
+	"version": "0.1",
+	"constants": {
+		"N": 3000000,
+		"CAR": 0.727,
+		"a": 0.5
+	},
+	"constantDescriptions": {
+		"N": "מספר משקי הבית (הערכה)",
+		"CAR": "שיעור משקי הבית עם רכב, למ״ס 2024. בנוסחאות הוא כתוב car",
+		"a": "שיעור המשפחות שמאמצות את ההצעה"
+	},
+	"blockTitles": {
+		"personal": "מה משפחה חוסכת",
+		"collective": "אם רבים יעשו זאת",
+		"collectiveLaw": "אם המדינה תעשה זאת",
+		"whoPays": "מי משלם"
+	},
+	"cardIds": [
+		"private",
+		"online",
+		"pt",
+		"excise",
+		"housing",
+		"cap",
+		"wage",
+		"jobs"
+	]
+}
