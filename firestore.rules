@@ -1250,6 +1250,74 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // join-class impact estimates (docs/ia/join-class-impact-estimate.md): one doc
+    // per proposal, impactEstimates/{proposalId}, written only by the server
+    // (classPostProposal / classEditProposal ask, onImpactEstimateWritten answers).
+    // Read by:
+    //  - the proposal's author, always (their own `failed` or `pending` shows nothing);
+    //  - the lesson's teacher, always (she alone is told about a `failed` one);
+    //  - a member of the lesson, only a `ready` one and only while the lesson has
+    //    both `impactEstimate.enabled` and `impactEstimate.showToClassmates` on.
+    // The queries the phone runs, each provable from its own filters:
+    //    author     where mainId == X, authorId == me
+    //    teacher    where mainId == X
+    //    classmate  where mainId == X, status == 'ready'
+    // Costs: the author's read needs no get; a teacher's one (her subscription);
+    // a classmate's two (subscription, the lesson); a co-teacher's or a refused
+    // reader's four at most.
+    match /impactEstimates/{proposalId} {
+      function ieRoleAt(mainId) {
+        return mainId is string ? subRoleAt(mainId) : '';
+      }
+      // Every admin role the server counts (ADMIN_ROLES in classroomAccess.ts).
+      function ieIsTeacher(mainId) {
+        return ieRoleAt(mainId) in ['admin', 'statement-creator', 'creator'] ||
+               ieIsHomeTeacher(mainId);
+      }
+      // A co-teacher holds her role at the class home the lesson sits under, and
+      // none at the lesson (as in cgLessonGateOk). Asked last: two more reads.
+      function ieIsHomeTeacher(mainId) {
+        let path = statementPathOf(mainId);
+        let top = (mainId is string && exists(path)) ? get(path).data.get('topParentId', '') : '';
+        return top is string && top.matches('^jc(Class|Teacher)_.*') &&
+               subRoleAt(top) in ['admin', 'statement-creator'];
+      }
+      function ieShownToClass(mainId) {
+        let path = statementPathOf(mainId);
+        let settings = exists(path) ? get(path).data.get('statementSettings', null) : null;
+        let estimate = settings is map ? settings.get('impactEstimate', null) : null;
+        return estimate is map &&
+               estimate.get('enabled', false) == true &&
+               estimate.get('showToClassmates', false) == true;
+      }
+      function ieIsClassmate(mainId) {
+        return ieRoleAt(mainId) == 'member' && ieShownToClass(mainId);
+      }
+      function mayReadImpactEstimate() {
+        return resource.data.authorId == request.auth.uid ||
+               ieIsTeacher(resource.data.mainId) ||
+               (resource.data.status == 'ready' && ieIsClassmate(resource.data.mainId));
+      }
+
+      // A proposal with no estimate (feature off, not asked yet) answers "missing"
+      // instead of an error, so a listener by id settles quietly; it reveals
+      // nothing but the absence of an estimate for an id the reader already holds.
+      allow get: if request.auth != null && (resource == null || mayReadImpactEstimate());
+      allow list: if request.auth != null && mayReadImpactEstimate();
+      allow write: if false;
+
+      // The estimates an edit replaced: kept for the model's authors, read by no client.
+      match /history/{historyId} {
+        allow read, write: if false;
+      }
+    }
+
+    // The missing-mechanisms log (proposals no mechanism card could compute):
+    // server only, read with scripts/impact-model-gaps.ts.
+    match /impactModelGaps/{gapId} {
+      allow read, write: if false;
+    }
+
     match /statements/{statementId} {
       function isAdmin() {
         let subId = string(request.auth.uid) + '--' + cleanPath(string(statementId));

@@ -58,6 +58,8 @@ interface CallOptions {
 	temperature?: number;
 	jsonMode?: boolean;
 	reasoningEffort?: ReasoningEffort;
+	/** Cap on attempts (1 = no retry here), for callers that keep their own retry and time limit. */
+	maxAttempts?: number;
 }
 
 /** One turn of a multi-turn chat completion. */
@@ -73,6 +75,8 @@ export interface ChatCallOptions {
 	temperature?: number;
 	jsonMode?: boolean;
 	reasoningEffort?: ReasoningEffort;
+	/** Cap on attempts (1 = no retry here), for callers that keep their own retry and time limit. */
+	maxAttempts?: number;
 }
 
 /**
@@ -220,7 +224,10 @@ async function runChatCompletion(opts: ChatCallOptions): Promise<string> {
 				return text;
 			} catch (error) {
 				lastError = error;
-				const maxAttempts = isRateLimitError(error) ? RATE_LIMIT_RETRIES : DEFAULT_RETRIES;
+				const maxAttempts = Math.min(
+					isRateLimitError(error) ? RATE_LIMIT_RETRIES : DEFAULT_RETRIES,
+					opts.maxAttempts ?? RATE_LIMIT_RETRIES,
+				);
 				if (!isRetryableError(error) || attempt >= maxAttempts) break;
 				const delay = Math.round(retryDelayMs(error, attempt));
 				logger.warn(`OpenAI call retry ${attempt}/${maxAttempts} after ${delay}ms`, {

@@ -15,6 +15,7 @@ import type { LanguageVerdict } from '../fn_profanityChecker';
 import { loadChallenge, loadMain, requireId, requireUid } from './classroomAccess';
 import { loadMembership } from './classroomMembers';
 import { toHttpsError } from './classroomErrors';
+import { requestImpactEstimate } from '../impactEstimate/request';
 import { writeLanguageFlag } from './languageFlags';
 import { assertLessonNotEnded, assertLessonRunning } from './lessonStatusGuard';
 import { assertBallotNotFrozen, assertEditableProposal, cleanProposalText } from './proposalLogic';
@@ -26,6 +27,9 @@ import { assertBallotNotFrozen, assertEditableProposal, cleanProposalText } from
  * text as it was, flag the teacher, and answer `{ ok: false, reason: 'language' }`.
  * The ballot and the proposal are checked again inside the transaction that
  * writes, after the (slow) language check.
+ *
+ * When the lesson has impact estimates on, a saved edit asks for a new one
+ * (impactEstimate/request.ts). A failed ask never fails the edit.
  */
 
 export interface EditProposalDeps {
@@ -96,6 +100,15 @@ export async function editProposal(
 			classEditedAt: now,
 			classLanguageUncheckedAt: verdict === 'unchecked' ? now : FieldValue.delete(),
 		});
+	});
+	// The estimate belongs to the proposal's author, also when the teacher made the edit.
+	await requestImpactEstimate(firestore, {
+		main,
+		mainId,
+		proposalId,
+		authorId: proposal.creatorId,
+		text,
+		now,
 	});
 
 	return { ok: true, proposalId };

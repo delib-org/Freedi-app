@@ -49,4 +49,15 @@ export const TRIGGER_MAX_INSTANCES = {
 	viewWrite: 20,
 	/** Votes: at most one per person per question, the same arrival curve. */
 	voteWrite: 20,
+	/**
+	 * Class impact estimates: a class of 40 sending within a minute, one or two AI calls each.
+	 * With IMPACT_ESTIMATE_CONCURRENCY events per instance this is 80 estimates at once.
+	 */
+	impactEstimate: 10,
 } as const;
+
+/**
+ * Events one impact-estimate instance takes at once: below the shared LLM limiter
+ * (10 calls per instance), so an estimate's time limit is spent on the model, not in a queue.
+ */
+export const IMPACT_ESTIMATE_CONCURRENCY = 8;

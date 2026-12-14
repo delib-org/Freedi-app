@@ -32,6 +32,7 @@ import {
 } from './classroomAccess';
 import { creatorOf, loadMembership } from './classroomMembers';
 import { ClassroomError, toHttpsError } from './classroomErrors';
+import { requestImpactEstimate } from '../impactEstimate/request';
 import { writeLanguageFlag } from './languageFlags';
 import { assertLessonNotEnded, assertLessonRunning, lessonStepOf } from './lessonStatusGuard';
 import { afterProposalSent, assertHoldsPen } from './tablePen';
@@ -65,6 +66,10 @@ import {
  * must never accuse a child, nor let a prompt trick slip through unseen, nor stop
  * a whole class while the model is down. The teacher's own text is not checked. `proposalId` is the client's, so a retry after a
  * dropped answer is the same write.
+ *
+ * When the lesson has impact estimates on, the send that wrote the proposal also
+ * asks for one (impactEstimate/request.ts). A retry does not ask again, and a
+ * failed ask never fails the send.
  */
 
 export interface PostProposalDeps {
@@ -226,8 +231,10 @@ export async function postProposal(
 	});
 	if (!built) throw new ClassroomError('internal', 'The proposal could not be built');
 	const ref = firestore.collection(Collections.statements).doc(proposalId);
+	let wroteProposal = false;
 	try {
 		await firestore.runTransaction(async (tx) => {
+			wroteProposal = false;
 			const fresh = ownProposalsOf(
 				(await tx.get(authorsProposals)).docs.map((d) => d.data() as Statement),
 				challenge.statementId,
@@ -246,6 +253,7 @@ export async function postProposal(
 				classTable: author.marker,
 				...(verdict === 'unchecked' ? { classLanguageUncheckedAt: now } : {}),
 			});
+			wroteProposal = true;
 			// The send frees the pen and counts the writer; the last one moves the table to rate.
 			if (penTableRef && penTable) tx.set(penTableRef, afterProposalSent(penTable, actorUid, now));
 		});
@@ -261,6 +269,17 @@ export async function postProposal(
 				'proposal-id-taken',
 			);
 		}
+		wroteProposal = false;
+	}
+	if (wroteProposal) {
+		await requestImpactEstimate(firestore, {
+			main,
+			mainId,
+			proposalId,
+			authorId: author.id,
+			text,
+			now,
+		});
 	}
 
 	return { ok: true, proposalId };

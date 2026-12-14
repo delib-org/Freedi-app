@@ -11,7 +11,13 @@ import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
 // Import collection constants
-import { Collections, StatementType, functionConfig, Statement } from '@freedi/shared-types';
+import {
+	Collections,
+	IMPACT_ESTIMATES_COLLECTION,
+	StatementType,
+	functionConfig,
+	Statement,
+} from '@freedi/shared-types';
 
 // Structured error handling
 import { logError } from './utils/errorHandling';
@@ -37,7 +43,7 @@ import {
 	type AuthedHttpHandler,
 } from './utils/httpAuth';
 import { RATE_BUDGETS, type RateBudget } from './config/rateBudgets';
-import { TRIGGER_MAX_INSTANCES } from './config/triggerLimits';
+import { IMPACT_ESTIMATE_CONCURRENCY, TRIGGER_MAX_INSTANCES } from './config/triggerLimits';
 import { legacyStatementTriggers } from './statementDispatch/legacyTriggers';
 import { onAccessScopeJobWritten } from './accessScope/fn_accessScopeJob';
 import { isAccessScopeOnlyWrite } from './accessScope/scopeOnlyWrite';
@@ -48,6 +54,7 @@ import { skipWhenDispatcherOwns } from './statementDispatch/cutover';
 import { onChatStatementCreated } from './chat/fn_onChatStatementCreated';
 import { onChatEvaluationCreated } from './chat/fn_onChatEvaluationCreated';
 import { onResearchModeJob } from './researchMode/fn_onResearchModeJob';
+import { onImpactEstimateWritten } from './impactEstimate/fn_onImpactEstimateWritten';
 import { ssrChat } from './chat/ssrChat';
 import { rescoreStatement } from './chat/fn_rescoreStatement';
 import { redeemInvite, updateMembership } from './chat/fn_invite';
@@ -658,6 +665,18 @@ exports.onResearchModeJob = createFirestoreFunction(
 	onResearchModeJob,
 	'onResearchModeJob',
 	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.researchMode },
+);
+// Class impact estimates. Starts only on its own request collection, and calls an AI model.
+exports.onImpactEstimateWritten = createFirestoreFunction(
+	`/${IMPACT_ESTIMATES_COLLECTION}/{proposalId}`,
+	onDocumentWritten,
+	onImpactEstimateWritten,
+	'onImpactEstimateWritten',
+	{
+		memory: HOT_TRIGGER_MEMORY,
+		maxInstances: TRIGGER_MAX_INSTANCES.impactEstimate,
+		concurrency: IMPACT_ESTIMATE_CONCURRENCY,
+	},
 );
 exports.ssrChat = ssrChat;
 exports.rescoreStatement = rescoreStatement;

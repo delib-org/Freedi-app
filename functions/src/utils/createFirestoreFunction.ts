@@ -21,6 +21,8 @@ export interface FirestoreFunctionOptions {
 	memory?: MemoryOption;
 	/** Upper bound on instances; values and reasoning in config/triggerLimits.ts. */
 	maxInstances?: number;
+	/** Events one instance handles at once. For triggers that wait on an AI call per event. */
+	concurrency?: number;
 }
 
 export const getTimestamp = (): string => {
@@ -66,6 +68,7 @@ export function createFirestoreFunction<T>(
 			document: string;
 			memory?: MemoryOption;
 			maxInstances?: number;
+			concurrency?: number;
 		} & typeof functionConfig,
 		handler: (event: T) => Promise<void>,
 	) => ReturnType<typeof onDocumentCreated>;
@@ -76,6 +79,7 @@ export function createFirestoreFunction<T>(
 			...functionConfig,
 			...(options.memory ? { memory: options.memory } : {}),
 			...(options.maxInstances ? { maxInstances: options.maxInstances } : {}),
+			...(options.concurrency ? { concurrency: options.concurrency } : {}),
 		},
 		async (event: T) => {
 			const startTime = Date.now();
