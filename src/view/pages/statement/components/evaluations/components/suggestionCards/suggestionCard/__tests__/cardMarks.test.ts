@@ -37,4 +37,22 @@ describe('resolveCardMarks', () => {
 			showInResults: false,
 		});
 	});
+
+	it('marks an AI proposal the question selected, like any other answer', () => {
+		const aiProposal = {
+			statementId: 'synth-1',
+			isCluster: true,
+			derivedByPipeline: 'synthesis',
+			integratedOptions: ['a', 'b'],
+		} as Statement;
+		const question = {
+			statementId: 'q',
+			results: [{ statementId: 'synth-1' }],
+		} as Statement;
+
+		expect(resolveCardMarks(aiProposal, question, true)).toEqual({
+			showVotingWinner: false,
+			showInResults: true,
+		});
+	});
 });

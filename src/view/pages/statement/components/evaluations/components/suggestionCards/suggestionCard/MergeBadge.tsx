@@ -1,4 +1,5 @@
 import { FC, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { Statement } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useGroupMembers } from '@/controllers/hooks/useGroupMembers';
@@ -8,6 +9,8 @@ import styles from './SuggestionCard.module.scss';
 interface MergeBadgeProps {
 	/** A merged answer: `isCluster` with the ids of the originals it represents. */
 	cluster: Statement;
+	/** An AI proposal: the line says it was combined with AI. */
+	isAiProposal?: boolean;
 }
 
 /**
@@ -15,7 +18,7 @@ interface MergeBadgeProps {
  * lists the originals (store first, missing ones fetched on open). Un-merging
  * stays where it already lives — the host's card menu / grouped card.
  */
-const MergeBadge: FC<MergeBadgeProps> = ({ cluster }) => {
+const MergeBadge: FC<MergeBadgeProps> = ({ cluster, isAiProposal = false }) => {
 	const { t } = useTranslation();
 	const [isOpen, setIsOpen] = useState(false);
 	const count = cluster.integratedOptions?.length ?? 0;
@@ -24,8 +27,16 @@ const MergeBadge: FC<MergeBadgeProps> = ({ cluster }) => {
 	return (
 		<>
 			<div className={styles.mergeBadge} data-testid="merge-badge">
-				<span className={styles.mergeDot} aria-hidden="true" />
-				<span>{t('Merged from {n} similar answers').replace('{n}', String(count))}</span>
+				{isAiProposal ? (
+					<Sparkles size={12} className={styles.mergeAiIcon} aria-hidden="true" />
+				) : (
+					<span className={styles.mergeDot} aria-hidden="true" />
+				)}
+				<span>
+					{t(
+						isAiProposal ? 'Combined with AI from {n} answers' : 'Merged from {n} similar answers',
+					).replace('{n}', String(count))}
+				</span>
 				<span aria-hidden="true">·</span>
 				<button
 					type="button"
