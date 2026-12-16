@@ -1,6 +1,6 @@
 # Main: Admin side panel ("Answer settings") — IA spec
 
-Status: draft
+Status: implemented (branch feat/main-admin-side-panel, 2026-12-16). Deviations in §10.
 Date: 2026-12-16
 Supersedes: the **Ballot** choice labels in `main-question-clarity.md` §3.4 (two choices renamed, see §3.3). Everything else there stands.
 
@@ -196,3 +196,18 @@ Assumptions: defect 5 is a display fix (nothing is written); if it counts as beh
 Fixed by this spec: names, grouping, order, what shows when, visible text on every choice, one icon per concept, the gear reserved for Host tools and Settings.
 Yours to decide: the glyphs; how five named choices fit a 320px drawer in Hebrew; how group, setting and choice differ in weight; whether the handle carries a visible word; how the active choice reads without colour alone.
 Build note: `TopAnswersPanel.test.tsx` queries the old names. Code names may stay.
+
+## 10. As built: deviations from this spec
+Owner decisions applied: question 1 yes (spec names); defect 5 is display only (nothing written); questions 2-8 left open.
+
+1. **Every choice set is a vertical list**, one choice per row, icon then name, check on the chosen row. The two-up "pair" layout cramped names in Hebrew and German at 320px, so nothing is side by side. Only the map's detail level (three short words) stays a row of pills.
+2. **The handle stays icon-only** (sliders glyph), named by `aria-label` and tooltip "Answer settings" / "Map settings". The name is shown as the drawer's title. A visible word would cover answers on a 390px phone.
+3. **Cutoff is `all`**: neither choice is lit, as §6 says, and the slider is also hidden, since there is no number to set.
+4. **"Most joined" and "Most updated"** (orders set elsewhere) are named in a "Now:" note under the order list, like modes set in Advanced settings. Backend order is named "System order" (new key `answerSettings.backendOrder`).
+5. **Scale effect line** only for the three scales whose name does not say it all (agree/disagree faces, emoji reactions, community voice). Thumbs and likes have no line.
+6. **Focus**: opening a drawer moves focus to its close button; closing returns it to the handle. Arrows move between choices without saving; Enter, Space or a click saves.
+7. **Vote icon** (`CONCEPT_ICONS.voteForOne`) is also on the "Participants can rate and vote" switch in the legacy Instant settings, which is the same concept.
+8. **Not done**: the SolutionMenu "Integrate Similar" rename (not Host tools, Advanced or Map); "Show all options" text (still used by `SelectiveOptionsList`; the ballot now uses new key `ballot.all`); the shared "Minimum consensus" text (Studio uses it; main app switched to "Minimum score").
+9. **Map toggles** keep their old look but now have a 44px hit area through the shared drawer styles; no other restyle.
+
+Shared pieces: `src/view/components/atomic/molecules/AdminDrawer/` (AdminDrawer, ChoiceGroup, DrawerGroup/DrawerSetting/DrawerSwitch), styles `src/view/style/molecules/_admin-drawer.scss` and `_choice-group.scss`, icons `src/view/components/icons/conceptIcons.ts`.
