@@ -50,4 +50,40 @@ describe('archive on a row', () => {
 		expect(removal.applyRemoval).toHaveBeenLastCalledWith({ kind: 'lesson', mainId: 'l1' }, false);
 		expect(root.querySelector('[data-action="archive"]')).not.toBeNull();
 	});
+
+	it('moves the focus from the archive button to "Restore", and back again', async () => {
+		document.body.appendChild(root);
+		root.querySelector<HTMLButtonElement>('[data-action="archive"]')?.focus();
+		root.querySelector<HTMLButtonElement>('[data-action="archive"]')?.click();
+		await settle();
+		expect(document.activeElement?.getAttribute('data-action')).toBe('restore');
+
+		(document.activeElement as HTMLButtonElement).click();
+		await settle();
+		expect(document.activeElement?.getAttribute('data-action')).toBe('archive');
+		root.remove();
+	});
+
+	it('announces once: the done line is not a second live region', async () => {
+		root.querySelector<HTMLButtonElement>('[data-action="archive"]')?.click();
+		await settle();
+		const done = root.querySelector('.archive-control__done');
+		expect(done).not.toBeNull();
+		expect(done?.getAttribute('role')).toBeNull();
+		expect(done?.getAttribute('aria-live')).toBeNull();
+	});
+
+	it('after Restore the row stays listed until the snapshot catches up', async () => {
+		root.querySelector<HTMLButtonElement>('[data-action="archive"]')?.click();
+		await settle();
+		root.querySelector<HTMLButtonElement>('[data-action="restore"]')?.click();
+		await settle();
+		// the snapshot still says "archived"
+		expect(withArchivedHere([], [{ id: 'l1', removedAt: 9 }]).lessons).toEqual([{ id: 'l1' }]);
+		// it caught up; a later archive from elsewhere is shown as it is
+		expect(withArchivedHere([], [{ id: 'l1' }]).lessons).toEqual([{ id: 'l1' }]);
+		expect(withArchivedHere([], [{ id: 'l1', removedAt: 12 }]).lessons).toEqual([
+			{ id: 'l1', removedAt: 12 },
+		]);
+	});
 });

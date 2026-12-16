@@ -92,12 +92,19 @@
   color: var(--mul-ink-mid);
 }
 
-// A waiting button's reason opens on its own line under the row's content.
-#{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden])) {
+// A waiting button's reason, or a failure with "try again", opens on its own line under the
+// row's content instead of squeezing it.
+#{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden]), .teacher-home__error) {
   flex-wrap: wrap;
 }
 
-#{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden])) .lesson-row__tools {
+#{$mulberry} .lesson-row__tools > .teacher-home__error {
+  order: 3;
+  flex: 1 1 100%;
+  justify-content: flex-end;
+}
+
+#{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden]), .teacher-home__error) .lesson-row__tools {
   flex: 1 1 100%;
   flex-wrap: wrap;
   justify-content: flex-end;

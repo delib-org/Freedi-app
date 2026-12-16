@@ -111,7 +111,11 @@
   color: var(--mul-ink-soft);
 }
 
+// Above the row's stretched link: everything here is pressed or read on its own (archive, its
+// reason, the done line, restore, a failure with "try again").
 #{$mulberry} .lesson-row__tools {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
   align-items: center;
@@ -120,6 +124,7 @@
 
 // "לשיעור": what the row does, drawn as a flat pill. The row's link is the control.
 #{$mulberry} .lesson-row__go {
+  pointer-events: none; // a picture of the link: a press goes through to the row's link
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;

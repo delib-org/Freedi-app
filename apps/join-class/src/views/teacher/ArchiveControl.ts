@@ -20,6 +20,11 @@ const failed = new Map<string, boolean>();
 const doneHere = new Map<string, string>();
 /** Rows whose "why can't I archive this?" line is open (a tap on the waiting button). */
 const reasonShown = new Set<string>();
+/**
+ * Items restored on this screen whose snapshot may still say "archived": drawn as listed until
+ * the snapshot catches up, so the row never blinks out between the call and the snapshot.
+ */
+const restoredHere = new Set<string>();
 let announcement = '';
 
 /** A screen opened: forget what was archived on the last one. */
@@ -28,6 +33,7 @@ export function resetArchiveState(): void {
 	failed.clear();
 	doneHere.clear();
 	reasonShown.clear();
+	restoredHere.clear();
 	announcement = '';
 }
 
@@ -36,22 +42,63 @@ export function announceArchive(text: string): void {
 	announcement = text;
 }
 
+/**
+ * True while this screen holds the item on its lists whatever the snapshot says: archived here
+ * (its done line) or restored here (until the snapshot catches up).
+ */
+export function isHeldHere(target: RemovalTarget): boolean {
+	const key = removalKey(target);
+
+	return doneHere.has(key) || restoredHere.has(key);
+}
+
+/** True while the item was restored here and the snapshot may still say "archived". */
+export function isRestoredHere(target: RemovalTarget): boolean {
+	return restoredHere.has(removalKey(target));
+}
+
 /** True while the item is the done line of this screen. */
 export function wasArchivedHere(target: RemovalTarget): boolean {
 	return doneHere.has(removalKey(target));
 }
 
+/** Was the keyboard focus on this item's archive or restore button when it was pressed? */
+function focusWasOn(key: string): boolean {
+	const active = document.activeElement;
+
+	return active instanceof HTMLElement && active.dataset.archiveKey === key;
+}
+
+/** After the swap, focus the control that replaced the one she pressed. */
+function refocus(key: string, archived: boolean): void {
+	m.redraw.sync();
+	const action = archived ? 'restore' : 'archive';
+	const next = [...document.querySelectorAll<HTMLElement>(`[data-action="${action}"]`)].find(
+		(el) => el.dataset.archiveKey === key,
+	);
+	next?.focus();
+}
+
 async function run(target: RemovalTarget, name: string, archived: boolean): Promise<void> {
 	const key = removalKey(target);
 	if (busy.has(key)) return;
+	// read before the button turns disabled, which drops the focus
+	const hadFocus = focusWasOn(key);
 	busy.add(key);
 	failed.delete(key);
 	m.redraw();
 	try {
 		await applyRemoval(target, archived);
-		if (archived) doneHere.set(key, name);
-		else doneHere.delete(key);
+		if (archived) {
+			doneHere.set(key, name);
+			restoredHere.delete(key);
+		} else {
+			doneHere.delete(key);
+			restoredHere.add(key);
+		}
 		announcement = t(archived ? 'teacher.archive.done' : 'teacher.archive.restored', { name });
+		busy.delete(key);
+		if (hadFocus) refocus(key, archived);
 	} catch (err) {
 		captureException(err, {
 			operation: archived ? 'archiveControl.archive' : 'archiveControl.restore',
@@ -89,6 +136,7 @@ export function renderRestore(target: RemovalTarget, name: string): m.Children {
 			{
 				type: 'button',
 				'data-action': 'restore',
+				'data-archive-key': key,
 				disabled: busy.has(key),
 				'aria-busy': busy.has(key) ? 'true' : undefined,
 				'aria-label': t('teacher.row.for', { action: t('teacher.row.restore'), name }),
@@ -109,6 +157,7 @@ function archiveButton(target: RemovalTarget, name: string): m.Vnode {
 		{
 			type: 'button',
 			'data-action': 'archive',
+			'data-archive-key': key,
 			'data-tip': label,
 			disabled: busy.has(key),
 			'aria-busy': busy.has(key) ? 'true' : undefined,
@@ -167,7 +216,7 @@ export function renderArchive(
 ): m.Children {
 	const key = removalKey(target);
 	if (doneHere.has(key)) {
-		return m('.archive-control__done', { 'data-archived': key, role: 'status' }, [
+		return m('.archive-control__done', { 'data-archived': key }, [
 			m('span.archive-control__done-text', { dir: 'auto' }, t('teacher.archive.done', { name })),
 			renderRestore(target, name),
 		]);
@@ -211,10 +260,21 @@ export function withArchivedHere<
 		return copy;
 	};
 
+	const shownAsListed = (key: string, item: { removedAt?: number }): boolean => {
+		if (doneHere.has(key)) return true;
+		if (!restoredHere.has(key)) return false;
+		// the snapshot caught up with the restore: nothing to hold any more
+		if (!item.removedAt) restoredHere.delete(key);
+
+		return true;
+	};
+
 	return {
-		plans: plans.map((p) => (wasArchivedHere({ kind: 'plan', planId: p.planId }) ? unflag(p) : p)),
+		plans: plans.map((p) =>
+			shownAsListed(removalKey({ kind: 'plan', planId: p.planId }), p) ? unflag(p) : p,
+		),
 		lessons: lessons.map((l) =>
-			wasArchivedHere({ kind: 'lesson', mainId: l.id }) ? unflag(l) : l,
+			shownAsListed(removalKey({ kind: 'lesson', mainId: l.id }), l) ? unflag(l) : l,
 		),
 	};
 }
