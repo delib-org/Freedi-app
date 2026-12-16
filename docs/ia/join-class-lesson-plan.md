@@ -477,3 +477,20 @@ It is already one component (`TeacherBackBar`) with four callers. Items 1 to 5 a
 None.
 
 **Assumption:** the 2026-10-29 name "מערכי השיעור שלי" stands. If Tal prefers a "lessons" name for `/t`, the title and §3 change in all 7 locale files, and the screen's structure would no longer match its name.
+
+### 14.11 The class on the bar (2026-12-16, Trello y6tTA2X2)
+The teacher sees at the top which class she is in. The bar carries it, so every screen of one lesson shows it with no scrolling, on a phone too.
+
+| Screen | Class line |
+|---|---|
+| `/t/:mid`, `?view=texts` (console) | Yes, once the lesson is loaded |
+| `/t/:mid/plan`, `?focus=challenge` (lesson questions) | Yes |
+| `/t/:mid/registration` | Yes |
+| `/t/:mid/table/:n` (console + table sheet) | Once, on the sheet's own bar. The console bar behind it leaves the class out |
+| `/t`, plan overview, game screen, projector, `NotYourLesson` | No: they belong to no class, or have no bar |
+
+- **One component, one attribute.** `TeacherBackBar` takes `lessonClass`: absent = no line, a string = the line. The screens pass `classNameOf(lesson)` (`statementSettings.classLesson.className`, trimmed).
+- **Label:** "Class: X" (`teacher.back.class`). A blank class, and an old lesson, read "no class" (`teacher.lesson.class_none`), never an empty line. Until the lesson loads nothing is shown, so there is no wrong "no class" flash.
+- **Calm at 344 px:** a second line under the home and back row, never beside them. The name sits in a `bdi` with `dir="auto"` and is cut with an ellipsis; the full name is the line's `title`. The group has an `aria-label` with the same words, so a screen reader hears "Class: X" once.
+- **Not twice:** the plan screen of a lesson used to say "Game: … · Class: …" under its title. It now names the game only (`plan.lesson_game`); the class is on the bar above.
+- The lesson's own name often contains the class name. That is allowed: the name is the title, the class line is the bar.

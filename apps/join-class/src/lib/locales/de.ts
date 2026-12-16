@@ -14,6 +14,7 @@ import consoleUi from './consoleUi/de';
 import frontDoor from './frontDoor/de';
 import access from './access/de';
 import planSettings from './planSettings/de';
+import classBar from './classBar/de';
 
 const de: Record<string, string> = {
 	...vote,
@@ -600,7 +601,6 @@ const de: Record<string, string> = {
 	'console.class_size.recalc_failed':
 		'Die Zahl wurde gespeichert, aber die Werte wurden nicht neu berechnet. Versuchen Sie es erneut.',
 	'plan.lesson_only': 'Änderungen hier gelten nur für diese Stunde',
-	'plan.lesson_from': 'Spiel: „{{game}}“ · Klasse: {{class}}',
 	'teacher.lesson.not_approved':
 		'Dein Lehrerkonto ist für Klassen noch nicht freigegeben. Du kannst ohne Klasse starten.',
 	'plan.intro.text.line_too_long': 'Eine Zeile ist zu lang. Kürze sie auf {{max}} Zeichen.',
@@ -660,6 +660,7 @@ const de: Record<string, string> = {
 	'share.linkedin': 'Auf LinkedIn teilen',
 	'share.copy_link': 'Link kopieren',
 	...planSettings,
+	...classBar,
 };
 
 export default de;

@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { LessonMore } from './LessonMore';
 import { TeacherBackBar } from './TeacherBackBar';
 import { changeLessonStatus } from './consoleActions';
-import { planBack } from './consoleBack';
+import { lessonClassOf, planBack } from './consoleBack';
 import { consoleState, dismissFailure, isBusy } from './consoleState';
 
 /**
@@ -42,10 +42,18 @@ function pauseButton(
 	);
 }
 
-export function backBar(mid: string): m.Children {
+/**
+ * The console's bar. It names the lesson's class, unless the table sheet is open on top of the
+ * console: that sheet's own bar names it, and one screen never shows the class twice.
+ */
+export function backBar(mid: string, showClass = true): m.Children {
 	const back = planBack(mid);
 
-	return m(TeacherBackBar, { href: back.href, label: back.label });
+	return m(TeacherBackBar, {
+		href: back.href,
+		label: back.label,
+		lessonClass: showClass ? lessonClassOf(mid) : undefined,
+	});
 }
 
 export interface HeaderMore {

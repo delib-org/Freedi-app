@@ -7,7 +7,7 @@ import { getGame, getPlanMain } from './planSource';
 import { renderRemovedStrip, resetRemoveState } from './RemoveControl';
 import { TeacherBackBar, type TeacherBackBarAttrs } from './TeacherBackBar';
 import { createLeaveGuard } from './leaveGuard';
-import { lessonNameOf, planPathOf } from '@/lib/lessonLinks';
+import { classNameOf, lessonNameOf, planPathOf } from '@/lib/lessonLinks';
 import { ClassForm, closeClassForm, isClassFormOpen } from './ClassForm';
 import { NotYourLesson } from './NotYourLesson';
 import { WizColFooter } from '@/components/WizColFooter';
@@ -98,7 +98,12 @@ function backTarget(
 	if (game) return { href: planPathOf(game.planId), label: planTitle || t('classPlan.parent') };
 	const main = getPlanMain();
 
-	return { href: `/t/${mid}`, label: main ? lessonNameOf(main) : t('plan.back') };
+	return {
+		href: `/t/${mid}`,
+		label: main ? lessonNameOf(main) : t('plan.back'),
+		// a game belongs to no class; a lesson's own questions name the lesson's class
+		lessonClass: main ? classNameOf(main) : undefined,
+	};
 }
 
 // Both bar links save what is being typed before they leave (IA 14.5).

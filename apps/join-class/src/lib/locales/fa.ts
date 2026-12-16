@@ -14,6 +14,7 @@ import consoleUi from './consoleUi/fa';
 import frontDoor from './frontDoor/fa';
 import access from './access/fa';
 import planSettings from './planSettings/fa';
+import classBar from './classBar/fa';
 
 const fa: Record<string, string> = {
 	...vote,
@@ -582,7 +583,6 @@ const fa: Record<string, string> = {
 	'console.class_size.recalc_failed':
 		'عدد ذخیره شد، اما امتیازها دوباره محاسبه نشدند. دوباره تلاش کنید.',
 	'plan.lesson_only': 'تغییرات اینجا فقط برای همین درس است',
-	'plan.lesson_from': 'بازی: «{{game}}» · کلاس: {{class}}',
 	'teacher.lesson.not_approved':
 		'حساب شما هنوز برای کار با کلاس‌ها تأیید نشده است. می‌توانید بدون کلاس شروع کنید.',
 	'plan.intro.text.line_too_long': 'یک خط خیلی بلند است. آن را به {{max}} نویسه کوتاه کنید.',
@@ -646,6 +646,7 @@ const fa: Record<string, string> = {
 	'share.linkedin': 'اشتراک‌گذاری در لینکدین',
 	'share.copy_link': 'کپی پیوند',
 	...planSettings,
+	...classBar,
 };
 
 export default fa;

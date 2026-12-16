@@ -10,24 +10,18 @@ import { getPlanMain, isGameMode } from './planSource';
  * (docs/ia/join-class-lesson-settings.md 4, join-class-lesson-plan.md 3).
  */
 
-/** Under a lesson's plan: where it came from ("Game: ... · Class: ...") and that edits stay here. */
+/** Under a lesson's plan: the game it came from, and that edits stay here. The class is on the bar. */
 function renderLessonFrom(): m.Children {
 	const main = getPlanMain();
 	const link = main?.statementSettings?.classLesson;
-	// the game's name comes first in every language: split the line around both names
-	const [before, rest = ''] = t('plan.lesson_from', { game: '\u0001', class: '\u0002' }).split(
-		'\u0001',
-	);
-	const [mid = '', after = ''] = rest.split('\u0002');
-	const classLabel = link ? link.className || t('teacher.lesson.class_none') : '';
+	// split the line around the name, so an English game name keeps its place in a Hebrew line
+	const [before, after = ''] = t('plan.lesson_game', { game: '\u0001' }).split('\u0001');
 
 	return [
 		link
 			? m('p.plan__help.plan__copied-from', [
 					before,
 					m('bdi', { dir: 'auto' }, main?.statement ?? ''),
-					mid,
-					m('bdi', { dir: 'auto' }, classLabel),
 					after,
 				])
 			: null,

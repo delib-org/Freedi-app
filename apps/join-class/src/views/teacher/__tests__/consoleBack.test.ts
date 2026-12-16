@@ -13,7 +13,7 @@ vi.mock('@/lib/store', () => ({ getMainStatement: () => store.main }));
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 
-import { planBack } from '../consoleBack';
+import { lessonClassOf, planBack } from '../consoleBack';
 
 function lesson(statementId: string, planId?: string): Statement {
 	return {
@@ -54,5 +54,30 @@ describe('planBack', () => {
 
 	it('never uses the retired classPlan.back key', () => {
 		expect(planBack('x').label).not.toBe('classPlan.back');
+	});
+});
+
+describe('lessonClassOf', () => {
+	beforeEach(() => {
+		store.main = null;
+	});
+
+	it('is undefined until the route\'s lesson is loaded, never a wrong "no class"', () => {
+		expect(lessonClassOf('a')).toBeUndefined();
+		store.main = lesson('A', 'planA');
+		expect(lessonClassOf('B')).toBeUndefined();
+	});
+
+	it("is the lesson's class, trimmed; blank for a lesson with no class and for an old lesson", () => {
+		store.main = {
+			statementId: 'B',
+			statement: 'x',
+			statementSettings: { classLesson: { planId: 'p', gameId: 'g', className: ' ט׳2 ' } },
+		} as unknown as Statement;
+		expect(lessonClassOf('B')).toBe('ט׳2');
+		store.main = lesson('B', 'planB');
+		expect(lessonClassOf('B')).toBe('');
+		store.main = lesson('old');
+		expect(lessonClassOf('old')).toBe('');
 	});
 });

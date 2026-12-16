@@ -51,6 +51,14 @@ export function lessonNameOf(
 	return linkOf(lesson).lessonName || lesson.statement;
 }
 
+/**
+ * The class a lesson is held with, as the teacher bar names it: trimmed; '' for a lesson with
+ * no class and for an old lesson (the bar then says "no class").
+ */
+export function classNameOf(lesson: Pick<Statement, 'statementId' | 'statementSettings'>): string {
+	return linkOf(lesson).className.trim();
+}
+
 /** The plan screen (the console's and the game screen's back target). */
 export function planPathOf(planId: string): string {
 	return `/t/plans/${planId}`;
