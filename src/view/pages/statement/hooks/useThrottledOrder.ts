@@ -43,12 +43,29 @@ interface ThrottledOrderOptions {
  *
  * `getId` must be referentially stable — define it at module scope.
  */
-export function useThrottledOrder<T>(
+export interface ThrottledOrder<T> {
+	items: T[];
+	/** The `intentKey` the shown order was applied under. Changes in the same
+	 * render as the order it belongs to, so a FLIP container can tell a reorder
+	 * the reader asked for from a live-data nudge. */
+	appliedIntentKey: string;
+}
+
+interface AppliedOrder {
+	ids: string[];
+	intentKey: string;
+}
+
+export function useThrottledOrderWithIntent<T>(
 	items: T[],
 	getId: (item: T) => string,
 	{ intervalMs, intentKey = '' }: ThrottledOrderOptions,
-): T[] {
-	const [order, setOrder] = useState<string[]>(() => items.map(getId));
+): ThrottledOrder<T> {
+	const [applied, setApplied] = useState<AppliedOrder>(() => ({
+		ids: items.map(getId),
+		intentKey,
+	}));
+	const order = applied.ids;
 	const lastAppliedAtRef = useRef(0);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const intentRef = useRef(intentKey);
@@ -60,7 +77,13 @@ export function useThrottledOrder<T>(
 		intentRef.current = intentKey;
 
 		const nextOrder = items.map(getId);
-		if (isSameOrder(order, nextOrder)) return;
+		if (isSameOrder(order, nextOrder)) {
+			// Same order under a new intent: record it, so the next live reorder
+			// is not mistaken for the reader's re-sort.
+			if (applied.intentKey !== intentKey) setApplied({ ids: order, intentKey });
+
+			return;
+		}
 
 		const clearPending = (): void => {
 			if (timerRef.current === null) return;
@@ -70,7 +93,7 @@ export function useThrottledOrder<T>(
 
 		const apply = (ids: string[]): void => {
 			lastAppliedAtRef.current = Date.now();
-			setOrder(ids);
+			setApplied({ ids, intentKey: intentRef.current });
 		};
 
 		const elapsed = Date.now() - lastAppliedAtRef.current;
@@ -88,7 +111,7 @@ export function useThrottledOrder<T>(
 			timerRef.current = null;
 			apply(itemsRef.current.map(getId));
 		}, intervalMs - elapsed);
-	}, [items, getId, order, intervalMs, intentKey]);
+	}, [items, getId, order, applied.intentKey, intervalMs, intentKey]);
 
 	useEffect(
 		() => () => {
@@ -97,7 +120,7 @@ export function useThrottledOrder<T>(
 		[],
 	);
 
-	return useMemo(() => {
+	const orderedItems = useMemo(() => {
 		const byId = new Map(items.map((item) => [getId(item), item]));
 		const ordered = order.map((id) => byId.get(id)).filter((item): item is T => item !== undefined);
 
@@ -110,4 +133,18 @@ export function useThrottledOrder<T>(
 
 		return ordered;
 	}, [items, getId, order]);
+
+	return useMemo(
+		() => ({ items: orderedItems, appliedIntentKey: applied.intentKey }),
+		[orderedItems, applied.intentKey],
+	);
+}
+
+/** {@link useThrottledOrderWithIntent} for callers that only need the items. */
+export function useThrottledOrder<T>(
+	items: T[],
+	getId: (item: T) => string,
+	options: ThrottledOrderOptions,
+): T[] {
+	return useThrottledOrderWithIntent(items, getId, options).items;
 }

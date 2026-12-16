@@ -1,9 +1,8 @@
 import { FC, useCallback, useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams, useLocation, useNavigate } from 'react-router';
-import { Flipper, Flipped } from 'react-flip-toolkit';
+import { Flipper } from 'react-flip-toolkit';
 import { setDoc } from 'firebase/firestore';
-import clsx from 'clsx';
 
 import { Statement, SortType, Role, StatementType } from '@freedi/shared-types';
 import { Sparkles, Lightbulb } from 'lucide-react';
@@ -20,6 +19,8 @@ import SuggestionCard from './suggestionCard/SuggestionCard';
 import Evaluation from '../evaluation/Evaluation';
 import { includeAnswer, orderAnswers, pinFirst } from './suggestionOrdering';
 import { useFocusedAnswer } from './useFocusedAnswer';
+import ReorderSlot, { RESORT_STAGGER_CONFIG } from './ReorderSlot';
+import { ResortDecision } from './resortMotion';
 import { useQuestionScoreAccess } from '../../../questionScreen/useAnswerScoreGate';
 import { useAnswersView } from '../../../questionScreen/useAnswersView';
 import { useStableQuestion } from '../../../questionScreen/useStableQuestion';
@@ -40,7 +41,7 @@ import { useAutoLoadAllForSort } from '@/view/pages/statement/hooks/useAutoLoadA
 import { useRankedAnswers } from '@/view/pages/statement/hooks/useRankedAnswers';
 import { rankingSourceForList } from '@/view/pages/statement/hooks/answerRanking';
 import { Button } from '@/view/components/atomic/atoms/Button';
-import { useThrottledOrder } from '@/view/pages/statement/hooks/useThrottledOrder';
+import { useThrottledOrderWithIntent } from '@/view/pages/statement/hooks/useThrottledOrder';
 import { usePrefersReducedMotion } from '@/controllers/hooks/usePrefersReducedMotion';
 import { UI } from '@/constants/common';
 import styles from './SuggestionCards.module.scss';
@@ -194,10 +195,14 @@ const SuggestionCards: FC = () => {
 	// is why the order used to be pinned out of the key entirely, killing the
 	// animation. Throttling the *applied* order restores the glide and keeps
 	// the measuring bounded to once per window.
-	const orderedFlatRaw = useThrottledOrder(visibleFlatRaw, getStatementId, {
-		intervalMs: UI.REORDER_THROTTLE_DELAY,
-		intentKey: orderIntentKey,
-	});
+	const { items: orderedFlatRaw, appliedIntentKey: rawIntentKey } = useThrottledOrderWithIntent(
+		visibleFlatRaw,
+		getStatementId,
+		{
+			intervalMs: UI.REORDER_THROTTLE_DELAY,
+			intentKey: orderIntentKey,
+		},
+	);
 
 	// The pin applies after the throttle, so a just-added answer leads at once.
 	// A `:sort` in the URL is the reader asking for a ranking, and that wins here too.
@@ -251,10 +256,14 @@ const SuggestionCards: FC = () => {
 			}),
 		[plan.topLevelSynths, sort, randomSeed, manualOrder, statement],
 	);
-	const orderedSynths = useThrottledOrder(sortedSynths, getStatementId, {
-		intervalMs: UI.REORDER_THROTTLE_DELAY,
-		intentKey: orderIntentKey,
-	});
+	const { items: orderedSynths, appliedIntentKey: synthIntentKey } = useThrottledOrderWithIntent(
+		sortedSynths,
+		getStatementId,
+		{
+			intervalMs: UI.REORDER_THROTTLE_DELAY,
+			intentKey: orderIntentKey,
+		},
+	);
 	const displayedSynths = useMemo(
 		() => pinFirst(orderedSynths, pinnedId),
 		[orderedSynths, pinnedId],
@@ -270,6 +279,18 @@ const SuggestionCards: FC = () => {
 				? 'reduced-motion'
 				: displayedFlatRaw.map((s) => s.statementId).join(','),
 		[displayedFlatRaw, prefersReducedMotion],
+	);
+	const synthFlipKey = useMemo(
+		() =>
+			prefersReducedMotion ? 'reduced-motion' : displayedSynths.map((s) => s.statementId).join(','),
+		[displayedSynths, prefersReducedMotion],
+	);
+	// Lets each card tell a reorder the reader asked for from a live-vote nudge:
+	// the intent each list's shown order was applied under.
+	const rawDecision = useMemo<ResortDecision>(() => ({ resortKey: rawIntentKey }), [rawIntentKey]);
+	const synthDecision = useMemo<ResortDecision>(
+		() => ({ resortKey: synthIntentKey }),
+		[synthIntentKey],
 	);
 
 	useEffect(() => {
@@ -398,15 +419,19 @@ const SuggestionCards: FC = () => {
 						icon={<Sparkles size={14} aria-hidden />}
 						variant="synthesis"
 					/>
-					<div className={styles['suggestions-wrapper']}>
+					<Flipper
+						flipKey={synthFlipKey}
+						spring={REORDER_SPRING}
+						staggerConfig={RESORT_STAGGER_CONFIG}
+						decisionData={synthDecision}
+						className={styles['suggestions-wrapper']}
+					>
 						{displayedSynths.map((synth) => (
-							<div
+							<ReorderSlot
 								key={synth.statementId}
-								ref={synth.statementId === ringId ? ringRef : undefined}
-								className={clsx(
-									styles['card-wrapper'],
-									synth.statementId === ringId && styles['card-wrapper--focused'],
-								)}
+								id={synth.statementId}
+								isFocused={synth.statementId === ringId}
+								focusRef={synth.statementId === ringId ? ringRef : undefined}
 							>
 								<GroupedSuggestionCard
 									cluster={synth}
@@ -416,9 +441,9 @@ const SuggestionCards: FC = () => {
 									evaluationSlot={<Evaluation statement={synth} variant="card" />}
 									renderOriginal={renderRaw}
 								/>
-							</div>
+							</ReorderSlot>
 						))}
-					</div>
+					</Flipper>
 				</>
 			)}
 
@@ -430,30 +455,33 @@ const SuggestionCards: FC = () => {
 					variant="default"
 				/>
 			)}
-			<Flipper flipKey={flipKey} spring={REORDER_SPRING} className={styles['suggestions-wrapper']}>
+			<Flipper
+				flipKey={flipKey}
+				spring={REORDER_SPRING}
+				staggerConfig={RESORT_STAGGER_CONFIG}
+				decisionData={rawDecision}
+				className={styles['suggestions-wrapper']}
+			>
 				{displayedFlatRaw.map((statementSub: Statement) => (
-					<Flipped key={statementSub.statementId} flipId={statementSub.statementId}>
-						<div
-							ref={statementSub.statementId === ringId ? ringRef : undefined}
-							className={clsx(
-								styles['card-wrapper'],
-								statementSub.statementId === ringId && styles['card-wrapper--focused'],
-							)}
-						>
-							{isRateView && statementSub.isCluster ? (
-								<GroupedSuggestionCard
-									cluster={statementSub}
-									mode="both"
-									allowDrillToOriginals
-									pipeline="synthesis"
-									evaluationSlot={<Evaluation statement={statementSub} variant="card" />}
-									renderOriginal={renderRaw}
-								/>
-							) : (
-								<SuggestionCard parentStatement={cardQuestion} statement={statementSub} />
-							)}
-						</div>
-					</Flipped>
+					<ReorderSlot
+						key={statementSub.statementId}
+						id={statementSub.statementId}
+						isFocused={statementSub.statementId === ringId}
+						focusRef={statementSub.statementId === ringId ? ringRef : undefined}
+					>
+						{isRateView && statementSub.isCluster ? (
+							<GroupedSuggestionCard
+								cluster={statementSub}
+								mode="both"
+								allowDrillToOriginals
+								pipeline="synthesis"
+								evaluationSlot={<Evaluation statement={statementSub} variant="card" />}
+								renderOriginal={renderRaw}
+							/>
+						) : (
+							<SuggestionCard parentStatement={cardQuestion} statement={statementSub} />
+						)}
+					</ReorderSlot>
 				))}
 			</Flipper>
 			{isRateView && rateBatch.isFinished && (
