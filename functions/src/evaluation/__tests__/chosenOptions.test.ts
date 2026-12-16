@@ -503,6 +503,54 @@ describe('reading only the options the selection can pick', () => {
 		expect(chosenIds()).toEqual(['o012', 'o013', 'o014', 'o015', 'o016']);
 	});
 
+	it('skips answers an AI proposal stands in for, and topic themes', async () => {
+		seedMany(60);
+		// A visible AI proposal covering the eight best answers, ranked far below them.
+		const covered = Array.from({ length: 8 }, (_, i) => optionDoc(i).statementId);
+		mockFake.seed(
+			'statements/synth',
+			optionDoc(500, {
+				statementId: 'synth',
+				isCluster: true,
+				derivedByPipeline: 'synthesis',
+				integratedOptions: covered,
+				consensus: 0.2,
+			}),
+		);
+		// A theme ranks first but is never chosen.
+		mockFake.seed(
+			'statements/theme',
+			optionDoc(501, {
+				statementId: 'theme',
+				isCluster: true,
+				derivedByPipeline: 'topic-cluster',
+				consensus: 1,
+			}),
+		);
+
+		await updateParentStatementWithChosenOptions(Q);
+
+		expect(chosenIds()).toEqual(['o008', 'o009', 'o010', 'o011', 'o012']);
+	});
+
+	it('lets the answers back in once their AI proposal is hidden', async () => {
+		seedMany(60);
+		mockFake.seed(
+			'statements/synth',
+			optionDoc(500, {
+				statementId: 'synth',
+				isCluster: true,
+				derivedByPipeline: 'synthesis',
+				integratedOptions: [optionDoc(0).statementId],
+				hide: true,
+			}),
+		);
+
+		await updateParentStatementWithChosenOptions(Q);
+
+		expect(chosenIds()).toEqual(['o000', 'o001', 'o002', 'o003', 'o004']);
+	});
+
 	it('resolves a tie at the last place the way reading everything did', async () => {
 		mockFake.clear();
 		seedQuestion({ resultsBy: ResultsBy.consensus, numberOfResults: 2 } as ResultsSettings, {
