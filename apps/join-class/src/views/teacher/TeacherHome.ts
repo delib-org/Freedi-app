@@ -13,7 +13,7 @@ import { activeGames, ensurePlan, loadGames, writeGame } from '@/lib/classPlans'
 import type { ClassGame } from '@freedi/shared-types';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { gamePathOf } from '@/lib/lessonLinks';
-import { buildPlanRows, type PlanRow } from '@/lib/planTree';
+import { buildPlanRows, FILTER_NO_CLASS, type PlanRow } from '@/lib/planTree';
 import { listedLessons } from '@/lib/teacherHomeLists';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { buildRemoved } from '@/lib/removedItems';
@@ -40,6 +40,7 @@ import {
 	openLessonPicker,
 	renderPicker,
 } from './LessonPicker';
+import { preferClass } from './ClassForm';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
 
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
@@ -54,6 +55,11 @@ const gameCounts = new Map<
 const FAILED_STAMP = -1;
 /** The rows the view last drew, for the picker's open (it opens from a click, outside the view). */
 let currentRows: PlanRow[] = [];
+/**
+ * `/t?for=<classId>` ("+ שיעור עם כיתה" on a class screen): open the lesson picker, with that
+ * class chosen, once the library is read. `__none` stands for "בלי כיתה".
+ */
+let startFor: string | null = null;
 /** Ids of the plan and first game being made; kept until it succeeds so a retry reuses them. */
 let pendingIds: { planId: string; gameId: string } | null = null;
 
@@ -256,6 +262,7 @@ export const TeacherHome: m.Component = {
 			createCopy: () => Promise.reject(new Error('a plan has no copy form')),
 		});
 		filterText = '';
+		startFor = m.route.param('for') || null;
 		resetArchiveState();
 		resetDeleteState();
 		resetArchiveSection();
@@ -266,6 +273,13 @@ export const TeacherHome: m.Component = {
 		unsub = watchLibrary(uid, (next) => {
 			library = next;
 			refreshCounts(buildPlanRows(next.lessons, next.plans));
+			if (startFor !== null && next.ready) {
+				const shown = withArchivedHere(next.plans, next.lessons);
+				currentRows = buildPlanRows(shown.lessons, shown.plans);
+				preferClass(startFor === FILTER_NO_CLASS ? null : startFor);
+				startFor = null;
+				if (currentRows.length > 0) openAddLesson();
+			}
 			m.redraw();
 		});
 	},

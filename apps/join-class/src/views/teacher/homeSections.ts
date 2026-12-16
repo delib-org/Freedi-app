@@ -90,20 +90,24 @@ export function renderPlanCard(row: PlanRow, games: readonly ClassGame[] | undef
 	const titles = gameChipsOf(games).map((g) => g.title);
 	const lastAt = Math.max(0, ...row.lessons.map((l) => l.createdAt));
 
+	// the archive button sits on the title's row, as on the plan screen's game cards
 	return m('li.teacher-home__row', { key: row.planId, 'data-plan': row.planId }, [
-		m(
-			'h3.teacher-home__row-title',
-			{ dir: 'auto' },
+		m('.teacher-home__card-head', [
 			m(
-				m.route.Link,
-				{
-					class: 'teacher-home__row-link',
-					href: planPathOf(row.planId),
-					'data-action': 'plan-open',
-				},
-				row.title,
+				'h3.teacher-home__row-title',
+				{ dir: 'auto' },
+				m(
+					m.route.Link,
+					{
+						class: 'teacher-home__row-link',
+						href: planPathOf(row.planId),
+						'data-action': 'plan-open',
+					},
+					row.title,
+				),
 			),
-		),
+			renderPlanArchive(row),
+		]),
 		m('p.teacher-home__counts', lessonsSummary(row.lessons.length, lastAt)),
 		titles.length > 0
 			? m(
@@ -112,6 +116,5 @@ export function renderPlanCard(row: PlanRow, games: readonly ClassGame[] | undef
 					t('classPlan.games', { list: titles.join(' · ') }),
 				)
 			: null,
-		renderPlanArchive(row),
 	]);
 }

@@ -67,6 +67,21 @@ export const ClassLessons: m.Component = {
 				library.ready
 					? m('h1.teacher-home__title', { dir: 'auto' }, titleOf(lessons))
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
+				// the page's one main action: a new lesson with this class, chosen already
+				library.ready
+					? m(
+							'.teacher-home__toolbar',
+							m(
+								m.route.Link,
+								{
+									class: 'btn btn--primary teacher-home__new-lesson',
+									href: `/t?for=${encodeURIComponent(classId)}`,
+									'data-action': 'add-lesson',
+								},
+								t('teacher.lesson.new'),
+							),
+						)
+					: null,
 				library.ready && lessons.length === 0
 					? m('p.teacher-home__empty', t('teacher.class.empty'))
 					: null,

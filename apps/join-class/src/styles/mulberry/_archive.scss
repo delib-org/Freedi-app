@@ -98,8 +98,16 @@
 }
 
 #{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden])) .lesson-row__tools {
+  flex: 1 1 100%;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+#{$mulberry} .archive-control__reason {
+  order: 3;
+  min-inline-size: 0;
+  white-space: normal;
+  text-align: start;
 }
 
 // ---- done line and strips -----------------------------------------------------------------

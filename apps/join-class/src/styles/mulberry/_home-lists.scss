@@ -138,24 +138,48 @@
   transform: rotate(-45deg);
 }
 
-#{$mulberry} .lesson-row:hover .lesson-row__go {
-  background: var(--mul-primary-tint);
+@media (hover: hover) {
+  #{$mulberry} .lesson-row:hover .lesson-row__go {
+    background: var(--mul-primary-tint);
+  }
 }
 
 #{$mulberry} .lesson-row--done {
   padding: 8px;
 }
 
+// Phone: "לשיעור" keeps only its chevron (the word stays for screen readers' sake in the link's
+// name), at the row's far end, so every row still says "this opens".
 @media (max-width: 479px) {
   #{$mulberry} .lesson-row__go {
-    display: none;
+    order: 2;
+    inline-size: 32px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    color: var(--mul-ink-soft);
+    font-size: 0;
+
+    &::after {
+      margin: 0;
+      inline-size: 9px;
+      block-size: 9px;
+    }
+  }
+
+  #{$mulberry} .lesson-row {
+    padding-inline-end: 8px;
+  }
+
+  #{$mulberry} .lesson-row__tools {
+    gap: 4px;
   }
 }
 
 // ---- class cards ------------------------------------------------------------------------------
 #{$mulberry} .teacher-home__class-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -163,11 +187,13 @@
 }
 
 #{$mulberry} .teacher-home__class-link {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-block-size: 44px;
-  padding: 14px 18px;
+  padding-block: 14px;
+  padding-inline: 18px 40px;
   @include hairline-card(var(--mul-shadow-xs));
   border-radius: var(--mul-radius-control);
   color: var(--mul-ink);
@@ -180,6 +206,20 @@
   box-shadow: var(--mul-shadow-raised);
 }
 
+// The chevron that says "this opens", at the card's end; it points forward in both directions.
+#{$mulberry} .teacher-home__class-link::after {
+  @include chevron-shape(0, 9px);
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 20px;
+  margin-block-start: -5px;
+  color: var(--mul-ink-soft);
+}
+
+#{$mulberry}[dir='rtl'] .teacher-home__class-link::after {
+  transform: rotate(-45deg);
+}
+
 #{$mulberry} .teacher-home__class-name {
   @include display(1.375rem, 700, 1.2);
 }
@@ -189,13 +229,24 @@
   color: var(--mul-ink-soft);
 }
 
-// ---- plan cards: the archive button at the card's end, above the stretched link ---------------
+// ---- plan cards: the archive button on the title's row, above the stretched link ----------------
+#{$mulberry} .teacher-home__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#{$mulberry} .teacher-home__card-head > .teacher-home__row-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
 #{$mulberry} .teacher-home__card-tools {
   position: relative;
   z-index: 1;
   display: flex;
-  justify-content: flex-end;
-  margin-block-start: auto;
+  flex: none;
 }
 
 #{$mulberry} .teacher-home__plans .teacher-home__row--done {

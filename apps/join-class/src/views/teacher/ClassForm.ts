@@ -45,6 +45,15 @@ let nameDraft: LessonNameDraft = freshDraft('');
 let studentsText = '';
 let busy = false;
 let failure: StartFailure | null = null;
+/**
+ * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): chosen already when the
+ * form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
+ */
+let preferredClass: string | null | undefined;
+
+export function preferClass(classId: string | null | undefined): void {
+	preferredClass = classId;
+}
 
 export function isClassFormOpen(gameId: string): boolean {
 	return openGameId === gameId;
@@ -72,6 +81,9 @@ async function loadClasses(): Promise<void> {
 		const list = await loadTeacherClasses(uid);
 		classes = list;
 		classesLoad = 'ready';
+		// a chosen-ahead class the teacher no longer has is not chosen; one she has names the lesson
+		if (typeof picked === 'string' && !list.some((c) => c.classId === picked)) picked = undefined;
+		else if (picked !== undefined) nameDraft = onChoiceChanged(nameDraft, suggestionFor(picked));
 	} catch (err) {
 		captureException(err, { operation: 'classForm.loadClasses' });
 		classesLoad = 'error';
@@ -86,7 +98,7 @@ export function openClassForm(gameId: string, gameTitle: string): void {
 	openGameTitle = gameTitle;
 	nameDraft = freshDraft(defaultLessonName(gameTitle, null, joinGameAndClass));
 	studentsText = '';
-	picked = undefined;
+	picked = preferredClass;
 	newMainId = getRandomUID();
 	busy = false;
 	failure = null;
