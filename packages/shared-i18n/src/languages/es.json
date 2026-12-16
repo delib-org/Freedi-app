@@ -4506,7 +4506,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "La invitación se guardó, pero no se pudo enviar el correo — prueba con Reenviar invitación.",
   "Invitation cancelled.": "Invitación cancelada.",
   "Could not cancel the invitation.": "No se pudo cancelar la invitación.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "Invitación enviada a {{email}}. Se unirá a esta escuela cuando inicie sesión en Agora con Google.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "Invitación enviada a {{email}}. Se unirá a esta escuela cuando inicie sesión en WizCol Class con Google.",
   "Teacher attached and notified by email.": "Docente asignado y avisado por correo.",
   "Teacher attached. The notification email could not be sent.": "Docente asignado. No se pudo enviar el correo de aviso.",
   "Could not attach the teacher.": "No se pudo asignar al docente.",

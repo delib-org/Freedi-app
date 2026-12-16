@@ -12,6 +12,7 @@ import actFor from './actFor/en';
 import bridge from './bridge/en';
 import consoleUi from './consoleUi/en';
 import frontDoor from './frontDoor/en';
+import access from './access/en';
 import planSettings from './planSettings/en';
 
 const en: Record<string, string> = {
@@ -24,6 +25,7 @@ const en: Record<string, string> = {
 	...bridge,
 	...consoleUi,
 	...frontDoor,
+	...access,
 	'step.waiting': 'Waiting for the teacher',
 	'step.opening': 'Opening',
 	'step.side': 'Choose a side',

@@ -4506,7 +4506,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "Die Einladung wurde gespeichert, aber die E-Mail konnte nicht gesendet werden – versuche „Einladung erneut senden“.",
   "Invitation cancelled.": "Einladung zurückgezogen.",
   "Could not cancel the invitation.": "Die Einladung konnte nicht zurückgezogen werden.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "Einladung an {{email}} gesendet. Die Lehrkraft wird der Schule zugeordnet, sobald sie sich mit Google bei Agora anmeldet.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "Einladung an {{email}} gesendet. Die Lehrkraft wird der Schule zugeordnet, sobald sie sich mit Google bei WizCol Class anmeldet.",
   "Teacher attached and notified by email.": "Lehrkraft zugeordnet und per E-Mail benachrichtigt.",
   "Teacher attached. The notification email could not be sent.": "Lehrkraft zugeordnet. Die Benachrichtigung per E-Mail konnte nicht gesendet werden.",
   "Could not attach the teacher.": "Die Lehrkraft konnte nicht zugeordnet werden.",

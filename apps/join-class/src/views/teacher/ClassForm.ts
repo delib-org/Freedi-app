@@ -1,5 +1,6 @@
 import m from 'mithril';
 import { getRandomUID } from '@freedi/shared-types';
+import { ACCESS_REQUEST_PATH } from '@/lib/accessRequestPath';
 import { t } from '@/lib/i18n';
 import { startLesson } from '@/lib/lesson';
 import { DEFAULT_CLASS_SIZE } from '@/lib/classroom/classSize';
@@ -282,7 +283,18 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 						t('teacher.new.cancel'),
 					),
 				]),
-				failure ? m('.class-form__error', { role: 'alert' }, failureText(failure)) : null,
+				failure
+					? m('.class-form__error', { role: 'alert' }, [
+							m('span', failureText(failure)),
+							failure === 'not_approved'
+								? m(
+										m.route.Link,
+										{ class: 'btn btn--tertiary btn--small', href: ACCESS_REQUEST_PATH },
+										t('access.title'),
+									)
+								: null,
+						])
+					: null,
 				busy ? m('.visually-hidden', { role: 'status' }, t('teacher.lesson.busy')) : null,
 			],
 		);

@@ -1,7 +1,6 @@
 import { logger } from 'firebase-functions/v1';
-import { SourceApp } from '@freedi/shared-types';
 import { getEmailTransporter } from '../utils/emailTransporter';
-import { resolveAbsoluteUrl } from '../notifications/notificationEmail';
+import { classTeacherHomeUrl } from './classAppUrl';
 import { escapeHtml } from './libraryReportEmail';
 
 /**
@@ -11,7 +10,7 @@ import { escapeHtml } from './libraryReportEmail';
  *
  * Hebrew first, then English, in one message — schools carry no language,
  * the audience is Israeli schools, and this is the pattern of the other
- * Agora letters (accessEmail.ts). The Hebrew block is `dir="rtl"`.
+ * teacher letters (accessEmail.ts). The Hebrew block is `dir="rtl"`.
  *
  * Pure builder + best-effort sender: a failed or skipped email never undoes
  * the attachment or the invite; the Studio panel shows the invite and can
@@ -21,8 +20,6 @@ import { escapeHtml } from './libraryReportEmail';
 export type TeacherInviteEmailKind = 'invite' | 'added';
 
 export const TEACHER_INVITE_EMAIL = {
-	/** Agora's teacher room (Mithril hash routing) */
-	TEACH_ROUTE: '/#!/teach',
 	SUBJECT_SCHOOL_MAX: 60,
 } as const;
 
@@ -38,11 +35,6 @@ export interface TeacherInviteEmail {
 	subject: string;
 	html: string;
 	text: string;
-}
-
-/** The Agora address the letter links to, from the project's AGORA_APP_URL */
-export function teacherInviteUrl(): string {
-	return resolveAbsoluteUrl(SourceApp.AGORA, TEACHER_INVITE_EMAIL.TEACH_ROUTE);
 }
 
 /** Subjects are headers: one line, no control characters, bounded */
@@ -70,38 +62,38 @@ function copyOf(input: TeacherInviteEmailInput): Copy {
 	const subjectSchool = subjectSafe(school);
 	if (input.kind === 'invite') {
 		return {
-			subject: `הוזמנת ללמד ב${subjectSchool} באגורה · You're invited to teach in ${subjectSchool} on Agora`,
+			subject: `הוזמנת ללמד ב${subjectSchool} ב־WizCol Class · You're invited to teach in ${subjectSchool} on WizCol Class`,
 			he: [
 				'שלום,',
-				`הוזמנת ללמד ב${school} באגורה.`,
-				`כדי להצטרף, התחבר/י לאגורה עם Google באמצעות הכתובת הזו: ${input.email}`,
+				`הוזמנת ללמד ב${school} ב־WizCol Class.`,
+				`כדי להצטרף, התחבר/י ל־WizCol Class עם Google באמצעות הכתובת הזו: ${input.email}`,
 				'מיד אחרי ההתחברות תצורף/י לבית הספר כמורה.',
 			],
 			en: [
 				'Hello,',
-				`You've been invited to teach in ${school} on Agora.`,
-				`To join, sign in to Agora with Google using this address: ${input.email}`,
+				`You've been invited to teach in ${school} on WizCol Class.`,
+				`To join, sign in to WizCol Class with Google using this address: ${input.email}`,
 				"As soon as you sign in, you'll be added to the school as a teacher.",
 			],
-			linkHe: 'להתחברות לאגורה',
-			linkEn: 'Sign in to Agora',
+			linkHe: 'להתחברות ל־WizCol Class',
+			linkEn: 'Sign in to WizCol Class',
 		};
 	}
 
 	return {
-		subject: `צורפת ל${subjectSchool} באגורה · You were added to ${subjectSchool} on Agora`,
+		subject: `צורפת ל${subjectSchool} ב־WizCol Class · You were added to ${subjectSchool} on WizCol Class`,
 		he: [
 			'שלום,',
-			`צורפת ל${school} באגורה כמורה.`,
-			`אפשר להיכנס לאגורה עם Google באמצעות הכתובת: ${input.email}`,
+			`צורפת ל${school} ב־WizCol Class כמורה.`,
+			`אפשר להיכנס ל־WizCol Class עם Google באמצעות הכתובת: ${input.email}`,
 		],
 		en: [
 			'Hello,',
-			`You were added to ${school} on Agora as a teacher.`,
-			`Sign in to Agora with Google using this address: ${input.email}`,
+			`You were added to ${school} on WizCol Class as a teacher.`,
+			`Sign in to WizCol Class with Google using this address: ${input.email}`,
 		],
-		linkHe: 'לחדר המורים באגורה',
-		linkEn: 'Open Agora',
+		linkHe: 'לכניסה ל־WizCol Class',
+		linkEn: 'Open WizCol Class',
 	};
 }
 
@@ -148,7 +140,7 @@ export async function sendTeacherInviteEmail(
 
 			return false;
 		}
-		const mail = buildTeacherInviteEmail({ ...input, url: teacherInviteUrl() });
+		const mail = buildTeacherInviteEmail({ ...input, url: classTeacherHomeUrl() });
 		await transporter.sendMail({
 			from: process.env.EMAIL_USER,
 			to: input.email,

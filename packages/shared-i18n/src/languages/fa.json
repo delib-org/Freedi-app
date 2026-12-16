@@ -4969,7 +4969,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "دعوت‌نامه ذخیره شد، اما ایمیل ارسال نشد — «ارسال دوباره دعوت‌نامه» را امتحان کنید.",
   "Invitation cancelled.": "دعوت‌نامه لغو شد.",
   "Could not cancel the invitation.": "لغو دعوت‌نامه ممکن نشد.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "دعوت‌نامه به {{email}} ارسال شد. معلم پس از ورود به آگورا با Google به این مدرسه می‌پیوندد.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "دعوت‌نامه به {{email}} ارسال شد. معلم پس از ورود به WizCol Class با Google به این مدرسه می‌پیوندد.",
   "Teacher attached and notified by email.": "معلم به مدرسه متصل شد و با ایمیل مطلع شد.",
   "Teacher attached. The notification email could not be sent.": "معلم به مدرسه متصل شد. ایمیل اطلاع‌رسانی ارسال نشد.",
   "Could not attach the teacher.": "اتصال معلم ممکن نشد.",

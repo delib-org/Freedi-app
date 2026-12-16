@@ -69,7 +69,7 @@ const frontDoor: m.RouteResolver = {
 /** Teacher routes: Google-signed-in only (anonymous goes to /login, which comes
  *  back to the requested path), and the screen's code is fetched only when a
  *  teacher opens it, so the student's first screen carries none of it. */
-function teacherRoute(load: () => Promise<m.Component>): m.RouteResolver {
+function teacherRoute(load: () => Promise<m.ComponentTypes>): m.RouteResolver {
 	return {
 		onmatch(_args, requestedPath: string) {
 			return waitForAuthReady().then(() => {
@@ -111,6 +111,10 @@ i18nReady.then(() => {
 		'/m/:mid': { render: () => m(MainHub, { key: m.route.param('mid') }) },
 		// Teacher routes (classroom). Lazy, so students never download them.
 		'/t': teacherRoute(() => import('@/views/teacher/TeacherHome').then((mod) => mod.TeacherHome)),
+		// Teacher sign-up: Studio's link to a school (`?school=<id>`), and the bare form.
+		'/teach/request': teacherRoute(() =>
+			import('@/views/teacher/AccessRequest').then((mod) => mod.AccessRequest),
+		),
 		// The plan screens come before '/t/:mid...', which would take 'plans' for a lesson id.
 		'/t/plans/:planId': teacherRoute(() =>
 			import('@/views/teacher/PlanOverview').then((mod) => mod.PlanOverview),

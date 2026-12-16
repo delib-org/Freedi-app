@@ -4630,7 +4630,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "تم حفظ الدعوة، لكن تعذّر إرسال البريد الإلكتروني — جرّب إعادة إرسال الدعوة.",
   "Invitation cancelled.": "تم إلغاء الدعوة.",
   "Could not cancel the invitation.": "تعذّر إلغاء الدعوة.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "تم إرسال دعوة إلى {{email}}. سينضم المعلّم إلى المدرسة عند تسجيل الدخول إلى أغورا باستخدام Google.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "تم إرسال دعوة إلى {{email}}. سينضم المعلّم إلى المدرسة عند تسجيل الدخول إلى WizCol Class باستخدام Google.",
   "Teacher attached and notified by email.": "تم ربط المعلّم وإبلاغه بالبريد الإلكتروني.",
   "Teacher attached. The notification email could not be sent.": "تم ربط المعلّم. تعذّر إرسال بريد الإشعار.",
   "Could not attach the teacher.": "تعذّر ربط المعلّم.",

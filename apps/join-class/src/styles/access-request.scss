@@ -1,0 +1,76 @@
+// -----------------------------------------------------------------------------
+// Teacher sign-up (/teach/request): the request form and where it stands, inside
+// the shared `.door` column (docs/ia/join-class-teacher-signup.md).
+// -----------------------------------------------------------------------------
+@use 'look-scope' as *;
+@use 'mulberry/mixins' as *;
+
+// A form is taller than the other doors, so it starts higher.
+#{$mulberry} .door.access-request {
+  padding-block-start: min(8vh, 64px);
+}
+
+#{$mulberry} .access-request__form,
+#{$mulberry} .access-request__note {
+  display: grid;
+  gap: 16px;
+  // 28px at the sides: the floating accessibility tab (42px from the edge) stays off the text.
+  padding: 24px 28px;
+  text-align: start;
+  @include hairline-card;
+}
+
+#{$mulberry} .access-request p {
+  margin: 0;
+}
+
+#{$mulberry} .access-request__hint {
+  line-height: 1.5;
+  color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .access-request__school {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+#{$mulberry} .access-request__chip {
+  justify-self: start;
+  @include pill(var(--mul-primary-text), var(--mul-blush));
+}
+
+#{$mulberry} .access-request__field {
+  display: grid;
+  gap: 6px;
+}
+
+#{$mulberry} .access-request__label {
+  font-weight: 700;
+}
+
+#{$mulberry} .access-request__input {
+  inline-size: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  @include field;
+}
+
+#{$mulberry} textarea.access-request__input {
+  padding-block: 12px;
+  resize: vertical;
+}
+
+#{$mulberry} .access-request__input[aria-invalid='true'] {
+  border-color: var(--mul-danger-ink);
+}
+
+#{$mulberry} .access-request__error {
+  color: var(--mul-danger-ink);
+}
+
+#{$mulberry} .access-request__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

@@ -1,12 +1,12 @@
 import { useTranslation } from '@freedi/shared-i18n/react';
-import { AGORA_APP_URL } from '@/config';
+import { CLASS_APP_URL } from '@/config';
 import { Button } from '@/components/atomic/atoms';
 import { logError } from '@/utils/logError';
 import { Notice, useNotice } from '../_shared/Notice';
 import styles from './AccessRequests.module.scss';
 
-/** The school's teacher sign-up link: where the Agora request form opens with the school fixed. */
-export function signUpUrl(schoolId: string, base: string = AGORA_APP_URL): string {
+/** The school's teacher sign-up link: where Class's request form opens with the school fixed. */
+export function signUpUrl(schoolId: string, base: string = CLASS_APP_URL): string {
 	return `${base.replace(/\/+$/, '')}/teach/request?school=${encodeURIComponent(schoolId)}`;
 }
 

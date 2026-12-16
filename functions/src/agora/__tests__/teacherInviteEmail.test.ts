@@ -4,13 +4,9 @@ jest.mock('../../utils/emailTransporter', () => ({
 	getEmailTransporter: jest.fn(async () => null),
 }));
 
-import {
-	buildTeacherInviteEmail,
-	sendTeacherInviteEmail,
-	teacherInviteUrl,
-} from '../teacherInviteEmail';
+import { buildTeacherInviteEmail, sendTeacherInviteEmail } from '../teacherInviteEmail';
 
-const URL = 'https://agora.example.org/#!/teach';
+const URL = 'https://class.example.org/t';
 
 describe('buildTeacherInviteEmail', () => {
 	it('invite: Hebrew first and RTL, names the school, the address and the link, then English', () => {
@@ -21,14 +17,16 @@ describe('buildTeacherInviteEmail', () => {
 			url: URL,
 		});
 		expect(mail.subject).toContain('הוזמנת ללמד בתיכון הדר');
-		expect(mail.subject).toContain("You're invited to teach in תיכון הדר on Agora");
+		expect(mail.subject).toContain("You're invited to teach in תיכון הדר on WizCol Class");
 		expect(mail.html).toContain('<html lang="he" dir="rtl">');
 		expect(mail.html.indexOf('dir="rtl" lang="he"')).toBeLessThan(
 			mail.html.indexOf('dir="ltr" lang="en"'),
 		);
 		expect(mail.html).toContain('dana@school.org');
 		expect(mail.html).toContain(`href="${URL}"`);
-		expect(mail.text).toContain('sign in to Agora with Google using this address: dana@school.org');
+		expect(mail.text).toContain(
+			'sign in to WizCol Class with Google using this address: dana@school.org',
+		);
 	});
 
 	it('added: says they were added', () => {
@@ -54,8 +52,16 @@ describe('buildTeacherInviteEmail', () => {
 		expect(mail.subject).not.toMatch(/[\r\n]/);
 	});
 
-	it('links to the Agora teacher room', () => {
-		expect(teacherInviteUrl()).toMatch(/\/#!\/teach$/);
+	it('never names Agora: invited teachers start in Class', () => {
+		for (const kind of ['invite', 'added'] as const) {
+			const mail = buildTeacherInviteEmail({
+				kind,
+				schoolName: 'S',
+				email: 'a@b.org',
+				url: URL,
+			});
+			expect(`${mail.subject}${mail.html}${mail.text}`).not.toMatch(/agora|אגורה/i);
+		}
 	});
 });
 

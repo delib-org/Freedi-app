@@ -4,6 +4,7 @@ import { ownsClassLessons } from '@/lib/joinSubscriptions';
 import { t } from '@/lib/i18n';
 import { SplashLoader } from '@/views/Splash';
 import { BrandLogo } from '@/components/BrandLogo';
+import { ACCESS_REQUEST_PATH } from '@/lib/accessRequestPath';
 
 /**
  * `/login` - teacher sign-in. Google only (IA 13.4): a lesson belongs to the
@@ -35,7 +36,8 @@ async function handleGoogle(): Promise<void> {
 	m.redraw();
 	try {
 		await signInWithGoogle({ linkAnonymous });
-		m.route.set(nextRoute());
+		// Replaced, so the browser's Back does not bounce off the sign-in page.
+		m.route.set(nextRoute(), undefined, { replace: true });
 	} catch (err) {
 		console.error('[Login] Google sign-in failed:', err);
 		error = t('login.error.failed');
@@ -70,7 +72,10 @@ export const Login: m.Component = {
 		return m('main.door', [
 			m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
 			m('h1.door__title', t('login.title')),
-			m('p.door__line', t('login.tagline')),
+			m(
+				'p.door__line',
+				t(nextRoute().startsWith(ACCESS_REQUEST_PATH) ? 'access.login_line' : 'login.tagline'),
+			),
 			error ? m('p.door__error-title', { role: 'alert' }, error) : null,
 			m(
 				'button.door__google',

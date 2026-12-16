@@ -5198,7 +5198,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "The invitation was saved, but the email could not be sent — try Resend invitation.",
   "Invitation cancelled.": "Invitation cancelled.",
   "Could not cancel the invitation.": "Could not cancel the invitation.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.",
   "Teacher attached and notified by email.": "Teacher attached and notified by email.",
   "Teacher attached. The notification email could not be sent.": "Teacher attached. The notification email could not be sent.",
   "Could not attach the teacher.": "Could not attach the teacher.",

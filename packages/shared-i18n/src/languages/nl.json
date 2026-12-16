@@ -4506,7 +4506,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "De uitnodiging is opgeslagen, maar de e-mail kon niet worden verstuurd — probeer Uitnodiging opnieuw sturen.",
   "Invitation cancelled.": "Uitnodiging ingetrokken.",
   "Could not cancel the invitation.": "De uitnodiging kon niet worden ingetrokken.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "Uitnodiging verstuurd naar {{email}}. De docent komt bij deze school zodra die met Google inlogt bij Agora.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "Uitnodiging verstuurd naar {{email}}. De docent komt bij deze school zodra die met Google inlogt bij WizCol Class.",
   "Teacher attached and notified by email.": "Docent gekoppeld en per e-mail op de hoogte gebracht.",
   "Teacher attached. The notification email could not be sent.": "Docent gekoppeld. De melding per e-mail kon niet worden verstuurd.",
   "Could not attach the teacher.": "De docent kon niet worden gekoppeld.",

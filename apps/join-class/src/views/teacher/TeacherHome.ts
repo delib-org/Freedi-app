@@ -3,6 +3,7 @@ import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
 import { getRandomUID } from '@freedi/shared-types';
 import { getUserState, signOut } from '@/lib/user';
+import { claimInvitations } from '@/lib/teacherAccess';
 import { getLang, t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { WizColFooter } from '@/components/WizColFooter';
@@ -302,6 +303,7 @@ export const TeacherHome: m.Component = {
 		resetRemovedSection();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
+		void claimInvitations(uid);
 		if (unsub) unsub();
 		unsub = watchLibrary(uid, (next) => {
 			library = next;

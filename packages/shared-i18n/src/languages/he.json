@@ -5236,7 +5236,7 @@
   "The invitation was saved, but the email could not be sent — try Resend invitation.": "ההזמנה נשמרה, אבל לא הצלחנו לשלוח את המייל — נסו \"שליחת ההזמנה שוב\".",
   "Invitation cancelled.": "ההזמנה בוטלה.",
   "Could not cancel the invitation.": "לא הצלחנו לבטל את ההזמנה.",
-  "Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.": "הזמנה נשלחה אל {{email}}. המורה יצורף/תצורף לבית הספר ברגע שיתחבר/תתחבר לאגורה עם Google.",
+  "Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.": "הזמנה נשלחה אל {{email}}. המורה יצורף/תצורף לבית הספר ברגע שיתחבר/תתחבר ל־WizCol Class עם Google.",
   "Teacher attached and notified by email.": "המורה שויך/ה לבית הספר וקיבל/ה הודעה במייל.",
   "Teacher attached. The notification email could not be sent.": "המורה שויך/ה לבית הספר. לא הצלחנו לשלוח את מייל ההודעה.",
   "Could not attach the teacher.": "לא הצלחנו לשייך את המורה.",

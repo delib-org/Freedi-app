@@ -12,6 +12,7 @@ import actFor from './actFor/fa';
 import bridge from './bridge/fa';
 import consoleUi from './consoleUi/fa';
 import frontDoor from './frontDoor/fa';
+import access from './access/fa';
 import planSettings from './planSettings/fa';
 
 const fa: Record<string, string> = {
@@ -24,6 +25,7 @@ const fa: Record<string, string> = {
 	...bridge,
 	...consoleUi,
 	...frontDoor,
+	...access,
 	'step.waiting': 'در انتظار معلم',
 	'step.opening': 'شروع',
 	'step.side': 'انتخاب جانب',
