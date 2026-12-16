@@ -23,7 +23,7 @@ import {
 	Shuffle,
 	SlidersHorizontal,
 	Smile,
-	StarHalf,
+	Star,
 	ThumbsUp,
 	TrendingUp,
 	UserPlus,
@@ -76,7 +76,7 @@ export const CONCEPT_ICONS = {
 
 	// Orders and measures
 	agreement: Handshake,
-	averageRating: StarHalf,
+	averageRating: Star,
 	random: Shuffle,
 	newest: Clock,
 	mostUpdated: RefreshCw,
