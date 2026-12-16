@@ -114,7 +114,7 @@ export default function SchoolTeachers({
 			<p className={styles.meta}>
 				{t('Teachers attached here open their own classes in this school.')}{' '}
 				{t(
-					'No Agora account yet? They get an email invitation and join when they sign in with Google.',
+					'Never signed in? They get an email invitation and join when they sign in to WizCol Class with Google.',
 				)}
 			</p>
 			{teacherIds.length > 0 && (
