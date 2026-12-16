@@ -1,0 +1,283 @@
+// =============================================================================
+// Mulberry: the lists of the teacher's screens (docs/ia/join-class-teacher-home.md):
+// the home's toolbar, lesson rows (home, class screen, plan screen), class cards,
+// the plan card's tools, and the plan screen's head, class filter and game head.
+// Every row or card is one link stretched over it; its tools sit above the link.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+// ---- the toolbar: the two ways to start, together -------------------------------------
+#{$mulberry} .teacher-home__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: -12px;
+}
+
+#{$mulberry} .teacher-home__toolbar > .btn {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 479px) {
+  #{$mulberry} .teacher-home__toolbar > .btn {
+    flex: 1 1 100%;
+  }
+}
+
+// ---- lesson rows ---------------------------------------------------------------------------
+#{$mulberry} .lesson-list {
+  gap: 10px;
+}
+
+#{$mulberry} .lesson-row {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#{$mulberry} .lesson-row:hover {
+  border-color: var(--mul-border-control);
+  box-shadow: var(--mul-shadow-raised);
+}
+
+#{$mulberry} .lesson-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+// Not a flex item that grows: the base row title's 200px basis would become its height here.
+#{$mulberry} .lesson-row__title {
+  display: block;
+  flex: none;
+  margin: 0;
+}
+
+#{$mulberry} .lesson-row__link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--mul-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+// The whole row opens the lesson.
+#{$mulberry} .lesson-row__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--mul-radius-control);
+}
+
+#{$mulberry} .lesson-row__link:focus-visible {
+  outline: none;
+}
+
+#{$mulberry} .lesson-row__link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+#{$mulberry} .lesson-row__class {
+  @include display(1.25rem, 700, 1.2);
+}
+
+#{$mulberry} .lesson-row__what {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--mul-ink-mid);
+}
+
+#{$mulberry} .lesson-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+#{$mulberry} .lesson-row__when,
+#{$mulberry} .lesson-row__context {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .lesson-row__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+// "לשיעור": what the row does, drawn as a flat pill. The row's link is the control.
+#{$mulberry} .lesson-row__go {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border-radius: var(--mul-radius-pill);
+  background: var(--mul-blush);
+  color: var(--mul-primary-text);
+  font-weight: 700;
+
+  &::after {
+    @include chevron-shape(8px);
+  }
+}
+
+#{$mulberry}[dir='rtl'] .lesson-row__go::after {
+  transform: rotate(-45deg);
+}
+
+#{$mulberry} .lesson-row:hover .lesson-row__go {
+  background: var(--mul-primary-tint);
+}
+
+#{$mulberry} .lesson-row--done {
+  padding: 8px;
+}
+
+@media (max-width: 479px) {
+  #{$mulberry} .lesson-row__go {
+    display: none;
+  }
+}
+
+// ---- class cards ------------------------------------------------------------------------------
+#{$mulberry} .teacher-home__class-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#{$mulberry} .teacher-home__class-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-block-size: 44px;
+  padding: 14px 18px;
+  @include hairline-card(var(--mul-shadow-xs));
+  border-radius: var(--mul-radius-control);
+  color: var(--mul-ink);
+  text-decoration: none;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#{$mulberry} .teacher-home__class-link:hover {
+  border-color: var(--mul-border-control);
+  box-shadow: var(--mul-shadow-raised);
+}
+
+#{$mulberry} .teacher-home__class-name {
+  @include display(1.375rem, 700, 1.2);
+}
+
+#{$mulberry} .teacher-home__class-summary {
+  font-size: 0.9375rem;
+  color: var(--mul-ink-soft);
+}
+
+// ---- plan cards: the archive button at the card's end, above the stretched link ---------------
+#{$mulberry} .teacher-home__card-tools {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: auto;
+}
+
+#{$mulberry} .teacher-home__plans .teacher-home__row--done {
+  min-block-size: 0;
+  justify-content: center;
+}
+
+// ---- plan screen ---------------------------------------------------------------------------------
+#{$mulberry} .plan-overview__head {
+  align-items: center;
+}
+
+#{$mulberry} .plan-overview__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#{$mulberry} :is(.plan-overview__rename-btn, .plan-overview__prepare) {
+  border-color: transparent;
+  background: var(--mul-blush);
+  color: var(--mul-primary-text);
+  font-weight: 700;
+}
+
+#{$mulberry} :is(.plan-overview__rename-btn, .plan-overview__prepare):hover {
+  background: var(--mul-primary-tint);
+}
+
+#{$mulberry} .plan-overview__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#{$mulberry} .plan-overview__filter-choice {
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border: 1.5px solid var(--mul-border-control);
+  border-radius: var(--mul-radius-pill);
+  background: var(--mul-surface);
+  color: var(--mul-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#{$mulberry} .plan-overview__filter-choice:hover {
+  background: var(--mul-blush);
+}
+
+#{$mulberry} .plan-overview__filter-choice[aria-pressed='true'] {
+  border-color: var(--mul-ink);
+  background: var(--mul-ink);
+  color: var(--mul-surface);
+}
+
+#{$mulberry} .plan-overview__game-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#{$mulberry} .plan-overview__game .lesson-row {
+  background: var(--mul-ground);
+}
+
+#{$mulberry} :is(.teacher-home__class-link, .plan-overview__filter-choice):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$mulberry} :is(.lesson-row, .teacher-home__class-link, .plan-overview__filter-choice) {
+    transition: none;
+  }
+}
+
+@include more-contrast {
+  #{$mulberry} :is(.lesson-row__go, .plan-overview__rename-btn, .plan-overview__prepare) {
+    border: 1px solid var(--mul-border-control);
+  }
+}

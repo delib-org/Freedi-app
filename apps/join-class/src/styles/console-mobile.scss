@@ -12,16 +12,23 @@ $tap: 44px;
 
 // ---- phone -------------------------------------------------------------------
 @media (max-width: $console-phone) {
-  // top bar, two rows (design 1.2): the lesson name and "More", then pause and the code
+  // top bar, two rows (design 1.2): the lesson name and "More", then pause and the code.
+  // A wrapping flex row, not a grid: in a grid the code's width also set the width of
+  // "More"'s column, and a long name was squeezed to a letter or two a line ("ש.").
+  // Now the name takes every pixel "More" leaves; a zero-height break starts row two.
   .console__bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'title more'
-      'pause code';
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs) var(--space-sm);
     padding-inline: var(--space-sm);
+
+    &::after {
+      content: '';
+      order: 2;
+      flex-basis: 100%;
+      block-size: 0;
+    }
 
     > .btn,
     > .disclosure,
@@ -30,22 +37,22 @@ $tap: 44px;
     }
 
     > .console__title {
-      grid-area: title;
+      order: 0;
+      flex: 1 1 0;
     }
 
     > .disclosure {
-      grid-area: more;
-      justify-self: end;
+      order: 1;
+      flex: none;
     }
 
     > .console__pause {
-      grid-area: pause;
-      justify-self: start;
+      order: 3;
     }
 
     > .console__code {
-      grid-area: code;
-      justify-self: end;
+      order: 4;
+      margin-inline-start: auto;
       align-items: center;
     }
   }
