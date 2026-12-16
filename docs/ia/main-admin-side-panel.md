@@ -211,3 +211,22 @@ Owner decisions applied: question 1 yes (spec names); defect 5 is display only (
 9. **Map toggles** keep their old look but now have a 44px hit area through the shared drawer styles; no other restyle.
 
 Shared pieces: `src/view/components/atomic/molecules/AdminDrawer/` (AdminDrawer, ChoiceGroup, DrawerGroup/DrawerSetting/DrawerSwitch), styles `src/view/style/molecules/_admin-drawer.scss` and `_choice-group.scss`, icons `src/view/components/icons/conceptIcons.ts`.
+
+## 11. Map settings: answer filter (added 2026-12-16, Tal's review)
+
+**One name.** On the map an answer is an answer, never a response. Group "Filter answers" (סינון תשובות); "Answer card size"; "made from N answers" on cluster pills and in the setting that shows it; the Advanced settings map card says the same. These keys are read only by the main app, so their text changed in place. "Minimum words per response" is also read by MC and keeps its text (its Hebrew already says תשובה).
+
+**Choices, in this order:** None · Top answers (Award icon, the same as the Top answers group) · Agreement score · Average rating (full star).
+
+| Choice | Shows under the choices |
+|---|---|
+| None | nothing |
+| Top answers | slider "Number of answers" 1–20 (default 6); line "Ranked the way this question picks its top answers." |
+| Agreement score / Average rating | slider "Minimum score" / "Minimum rating"; line "Only show answers at or above this score" |
+| any filter, results off | plus "Results are off, so this filter applies once results are on." |
+
+**What Top answers shows:** the question's N top answers, ranked by the question's own "Top answers are chosen by", over the whole question, not per theme. Candidates follow the server's chosen-answer rules: not hidden, not a theme, not an answer a visible AI proposal stands in for. Ties go to the older answer, then by id. Clusters left with nothing visible drop off; a just-added answer stays visible for the usual grace period. The number is the map's own and never changes the question's top-answer count.
+
+**Storage:** `statementSettings.map.topAnswersLimit` (above 0 = on). While on, `filterMetric` is stored as 'none', so builds that predate it show everything. Choosing another filter writes 0. A viewer's "only me" filter carries the same field; filters saved before it load as before. One helper, `ClusterMap/mapFilter.ts`, turns the stored fields into the filter for both settings surfaces and the board.
+
+**Scroll report ("can't scroll to the bottom").** The drawers scroll to their end with wheel and touch at 1100×700, 1440×800, 390×664 and 390×844. What hid the end was the listener debug box (bottom-right, above every drawer), shown on localhost and in production for one account. It now sits under drawers, sheets and modals.
