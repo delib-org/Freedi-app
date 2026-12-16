@@ -1,23 +1,27 @@
 import { FC, useCallback } from 'react';
 import clsx from 'clsx';
 import { setDoc } from 'firebase/firestore';
-import {
-	Statement,
-	StatementSettings,
-	MapSettings,
-	MapDetailLevel,
-	MapFilterMetric,
-} from '@freedi/shared-types';
+import { Statement, StatementSettings, MapSettings, MapDetailLevel } from '@freedi/shared-types';
 import { createStatementRef } from '@/utils/firebaseUtils';
 import { logError } from '@/utils/errorHandling';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { AdminDrawer, ChoiceGroup } from '@/view/components/atomic/molecules/AdminDrawer';
-import { CONCEPT_ICONS } from '@/view/components/icons/conceptIcons';
 import type { LocalMapFilter } from './mapLocalFilter';
 import { resolveDefaultDetail } from '../mapHelpers/detailLevel';
 import MapThemeRebuildSection from './MapThemeRebuildSection';
 import { isQuestionResultsOff } from '../../questionScreen/canSeeScore';
 import { formatMapThreshold } from './mapThreshold';
+import { FILTER_ICONS, FILTER_LABEL_KEYS } from './mapFilterOptions';
+import {
+	MAP_FILTER_CHOICES,
+	MapFilterFields,
+	TOP_ANSWERS_MAX,
+	TOP_ANSWERS_MIN,
+	clampTopAnswersLimit,
+	mapFilterChoicePatch,
+	resolveMapFilter,
+	toLocalFilterFields,
+} from './mapFilter';
 
 interface MapAdminPanelProps {
 	statement: Statement;
@@ -40,19 +44,10 @@ interface MapAdminPanelProps {
 	onApplyToEveryoneChange: (everyone: boolean) => void;
 }
 
-const FILTER_ICONS = {
-	none: CONCEPT_ICONS.allAnswers,
-	consensus: CONCEPT_ICONS.agreement,
-	average: CONCEPT_ICONS.averageRating,
-} as const satisfies Record<MapFilterMetric, unknown>;
-
-const filterMetricOrder: MapFilterMetric[] = ['none', 'consensus', 'average'];
-
 // The filter threshold spans the full evaluation range; -1 means "show all".
 const FILTER_MIN = -1;
 const FILTER_MAX = 1;
 const FILTER_STEP = 0.05;
-const FILTER_DEFAULT = -1;
 
 // Mirror the ClusterBoard defaults so the panel shows what the map renders.
 const CARD_FONT_DEFAULT = 0.9;
@@ -92,10 +87,8 @@ const MapAdminPanel: FC<MapAdminPanelProps> = ({
 	// when present (viewer, or admin "only me"), otherwise the shared setting.
 	// Admin edits write the shared setting only when `writeShared` is true.
 	const writeShared = canConfigure && applyToEveryone;
-	const filterMetric: MapFilterMetric = localFilter?.filterMetric ?? map.filterMetric ?? 'none';
-	const minConsensus = localFilter?.minConsensus ?? map.minConsensus ?? FILTER_DEFAULT;
-	const minAverageEvaluation =
-		localFilter?.minAverageEvaluation ?? map.minAverageEvaluation ?? FILTER_DEFAULT;
+	const filter = resolveMapFilter(localFilter, map);
+	const { choice: filterChoice, minConsensus, minAverageEvaluation } = filter;
 
 	const update = useCallback(
 		(patch: Partial<MapSettings>) => {
@@ -118,21 +111,15 @@ const MapAdminPanel: FC<MapAdminPanelProps> = ({
 	// viewer, or an admin filtering "only me" — the edit stays in this device's
 	// local override and never touches the shared setting or the DB.
 	const updateFilter = useCallback(
-		(
-			patch: Pick<Partial<MapSettings>, 'filterMetric' | 'minConsensus' | 'minAverageEvaluation'>,
-		) => {
+		(patch: MapFilterFields) => {
 			if (writeShared) {
 				update(patch);
 
 				return;
 			}
-			onLocalFilterChange({
-				filterMetric: patch.filterMetric ?? filterMetric,
-				minConsensus: patch.minConsensus ?? minConsensus,
-				minAverageEvaluation: patch.minAverageEvaluation ?? minAverageEvaluation,
-			});
+			onLocalFilterChange({ ...toLocalFilterFields(filter), ...patch });
 		},
-		[writeShared, update, onLocalFilterChange, filterMetric, minConsensus, minAverageEvaluation],
+		[writeShared, update, onLocalFilterChange, filter],
 	);
 
 	// Admin scope switch. Turning "apply to everyone" ON drops the admin's local
@@ -141,44 +128,64 @@ const MapAdminPanel: FC<MapAdminPanelProps> = ({
 	const handleApplyToEveryone = useCallback(
 		(everyone: boolean) => {
 			onApplyToEveryoneChange(everyone);
-			onLocalFilterChange(everyone ? null : { filterMetric, minConsensus, minAverageEvaluation });
+			onLocalFilterChange(everyone ? null : toLocalFilterFields(filter));
 		},
-		[
-			onApplyToEveryoneChange,
-			onLocalFilterChange,
-			filterMetric,
-			minConsensus,
-			minAverageEvaluation,
-		],
+		[onApplyToEveryoneChange, onLocalFilterChange, filter],
 	);
 
 	const detailLabel = (v: MapDetailLevel): string =>
 		v === 'themes' ? t('Themes') : v === 'ideas' ? t('Ideas') : t('Everything');
 
-	const filterMetricLabel = (m: MapFilterMetric): string =>
-		m === 'none' ? t('None') : m === 'consensus' ? t('Agreement score') : t('Average rating');
-
 	// The active threshold + which field it writes depend on the chosen metric.
-	const activeThreshold = filterMetric === 'average' ? minAverageEvaluation : minConsensus;
-	const thresholdLabel = filterMetric === 'consensus' ? t('Minimum score') : t('Minimum rating');
+	const isScoreFilter = filterChoice === 'consensus' || filterChoice === 'average';
+	const activeThreshold = filterChoice === 'average' ? minAverageEvaluation : minConsensus;
+	const thresholdLabel = filterChoice === 'consensus' ? t('Minimum score') : t('Minimum rating');
 
 	return (
 		<AdminDrawer id="map-admin-drawer" title={t('Map settings')} handleStorageKey={HANDLE_Y_KEY}>
-			{/* Filter responses — shown to admins and to permitted viewers */}
+			{/* Filter answers — shown to admins and to permitted viewers */}
 			<section className="admin-drawer__section">
 				<span className="admin-drawer__section-title">{t('Filter responses')}</span>
 				<div className="admin-drawer__row">
 					<ChoiceGroup
 						ariaLabel={t('Filter by')}
-						value={filterMetric}
-						onChange={(m) => updateFilter({ filterMetric: m })}
-						choices={filterMetricOrder.map((m) => ({
-							value: m,
-							label: filterMetricLabel(m),
-							icon: FILTER_ICONS[m],
+						value={filterChoice}
+						onChange={(c) => updateFilter(mapFilterChoicePatch(c, filter))}
+						choices={MAP_FILTER_CHOICES.map((c) => ({
+							value: c,
+							label: t(FILTER_LABEL_KEYS[c]),
+							icon: FILTER_ICONS[c],
 						}))}
 					/>
-					{filterMetric !== 'none' && (
+					{filterChoice === 'top' && (
+						<>
+							<div className="admin-drawer__slider-row">
+								<label className="admin-drawer__slider-label" htmlFor="map-top-answers-limit">
+									{t('Number of answers')}
+								</label>
+								<input
+									id="map-top-answers-limit"
+									type="range"
+									className="admin-drawer__slider"
+									min={TOP_ANSWERS_MIN}
+									max={TOP_ANSWERS_MAX}
+									step={1}
+									value={filter.topAnswersLimit}
+									onChange={(e) =>
+										updateFilter({
+											filterMetric: 'none',
+											topAnswersLimit: clampTopAnswersLimit(Number(e.target.value)),
+										})
+									}
+								/>
+								<output className="admin-drawer__slider-value" htmlFor="map-top-answers-limit">
+									{filter.topAnswersLimit}
+								</output>
+							</div>
+							<p className="admin-drawer__row-help">{t('map.topAnswersRankedBy')}</p>
+						</>
+					)}
+					{isScoreFilter && (
 						<div className="admin-drawer__slider-row">
 							<span className="admin-drawer__slider-label">{thresholdLabel}</span>
 							<input
@@ -191,21 +198,23 @@ const MapAdminPanel: FC<MapAdminPanelProps> = ({
 								aria-label={thresholdLabel}
 								onChange={(e) =>
 									updateFilter(
-										filterMetric === 'average'
+										filterChoice === 'average'
 											? { minAverageEvaluation: Number(e.target.value) }
 											: { minConsensus: Number(e.target.value) },
 									)
 								}
 							/>
 							<span className="admin-drawer__slider-value">
-								{formatMapThreshold(filterMetric, activeThreshold)}
+								{formatMapThreshold(filterChoice, activeThreshold)}
 							</span>
 						</div>
 					)}
-					<p className="admin-drawer__row-help">
-						{t('Only show responses at or above this score')}
-					</p>
-					{filterMetric !== 'none' && isQuestionResultsOff(statement, Date.now()) && (
+					{isScoreFilter && (
+						<p className="admin-drawer__row-help">
+							{t('Only show responses at or above this score')}
+						</p>
+					)}
+					{filterChoice !== 'none' && isQuestionResultsOff(statement, Date.now()) && (
 						<p className="admin-drawer__row-help" role="note">
 							{t('map.filterAppliesWhenResultsOn')}
 						</p>
