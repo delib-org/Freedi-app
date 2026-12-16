@@ -18,7 +18,7 @@ import { creatorSelector } from '@/redux/creator/creatorSlice';
 
 import SuggestionCard from './suggestionCard/SuggestionCard';
 import Evaluation from '../evaluation/Evaluation';
-import { applyManualOrder, includeAnswer, pinFirst, sortStatements } from './suggestionOrdering';
+import { includeAnswer, orderAnswers, pinFirst } from './suggestionOrdering';
 import { useFocusedAnswer } from './useFocusedAnswer';
 import { useQuestionScoreAccess } from '../../../questionScreen/useAnswerScoreGate';
 import { useAnswersView } from '../../../questionScreen/useAnswersView';
@@ -170,9 +170,7 @@ const SuggestionCards: FC = () => {
 
 		const visible = plan.flatRaw.filter((st) => canSee(st) && isListed(st));
 
-		return manualOrder?.length
-			? applyManualOrder(visible, manualOrder)
-			: sortStatements(visible, sort, randomSeed, statement);
+		return orderAnswers(visible, { sort, randomSeed, manualOrder, parentStatement: statement });
 	}, [
 		plan.flatRaw,
 		isListed,
@@ -241,9 +239,25 @@ const SuggestionCards: FC = () => {
 		effectiveLayers.raw,
 		pinnedId,
 	]);
+	// AI proposals follow the same sort as the open ideas below them, throttled
+	// the same way so live evaluations do not reshuffle them every tick.
+	const sortedSynths = useMemo(
+		() =>
+			orderAnswers(plan.topLevelSynths, {
+				sort,
+				randomSeed,
+				manualOrder,
+				parentStatement: statement,
+			}),
+		[plan.topLevelSynths, sort, randomSeed, manualOrder, statement],
+	);
+	const orderedSynths = useThrottledOrder(sortedSynths, getStatementId, {
+		intervalMs: UI.REORDER_THROTTLE_DELAY,
+		intentKey: orderIntentKey,
+	});
 	const displayedSynths = useMemo(
-		() => pinFirst(plan.topLevelSynths, pinnedId),
-		[plan.topLevelSynths, pinnedId],
+		() => pinFirst(orderedSynths, pinnedId),
+		[orderedSynths, pinnedId],
 	);
 
 	const prefersReducedMotion = usePrefersReducedMotion();

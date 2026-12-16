@@ -50,6 +50,26 @@ export function applyManualOrder(statements: Statement[], manualOrder: string[])
 	return [...placed, ...unplaced];
 }
 
+export interface AnswerOrdering {
+	sort: string | undefined;
+	randomSeed: number;
+	manualOrder?: string[];
+	parentStatement?: Statement;
+}
+
+/**
+ * The one ordering rule for every section of the answer list (AI proposals and
+ * open ideas alike): an admin's hand-placed order wins, otherwise the ranking.
+ */
+export function orderAnswers(
+	statements: Statement[],
+	{ sort, randomSeed, manualOrder, parentStatement }: AnswerOrdering,
+): Statement[] {
+	return manualOrder?.length
+		? applyManualOrder(statements, manualOrder)
+		: sortStatements(statements, sort, randomSeed, parentStatement);
+}
+
 // Helper function to sort statements
 export function sortStatements(
 	statements: Statement[],
