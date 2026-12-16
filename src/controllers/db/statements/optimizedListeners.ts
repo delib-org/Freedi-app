@@ -275,7 +275,7 @@ function listenToMindMapDataInScopes(scopes: string[], statementId: string): Uns
  * Clusters are few (tens at most), so loading them unconditionally is cheap and
  * guarantees the board can always group its notes.
  */
-function listenToMindMapClusters(statementId: string): Unsubscribe {
+export function listenToMindMapClusters(statementId: string): Unsubscribe {
 	try {
 		const statementsRef = collection(FireStore, Collections.statements);
 

@@ -10,6 +10,12 @@ import { fetchTopAnswers } from '@/controllers/db/statements/topAnswers';
 import { useBallot } from '../useBallot';
 
 jest.mock('@/controllers/db/statements/topAnswers', () => ({ fetchTopAnswers: jest.fn() }));
+jest.mock('@/controllers/db/statements/optimizedListeners', () => ({
+	listenToMindMapClusters: jest.fn(() => jest.fn()),
+}));
+jest.mock('@/controllers/db/statements/answerBatch', () => ({
+	listenToBatchAnswers: jest.fn(() => jest.fn()),
+}));
 jest.mock('@/utils/errorHandling', () => ({
 	...jest.requireActual('@/utils/errorHandling'),
 	logError: jest.fn(),
@@ -68,7 +74,9 @@ function renderBallot(statementSettings: Statement['statementSettings']) {
 		<Provider store={store}>{children}</Provider>
 	);
 
-	return renderHook(() => useBallot(statement, false).map((item) => item.statementId), { wrapper });
+	return renderHook(() => useBallot(statement, false).ballot.map((item) => item.statementId), {
+		wrapper,
+	});
 }
 
 describe('useBallot', () => {

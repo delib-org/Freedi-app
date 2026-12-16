@@ -288,6 +288,13 @@ export const RATE_VIEW = {
 	EMPTY_BATCH_RETRY_MS: 1500,
 } as const;
 
+export const BALLOT = {
+	/** Paged-in answers a ballot keeps live; beyond this a hide shows after a refresh */
+	MAX_LIVE_PAGED: 90,
+	/** The server's limit on answers per "combine similar answers" request */
+	MAX_COMBINE: 200,
+} as const;
+
 export const RANKED_ANSWERS = {
 	/** Answers fetched per page of a ranked list */
 	PAGE_SIZE: 30,

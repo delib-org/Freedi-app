@@ -3,8 +3,9 @@ import { db } from './index';
 import { DocumentSnapshot, FieldValue } from 'firebase-admin/firestore';
 import {
 	Collections,
+	combinedAnswerByOriginal,
+	foldVotes,
 	isVoteSentinel,
-	maxKeyInObject,
 	Statement,
 	statementToSimpleStatement,
 	VoteSchema,
@@ -43,8 +44,7 @@ export async function updateVote(event: FirestoreEvent<Change<DocumentSnapshot> 
 				([optionId]) => !isVoteSentinel(optionId),
 			),
 		);
-		const topVotedId =
-			Object.keys(realSelections).length > 0 ? maxKeyInObject(realSelections) : undefined;
+		const topVotedId = await findLeader(newVote.parentId, realSelections);
 
 		if (topVotedId) {
 			// Checked on every vote (usually one read): an interleaved vote can leave
@@ -113,6 +113,32 @@ export async function updateVote(event: FirestoreEvent<Change<DocumentSnapshot> 
 
 		return false;
 	}
+}
+
+/**
+ * The leading answer that is still on the ballot. Votes for originals count for
+ * the combined answer that replaced them, and a hidden answer cannot win.
+ */
+async function findLeader(
+	parentId: string,
+	selections: Record<string, number>,
+): Promise<string | undefined> {
+	const combined = await db
+		.collection(Collections.statements)
+		.where('parentId', '==', parentId)
+		.where('isCluster', '==', true)
+		.get();
+	const owners = combinedAnswerByOriginal(combined.docs.map((doc) => doc.data() as Statement));
+	const ranked = Object.entries(foldVotes(selections, owners))
+		.filter(([, votes]) => votes > 0)
+		.sort(([, a], [, b]) => b - a);
+
+	for (const [answerId] of ranked) {
+		const answer = await db.doc(`${Collections.statements}/${answerId}`).get();
+		if (answer.exists && answer.data()?.hide !== true) return answerId;
+	}
+
+	return undefined;
 }
 
 /**

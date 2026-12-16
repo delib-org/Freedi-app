@@ -6,6 +6,9 @@ import {
 	Statement,
 	StatementType,
 	defaultResultsSettings,
+	combinedAnswerByOriginal,
+	foldVotes,
+	isTheme,
 } from '@freedi/shared-types';
 
 /**
@@ -73,6 +76,47 @@ function topAnswers(answers: readonly Statement[], settings: ResultsSettings): S
 	);
 }
 
+/** Answers that stand for themselves, hidden ones included: what a host can put in or take out. */
+export function standaloneAnswers(children: readonly Statement[]): Statement[] {
+	const owners = combinedAnswerByOriginal(children);
+
+	return children.filter(
+		(child) =>
+			child.statementType === StatementType.option &&
+			!isTheme(child) &&
+			!owners.has(child.statementId),
+	);
+}
+
+/**
+ * Votes per ballot answer. Everyone holds one vote per question, so the votes
+ * for the originals of a combined answer simply add up; votes for an answer
+ * that left the ballot are not part of the total.
+ */
+export function ballotVotes(
+	votesById: Readonly<Record<string, number>>,
+	ballot: readonly Statement[],
+	owners: ReadonlyMap<string, string>,
+): Record<string, number> {
+	const votes = foldVotes(votesById, owners);
+
+	return Object.fromEntries(
+		ballot.map((answer) => [answer.statementId, votes[answer.statementId] ?? 0]),
+	);
+}
+
+/**
+ * When an answer's content arrived. A combined answer is as old as its oldest
+ * original: combining answers during the vote must not put them on a narrowed
+ * ballot they did not qualify for.
+ */
+function arrivedAt(answer: Statement, createdAtById: ReadonlyMap<string, number>): number {
+	if (!answer.isCluster) return answer.createdAt;
+	const originals = (answer.integratedOptions ?? []).map((id) => createdAtById.get(id) ?? 0);
+
+	return originals.length > 0 ? Math.min(...originals) : answer.createdAt;
+}
+
 /**
  * The answers on the ballot, in reading order.
  *
@@ -86,15 +130,15 @@ export function getBallot(
 	children: readonly Statement[],
 	neutralOrder: boolean,
 ): Statement[] {
-	const answers = children.filter(
-		(child) => child.statementType === StatementType.option && !child.hide,
-	);
+	const answers = standaloneAnswers(children).filter((answer) => !answer.hide);
 	const settings = statement?.statementSettings;
 	if (getBallotScope(statement) === 'all') return answers;
 
 	const openedAt = statement?.questionSettings?.votingStartedAt ?? Infinity;
-	const addedInVoting = answers.filter((answer) => answer.createdAt >= openedAt);
-	let selected = answers.filter((answer) => answer.createdAt < openedAt);
+	const createdAtById = new Map(children.map((child) => [child.statementId, child.createdAt]));
+	const isLate = (answer: Statement): boolean => arrivedAt(answer, createdAtById) >= openedAt;
+	const addedInVoting = answers.filter(isLate);
+	let selected = answers.filter((answer) => !isLate(answer));
 
 	if (settings?.votingOptionsSource === 'positivelyEvaluated') {
 		selected = selected.filter((answer) => (answer.consensus ?? 0) > 0);
