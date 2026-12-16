@@ -21,10 +21,10 @@ vi.mock('@/lib/permanentDelete', async (importActual) => ({
 }));
 
 import { ConfirmDialog } from '../ConfirmDialog';
-import { renderRemoveAnnouncer, resetRemoveState } from '../RemoveControl';
-import { renderRemovedSection } from '../RemovedSection';
+import { renderArchiveAnnouncer, resetArchiveState } from '../ArchiveControl';
+import { renderArchiveSection } from '../ArchiveSection';
 import { resetDeleteState } from '../DeleteControl';
-import { renderPlanRemove } from '../planRowRemove';
+import { renderPlanArchive } from '../planRowArchive';
 import { buildRemoved } from '@/lib/removedItems';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import type { PlanRow } from '@/lib/planTree';
@@ -68,8 +68,8 @@ let plans: ClassPlan[];
 
 function view(): m.Children {
 	return [
-		renderRemovedSection(buildRemoved(entries, plans, new Map()), entries),
-		renderRemoveAnnouncer(),
+		renderArchiveSection(buildRemoved(entries, plans, new Map()), entries),
+		renderArchiveAnnouncer(),
 		m(ConfirmDialog),
 	];
 }
@@ -101,7 +101,7 @@ beforeEach(() => {
 		this.dispatchEvent(new Event('close'));
 	};
 	session.uid = 'teacher-1';
-	resetRemoveState();
+	resetArchiveState();
 	resetDeleteState();
 	permanent.deleteForGood.mockReset();
 	removal.applyRemoval.mockClear();
@@ -119,31 +119,39 @@ afterEach(() => {
 	root.remove();
 });
 
-describe('permanent delete on the removed list', () => {
+describe('permanent delete in the archive', () => {
 	it('a delete that did not finish keeps the row, hides Restore, says so, and Delete still works', () => {
 		entries = [lessonEntry('l1', { deletingAt: 5 })];
 		plans = [{ ...plan('p1', NOW), deletingAt: 5 } as ClassPlan];
 		redraw();
-		for (const sel of ['[data-removed-lesson="l1"]', '[data-removed-plan="p1"]']) {
+		for (const sel of ['[data-archived-lesson="l1"]', '[data-archived-plan="p1"]']) {
 			expect(root.querySelector(`${sel} [data-action="restore"]`)).toBeNull();
 			expect(root.querySelector(sel)?.textContent).toContain('teacher.delete.unfinished');
 		}
-		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="delete"]')).not.toBeNull();
+		expect(
+			root.querySelector('[data-archived-lesson="l1"] [data-action="delete-for-good"]'),
+		).not.toBeNull();
 	});
 
 	it('shows no delete to a co-teacher, and none for an old lesson; Restore stays', () => {
 		session.uid = 'co-teacher';
 		redraw();
-		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="delete"]')).toBeNull();
-		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="restore"]')).not.toBeNull();
+		expect(
+			root.querySelector('[data-archived-lesson="l1"] [data-action="delete-for-good"]'),
+		).toBeNull();
+		expect(
+			root.querySelector('[data-archived-lesson="l1"] [data-action="restore"]'),
+		).not.toBeNull();
 		session.uid = 'teacher-1';
 		entries = [lessonEntry('l1', { link: { ...lessonEntry('x').link, legacy: true } })];
 		redraw();
-		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="delete"]')).toBeNull();
+		expect(
+			root.querySelector('[data-archived-lesson="l1"] [data-action="delete-for-good"]'),
+		).toBeNull();
 	});
 
 	it('opens a dialog that names the item, says what goes and that it cannot be undone; Cancel has the focus', () => {
-		click('[data-removed-lesson="l1"] [data-action="delete"]');
+		click('[data-archived-lesson="l1"] [data-action="delete-for-good"]');
 		const dialog = root.querySelector('dialog') as HTMLDialogElement;
 		expect(dialog.hasAttribute('open')).toBe(true);
 		expect(dialog.textContent).toContain('teacher.delete.title');
@@ -156,27 +164,27 @@ describe('permanent delete on the removed list', () => {
 	});
 
 	it('Cancel does nothing', () => {
-		click('[data-removed-lesson="l1"] [data-action="delete"]');
+		click('[data-archived-lesson="l1"] [data-action="delete-for-good"]');
 		click('.confirm-dialog__cancel');
 		expect(permanent.deleteForGood).not.toHaveBeenCalled();
 		expect(root.querySelector('dialog')?.hasAttribute('open')).toBe(false);
-		expect(root.querySelector('[data-removed-lesson="l1"]')).not.toBeNull();
+		expect(root.querySelector('[data-archived-lesson="l1"]')).not.toBeNull();
 	});
 
 	it('confirming deletes that lesson, shows busy, then drops the row and announces it', async () => {
 		let finish: () => void = () => undefined;
 		permanent.deleteForGood.mockReturnValue(new Promise<void>((r) => (finish = r)));
-		click('[data-removed-lesson="l1"] [data-action="delete"]');
+		click('[data-archived-lesson="l1"] [data-action="delete-for-good"]');
 		click('.confirm-dialog__yes');
 		expect(permanent.deleteForGood).toHaveBeenCalledWith({ kind: 'lesson', mainId: 'l1' });
 		await settle();
-		const button = root.querySelector('[data-action="delete"]') as HTMLButtonElement;
+		const button = root.querySelector('[data-action="delete-for-good"]') as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute('aria-busy')).toBe('true');
 		expect(button.textContent).toBe('teacher.delete.busy');
 		finish();
 		await settle();
-		expect(root.querySelector('[data-removed-lesson="l1"]')).toBeNull();
+		expect(root.querySelector('[data-archived-lesson="l1"]')).toBeNull();
 		expect(root.querySelector('[aria-live="polite"]')?.textContent).toContain(
 			'teacher.delete.done',
 		);
@@ -184,24 +192,24 @@ describe('permanent delete on the removed list', () => {
 
 	it('a failure says so with a retry that runs the delete again', async () => {
 		permanent.deleteForGood.mockRejectedValueOnce(new Error('offline'));
-		click('[data-removed-lesson="l1"] [data-action="delete"]');
+		click('[data-archived-lesson="l1"] [data-action="delete-for-good"]');
 		click('.confirm-dialog__yes');
 		await settle();
-		const alert = root.querySelector('[data-removed-lesson="l1"] [role="alert"]') as HTMLElement;
+		const alert = root.querySelector('[data-archived-lesson="l1"] [role="alert"]') as HTMLElement;
 		expect(alert.textContent).toContain('console.failed');
 		permanent.deleteForGood.mockResolvedValueOnce(undefined);
 		(alert.querySelector('button') as HTMLButtonElement).click();
 		await settle();
 		expect(permanent.deleteForGood).toHaveBeenCalledTimes(2);
-		expect(root.querySelector('[data-removed-lesson="l1"]')).toBeNull();
+		expect(root.querySelector('[data-archived-lesson="l1"]')).toBeNull();
 	});
 
 	it('a refusal the server meant is explained, with no pointless retry', async () => {
 		permanent.deleteForGood.mockRejectedValueOnce({ details: { reason: 'lesson-running' } });
-		click('[data-removed-lesson="l1"] [data-action="delete"]');
+		click('[data-archived-lesson="l1"] [data-action="delete-for-good"]');
 		click('.confirm-dialog__yes');
 		await settle();
-		const alert = root.querySelector('[data-removed-lesson="l1"] [role="alert"]') as HTMLElement;
+		const alert = root.querySelector('[data-archived-lesson="l1"] [role="alert"]') as HTMLElement;
 		expect(alert.textContent).toBe('teacher.delete.refused_running');
 		expect(alert.querySelector('button')).toBeNull();
 	});
@@ -211,13 +219,13 @@ describe('permanent delete on the removed list', () => {
 		entries = [lessonEntry('l1'), lessonEntry('l2', { removedAt: undefined })];
 		redraw();
 		const button = root.querySelector(
-			'[data-removed-plan="p1"] [data-action="delete"]',
+			'[data-archived-plan="p1"] [data-action="delete-for-good"]',
 		) as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute('aria-describedby')).toBeTruthy();
-		expect(root.querySelector('[data-removed-plan="p1"]')?.textContent).toContain('"n":2');
-		// the removed lesson of the removed plan is listed too, so the plan can be emptied from here
-		expect(root.querySelector('[data-removed-lesson="l1"]')).not.toBeNull();
+		expect(root.querySelector('[data-archived-plan="p1"]')?.textContent).toContain('"n":2');
+		// the archived lesson of the archived plan is listed too, so the plan can be emptied from here
+		expect(root.querySelector('[data-archived-lesson="l1"]')).not.toBeNull();
 	});
 
 	it('a plan with no lessons left is deleted as a plan', async () => {
@@ -225,20 +233,20 @@ describe('permanent delete on the removed list', () => {
 		entries = [];
 		permanent.deleteForGood.mockResolvedValue(undefined);
 		redraw();
-		click('[data-removed-plan="p1"] [data-action="delete"]');
+		click('[data-archived-plan="p1"] [data-action="delete-for-good"]');
 		click('.confirm-dialog__yes');
 		await settle();
 		expect(permanent.deleteForGood).toHaveBeenCalledWith({ kind: 'plan', planId: 'p1' });
 	});
 
 	it('Restore stays beside delete and still works as before', () => {
-		const row = root.querySelector('[data-removed-lesson="l1"]') as HTMLElement;
+		const row = root.querySelector('[data-archived-lesson="l1"]') as HTMLElement;
 		expect(row.querySelector('[data-action="restore"]')).not.toBeNull();
-		expect(row.querySelector('[data-action="delete"]')).not.toBeNull();
+		expect(row.querySelector('[data-action="delete-for-good"]')).not.toBeNull();
 	});
 });
 
-describe('Remove on a plan row of the home list', () => {
+describe('Archive on a plan card of the home', () => {
 	const row = (doc: ClassPlan | null, lessons: ClassLessonEntry[] = []): PlanRow => ({
 		planId: 'p1',
 		title: 'Plan',
@@ -248,29 +256,41 @@ describe('Remove on a plan row of the home list', () => {
 	});
 
 	function draw(planRow: PlanRow): HTMLElement {
-		m.mount(root, { view: () => renderPlanRemove(planRow) });
+		m.mount(root, { view: () => renderPlanArchive(planRow) });
 		redraw();
 
 		return root;
 	}
 
-	it('shows the existing Remove button and removes the plan', async () => {
+	it('shows the archive button, named for the plan, and archives the plan', async () => {
 		draw(row(plan('p1')));
-		const button = root.querySelector('[data-action="remove"]') as HTMLButtonElement;
-		expect(button.textContent).toBe('teacher.row.remove');
+		const button = root.querySelector('[data-action="archive"]') as HTMLButtonElement;
+		expect(button.getAttribute('aria-label')).toContain('teacher.archive.action');
+		expect(button.getAttribute('aria-label')).toContain('"name":"Plan"');
 		button.click();
 		await settle();
 		expect(removal.applyRemoval).toHaveBeenCalledWith({ kind: 'plan', planId: 'p1' }, true);
 		// the same done line, with the same Restore, as everywhere else
-		expect(root.querySelector('[data-removed="plan:p1"] [data-action="restore"]')).not.toBeNull();
+		expect(root.querySelector('[data-archived="plan:p1"] [data-action="restore"]')).not.toBeNull();
 	});
 
-	it('an old lesson that stands for a plan is removable only while it has ended or not started', () => {
+	it('an old lesson that stands for a plan: archivable once ended; while running the button waits and says why', async () => {
 		const ended = lessonEntry('p1', { removedAt: undefined, status: 'ended' });
 		draw(row(null, [ended]));
-		expect(root.querySelector('[data-action="remove"]')).not.toBeNull();
+		expect(root.querySelector('[data-action="archive"]')?.getAttribute('aria-disabled')).toBeNull();
 		const running = lessonEntry('p1', { removedAt: undefined, status: 'live', stepIndex: 3 });
 		draw(row(null, [running]));
-		expect(root.querySelector('[data-action="remove"]')).toBeNull();
+		const waiting = root.querySelector('[data-action="archive"]') as HTMLButtonElement;
+		expect(waiting.getAttribute('aria-disabled')).toBe('true');
+		const reason = root.querySelector('.archive-control__reason') as HTMLElement;
+		expect(reason.hidden).toBe(true);
+		waiting.click();
+		redraw();
+		await settle();
+		expect(removal.applyRemoval).not.toHaveBeenCalled();
+		expect((root.querySelector('.archive-control__reason') as HTMLElement).hidden).toBe(false);
+		expect(root.querySelector('.archive-control__reason')?.textContent).toBe(
+			'teacher.archive.running',
+		);
 	});
 });

@@ -4,7 +4,7 @@ import '@/styles/mulberry/index.scss';
 import { t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { getGame, getPlanMain } from './planSource';
-import { renderRemovedStrip, resetRemoveState } from './RemoveControl';
+import { renderArchivedStrip, resetArchiveState } from './ArchiveControl';
 import { TeacherBackBar, type TeacherBackBarAttrs } from './TeacherBackBar';
 import { createLeaveGuard } from './leaveGuard';
 import { classNameOf, lessonNameOf, planPathOf } from '@/lib/lessonLinks';
@@ -116,7 +116,7 @@ const leaveGuard = createLeaveGuard({
 export const PlanScreen: m.Component = {
 	oninit() {
 		leaveGuard.reset();
-		resetRemoveState();
+		resetArchiveState();
 		resetPlanParts();
 		setFollowLessonLanguage(false);
 		closeClassForm();
@@ -156,8 +156,8 @@ export const PlanScreen: m.Component = {
 			renderPlanHeader(ready, renderIndex(questionMissing)),
 			m('main.plan__body', [
 				game && ready && typeof getGame()?.removedAt === 'number'
-					? renderRemovedStrip(
-							'game.removed',
+					? renderArchivedStrip(
+							'game.archived',
 							{ kind: 'game', planId: game.planId, gameId: game.gameId },
 							getTitle() || t('plan.title_game'),
 						)

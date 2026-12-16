@@ -4,14 +4,14 @@ import { captureException } from '@/lib/sentry';
 import { deleteForGood, deleteRefusalOf, type DeleteRefusal } from '@/lib/permanentDelete';
 import { removalKey, type RemovalTarget } from '@/lib/removalTargets';
 import { askConfirm } from './ConfirmDialog';
-import { announceRemoval } from './RemoveControl';
+import { announceArchive } from './ArchiveControl';
 
 /**
- * "Delete permanently" on a row of "הוסרו" (docs/ia/join-class-remove-lessons.md 11). It is the
+ * "Delete permanently" on a row of the archive (docs/ia/join-class-remove-lessons.md 11). It is the
  * one control that cannot be undone, so it always asks first: a dialog that names the item, says
  * exactly what goes and that it cannot be undone, with Cancel as the safe default. A plan or
  * game that still has lessons is not offered: the row says how many lessons come first.
- * Busy, a failure with "try again" and a polite announcement follow Remove and Restore.
+ * Busy, a failure with "try again" and a polite announcement follow Archive and Restore.
  */
 
 const busy = new Set<string>();
@@ -40,7 +40,7 @@ async function run(target: RemovalTarget, name: string): Promise<void> {
 	try {
 		await deleteForGood(target);
 		deleted.add(key);
-		announceRemoval(t('teacher.delete.done', { name }));
+		announceArchive(t('teacher.delete.done', { name }));
 	} catch (err) {
 		const refusal = deleteRefusalOf(err);
 		if (!refusal) captureException(err, { operation: 'deleteControl.delete', target: key });
@@ -88,7 +88,7 @@ function renderFailure(target: RemovalTarget, name: string): m.Children {
 }
 
 /**
- * The delete button of one removed row. `lessonsLeft` is what the client knows still belongs to
+ * The delete button of one archived row. `lessonsLeft` is what the client knows still belongs to
  * a plan or game: above zero, the button waits and the row says why.
  */
 export function renderDelete(target: RemovalTarget, name: string, lessonsLeft: number): m.Children {
@@ -99,10 +99,10 @@ export function renderDelete(target: RemovalTarget, name: string, lessonsLeft: n
 
 	return [
 		m(
-			'button.btn.btn--danger-outline.btn--small.remove-control__delete',
+			'button.btn.btn--small.archive-control__delete',
 			{
 				type: 'button',
-				'data-action': 'delete',
+				'data-action': 'delete-for-good',
 				disabled: isBusy || blocked,
 				'aria-busy': isBusy ? 'true' : undefined,
 				'aria-describedby': blocked ? hintId : undefined,
