@@ -16,6 +16,7 @@ import access from './access/fa';
 import planSettings from './planSettings/fa';
 import classBar from './classBar/fa';
 import permanentDelete from './permanentDelete/fa';
+import teacherHome from './teacherHome/fa';
 
 const fa: Record<string, string> = {
 	...vote,
@@ -124,7 +125,6 @@ const fa: Record<string, string> = {
 	'plan.error.save': 'ذخیره نشد.',
 	'plan.error.retry': 'دوباره تلاش کنید',
 	'plan.error.load': 'باز کردن برنامه ممکن نشد.',
-	'teacher.home.title': 'طرح درس‌های من',
 	'teacher.home.empty': 'هنوز طرح درسی ندارید. برای نخستین طرح نام بگذارید:',
 	'teacher.new': '+ طرح درس جدید',
 	'teacher.new.title_label': 'نام طرح درس',
@@ -551,7 +551,6 @@ const fa: Record<string, string> = {
 	'proposal.send_mine': 'ارسال پیشنهاد من',
 	'opening.name_save': 'ذخیره',
 	'opening.name_saving_short': 'در حال ذخیره…',
-	'classPlan.counts': 'بازی‌ها: {{games}} · درس‌ها: {{lessons}}',
 	'classPlan.parent': 'طرح درس',
 	'classPlan.rename': 'تغییر نام',
 	'classPlan.list_title': 'طرح درس‌ها',
@@ -560,11 +559,9 @@ const fa: Record<string, string> = {
 	'game.title_label': 'نام بازی (دوراهی)',
 	'game.placeholder': 'مثلاً: گزارش بدهیم یا ساکت بمانیم؟',
 	'game.no_lessons': 'هنوز هیچ کلاسی این بازی را بازی نکرده است',
-	'teacher.home.open_now': 'اکنون باز',
 	'teacher.lesson.new': '+ درس با یک کلاس',
 	'teacher.lesson.plan_label': 'از کدام طرح درس؟',
 	'teacher.lesson.game_label': 'کدام بازی؟',
-	'teacher.home.open_now_empty': 'اکنون هیچ درسی باز نیست',
 	'teacher.lesson.class_label': 'کدام کلاس؟',
 	'teacher.lesson.class_none': 'بدون کلاس',
 	'teacher.lesson.name_label': 'نام درس',
@@ -587,15 +584,7 @@ const fa: Record<string, string> = {
 	'teacher.lesson.not_approved':
 		'حساب شما هنوز برای کار با کلاس‌ها تأیید نشده است. می‌توانید بدون کلاس شروع کنید.',
 	'plan.intro.text.line_too_long': 'یک خط خیلی بلند است. آن را به {{max}} نویسه کوتاه کنید.',
-	'teacher.row.remove': 'برداشتن',
 	'teacher.row.restore': 'بازگرداندن',
-	'teacher.home.removed': 'برداشته‌شده‌ها ({{n}})',
-	'teacher.row.removed_line': '{{name}} برداشته شد',
-	'classPlan.removed': 'این طرح درس برداشته شد',
-	'game.removed': 'این بازی برداشته شد',
-	'teacher.home.removed_plans': 'طرح‌های درس',
-	'teacher.home.removed_games': 'بازی‌ها',
-	'teacher.home.removed_lessons': 'درس‌ها',
 	'proposals.talk.who_first': 'چه کسی اول صحبت می‌کند؟',
 	'proposals.talk.next_round':
 		'نوبت {{prev}} تمام شد. نوبت {{turn}} از {{max}}: چه کسی اول صحبت می‌کند؟',
@@ -649,6 +638,7 @@ const fa: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default fa;

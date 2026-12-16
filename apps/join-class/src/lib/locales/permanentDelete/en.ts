@@ -1,4 +1,4 @@
-// EN strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// EN strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../en.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -13,13 +13,13 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'This cannot be undone.',
 	'teacher.delete.busy': 'Deleting…',
 	'teacher.delete.done': '{{name}} was deleted',
-	'teacher.delete.blocked': 'Lessons still in it: {{n}}. Remove and delete them first.',
-	'teacher.delete.refused_has_lessons': 'It still has lessons. Remove and delete them first.',
+	'teacher.delete.blocked': 'Lessons still in it: {{n}}. Archive and delete them first.',
+	'teacher.delete.refused_has_lessons': 'It still has lessons. Archive and delete them first.',
 	'teacher.delete.refused_running': 'A lesson that is running cannot be deleted.',
-	'teacher.delete.refused_not_removed': 'It is no longer removed, so it was not deleted.',
+	'teacher.delete.refused_not_removed': 'It is no longer in the archive, so it was not deleted.',
 	'teacher.delete.refused_denied': 'Only the teacher who made it can delete it for good.',
 	'teacher.delete.refused_old':
-		'An older lesson can be removed and restored, but not deleted for good.',
+		'An older lesson can be archived and restored, but not deleted for good.',
 	'teacher.delete.unfinished': 'The delete did not finish. Press delete again.',
 };
 

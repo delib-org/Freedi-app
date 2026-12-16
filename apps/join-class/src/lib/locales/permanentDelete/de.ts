@@ -1,4 +1,4 @@
-// DE strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// DE strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../de.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -12,15 +12,15 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'Das lässt sich nicht rückgängig machen.',
 	'teacher.delete.busy': 'Löschen …',
 	'teacher.delete.done': '„{{name}}“ wurde gelöscht',
-	'teacher.delete.blocked': 'Noch enthaltene Stunden: {{n}}. Zuerst entfernen und löschen.',
-	'teacher.delete.refused_has_lessons': 'Es enthält noch Stunden. Zuerst entfernen und löschen.',
+	'teacher.delete.blocked': 'Noch enthaltene Stunden: {{n}}. Zuerst archivieren und löschen.',
+	'teacher.delete.refused_has_lessons': 'Es enthält noch Stunden. Zuerst archivieren und löschen.',
 	'teacher.delete.refused_running': 'Eine laufende Stunde kann nicht gelöscht werden.',
 	'teacher.delete.refused_not_removed':
-		'Es ist nicht mehr entfernt und wurde deshalb nicht gelöscht.',
+		'Es ist nicht mehr im Archiv und wurde deshalb nicht gelöscht.',
 	'teacher.delete.refused_denied':
 		'Nur die Lehrkraft, die ihn erstellt hat, kann ihn endgültig löschen.',
 	'teacher.delete.refused_old':
-		'Eine ältere Stunde kann entfernt und zurückgeholt, aber nicht endgültig gelöscht werden.',
+		'Eine ältere Stunde kann archiviert und wiederhergestellt, aber nicht endgültig gelöscht werden.',
 	'teacher.delete.unfinished': 'Das Löschen wurde nicht beendet. Drücke noch einmal auf Löschen.',
 };
 

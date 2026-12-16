@@ -1,0 +1,30 @@
+// ES strings of the teacher's home, classes and archive (docs/ia/join-class-teacher-home.md 3).
+// Spread LAST into ../es.ts.
+
+const teacherHome: Record<string, string> = {
+	'teacher.home.title': 'Mis clases',
+	'teacher.home.recent': 'Clases recientes',
+	'teacher.home.recent_empty': 'No hay clases de la última semana.',
+	'teacher.home.classes': 'Grupos',
+	'teacher.summary.lessons': 'Clases: {{n}} · última: {{when}}',
+	'teacher.summary.none': 'Aún no hay clases',
+	'classPlan.games': 'Juegos: {{list}}',
+	'teacher.when.today': 'hoy',
+	'teacher.when.yesterday': 'ayer',
+	'teacher.class.empty': 'Aún no hay clases con este grupo.',
+	'teacher.class.from': 'De: {{plan}}',
+	'teacher.archive.action': 'Archivar',
+	'teacher.archive.running': 'Una clase que sigue abierta no se puede archivar. Termínala primero.',
+	'teacher.archive.done': '«{{name}}» se archivó',
+	'teacher.archive.restored': '«{{name}}» se restauró',
+	'teacher.archive.title': 'Archivo ({{n}})',
+	'teacher.archive.help':
+		'Se guarda aquí con todo lo que escribió el alumnado. «Restaurar» lo devuelve a tus listas.',
+	'teacher.archive.plans': 'Planes de clase',
+	'teacher.archive.games': 'Juegos',
+	'teacher.archive.lessons': 'Clases',
+	'classPlan.archived': 'Este plan de clase está archivado',
+	'game.archived': 'Este juego está archivado',
+};
+
+export default teacherHome;

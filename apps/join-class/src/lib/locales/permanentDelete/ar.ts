@@ -1,4 +1,4 @@
-// AR strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// AR strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../ar.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -11,12 +11,12 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'لا يمكن التراجع عن هذا.',
 	'teacher.delete.busy': 'جارٍ الحذف…',
 	'teacher.delete.done': 'تم حذف {{name}}',
-	'teacher.delete.blocked': 'الدروس المتبقية فيها: {{n}}. أزلها واحذفها أولًا.',
-	'teacher.delete.refused_has_lessons': 'ما زالت فيها دروس. أزلها واحذفها أولًا.',
+	'teacher.delete.blocked': 'الدروس المتبقية فيها: {{n}}. انقلها إلى الأرشيف واحذفها أولًا.',
+	'teacher.delete.refused_has_lessons': 'ما زالت فيها دروس. انقلها إلى الأرشيف واحذفها أولًا.',
 	'teacher.delete.refused_running': 'لا يمكن حذف درس قيد التشغيل.',
-	'teacher.delete.refused_not_removed': 'لم تعد في قائمة المُزالة، لذلك لم تُحذف.',
+	'teacher.delete.refused_not_removed': 'لم يعد في الأرشيف، لذلك لم يُحذف.',
 	'teacher.delete.refused_denied': 'المعلّم الذي أنشأه فقط يستطيع حذفه نهائيًا.',
-	'teacher.delete.refused_old': 'يمكن إزالة الدرس القديم واسترجاعه، لكن لا يمكن حذفه نهائيًا.',
+	'teacher.delete.refused_old': 'يمكن أرشفة الدرس القديم واستعادته، لكن لا يمكن حذفه نهائيًا.',
 	'teacher.delete.unfinished': 'لم يكتمل الحذف. اضغط على حذف مرة أخرى.',
 };
 

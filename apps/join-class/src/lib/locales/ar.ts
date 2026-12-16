@@ -16,6 +16,7 @@ import access from './access/ar';
 import planSettings from './planSettings/ar';
 import classBar from './classBar/ar';
 import permanentDelete from './permanentDelete/ar';
+import teacherHome from './teacherHome/ar';
 
 const ar: Record<string, string> = {
 	...vote,
@@ -132,7 +133,6 @@ const ar: Record<string, string> = {
 	'plan.error.save': 'تعذّر الحفظ.',
 	'plan.error.retry': 'حاولوا مرة أخرى',
 	'plan.error.load': 'تعذّر فتح الخطة.',
-	'teacher.home.title': 'خطط دروسي',
 	'teacher.home.empty': 'لا توجد خطط دروس بعد. سمّوا الأولى:',
 	'teacher.new': '+ خطة درس جديدة',
 	'teacher.new.title_label': 'اسم خطة الدرس',
@@ -554,7 +554,6 @@ const ar: Record<string, string> = {
 	'proposal.send_mine': 'إرسال اقتراحي',
 	'opening.name_save': 'حفظ',
 	'opening.name_saving_short': 'جارٍ الحفظ…',
-	'classPlan.counts': 'الألعاب: {{games}} · الدروس: {{lessons}}',
 	'classPlan.parent': 'خطة الدرس',
 	'classPlan.rename': 'تغيير الاسم',
 	'classPlan.list_title': 'خطط الدروس',
@@ -563,11 +562,9 @@ const ar: Record<string, string> = {
 	'game.title_label': 'اسم اللعبة (المعضلة)',
 	'game.placeholder': 'مثلًا: نبلّغ أم نصمت؟',
 	'game.no_lessons': 'لم يلعب أي صف هذه اللعبة بعد',
-	'teacher.home.open_now': 'مفتوحة الآن',
 	'teacher.lesson.new': '+ درس مع صف',
 	'teacher.lesson.plan_label': 'من أي خطة درس؟',
 	'teacher.lesson.game_label': 'أي لعبة؟',
-	'teacher.home.open_now_empty': 'لا توجد دروس مفتوحة الآن',
 	'teacher.lesson.class_label': 'أي صف؟',
 	'teacher.lesson.class_none': 'بلا صف',
 	'teacher.lesson.name_label': 'اسم الدرس',
@@ -588,15 +585,7 @@ const ar: Record<string, string> = {
 	'teacher.lesson.not_approved':
 		'لم تتم الموافقة بعد على حسابكم للعمل مع الصفوف. يمكنكم البدء بلا صف.',
 	'plan.intro.text.line_too_long': 'السطر طويل جدًا. اختصروه إلى {{max}} حرفًا.',
-	'teacher.row.remove': 'إزالة',
 	'teacher.row.restore': 'استعادة',
-	'teacher.home.removed': 'تمت الإزالة ({{n}})',
-	'teacher.row.removed_line': 'تمت إزالة {{name}}',
-	'classPlan.removed': 'تمت إزالة خطة الدرس هذه',
-	'game.removed': 'تمت إزالة هذه اللعبة',
-	'teacher.home.removed_plans': 'خطط الدروس',
-	'teacher.home.removed_games': 'ألعاب',
-	'teacher.home.removed_lessons': 'دروس',
 	'proposals.talk.who_first': 'من يتحدث أولاً؟',
 	'proposals.talk.next_round': 'انتهى الدور {{prev}}. الدور {{turn}} من {{max}}: من يتحدث أولاً؟',
 	'proposals.talk.speaking': '{{name}} يتحدث',
@@ -637,6 +626,7 @@ const ar: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default ar;

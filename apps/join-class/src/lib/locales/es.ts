@@ -16,6 +16,7 @@ import access from './access/es';
 import planSettings from './planSettings/es';
 import classBar from './classBar/es';
 import permanentDelete from './permanentDelete/es';
+import teacherHome from './teacherHome/es';
 
 const es: Record<string, string> = {
 	...vote,
@@ -132,7 +133,6 @@ const es: Record<string, string> = {
 	'plan.error.save': 'No se pudo guardar.',
 	'plan.error.retry': 'Intentar de nuevo',
 	'plan.error.load': 'No se pudo abrir el plan.',
-	'teacher.home.title': 'Mis planes de clase',
 	'teacher.home.empty': 'Aún no hay planes de clase. Ponle nombre al primero:',
 	'teacher.new': '+ Plan de clase nuevo',
 	'teacher.new.title_label': 'Nombre del plan de clase',
@@ -566,7 +566,6 @@ const es: Record<string, string> = {
 	'proposal.send_mine': 'Enviar mi propuesta',
 	'opening.name_save': 'Guardar',
 	'opening.name_saving_short': 'Guardando…',
-	'classPlan.counts': 'Juegos: {{games}} · Clases: {{lessons}}',
 	'classPlan.parent': 'Plan de clase',
 	'classPlan.rename': 'Cambiar nombre',
 	'classPlan.list_title': 'Planes de clase',
@@ -575,11 +574,9 @@ const es: Record<string, string> = {
 	'game.title_label': 'Nombre del juego (el dilema)',
 	'game.placeholder': 'Por ejemplo: ¿Denunciar o callar?',
 	'game.no_lessons': 'Ningún grupo ha jugado este juego todavía',
-	'teacher.home.open_now': 'Abiertas ahora',
 	'teacher.lesson.new': '+ Clase con un grupo',
 	'teacher.lesson.plan_label': '¿De qué plan de clase?',
 	'teacher.lesson.game_label': '¿Qué juego?',
-	'teacher.home.open_now_empty': 'No hay clases abiertas ahora',
 	'teacher.lesson.class_label': '¿Qué grupo?',
 	'teacher.lesson.class_none': 'Sin grupo',
 	'teacher.lesson.name_label': 'Nombre de la clase',
@@ -601,15 +598,7 @@ const es: Record<string, string> = {
 	'teacher.lesson.not_approved':
 		'Tu cuenta de docente aún no está aprobada para trabajar con grupos. Puedes empezar sin grupo.',
 	'plan.intro.text.line_too_long': 'Una línea es demasiado larga. Acórtala a {{max}} caracteres.',
-	'teacher.row.remove': 'Quitar',
 	'teacher.row.restore': 'Restaurar',
-	'teacher.home.removed': 'Quitados ({{n}})',
-	'teacher.row.removed_line': 'Se quitó {{name}}',
-	'classPlan.removed': 'Este plan de clase se quitó',
-	'game.removed': 'Este juego se quitó',
-	'teacher.home.removed_plans': 'Planes de clase',
-	'teacher.home.removed_games': 'Juegos',
-	'teacher.home.removed_lessons': 'Lecciones',
 	'proposals.talk.who_first': '¿Quién habla primero?',
 	'proposals.talk.next_round':
 		'El turno {{prev}} terminó. Turno {{turn}} de {{max}}: ¿quién habla primero?',
@@ -657,6 +646,7 @@ const es: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default es;

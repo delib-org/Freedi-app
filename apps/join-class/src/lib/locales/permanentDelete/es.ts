@@ -1,4 +1,4 @@
-// ES strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// ES strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../es.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -12,14 +12,13 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'No se puede deshacer.',
 	'teacher.delete.busy': 'Eliminando…',
 	'teacher.delete.done': 'Se eliminó {{name}}',
-	'teacher.delete.blocked': 'Clases que aún tiene: {{n}}. Quítalas y elimínalas primero.',
-	'teacher.delete.refused_has_lessons': 'Aún tiene clases. Quítalas y elimínalas primero.',
+	'teacher.delete.blocked': 'Clases que aún tiene: {{n}}. Archívalas y elimínalas primero.',
+	'teacher.delete.refused_has_lessons': 'Aún tiene clases. Archívalas y elimínalas primero.',
 	'teacher.delete.refused_running': 'No se puede eliminar una clase en curso.',
-	'teacher.delete.refused_not_removed':
-		'Ya no está en la lista de quitados, así que no se eliminó.',
+	'teacher.delete.refused_not_removed': 'Ya no está en el archivo, así que no se eliminó.',
 	'teacher.delete.refused_denied': 'Solo quien lo creó puede eliminarlo para siempre.',
 	'teacher.delete.refused_old':
-		'Una lección antigua se puede quitar y restaurar, pero no eliminar para siempre.',
+		'Una clase antigua se puede archivar y restaurar, pero no eliminar para siempre.',
 	'teacher.delete.unfinished': 'La eliminación no terminó. Pulsa eliminar de nuevo.',
 };
 
