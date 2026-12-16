@@ -3,7 +3,6 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 // The shared setup mocks firebase-functions; this test is about the real options.
-jest.unmock('firebase-functions/v2');
 jest.unmock('firebase-functions/v2/https');
 
 import { onCall } from 'firebase-functions/v2/https';
