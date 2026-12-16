@@ -32,7 +32,8 @@ import { requestAccessForCoTeacher } from './coTeacherRequest';
  * `agoraAdminOpenClass` the admin's, and both mint a class through `classes.ts`.
  */
 export const agoraTeacherClass = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone nearly fills the default 256 MiB; sending mail went over it.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<TeacherClassRequest>): Promise<TeacherClassResponse> => {
 		// Hard gate (Tal, 2026-10-15): a pending teacher — e.g. a co-teacher
 		// added by email who was never approved — cannot touch classes.

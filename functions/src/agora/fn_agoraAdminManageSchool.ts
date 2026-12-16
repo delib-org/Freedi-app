@@ -42,7 +42,8 @@ const SCHOOL_CLOSED_REASON = 'The school was closed';
  * usersV2/{uid}.systemAdmin.
  */
 export const agoraAdminManageSchool = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone nearly fills the default 256 MiB; sending mail went over it.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<ManageSchoolRequest>): Promise<ManageSchoolResponse> => {
 		const uid = request.auth?.uid;
 		if (!uid) {

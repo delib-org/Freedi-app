@@ -32,7 +32,8 @@ const MIN_NAME_LENGTH = 2;
  * besides the approvers' `agoraManageAccess` and the co-teacher auto-request.
  */
 export const agoraRequestAccess = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone nearly fills the default 256 MiB; sending mail went over it.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<RequestAccessRequest>): Promise<RequestAccessResponse> => {
 		const uid = request.auth?.uid;
 		if (!uid) {
