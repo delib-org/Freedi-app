@@ -9,7 +9,7 @@ import { AdminDrawer, ChoiceGroup } from '@/view/components/atomic/molecules/Adm
 import type { LocalMapFilter } from './mapLocalFilter';
 import { resolveDefaultDetail } from '../mapHelpers/detailLevel';
 import MapThemeRebuildSection from './MapThemeRebuildSection';
-import { isQuestionResultsOff } from '../../questionScreen/canSeeScore';
+import { canSeeSettledResults, isQuestionResultsOff } from '../../questionScreen/canSeeScore';
 import { formatMapThreshold } from './mapThreshold';
 import { FILTER_ICONS, FILTER_LABEL_KEYS } from './mapFilterOptions';
 import {
@@ -59,6 +59,13 @@ const FONT_STEP = 0.05;
 const HANDLE_Y_KEY = 'freedi_map_admin_handle_y';
 
 const detailOrder: MapDetailLevel[] = ['themes', 'ideas', 'everything'];
+
+/** Who does not see the filter yet: nobody while results are off, then people who have not rated. */
+function getFilterNoteKey(statement: Statement, now: number): string | null {
+	if (isQuestionResultsOff(statement, now)) return 'map.filterAppliesWhenResultsOn';
+
+	return canSeeSettledResults(statement, false, now) ? null : 'map.filterAfterRating';
+}
 
 /**
  * Map settings: the admin's drawer on the topics map. Same shell as Answer
@@ -141,6 +148,8 @@ const MapAdminPanel: FC<MapAdminPanelProps> = ({
 	const activeThreshold = filterChoice === 'average' ? minAverageEvaluation : minConsensus;
 	const thresholdLabel = filterChoice === 'consensus' ? t('Minimum score') : t('Minimum rating');
 
+	const filterNoteKey = filterChoice === 'none' ? null : getFilterNoteKey(statement, Date.now());
+
 	return (
 		<AdminDrawer id="map-admin-drawer" title={t('Map settings')} handleStorageKey={HANDLE_Y_KEY}>
 			{/* Filter answers — shown to admins and to permitted viewers */}
@@ -214,9 +223,9 @@ const MapAdminPanel: FC<MapAdminPanelProps> = ({
 							{t('Only show responses at or above this score')}
 						</p>
 					)}
-					{filterChoice !== 'none' && isQuestionResultsOff(statement, Date.now()) && (
+					{filterNoteKey && (
 						<p className="admin-drawer__row-help" role="note">
-							{t('map.filterAppliesWhenResultsOn')}
+							{t(filterNoteKey)}
 						</p>
 					)}
 

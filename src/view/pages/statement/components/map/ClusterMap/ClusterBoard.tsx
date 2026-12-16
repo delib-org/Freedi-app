@@ -46,7 +46,12 @@ import NoteFocusOverlay from './NoteFocusOverlay';
 import ClusterStack from './ClusterStack';
 import stackStyles from './ClusterStack.module.scss';
 import type { LocalMapFilter } from './mapLocalFilter';
-import { passesMapFilter, resolveMapFilter, selectTopAnswerIds } from './mapFilter';
+import {
+	activeFilterChoice,
+	passesMapFilter,
+	resolveMapFilter,
+	selectTopAnswerIds,
+} from './mapFilter';
 import {
 	applyDetailLevel,
 	buildMembershipMap,
@@ -59,7 +64,6 @@ import {
 import type { MapDetailState } from '../mapHelpers/useMapDetailLevel';
 import styles from './ClusterBoard.module.scss';
 import { useQuestionScoreAccess } from '../../questionScreen/useAnswerScoreGate';
-import { areResultsOffForEveryone } from '../../questionScreen/resultsLogic';
 
 interface Props {
 	/** Results tree from useMindMap: top = subject, sub = clusters, cluster.sub = members. */
@@ -220,7 +224,7 @@ const ClusterBoard: FC<Props> = ({
 	// The board owner (subject creator) is always an admin of the board, even
 	// before their subscription role loads — mirrors StatementTopNav.
 	const isAdmin = isAdminRole(subscription?.role) || (!!user && subject.creatorId === user.uid);
-	const { facts } = useQuestionScoreAccess(subject);
+	const { canSee: canSeeScores, facts } = useQuestionScoreAccess(subject, { isHost: isAdmin });
 	const scoreViewer = { ...facts, isHost: facts.isHost || isAdmin };
 	// How participants rate options on this board — inherited from the question
 	// so the sticky notes match every other surface (reactions vs agree/disagree).
@@ -235,10 +239,10 @@ const ClusterBoard: FC<Props> = ({
 	// answers; clusters left with no visible members drop off the board. The
 	// shared filter is persisted on the question (everyone sees it); a per-viewer
 	// `localFilter` (this user's own, or an admin's "only me") overrides it for
-	// this device only. With results off the filter rests: which notes clear a
-	// score is itself a result. See mapFilter.ts.
+	// this device only. Which notes clear a score is itself a result, so the filter
+	// rests until this viewer may see scores. See mapFilter.ts.
 	const resolvedFilter = resolveMapFilter(localFilter, mapSettings);
-	const filterMetric = areResultsOffForEveryone(facts) ? 'none' : resolvedFilter.choice;
+	const filterMetric = activeFilterChoice(resolvedFilter, canSeeScores);
 	const { minConsensus, minAverageEvaluation, topAnswersLimit } = resolvedFilter;
 	const resultsBy = subject.resultsSettings?.resultsBy ?? ResultsBy.consensus;
 	const topAnswerIds = useMemo(

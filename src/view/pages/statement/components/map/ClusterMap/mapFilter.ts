@@ -65,7 +65,9 @@ export function resolveMapFilter(
 ): MapFilter {
 	const source = local ?? shared ?? {};
 	const limit = source.topAnswersLimit ?? 0;
-	const isTop = limit > 0;
+	// An older build that picks a score filter writes only `filterMetric` and
+	// leaves the limit behind, so a score filter wins over a stored limit.
+	const isTop = limit > 0 && (source.filterMetric ?? 'none') === 'none';
 
 	return {
 		choice: isTop ? 'top' : (source.filterMetric ?? 'none'),
@@ -73,6 +75,15 @@ export function resolveMapFilter(
 		minAverageEvaluation: source.minAverageEvaluation ?? THRESHOLD_DEFAULT,
 		topAnswersLimit: isTop ? clampTopAnswersLimit(limit) : TOP_ANSWERS_DEFAULT,
 	};
+}
+
+/**
+ * The filter this viewer's board applies. Which answers pass a score, or make
+ * the top N, shows the ranking, so every filter rests until the viewer may see
+ * the question's scores (`canSeeScore`): after rating, or as a host.
+ */
+export function activeFilterChoice(filter: MapFilter, canSeeScores: boolean): MapFilterChoice {
+	return canSeeScores ? filter.choice : 'none';
 }
 
 /**
@@ -118,8 +129,8 @@ function coveredByAiProposal(statements: readonly Statement[]): Set<string> {
  * The question's N top answers, over the whole question (not per theme),
  * ranked by its own "Top answers are chosen by". Candidates follow the
  * server's chosen-options rules: not hidden, not a theme, not an answer an AI
- * proposal stands in for. Ties go to the older answer, then by id, so every
- * viewer sees the same set.
+ * proposal stands in for. Ties go by id, as on the server, so every viewer sees
+ * the same set and it agrees with the marked top answers.
  */
 export function selectTopAnswerIds(
 	statements: readonly Statement[],
@@ -137,8 +148,7 @@ export function selectTopAnswerIds(
 	const ranked = [...candidates].sort(
 		(a, b) =>
 			answerScore(b, resultsBy) - answerScore(a, resultsBy) ||
-			(a.createdAt ?? 0) - (b.createdAt ?? 0) ||
-			a.statementId.localeCompare(b.statementId),
+			(a.statementId < b.statementId ? -1 : 1),
 	);
 
 	return new Set(ranked.slice(0, Math.max(0, limit)).map((statement) => statement.statementId));

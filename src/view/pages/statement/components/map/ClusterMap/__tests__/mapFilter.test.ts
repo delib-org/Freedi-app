@@ -2,12 +2,16 @@ import { ResultsBy, Statement, StatementType } from '@freedi/shared-types';
 import {
 	TOP_ANSWERS_DEFAULT,
 	TOP_ANSWERS_MAX,
+	activeFilterChoice,
 	mapFilterChoicePatch,
 	passesMapFilter,
 	resolveMapFilter,
 	selectTopAnswerIds,
 	toLocalFilterFields,
+	type MapFilterChoice,
+	type MapFilterFields,
 } from '../mapFilter';
+import { canSeeScore, type CanSeeScoreInput } from '../../../questionScreen/canSeeScore';
 import { loadLocalFilter, saveLocalFilter } from '../mapLocalFilter';
 
 function answer(id: string, overrides: Partial<Statement> = {}): Statement {
@@ -32,11 +36,20 @@ describe('resolveMapFilter', () => {
 		});
 	});
 
-	it('reads a positive limit as top answers, whatever filterMetric says', () => {
+	it('reads a positive limit with no score filter as top answers', () => {
 		const filter = resolveMapFilter(null, { filterMetric: 'none', topAnswersLimit: 6 });
 
 		expect(filter.choice).toBe('top');
 		expect(filter.topAnswersLimit).toBe(6);
+	});
+
+	it('lets a score filter picked in an older build win over the limit it left behind', () => {
+		expect(resolveMapFilter(null, { filterMetric: 'consensus', topAnswersLimit: 6 }).choice).toBe(
+			'consensus',
+		);
+		expect(resolveMapFilter(null, { filterMetric: 'average', topAnswersLimit: 6 }).choice).toBe(
+			'average',
+		);
 	});
 
 	it('reads a limit of 0 as off, so a cleared limit falls back to the score filter', () => {
@@ -57,6 +70,34 @@ describe('resolveMapFilter', () => {
 		);
 
 		expect(filter.choice).toBe('none');
+	});
+});
+
+describe('activeFilterChoice: no filter shows the ranking before the viewer has rated', () => {
+	const unrated: CanSeeScoreInput = {
+		isHost: false,
+		isOwnAnswer: false,
+		hasRated: false,
+		ratingClosed: false,
+		isDeadlinePassed: false,
+		stage: 1,
+		showLiveResults: true,
+	};
+	const filters: ReadonlyArray<[MapFilterChoice, MapFilterFields]> = [
+		['top', { filterMetric: 'none', topAnswersLimit: 6 }],
+		['consensus', { filterMetric: 'consensus', minConsensus: 0.5 }],
+		['average', { filterMetric: 'average', minAverageEvaluation: 0.5 }],
+	];
+
+	it.each(filters)('%s rests until the viewer rates; a host sees it at once', (choice, stored) => {
+		const filter = resolveMapFilter(null, stored);
+		const choiceFor = (viewer: Partial<CanSeeScoreInput>) =>
+			activeFilterChoice(filter, canSeeScore({ ...unrated, ...viewer }));
+
+		expect(choiceFor({})).toBe('none');
+		expect(choiceFor({ hasRated: true })).toBe(choice);
+		expect(choiceFor({ isHost: true })).toBe(choice);
+		expect(choiceFor({ isHost: true, hasRated: true, showLiveResults: false })).toBe('none');
 	});
 });
 
@@ -157,17 +198,17 @@ describe('selectTopAnswerIds', () => {
 		expect([...selectTopAnswerIds(answers, ResultsBy.consensus, 5)]).toEqual(['original']);
 	});
 
-	it('breaks ties by age, then id, so every viewer sees the same set', () => {
+	it('breaks ties by id, as the server does, whatever the age or input order', () => {
 		const answers = [
 			answer('z-new', { consensus: 0.5, createdAt: 3000 }),
-			answer('b-old', { consensus: 0.5, createdAt: 1000 }),
-			answer('a-old', { consensus: 0.5, createdAt: 1000 }),
+			answer('b', { consensus: 0.5, createdAt: 1000 }),
+			answer('a-new', { consensus: 0.5, createdAt: 9000 }),
 		];
 
-		expect([...selectTopAnswerIds(answers, ResultsBy.consensus, 2)]).toEqual(['a-old', 'b-old']);
+		expect([...selectTopAnswerIds(answers, ResultsBy.consensus, 2)]).toEqual(['a-new', 'b']);
 		expect([...selectTopAnswerIds([...answers].reverse(), ResultsBy.consensus, 2)]).toEqual([
-			'a-old',
-			'b-old',
+			'a-new',
+			'b',
 		]);
 	});
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import type { MapSettings, Statement } from '@freedi/shared-types';
 import { setDoc } from 'firebase/firestore';
 import MapAdminPanel from '../MapAdminPanel';
@@ -69,6 +69,7 @@ interface FilterRenderOptions {
 	canConfigure?: boolean;
 	applyToEveryone?: boolean;
 	localFilter?: LocalMapFilter | null;
+	liveResults?: boolean;
 }
 
 function renderFilter({
@@ -76,11 +77,12 @@ function renderFilter({
 	canConfigure = true,
 	applyToEveryone = true,
 	localFilter = null,
+	liveResults = false,
 }: FilterRenderOptions = {}): jest.Mock {
 	const onLocalFilterChange = jest.fn();
 	render(
 		<MapAdminPanel
-			statement={statement}
+			statement={{ ...statement, statementSettings: { showEvaluation: liveResults } } as Statement}
 			settings={{ map }}
 			canConfigure={canConfigure}
 			localFilter={localFilter}
@@ -177,6 +179,15 @@ describe('MapAdminPanel — answer filter', () => {
 
 		expect(screen.getByText('Only show responses at or above this score')).toBeInTheDocument();
 		expect(screen.queryByText('map.topAnswersRankedBy')).toBeNull();
+	});
+
+	it('says who does not see the filter yet: nobody with results off, then people who have not rated', () => {
+		renderFilter({ map: { filterMetric: 'none', topAnswersLimit: 6 } });
+		expect(screen.getByRole('note')).toHaveTextContent('map.filterAppliesWhenResultsOn');
+
+		cleanup();
+		renderFilter({ map: { filterMetric: 'none', topAnswersLimit: 6 }, liveResults: true });
+		expect(screen.getByRole('note')).toHaveTextContent('map.filterAfterRating');
 	});
 
 	it('keeps an "only me" choice on this device, with every field', () => {
