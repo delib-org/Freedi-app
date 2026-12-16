@@ -74,6 +74,7 @@ async function loadClasses(): Promise<void> {
 	classesLoad = 'loading';
 	if (!uid) {
 		classesLoad = 'error';
+		if (typeof picked === 'string') picked = undefined;
 
 		return;
 	}
@@ -87,6 +88,8 @@ async function loadClasses(): Promise<void> {
 	} catch (err) {
 		captureException(err, { operation: 'classForm.loadClasses' });
 		classesLoad = 'error';
+		// a class chosen ahead cannot be checked against her classes: choose nothing
+		if (typeof picked === 'string') picked = undefined;
 	} finally {
 		m.redraw();
 	}

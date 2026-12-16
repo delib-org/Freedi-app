@@ -278,6 +278,8 @@ export const TeacherHome: m.Component = {
 				currentRows = buildPlanRows(shown.lessons, shown.plans);
 				preferClass(startFor === FILTER_NO_CLASS ? null : startFor);
 				startFor = null;
+				// used once: Back or a reload must not open the picker again
+				window.history.replaceState(window.history.state, '', '/t');
 				if (currentRows.length > 0) openAddLesson();
 			}
 			m.redraw();

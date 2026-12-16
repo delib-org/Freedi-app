@@ -12,6 +12,8 @@ const teacherHome: Record<string, string> = {
 	'teacher.when.today': 'hoy',
 	'teacher.when.yesterday': 'ayer',
 	'teacher.class.empty': 'Aún no hay clases con este grupo.',
+	'teacher.class.not_found':
+		'No encontramos este grupo. Puede que se haya borrado o que el enlace sea incorrecto.',
 	'teacher.class.from': 'De: {{plan}}',
 	'teacher.archive.action': 'Archivar',
 	'teacher.archive.running': 'Una clase que sigue abierta no se puede archivar. Termínala primero.',

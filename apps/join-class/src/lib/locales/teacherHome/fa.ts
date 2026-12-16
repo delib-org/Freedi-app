@@ -12,6 +12,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.when.today': 'امروز',
 	'teacher.when.yesterday': 'دیروز',
 	'teacher.class.empty': 'هنوز با این کلاس درسی نبوده است.',
+	'teacher.class.not_found': 'این کلاس را پیدا نکردیم. شاید حذف شده یا پیوند اشتباه است.',
 	'teacher.class.from': 'از: {{plan}}',
 	'teacher.archive.action': 'بایگانی',
 	'teacher.archive.running': 'درسی که هنوز باز است بایگانی نمی‌شود. اول آن را تمام کنید.',

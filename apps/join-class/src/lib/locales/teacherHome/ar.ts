@@ -12,6 +12,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.when.today': 'اليوم',
 	'teacher.when.yesterday': 'أمس',
 	'teacher.class.empty': 'لا دروس مع هذا الصف بعد.',
+	'teacher.class.not_found': 'لم نجد هذا الصف. ربما حُذف، أو أن الرابط خاطئ.',
 	'teacher.class.from': 'من: {{plan}}',
 	'teacher.archive.action': 'نقل إلى الأرشيف',
 	'teacher.archive.running': 'لا يمكن أرشفة درس ما زال مفتوحًا. أنهِه أولًا.',

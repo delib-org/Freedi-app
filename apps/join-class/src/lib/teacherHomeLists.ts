@@ -6,8 +6,8 @@ import { FILTER_NO_CLASS, isRemoved } from './planTree';
  * The lists of the teacher's home that are not plans (docs/ia/join-class-teacher-home.md 4, 8):
  * recent lessons, the classes the lessons were held with, and one class's lessons. Pure.
  *
- * "Archived" is the removal flag (`removedAt`); a lesson of an archived plan is reached through
- * that plan in the archive, so it is left out here too, as `buildPlanRows` leaves it out.
+ * "Archived" is the removal flag (`removedAt`); an ended lesson of an archived plan is reached
+ * through that plan in the archive, so it is left out here; one that is not over stays.
  */
 
 /** Recent lessons: opened within this many days, or still running. */
@@ -28,14 +28,20 @@ export function isRunning(entry: Pick<ClassLessonEntry, 'status' | 'stepIndex'>)
 	return entry.status === 'live' && entry.stepIndex > 0;
 }
 
-/** The lessons on the lists: not archived, and not in an archived plan. */
+/**
+ * The lessons on the lists: not archived themselves, and not an ended lesson of an archived plan.
+ * A lesson that is not over (live, paused, open) always stays listed, whatever its plan, so a
+ * teacher never loses sight of a class that is still playing.
+ */
 export function listedLessons<T extends Lesson>(
 	entries: readonly T[],
 	planDocs: readonly Pick<ClassPlan, 'planId' | 'removedAt'>[],
 ): T[] {
 	const archivedPlans = new Set(planDocs.filter(isRemoved).map((p) => p.planId));
 
-	return entries.filter((e) => !isRemoved(e) && !archivedPlans.has(e.link.planId));
+	return entries.filter(
+		(e) => !isRemoved(e) && (e.status !== 'ended' || !archivedPlans.has(e.link.planId)),
+	);
 }
 
 /** Running lessons first, then the most recently opened; only the last RECENT_DAYS days. */
@@ -122,4 +128,37 @@ export function lessonWhatOf(entry: Pick<ClassLessonEntry, 'title' | 'link'>): s
 	const suggested = given.startsWith(game) && (cls === '' || given.endsWith(cls));
 
 	return suggested ? game : given;
+}
+
+/** The teacher's active classes as the class screen knows them: a list, still loading, or failed. */
+export type KnownClasses = readonly { classId: string; name: string }[] | 'loading' | 'error';
+
+export interface ClassScreen {
+	/** The page title: the class's name, '' while not known. */
+	name: string;
+	/** "+ שיעור עם כיתה" with this class: only for a class of hers (or "no class"). */
+	canStart: boolean;
+	/** No such class of hers and no lesson with it: "class not found". */
+	notFound: boolean;
+}
+
+/**
+ * What `/t/classes/:classId` shows. A class she left (or that was archived) still lists its
+ * lessons, without "+ lesson"; an id that is neither hers nor on any lesson is "not found".
+ */
+export function classScreenOf(
+	classId: string,
+	lessons: readonly Pick<ClassLessonEntry, 'link'>[],
+	classes: KnownClasses,
+): ClassScreen {
+	if (classId === FILTER_NO_CLASS) return { name: '', canStart: true, notFound: false };
+	const mine = Array.isArray(classes) ? classes.find((c) => c.classId === classId) : undefined;
+	const fromLesson = lessons[0]?.link.className.trim() ?? '';
+	const known = classes !== 'loading';
+
+	return {
+		name: mine?.name ?? fromLesson,
+		canStart: mine !== undefined,
+		notFound: known && !mine && lessons.length === 0,
+	};
 }

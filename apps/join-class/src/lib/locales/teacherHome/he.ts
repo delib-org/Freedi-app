@@ -12,6 +12,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.when.today': 'היום',
 	'teacher.when.yesterday': 'אתמול',
 	'teacher.class.empty': 'עוד לא היו שיעורים עם הכיתה הזאת.',
+	'teacher.class.not_found': 'לא מצאנו את הכיתה הזאת. אולי היא נמחקה, או שהקישור שגוי.',
 	'teacher.class.from': 'מתוך: {{plan}}',
 	'teacher.archive.action': 'העברה לארכיון',
 	'teacher.archive.running': 'שיעור שעדיין פתוח אי אפשר להעביר לארכיון. קודם מסיימים אותו.',

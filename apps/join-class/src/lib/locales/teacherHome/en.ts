@@ -12,6 +12,8 @@ const teacherHome: Record<string, string> = {
 	'teacher.when.today': 'today',
 	'teacher.when.yesterday': 'yesterday',
 	'teacher.class.empty': 'No lessons with this class yet.',
+	'teacher.class.not_found':
+		"We couldn't find this class. It may have been deleted, or the link is wrong.",
 	'teacher.class.from': 'From: {{plan}}',
 	'teacher.archive.action': 'Archive',
 	'teacher.archive.running': "A lesson that is still open can't be archived. End it first.",

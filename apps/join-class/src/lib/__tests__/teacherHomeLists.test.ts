@@ -5,6 +5,7 @@ import { FILTER_NO_CLASS } from '../planTree';
 import {
 	RECENT_MAX,
 	classGroups,
+	classScreenOf,
 	isRunning,
 	lessonWhatOf,
 	lessonsWithClass,
@@ -60,6 +61,49 @@ describe('listedLessons', () => {
 		const listed = listedLessons(entries, [plan('p1'), plan('gone', 9)]);
 
 		expect(listed.map((l) => l.id)).toEqual(['a']);
+	});
+
+	it('keeps every lesson that is not over, even when its plan is archived', () => {
+		const inGone = (id: string, over: Partial<ClassLessonEntry>): ClassLessonEntry =>
+			lesson(id, { ...over, link: { ...lesson(id).link, planId: 'gone' } });
+		const entries = [
+			inGone('live', { status: 'live', stepIndex: 3 }),
+			inGone('paused', { status: 'paused', stepIndex: 2 }),
+			inGone('open', { status: 'open' }),
+			inGone('entry', { status: 'live', stepIndex: 0 }),
+			inGone('ended', { status: 'ended' }),
+		];
+		const listed = listedLessons(entries, [plan('gone', 9)]);
+
+		expect(listed.map((l) => l.id)).toEqual(['live', 'paused', 'open', 'entry']);
+		expect(classGroups(listed)[0]?.count).toBe(4);
+	});
+});
+
+describe('classScreenOf', () => {
+	const mine = [{ classId: 'c1', name: 'ט׳2' }];
+
+	it('a class of hers: its name and "+ lesson"', () => {
+		expect(classScreenOf('c1', [], mine)).toEqual({ name: 'ט׳2', canStart: true, notFound: false });
+	});
+
+	it('an unknown id with no lessons is "not found", without "+ lesson"', () => {
+		expect(classScreenOf('nope', [], mine)).toEqual({ name: '', canStart: false, notFound: true });
+		expect(classScreenOf('nope', [], 'error')).toMatchObject({ canStart: false, notFound: true });
+		expect(classScreenOf('nope', [], 'loading')).toMatchObject({ notFound: false });
+	});
+
+	it('a class she left keeps listing its lessons, under their recorded name, without "+ lesson"', () => {
+		const left = [lesson('a', { link: { ...lesson('a').link, classId: 'old', className: 'ז׳9' } })];
+		expect(classScreenOf('old', left, mine)).toEqual({
+			name: 'ז׳9',
+			canStart: false,
+			notFound: false,
+		});
+	});
+
+	it('"no class" can always start', () => {
+		expect(classScreenOf(FILTER_NO_CLASS, [], 'error').canStart).toBe(true);
 	});
 });
 
