@@ -28,6 +28,7 @@ interface FakeRef {
 	update: (data: Data) => Promise<void>;
 	delete: () => Promise<void>;
 	collectionOf: (name: string) => FakeCollection;
+	listCollections: () => Promise<FakeCollection[]>;
 }
 
 interface FakeSnap {
@@ -49,6 +50,7 @@ interface FakeQuery {
 }
 
 interface FakeCollection {
+	path?: string;
 	doc: (id: string) => unknown;
 	where: (field: string, op: string, value: unknown) => FakeQuery;
 	orderBy: (field: string) => FakeQuery;
@@ -218,6 +220,14 @@ export class FakeFirestore {
 			update: async (data) => this.write(path, 'update', data),
 			delete: async () => this.write(path, 'delete'),
 			collectionOf: (name) => this.collectionApi(`${path}/${name}`),
+			listCollections: async () => {
+				const names = new Set<string>();
+				for (const key of this.docs.keys()) {
+					if (key.startsWith(`${path}/`)) names.add(key.slice(path.length + 1).split('/')[0]);
+				}
+
+				return [...names].map((n) => this.collectionApi(`${path}/${n}`));
+			},
 		};
 
 		return ref;
@@ -267,6 +277,7 @@ export class FakeFirestore {
 
 	private collectionApi(name: string): FakeCollection {
 		return {
+			path: name,
 			doc: (id: string) => {
 				const ref = this.doc(name, id);
 

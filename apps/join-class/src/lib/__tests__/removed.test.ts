@@ -119,13 +119,22 @@ describe('buildRemoved', () => {
 		const out = buildRemoved(entries, plans, games);
 		expect(out.plans.map((p) => p.planId)).toEqual(['p3', 'p2']);
 		expect(out.games.map((g) => g.gameId)).toEqual(['g1']);
-		expect(out.lessons.map((l) => l.entry.id)).toEqual(['l-new', 'l-old']);
-		expect(removedCount(out)).toBe(5);
+		expect(out.lessons.map((l) => l.entry.id)).toEqual(['l-new', 'l-in-removed-plan', 'l-old']);
+		expect(removedCount(out)).toBe(6);
 	});
 
 	it('names the plan and game a removed lesson belongs to', () => {
 		const out = buildRemoved(entries, plans, games);
 		expect(out.lessons[0]).toMatchObject({ planTitle: 'plan p1', gameTitle: 'game g1' });
+	});
+
+	it('lists a removed lesson of a removed plan, and hides the lessons that are not removed', () => {
+		const inRemovedPlan = [
+			lesson('gone', { removedAt: 70 }, 'p2', 'g9'),
+			lesson('kept', {}, 'p2', 'g9'),
+		];
+		const out = buildRemoved(inRemovedPlan, plans, games);
+		expect(out.lessons.map((l) => l.entry.id)).toEqual(['gone']);
 	});
 
 	it('is empty when nothing is removed', () => {

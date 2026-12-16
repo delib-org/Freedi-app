@@ -15,6 +15,7 @@ import frontDoor from './frontDoor/de';
 import access from './access/de';
 import planSettings from './planSettings/de';
 import classBar from './classBar/de';
+import permanentDelete from './permanentDelete/de';
 
 const de: Record<string, string> = {
 	...vote,
@@ -661,6 +662,7 @@ const de: Record<string, string> = {
 	'share.copy_link': 'Link kopieren',
 	...planSettings,
 	...classBar,
+	...permanentDelete,
 };
 
 export default de;

@@ -25,6 +25,11 @@ export function resetRemoveState(): void {
 	announcement = '';
 }
 
+/** Says something polite through the screen's live region (a delete that finished). */
+export function announceRemoval(text: string): void {
+	announcement = text;
+}
+
 /** True while the item is the done line of this screen. */
 export function wasRemovedHere(target: RemovalTarget): boolean {
 	return doneHere.has(removalKey(target));

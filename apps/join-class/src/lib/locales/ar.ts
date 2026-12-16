@@ -15,6 +15,7 @@ import frontDoor from './frontDoor/ar';
 import access from './access/ar';
 import planSettings from './planSettings/ar';
 import classBar from './classBar/ar';
+import permanentDelete from './permanentDelete/ar';
 
 const ar: Record<string, string> = {
 	...vote,
@@ -635,6 +636,7 @@ const ar: Record<string, string> = {
 	'share.copy_link': 'نسخ الرابط',
 	...planSettings,
 	...classBar,
+	...permanentDelete,
 };
 
 export default ar;

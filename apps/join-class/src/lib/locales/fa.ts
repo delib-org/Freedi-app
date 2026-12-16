@@ -15,6 +15,7 @@ import frontDoor from './frontDoor/fa';
 import access from './access/fa';
 import planSettings from './planSettings/fa';
 import classBar from './classBar/fa';
+import permanentDelete from './permanentDelete/fa';
 
 const fa: Record<string, string> = {
 	...vote,
@@ -647,6 +648,7 @@ const fa: Record<string, string> = {
 	'share.copy_link': 'کپی پیوند',
 	...planSettings,
 	...classBar,
+	...permanentDelete,
 };
 
 export default fa;

@@ -71,7 +71,8 @@ export async function loadMain(db: Firestore, mainId: string): Promise<Statement
 	return main;
 }
 
-function isCreatorOf(main: Statement, uid: string): boolean {
+/** True when `uid` created the lesson (the only one who may delete it for good). */
+export function isCreatorOf(main: Statement, uid: string): boolean {
 	return main.creatorId === uid || main.creator?.uid === uid;
 }
 

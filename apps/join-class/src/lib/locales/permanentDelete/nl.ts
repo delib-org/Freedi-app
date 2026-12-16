@@ -1,0 +1,23 @@
+// NL strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../nl.ts.
+
+const permanentDelete: Record<string, string> = {
+	'teacher.delete.action': 'Definitief verwijderen',
+	'teacher.delete.title': '"{{name}}" definitief verwijderen?',
+	'teacher.delete.body_lesson':
+		'De les wordt verwijderd, samen met alles wat de leerlingen erin schreven en beoordeelden: antwoorden, reacties, beoordelingen en stemmen, de tafels en de deelnamecode.',
+	'teacher.delete.body_plan':
+		'Het lesplan wordt verwijderd, samen met al zijn spellen, hun vragen en inleidingen.',
+	'teacher.delete.body_game': 'Het spel wordt verwijderd, samen met zijn vragen en inleiding.',
+	'teacher.delete.irreversible': 'Dit kan niet ongedaan worden gemaakt.',
+	'teacher.delete.busy': 'Verwijderen…',
+	'teacher.delete.done': '{{name}} is verwijderd',
+	'teacher.delete.blocked':
+		'Lessen die er nog in zitten: {{n}}. Haal ze eerst weg en verwijder ze.',
+	'teacher.delete.refused_has_lessons':
+		'Er zitten nog lessen in. Haal ze eerst weg en verwijder ze.',
+	'teacher.delete.refused_running': 'Een les die bezig is kan niet worden verwijderd.',
+	'teacher.delete.refused_not_removed': 'Het is niet meer weggehaald, dus het is niet verwijderd.',
+};
+
+export default permanentDelete;

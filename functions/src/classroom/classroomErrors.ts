@@ -37,6 +37,10 @@ export type ClassroomErrorReason =
 	| 'already-moved'
 	/** A running, paused or open lesson cannot be removed from the teacher's lists. */
 	| 'lesson-running'
+	/** Permanent delete (classDeleteRemoved): the item is not on the removed list yet. */
+	| 'not-removed'
+	/** Permanent delete: a plan or game that still has lessons. */
+	| 'has-lessons'
 	/** Proposals pen: someone else took it first / the table is not writing / not the pen holder / already sent. */
 	| 'pen-taken'
 	| 'not-writing'

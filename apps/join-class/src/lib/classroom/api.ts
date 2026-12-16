@@ -55,6 +55,8 @@ import type {
 	ClassResetVoteResponse,
 	ClassSetItemHiddenRequest,
 	ClassSetItemHiddenResponse,
+	ClassDeleteRemovedRequest,
+	ClassDeleteRemovedResponse,
 	ClassSetLessonRemovedRequest,
 	ClassSetLessonRemovedResponse,
 	ClassSetLessonStatusRequest,
@@ -150,6 +152,17 @@ export function classSetLessonRemoved(
 	req: ClassSetLessonRemovedRequest,
 ): Promise<ClassSetLessonRemovedResponse> {
 	return call('classSetLessonRemoved', req);
+}
+
+/**
+ * Owner of a removed plan or game, or creator of a removed lesson: delete it for good. The server
+ * checks every rule (removed, no lessons left, not running, the owner) and refuses with a
+ * `details.reason` ('not-removed', 'has-lessons', 'lesson-running'). Safe to repeat.
+ */
+export function classDeleteRemoved(
+	req: ClassDeleteRemovedRequest,
+): Promise<ClassDeleteRemovedResponse> {
+	return call('classDeleteRemoved', req);
 }
 
 /** Owner of the plan: play a prepared game with a class (or none). Safe to repeat with the same `newMainId`. */

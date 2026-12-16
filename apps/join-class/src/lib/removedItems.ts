@@ -4,9 +4,10 @@ import { isRemoved } from './planTree';
 
 /**
  * What "הוסרו" lists (docs/ia/join-class-remove-lessons.md 4, 8): removed plans, removed games
- * of plans still on the lists, and removed lessons of plans still on the lists. A removed
- * plan hides its games and lessons (they are reached through the plan). Most recently
- * removed first inside each group.
+ * of plans still on the lists, and every removed lesson (also one of a removed plan: it has to
+ * be deleted before its plan can be). A removed plan hides its games and its lessons that are
+ * not removed (they are reached through the plan). Most recently removed first inside each
+ * group.
  */
 
 export interface RemovedPlan {
@@ -69,7 +70,9 @@ export function buildRemoved(
 	}
 
 	const lessons = entries
-		.filter((e) => isRemoved(e) && !removedPlanIds.has(e.link.planId))
+		// A removed lesson is listed even when its plan is removed too: it has to be deleted here
+		// before the plan can be (docs/ia/join-class-remove-lessons.md 11).
+		.filter((e) => isRemoved(e))
 		.map((entry) => ({
 			entry,
 			planTitle: planTitles.get(entry.link.planId) ?? entry.title,

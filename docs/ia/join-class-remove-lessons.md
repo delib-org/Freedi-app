@@ -1,12 +1,12 @@
 # Class: Remove lessons, games and lesson plans — IA spec
 
-Status: agreed (Tal, 2026-11-19) · Trello uTb5Z40z
-Amends: join-class-lesson-plan.md §2 ("no delete in this batch" → removable, not deletable)
+Status: agreed (Tal, 2026-11-19) · Trello uTb5Z40z · amended 2026-12-16 (Trello c48VeDmc): §11 adds permanent delete
+Amends: join-class-lesson-plan.md §2 ("no delete in this batch" → removable; from 2026-12-16 also deletable for good, from the removed list only, §11)
 
 ## 1. Audiences
 | Audience | Goal | Must never see |
 |---|---|---|
-| Teacher | Clear old or unwanted plans, games, lessons from her lists; bring any back | The word "delete" for this (nothing is deleted) |
+| Teacher | Clear old or unwanted plans, games, lessons from her lists; bring any back; and, from the removed list only, delete one for good | The word "delete" on Remove (Remove deletes nothing). "מחיקה לצמיתות" appears only in "הוסרו" (§11) |
 | Student | Unchanged | Any trace of removal |
 
 ## 2. Object model
@@ -37,7 +37,7 @@ Amends: join-class-lesson-plan.md §2 ("no delete in this batch" → removable, 
 | Failure | reuse | — | `console.failed` + `console.retry` | — |
 
 Add keys to all 7 locales (en, he, ar, de, es, fa, nl).
-Forbidden: "מחיקה"/"Delete" (`plan.delete` is a real delete), "הסתרה"/"Hide" (= hide from students), "ביטול" as Undo (= Cancel), reusing `console.remove`/`console.restore` keys.
+Forbidden for Remove: "מחיקה"/"Delete" (`plan.delete` is a real delete). The permanent delete of §11 is the one place the word is used, and it is never a synonym for Remove, "הסתרה"/"Hide" (= hide from students), "ביטול" as Undo (= Cancel), reusing `console.remove`/`console.restore` keys.
 
 ## 4. Hierarchy (Teacher)
 ```
@@ -88,3 +88,36 @@ Removed rows: most recently removed first, inside fixed groups (plans, games, le
 
 ## 10. Handoff to UX (implementer decides)
 Icon/weight of Remove; look of done line and removed strip; disclosure open behaviour; `aria-live` announcement on remove/restore.
+
+## 11. Permanent delete (2026-12-16, Trello c48VeDmc)
+Tal decided: Remove stays the easy, undoable action; deleting for good exists too, but only for what is already removed.
+
+**Where.** Remove is now also on every plan row of the `/t` list (`renderPlanRow`), the same control as on the plan screen (behaviour, wording and done line unchanged; an old lesson that stands for a plan only while it has ended or not started). "מחיקה לצמיתות" appears **only** in "הוסרו", on every row (plan, game, lesson), beside "החזרה".
+
+| Concept | EN | HE | i18n key |
+|---|---|---|---|
+| Action | Delete permanently | מחיקה לצמיתות | `teacher.delete.action` |
+| Confirm title | Delete "{{name}}" permanently? | למחוק לצמיתות את „{{name}}”? | `teacher.delete.title` |
+| What goes | per kind | per kind | `teacher.delete.body_lesson` / `_plan` / `_game` |
+| No undo | This cannot be undone. | אי אפשר לבטל את המחיקה. | `teacher.delete.irreversible` |
+| Busy | Deleting… | מוחק… | `teacher.delete.busy` |
+| Done (aria-live) | {{name}} was deleted | {{name}} נמחק | `teacher.delete.done` |
+| Plan or game with lessons left | Lessons still in it: {{n}}. Remove and delete them first. | שיעורים שעדיין בו: {{n}}. יש להסיר ולמחוק אותם קודם. | `teacher.delete.blocked` |
+| Server refusals | has lessons / running / not removed | | `teacher.delete.refused_has_lessons`, `_running`, `_not_removed` |
+| Failure | reuse | | `console.failed` + `console.retry` |
+
+**Flow.** Delete opens `ConfirmDialog` (a native dialog): title names the item, the body says exactly what goes, a bold line says it cannot be undone. Cancel has the focus. Confirming runs `classDeleteRemoved`; the row shows busy, then leaves the list and an aria-live line says it was deleted. A failure shows `console.failed` with "Try again" (the same call; a repeat is safe). A refusal the server meant (has lessons, running, not removed) is explained and has no retry.
+
+**Rules.**
+1. **Only what is already removed.** The server checks the flag itself (`removedAt`, `lessonRemovedAt`); the button only exists in "הוסרו".
+2. **A plan or game is deleted only when no lessons still belong to it** (any lesson whose `classLesson.planId` / `gameId` names it, removed or not). Otherwise the server refuses (`has-lessons`) and the row says how many lessons come first. Lessons carry student work, and `planTree.ts` would rebuild the plan row from them. To make this doable, a removed lesson is listed in "הוסרו" **even when its plan is removed too**; its lessons that are not removed are reached from the removed plan's screen, as before.
+3. **Deleting a plan also deletes its games, their intro blocks and every other subcollection.** Deleting a game deletes its subcollections. The plan or game document goes last.
+4. **Who.** Plan or game: its owner. Lesson: only its creator (co-teachers may still remove and restore). A lesson that is live past the first step, paused or open is never deleted, even with the removed flag set (`isLessonRemovable`).
+5. **Server only.** The callable `classDeleteRemoved` (`functions/src/classroom/fn_classDeleteRemoved.ts`, per-uid rate budget `classDeleteRemoved`). `firestore.rules` still refuse every client delete; the rules did not change.
+6. **Safe to repeat.** Every step tolerates documents that are already gone; the lesson's root statement is deleted last, so a delete that stopped half-way is found and finished by the same call. A repeat after it finished answers `deleted: true`.
+
+**What deleting a lesson removes** (`functions/src/classroom/deleteRemoved/lessonFootprint.ts`): the lesson statement and every descendant (questions, intro paragraphs, proposals, replies; found by `parents` and by walking `parentId`); the ratings (`evaluations`) and votes (`votes`) on them; the subscriptions to the lesson and to those statements, and waiting-room entries; its tables (`classTables`), sides and side lock, seat claims, registration seats, language flags and class codes; and the lesson's back reference on a connected Tables registration.
+
+**What it leaves on purpose:** the class home (`jcClass_*`, `jcTeacher_*`) and its subscriptions; the class, the school, the plan and the game; the Tables event itself (only its pointer to this lesson is cleared); shared images and files; another lesson's documents; users' push tokens; the `statementDeletions` tombstones the existing delete trigger writes (they expire by TTL); the `liveDrafts` realtime entries (they expire by TTL).
+
+**Old links.** A class code is deleted with the lesson, so a student who still holds it gets the normal "unknown code" screen. A student link `/m/:mid` shows "not a lesson". The teacher's old `/t/:mid` link shows the console's load-error line with the home chip.

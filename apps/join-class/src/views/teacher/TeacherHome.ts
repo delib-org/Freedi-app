@@ -17,6 +17,9 @@ import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { buildPlanRows, openNow, type PlanRow } from '@/lib/planTree';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { buildRemoved } from '@/lib/removedItems';
+import { ConfirmDialog } from './ConfirmDialog';
+import { resetDeleteState } from './DeleteControl';
+import { renderPlanRemove } from './planRowRemove';
 import { renderRemoveAnnouncer, resetRemoveState } from './RemoveControl';
 import { renderRemovedSection, resetRemovedSection } from './RemovedSection';
 import { filterLessons, gameChipsOf } from './homeHelpers';
@@ -174,6 +177,7 @@ function renderPlanRow(row: PlanRow): m.Vnode {
 		),
 		m('p.teacher-home__counts', t('classPlan.counts', { games, lessons: row.lessons.length })),
 		renderGameChips(row.planId),
+		renderPlanRemove(row),
 	]);
 }
 
@@ -266,6 +270,7 @@ function renderLists(rows: PlanRow[]): m.Children {
 	}
 	const removed = renderRemovedSection(
 		buildRemoved(library.lessons, library.plans, removedGames()),
+		library.lessons,
 	);
 	// No plans yet: the name form is already open (the "+" buttons would only repeat it).
 	if (rows.length === 0) return [renderCreate(true), removed];
@@ -300,6 +305,7 @@ export const TeacherHome: m.Component = {
 		});
 		filterText = '';
 		resetRemoveState();
+		resetDeleteState();
 		resetRemovedSection();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
@@ -343,6 +349,7 @@ export const TeacherHome: m.Component = {
 				renderRemoveAnnouncer(),
 			]),
 			m(WizColFooter),
+			m(ConfirmDialog),
 		]);
 	},
 };
