@@ -120,7 +120,7 @@ One solid primary per place (home toolbar: "+ שיעור עם כיתה"; a game 
 
 ## 10. Open questions for Tal
 1. Archive a whole class from Class (§11): yes, and who besides the class's teachers?
-2. Should the class screen also start a lesson with that class (picker with the class chosen)?
+2. ~~Should the class screen also start a lesson with that class?~~ Done: "+ שיעור עם כיתה" on the class screen opens the home's picker (`/t?for=<classId>`) with the class chosen.
 3. Recent lessons keep 7 days; enough?
 
 ## 11. Class archive and delete — what the server must do (not built)
@@ -134,8 +134,10 @@ Studio has `agoraTeacherClass({ action: 'archive', classId })` (class teachers o
 
 **B. Permanent delete of a class** (new callable, e.g. `classDeleteArchivedClass({ classId })`), only for an archived class:
 - who: a teacher of the class who created it (`createdBy`), or the school's coordinator; co-teachers see no button;
-- refuse while any lesson under `jcClass_{classId}` exists (removed or not), exactly like a plan with lessons (`has-lessons`, with the count) — lessons carry student work and are deleted one by one through `classDeleteRemoved`;
-- refuse while an Agora session of the class is not finished, and while the roster has members unless Tal decides the roster goes too (Agora `agoraClassMembers` / aggregates, `agoraClassAggregates/{classId}`);
-- mark first (`deletingAt`), then delete: the class home statement `jcClass_{classId}` and its admin subscriptions, the class's Agora docs it owns (aggregate, roster entries, class code index), then the class doc last; lower `classCount` if still counted; repeatable;
+- **Decided by Tal (2026-12-16):** allowed only when the class is already archived, and it deletes the class **together with all its lessons and the students' work**. No "delete the lessons first" step;
+- one warning, the same dialog as a plan's permanent delete: «מחיקה לצמיתות של „<class>”? יימחקו גם <n> שיעורים וכל מה שהתלמידים כתבו בהם. אי אפשר לבטל.» with the count from the server (a dry-run read), a danger button «מחיקה לצמיתות» and «ביטול» focused first;
+- refuse while any of its lessons is running (live past the entry step, paused or open), with the count (`has-running`), so no class is deleted under students' hands;
+- mark first (`deletingAt` on the class and on every lesson), then delete every lesson of the class through the same per-lesson delete as `classDeleteRemoved` (statements, evaluations, subscriptions, tables, images; the same server-written-fields-only checks), then the class home `jcClass_{classId}` and its subscriptions, the class's Agora docs it owns (aggregate, roster entries, class code index), and the class doc last; lower `classCount` if still counted. Batched, repeatable: a stopped delete stays in "ארכיון" with only "מחיקה לצמיתות" and can be finished;
 - never touched: plans and games (they belong to teachers), other classes, the school;
-- risks: co-teachers lose the class; Agora history of the class is lost; a half-finished delete must stay listed with "delete" only, as lessons do.
+- the client shows the class's archive button only once restore (A) exists, and "מחיקה לצמיתות" only on an archived class card in "ארכיון", only to those the server allows;
+- risks: co-teachers lose the class and its lessons; Agora history of the class is lost; a half-finished delete must stay listed with "delete" only, as lessons do.
