@@ -1,4 +1,4 @@
-import { FC, ReactNode, useEffect, useState } from 'react';
+import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
@@ -23,7 +23,9 @@ export interface AdminDrawerProps {
  * A floating edge handle that slides a 320px drawer over the screen behind it.
  * Both drawers that adjust a screen (Answer settings, Map settings) use it, so
  * they open, close, drag and read the same. Styles: the `admin-drawer`
- * molecule. Closes with the close button, the backdrop or Escape.
+ * molecule. Closes with the close button, the backdrop or Escape. Opening
+ * moves focus to the close button; closing returns it to the handle, so a
+ * keyboard user never lands on the page body.
  */
 const AdminDrawer: FC<AdminDrawerProps> = ({
 	id,
@@ -39,6 +41,23 @@ const AdminDrawer: FC<AdminDrawerProps> = ({
 	const { handleY, dragging, pointerHandlers, isClickAllowed } =
 		useDraggableHandle(handleStorageKey);
 	const Icon = CONCEPT_ICONS.adjustScreen;
+	const handleRef = useRef<HTMLButtonElement>(null);
+	const closeRef = useRef<HTMLButtonElement>(null);
+	const panelRef = useRef<HTMLElement>(null);
+	const wasOpen = useRef(false);
+
+	useEffect(() => {
+		if (open) {
+			closeRef.current?.focus();
+		} else if (wasOpen.current) {
+			// Only when focus was in the panel (or fell to the body as the panel
+			// hid): a click elsewhere on the page keeps its own focus.
+			const active = document.activeElement;
+			const focusLost = !active || active === document.body || panelRef.current?.contains(active);
+			if (focusLost) handleRef.current?.focus();
+		}
+		wasOpen.current = open;
+	}, [open]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -60,6 +79,7 @@ const AdminDrawer: FC<AdminDrawerProps> = ({
 	return (
 		<div className={clsx('admin-drawer', dir === 'rtl' && 'admin-drawer--rtl')}>
 			<button
+				ref={handleRef}
 				type="button"
 				className={clsx(
 					'admin-drawer__handle',
@@ -90,6 +110,7 @@ const AdminDrawer: FC<AdminDrawerProps> = ({
 			)}
 
 			<aside
+				ref={panelRef}
 				id={id}
 				className={clsx('admin-drawer__panel', open && 'admin-drawer__panel--open')}
 				role="dialog"
@@ -103,6 +124,7 @@ const AdminDrawer: FC<AdminDrawerProps> = ({
 						{title}
 					</h2>
 					<button
+						ref={closeRef}
 						type="button"
 						className="admin-drawer__close"
 						onClick={() => setOpen(false)}

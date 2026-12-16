@@ -43,6 +43,17 @@ describe('AdminDrawer', () => {
 		expect(handle).toHaveAttribute('aria-expanded', 'false');
 	});
 
+	it('moves focus to the close button on open and back to the handle on Escape', () => {
+		renderDrawer();
+		const handle = screen.getByRole('button', { name: 'Answer settings' });
+
+		fireEvent.click(handle);
+		expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+		fireEvent.keyDown(window, { key: 'Escape' });
+		expect(handle).toHaveFocus();
+	});
+
 	it('marks the right-to-left layout on the root', () => {
 		const { container } = renderDrawer();
 
