@@ -35,9 +35,11 @@ import {
 	renderArchiveAnnouncer,
 	renderArchivedStrip,
 	resetArchiveState,
+	isHeldHere,
+	isRestoredHere,
 	wasArchivedHere,
 } from './ArchiveControl';
-import { renderClassFilter } from './planClassFilter';
+import { effectiveClassFilter, renderClassFilter } from './planClassFilter';
 import { TeacherBackBar } from './TeacherBackBar';
 import { ClassForm, closeClassForm, isClassFormOpen, openClassForm } from './ClassForm';
 import {
@@ -388,13 +390,22 @@ export const PlanOverview: m.Component = {
 		const title = plan?.title ?? own?.title ?? '';
 		const hereIds = new Set(
 			(own?.lessons ?? [])
-				.filter((l) => wasArchivedHere({ kind: 'lesson', mainId: l.id }))
+				.filter((l) => isHeldHere({ kind: 'lesson', mainId: l.id }))
 				.map((l) => l.id),
 		);
 		const lessons = visibleLessons(own?.lessons ?? [], hereIds);
 		const removedTarget = planIsRemoved() ? targetOf() : null;
+		classFilter = effectiveClassFilter(lessons, classFilter);
 		const filtered = lessonsOfClass(lessons, classFilter);
-		const sections = gameSections(games, lessons);
+		// a game restored here is listed before its snapshot says so
+		const shownGames = games.map((g) => {
+			if (!isRestoredHere({ kind: 'game', planId, gameId: g.gameId })) return g;
+			const held = { ...g };
+			delete held.removedAt;
+
+			return held;
+		});
+		const sections = gameSections(shownGames, lessons);
 		const emptyState = loaded && sections.length === 0 && removedHereGames().length === 0;
 		const isPicking = picking();
 		if (isPicking && sourcesLoad === 'idle') void loadSources();

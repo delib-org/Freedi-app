@@ -158,8 +158,6 @@ const en: Record<string, string> = {
 	'teacher.copy.busy': 'Preparing the lesson...',
 	'teacher.copy.failed': "Couldn't prepare the lesson. Try again.",
 	'teacher.copy.not_yours': 'You can only copy your own games',
-	'teacher.row.reopen_hint':
-		'Carry on from the step where you stopped, with what students already wrote',
 	'teacher.row.plan': 'Plan the questions',
 	'teacher.row.open': 'To the lesson',
 	'teacher.console.title': 'The lesson',

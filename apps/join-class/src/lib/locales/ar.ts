@@ -154,7 +154,6 @@ const ar: Record<string, string> = {
 	'teacher.copy.busy': 'نجهّز الدرس...',
 	'teacher.copy.failed': 'تعذّر تجهيز الدرس. حاولوا مرة أخرى.',
 	'teacher.copy.not_yours': 'يمكن نسخ ألعابكم فقط',
-	'teacher.row.reopen_hint': 'نتابع من المرحلة التي توقفتم عندها، مع ما كتبه الطلاب',
 	'teacher.row.plan': 'تخطيط الأسئلة',
 	'teacher.row.open': 'إلى الدرس',
 	'teacher.console.title': 'الدرس',

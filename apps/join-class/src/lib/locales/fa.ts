@@ -146,8 +146,6 @@ const fa: Record<string, string> = {
 	'teacher.copy.busy': 'درس در حال آماده‌سازی است...',
 	'teacher.copy.failed': 'آماده‌سازی درس ممکن نشد. دوباره تلاش کنید.',
 	'teacher.copy.not_yours': 'فقط بازی‌های خودتان را می‌توانید کپی کنید',
-	'teacher.row.reopen_hint':
-		'از مرحله‌ای که متوقف شدید ادامه می‌دهیم، با آنچه دانش‌آموزان نوشته‌اند',
 	'teacher.row.plan': 'برنامه‌ریزی پرسش‌ها',
 	'teacher.row.open': 'به درس',
 	'teacher.console.title': 'درس',

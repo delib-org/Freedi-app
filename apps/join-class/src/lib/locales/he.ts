@@ -154,7 +154,6 @@ const he: Record<string, string> = {
 	'teacher.copy.busy': 'מכינים את השיעור...',
 	'teacher.copy.failed': 'לא הצלחנו להכין את השיעור. נסו שוב.',
 	'teacher.copy.not_yours': 'אפשר להעתיק רק משחקים שלכם',
-	'teacher.row.reopen_hint': 'ממשיכים מהשלב שבו עצרתם, עם מה שהתלמידים כבר כתבו',
 	'teacher.row.plan': 'תכנון השאלות',
 	'teacher.row.open': 'לשיעור',
 	'teacher.console.title': 'השיעור',

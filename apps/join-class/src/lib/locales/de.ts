@@ -158,8 +158,6 @@ const de: Record<string, string> = {
 	'teacher.copy.busy': 'Die Stunde wird vorbereitet...',
 	'teacher.copy.failed': 'Die Stunde konnte nicht vorbereitet werden. Versucht es erneut.',
 	'teacher.copy.not_yours': 'Du kannst nur eigene Spiele kopieren',
-	'teacher.row.reopen_hint':
-		'Weiter ab dem Schritt, an dem ihr aufgehört habt, mit dem, was die Schüler schon geschrieben haben',
 	'teacher.row.plan': 'Fragen planen',
 	'teacher.row.open': 'Zur Stunde',
 	'teacher.console.title': 'Die Stunde',

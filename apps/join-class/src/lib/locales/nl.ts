@@ -155,8 +155,6 @@ const nl: Record<string, string> = {
 	'teacher.copy.busy': 'De les wordt voorbereid...',
 	'teacher.copy.failed': 'De les kon niet worden voorbereid. Probeer opnieuw.',
 	'teacher.copy.not_yours': 'Je kunt alleen je eigen spellen kopiëren',
-	'teacher.row.reopen_hint':
-		'Ga verder vanaf de stap waar je gestopt bent, met wat de leerlingen al schreven',
 	'teacher.row.plan': 'De vragen plannen',
 	'teacher.row.open': 'Naar de les',
 	'teacher.console.title': 'De les',

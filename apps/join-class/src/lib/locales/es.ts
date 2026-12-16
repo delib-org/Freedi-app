@@ -156,8 +156,6 @@ const es: Record<string, string> = {
 	'teacher.copy.busy': 'Preparando la clase...',
 	'teacher.copy.failed': 'No se pudo preparar la clase. Inténtenlo de nuevo.',
 	'teacher.copy.not_yours': 'Solo puedes copiar tus propios juegos',
-	'teacher.row.reopen_hint':
-		'Siguen desde el paso en que se detuvieron, con lo que los alumnos ya escribieron',
 	'teacher.row.plan': 'Planificar las preguntas',
 	'teacher.row.open': 'A la clase',
 	'teacher.console.title': 'La clase',
