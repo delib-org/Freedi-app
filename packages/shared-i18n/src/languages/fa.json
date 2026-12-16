@@ -5294,6 +5294,7 @@
   "Participants can rate and vote": "شرکت‌کنندگان می‌توانند امتیاز و رأی دهند",
   "Participants see live results": "نمایش نتایج زنده",
   "question.resultsOffHostNotice": "نتایج برای همه، از جمله شما، خاموش است. برای دیدن آن‌ها «نمایش نتایج زنده» را روشن کنید.",
+  "map.filterAfterRating": "شرکت‌کنندگان نقشهٔ فیلترشده را فقط پس از امتیاز دادن می‌بینند.",
   "map.filterAppliesWhenResultsOn": "نتایج خاموش است، بنابراین این فیلتر پس از روشن شدن آن‌ها اعمال می‌شود.",
   "ballot.topOnly": "فقط پاسخ‌های برتر",
   "ballot.topOnlyHint": "فقط پاسخ‌هایی که برتر به شمار می‌آیند به رأی گذاشته می‌شوند",
@@ -6373,5 +6374,6 @@
   "answerSettings.orderNotInVote": "رأی‌گیری از این ترتیب استفاده نمی‌کند.",
   "answerSettings.orderWillDelete": "انتخاب ترتیبی دیگر این ترتیب را پاک می‌کند.",
   "answerSettings.now": "اکنون:",
-  "answerSettings.backendOrder": "ترتیب سیستم"
+  "answerSettings.backendOrder": "ترتیب سیستم",
+  "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند."
 }
