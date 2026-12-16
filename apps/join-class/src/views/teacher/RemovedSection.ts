@@ -5,7 +5,8 @@ import { removedCount, type RemovedItems } from '@/lib/removedItems';
 import { filterLessons } from './homeHelpers';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
-import { lessonsLeftOf } from '@/lib/permanentDelete';
+import { canDeleteForGood, lessonsLeftOf } from '@/lib/permanentDelete';
+import { getUserState } from '@/lib/user';
 import type { RemovalTarget } from '@/lib/removalTargets';
 import { renderDelete, wasDeleted } from './DeleteControl';
 import { givenNameOf, renderLessonName, rowAriaName } from './LessonRow';
@@ -53,9 +54,12 @@ function renderRowActions(
 	deleteName: string,
 	entries: readonly ClassLessonEntry[],
 ): m.Children {
+	// Only who may delete it sees the button: a co-teacher's delete would always fail.
+	const mayDelete = canDeleteForGood(target, entries, getUserState().user?.uid);
+
 	return m('.teacher-home__row-actions', [
 		renderRestore(target, restoreName),
-		renderDelete(target, deleteName, lessonsLeftOf(target, entries)),
+		mayDelete ? renderDelete(target, deleteName, lessonsLeftOf(target, entries)) : null,
 	]);
 }
 

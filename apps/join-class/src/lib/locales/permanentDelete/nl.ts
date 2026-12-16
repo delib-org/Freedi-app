@@ -18,6 +18,10 @@ const permanentDelete: Record<string, string> = {
 		'Er zitten nog lessen in. Haal ze eerst weg en verwijder ze.',
 	'teacher.delete.refused_running': 'Een les die bezig is kan niet worden verwijderd.',
 	'teacher.delete.refused_not_removed': 'Het is niet meer weggehaald, dus het is niet verwijderd.',
+	'teacher.delete.refused_denied':
+		'Alleen de leraar die het maakte kan het definitief verwijderen.',
+	'teacher.delete.refused_old':
+		'Een oudere les kan worden weggehaald en teruggezet, maar niet definitief verwijderd.',
 };
 
 export default permanentDelete;

@@ -42,11 +42,45 @@ export function lessonsLeftOf(target: RemovalTarget, entries: readonly ClassLess
 }
 
 /** Why the server said no, when it said so on purpose. */
-export type DeleteRefusal = 'has-lessons' | 'lesson-running' | 'not-removed';
+export type DeleteRefusal =
+	| 'has-lessons'
+	| 'lesson-running'
+	| 'not-removed'
+	| 'not-deletable'
+	| 'denied';
 
 export function deleteRefusalOf(error: unknown): DeleteRefusal | null {
+	if (isPermissionDenied(error)) return 'denied';
 	const reason = refusalReason(error);
 	const known: readonly string[] = Object.values(CLASS_DELETE_REFUSALS);
 
 	return reason !== null && known.includes(reason) ? (reason as DeleteRefusal) : null;
+}
+
+/** The callable's own refusal: the Functions SDK prefixes the code ("functions/permission-denied"). */
+function isPermissionDenied(error: unknown): boolean {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'code' in error &&
+		['permission-denied', 'functions/permission-denied'].includes(
+			(error as { code?: unknown }).code as string,
+		)
+	);
+}
+
+/**
+ * Whether this teacher may delete the item for good. Plans and games are listed only for their
+ * owner. A lesson is deleted only by who made it (`creatorId`), and an old lesson (no plan link)
+ * is not deletable at all; both stay removable and restorable.
+ */
+export function canDeleteForGood(
+	target: RemovalTarget,
+	entries: readonly ClassLessonEntry[],
+	uid: string | undefined,
+): boolean {
+	if (target.kind !== 'lesson') return true;
+	const entry = entries.find((e) => e.id === target.mainId);
+
+	return !!entry && !entry.link.legacy && !!uid && entry.creatorId === uid;
 }

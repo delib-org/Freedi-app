@@ -66,6 +66,8 @@ const REFUSAL_KEYS: Record<DeleteRefusal, string> = {
 	'has-lessons': 'teacher.delete.refused_has_lessons',
 	'lesson-running': 'teacher.delete.refused_running',
 	'not-removed': 'teacher.delete.refused_not_removed',
+	'not-deletable': 'teacher.delete.refused_old',
+	denied: 'teacher.delete.refused_denied',
 };
 
 function renderFailure(target: RemovalTarget, name: string): m.Children {

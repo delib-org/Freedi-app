@@ -10,6 +10,7 @@ import type {
 import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
+import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
 
 /**
  * `classSetLessonRemoved` (admin): takes a lesson off the teacher's lists, or
@@ -41,6 +42,8 @@ export async function setLessonRemoved(
 		}
 		const plan = main.statementSettings?.lessonPlan;
 		if (!plan) throw new ClassroomError('failed-precondition', 'This is not a lesson');
+		// A lesson being deleted for good cannot be restored (or removed again).
+		assertNotBeingDeleted(main);
 		const current = main.statementSettings?.lessonRemovedAt;
 
 		if (!removed) {

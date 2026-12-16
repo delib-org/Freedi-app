@@ -17,6 +17,9 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_running': 'No se puede eliminar una clase en curso.',
 	'teacher.delete.refused_not_removed':
 		'Ya no está en la lista de quitados, así que no se eliminó.',
+	'teacher.delete.refused_denied': 'Solo quien lo creó puede eliminarlo para siempre.',
+	'teacher.delete.refused_old':
+		'Una lección antigua se puede quitar y restaurar, pero no eliminar para siempre.',
 };
 
 export default permanentDelete;

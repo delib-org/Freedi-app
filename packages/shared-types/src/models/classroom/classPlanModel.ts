@@ -49,6 +49,8 @@ export const ClassPlanSchema = object({
 	lastUpdate: number(),
 	/** When the teacher removed the plan (ms). Present = removed; restore deletes it. */
 	removedAt: optional(number()),
+	/** The server began deleting the plan for good (ms); no lesson starts from it meanwhile. */
+	deletingAt: optional(number()),
 });
 export type ClassPlan = InferOutput<typeof ClassPlanSchema>;
 
@@ -124,6 +126,8 @@ export const ClassGameSchema = object({
 	lastUpdate: number(),
 	/** When the teacher removed the game (ms). Present = removed; restore deletes it. */
 	removedAt: optional(number()),
+	/** The server began deleting the game for good (ms); no lesson starts from it meanwhile. */
+	deletingAt: optional(number()),
 });
 export type ClassGame = InferOutput<typeof ClassGameSchema>;
 

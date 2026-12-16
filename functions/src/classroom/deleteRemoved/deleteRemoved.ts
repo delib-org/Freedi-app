@@ -1,14 +1,10 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { Collections, isClassLesson, isLessonRemovable } from '@freedi/shared-types';
-import type {
-	ClassDeleteRemovedRequest,
-	ClassDeleteRemovedResponse,
-	Statement,
-} from '@freedi/shared-types';
-import { isCreatorOf, requireId } from '../classroomAccess';
+import type { ClassDeleteRemovedRequest, ClassDeleteRemovedResponse } from '@freedi/shared-types';
+import { requireId } from '../classroomAccess';
 import { ClassroomError } from '../classroomErrors';
 import { deleteGame, deletePlan } from './planDelete';
 import { deleteLesson } from './lessonFootprint';
+import { beginLessonDelete } from './lessonGate';
 
 /**
  * `classDeleteRemoved`: permanent delete of something already on the removed list. The rules
@@ -23,25 +19,9 @@ async function deleteOneLesson(
 	actorUid: string,
 	mainId: string,
 ): Promise<void> {
-	const snap = await firestore.collection(Collections.statements).doc(mainId).get();
-	if (!snap.exists) return;
-	const main = snap.data() as Statement;
-	if (!isClassLesson(main)) throw new ClassroomError('failed-precondition', 'This is not a lesson');
-	// Co-teachers may remove and restore; only the one who made the lesson may delete it.
-	if (!isCreatorOf(main, actorUid)) {
-		throw new ClassroomError('permission-denied', 'Only the lesson’s creator can delete it');
-	}
-	if (typeof main.statementSettings?.lessonRemovedAt !== 'number') {
-		throw new ClassroomError('failed-precondition', 'The lesson is not removed', 'not-removed');
-	}
-	if (!isLessonRemovable(main.statementSettings?.lessonPlan)) {
-		throw new ClassroomError(
-			'failed-precondition',
-			'A lesson that is running cannot be deleted',
-			'lesson-running',
-		);
-	}
-	await deleteLesson(firestore, main);
+	// Checks every rule and marks the lesson as being deleted, in one transaction, before anything goes.
+	const main = await beginLessonDelete(firestore, actorUid, mainId);
+	if (main) await deleteLesson(firestore, main, actorUid);
 }
 
 export async function deleteRemoved(

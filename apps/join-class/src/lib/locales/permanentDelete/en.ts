@@ -17,6 +17,9 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_has_lessons': 'It still has lessons. Remove and delete them first.',
 	'teacher.delete.refused_running': 'A lesson that is running cannot be deleted.',
 	'teacher.delete.refused_not_removed': 'It is no longer removed, so it was not deleted.',
+	'teacher.delete.refused_denied': 'Only the teacher who made it can delete it for good.',
+	'teacher.delete.refused_old':
+		'An older lesson can be removed and restored, but not deleted for good.',
 };
 
 export default permanentDelete;

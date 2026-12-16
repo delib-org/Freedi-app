@@ -17,6 +17,7 @@ import type {
 import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
+import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
 
 /**
  * `classSetLessonStatus` (admin): pause / resume / end / keep open / reopen
@@ -62,6 +63,8 @@ export async function setLessonStatus(
 		}
 		const plan = main.statementSettings?.lessonPlan;
 		if (!plan) throw new ClassroomError('failed-precondition', 'This is not a lesson');
+		// A lesson being deleted for good cannot be reopened, resumed or moved.
+		assertNotBeingDeleted(main);
 
 		const at = now();
 		let change;

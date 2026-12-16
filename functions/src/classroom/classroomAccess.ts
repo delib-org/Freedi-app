@@ -71,7 +71,11 @@ export async function loadMain(db: Firestore, mainId: string): Promise<Statement
 	return main;
 }
 
-/** True when `uid` created the lesson (the only one who may delete it for good). */
+/**
+ * True when `uid` made the lesson, by `creatorId` or the `creator` map. Both are what the lesson
+ * shows; an admin can rewrite the `creator` map, so this never decides a permanent delete
+ * (that checks `creatorId` alone, which the rules protect).
+ */
 export function isCreatorOf(main: Statement, uid: string): boolean {
 	return main.creatorId === uid || main.creator?.uid === uid;
 }

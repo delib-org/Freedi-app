@@ -17,6 +17,10 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_running': 'Eine laufende Stunde kann nicht gelöscht werden.',
 	'teacher.delete.refused_not_removed':
 		'Es ist nicht mehr entfernt und wurde deshalb nicht gelöscht.',
+	'teacher.delete.refused_denied':
+		'Nur die Lehrkraft, die ihn erstellt hat, kann ihn endgültig löschen.',
+	'teacher.delete.refused_old':
+		'Eine ältere Stunde kann entfernt und zurückgeholt, aber nicht endgültig gelöscht werden.',
 };
 
 export default permanentDelete;

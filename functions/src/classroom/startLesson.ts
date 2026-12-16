@@ -1,4 +1,4 @@
-import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
 import { Collections, getRandomUID, isHomeId } from '@freedi/shared-types';
 import type { ClassGameSnapshot, ClassLessonLink, Statement, User } from '@freedi/shared-types';
 import { logError } from '../utils/errorHandling';
@@ -60,6 +60,11 @@ export interface StartLessonInput {
 	 * the same homeId.
 	 */
 	refreshTarget?: (tx: Transaction) => Promise<HomeTarget>;
+	/**
+	 * Documents (the plan and the game) read inside the transaction: if one carries `deletingAt`
+	 * the start is refused, so a lesson cannot begin from a plan or game being deleted for good.
+	 */
+	guardRefs?: DocumentReference[];
 }
 
 export interface StartLessonResult {
@@ -134,6 +139,16 @@ export async function startLessonUnderHome(
 			throw new ClassroomError('already-exists', 'That lesson id is taken');
 		}
 
+		for (const guard of input.guardRefs ?? []) {
+			const guarded = (await tx.get(guard)).data() as { deletingAt?: unknown } | undefined;
+			if (typeof guarded?.deletingAt === 'number') {
+				throw new ClassroomError(
+					'failed-precondition',
+					'That plan is being deleted',
+					'being-deleted',
+				);
+			}
+		}
 		const fresh = target && input.refreshTarget ? await input.refreshTarget(tx) : target;
 		if (fresh && target && fresh.homeId !== target.homeId) {
 			throw new ClassroomError('aborted', 'The class changed, try again');

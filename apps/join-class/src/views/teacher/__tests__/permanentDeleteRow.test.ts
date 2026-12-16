@@ -10,6 +10,8 @@ vi.mock('@/lib/i18n', () => ({
 }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/classroom/api', () => ({}));
+const session = vi.hoisted(() => ({ uid: 'teacher-1' }));
+vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: session.uid } }) }));
 const removal = vi.hoisted(() => ({ applyRemoval: vi.fn(() => Promise.resolve()) }));
 vi.mock('@/lib/removal', () => removal);
 const permanent = vi.hoisted(() => ({ deleteForGood: vi.fn() }));
@@ -48,6 +50,7 @@ const lessonEntry = (id: string, over: Partial<ClassLessonEntry> = {}): ClassLes
 		stepCount: 9,
 		createdAt: 1,
 		removedAt: NOW,
+		creatorId: 'teacher-1',
 		link: {
 			planId: 'p1',
 			gameId: 'g1',
@@ -97,6 +100,7 @@ beforeEach(() => {
 		this.removeAttribute('open');
 		this.dispatchEvent(new Event('close'));
 	};
+	session.uid = 'teacher-1';
 	resetRemoveState();
 	resetDeleteState();
 	permanent.deleteForGood.mockReset();
@@ -116,6 +120,17 @@ afterEach(() => {
 });
 
 describe('permanent delete on the removed list', () => {
+	it('shows no delete to a co-teacher, and none for an old lesson; Restore stays', () => {
+		session.uid = 'co-teacher';
+		redraw();
+		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="delete"]')).toBeNull();
+		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="restore"]')).not.toBeNull();
+		session.uid = 'teacher-1';
+		entries = [lessonEntry('l1', { link: { ...lessonEntry('x').link, legacy: true } })];
+		redraw();
+		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="delete"]')).toBeNull();
+	});
+
 	it('opens a dialog that names the item, says what goes and that it cannot be undone; Cancel has the focus', () => {
 		click('[data-removed-lesson="l1"] [data-action="delete"]');
 		const dialog = root.querySelector('dialog') as HTMLDialogElement;

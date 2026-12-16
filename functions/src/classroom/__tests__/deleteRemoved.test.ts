@@ -248,16 +248,17 @@ describe('classDeleteRemoved: lesson', () => {
 	it('stops before the lesson itself when it was reopened while the delete ran', async () => {
 		const fake = seed();
 		const fs = fake.asFirestore();
+		const before = fake.read(`statements/${MAIN}`) as { statementSettings: object };
 		fake.seed(`statements/${MAIN}`, {
-			...fake.read(`statements/${MAIN}`),
+			...before,
 			statementSettings: {
+				...before.statementSettings,
 				lessonPlan: { steps: ['a'], stepIndex: 1, status: 'live' },
-				lessonRemovedAt: REMOVED_AT,
 			},
 		});
 		await expectRefusal(
 			import('../deleteRemoved/lessonFootprint').then((m) =>
-				m.deleteLesson(fs, fake.read(`statements/${MAIN}`) as never),
+				m.deleteLesson(fs, fake.read(`statements/${MAIN}`) as never, TEACHER),
 			),
 			'failed-precondition',
 			'lesson-running',

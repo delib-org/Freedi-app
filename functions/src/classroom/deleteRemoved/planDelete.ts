@@ -1,6 +1,6 @@
-import type { Firestore } from 'firebase-admin/firestore';
-import { Collections } from '@freedi/shared-types';
-import type { ClassGame, ClassPlan } from '@freedi/shared-types';
+import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
+import { Collections, isClassLesson } from '@freedi/shared-types';
+import type { ClassGame, ClassPlan, Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../classroomErrors';
 import { gameRef, planRef } from '../classPlanAccess';
 import { deleteRefs, deleteSubcollections } from './deleteDocs';
@@ -9,30 +9,17 @@ import { deleteRefs, deleteSubcollections } from './deleteDocs';
  * Permanent delete of a removed plan or game (docs/ia/join-class-remove-lessons.md 11): only the
  * owner, only when it is already removed, and only when no lesson still belongs to it (a lesson
  * with student work would be lost unseen, and the plan row would come back from its lessons).
- * A plan takes its games, their intro blocks and every other subcollection with it. The plan or
- * game document goes last, so a delete that stopped half-way is found and finished by a repeat.
+ * An old lesson is its own plan (`classPlans/{lessonId}`): while that lesson exists the plan stays.
+ *
+ * The checks and the `deletingAt` mark happen in one transaction, before anything goes, so a
+ * lesson cannot start from the plan or game meanwhile (classStartLesson reads the mark in its
+ * own transaction). A plan takes its games, their intro blocks and every other subcollection
+ * with it. The plan or game document goes last, so a repeat after a stop finds it and finishes.
  */
 
-/** True when at least one lesson still points at the plan (or at one game of it). */
-async function hasLessons(
-	firestore: Firestore,
-	field: 'planId' | 'gameId',
-	id: string,
-): Promise<boolean> {
-	const snap = await firestore
-		.collection(Collections.statements)
-		.where(`statementSettings.classLesson.${field}`, '==', id)
-		.limit(1)
-		.get();
+type Owned = Pick<ClassPlan | ClassGame, 'ownerUid' | 'removedAt'>;
 
-	return !snap.empty;
-}
-
-function assertOwnerAndRemoved(
-	item: Pick<ClassPlan | ClassGame, 'ownerUid' | 'removedAt'>,
-	actorUid: string,
-	what: string,
-): void {
+function assertOwnerAndRemoved(item: Owned, actorUid: string, what: string): void {
 	if (item.ownerUid !== actorUid) {
 		throw new ClassroomError('permission-denied', `That ${what} is not yours`);
 	}
@@ -41,26 +28,65 @@ function assertOwnerAndRemoved(
 	}
 }
 
-function assertNoLessons(found: boolean, what: string): void {
-	if (found) {
-		throw new ClassroomError(
-			'failed-precondition',
-			`Delete the ${what}'s lessons first`,
-			'has-lessons',
-		);
-	}
+function refuseLessons(what: string): never {
+	throw new ClassroomError(
+		'failed-precondition',
+		`Delete the ${what}'s lessons first`,
+		'has-lessons',
+	);
+}
+
+/** Refuses while any lesson names the plan or game, or an old lesson IS the plan or game. */
+async function assertNoLessons(
+	firestore: Firestore,
+	tx: Transaction,
+	field: 'planId' | 'gameId',
+	id: string,
+	what: string,
+): Promise<void> {
+	const named = await tx.get(
+		firestore
+			.collection(Collections.statements)
+			.where(`statementSettings.classLesson.${field}`, '==', id)
+			.limit(1),
+	);
+	if (!named.empty) refuseLessons(what);
+	const own = await tx.get(firestore.collection(Collections.statements).doc(id));
+	if (own.exists && isClassLesson(own.data() as Statement)) refuseLessons(what);
+}
+
+/** Checks, then marks `deletingAt`; false when the document is already gone. */
+async function begin(
+	firestore: Firestore,
+	ref: DocumentReference,
+	field: 'planId' | 'gameId',
+	id: string,
+	actorUid: string,
+	what: string,
+	now: () => number,
+	check?: (item: ClassPlan | ClassGame) => void,
+): Promise<boolean> {
+	return firestore.runTransaction(async (tx) => {
+		const snap = await tx.get(ref);
+		if (!snap.exists) return false;
+		const item = snap.data() as ClassPlan | ClassGame;
+		check?.(item);
+		assertOwnerAndRemoved(item, actorUid, what);
+		await assertNoLessons(firestore, tx, field, id, what);
+		if (typeof item.deletingAt !== 'number') tx.update(ref, { deletingAt: now() });
+
+		return true;
+	});
 }
 
 export async function deletePlan(
 	firestore: Firestore,
 	actorUid: string,
 	planId: string,
+	now: () => number = Date.now,
 ): Promise<void> {
 	const ref = planRef(firestore, planId);
-	const snap = await ref.get();
-	if (!snap.exists) return;
-	assertOwnerAndRemoved(snap.data() as ClassPlan, actorUid, 'lesson plan');
-	assertNoLessons(await hasLessons(firestore, 'planId', planId), 'lesson plan');
+	if (!(await begin(firestore, ref, 'planId', planId, actorUid, 'lesson plan', now))) return;
 	await deleteSubcollections(firestore, ref);
 	await deleteRefs(firestore, [ref]);
 }
@@ -70,15 +96,15 @@ export async function deleteGame(
 	actorUid: string,
 	planId: string,
 	gameId: string,
+	now: () => number = Date.now,
 ): Promise<void> {
 	const ref = gameRef(firestore, planId, gameId);
-	const snap = await ref.get();
-	if (!snap.exists) return;
-	const game = snap.data() as ClassGame;
-	if (game.planId !== planId)
-		throw new ClassroomError('permission-denied', 'That game is not yours');
-	assertOwnerAndRemoved(game, actorUid, 'game');
-	assertNoLessons(await hasLessons(firestore, 'gameId', gameId), 'game');
+	const underPlan = (item: ClassPlan | ClassGame): void => {
+		if ((item as ClassGame).planId !== planId) {
+			throw new ClassroomError('permission-denied', 'That game is not yours');
+		}
+	};
+	if (!(await begin(firestore, ref, 'gameId', gameId, actorUid, 'game', now, underPlan))) return;
 	await deleteSubcollections(firestore, ref);
 	await deleteRefs(firestore, [ref]);
 }

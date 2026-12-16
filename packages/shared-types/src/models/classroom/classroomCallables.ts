@@ -366,6 +366,8 @@ export const CLASS_DELETE_REFUSALS = {
 	hasLessons: 'has-lessons',
 	/** A lesson that is live, paused or open. */
 	lessonRunning: 'lesson-running',
+	/** An old lesson (made before plans): it can be removed and restored, never deleted for good. */
+	notDeletable: 'not-deletable',
 } as const;
 export type ClassDeleteRefusal = (typeof CLASS_DELETE_REFUSALS)[keyof typeof CLASS_DELETE_REFUSALS];
 

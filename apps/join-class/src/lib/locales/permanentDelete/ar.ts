@@ -15,6 +15,8 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_has_lessons': 'ما زالت فيها دروس. أزلها واحذفها أولًا.',
 	'teacher.delete.refused_running': 'لا يمكن حذف درس قيد التشغيل.',
 	'teacher.delete.refused_not_removed': 'لم تعد في قائمة المُزالة، لذلك لم تُحذف.',
+	'teacher.delete.refused_denied': 'المعلّم الذي أنشأه فقط يستطيع حذفه نهائيًا.',
+	'teacher.delete.refused_old': 'يمكن إزالة الدرس القديم واسترجاعه، لكن لا يمكن حذفه نهائيًا.',
 };
 
 export default permanentDelete;

@@ -41,6 +41,9 @@ describe('deleteRefusalOf', () => {
 		expect(deleteRefusalOf({ details: { reason: 'lesson-running' } })).toBe('lesson-running');
 		expect(deleteRefusalOf({ details: { reason: 'not-removed' } })).toBe('not-removed');
 		expect(deleteRefusalOf({ details: { reason: 'turn-claimed' } })).toBeNull();
+		expect(deleteRefusalOf({ details: { reason: 'not-deletable' } })).toBe('not-deletable');
+		expect(deleteRefusalOf({ code: 'functions/permission-denied' })).toBe('denied');
+		expect(deleteRefusalOf({ code: 'permission-denied' })).toBe('denied');
 		expect(deleteRefusalOf(new Error('boom'))).toBeNull();
 	});
 });

@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore, DocumentReference } from 'firebase-admin/firestore';
-import { Collections, StatementType } from '@freedi/shared-types';
+import { Collections, StatementType, isHomeId } from '@freedi/shared-types';
 import type { Statement } from '@freedi/shared-types';
 import { logError } from '../utils/errorHandling';
 
@@ -115,10 +115,14 @@ export async function recordMessageDeleted(db: Firestore, statement: Statement):
 	const operation = 'unread.recordMessageDeleted';
 	try {
 		if (!isCountableMessage(statement)) return;
-		const updates: CounterUpdate[] = counterAncestorIds(statement).map((id) => ({
-			ref: db.collection(Collections.statements).doc(id),
-			data: { descendantMessageCount: FieldValue.increment(-1) },
-		}));
+		// A class or teacher home keeps its count when a lesson is deleted for good: the count only
+		// ever rises there, so a teacher's seen count can never sit above it and hide new messages.
+		const updates: CounterUpdate[] = counterAncestorIds(statement)
+			.filter((id) => !isHomeId(id))
+			.map((id) => ({
+				ref: db.collection(Collections.statements).doc(id),
+				data: { descendantMessageCount: FieldValue.increment(-1) },
+			}));
 
 		await commitUpdates(db, updates, operation, statement.statementId);
 	} catch (error) {
