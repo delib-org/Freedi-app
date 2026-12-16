@@ -75,6 +75,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 	extraItems,
 }) => {
 	const [showLanguagePopover, setShowLanguagePopover] = useState(false);
+	const [showMaps, setShowMaps] = useState(false);
 	const languagePillRef = useRef<HTMLButtonElement>(null);
 	const languageRowRef = useRef<HTMLButtonElement>(null);
 
@@ -120,9 +121,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				aria-expanded={showLanguagePopover}
 			>
 				<span className={styles.languageCurrent}>{currentLanguageName}</span>
-				<span
-					className={`${styles.languageChevron} ${showLanguagePopover ? styles['languageChevron--open'] : ''}`}
-				>
+				<span className={`${styles.chevron} ${showLanguagePopover ? styles['chevron--open'] : ''}`}>
 					<ChevronDown size={16} aria-hidden="true" />
 				</span>
 			</MenuOption>
@@ -143,6 +142,56 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 		onNavigateToScreen(screen);
 		setIsMenuOpen(false);
 	};
+
+	// The maps are one row; their list opens in place under it, like the language list.
+	const mapRows = (
+		<>
+			<MenuOption
+				label={t('Maps')}
+				icon={<MapIcon style={menuIconStyle} />}
+				onOptionClick={() => setShowMaps((prev) => !prev)}
+				aria-expanded={showMaps}
+			>
+				<span className={`${styles.chevron} ${showMaps ? styles['chevron--open'] : ''}`}>
+					<ChevronDown size={16} aria-hidden="true" />
+				</span>
+			</MenuOption>
+			{showMaps && (
+				<div className={styles.menuMaps} role="group" aria-label={t('Maps')}>
+					<MenuOption
+						label={t('Agreement Map')}
+						icon={<TriangleIcon style={menuIconStyle} />}
+						onOptionClick={() => handleNavigateToMap(Screen.agreementMap)}
+					/>
+					<MenuOption
+						label={t('Disagreement map')}
+						icon={<TriangleIcon style={menuIconStyle} />}
+						onOptionClick={() => handleNavigateToMap(Screen.polarizationIndex)}
+					/>
+					<MenuOption
+						label={t('Mind map')}
+						icon={<MapIcon style={menuIconStyle} />}
+						onOptionClick={() => handleNavigateToMap(Screen.mindMap)}
+					/>
+					<MenuOption
+						label={t('Topics map')}
+						icon={<MapIcon style={menuIconStyle} />}
+						onOptionClick={() => {
+							onNavigateToClusterMap();
+							setIsMenuOpen(false);
+						}}
+					/>
+					{statement.statementSettings?.enableSubQuestionsMap !== false && (
+						<MenuOption
+							label={t('Questions map')}
+							icon={<MapIcon style={menuIconStyle} />}
+							onOptionClick={() => handleNavigateToMap(Screen.subQuestionsMap)}
+						/>
+					)}
+				</div>
+			)}
+		</>
+	);
 
 	return (
 		<div
@@ -193,36 +242,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					/>
 				)}
 
-				<MenuOption
-					label={t('Agreement Map')}
-					icon={<TriangleIcon style={menuIconStyle} />}
-					onOptionClick={() => handleNavigateToMap(Screen.agreementMap)}
-				/>
-				<MenuOption
-					label={t('Disagreement map')}
-					icon={<TriangleIcon style={menuIconStyle} />}
-					onOptionClick={() => handleNavigateToMap(Screen.polarizationIndex)}
-				/>
-				<MenuOption
-					label={t('Mind map')}
-					icon={<MapIcon style={menuIconStyle} />}
-					onOptionClick={() => handleNavigateToMap(Screen.mindMap)}
-				/>
-				<MenuOption
-					label={t('Topics map')}
-					icon={<MapIcon style={menuIconStyle} />}
-					onOptionClick={() => {
-						onNavigateToClusterMap();
-						setIsMenuOpen(false);
-					}}
-				/>
-				{statement.statementSettings?.enableSubQuestionsMap !== false && (
-					<MenuOption
-						label={t('Questions map')}
-						icon={<MapIcon style={menuIconStyle} />}
-						onOptionClick={() => handleNavigateToMap(Screen.subQuestionsMap)}
-					/>
-				)}
+				{mapRows}
 
 				{isAdmin && (
 					<>
