@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from 'react';
-import { ArrowUpRight, FileSignature, ImagePlus } from 'lucide-react';
+import { ArrowUpRight, FileSignature, ImagePlus, RefreshCw, Undo2 } from 'lucide-react';
 import DeleteIcon from '@/assets/icons/delete.svg?react';
 import DocumentIcon from '@/assets/icons/document.svg?react';
 import EditIcon from '@/assets/icons/editIcon.svg?react';
@@ -35,6 +35,10 @@ interface Props {
 	onIntegrate?: () => void;
 	/** Admin-only: opens the image upload. Leave out when the answer has an image. */
 	onAddImage?: () => void;
+	/** Admin-only, AI proposals: redraft the proposal from its source answers. */
+	onRegenerateProposal?: () => void;
+	/** Admin-only, AI proposals: restore the source answers and hide the proposal. */
+	onReverseSynthesis?: () => void;
 }
 
 const SolutionMenu: FC<Props> = ({
@@ -49,6 +53,8 @@ const SolutionMenu: FC<Props> = ({
 	handleSetOption,
 	onIntegrate,
 	onAddImage,
+	onRegenerateProposal,
+	onReverseSynthesis,
 }) => {
 	const { t } = useTranslation();
 	const user = useSelector(creatorSelector);
@@ -174,6 +180,26 @@ const SolutionMenu: FC<Props> = ({
 						onOptionClick={() => {
 							onIntegrate();
 							setIsCardMenuOpen(false);
+						}}
+					/>
+				)}
+				{isAdmin && onRegenerateProposal && (
+					<MenuOption
+						label={t('Regenerate proposal (admin)')}
+						icon={<RefreshCw size={20} />}
+						onOptionClick={() => {
+							setIsCardMenuOpen(false);
+							onRegenerateProposal();
+						}}
+					/>
+				)}
+				{isAdmin && onReverseSynthesis && (
+					<MenuOption
+						label={t('Reverse synthesis (admin)')}
+						icon={<Undo2 size={20} />}
+						onOptionClick={() => {
+							setIsCardMenuOpen(false);
+							onReverseSynthesis();
 						}}
 					/>
 				)}

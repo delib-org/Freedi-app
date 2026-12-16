@@ -7,6 +7,8 @@ jest.mock('lucide-react', () => ({
 	ArrowUpRight: () => null,
 	FileSignature: () => null,
 	ImagePlus: () => null,
+	RefreshCw: () => null,
+	Undo2: () => null,
 }));
 jest.mock('@/assets/icons/delete.svg?react', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/assets/icons/document.svg?react', () => ({ __esModule: true, default: () => null }));
@@ -62,6 +64,8 @@ jest.mock('@/view/components/menu/MenuOption', () => ({
 interface MenuOverrides {
 	isAdmin?: boolean;
 	onAddImage?: () => void;
+	onRegenerateProposal?: () => void;
+	onReverseSynthesis?: () => void;
 	setIsCardMenuOpen?: (isOpen: boolean) => void;
 }
 
@@ -85,6 +89,8 @@ function renderMenu(statement: Partial<Statement>, overrides: MenuOverrides = {}
 			setIsEdit={() => undefined}
 			handleSetOption={() => undefined}
 			onAddImage={overrides.onAddImage}
+			onRegenerateProposal={overrides.onRegenerateProposal}
+			onReverseSynthesis={overrides.onReverseSynthesis}
 		/>,
 	);
 
@@ -129,5 +135,29 @@ describe('SolutionMenu Add image row', () => {
 		renderMenu({ isDocument: true }, { isAdmin: false, onAddImage: jest.fn() });
 
 		expect(screen.queryByRole('button', { name: 'Add Image' })).not.toBeInTheDocument();
+	});
+});
+
+describe('SolutionMenu AI proposal rows', () => {
+	it('lets an admin redraft or reverse an AI proposal', () => {
+		const onRegenerateProposal = jest.fn();
+		const onReverseSynthesis = jest.fn();
+		renderMenu({}, { isAdmin: true, onRegenerateProposal, onReverseSynthesis });
+
+		fireEvent.click(screen.getByRole('button', { name: 'Regenerate proposal (admin)' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Reverse synthesis (admin)' }));
+
+		expect(onRegenerateProposal).toHaveBeenCalledTimes(1);
+		expect(onReverseSynthesis).toHaveBeenCalledTimes(1);
+	});
+
+	it('hides both rows from someone who is not an admin', () => {
+		renderMenu(
+			{ creatorId: 'viewer' },
+			{ onRegenerateProposal: jest.fn(), onReverseSynthesis: jest.fn() },
+		);
+
+		expect(screen.queryByText('Regenerate proposal (admin)')).not.toBeInTheDocument();
+		expect(screen.queryByText('Reverse synthesis (admin)')).not.toBeInTheDocument();
 	});
 });

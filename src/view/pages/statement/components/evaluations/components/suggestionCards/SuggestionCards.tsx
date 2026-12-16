@@ -5,7 +5,6 @@ import { Flipper } from 'react-flip-toolkit';
 import { setDoc } from 'firebase/firestore';
 
 import { Statement, SortType, Role, StatementType } from '@freedi/shared-types';
-import { Sparkles, Lightbulb } from 'lucide-react';
 
 import { getStatementFromDB } from '@/controllers/db/statements/getStatement';
 import {
@@ -16,7 +15,6 @@ import {
 import { creatorSelector } from '@/redux/creator/creatorSlice';
 
 import SuggestionCard from './suggestionCard/SuggestionCard';
-import Evaluation from '../evaluation/Evaluation';
 import { includeAnswer, orderAnswers, pinFirst } from './suggestionOrdering';
 import { useFocusedAnswer } from './useFocusedAnswer';
 import ReorderSlot, { RESORT_STAGGER_CONFIG } from './ReorderSlot';
@@ -45,9 +43,7 @@ import { useThrottledOrderWithIntent } from '@/view/pages/statement/hooks/useThr
 import { usePrefersReducedMotion } from '@/controllers/hooks/usePrefersReducedMotion';
 import { UI } from '@/constants/common';
 import styles from './SuggestionCards.module.scss';
-import { GroupedSuggestionCard } from '@/view/components/atomic/molecules/GroupedSuggestionCard';
 import { LoadAllBanner } from '@/view/components/atomic/molecules/LoadAllBanner';
-import { SectionDivider } from '@/view/components/atomic/molecules/SectionDivider';
 import { ListToolbar } from '@/view/components/atomic/molecules/ListToolbar';
 import { useTreeFilterOptional } from '../../../treeView/TreeFilterContext';
 import {
@@ -159,9 +155,16 @@ const SuggestionCards: FC = () => {
 		[viewData, effectiveLayers],
 	);
 
-	// Hidden-card visibility rules applied to the flat raw list: non-hidden are
-	// always shown; admins see hidden when the toggle is on; users see their own.
-	const visibleFlatRaw = useMemo(() => {
+	// AI proposals are answers like any other: one list, one sort, one card.
+	// The set only tells each card to wear the AI mark.
+	const aiProposalIds = useMemo(
+		() => new Set(plan.topLevelSynths.map(getStatementId)),
+		[plan.topLevelSynths],
+	);
+
+	// Hidden-card visibility rules: non-hidden are always shown; admins see
+	// hidden when the toggle is on; users see their own.
+	const visibleAnswers = useMemo(() => {
 		const canSee = (st: Statement): boolean => {
 			if (st.hide !== true) return true;
 			if (isAdmin || isHostOfAnswer(st, answerHostContext)) return showHiddenCards;
@@ -169,10 +172,13 @@ const SuggestionCards: FC = () => {
 			return st.creatorId === creator?.uid;
 		};
 
-		const visible = plan.flatRaw.filter((st) => canSee(st) && isListed(st));
+		const visible = [...plan.topLevelSynths, ...plan.flatRaw].filter(
+			(st) => canSee(st) && isListed(st),
+		);
 
 		return orderAnswers(visible, { sort, randomSeed, manualOrder, parentStatement: statement });
 	}, [
+		plan.topLevelSynths,
 		plan.flatRaw,
 		isListed,
 		isAdmin,
@@ -195,8 +201,8 @@ const SuggestionCards: FC = () => {
 	// is why the order used to be pinned out of the key entirely, killing the
 	// animation. Throttling the *applied* order restores the glide and keeps
 	// the measuring bounded to once per window.
-	const { items: orderedFlatRaw, appliedIntentKey: rawIntentKey } = useThrottledOrderWithIntent(
-		visibleFlatRaw,
+	const { items: orderedAnswers, appliedIntentKey } = useThrottledOrderWithIntent(
+		visibleAnswers,
 		getStatementId,
 		{
 			intervalMs: UI.REORDER_THROTTLE_DELAY,
@@ -207,11 +213,8 @@ const SuggestionCards: FC = () => {
 	// The pin applies after the throttle, so a just-added answer leads at once.
 	// A `:sort` in the URL is the reader asking for a ranking, and that wins here too.
 	const shownIds = useMemo(
-		() =>
-			new Set(
-				[...orderedFlatRaw, ...plan.topLevelSynths, ...rateBatch.answers].map(getStatementId),
-			),
-		[orderedFlatRaw, plan.topLevelSynths, rateBatch.answers],
+		() => new Set([...orderedAnswers, ...rateBatch.answers].map(getStatementId)),
+		[orderedAnswers, rateBatch.answers],
 	);
 	const { pinnedId, focusedAnswer, ringId, ringRef } = useFocusedAnswer(
 		statementId,
@@ -219,7 +222,7 @@ const SuggestionCards: FC = () => {
 		params.sort !== undefined,
 	);
 	const pinnedInStore = useSelector(statementSelector(pinnedId));
-	const displayedFlatRaw = useMemo(() => {
+	const displayedAnswers = useMemo(() => {
 		if (isRateView) {
 			// A linked or just-added answer leads the batch without being part of it.
 			const withPinned = includeAnswer(
@@ -231,7 +234,7 @@ const SuggestionCards: FC = () => {
 		}
 
 		return pinFirst(
-			effectiveLayers.raw ? includeAnswer(orderedFlatRaw, focusedAnswer) : orderedFlatRaw,
+			effectiveLayers.raw ? includeAnswer(orderedAnswers, focusedAnswer) : orderedAnswers,
 			pinnedId,
 		);
 	}, [
@@ -239,36 +242,11 @@ const SuggestionCards: FC = () => {
 		rateBatch.answers,
 		pinnedInStore,
 		statementId,
-		orderedFlatRaw,
+		orderedAnswers,
 		focusedAnswer,
 		effectiveLayers.raw,
 		pinnedId,
 	]);
-	// AI proposals follow the same sort as the open ideas below them, throttled
-	// the same way so live evaluations do not reshuffle them every tick.
-	const sortedSynths = useMemo(
-		() =>
-			orderAnswers(plan.topLevelSynths, {
-				sort,
-				randomSeed,
-				manualOrder,
-				parentStatement: statement,
-			}),
-		[plan.topLevelSynths, sort, randomSeed, manualOrder, statement],
-	);
-	const { items: orderedSynths, appliedIntentKey: synthIntentKey } = useThrottledOrderWithIntent(
-		sortedSynths,
-		getStatementId,
-		{
-			intervalMs: UI.REORDER_THROTTLE_DELAY,
-			intentKey: orderIntentKey,
-		},
-	);
-	const displayedSynths = useMemo(
-		() => pinFirst(orderedSynths, pinnedId),
-		[orderedSynths, pinnedId],
-	);
-
 	const prefersReducedMotion = usePrefersReducedMotion();
 
 	// A constant key parks FLIP: positions still update, they just jump instead
@@ -277,20 +255,14 @@ const SuggestionCards: FC = () => {
 		() =>
 			prefersReducedMotion
 				? 'reduced-motion'
-				: displayedFlatRaw.map((s) => s.statementId).join(','),
-		[displayedFlatRaw, prefersReducedMotion],
-	);
-	const synthFlipKey = useMemo(
-		() =>
-			prefersReducedMotion ? 'reduced-motion' : displayedSynths.map((s) => s.statementId).join(','),
-		[displayedSynths, prefersReducedMotion],
+				: displayedAnswers.map((s) => s.statementId).join(','),
+		[displayedAnswers, prefersReducedMotion],
 	);
 	// Lets each card tell a reorder the reader asked for from a live-vote nudge:
-	// the intent each list's shown order was applied under.
-	const rawDecision = useMemo<ResortDecision>(() => ({ resortKey: rawIntentKey }), [rawIntentKey]);
-	const synthDecision = useMemo<ResortDecision>(
-		() => ({ resortKey: synthIntentKey }),
-		[synthIntentKey],
+	// the intent the shown order was applied under.
+	const resortDecision = useMemo<ResortDecision>(
+		() => ({ resortKey: appliedIntentKey }),
+		[appliedIntentKey],
 	);
 
 	useEffect(() => {
@@ -306,8 +278,7 @@ const SuggestionCards: FC = () => {
 		}
 	}, [sort, location.search]);
 
-	const hasSynth = plan.topLevelSynths.length > 0;
-	const hasRaw = visibleFlatRaw.length > 0;
+	const hasAnswers = visibleAnswers.length > 0;
 	const handleLayersChange = useCallback(
 		(next: typeof layers) => setLayers({ ...next, cluster: false }),
 		[setLayers],
@@ -345,13 +316,6 @@ const SuggestionCards: FC = () => {
 		);
 	}, [statement, effectiveLayers]);
 
-	// Stable reference so memoized GroupedSuggestionCard children don't
-	// re-render on every parent render.
-	const renderRaw = useCallback(
-		(original: Statement) => <SuggestionCard parentStatement={cardQuestion} statement={original} />,
-		[cardQuestion],
-	);
-
 	// One room listener for the whole list; each badge reads from it.
 	const [roomAssignments, setRoomAssignments] = useState<ReadonlyMap<string, RoomParticipant>>(
 		() => new Map(),
@@ -363,7 +327,7 @@ const SuggestionCards: FC = () => {
 	}, [creator?.uid]);
 
 	if (!statement) return null;
-	if (isQuestion && !isRateView && !hasSynth && !hasRaw) return null;
+	if (isQuestion && !isRateView && !hasAnswers) return null;
 
 	const isSubmitMode = statement.statementSettings?.isSubmitMode;
 
@@ -411,76 +375,25 @@ const SuggestionCards: FC = () => {
 				</button>
 			)}
 
-			{hasSynth && !isRateView && (
-				<>
-					<SectionDivider
-						label={t('AI proposals')}
-						count={plan.topLevelSynths.length}
-						icon={<Sparkles size={14} aria-hidden />}
-						variant="synthesis"
-					/>
-					<Flipper
-						flipKey={synthFlipKey}
-						spring={REORDER_SPRING}
-						staggerConfig={RESORT_STAGGER_CONFIG}
-						decisionData={synthDecision}
-						className={styles['suggestions-wrapper']}
-					>
-						{displayedSynths.map((synth) => (
-							<ReorderSlot
-								key={synth.statementId}
-								id={synth.statementId}
-								isFocused={synth.statementId === ringId}
-								focusRef={synth.statementId === ringId ? ringRef : undefined}
-							>
-								<GroupedSuggestionCard
-									cluster={synth}
-									mode="both"
-									allowDrillToOriginals
-									pipeline="synthesis"
-									evaluationSlot={<Evaluation statement={synth} variant="card" />}
-									renderOriginal={renderRaw}
-								/>
-							</ReorderSlot>
-						))}
-					</Flipper>
-				</>
-			)}
-
-			{hasSynth && hasRaw && !isRateView && (
-				<SectionDivider
-					label={t('Open ideas')}
-					count={visibleFlatRaw.length}
-					icon={<Lightbulb size={14} aria-hidden />}
-					variant="default"
-				/>
-			)}
 			<Flipper
 				flipKey={flipKey}
 				spring={REORDER_SPRING}
 				staggerConfig={RESORT_STAGGER_CONFIG}
-				decisionData={rawDecision}
+				decisionData={resortDecision}
 				className={styles['suggestions-wrapper']}
 			>
-				{displayedFlatRaw.map((statementSub: Statement) => (
+				{displayedAnswers.map((answer: Statement) => (
 					<ReorderSlot
-						key={statementSub.statementId}
-						id={statementSub.statementId}
-						isFocused={statementSub.statementId === ringId}
-						focusRef={statementSub.statementId === ringId ? ringRef : undefined}
+						key={answer.statementId}
+						id={answer.statementId}
+						isFocused={answer.statementId === ringId}
+						focusRef={answer.statementId === ringId ? ringRef : undefined}
 					>
-						{isRateView && statementSub.isCluster ? (
-							<GroupedSuggestionCard
-								cluster={statementSub}
-								mode="both"
-								allowDrillToOriginals
-								pipeline="synthesis"
-								evaluationSlot={<Evaluation statement={statementSub} variant="card" />}
-								renderOriginal={renderRaw}
-							/>
-						) : (
-							<SuggestionCard parentStatement={cardQuestion} statement={statementSub} />
-						)}
+						<SuggestionCard
+							parentStatement={cardQuestion}
+							statement={answer}
+							isAiProposal={aiProposalIds.has(answer.statementId)}
+						/>
 					</ReorderSlot>
 				))}
 			</Flipper>
@@ -505,7 +418,7 @@ const SuggestionCards: FC = () => {
 					/>
 				</div>
 			)}
-			{hasRaw && hasMore && rankingSource !== 'top-answers' && !isRateView && (
+			{hasAnswers && hasMore && rankingSource !== 'top-answers' && !isRateView && (
 				<div ref={sentinelRef} className={styles['lazyLoadSentinel']} aria-hidden="true" />
 			)}
 			{(isLoadingMore || isAutoLoading) && (
