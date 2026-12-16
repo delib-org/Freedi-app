@@ -69,6 +69,11 @@
 				color: var(--btn-primary-text);
 				fill: var(--btn-primary-text);
 			}
+
+			// Line icons (lucide) are drawn with stroke; a fill turns them into blobs.
+			svg:global(.lucide) {
+				fill: none;
+			}
 		}
 
 		&:hover {

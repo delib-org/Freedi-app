@@ -1,5 +1,5 @@
 import { FC, useEffect, useRef, useState } from 'react';
-import { Zap, MessageCircle, PieChart, Vote, Heart, LucideIcon } from 'lucide-react';
+import { Zap, MessageCircle, PieChart, Vote, LucideIcon } from 'lucide-react';
 import {
 	EvaluationUI,
 	Statement,
@@ -20,13 +20,7 @@ import SavedFlash from '../savedFlash/SavedFlash';
 import { SettingsVariant } from '../../settingsTypeHelpers';
 import { useStatementSettingsHandlers } from '../../useStatementSettingsHandlers';
 import { defaultStatementSettings } from '../../emptyStatementModel';
-import ConsentIcon from '@/assets/icons/doubleCheckIcon.svg?react';
-import SuggestionsIcon from '@/assets/icons/smile.svg?react';
-import VotingIcon from '@/assets/icons/votingIcon.svg?react';
-import ClusterIcon from '@/assets/icons/networkIcon.svg?react';
-import UsersIcon from '@/assets/icons/users20px.svg?react';
-import LikeIcon from '@/assets/icons/likeIcon.svg?react';
-import EvaluationsIcon from '@/assets/icons/evaluationsIcon.svg?react';
+import { CONCEPT_ICONS } from '@/view/components/icons/conceptIcons';
 import styles from './InstantSettings.module.scss';
 import advStyles from '../advancedSettings/EnhancedAdvancedSettings.module.scss';
 
@@ -35,6 +29,19 @@ import advStyles from '../advancedSettings/EnhancedAdvancedSettings.module.scss'
 const toggleWrapClass = `${advStyles.enhancedSettings} ${advStyles.flatGroup}`;
 
 const SAVED_FLASH_MS = 1600;
+
+// The same glyph per concept as Answer settings (IA spec §7).
+const {
+	rateAnswers: RateIcon,
+	voteForOne: VoteIcon,
+	approve: ApproveIcon,
+	groupSimilar: GroupIcon,
+	agreeDisagree: AgreeDisagreeIcon,
+	thumbs: ThumbsIcon,
+	likes: LikesIcon,
+	communityVoice: CommunityVoiceIcon,
+	emojiReactions,
+} = CONCEPT_ICONS;
 
 type InstantToggleKey = 'enableEvaluation' | 'hasChat' | 'showEvaluation';
 
@@ -176,25 +183,25 @@ const InstantSettings: FC<InstantSettingsProps> = ({
 							{
 								label: t('Rate ideas'),
 								value: EvaluationUI.suggestions,
-								icon: <SuggestionsIcon />,
+								icon: <RateIcon aria-hidden />,
 								toolTip: t('Everyone scores each suggestion'),
 							},
 							{
 								label: t('Vote for one'),
 								value: EvaluationUI.voting,
-								icon: <VotingIcon />,
+								icon: <VoteIcon aria-hidden />,
 								toolTip: t('Each person picks a single option'),
 							},
 							{
 								label: t('Approve'),
 								value: EvaluationUI.checkbox,
-								icon: <ConsentIcon />,
+								icon: <ApproveIcon aria-hidden />,
 								toolTip: t('Check every option you accept'),
 							},
 							{
 								label: t('Group similar'),
 								value: EvaluationUI.clustering,
-								icon: <ClusterIcon />,
+								icon: <GroupIcon aria-hidden />,
 								toolTip: t('Sort ideas into clusters together'),
 							},
 						]}
@@ -220,28 +227,28 @@ const InstantSettings: FC<InstantSettingsProps> = ({
 								{
 									label: t('Agree - Disagree'),
 									value: evaluationType.range,
-									icon: <SuggestionsIcon />,
+									icon: <AgreeDisagreeIcon aria-hidden />,
 									toolTip: t('5 faces, from strongly against to strongly for (-1 to +1)'),
 									score: 0,
 								},
 								{
 									label: t('Thumbs up or down'),
 									value: evaluationType.likeDislike,
-									icon: <EvaluationsIcon />,
+									icon: <ThumbsIcon aria-hidden />,
 									toolTip: t('Simple +1 or -1'),
 									score: 1,
 								},
 								{
 									label: t('Likes only'),
 									value: evaluationType.singleLike,
-									icon: <LikeIcon />,
+									icon: <LikesIcon aria-hidden />,
 									toolTip: t('Positive-only, 0 or 1 — no downvotes'),
 									score: 2,
 								},
 								{
 									label: t('Community Voice'),
 									value: evaluationType.communityVoice,
-									icon: <UsersIcon />,
+									icon: <CommunityVoiceIcon aria-hidden />,
 									toolTip: t('Respectful 4-level resonance scale'),
 									score: 3,
 								},
@@ -259,7 +266,7 @@ const InstantSettings: FC<InstantSettingsProps> = ({
 									}}
 									label={t('Use emoji reactions')}
 									description={t('Show playful emoji instead of agree/disagree faces')}
-									icon={Heart}
+									icon={emojiReactions}
 								/>
 							</div>
 						)}
