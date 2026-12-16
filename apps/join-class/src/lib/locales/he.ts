@@ -14,6 +14,8 @@ import consoleUi from './consoleUi/he';
 import frontDoor from './frontDoor/he';
 import access from './access/he';
 import planSettings from './planSettings/he';
+import classBar from './classBar/he';
+import permanentDelete from './permanentDelete/he';
 
 const he: Record<string, string> = {
 	...vote,
@@ -583,7 +585,6 @@ const he: Record<string, string> = {
 	'console.class_size.save_failed': 'המספר לא נשמר. אפשר לנסות שוב.',
 	'console.class_size.recalc_failed': 'המספר נשמר, אבל הציונים לא חושבו מחדש. אפשר לנסות שוב.',
 	'plan.lesson_only': 'השינויים כאן רק לשיעור הזה',
-	'plan.lesson_from': 'משחק: „{{game}}” · כיתה: {{class}}',
 	'teacher.lesson.not_approved': 'החשבון שלכם עוד לא אושר לעבודה עם כיתות. אפשר להתחיל בלי כיתה.',
 	'plan.intro.text.line_too_long': 'שורה ארוכה מדי. קצרו אותה ל-{{max}} תווים.',
 	'teacher.row.remove': 'הסרה',
@@ -633,6 +634,8 @@ const he: Record<string, string> = {
 	'share.linkedin': 'שיתוף בלינקדאין',
 	'share.copy_link': 'העתקת הקישור',
 	...planSettings,
+	...classBar,
+	...permanentDelete,
 };
 
 export default he;

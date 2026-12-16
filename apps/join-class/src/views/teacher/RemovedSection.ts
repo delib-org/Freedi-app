@@ -4,14 +4,19 @@ import { planPathOf } from '@/lib/lessonLinks';
 import { removedCount, type RemovedItems } from '@/lib/removedItems';
 import { filterLessons } from './homeHelpers';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
-import { givenNameOf, renderLessonName } from './LessonRow';
+import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
+import { canDeleteForGood, lessonsLeftOf } from '@/lib/permanentDelete';
+import { getUserState } from '@/lib/user';
+import type { RemovalTarget } from '@/lib/removalTargets';
+import { renderDelete, wasDeleted } from './DeleteControl';
+import { givenNameOf, renderLessonName, rowAriaName } from './LessonRow';
 import { renderRestore } from './RemoveControl';
 
 /**
  * "הוסרו (N)": the one home of everything the teacher removed (docs/ia/join-class-remove-lessons.md
  * 4, 5, 8). A collapsed disclosure at the bottom of the home, shown only when something is
  * removed. Three fixed groups (plans, games, lessons), most recently removed first, each row
- * with "החזרה".
+ * with "החזרה" and, beside it, "מחיקה לצמיתות" (the one delete that cannot be undone).
  */
 
 let filterText = '';
@@ -42,53 +47,91 @@ function renderGroup(titleKey: string, rows: m.Vnode[]): m.Children {
 	]);
 }
 
-export function renderRemovedSection(items: RemovedItems): m.Children {
+/** "החזרה" and "מחיקה לצמיתות" of one row. */
+function renderRowActions(
+	target: RemovalTarget,
+	restoreName: string,
+	deleteName: string,
+	entries: readonly ClassLessonEntry[],
+	unfinished: boolean,
+): m.Children {
+	// Only who may delete it sees the button: a co-teacher's delete would always fail.
+	const mayDelete = canDeleteForGood(target, entries, getUserState().user?.uid);
+
+	// A delete that began and did not finish: Restore would only be refused, so only delete shows.
+	return m('.teacher-home__row-actions', [
+		unfinished
+			? m('p.teacher-home__hint', { role: 'status' }, t('teacher.delete.unfinished'))
+			: renderRestore(target, restoreName),
+		mayDelete ? renderDelete(target, deleteName, lessonsLeftOf(target, entries)) : null,
+	]);
+}
+
+/** `entries`: every lesson the teacher has, to tell a plan or game that still has lessons. */
+export function renderRemovedSection(
+	items: RemovedItems,
+	entries: readonly ClassLessonEntry[] = [],
+): m.Children {
 	const total = removedCount(items);
 	if (total === 0) return null;
 	const filtering = total > PLAN_FILTER_FROM;
 	const keep = <T extends { title: string }>(list: readonly T[]): T[] =>
 		filtering ? filterLessons(list, filterText) : [...list];
 
-	const plans = keep(items.plans).map((p) =>
-		m('li.teacher-home__row', { key: p.planId, 'data-removed-plan': p.planId }, [
-			m(
-				'h4.teacher-home__row-title',
-				{ dir: 'auto' },
+	const plans = keep(items.plans)
+		.filter((p) => !wasDeleted({ kind: 'plan', planId: p.planId }))
+		.map((p) =>
+			m('li.teacher-home__row', { key: p.planId, 'data-removed-plan': p.planId }, [
 				m(
-					m.route.Link,
-					{
-						class: 'teacher-home__row-link',
-						href: planPathOf(p.planId),
-						'data-action': 'plan-open',
-					},
-					p.title,
+					'h4.teacher-home__row-title',
+					{ dir: 'auto' },
+					m(
+						m.route.Link,
+						{
+							class: 'teacher-home__row-link',
+							href: planPathOf(p.planId),
+							'data-action': 'plan-open',
+						},
+						p.title,
+					),
 				),
-			),
-			m('.teacher-home__row-actions', renderRestore({ kind: 'plan', planId: p.planId }, p.title)),
-		]),
-	);
-	const games = keep(items.games).map((g) =>
-		m('li.teacher-home__row', { key: g.gameId, 'data-removed-game': g.gameId }, [
-			m('h4.teacher-home__row-title', { dir: 'auto' }, g.title),
-			m('p.teacher-home__removed-context', { dir: 'auto' }, g.planTitle),
-			m(
-				'.teacher-home__row-actions',
-				renderRestore({ kind: 'game', planId: g.planId, gameId: g.gameId }, g.title),
-			),
-		]),
-	);
+				renderRowActions(
+					{ kind: 'plan', planId: p.planId },
+					p.title,
+					p.title,
+					entries,
+					p.deletingAt !== undefined,
+				),
+			]),
+		);
+	const games = keep(items.games)
+		.filter((g) => !wasDeleted({ kind: 'game', planId: g.planId, gameId: g.gameId }))
+		.map((g) =>
+			m('li.teacher-home__row', { key: g.gameId, 'data-removed-game': g.gameId }, [
+				m('h4.teacher-home__row-title', { dir: 'auto' }, g.title),
+				m('p.teacher-home__removed-context', { dir: 'auto' }, g.planTitle),
+				renderRowActions(
+					{ kind: 'game', planId: g.planId, gameId: g.gameId },
+					g.title,
+					g.title,
+					entries,
+					g.deletingAt !== undefined,
+				),
+			]),
+		);
 	const lessons = items.lessons
+		.filter((l) => !wasDeleted({ kind: 'lesson', mainId: l.entry.id }))
 		.filter((l) => keep([{ title: `${l.planTitle} ${l.gameTitle}` }]).length > 0)
 		.map((l) =>
 			m('li.teacher-home__row', { key: l.entry.id, 'data-removed-lesson': l.entry.id }, [
 				m('h4.teacher-home__row-title', { dir: 'auto' }, renderLessonName(l.entry)),
 				m('p.teacher-home__removed-context', { dir: 'auto' }, `${l.planTitle} · ${l.gameTitle}`),
-				m(
-					'.teacher-home__row-actions',
-					renderRestore(
-						{ kind: 'lesson', mainId: l.entry.id },
-						givenNameOf(l.entry) || l.gameTitle,
-					),
+				renderRowActions(
+					{ kind: 'lesson', mainId: l.entry.id },
+					givenNameOf(l.entry) || l.gameTitle,
+					rowAriaName(l.entry),
+					entries,
+					l.entry.deletingAt !== undefined,
 				),
 			]),
 		);

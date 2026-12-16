@@ -14,6 +14,8 @@ import consoleUi from './consoleUi/ar';
 import frontDoor from './frontDoor/ar';
 import access from './access/ar';
 import planSettings from './planSettings/ar';
+import classBar from './classBar/ar';
+import permanentDelete from './permanentDelete/ar';
 
 const ar: Record<string, string> = {
 	...vote,
@@ -583,7 +585,6 @@ const ar: Record<string, string> = {
 	'console.class_size.save_failed': 'لم يُحفظ العدد. حاولوا مرة أخرى.',
 	'console.class_size.recalc_failed': 'حُفظ العدد لكن لم تُعَد حسابات الدرجات. حاولوا مرة أخرى.',
 	'plan.lesson_only': 'التغييرات هنا لهذا الدرس فقط',
-	'plan.lesson_from': 'اللعبة: «{{game}}» · الصف: {{class}}',
 	'teacher.lesson.not_approved':
 		'لم تتم الموافقة بعد على حسابكم للعمل مع الصفوف. يمكنكم البدء بلا صف.',
 	'plan.intro.text.line_too_long': 'السطر طويل جدًا. اختصروه إلى {{max}} حرفًا.',
@@ -634,6 +635,8 @@ const ar: Record<string, string> = {
 	'share.linkedin': 'المشاركة عبر لينكدإن',
 	'share.copy_link': 'نسخ الرابط',
 	...planSettings,
+	...classBar,
+	...permanentDelete,
 };
 
 export default ar;

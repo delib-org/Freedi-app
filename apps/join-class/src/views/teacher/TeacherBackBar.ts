@@ -25,7 +25,16 @@ export interface TeacherBackBarAttrs {
 	onActivate?: () => void;
 	/** Runs instead of the plain navigation of EITHER link, with the route it would open. */
 	onLeave?: (href: string) => void;
+	/**
+	 * The class of the lesson the screen belongs to (docs/ia/join-class-lesson-plan.md 14.6).
+	 * Absent: not a lesson screen (the list, a plan, a game, the projector), nothing is shown.
+	 * A blank string: the lesson has no class, and the bar says so.
+	 */
+	lessonClass?: string;
 }
+
+/** Marks where the class name goes in the translated "Class: {{name}}" line. */
+const NAME_SLOT = '\u0001';
 
 /** One destination needs one control: no parent, or a parent that is the home, hides back. */
 export function showsBackLink(attrs: TeacherBackBarAttrs): boolean {
@@ -80,13 +89,32 @@ function backLink(attrs: TeacherBackBarAttrs): m.Children {
 	);
 }
 
+/** The class line: "Class: X" with the name isolated, or just "No class". Names are cut with an ellipsis. */
+function classLine(lessonClass: string): m.Children {
+	const name = lessonClass.trim();
+	const label = t('teacher.back.class', { name: name || t('teacher.lesson.class_none') });
+	const [before, after = ''] = t('teacher.back.class', { name: NAME_SLOT }).split(NAME_SLOT);
+
+	return m(
+		'.back-bar__class',
+		{ role: 'group', 'aria-label': label, title: name || undefined, 'data-class': name || 'none' },
+		name
+			? [
+					m('span.back-bar__class-text', { 'aria-hidden': 'true' }, before),
+					m('bdi.back-bar__class-name', { dir: 'auto', 'aria-hidden': 'true' }, name),
+					after ? m('span.back-bar__class-text', { 'aria-hidden': 'true' }, after) : null,
+				]
+			: m('span.back-bar__class-text', { 'aria-hidden': 'true' }, t('teacher.lesson.class_none')),
+	);
+}
+
 export const TeacherBackBar: m.Component<TeacherBackBarAttrs> = {
 	view({ attrs }) {
 		const withBack = showsBackLink(attrs);
 
 		return m('nav.back-bar', { 'aria-label': t('teacher.back.nav') }, [
-			homeLink(!withBack, attrs.onLeave),
-			withBack ? backLink(attrs) : null,
+			m('.back-bar__row', [homeLink(!withBack, attrs.onLeave), withBack ? backLink(attrs) : null]),
+			attrs.lessonClass !== undefined ? classLine(attrs.lessonClass) : null,
 		]);
 	},
 };

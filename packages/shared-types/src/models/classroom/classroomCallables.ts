@@ -340,6 +340,38 @@ export interface ClassSetLessonRemovedResponse {
 }
 
 /**
+ * `classDeleteRemoved` (owner of a plan or game, creator of a lesson). Deletes for good
+ * something that is already on the teacher's removed list (docs/ia/join-class-remove-lessons.md 11).
+ * The server checks every rule itself:
+ *  - only an item that is already removed;
+ *  - a plan or game only when no lessons still belong to it;
+ *  - a lesson never while it is live, paused or open;
+ *  - a lesson takes everything the students wrote and rated in it.
+ * Safe to repeat: a delete that stopped half-way is finished by the same call, and a repeat
+ * after it finished answers `deleted: true` too.
+ */
+export type ClassDeleteRemovedRequest =
+	| { kind: 'plan'; planId: string }
+	| { kind: 'game'; planId: string; gameId: string }
+	| { kind: 'lesson'; mainId: string };
+export interface ClassDeleteRemovedResponse {
+	deleted: true;
+	kind: ClassDeleteRemovedRequest['kind'];
+}
+/** Why `classDeleteRemoved` refused (HttpsError `details.reason`). */
+export const CLASS_DELETE_REFUSALS = {
+	/** The item is not on the removed list. */
+	notRemoved: 'not-removed',
+	/** A plan or game that still has lessons. */
+	hasLessons: 'has-lessons',
+	/** A lesson that is live, paused or open. */
+	lessonRunning: 'lesson-running',
+	/** An old lesson (made before plans): it can be removed and restored, never deleted for good. */
+	notDeletable: 'not-deletable',
+} as const;
+export type ClassDeleteRefusal = (typeof CLASS_DELETE_REFUSALS)[keyof typeof CLASS_DELETE_REFUSALS];
+
+/**
  * `classCloneLesson` (admin of the source). A new lesson with the source's plan:
  * questions (text, role, hint, order), intro paragraphs, intro videos, side
  * names, lesson language. Never the class work (students, tables, answers,

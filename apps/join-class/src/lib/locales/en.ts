@@ -14,6 +14,8 @@ import consoleUi from './consoleUi/en';
 import frontDoor from './frontDoor/en';
 import access from './access/en';
 import planSettings from './planSettings/en';
+import classBar from './classBar/en';
+import permanentDelete from './permanentDelete/en';
 
 const en: Record<string, string> = {
 	...vote,
@@ -593,7 +595,6 @@ const en: Record<string, string> = {
 	'console.class_size.recalc_failed':
 		'The number was saved, but the scores were not recalculated. Try again.',
 	'plan.lesson_only': 'Changes here are for this lesson only',
-	'plan.lesson_from': 'Game: "{{game}}" · Class: {{class}}',
 	'teacher.lesson.not_approved':
 		"Your teacher account isn't approved yet for classes. You can start without a class.",
 	'plan.intro.text.line_too_long': 'A line is too long. Shorten it to {{max}} characters.',
@@ -646,6 +647,8 @@ const en: Record<string, string> = {
 	'share.linkedin': 'Share on LinkedIn',
 	'share.copy_link': 'Copy link',
 	...planSettings,
+	...classBar,
+	...permanentDelete,
 };
 
 export default en;

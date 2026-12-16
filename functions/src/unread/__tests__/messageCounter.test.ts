@@ -157,6 +157,19 @@ describe('recordMessageDeleted', () => {
 		expect(getAll).not.toHaveBeenCalled();
 	});
 
+	it('never lowers the count of a class or teacher home', async () => {
+		const { db, batchUpdates } = makeDb();
+		await recordMessageDeleted(
+			db,
+			message({
+				statementType: StatementType.option,
+				parentId: 'q1',
+				parents: ['jcClass_c1', 'jcTeacher_t1', 'q1'],
+			}),
+		);
+		expect(batchUpdates.map((u) => u.path)).toEqual(['statements/q1']);
+	});
+
 	it('ignores uncountable types', async () => {
 		const { db, batchUpdates } = makeDb();
 		await recordMessageDeleted(db, message({ statementType: StatementType.paragraph }));

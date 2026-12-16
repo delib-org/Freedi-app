@@ -43,7 +43,7 @@ import { consoleViewOf } from './consoleView';
 import { abortDrag } from './dragController';
 import { EndChoice } from './EndChoice';
 import { backBar, failureBanner, header } from './ConsoleBar';
-import { lessonNameOf } from '@/lib/lessonLinks';
+import { classNameOf, lessonNameOf } from '@/lib/lessonLinks';
 import { LessonBanner } from './LessonBanner';
 import { ConfirmDialog } from './ConfirmDialog';
 import { confirmGoBack } from './consoleConfirms';
@@ -195,7 +195,7 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 		const votes = voteCountsOn(challenge);
 
 		return m('.console', { 'data-step': step.key }, [
-			backBar(mid),
+			backBar(mid, attrs.sheetN === undefined),
 			header(mid, lessonNameOf(main), code, status, {
 				stepKey: step.key,
 				connected: registration !== undefined,
@@ -307,6 +307,7 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 						plenum: isPlenum(challenge),
 						tableTalk: step.key === 'tableTalk',
 						lessonName: lessonNameOf(main),
+						lessonClass: classNameOf(main),
 						connected: registration !== undefined,
 						onClose: () => {
 							consoleState.focusTableN = attrs.sheetN ?? null;

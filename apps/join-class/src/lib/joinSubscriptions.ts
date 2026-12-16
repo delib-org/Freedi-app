@@ -53,6 +53,10 @@ export interface ClassLessonEntry {
 	createdAt: number;
 	/** When the teacher removed the lesson from her lists (ms); absent = on the lists. */
 	removedAt?: number;
+	/** Who made the lesson (`creatorId`); only that teacher may delete it for good. */
+	creatorId?: string;
+	/** The server began deleting it for good (ms) and did not finish: only "delete" is offered. */
+	deletingAt?: number;
 }
 
 /** Firestore `in` queries take at most 30 ids; a teacher rarely has more than one chunk. */
@@ -178,6 +182,10 @@ function entryOf(
 		stepCount: planStepKeys(plan).length,
 		link: linkOf(source),
 		createdAt: source.createdAt ?? opened,
+		...(source.creatorId ? { creatorId: source.creatorId } : {}),
+		...(typeof source.statementSettings?.lessonDeletingAt === 'number'
+			? { deletingAt: source.statementSettings.lessonDeletingAt }
+			: {}),
 		...(typeof source.statementSettings?.lessonRemovedAt === 'number'
 			? { removedAt: source.statementSettings.lessonRemovedAt }
 			: {}),

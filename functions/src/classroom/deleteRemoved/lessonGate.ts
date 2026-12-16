@@ -1,0 +1,73 @@
+import type { Firestore } from 'firebase-admin/firestore';
+import { Collections, isClassLesson, isHomeId, isLessonRemovable } from '@freedi/shared-types';
+import type { Statement } from '@freedi/shared-types';
+import { ClassroomError } from '../classroomErrors';
+
+/**
+ * Who may delete a lesson for good, and the mark that says it is being deleted.
+ *
+ * Nothing here trusts a field an admin can rewrite. The rules let any admin of a lesson change
+ * the `creator` map, `lessonPlan` and `lessonRemovedAt`, so the checks rest on what only the
+ * server writes: `creatorId` (the rules protect it), `classLesson` (written by classStartLesson),
+ * and a lesson that sits under a home. A main-app question with a forged `lessonPlan` has none
+ * of these. `lessonDeletingAt` only ever adds refusals; clearing or forging it lets nothing in.
+ */
+
+/** Refuses anyone and anything that may not be deleted for good. Throws a ClassroomError. */
+export function assertDeletableLesson(main: Statement, actorUid: string): void {
+	if (!isClassLesson(main) || !main.statementSettings?.classLesson || !isHomeId(main.parentId)) {
+		// An old lesson (no plan link) and anything that only looks like a lesson end up here.
+		throw new ClassroomError(
+			'failed-precondition',
+			'This lesson cannot be deleted for good',
+			'not-deletable',
+		);
+	}
+	// Co-teachers may remove and restore; only who made the lesson may delete it.
+	if (main.creatorId !== actorUid) {
+		throw new ClassroomError('permission-denied', 'Only the lesson’s creator can delete it');
+	}
+	if (typeof main.statementSettings.lessonRemovedAt !== 'number') {
+		throw new ClassroomError('failed-precondition', 'The lesson is not removed', 'not-removed');
+	}
+	if (!isLessonRemovable(main.statementSettings.lessonPlan)) {
+		throw new ClassroomError(
+			'failed-precondition',
+			'A lesson that is running cannot be deleted',
+			'lesson-running',
+		);
+	}
+}
+
+/** The refusal of every move that could restore or restart a lesson that is being deleted. */
+export function assertNotBeingDeleted(main: Statement): void {
+	if (typeof main.statementSettings?.lessonDeletingAt === 'number') {
+		throw new ClassroomError('failed-precondition', 'The lesson is being deleted', 'being-deleted');
+	}
+}
+
+/**
+ * Checks everything and, in the same transaction, marks the lesson as being deleted, before
+ * any document goes. Returns the lesson, or null when it is already gone. A retry finds the
+ * mark set and passes, so a delete that stopped half-way is finished by the creator.
+ */
+export async function beginLessonDelete(
+	firestore: Firestore,
+	actorUid: string,
+	mainId: string,
+	now: () => number = Date.now,
+): Promise<Statement | null> {
+	const ref = firestore.collection(Collections.statements).doc(mainId);
+
+	return firestore.runTransaction(async (tx) => {
+		const snap = await tx.get(ref);
+		if (!snap.exists) return null;
+		const main = snap.data() as Statement;
+		assertDeletableLesson(main, actorUid);
+		if (typeof main.statementSettings?.lessonDeletingAt !== 'number') {
+			tx.update(ref, { 'statementSettings.lessonDeletingAt': now() });
+		}
+
+		return main;
+	});
+}

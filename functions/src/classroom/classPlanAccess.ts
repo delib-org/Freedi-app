@@ -31,7 +31,20 @@ export async function loadOwnPlan(
 		throw new ClassroomError('permission-denied', 'That lesson plan is not yours');
 	}
 
+	assertNotDeleting(plan, 'lesson plan');
+
 	return plan;
+}
+
+/** A plan or game whose permanent delete has begun gives nothing new: no lesson starts from it. */
+export function assertNotDeleting(item: { deletingAt?: number }, what: string): void {
+	if (typeof item.deletingAt === 'number') {
+		throw new ClassroomError(
+			'failed-precondition',
+			`The ${what} is being deleted`,
+			'being-deleted',
+		);
+	}
 }
 
 /** The game, refused unless it exists under that plan and the actor owns it. */
@@ -47,6 +60,8 @@ export async function loadOwnGame(
 	if (game.ownerUid !== actorUid || game.planId !== planId) {
 		throw new ClassroomError('permission-denied', 'That game is not yours');
 	}
+
+	assertNotDeleting(game, 'game');
 
 	return game;
 }

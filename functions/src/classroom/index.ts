@@ -27,6 +27,7 @@ export { classEditProposal } from './fn_classEditProposal';
 export { classCastVoteFor } from './fn_classCastVoteFor';
 export { classSetLessonStatus } from './fn_classSetLessonStatus';
 export { classSetLessonRemoved } from './fn_classSetLessonRemoved';
+export { classDeleteRemoved } from './fn_classDeleteRemoved';
 export { classCloneLesson } from './fn_classCloneLesson';
 export { classStartLesson } from './fn_classStartLesson';
 export { classResolveCode } from './fn_classResolveCode';

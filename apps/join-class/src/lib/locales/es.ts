@@ -14,6 +14,8 @@ import consoleUi from './consoleUi/es';
 import frontDoor from './frontDoor/es';
 import access from './access/es';
 import planSettings from './planSettings/es';
+import classBar from './classBar/es';
+import permanentDelete from './permanentDelete/es';
 
 const es: Record<string, string> = {
 	...vote,
@@ -596,7 +598,6 @@ const es: Record<string, string> = {
 	'console.class_size.recalc_failed':
 		'El número se guardó, pero las puntuaciones no se recalcularon. Inténtalo de nuevo.',
 	'plan.lesson_only': 'Los cambios aquí son solo para esta clase',
-	'plan.lesson_from': 'Juego: «{{game}}» · Grupo: {{class}}',
 	'teacher.lesson.not_approved':
 		'Tu cuenta de docente aún no está aprobada para trabajar con grupos. Puedes empezar sin grupo.',
 	'plan.intro.text.line_too_long': 'Una línea es demasiado larga. Acórtala a {{max}} caracteres.',
@@ -654,6 +655,8 @@ const es: Record<string, string> = {
 	'share.linkedin': 'Compartir en LinkedIn',
 	'share.copy_link': 'Copiar enlace',
 	...planSettings,
+	...classBar,
+	...permanentDelete,
 };
 
 export default es;

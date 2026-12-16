@@ -15,7 +15,14 @@ import { requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { classHomeTarget, classRef, classTargetFromDoc, teacherHomeTarget } from './classHome';
 import { requireApprovedTeacher } from '../agora/libraryAccess';
-import { actorUserOf, loadOwnGame, loadOwnPlan, requireTeacherAccount } from './classPlanAccess';
+import {
+	actorUserOf,
+	gameRef,
+	loadOwnGame,
+	loadOwnPlan,
+	planRef,
+	requireTeacherAccount,
+} from './classPlanAccess';
 import { requireGameSnapshot } from './cloneLesson';
 import { startLessonUnderHome } from './startLesson';
 import type { StartLessonDeps } from './startLesson';
@@ -107,6 +114,7 @@ export async function startLesson(
 			newMainId,
 			title: game.title,
 			snapshot,
+			guardRefs: [planRef(firestore, planId), gameRef(firestore, planId, gameId)],
 			classLesson: {
 				planId,
 				gameId,

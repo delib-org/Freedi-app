@@ -7,7 +7,7 @@ import type { TableAssignment } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { getMainStatement } from '@/lib/store';
 import { getUserState } from '@/lib/user';
-import { lessonNameOf } from '@/lib/lessonLinks';
+import { classNameOf, lessonNameOf } from '@/lib/lessonLinks';
 import { listMyRegistrations, syncRegistrationWatch } from '@/lib/classroom/registrationData';
 import {
 	TABLES_NEW_REGISTRATION_URL,
@@ -183,7 +183,11 @@ export const RegistrationPage: m.Component = {
 		if (ready && !connected && state.load === 'idle') loadRows(state);
 
 		return m('.registration', [
-			m(TeacherBackBar, { href: `/t/${mid}`, label: main ? lessonNameOf(main) : undefined }),
+			m(TeacherBackBar, {
+				href: `/t/${mid}`,
+				label: main ? lessonNameOf(main) : undefined,
+				lessonClass: main ? classNameOf(main) : undefined,
+			}),
 			m('header.registration__bar', [
 				m('h1.registration__title', t('console.register_ahead')),
 				m(

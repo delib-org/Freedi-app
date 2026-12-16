@@ -1353,8 +1353,12 @@ export type {
 	ClassSetLessonStatusResponse,
 	ClassSetLessonRemovedRequest,
 	ClassSetLessonRemovedResponse,
+	ClassDeleteRemovedRequest,
+	ClassDeleteRemovedResponse,
+	ClassDeleteRefusal,
 	LessonStatusAction,
 } from './models/classroom/classroomCallables';
+export { CLASS_DELETE_REFUSALS } from './models/classroom/classroomCallables';
 
 // Tables (שולחנות): shared table-assignment model and callables contract
 export {

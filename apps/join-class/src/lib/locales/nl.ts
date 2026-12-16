@@ -14,6 +14,8 @@ import consoleUi from './consoleUi/nl';
 import frontDoor from './frontDoor/nl';
 import access from './access/nl';
 import planSettings from './planSettings/nl';
+import classBar from './classBar/nl';
+import permanentDelete from './permanentDelete/nl';
 
 const nl: Record<string, string> = {
 	...vote,
@@ -595,7 +597,6 @@ const nl: Record<string, string> = {
 	'console.class_size.recalc_failed':
 		'Het aantal is opgeslagen, maar de scores zijn niet opnieuw berekend. Probeer het opnieuw.',
 	'plan.lesson_only': 'Wijzigingen hier gelden alleen voor deze les',
-	'plan.lesson_from': 'Spel: "{{game}}" · Klas: {{class}}',
 	'teacher.lesson.not_approved':
 		'Je lerarenaccount is nog niet goedgekeurd voor klassen. Je kunt zonder klas beginnen.',
 	'plan.intro.text.line_too_long': 'Een regel is te lang. Kort hem in tot {{max}} tekens.',
@@ -654,6 +655,8 @@ const nl: Record<string, string> = {
 	'share.linkedin': 'Delen via LinkedIn',
 	'share.copy_link': 'Link kopiëren',
 	...planSettings,
+	...classBar,
+	...permanentDelete,
 };
 
 export default nl;

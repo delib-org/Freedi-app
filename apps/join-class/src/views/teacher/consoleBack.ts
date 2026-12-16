@@ -1,8 +1,9 @@
 import m from 'mithril';
+import type { Statement } from '@freedi/shared-types';
 import { CLASS_PLANS_COLLECTION } from '@freedi/shared-types';
 import { db, doc, getDoc } from '@/lib/firebase';
 import { getMainStatement } from '@/lib/store';
-import { linkOf, planPathOf } from '@/lib/lessonLinks';
+import { classNameOf, linkOf, planPathOf } from '@/lib/lessonLinks';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
 
@@ -38,14 +39,31 @@ export interface BackTarget {
 	label: string;
 }
 
+/** The lesson on screen for the route's `mid` (any loaded lesson when there is no mid), or null. */
+function loadedLesson(routeMid?: string): Statement | null {
+	const loaded = getMainStatement();
+	// a lesson left over from another route's mid is not this route's lesson
+	const same = loaded && (!routeMid || loaded.statementId === routeMid);
+
+	return same ? loaded : null;
+}
+
+/**
+ * The class of the route's lesson for the teacher bar: undefined until the lesson is loaded
+ * (nothing is shown rather than a wrong "no class"), '' for a lesson held with no class.
+ */
+export function lessonClassOf(routeMid?: string): string | undefined {
+	const main = loadedLesson(routeMid);
+
+	return main ? classNameOf(main) : undefined;
+}
+
 /**
  * Where "back" goes from the lesson on screen, and what it is called. `routeMid` is the
  * route's lesson: a loaded lesson with another id is not loaded yet.
  */
 export function planBack(routeMid?: string): BackTarget {
-	const loaded = getMainStatement();
-	// a lesson left over from another route's mid is not this route's lesson
-	const main = loaded && (!routeMid || loaded.statementId === routeMid) ? loaded : null;
+	const main = loadedLesson(routeMid);
 	if (!main) return { href: '/t', label: t('classPlan.parent') };
 	const link = linkOf(main);
 	if (link.legacy) return { href: planPathOf(link.planId), label: main.statement };

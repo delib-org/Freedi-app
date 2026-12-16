@@ -122,6 +122,9 @@ export const RATE_BUDGETS = {
 	// projector share one uid, hence room for two screens and retries.
 	classSupportBySide: classBudget('classSupportBySide', 1200),
 	classRegistrationSupport: classBudget('classRegistrationSupport', 1200),
+	// Permanent delete of a removed plan, game or lesson, per uid + item. A teacher clears a
+	// handful at a time; each call can read and delete thousands of documents.
+	classDeleteRemoved: classBudget('classDeleteRemoved', 60),
 	// Taps at a table (pen, speaker, step), per uid + table.
 	classTableStep: classBudget('classTableStep', 600),
 } as const;
