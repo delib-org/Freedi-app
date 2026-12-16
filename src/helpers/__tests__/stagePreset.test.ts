@@ -63,6 +63,26 @@ describe('applyStagePreset', () => {
 		expect(fields['statementSettings.enableAddVotingOption']).toBe(false);
 	});
 
+	describe('votingStartedAt', () => {
+		const KEY = 'questionSettings.votingStartedAt';
+
+		it('is stamped when voting opens, and only then', () => {
+			expect(applyStagePreset(question(), 2, NOW)[KEY]).toBe(NOW);
+			expect(applyStagePreset(question(), 1, NOW)).not.toHaveProperty([KEY]);
+		});
+
+		it('survives restoring the preset during the vote', () => {
+			const open = writeFields(question(), applyStagePreset(question(), 2, NOW));
+			expect(applyStagePreset(open, 2, NOW + 5)).not.toHaveProperty([KEY]);
+		});
+
+		it('restarts when the question went back to rating in between', () => {
+			const open = writeFields(question(), applyStagePreset(question(), 2, NOW));
+			const rating = writeFields(open, applyStagePreset(open, 1, NOW + 1));
+			expect(applyStagePreset(rating, 2, NOW + 5)[KEY]).toBe(NOW + 5);
+		});
+	});
+
 	describe('evaluationUI', () => {
 		const withUI = (evaluationUI: EvaluationUI) =>
 			question({ evaluationSettings: { evaluationUI } } as Partial<Statement>);

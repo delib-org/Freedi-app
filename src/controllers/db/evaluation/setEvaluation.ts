@@ -21,6 +21,7 @@ import {
 } from '@/utils/firebaseUtils';
 import { auth, functions } from '../config';
 import { logError } from '@/utils/errorHandling';
+import { isVotingQuestion } from '@/helpers/ballot';
 import { logEvaluation } from '@/controllers/db/researchLogs/researchLogger';
 
 export async function setEvaluationToDB(
@@ -146,6 +147,15 @@ export function setEvaluationUIType(statementId: string, evaluationUI: Evaluatio
  */
 export function setParticipationMode(statement: Statement, mode: EvaluationUI): void {
 	setEvaluationUIType(statement.statementId, mode);
+
+	if (mode === EvaluationUI.voting && !isVotingQuestion(statement)) {
+		setStatementSettingToDB({
+			statement,
+			property: 'votingStartedAt',
+			newValue: getCurrentTimestamp(),
+			settingsSection: 'questionSettings',
+		});
+	}
 
 	let evalType: evaluationType;
 	switch (mode) {

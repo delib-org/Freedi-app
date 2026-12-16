@@ -281,6 +281,8 @@ The same three labels and keys are used in `HostHubSheet`, `LiveNowCard` (full a
 | Rate | `enableEvaluation` | Participants can rate and vote | המשתתפים יכולים לדרג ולהצביע | new `Participants can rate and vote` | `Accepting ratings`, `host.acceptingResponses`, `Accepting responses` |
 | Live | `showEvaluation` | Show live results | הצגת תוצאות חיות | `Participants see live results` (key kept, value changed: the switch now governs hosts and authors too) | `Live results for participants` |
 
+**Ballot (added 2026-12-16).** One choice, "Answers shown in voting" / תשובות שמוצגות בהצבעה, offered in Host tools during Voting, in the Top answers drawer and in Advanced settings. Values: "Show all answers", "Only the top answers" / רק התשובות המובילות (`ballot.topOnly`), "Only answers selected in the card-stack rating". "Top" means what "Which answers count as top" selects. Answers added during the vote always join it. Retired: the separate switch "Show Top Results Only".
+
 The rate switch names voting because it controls voting too.
 
 The existing descriptions stay. `host.allowAddAnswersDesc` HE changes "מנחים" to "מארחים". `host.liveDesc` becomes "Presenter mode, PIN and QR, who can add, rate and vote, live results, close date" / "מצב מציג, קוד PIN ו-QR, מי יכול להוסיף, לדרג ולהצביע, תוצאות בזמן אמת, מועד סגירה".

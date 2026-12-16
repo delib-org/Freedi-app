@@ -14,6 +14,7 @@ import {
 	StatementType,
 	evaluationType,
 } from '@freedi/shared-types';
+import { setBallotScopeToDB } from '@/controllers/db/vote/setBallotScope';
 import TopAnswersPanel from '../TopAnswersPanel';
 import {
 	requestTopOptionsRecompute,
@@ -43,6 +44,10 @@ jest.mock('@/controllers/db/evaluation/setEvaluation', () => ({
 
 jest.mock('@/controllers/db/statementSettings/setStatementSettings', () => ({
 	setStatementSettingToDB: jest.fn(),
+}));
+
+jest.mock('@/controllers/db/vote/setBallotScope', () => ({
+	setBallotScopeToDB: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('@/controllers/db/statements/setTopAnswersSettings', () => {
@@ -435,20 +440,31 @@ describe('TopAnswersPanel', () => {
 			);
 		});
 
-		it('writes votingOptionsSource when only the selected options are chosen', () => {
+		it.each([
+			['ballot.topOnly', 'top'],
+			['Only options selected in the card-stack evaluation', 'positivelyEvaluated'],
+		])('"%s" sets the ballot to %s', (name, scope) => {
 			render(<TopAnswersPanel statement={votingQuestion()} />);
 			openPanel();
 
-			fireEvent.click(
-				screen.getByRole('radio', { name: 'Only options selected in the card-stack evaluation' }),
-			);
+			fireEvent.click(screen.getByRole('radio', { name }));
 
-			expect(mockSetSetting).toHaveBeenCalledWith(
-				expect.objectContaining({
-					property: 'votingOptionsSource',
-					newValue: 'positivelyEvaluated',
-					settingsSection: 'statementSettings',
-				}),
+			expect(setBallotScopeToDB).toHaveBeenCalledWith(
+				expect.objectContaining({ statementId: 'q-1' }),
+				scope,
+			);
+		});
+
+		it('lets participants add answers during the vote, writing both add flags', () => {
+			render(<TopAnswersPanel statement={votingQuestion()} />);
+			openPanel();
+
+			fireEvent.click(screen.getByRole('switch', { name: 'Participants can add answers' }));
+
+			['enableAddEvaluationOption', 'enableAddVotingOption'].forEach((property) =>
+				expect(mockSetSetting).toHaveBeenCalledWith(
+					expect.objectContaining({ property, newValue: true }),
+				),
 			);
 		});
 	});

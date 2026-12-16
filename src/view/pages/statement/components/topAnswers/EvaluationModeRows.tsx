@@ -4,17 +4,13 @@ import { EvaluationUI, Statement, StatementType } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { setParticipationMode } from '@/controllers/db/evaluation/setEvaluation';
 import { setStatementSettingToDB } from '@/controllers/db/statementSettings/setStatementSettings';
-
-type VotingOptionsSource = 'all' | 'positivelyEvaluated';
+import { setBallotScopeToDB } from '@/controllers/db/vote/setBallotScope';
+import { BALLOT_SCOPE_OPTIONS, BallotScope, getBallotScope } from '@/helpers/ballot';
+import { canParticipantsAddAnswers } from '../questionScreen/questionScreenLogic';
+import { ALLOW_ADD_ANSWERS_KEYS } from '../settings/components/allowAddAnswers/AllowAddAnswersToggle';
 
 interface ModeOption {
 	value: EvaluationUI;
-	label: string;
-	hint: string;
-}
-
-interface SourceOption {
-	value: VotingOptionsSource;
 	label: string;
 	hint: string;
 }
@@ -32,22 +28,14 @@ const MODE_OPTIONS: ReadonlyArray<ModeOption> = [
 	},
 ];
 
-const SOURCE_OPTIONS: ReadonlyArray<SourceOption> = [
-	{ value: 'all', label: 'Show all options', hint: 'Show all options' },
-	{
-		value: 'positivelyEvaluated',
-		label: 'Only options selected in the card-stack evaluation',
-		hint: 'Options the group rated positively in the card-stack evaluation',
-	},
-];
-
 interface EvaluationModeRowsProps {
 	statement: Statement;
 }
 
 /**
  * Top-of-panel rows of the Top Answers drawer: how the question is evaluated
- * (card stacks or voting) and, when voting, which options the ballot lists.
+ * (card stacks or voting) and, when voting, which answers the ballot lists and
+ * whether participants can add more.
  * Writes the same fields as the advanced-settings EvaluationModeControls.
  */
 const EvaluationModeRows: FC<EvaluationModeRowsProps> = ({ statement }) => {
@@ -57,15 +45,24 @@ const EvaluationModeRows: FC<EvaluationModeRowsProps> = ({ statement }) => {
 
 	const mode = statement.evaluationSettings?.evaluationUI ?? EvaluationUI.suggestions;
 	const isVoting = mode === EvaluationUI.voting;
-	const source: VotingOptionsSource = statement.statementSettings?.votingOptionsSource ?? 'all';
+	const scope = getBallotScope(statement);
+	const canAdd = canParticipantsAddAnswers(statement);
 
-	function handleSourceChange(value: VotingOptionsSource): void {
-		setStatementSettingToDB({
-			statement,
-			property: 'votingOptionsSource',
-			newValue: value,
-			settingsSection: 'statementSettings',
+	function handleScopeChange(value: BallotScope): void {
+		setBallotScopeToDB(statement, value).catch(() => {
+			// Already logged with context in setBallotScopeToDB.
 		});
+	}
+
+	function handleAddChange(newValue: boolean): void {
+		ALLOW_ADD_ANSWERS_KEYS.forEach((property) =>
+			setStatementSettingToDB({
+				statement,
+				property,
+				newValue,
+				settingsSection: 'statementSettings',
+			}),
+		);
 	}
 
 	return (
@@ -107,23 +104,42 @@ const EvaluationModeRows: FC<EvaluationModeRowsProps> = ({ statement }) => {
 							role="radiogroup"
 							aria-label={t('Options shown in voting')}
 						>
-							{SOURCE_OPTIONS.map((option) => (
+							{BALLOT_SCOPE_OPTIONS.map((option) => (
 								<button
 									key={option.value}
 									type="button"
 									role="radio"
-									aria-checked={source === option.value}
+									aria-checked={scope === option.value}
 									title={t(option.hint)}
 									className={clsx(
 										'admin-drawer__segment',
-										source === option.value && 'admin-drawer__segment--active',
+										scope === option.value && 'admin-drawer__segment--active',
 									)}
-									onClick={() => handleSourceChange(option.value)}
+									onClick={() => handleScopeChange(option.value)}
 								>
 									{t(option.label)}
 								</button>
 							))}
 						</div>
+					</div>
+					<div className="admin-drawer__row">
+						<div className="admin-drawer__row-main">
+							<span className="admin-drawer__row-label">{t('Participants can add answers')}</span>
+							<button
+								type="button"
+								role="switch"
+								aria-checked={canAdd}
+								aria-label={t('Participants can add answers')}
+								className={clsx('admin-drawer__toggle', canAdd && 'admin-drawer__toggle--on')}
+								onClick={() => handleAddChange(!canAdd)}
+							>
+								<span className="admin-drawer__toggle-track" />
+								<span className="admin-drawer__toggle-knob" />
+							</button>
+						</div>
+						{canAdd && scope !== 'all' && (
+							<p className="admin-drawer__row-help">{t('ballot.newAnswersJoin')}</p>
+						)}
 					</div>
 				</section>
 			)}

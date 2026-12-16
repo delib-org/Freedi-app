@@ -1,6 +1,6 @@
 import React, { FC, useState, useEffect } from 'react';
 import { Statement, StatementSettings, evaluationType } from '@freedi/shared-types';
-import { Lock, Award, Send, RefreshCw } from 'lucide-react';
+import { Lock, Send, RefreshCw } from 'lucide-react';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { setMaxVotesPerUser } from '@/controllers/db/evaluation/setEvaluation';
 import { requestRecalculateEvaluations } from '@/controllers/db/evaluation/recalculateEvaluations';
@@ -93,11 +93,7 @@ const EvaluationSettings: FC<EvaluationSettingsProps> = ({
 			{/* The evaluation method / rating scale / show-results / enable-voting
 			    controls live in InstantSettings (the hero panel) — do not add
 			    duplicates here. */}
-			<EvaluationModeControls
-				statement={statement}
-				settings={settings}
-				handleSettingChange={handleSettingChange}
-			/>
+			<EvaluationModeControls statement={statement} />
 			{/* Vote Limiting */}
 			{(settings.evaluationType ?? evaluationType.range) === evaluationType.singleLike && (
 				<div className={styles.voteLimitSection}>
@@ -132,13 +128,6 @@ const EvaluationSettings: FC<EvaluationSettingsProps> = ({
 				</div>
 			)}
 
-			<ToggleSwitch
-				isChecked={settings.inVotingGetOnlyResults ?? false}
-				onChange={(checked) => handleSettingChange('inVotingGetOnlyResults', checked)}
-				label={t('Show Top Results Only')}
-				description={t('Display only highest-rated options in voting view')}
-				icon={Award}
-			/>
 			<ToggleSwitch
 				isChecked={settings.isSubmitMode ?? false}
 				onChange={(checked) => handleSettingChange('isSubmitMode', checked)}

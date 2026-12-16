@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { EvaluationUI, Statement, StatementType } from '@freedi/shared-types';
 import { renderWithProviders } from '@/test-utils/test-utils';
 import { setStagePresetToDB } from '@/controllers/db/statements/setStagePreset';
+import { setBallotScopeToDB } from '@/controllers/db/vote/setBallotScope';
 import HostHubSheet from '../HostHubSheet';
 
 jest.mock('@/controllers/hooks/useTranslation', () => ({
@@ -12,6 +13,8 @@ jest.mock('@/controllers/hooks/useTranslation', () => ({
 jest.mock('@/controllers/db/statements/setStagePreset', () => ({
 	setStagePresetToDB: jest.fn(),
 }));
+jest.mock('@/controllers/db/vote/setBallotScope', () => ({ setBallotScopeToDB: jest.fn() }));
+jest.mock('../../../hooks/useBallot', () => ({ useBallot: () => [] }));
 jest.mock('@/services/analytics', () => ({ uxAnalytics: { settingChanged: jest.fn() } }));
 jest.mock('../../settings/useStatementSettingsHandlers', () => ({
 	useStatementSettingsHandlers: () => ({ handleSettingChange: jest.fn() }),
@@ -95,6 +98,43 @@ describe('HostHubSheet stage preset', () => {
 		savePreset.mockRejectedValue(new Error('denied'));
 		renderSheet(makeStatement(false));
 		fireEvent.click(screen.getByTestId('host-stage-2'));
+		await waitFor(() =>
+			expect(screen.getByText('Could not save. Please try again.')).toBeInTheDocument(),
+		);
+	});
+});
+
+describe('HostHubSheet ballot choice', () => {
+	const setScope = setBallotScopeToDB as jest.MockedFunction<typeof setBallotScopeToDB>;
+	const voting = {
+		...makeStatement(false),
+		evaluationSettings: { evaluationUI: EvaluationUI.voting },
+	} as Statement;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		setScope.mockResolvedValue(undefined);
+	});
+
+	it('is offered only while the question votes', () => {
+		renderSheet(makeStatement(false));
+		expect(screen.queryByTestId('host-ballot')).not.toBeInTheDocument();
+	});
+
+	it('starts on all answers and saves top answers only', async () => {
+		renderSheet(voting);
+		expect(screen.getByTestId('host-ballot-all')).toHaveAttribute('aria-checked', 'true');
+
+		fireEvent.click(screen.getByTestId('host-ballot-top'));
+
+		expect(setScope).toHaveBeenCalledWith(voting, 'top');
+		await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument());
+	});
+
+	it('says so when the write fails', async () => {
+		setScope.mockRejectedValue(new Error('denied'));
+		renderSheet(voting);
+		fireEvent.click(screen.getByTestId('host-ballot-top'));
 		await waitFor(() =>
 			expect(screen.getByText('Could not save. Please try again.')).toBeInTheDocument(),
 		);

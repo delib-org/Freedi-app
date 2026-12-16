@@ -7,7 +7,7 @@ import useWindowDimensions from '@/controllers/hooks/useWindowDimensions';
 
 import { useSelector } from 'react-redux';
 import { statementSelectorById } from '@/redux/statements/statementsSlice';
-import { Statement, StatementType } from '@freedi/shared-types';
+import { Statement } from '@freedi/shared-types';
 import { guardScoreSort } from '../../../questionScreen/canSeeScore';
 
 interface VotingAreaProps {
@@ -35,27 +35,16 @@ const VotingArea: FC<VotingAreaProps> = ({
 	const statement = useSelector(statementSelectorById(statementId));
 	const { width } = useWindowDimensions();
 
-	// Memoize filtered options to prevent recalculation on every render
-	const filteredOptions = useMemo(() => {
-		if (!statement) return [];
-
-		const defaultOptions = statement.statementSettings?.inVotingGetOnlyResults
-			? subStatements.filter((st) => st.isResult)
-			: subStatements.filter((st) => st.statementType === StatementType.option);
-
-		return subStatements || defaultOptions;
-	}, [statement, subStatements]);
-
 	// Memoize sorted options to prevent expensive sort on every render
 	const options = useMemo(() => {
 		if (!statement) return [];
 
 		return getSortedVotingOptions({
 			statement,
-			subStatements: filteredOptions,
+			subStatements,
 			sort: sort && guardScoreSort(sort, showTallies),
 		});
-	}, [statement, filteredOptions, sort, showTallies]);
+	}, [statement, subStatements, sort, showTallies]);
 
 	const optionsCount = options.length;
 	const shouldShowVerticalBar = useMemo(

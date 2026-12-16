@@ -36,6 +36,7 @@ import {
 } from '../settings/components/choseBy/resultsRangeConfig';
 import { setRatingScale } from '@/controllers/db/evaluation/setEvaluation';
 import { setStatementSettingToDB } from '@/controllers/db/statementSettings/setStatementSettings';
+import { getBallotScope, isVotingQuestion } from '@/helpers/ballot';
 import ManualOrderModal from './ManualOrderModal';
 import EvaluationModeRows from './EvaluationModeRows';
 import styles from './TopAnswersPanel.module.scss';
@@ -46,8 +47,8 @@ import styles from './TopAnswersPanel.module.scss';
  *
  * The same four controls the Join app's FacilitatorPanel puts in a facilitator's
  * hand during a live session, writing the same Firestore fields, so a question
- * behaves identically whichever app the admin is standing in. Everything here
- * is a *marking* decision — no answer is ever hidden from participants by it.
+ * behaves identically whichever app the admin is standing in. The marks
+ * hide nothing, except on a ballot set to top answers only.
  *
  * The drawer chrome (handle, backdrop, panel, rows, segmented controls) is the
  * shared `admin-drawer` molecule, also used by MapAdminPanel.
@@ -613,9 +614,11 @@ const TopAnswersPanel: FC<TopAnswersPanelProps> = ({ statement }) => {
 						</div>
 
 						<p className="admin-drawer__row-help">
-							{t(
-								'Top answers are highlighted for everyone. Nothing is hidden — every answer stays in the list.',
-							)}
+							{isVotingQuestion(statement) && getBallotScope(statement) === 'top'
+								? t('ballot.topOnlyHint')
+								: t(
+										'Top answers are highlighted for everyone. Nothing is hidden — every answer stays in the list.',
+									)}
 						</p>
 					</div>
 				</section>

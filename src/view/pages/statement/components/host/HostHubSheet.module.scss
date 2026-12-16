@@ -46,6 +46,23 @@
 		}
 	}
 
+	&__ballot {
+		padding-block-end: var(--space-xs);
+		border-block-end: 1px solid var(--border-subtle);
+	}
+
+	&__ballotTitle {
+		display: block;
+		margin-block-end: var(--space-2xs);
+		font-size: 14px;
+	}
+
+	&__ballotNote {
+		margin: 0;
+		font-size: var(--font-size-xs);
+		color: var(--text-meta);
+	}
+
 	&__toggle {
 		display: flex;
 		align-items: center;

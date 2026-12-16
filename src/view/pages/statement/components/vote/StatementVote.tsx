@@ -20,27 +20,14 @@ import ActionToast from '@/view/components/atomic/molecules/ActionToast';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { StatementContext } from '../../StatementCont';
 import { Statement, QuestionStep } from '@freedi/shared-types';
-import { statementSubsSelector } from '@/redux/statements/statementsSlice';
-import { useSelector } from 'react-redux';
-import { filterVotingOptions, topVotingOptions } from './votingOptionsFilter';
+import { useBallot } from '../../hooks/useBallot';
 
 const StatementVote: FC = () => {
 	// * Hooks * //
 	const { t } = useTranslation();
 	const { statement } = useContext(StatementContext);
-	const inVotingGetOnlyResults = statement?.statementSettings?.inVotingGetOnlyResults;
-	const topOptionsCount = statement?.resultsSettings?.numberOfResults ?? 3;
-
-	const _allSubStatements = useSelector(statementSubsSelector(statement?.statementId));
-	const _subStatements = filterVotingOptions(
-		_allSubStatements,
-		statement?.statementSettings?.votingOptionsSource,
-	);
-
 	const { facts: scoreFacts } = useQuestionScoreAccess(statement);
-	const subStatements = inVotingGetOnlyResults
-		? topVotingOptions(_subStatements, topOptionsCount, areResultsOffForEveryone(scoreFacts))
-		: _subStatements;
+	const subStatements = useBallot(statement, areResultsOffForEveryone(scoreFacts));
 
 	const currentStep = statement?.questionSettings?.currentStep;
 	const isCurrentStepVoting = currentStep === QuestionStep.voting;
