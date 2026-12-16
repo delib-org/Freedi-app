@@ -94,8 +94,16 @@ describe('setTopAnswersSettings', () => {
 			expect(getActiveRankBy(target)).toBe(SortType.newest);
 		});
 
-		it('defaults to agreement on an unconfigured question', () => {
-			expect(getActiveRankBy(statement())).toBe(SortType.accepted);
+		it('shows newest first on an unconfigured question, the order the list opens in', () => {
+			// The list (SuggestionCards) falls back to newest; showing agreement
+			// here told the host the wrong order (IA spec defect 5).
+			expect(getActiveRankBy(statement())).toBe(SortType.newest);
+		});
+
+		it('reports a stored order the panel has no choice for, so it can name it', () => {
+			const target = statement({ statementSettings: { defaultSortType: SortType.mostUpdated } });
+
+			expect(getActiveRankBy(target)).toBe(SortType.mostUpdated);
 		});
 	});
 

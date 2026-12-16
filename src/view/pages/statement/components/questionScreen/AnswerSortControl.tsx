@@ -2,20 +2,10 @@ import { FC, ReactNode, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSelector } from 'react-redux';
 import clsx from 'clsx';
-import {
-	ArrowUpDown,
-	Check,
-	ChevronDown,
-	Eye,
-	EyeOff,
-	Handshake,
-	RefreshCw,
-	Shuffle,
-	Sparkles,
-	Users,
-} from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { SortType, Statement } from '@freedi/shared-types';
 import Sheet from '@/view/components/atomic/molecules/Sheet/Sheet';
+import { CONCEPT_ICONS } from '@/view/components/icons/conceptIcons';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useShowHiddenCards } from '@/controllers/hooks/useShowHiddenCards';
 import {
@@ -34,12 +24,22 @@ import { useAnswersView } from './useAnswersView';
 
 const ICON_SIZE = 18;
 
+// Same glyph per order as Answer settings. Newest is a clock, not sparkles:
+// sparkles mark AI work elsewhere (IA spec §7).
+const {
+	newest: NewestIcon,
+	mostUpdated: MostUpdatedIcon,
+	mostJoined: MostJoinedIcon,
+	random: RandomIcon,
+	agreement: AgreementIcon,
+	order: OrderIcon,
+} = CONCEPT_ICONS;
 const SORT_ICONS: Readonly<Partial<Record<SortType, ReactNode>>> = {
-	[SortType.newest]: <Sparkles size={ICON_SIZE} aria-hidden="true" />,
-	[SortType.mostUpdated]: <RefreshCw size={ICON_SIZE} aria-hidden="true" />,
-	[SortType.mostJoined]: <Users size={ICON_SIZE} aria-hidden="true" />,
-	[SortType.random]: <Shuffle size={ICON_SIZE} aria-hidden="true" />,
-	[SortType.accepted]: <Handshake size={ICON_SIZE} aria-hidden="true" />,
+	[SortType.newest]: <NewestIcon size={ICON_SIZE} aria-hidden="true" />,
+	[SortType.mostUpdated]: <MostUpdatedIcon size={ICON_SIZE} aria-hidden="true" />,
+	[SortType.mostJoined]: <MostJoinedIcon size={ICON_SIZE} aria-hidden="true" />,
+	[SortType.random]: <RandomIcon size={ICON_SIZE} aria-hidden="true" />,
+	[SortType.accepted]: <AgreementIcon size={ICON_SIZE} aria-hidden="true" />,
 };
 
 interface AnswerSortControlProps {
@@ -121,7 +121,7 @@ const AnswerSortControl: FC<AnswerSortControlProps> = ({ statement, isHost }) =>
 				aria-label={`${t('Sort answers')}: ${currentLabel}`}
 				data-testid="answer-sort-chip"
 			>
-				<ArrowUpDown size={16} aria-hidden="true" />
+				<OrderIcon size={16} aria-hidden="true" />
 				<span className={styles.sortChip__label}>{currentLabel}</span>
 				<ChevronDown size={14} aria-hidden="true" className={styles.sortChip__chevron} />
 			</button>

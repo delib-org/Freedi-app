@@ -6,14 +6,19 @@ import { setBallotScopeToDB } from '@/controllers/db/vote/setBallotScope';
 import { BALLOT_SCOPE_OPTIONS, BallotScope, getBallotScope } from '@/helpers/ballot';
 import { uxAnalytics } from '@/services/analytics';
 import MultiSwitch from '@/view/components/switch/multiSwitch/MultiSwitch';
+import { CONCEPT_ICONS } from '@/view/components/icons/conceptIcons';
+import { BALLOT_ICONS } from '../../../topAnswers/answerSettingsOptions';
 import styles from './EnhancedAdvancedSettings.module.scss';
 
 interface EvaluationModeControlsProps {
 	statement: Statement;
 }
 
+const RateIcon = CONCEPT_ICONS.rateAnswers;
+const VoteIcon = CONCEPT_ICONS.voteForOne;
+
 /**
- * How people evaluate the options: card stacks (default) or voting, and which
+ * How participants respond: rate answers (default) or vote for one, and which
  * answers the ballot lists (it can be set before voting opens). Writes the same
  * evaluationSettings.evaluationUI field as the Instant Settings switch.
  */
@@ -37,17 +42,19 @@ const EvaluationModeControls: FC<EvaluationModeControlsProps> = ({ statement }) 
 
 	return (
 		<>
-			<h4 className={styles.sectionTitle}>{t('Evaluation method')}</h4>
+			<h4 className={styles.sectionTitle}>{t('How do participants respond?')}</h4>
 			<MultiSwitch
 				options={[
 					{
-						label: t('Card stacks'),
+						label: t('Rate ideas'),
 						value: EvaluationUI.suggestions,
+						icon: <RateIcon aria-hidden />,
 						toolTip: t('Everyone scores each suggestion, one card at a time'),
 					},
 					{
-						label: t('Voting'),
+						label: t('Vote for one'),
 						value: EvaluationUI.voting,
+						icon: <VoteIcon aria-hidden />,
 						toolTip: t('Each person picks a single option'),
 					},
 				]}
@@ -56,11 +63,11 @@ const EvaluationModeControls: FC<EvaluationModeControlsProps> = ({ statement }) 
 			/>
 			<h4 className={styles.sectionTitle}>{t('Options shown in voting')}</h4>
 			<MultiSwitch
-				options={BALLOT_SCOPE_OPTIONS.map(({ value, label, hint }) => ({
-					value,
-					label: t(label),
-					toolTip: t(hint),
-				}))}
+				options={BALLOT_SCOPE_OPTIONS.map(({ value, label, hint }) => {
+					const Icon = BALLOT_ICONS[value];
+
+					return { value, label: t(label), icon: <Icon aria-hidden />, toolTip: t(hint) };
+				})}
 				onClick={handleScopeChange}
 				currentValue={getBallotScope(statement)}
 			/>

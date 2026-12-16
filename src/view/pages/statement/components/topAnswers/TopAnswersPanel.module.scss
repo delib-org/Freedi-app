@@ -1,6 +1,6 @@
-// Top Answers admin panel — panel-specific rules only. The handle, drawer,
-// sections, rows, segmented controls and sliders all come from the shared
-// `admin-drawer` molecule (src/view/style/molecules/_admin-drawer.scss).
+// Answer settings (TopAnswersPanel) — panel-specific rules only. The handle,
+// drawer, groups, choices and sliders all come from the shared `admin-drawer`
+// and `choice-group` molecules (src/view/style/molecules/).
 
 // The cluster map's admin handle sits vertically centred by default. Two panels
 // can be on screen at once only on the map screen, where this one is not

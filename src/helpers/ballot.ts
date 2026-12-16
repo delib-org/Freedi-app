@@ -27,7 +27,7 @@ export interface BallotScopeOption {
 
 /** i18n keys of the choice, shared by every screen that offers it. */
 export const BALLOT_SCOPE_OPTIONS: ReadonlyArray<BallotScopeOption> = [
-	{ value: 'all', label: 'Show all options', hint: 'Show all options' },
+	{ value: 'all', label: 'ballot.all', hint: 'ballot.all' },
 	{ value: 'top', label: 'ballot.topOnly', hint: 'ballot.topOnlyHint' },
 	{
 		value: 'positivelyEvaluated',
