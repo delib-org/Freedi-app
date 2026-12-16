@@ -6369,5 +6369,6 @@
   "answerSettings.orderNotInVote": "La votación no usa este orden.",
   "answerSettings.orderWillDelete": "Elegir otro orden borra este.",
   "answerSettings.now": "Ahora:",
-  "answerSettings.backendOrder": "Orden del sistema"
+  "answerSettings.backendOrder": "Orden del sistema",
+  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas."
 }

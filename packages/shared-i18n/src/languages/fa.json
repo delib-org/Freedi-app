@@ -6367,5 +6367,6 @@
   "answerSettings.orderNotInVote": "رأی‌گیری از این ترتیب استفاده نمی‌کند.",
   "answerSettings.orderWillDelete": "انتخاب ترتیبی دیگر این ترتیب را پاک می‌کند.",
   "answerSettings.now": "اکنون:",
-  "answerSettings.backendOrder": "ترتیب سیستم"
+  "answerSettings.backendOrder": "ترتیب سیستم",
+  "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند."
 }
