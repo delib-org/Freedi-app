@@ -21,6 +21,36 @@
 	content-visibility: auto;
 	contain-intrinsic-size: auto 140px;
 
+	> * {
+		transition:
+			transform var(--motion-base) var(--motion-ease),
+			box-shadow var(--motion-base) var(--motion-ease);
+	}
+
+	// A card travelling to its new place after the reader re-sorts: it rises
+	// above the others while it moves, so the reshuffle is felt, not just seen.
+	// Paint containment would clip the shadow, so it is lifted for the trip.
+	&--lifting {
+		position: relative;
+		z-index: 1;
+		content-visibility: visible;
+
+		> * {
+			transform: scale(1.02);
+			box-shadow: var(--shadow-floating);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		> * {
+			transition: none;
+		}
+
+		&--lifting > * {
+			transform: none;
+		}
+	}
+
 	// Drawn inside the card: paint containment clips anything outside the box.
 	&--focused > * {
 		outline: 2px solid var(--accent-violet);

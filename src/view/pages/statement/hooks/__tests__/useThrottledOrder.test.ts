@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { useThrottledOrder } from '../useThrottledOrder';
+import { useThrottledOrder, useThrottledOrderWithIntent } from '../useThrottledOrder';
 
 interface Item {
 	id: string;
@@ -136,5 +136,56 @@ describe('useThrottledOrder', () => {
 		rerender({ items: make('a', 'b', 'c') });
 
 		expect(ids(result.current)).toEqual(['a', 'b', 'c']);
+	});
+});
+
+describe('useThrottledOrderWithIntent', () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+	});
+
+	afterEach(() => {
+		jest.clearAllTimers();
+		jest.useRealTimers();
+	});
+
+	const render = (items: Item[], intentKey: string) =>
+		renderHook((props) => useThrottledOrderWithIntent(props.items, getId, props), {
+			initialProps: { items, intentKey, intervalMs: INTERVAL },
+		});
+
+	it('starts with the intent it was given', () => {
+		const { result } = render(make('a', 'b'), 'newest');
+
+		expect(result.current.appliedIntentKey).toBe('newest');
+	});
+
+	it('reports the new intent in the same render as the order it brought', () => {
+		const { result, rerender } = render(make('a', 'b', 'c'), 'newest');
+
+		rerender({ items: make('c', 'b', 'a'), intentKey: 'oldest', intervalMs: INTERVAL });
+
+		expect(ids(result.current.items)).toEqual(['c', 'b', 'a']);
+		expect(result.current.appliedIntentKey).toBe('oldest');
+	});
+
+	it('keeps the intent on a live reorder under the same ordering', () => {
+		const { result, rerender } = render(make('a', 'b', 'c'), 'accepted');
+
+		act(() => {
+			jest.advanceTimersByTime(INTERVAL);
+		});
+		rerender({ items: make('b', 'a', 'c'), intentKey: 'accepted', intervalMs: INTERVAL });
+
+		expect(ids(result.current.items)).toEqual(['b', 'a', 'c']);
+		expect(result.current.appliedIntentKey).toBe('accepted');
+	});
+
+	it('records a new intent even when the order does not change', () => {
+		const { result, rerender } = render(make('a', 'b'), 'newest');
+
+		rerender({ items: make('a', 'b'), intentKey: 'random-1', intervalMs: INTERVAL });
+
+		expect(result.current.appliedIntentKey).toBe('random-1');
 	});
 });
