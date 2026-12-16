@@ -14,14 +14,11 @@ import { cleaned, emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { gamePathOf } from '@/lib/lessonLinks';
 import {
 	FILTER_ALL,
-	FILTER_NO_CLASS,
 	buildAllPlanRows,
 	buildPlanRows,
-	classesOf,
 	copySources,
 	gameSections,
 	lessonsOfClass,
-	showsClassFilter,
 	visibleLessons,
 	type CopySource,
 	type GameSection,
@@ -32,14 +29,17 @@ import type { RemovalTarget } from '@/lib/removalTargets';
 import { planIsRemovedOf, planRemovableOf, planTargetOf } from './planRemoval';
 import { NotYourLesson } from './NotYourLesson';
 import { renderPickList, type SourcesLoad } from './PlanPickList';
-import { renderChip, renderLessonActions, renderLessonName, rowAriaName } from './LessonRow';
+import { renderLessonRow } from './LessonRow';
 import {
-	renderRemove,
-	renderRemoveAnnouncer,
-	renderRemovedStrip,
-	resetRemoveState,
-	wasRemovedHere,
-} from './RemoveControl';
+	renderArchive,
+	renderArchiveAnnouncer,
+	renderArchivedStrip,
+	resetArchiveState,
+	isHeldHere,
+	isRestoredHere,
+	wasArchivedHere,
+} from './ArchiveControl';
+import { effectiveClassFilter, renderClassFilter } from './planClassFilter';
 import { TeacherBackBar } from './TeacherBackBar';
 import { ClassForm, closeClassForm, isClassFormOpen, openClassForm } from './ClassForm';
 import {
@@ -226,43 +226,29 @@ function renderTitle(title: string): m.Children {
 
 	return [
 		m('h1.plan-overview__title', { dir: 'auto' }, title),
-		target && !planIsRemoved() && planRemovableOf(plan, row(), planId)
-			? renderRemove(target, title)
-			: null,
-		hasPlanDoc()
-			? m(
-					'button.btn.btn--tertiary.btn--small',
-					{
-						type: 'button',
-						'data-action': 'rename',
-						onclick: () => {
-							renameText = title;
-							renaming = true;
+		m('.plan-overview__tools', [
+			hasPlanDoc()
+				? m(
+						'button.btn.btn--small.plan-overview__rename-btn',
+						{
+							type: 'button',
+							'data-action': 'rename',
+							onclick: () => {
+								renameText = title;
+								renaming = true;
+							},
 						},
-					},
-					t('classPlan.rename'),
-				)
-			: null,
+						t('classPlan.rename'),
+					)
+				: null,
+			target && !planIsRemoved()
+				? renderArchive(target, title, { allowed: planRemovableOf(plan, row(), planId) })
+				: null,
+		]),
 	];
 }
 
 // ---- sections ---------------------------------------------------------------------
-
-function renderLesson(l: PlanRow['lessons'][number]): m.Vnode {
-	const name = rowAriaName(l);
-	const target: RemovalTarget = { kind: 'lesson', mainId: l.id };
-	if (wasRemovedHere(target)) {
-		return m('li.teacher-home__row.plan-overview__lesson', { key: l.id, 'data-lesson': l.id }, [
-			renderRemove(target, name),
-		]);
-	}
-
-	return m('li.teacher-home__row.plan-overview__lesson', { key: l.id, 'data-lesson': l.id }, [
-		m('h3.teacher-home__row-title', { dir: 'auto' }, renderLessonName(l)),
-		renderChip(l),
-		renderLessonActions(l, name),
-	]);
-}
 
 function renderSection(section: GameSection, filtered: PlanRow['lessons']): m.Vnode {
 	const lessons = filtered.filter((l) => l.link.gameId === section.gameId);
@@ -271,13 +257,13 @@ function renderSection(section: GameSection, filtered: PlanRow['lessons']): m.Vn
 		: `/t/${section.gameId}/plan`;
 
 	return m('section.plan-overview__game', { key: section.gameId, 'data-game': section.gameId }, [
-		m('h2.plan-overview__game-title', { dir: 'auto' }, section.title),
+		m('.plan-overview__game-head', [
+			m('h2.plan-overview__game-title', { dir: 'auto' }, section.title),
+			section.game
+				? renderArchive({ kind: 'game', planId, gameId: section.gameId }, section.title)
+				: null,
+		]),
 		m('.plan-overview__game-actions', [
-			m(
-				m.route.Link,
-				{ class: 'btn btn--secondary btn--small', href: questionsPath, 'data-action': 'plan' },
-				t('teacher.row.plan'),
-			),
 			// a game that is only an old lesson has no game doc yet: no "+ lesson" until it has one
 			section.game
 				? m(
@@ -290,15 +276,24 @@ function renderSection(section: GameSection, filtered: PlanRow['lessons']): m.Vn
 						t('teacher.lesson.new'),
 					)
 				: null,
-			section.game
-				? renderRemove({ kind: 'game', planId, gameId: section.gameId }, section.title)
-				: null,
+			m(
+				m.route.Link,
+				{
+					class: 'btn btn--small plan-overview__prepare',
+					href: questionsPath,
+					'data-action': 'plan',
+				},
+				t('teacher.row.plan'),
+			),
 		]),
 		section.game && isClassFormOpen(section.gameId)
 			? m(ClassForm, { planId, gameId: section.gameId })
 			: null,
 		lessons.length > 0
-			? m('ul.teacher-home__list', lessons.map(renderLesson))
+			? m(
+					'ul.teacher-home__list.lesson-list',
+					lessons.map((l) => renderLessonRow(l, { withoutWhat: true })),
+				)
 			: m('p.teacher-home__empty', t('game.no_lessons')),
 	]);
 }
@@ -307,7 +302,8 @@ function renderSection(section: GameSection, filtered: PlanRow['lessons']): m.Vn
 function removedHereGames(): ClassGame[] {
 	return games.filter(
 		(g) =>
-			typeof g.removedAt === 'number' && wasRemovedHere({ kind: 'game', planId, gameId: g.gameId }),
+			typeof g.removedAt === 'number' &&
+			wasArchivedHere({ kind: 'game', planId, gameId: g.gameId }),
 	);
 }
 
@@ -316,36 +312,9 @@ function renderRemovedGames(): m.Children {
 		m(
 			'section.plan-overview__game',
 			{ key: `removed-${g.gameId}`, 'data-game-removed': g.gameId },
-			[renderRemove({ kind: 'game', planId, gameId: g.gameId }, g.title)],
+			[renderArchive({ kind: 'game', planId, gameId: g.gameId }, g.title)],
 		),
 	);
-}
-
-function renderClassFilter(all: PlanRow['lessons']): m.Children {
-	if (!showsClassFilter(all)) return null;
-
-	return m('.plan-overview__filter', [
-		m(
-			'select.plan-card__text',
-			{
-				'aria-label': t('classPlan.filter_all'),
-				value: classFilter,
-				onchange: (e: Event) => {
-					classFilter = (e.target as HTMLSelectElement).value;
-				},
-			},
-			[
-				m('option', { value: FILTER_ALL }, t('classPlan.filter_all')),
-				...classesOf(all).map((c) =>
-					m(
-						'option',
-						{ value: c.id, dir: 'auto' },
-						c.id === FILTER_NO_CLASS ? t('teacher.lesson.class_none') : c.name,
-					),
-				),
-			],
-		),
-	]);
 }
 
 function sourceCount(): number {
@@ -366,7 +335,7 @@ export const PlanOverview: m.Component = {
 		gamesDenied = false;
 		classFilter = FILTER_ALL;
 		renaming = false;
-		resetRemoveState();
+		resetArchiveState();
 		sources = [];
 		sourcesLoad = 'idle';
 		pendingGameId = null;
@@ -421,13 +390,22 @@ export const PlanOverview: m.Component = {
 		const title = plan?.title ?? own?.title ?? '';
 		const hereIds = new Set(
 			(own?.lessons ?? [])
-				.filter((l) => wasRemovedHere({ kind: 'lesson', mainId: l.id }))
+				.filter((l) => isHeldHere({ kind: 'lesson', mainId: l.id }))
 				.map((l) => l.id),
 		);
 		const lessons = visibleLessons(own?.lessons ?? [], hereIds);
 		const removedTarget = planIsRemoved() ? targetOf() : null;
+		classFilter = effectiveClassFilter(lessons, classFilter);
 		const filtered = lessonsOfClass(lessons, classFilter);
-		const sections = gameSections(games, lessons);
+		// a game restored here is listed before its snapshot says so
+		const shownGames = games.map((g) => {
+			if (!isRestoredHere({ kind: 'game', planId, gameId: g.gameId })) return g;
+			const held = { ...g };
+			delete held.removedAt;
+
+			return held;
+		});
+		const sections = gameSections(shownGames, lessons);
 		const emptyState = loaded && sections.length === 0 && removedHereGames().length === 0;
 		const isPicking = picking();
 		if (isPicking && sourcesLoad === 'idle') void loadSources();
@@ -436,12 +414,16 @@ export const PlanOverview: m.Component = {
 			m(TeacherBackBar, {}),
 			m('main.teacher-home__body', [
 				loaded && removedTarget
-					? renderRemovedStrip('classPlan.removed', removedTarget, title)
+					? renderArchivedStrip('classPlan.archived', removedTarget, title)
 					: null,
 				loaded
 					? m('.plan-overview__head', renderTitle(title))
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
-				loaded ? renderClassFilter(lessons) : null,
+				loaded
+					? renderClassFilter(lessons, classFilter, (next) => {
+							classFilter = next;
+						})
+					: null,
 				loaded && !isPicking ? renderRemovedGames() : null,
 				loaded && !isPicking ? sections.map((s) => renderSection(s, filtered)) : null,
 				loaded && isPicking
@@ -457,7 +439,7 @@ export const PlanOverview: m.Component = {
 							)
 						: null,
 			]),
-			renderRemoveAnnouncer(),
+			renderArchiveAnnouncer(),
 			m(WizColFooter),
 		]);
 	},

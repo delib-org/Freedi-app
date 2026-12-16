@@ -19,8 +19,8 @@ export interface SurfaceTarget {
 
 const STUDENT_ROOTS: ReadonlySet<string> = new Set(['c', 'seat', 'm']);
 const TEACHER_ROOT = 't';
-/** `/t/plans/**` are the lesson-plan screens; every other `/t/<x>` is a lesson. */
-const PLANS_SEGMENT = 'plans';
+/** `/t/plans/**` and `/t/classes/**` are list screens; every other `/t/<x>` is a lesson. */
+const LIST_SEGMENTS: ReadonlySet<string> = new Set(['plans', 'classes']);
 const PROJECTOR_SEGMENT = 'screen';
 /** `/t/:mid/screen` has exactly this many segments. */
 const PROJECTOR_DEPTH = 3;
@@ -45,7 +45,7 @@ export function surfaceOf(path: string): Surface {
 	const isProjector =
 		segments.length === PROJECTOR_DEPTH &&
 		root === TEACHER_ROOT &&
-		lesson !== PLANS_SEGMENT &&
+		!LIST_SEGMENTS.has(lesson ?? '') &&
 		screen === PROJECTOR_SEGMENT;
 
 	return isProjector ? 'projector' : 'teacher';

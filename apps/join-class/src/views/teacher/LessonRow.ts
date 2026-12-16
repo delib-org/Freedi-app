@@ -1,25 +1,33 @@
 import m from 'mithril';
 import { t, getLang } from '@/lib/i18n';
-import { classSetLessonStatus } from '@/lib/classroom/api';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { statusChipOf } from './homeHelpers';
-import { captureException } from '@/lib/sentry';
-import { lessonRemovable } from '@/lib/removalTargets';
-import { renderRemove } from './RemoveControl';
+import { lessonRemovable, type RemovalTarget } from '@/lib/removalTargets';
+import { lessonWhatOf, whenOf } from '@/lib/teacherHomeLists';
+import { renderArchive, wasArchivedHere } from './ArchiveControl';
 
 /**
- * One lesson (a game played with one class) as a row: its status chip and the one
- * action that fits ("לשיעור", or "פתיחה מחדש" when it ended). Used under a game on
- * the plan screen and in "פתוחים עכשיו" on the home.
+ * One lesson (a game played with one class) as a row (docs/ia/join-class-teacher-home.md 5, 9):
+ * the class first, then what was played, when and its status. The whole row opens the lesson's
+ * console, whatever its status; an ended lesson opens on its "ended" banner, which has "פתיחה
+ * מחדש". Nothing on a list changes a lesson. The archive button sits above the row's link.
+ * Used on the home, the class screen and under a game on the plan screen.
  */
 
 const SENTINEL = '\u0001';
-const reopening = new Set<string>();
-const reopenErrors = new Set<string>();
 
 /** Day and month in the teacher's language ("28.10", "10/28"). */
 export function shortDate(ms: number): string {
 	return new Date(ms).toLocaleDateString(getLang(), { day: 'numeric', month: 'numeric' });
+}
+
+/** "היום", "אתמול", or the date. */
+export function whenText(ms: number, now: number = Date.now()): string {
+	const when = whenOf(ms, now);
+	if (when.kind === 'today') return t('teacher.when.today');
+	if (when.kind === 'yesterday') return t('teacher.when.yesterday');
+
+	return shortDate(when.ms);
 }
 
 /** "ט׳2", or "בלי כיתה" for a lesson held with no class (and for old lessons). */
@@ -27,7 +35,7 @@ export function classLabelOf(entry: ClassLessonEntry): string {
 	return entry.link.className.trim() || t('teacher.lesson.class_none');
 }
 
-/** The name the teacher gave the lesson, or '' for an old lesson (shown as today). */
+/** The name the teacher gave the lesson, or '' for an old lesson. */
 export function givenNameOf(entry: ClassLessonEntry): string {
 	return entry.link.lessonName;
 }
@@ -39,7 +47,7 @@ export function rowAriaName(entry: ClassLessonEntry): string {
 
 /**
  * "{{name}} · {{date}}" with the name isolated, so an English name keeps its place in RTL.
- * The name is the one the teacher gave the lesson, else the class ("{{class}} · {{date}}").
+ * The name is the one the teacher gave the lesson, else the class. Used in the archive.
  */
 export function renderLessonName(entry: ClassLessonEntry): m.Children {
 	const [before, after = ''] = t('teacher.lesson.row', {
@@ -53,74 +61,72 @@ export function renderLessonName(entry: ClassLessonEntry): m.Children {
 export function renderChip(entry: ClassLessonEntry): m.Vnode {
 	const chip = statusChipOf(entry.status, entry.stepIndex);
 
-	return m('p.status-chip', { class: `status-chip--${chip.mark}` }, [
+	return m('span.status-chip', { class: `status-chip--${chip.mark}` }, [
 		m('span.status-mark', { class: `status-mark--${chip.mark}`, 'aria-hidden': 'true' }),
 		m('span', t(chip.key, { n: entry.stepIndex + 1, total: entry.stepCount })),
 	]);
 }
 
-async function handleReopen(id: string): Promise<void> {
-	if (reopening.has(id)) return;
-	reopening.add(id);
-	reopenErrors.delete(id);
-	m.redraw();
-	try {
-		await classSetLessonStatus({ mainId: id, action: 'reopen' });
-		m.route.set(`/t/${id}`);
-	} catch (err) {
-		captureException(err, { operation: 'lessonRow.reopen', mainId: id });
-		reopenErrors.add(id);
-	} finally {
-		reopening.delete(id);
-		m.redraw();
-	}
+export interface LessonRowOptions {
+	/** A line under the name, e.g. "From: <plan> · <game>" on the class screen. */
+	context?: string;
+	/** Leave the game out (under a game section the game is the heading). */
+	withoutWhat?: boolean;
+	/** Leave the class out (on the class's own screen). */
+	withoutClass?: boolean;
+	/** The row's DOM marker, kept for the e2e scripts (`data-open-now`, `data-lesson`). */
+	marker?: string;
 }
 
-/** "לשיעור" (or "פתיחה מחדש" for an ended lesson), with its hint and its retry. */
-export function renderLessonActions(entry: ClassLessonEntry, name: string): m.Children {
-	const label = (action: string): string => t('teacher.row.for', { action, name });
-	const ended = entry.status === 'ended';
-	const busy = reopening.has(entry.id);
-	const hintId = `reopen-hint-${entry.id}`;
+/** The archive button of a lesson: waiting (and saying why) while the lesson runs. */
+export function renderLessonArchive(entry: ClassLessonEntry): m.Children {
+	return renderArchive({ kind: 'lesson', mainId: entry.id }, rowAriaName(entry), {
+		allowed: lessonRemovable(entry),
+	});
+}
 
-	return [
-		m('.teacher-home__row-actions', [
-			ended
-				? m(
-						'button.btn.btn--primary.btn--small',
-						{
-							type: 'button',
-							'data-action': 'reopen',
-							disabled: busy,
-							'aria-busy': busy ? 'true' : undefined,
-							'aria-describedby': hintId,
-							'aria-label': label(t('teacher.row.reopen')),
-							onclick: () => void handleReopen(entry.id),
-						},
-						busy ? t('console.busy_opening') : t('teacher.row.reopen'),
-					)
-				: m(
-						m.route.Link,
-						{
-							class: 'btn btn--primary btn--small',
-							href: `/t/${entry.id}`,
-							'data-action': 'open',
-							'aria-label': label(t('teacher.row.open')),
-						},
-						t('teacher.row.open'),
-					),
-			lessonRemovable(entry) ? renderRemove({ kind: 'lesson', mainId: entry.id }, name) : null,
+export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptions = {}): m.Vnode {
+	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
+	const attrs = { key: entry.id, [`data-${options.marker ?? 'lesson'}`]: entry.id };
+	if (wasArchivedHere(target)) {
+		return m('li.teacher-home__row.lesson-row.lesson-row--done', attrs, renderLessonArchive(entry));
+	}
+	const what = lessonWhatOf(entry);
+	const showWhat = !options.withoutWhat || what !== entry.title;
+
+	return m('li.teacher-home__row.lesson-row', attrs, [
+		m('.lesson-row__main', [
+			m('h3.teacher-home__row-title.lesson-row__title', [
+				m(
+					m.route.Link,
+					{
+						class: 'lesson-row__link',
+						href: `/t/${entry.id}`,
+						'data-action': 'open',
+						'aria-label': t('teacher.row.for', {
+							action: t('teacher.row.open'),
+							name: rowAriaName(entry),
+						}),
+					},
+					[
+						options.withoutClass
+							? null
+							: m('bdi.lesson-row__class', { dir: 'auto' }, classLabelOf(entry)),
+						showWhat || options.withoutClass
+							? m('bdi.lesson-row__what', { dir: 'auto' }, what)
+							: null,
+					],
+				),
+			]),
+			m('p.lesson-row__meta', [
+				m('span.lesson-row__when', whenText(entry.createdAt)),
+				renderChip(entry),
+			]),
+			options.context ? m('p.lesson-row__context', { dir: 'auto' }, options.context) : null,
 		]),
-		ended ? m('p.teacher-home__hint', { id: hintId }, t('teacher.row.reopen_hint')) : null,
-		reopenErrors.has(entry.id)
-			? m('.teacher-home__error', { role: 'alert' }, [
-					m('span', t('console.failed', { label: t('teacher.row.reopen') })),
-					m(
-						'button.btn.btn--tertiary.btn--small',
-						{ type: 'button', onclick: () => void handleReopen(entry.id) },
-						t('console.retry'),
-					),
-				])
-			: null,
-	];
+		m('.lesson-row__tools', [
+			m('span.lesson-row__go', { 'aria-hidden': 'true' }, t('teacher.row.open')),
+			renderLessonArchive(entry),
+		]),
+	]);
 }

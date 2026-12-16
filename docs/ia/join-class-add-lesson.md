@@ -18,6 +18,8 @@ Status: built, 2026-11-05. Card dr6ZNqxq. Extends `join-class-lesson-plan.md`.
 
 ## Placement on `/t`
 
+> **Superseded 2026-12-16** by [join-class-teacher-home.md](join-class-teacher-home.md): "+ שיעור עם כיתה" is the primary button of the home toolbar, beside "+ מערך שיעור חדש".
+
 1. "פתוחים עכשיו" heading + Add lesson; always shown when plans exist, with the empty line.
 2. "מערכי השיעור" heading + Add plan, replacing the top button.
 

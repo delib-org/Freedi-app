@@ -16,6 +16,7 @@ import access from './access/en';
 import planSettings from './planSettings/en';
 import classBar from './classBar/en';
 import permanentDelete from './permanentDelete/en';
+import teacherHome from './teacherHome/en';
 
 const en: Record<string, string> = {
 	...vote,
@@ -136,7 +137,6 @@ const en: Record<string, string> = {
 	'plan.error.save': "Couldn't save.",
 	'plan.error.retry': 'Try again',
 	'plan.error.load': "Couldn't open the plan.",
-	'teacher.home.title': 'My lesson plans',
 	'teacher.home.empty': 'No lesson plans yet. Name your first one:',
 	'teacher.new': '+ New lesson plan',
 	'teacher.new.title_label': 'Lesson plan name',
@@ -158,8 +158,6 @@ const en: Record<string, string> = {
 	'teacher.copy.busy': 'Preparing the lesson...',
 	'teacher.copy.failed': "Couldn't prepare the lesson. Try again.",
 	'teacher.copy.not_yours': 'You can only copy your own games',
-	'teacher.row.reopen_hint':
-		'Carry on from the step where you stopped, with what students already wrote',
 	'teacher.row.plan': 'Plan the questions',
 	'teacher.row.open': 'To the lesson',
 	'teacher.console.title': 'The lesson',
@@ -562,7 +560,6 @@ const en: Record<string, string> = {
 	'proposal.send_mine': 'Send my proposal',
 	'opening.name_save': 'Save',
 	'opening.name_saving_short': 'Saving…',
-	'classPlan.counts': 'Games: {{games}} · Lessons: {{lessons}}',
 	'classPlan.parent': 'Lesson plan',
 	'classPlan.rename': 'Rename',
 	'classPlan.list_title': 'Lesson plans',
@@ -571,11 +568,9 @@ const en: Record<string, string> = {
 	'game.title_label': 'Game name (the dilemma)',
 	'game.placeholder': 'e.g. Report or keep quiet?',
 	'game.no_lessons': 'No class has played this game yet',
-	'teacher.home.open_now': 'Open now',
 	'teacher.lesson.new': '+ Lesson with a class',
 	'teacher.lesson.plan_label': 'From which lesson plan?',
 	'teacher.lesson.game_label': 'Which game?',
-	'teacher.home.open_now_empty': 'No lessons open right now',
 	'teacher.lesson.class_label': 'Which class?',
 	'teacher.lesson.class_none': 'No class',
 	'teacher.lesson.name_label': 'Lesson name',
@@ -598,15 +593,7 @@ const en: Record<string, string> = {
 	'teacher.lesson.not_approved':
 		"Your teacher account isn't approved yet for classes. You can start without a class.",
 	'plan.intro.text.line_too_long': 'A line is too long. Shorten it to {{max}} characters.',
-	'teacher.row.remove': 'Remove',
 	'teacher.row.restore': 'Restore',
-	'teacher.home.removed': 'Removed ({{n}})',
-	'teacher.row.removed_line': '{{name}} was removed',
-	'classPlan.removed': 'This lesson plan was removed',
-	'game.removed': 'This game was removed',
-	'teacher.home.removed_plans': 'Lesson plans',
-	'teacher.home.removed_games': 'Games',
-	'teacher.home.removed_lessons': 'Lessons',
 	'proposals.talk.who_first': 'Who speaks first?',
 	'proposals.talk.next_round':
 		'Round {{prev}} is over. Round {{turn}} of {{max}}: who speaks first?',
@@ -649,6 +636,7 @@ const en: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default en;

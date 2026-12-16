@@ -16,6 +16,7 @@ import access from './access/he';
 import planSettings from './planSettings/he';
 import classBar from './classBar/he';
 import permanentDelete from './permanentDelete/he';
+import teacherHome from './teacherHome/he';
 
 const he: Record<string, string> = {
 	...vote,
@@ -132,7 +133,6 @@ const he: Record<string, string> = {
 	'plan.error.save': 'השמירה לא הצליחה.',
 	'plan.error.retry': 'נסו שוב',
 	'plan.error.load': 'לא הצלחנו לפתוח את התכנון.',
-	'teacher.home.title': 'מערכי השיעור שלי',
 	'teacher.home.empty': 'עוד אין מערכי שיעור. תנו שם לראשון:',
 	'teacher.new': '+ מערך שיעור חדש',
 	'teacher.new.title_label': 'שם מערך השיעור',
@@ -154,7 +154,6 @@ const he: Record<string, string> = {
 	'teacher.copy.busy': 'מכינים את השיעור...',
 	'teacher.copy.failed': 'לא הצלחנו להכין את השיעור. נסו שוב.',
 	'teacher.copy.not_yours': 'אפשר להעתיק רק משחקים שלכם',
-	'teacher.row.reopen_hint': 'ממשיכים מהשלב שבו עצרתם, עם מה שהתלמידים כבר כתבו',
 	'teacher.row.plan': 'תכנון השאלות',
 	'teacher.row.open': 'לשיעור',
 	'teacher.console.title': 'השיעור',
@@ -554,7 +553,6 @@ const he: Record<string, string> = {
 	'proposal.send_mine': 'שליחת ההצעה שלי',
 	'opening.name_save': 'שמירה',
 	'opening.name_saving_short': 'שומרים…',
-	'classPlan.counts': 'משחקים: {{games}} · שיעורים: {{lessons}}',
 	'classPlan.parent': 'מערך השיעור',
 	'classPlan.rename': 'שינוי שם',
 	'classPlan.list_title': 'מערכי השיעור',
@@ -563,11 +561,9 @@ const he: Record<string, string> = {
 	'game.title_label': 'שם המשחק (הדילמה)',
 	'game.placeholder': 'למשל: לדווח או לשתוק?',
 	'game.no_lessons': 'עוד אף כיתה לא שיחקה במשחק הזה',
-	'teacher.home.open_now': 'פתוחים עכשיו',
 	'teacher.lesson.new': '+ שיעור עם כיתה',
 	'teacher.lesson.plan_label': 'מאיזה מערך שיעור?',
 	'teacher.lesson.game_label': 'איזה משחק?',
-	'teacher.home.open_now_empty': 'אין עכשיו שיעורים פתוחים',
 	'teacher.lesson.class_label': 'איזו כיתה?',
 	'teacher.lesson.class_none': 'בלי כיתה',
 	'teacher.lesson.name_label': 'שם השיעור',
@@ -587,15 +583,7 @@ const he: Record<string, string> = {
 	'plan.lesson_only': 'השינויים כאן רק לשיעור הזה',
 	'teacher.lesson.not_approved': 'החשבון שלכם עוד לא אושר לעבודה עם כיתות. אפשר להתחיל בלי כיתה.',
 	'plan.intro.text.line_too_long': 'שורה ארוכה מדי. קצרו אותה ל-{{max}} תווים.',
-	'teacher.row.remove': 'הסרה',
 	'teacher.row.restore': 'החזרה',
-	'teacher.home.removed': 'הוסרו ({{n}})',
-	'teacher.row.removed_line': '{{name}} הוסר',
-	'classPlan.removed': 'מערך השיעור הוסר',
-	'game.removed': 'המשחק הוסר',
-	'teacher.home.removed_plans': 'מערכי שיעור',
-	'teacher.home.removed_games': 'משחקים',
-	'teacher.home.removed_lessons': 'שיעורים',
 	'proposals.talk.who_first': 'מי מדבר ראשון?',
 	'proposals.talk.next_round': 'סבב {{prev}} נגמר. סבב {{turn}} מתוך {{max}}: מי מדבר ראשון?',
 	'proposals.talk.speaking': '{{name}} מדבר/ת',
@@ -636,6 +624,7 @@ const he: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default he;

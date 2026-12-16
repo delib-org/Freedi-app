@@ -1,0 +1,206 @@
+// =============================================================================
+// The teacher's lists and the archive without a look (high contrast switches the look off):
+// docs/ia/join-class-teacher-home.md. The Mulberry look dresses the same classes in
+// mulberry/_home-lists.scss and mulberry/_archive.scss. Tokens only, BEM, logical properties.
+// =============================================================================
+
+.teacher-home__toolbar,
+.plan-overview__tools,
+.plan-overview__filter,
+.lesson-row__meta,
+.lesson-row__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.lesson-row {
+  position: relative;
+}
+
+.lesson-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.lesson-row__link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.lesson-row__title {
+  flex: none;
+}
+
+.lesson-row__class {
+  font-weight: var(--font-weight-bold);
+}
+
+.lesson-row__tools {
+  position: relative;
+  z-index: 1;
+}
+
+.lesson-row__go {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.lesson-row__when,
+.lesson-row__context,
+.teacher-home__class-summary,
+.teacher-home__archive-help,
+.teacher-home__archive-context {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ink-muted);
+}
+
+.teacher-home__class-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-sm);
+  list-style: none;
+}
+
+.teacher-home__class-link {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.teacher-home__class-name {
+  font-weight: var(--font-weight-bold);
+}
+
+.teacher-home__card-tools {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.plan-overview__game-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.plan-overview__filter-choice {
+  min-block-size: 44px;
+  padding-inline: var(--space-md);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+
+  &[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg-card);
+  }
+}
+
+.archive-control__button {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  color: var(--ink);
+
+  .console-icon {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}
+
+.archive-control__reason {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.archive-control__done,
+.archive-control__strip {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.archive-control__done-text,
+.archive-control__strip-text {
+  flex: 1 1 auto;
+}
+
+.archive-control__danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-inline-start: auto;
+}
+
+.archive-control__delete {
+  min-block-size: 44px;
+  color: var(--danger);
+}
+
+.teacher-home__archive {
+  border-block-start: 1px solid var(--border-medium);
+  padding-block-start: var(--space-sm);
+}
+
+.teacher-home__archive-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: 44px;
+  cursor: pointer;
+  font-weight: var(--font-weight-bold);
+
+  .console-icon {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}
+
+.teacher-home__archive-group-title {
+  margin: var(--space-md) 0 var(--space-xs);
+  font-size: var(--font-size-sm);
+  color: var(--ink-muted);
+}

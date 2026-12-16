@@ -1,7 +1,8 @@
 // =============================================================================
-// Mulberry: the teacher home (/t). Mockup: Teacher-2-Home.dc.html.
-// "Open now" is a list of wide cards, the lesson plans are a grid of cards, the
-// removed lists stay plain rows.
+// Mulberry: the teacher home (/t). Mockup: Teacher-2-Home.dc.html, restructured by
+// docs/ia/join-class-teacher-home.md: one toolbar to start, then recent lessons,
+// classes and lesson plans (a grid of cards), then the archive. Lesson rows, class
+// cards and the archive are in _home-lists.scss and _archive.scss.
 // =============================================================================
 
 @use '../look-scope' as *;
@@ -46,7 +47,7 @@
   margin-block-start: -26px;
 }
 
-#{$mulberry} :is(.teacher-home__open-now, .teacher-home__plans) {
+#{$mulberry} :is(.teacher-home__recent, .teacher-home__classes, .teacher-home__plans) {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -56,10 +57,12 @@
   gap: 12px 24px;
 }
 
+// A real heading per section: the page reads title, then its three lists.
 #{$mulberry} .teacher-home__section-title,
 #{$mulberry} .teacher-home__section-head > .teacher-home__section-title {
   margin: 0;
-  @include section-label;
+  @include display(1.375rem, 600);
+  color: var(--mul-ink);
 }
 
 // The two ways to start. "A lesson with a class" is the page's main action.
@@ -123,47 +126,13 @@
 }
 
 #{$mulberry} .teacher-home__counts,
-#{$mulberry} .teacher-home__removed-context {
+#{$mulberry} .teacher-home__archive-context {
   font-size: 0.9375rem;
   color: var(--mul-ink-soft);
 }
 
 #{$mulberry} .teacher-home__error {
   color: var(--mul-danger-ink);
-}
-
-// ---- open now: wide cards ---------------------------------------------------------------------
-#{$mulberry} .teacher-home__open-now > .teacher-home__list {
-  gap: 14px;
-}
-
-#{$mulberry} .teacher-home__open-now .teacher-home__row {
-  gap: 12px 24px;
-  padding: 22px 24px;
-  @include hairline-card;
-}
-
-#{$mulberry} .teacher-home__open-now .teacher-home__row-title {
-  flex: 0 1 auto;
-  @include display(1.625rem);
-}
-
-#{$mulberry} .teacher-home__open-now .teacher-home__row-actions {
-  margin-inline-start: auto;
-}
-
-#{$mulberry} .teacher-home__open-now .teacher-home__row-actions > .btn--primary {
-  min-block-size: var(--mul-control-height);
-  padding-inline: 26px;
-  font-size: 1.0625rem;
-
-  &::after {
-    @include chevron-shape(8px);
-  }
-}
-
-#{$mulberry}[dir='rtl'] .teacher-home__open-now .teacher-home__row-actions > .btn--primary::after {
-  transform: rotate(-45deg);
 }
 
 // ---- lesson plans: a grid of cards ---------------------------------------------------------------
@@ -179,8 +148,7 @@
   align-items: stretch;
   justify-content: flex-start;
   gap: 6px;
-  min-block-size: 148px;
-  padding: 24px;
+  padding: 20px 24px;
   @include hairline-card;
 }
 
@@ -219,47 +187,12 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-// The plan's games, as chips.
+// The plan's games: information, so plain text (a pill would look pressable).
 #{$mulberry} .teacher-home__games {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-#{$mulberry} .teacher-home__game {
-  @include pill(var(--mul-primary-text), var(--mul-blush));
-  max-inline-size: 100%;
-  padding-inline: 12px;
-  font-size: 0.875rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--mul-ink-mid);
   overflow-wrap: anywhere;
-}
-
-// ---- removed ---------------------------------------------------------------------------------------
-#{$mulberry} .teacher-home__removed {
-  margin-block-start: 0;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--mul-line);
-}
-
-#{$mulberry} .teacher-home__removed-summary {
-  color: var(--mul-ink-soft);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-#{$mulberry} .teacher-home__removed-group-title {
-  margin: 20px 0 8px;
-  @include section-label;
-  color: var(--mul-ink-soft);
-}
-
-#{$mulberry} .teacher-home__removed .teacher-home__filter {
-  max-inline-size: 320px;
-  margin-block-start: 8px;
 }
 
 #{$mulberry} .teacher-home__plans > .teacher-home__filter {
@@ -267,8 +200,7 @@
 }
 
 @include more-contrast {
-  #{$mulberry} .teacher-home__row,
-  #{$mulberry} .teacher-home__game {
+  #{$mulberry} .teacher-home__row {
     border: 1px solid var(--mul-border-control);
   }
 }

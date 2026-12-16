@@ -68,3 +68,8 @@ export function planPathOf(planId: string): string {
 export function gamePathOf(planId: string, gameId: string): string {
 	return `/t/plans/${planId}/games/${gameId}`;
 }
+
+/** One class's lessons (docs/ia/join-class-teacher-home.md 4); `__none` for lessons with no class. */
+export function classPathOf(classId: string): string {
+	return `/t/classes/${encodeURIComponent(classId)}`;
+}

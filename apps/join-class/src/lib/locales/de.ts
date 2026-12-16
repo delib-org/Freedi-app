@@ -16,6 +16,7 @@ import access from './access/de';
 import planSettings from './planSettings/de';
 import classBar from './classBar/de';
 import permanentDelete from './permanentDelete/de';
+import teacherHome from './teacherHome/de';
 
 const de: Record<string, string> = {
 	...vote,
@@ -135,7 +136,6 @@ const de: Record<string, string> = {
 	'plan.error.save': 'Speichern fehlgeschlagen.',
 	'plan.error.retry': 'Erneut versuchen',
 	'plan.error.load': 'Der Plan konnte nicht geöffnet werden.',
-	'teacher.home.title': 'Meine Unterrichtspläne',
 	'teacher.home.empty': 'Noch keine Unterrichtspläne. Gib dem ersten einen Namen:',
 	'teacher.new': '+ Neuer Unterrichtsplan',
 	'teacher.new.title_label': 'Name des Unterrichtsplans',
@@ -158,8 +158,6 @@ const de: Record<string, string> = {
 	'teacher.copy.busy': 'Die Stunde wird vorbereitet...',
 	'teacher.copy.failed': 'Die Stunde konnte nicht vorbereitet werden. Versucht es erneut.',
 	'teacher.copy.not_yours': 'Du kannst nur eigene Spiele kopieren',
-	'teacher.row.reopen_hint':
-		'Weiter ab dem Schritt, an dem ihr aufgehört habt, mit dem, was die Schüler schon geschrieben haben',
 	'teacher.row.plan': 'Fragen planen',
 	'teacher.row.open': 'Zur Stunde',
 	'teacher.console.title': 'Die Stunde',
@@ -569,7 +567,6 @@ const de: Record<string, string> = {
 	'proposal.send_mine': 'Meinen Vorschlag senden',
 	'opening.name_save': 'Speichern',
 	'opening.name_saving_short': 'Wird gespeichert…',
-	'classPlan.counts': 'Spiele: {{games}} · Stunden: {{lessons}}',
 	'classPlan.parent': 'Unterrichtsplan',
 	'classPlan.rename': 'Umbenennen',
 	'classPlan.list_title': 'Unterrichtspläne',
@@ -578,11 +575,9 @@ const de: Record<string, string> = {
 	'game.title_label': 'Name des Spiels (das Dilemma)',
 	'game.placeholder': 'Zum Beispiel: Melden oder schweigen?',
 	'game.no_lessons': 'Noch keine Klasse hat dieses Spiel gespielt',
-	'teacher.home.open_now': 'Jetzt offen',
 	'teacher.lesson.new': '+ Stunde mit einer Klasse',
 	'teacher.lesson.plan_label': 'Aus welchem Unterrichtsplan?',
 	'teacher.lesson.game_label': 'Welches Spiel?',
-	'teacher.home.open_now_empty': 'Gerade sind keine Stunden offen',
 	'teacher.lesson.class_label': 'Welche Klasse?',
 	'teacher.lesson.class_none': 'Ohne Klasse',
 	'teacher.lesson.name_label': 'Name der Stunde',
@@ -605,15 +600,7 @@ const de: Record<string, string> = {
 	'teacher.lesson.not_approved':
 		'Dein Lehrerkonto ist für Klassen noch nicht freigegeben. Du kannst ohne Klasse starten.',
 	'plan.intro.text.line_too_long': 'Eine Zeile ist zu lang. Kürze sie auf {{max}} Zeichen.',
-	'teacher.row.remove': 'Entfernen',
 	'teacher.row.restore': 'Wiederherstellen',
-	'teacher.home.removed': 'Entfernt ({{n}})',
-	'teacher.row.removed_line': '{{name}} wurde entfernt',
-	'classPlan.removed': 'Dieser Unterrichtsplan wurde entfernt',
-	'game.removed': 'Dieses Spiel wurde entfernt',
-	'teacher.home.removed_plans': 'Unterrichtspläne',
-	'teacher.home.removed_games': 'Spiele',
-	'teacher.home.removed_lessons': 'Stunden',
 	'proposals.talk.who_first': 'Wer spricht zuerst?',
 	'proposals.talk.next_round':
 		'Runde {{prev}} ist vorbei. Runde {{turn}} von {{max}}: Wer spricht zuerst?',
@@ -663,6 +650,7 @@ const de: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default de;

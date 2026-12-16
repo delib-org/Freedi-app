@@ -5,7 +5,7 @@ import { loadGames } from '@/lib/classPlans';
 import type { PlanRow } from '@/lib/planTree';
 import { captureException } from '@/lib/sentry';
 import { filterLessons } from './homeHelpers';
-import { ClassForm, closeClassForm, openClassForm } from './ClassForm';
+import { ClassForm, closeClassForm, openClassForm, preferClass } from './ClassForm';
 import { renderCreate, resetCreate, startCreate } from './HomeCreate';
 import {
 	IDLE_PICKER,
@@ -77,6 +77,7 @@ function apply(move: PickerMove): void {
 		openClassForm(next.gameId, games.find((g) => g.gameId === next.gameId)?.title ?? '');
 	}
 	if (next.kind === 'idle') {
+		preferClass(undefined);
 		filterText = '';
 		games = [];
 	}
@@ -101,6 +102,7 @@ export function closeLessonPicker(): void {
 	reads.begin();
 	if (step.kind === 'class') closeClassForm();
 	if (step.kind === 'name') resetCreate();
+	preferClass(undefined);
 	step = IDLE_PICKER;
 	games = [];
 	filterText = '';

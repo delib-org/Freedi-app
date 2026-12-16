@@ -301,8 +301,8 @@ try {
 	check('console opens on the step rail and shows the QR', true);
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.waitForSelector('.teacher-home__row', { timeout: TIMEOUT });
-	const rows = await page.$$eval('.teacher-home__row-title', (els) => els.map((e) => e.textContent));
-	check('teacher home lists the lesson under "פתוחים עכשיו" and its plan', rows.filter((r) => r.includes(title)).length === 2, rows.join(', '));
+	const rows = await page.$$eval('.lesson-row__title, .teacher-home__row-title', (els) => els.map((e) => e.textContent));
+	check('teacher home lists the lesson under "שיעורים אחרונים" and its plan', rows.filter((r) => r.includes(title)).length === 2, rows.join(', '));
 } catch (err) {
 	failures += 1;
 	console.error('E2E aborted:', err);

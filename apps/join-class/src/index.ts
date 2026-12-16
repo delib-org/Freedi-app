@@ -115,9 +115,12 @@ i18nReady.then(() => {
 		'/teach/request': teacherRoute(() =>
 			import('@/views/teacher/AccessRequest').then((mod) => mod.AccessRequest),
 		),
-		// The plan screens come before '/t/:mid...', which would take 'plans' for a lesson id.
+		// The plan and class screens come before '/t/:mid...', which would take 'plans' for a lesson id.
 		'/t/plans/:planId': teacherRoute(() =>
 			import('@/views/teacher/PlanOverview').then((mod) => mod.PlanOverview),
+		),
+		'/t/classes/:classId': teacherRoute(() =>
+			import('@/views/teacher/ClassLessons').then((mod) => mod.ClassLessons),
 		),
 		'/t/plans/:planId/games/:gameId': teacherRoute(() =>
 			import('@/views/teacher/PlanScreen').then((mod) => mod.PlanScreen),

@@ -1,0 +1,143 @@
+# Class: the teacher's home, classes and the archive — IA spec
+
+Status: implemented (branch feat/class-teacher-ux), 2026-12-16
+Supersedes: join-class-lesson-plan.md §5 "Home /t, in order", §8 "Open now"; join-class-add-lesson.md "Placement on /t"; join-class-remove-lessons.md §3 labels (the word "הסרה"/"Remove" becomes "ארכיון"/"Archive"; behaviour unchanged)
+Reads with: join-class-lesson-plan.md (objects), join-class-remove-lessons.md (§2 rules, §11 permanent delete), join-class-teacher-console.md
+
+Tal: "the UX/UI of the teachers lesson and classes is horrible", "make sure it is easy to archive and delete lessons and classes".
+
+## 0. What a first-time teacher met (audit, worst first)
+
+Walked as a teacher with 4 plans, 8 lessons in 3 classes and 3 removed items, Hebrew, 375 and 1280 px. Screens: `before-*.png` in the review folder.
+
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | To see yesterday's lesson she had to know its plan, open it, and find the row by date. The home shows only lessons still running. | The most common return ("what did 9-2 do yesterday?") had no home. | missing state, depth |
+| 2 | An ended lesson's only button was "פתיחה מחדש" (reopen). Looking at results meant reopening the lesson to students. | A button that changes the lesson stood where "look" should be. | wrong action on the subject |
+| 3 | No place says which lessons a class had. The class was only inside the row text ("לדווח או לשתוק? עם ט׳2"); a lesson with no class showed just the game name, so two rows read the same. | Class is the teacher's main way of thinking ("my 9-2"), but it had no home. | missing object |
+| 4 | "הסרה" was grey plain text, on some rows only, with no reason on the others. On plan cards it sat under game chips that looked like buttons but were not. | Could not tell what is pressable, nor why a lesson cannot be removed. | weak hierarchy, hidden rule |
+| 5 | "הוסרו (3)" was a small grey line under a divider, looking like a footer. Inside, "מחיקה לצמיתות" sat right beside "החזרה", same size. | The undo list was hard to find; the dangerous action was one slip from the safe one. | hidden next step, equal choices |
+| 6 | "הסרה" (remove) reads as "it is gone"; Studio calls the same idea of a class "archived". | Two words, and the one used here frightens. | two names for one thing |
+| 7 | Two create buttons at the far ends of two section heads, one solid, one outlined; section heads were tiny labels under a huge title. | Where to start was not obvious; the page title "מערכי השיעור שלי" named only a third of the page. | weak hierarchy, wrong label |
+| 8 | Plan cards said "משחקים: 2 · שיעורים: 4". | Numbers without meaning beside them. | unexplained number |
+| 9 | Plan screen: four solid purple buttons, a native select "כל הכיתות" at the top, the game name repeated in every lesson row, the date first and the class last. | Many equal choices; the class, the thing that tells rows apart, came last. | too many equal choices |
+| 10 | Console on a phone: the lesson name got half the bar because the code's width also set the width of "More"'s column; at 320 px a longer name broke into one or two letters a line ("ש."). | — | layout coupling |
+
+## 1. Audiences
+| Audience | Goal | Must never see |
+|---|---|---|
+| Teacher (Hebrew first, phone and laptop) | Get back to a lesson, start one, find what a class did, put old things away and bring them back | Which side a student chose; another teacher's plans |
+| Co-teacher of a class | Same, for the lessons she can open | A delete button for what she did not create |
+| Student | Unchanged | Any trace of the archive |
+
+## 2. Object model (unchanged data; one new view of it)
+plan 1-n game 1-n lesson; lesson n-1 class (`classLesson.classId`, or none). A **class** in Class is a Studio class (`agoraClasses/{classId}`: name, school, teachers, Agora class code, roster count, status active/archived) plus its class home statement `jcClass_{classId}` under which every lesson with that class lives, from every teacher of the class. Class never writes `agoraClasses`.
+
+"Archived" for a lesson, game or plan is the existing removal flag (`statementSettings.lessonRemovedAt`, `removedAt`), written as before by `classSetLessonRemoved` and the plan/game writers. Only the word changes.
+
+## 3. Labels — one word: ארכיון / Archive
+Why "archive" and not "remove": it says the thing is kept and can come back; it is the word Gmail and Drive use for exactly this; and Studio already calls a closed class `archived`, so one word now covers lessons, games, plans and (later) classes across apps. "Delete permanently" stays the only word for what cannot be undone.
+
+| Concept | EN | HE | i18n key | Retired |
+|---|---|---|---|---|
+| Home title | My lessons | השיעורים שלי | `teacher.home.title` (value) | "מערכי השיעור שלי" as the home's name |
+| Recent lessons section | Recent lessons | שיעורים אחרונים | `teacher.home.recent` | `teacher.home.open_now` "פתוחים עכשיו" |
+| Recent, empty | No lessons in the last week. | אין שיעורים מהשבוע האחרון. | `teacher.home.recent_empty` | `teacher.home.open_now_empty` |
+| Classes section | Classes | כיתות | `teacher.home.classes` | — |
+| Class card line | {{n}} lessons · last: {{when}} | שיעורים: {{n}} · אחרון: {{when}} | `teacher.class.summary` | — |
+| Plans section | Lesson plans | מערכי שיעור | `classPlan.list_title` (kept) | — |
+| Plan card line | Lessons: {{n}} · last: {{when}} / No lessons yet | שיעורים: {{n}} · אחרון: {{when}} / עוד לא היו שיעורים | `classPlan.summary`, `classPlan.summary_none` | `classPlan.counts` |
+| Plan card games | Games: {{list}} | משחקים: {{list}} | `classPlan.games` | game chips |
+| When | today / yesterday / {{date}} | היום / אתמול / {{date}} | `teacher.when.today`, `teacher.when.yesterday` | — |
+| Open a lesson (any status) | Open | לשיעור | `teacher.row.open` (kept) | "פתיחה מחדש" on list rows (it stays in the console's ended banner) |
+| Archive action | Archive | העברה לארכיון | `teacher.archive.action` | `teacher.row.remove` "הסרה" |
+| Archive, aria | Archive: {{name}} | העברה לארכיון: {{name}} | `teacher.row.for` (kept) | — |
+| Cannot archive yet | A lesson still open can't be archived. End it first. | שיעור שעדיין פתוח אי אפשר להעביר לארכיון. קודם מסיימים אותו. | `teacher.archive.running` | — |
+| Done line | "{{name}}" was archived | „{{name}}” עבר לארכיון | `teacher.archive.done` | `teacher.row.removed_line` |
+| Undo and restore (one word) | Restore | החזרה | `teacher.row.restore` (kept) | — |
+| Archive section | Archive ({{n}}) | ארכיון ({{n}}) | `teacher.archive.title` | `teacher.home.removed` "הוסרו" |
+| Archive help | Kept here with everything students wrote. Restore brings it back. | נשמר כאן עם כל מה שהתלמידים כתבו. "החזרה" מחזירה אותו לרשימות. | `teacher.archive.help` | — |
+| Groups | Lesson plans / Games / Lessons | מערכי שיעור / משחקים / שיעורים | `teacher.archive.plans`, `_games`, `_lessons` | `teacher.home.removed_*` |
+| Strips | This lesson plan is archived / This game is archived | מערך השיעור הזה בארכיון / המשחק הזה בארכיון | `classPlan.archived`, `game.archived` | `classPlan.removed`, `game.removed` |
+| Class filter | All classes | כל הכיתות | `classPlan.filter_all` (kept) | — |
+| Class screen, empty | No lessons with this class yet. | עוד לא היו שיעורים עם הכיתה הזאת. | `teacher.class.empty` | — |
+| Class screen, lesson context | From: {{plan}} | מתוך: {{plan}} | `teacher.class.from` | — |
+
+`teacher.delete.*` values that said "remove"/"הוסרו" now say "archive"/"ארכיון". All keys in all 7 locales.
+
+Code-only names, accepted: `removedAt`, `lessonRemovedAt`, `classSetLessonRemoved`, `RemovalTarget`, `applyRemoval`, `ArchiveControl.ts`, `ArchiveSection.ts` follow the server's field names. `data-action="archive"` / `"restore"` / `"delete-for-good"` in the DOM.
+
+## 4. Hierarchy (teacher)
+```
+0 /t                          השיעורים שלי
+     [+ שיעור עם כיתה] [+ מערך שיעור חדש]   (one toolbar; picker / name form opens under it)
+1    שיעורים אחרונים          rows → /t/:mid
+1    כיתות                    cards → /t/classes/:classId
+1    מערכי שיעור              cards → /t/plans/:planId
+1    ארכיון (N)               disclosure (no route)
+1 /t/classes/:classId         <class name>: its lessons, newest first → /t/:mid   NEW
+1 /t/plans/:planId            plan: games, each with its lessons (unchanged place)
+2   /t/plans/:planId/games/:gameId, /t/:mid ... (unchanged)
+```
+`/t/classes/__none` lists lessons held with no class.
+
+## 5. Navigation
+- Back paths: the class screen's bar has the house only (its parent is `/t`).
+- A lesson row opens the console for every status. An ended lesson opens on its "the lesson has ended" banner with "פתיחה מחדש" there; nothing on a list changes a lesson's state.
+- Rows and cards are one big link each (stretched link); the archive button sits above the link.
+
+## 6. Task flows (taps, before → after)
+| Task | Before | After |
+|---|---|---|
+| Open a new class | Studio only | Studio only (unchanged, out of Class) |
+| Start a lesson from a plan | plan card → "+ שיעור עם כיתה" → class → יצירה (4) | same (4), or from the home toolbar (4–5) |
+| Back to yesterday's lesson | plan card → find row → "פתיחה מחדש" (reopens it!) (2 + memory) | its row under "שיעורים אחרונים" (1) |
+| Which lesson is which class | read every row's text | rows lead with the class; class card → class screen (1) |
+| Archive a lesson / game / plan | "הסרה" text, present on some rows | archive button on every row and card (1), undo on the same spot (1) |
+| Bring one back | find "הוסרו" → open → "החזרה" (2) | "ארכיון (N)" → "החזרה" (2) |
+| Delete for good | "הוסרו" → "מחיקה לצמיתות" beside "החזרה" → confirm (3) | "ארכיון" → "מחיקה לצמיתות", set apart at the row's end → confirm (3) |
+| Archive a class | not possible in Class | not built yet: needs server work (§11) |
+
+A running (live past step 1, paused, open) lesson shows the archive button disabled; it explains on hover, focus or tap: `teacher.archive.running`.
+
+## 7. Screen inventory
+| Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
+|---|---|---|---|---|---|---|---|
+| Home | `/t` | get back to a lesson; start one | name form + 3 steps (unchanged) | skeleton | per row: `console.failed` + retry | `/login` | → console / plan |
+| Class screen | `/t/classes/:classId` | see one class's lessons | `teacher.class.empty` | skeleton | — | a class with no lesson of hers reads as empty | — |
+| Plan | `/t/plans/:planId` | the plan's games and their lessons | unchanged | unchanged | unchanged | not-your-lesson | — |
+| Console bar | `/t/:mid` | where am I | — | — | — | — | — |
+
+## 8. Findability
+- Recent lessons: running ones first, then by last opened; last 7 days; at most 6.
+- Classes: by last lesson; "No class" last.
+- Plans: by last activity; name filter above 10 (unchanged).
+- Archive: groups plans / games / lessons, newest first; name filter above 10 (unchanged).
+- Plan screen class filter: one row of choice pills (was a native select), shown at 2+ classes.
+
+## 9. Visual rules applied (Mulberry, ui-polish)
+One solid primary per place (home toolbar: "+ שיעור עם כיתה"; a game card: "+ שיעור עם כיתה"). "לשיעור" on rows is a flat tinted pill. Archive is a 44 px icon button with a name and a popup. Information (counts, dates, games) has no fill. In the archive, "החזרה" is a tinted pill and "מחיקה לצמיתות" a danger text button at the far end of the row.
+
+## 10. Open questions for Tal
+1. Archive a whole class from Class (§11): yes, and who besides the class's teachers?
+2. ~~Should the class screen also start a lesson with that class?~~ Done: "+ שיעור עם כיתה" on the class screen opens the home's picker (`/t?for=<classId>`) with the class chosen.
+3. Recent lessons keep 7 days; enough?
+
+## 11. Class archive and delete — what the server must do (not built)
+Studio has `agoraTeacherClass({ action: 'archive', classId })` (class teachers only): sets `status: 'archived'`, lowers the school's `classCount`. There is **no restore**, so a Class button would be undoable only by a sys-admin. Leave the button out of Class until:
+
+**A. `agoraTeacherClass` action `restore`** (same door, same checks: approved teacher, a teacher of the class):
+- refuse when the school is not active; set `status: 'active'`, `lastUpdate`; raise `classCount` by one only when the class was archived (idempotent);
+- nothing else changes: roster, Agora class code, teachers, `joinClassHomeId`, every lesson.
+- While archived (existing behaviour): Agora join and new sessions refuse; Class leaves it out of "which class?" (`loadTeacherClasses`). Its lessons stay on every list and keep working (students with a lesson code still play). **Decision for Tal:** should archiving a class also archive its lessons in the teacher's lists? Proposed: no; the class card moves into "ארכיון" with its lessons reachable through it.
+- Class reads `status` from `agoraClasses` (teacher may read her classes); the class card's archive button calls the callable; restore is in "ארכיון".
+
+**B. Permanent delete of a class** (new callable, e.g. `classDeleteArchivedClass({ classId })`), only for an archived class:
+- who: a teacher of the class who created it (`createdBy`), or the school's coordinator; co-teachers see no button;
+- **Decided by Tal (2026-12-16):** allowed only when the class is already archived, and it deletes the class **together with all its lessons and the students' work**. No "delete the lessons first" step;
+- one warning, the same dialog as a plan's permanent delete: «מחיקה לצמיתות של „<class>”? יימחקו גם <n> שיעורים וכל מה שהתלמידים כתבו בהם. אי אפשר לבטל.» with the count from the server (a dry-run read), a danger button «מחיקה לצמיתות» and «ביטול» focused first;
+- refuse while any of its lessons is running (live past the entry step, paused or open), with the count (`has-running`), so no class is deleted under students' hands;
+- mark first (`deletingAt` on the class and on every lesson), then delete every lesson of the class through the same per-lesson delete as `classDeleteRemoved` (statements, evaluations, subscriptions, tables, images; the same server-written-fields-only checks), then the class home `jcClass_{classId}` and its subscriptions, the class's Agora docs it owns (aggregate, roster entries, class code index), and the class doc last; lower `classCount` if still counted. Batched, repeatable: a stopped delete stays in "ארכיון" with only "מחיקה לצמיתות" and can be finished;
+- never touched: plans and games (they belong to teachers), other classes, the school;
+- the client shows the class's archive button only once restore (A) exists, and "מחיקה לצמיתות" only on an archived class card in "ארכיון", only to those the server allows;
+- risks: co-teachers lose the class and its lessons; Agora history of the class is lost; a half-finished delete must stay listed with "delete" only, as lessons do.

@@ -24,6 +24,8 @@ Amends: join-class-lesson-plan.md §2 ("no delete in this batch" → removable; 
 - Removal is per item, shared by all co-teachers (Tal confirmed).
 
 ## 3. Labels (one name per concept)
+
+> **Superseded 2026-12-16** by [join-class-teacher-home.md](join-class-teacher-home.md): the word is now "ארכיון" / "Archive" (button "העברה לארכיון", section "ארכיון (n)", done line "„…” עבר לארכיון"). "החזרה" and "מחיקה לצמיתות" are unchanged, and so is the behaviour. The archive button is an icon with a popup on every row and card; a lesson that is still running shows it waiting, with the reason on tap.
 | Concept | EN | HE | i18n key | Code |
 |---|---|---|---|---|
 | Action | Remove | הסרה | NEW `teacher.row.remove` | `data-action="remove"` |

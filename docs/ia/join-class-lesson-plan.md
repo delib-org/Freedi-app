@@ -126,6 +126,8 @@ Code-only names, accepted:
 - The class and teacher homes appear in the main Freedi app for their teachers as groups. That is not part of join-class navigation.
 
 ## 5. Navigation model
+
+> **Superseded 2026-12-16** by [join-class-teacher-home.md](join-class-teacher-home.md): the home `/t` is now: toolbar (lesson with a class, new lesson plan), recent lessons, classes (each opens `/t/classes/:classId`), lesson plans, archive. "Open now" became "recent lessons", which also lists ended ones from the last 7 days.
 - **Global:** the header on `/t`. Nothing new.
 - **Home `/t`, in order:**
   1. "+ מערך שיעור חדש".
@@ -156,6 +158,8 @@ Code-only names, accepted:
 | Student lesson | `/m/:mid` | changed only for a home id | — | — | — | home → `lesson.not_lesson` | — | — |
 
 ## 8. Findability
+
+> **Superseded 2026-12-16** by [join-class-teacher-home.md](join-class-teacher-home.md): find a lesson by when (recent lessons) or by class (`/t/classes/:classId`); a plan screen filters its lessons with class pills.
 - Home plans: by last activity; name filter above 10 plans.
 - Plan screen: games in `order`; lessons newest first; class filter at 2 or more classes.
 - "פתוחים עכשיו": the last 7 days only, so walk-away lessons do not pile up.

@@ -16,6 +16,7 @@ import access from './access/nl';
 import planSettings from './planSettings/nl';
 import classBar from './classBar/nl';
 import permanentDelete from './permanentDelete/nl';
+import teacherHome from './teacherHome/nl';
 
 const nl: Record<string, string> = {
 	...vote,
@@ -131,7 +132,6 @@ const nl: Record<string, string> = {
 	'plan.error.save': 'Opslaan is niet gelukt.',
 	'plan.error.retry': 'Probeer opnieuw',
 	'plan.error.load': 'Het plan kon niet worden geopend.',
-	'teacher.home.title': 'Mijn lesplannen',
 	'teacher.home.empty': 'Nog geen lesplannen. Geef je eerste een naam:',
 	'teacher.new': '+ Nieuw lesplan',
 	'teacher.new.title_label': 'Naam van het lesplan',
@@ -155,8 +155,6 @@ const nl: Record<string, string> = {
 	'teacher.copy.busy': 'De les wordt voorbereid...',
 	'teacher.copy.failed': 'De les kon niet worden voorbereid. Probeer opnieuw.',
 	'teacher.copy.not_yours': 'Je kunt alleen je eigen spellen kopiëren',
-	'teacher.row.reopen_hint':
-		'Ga verder vanaf de stap waar je gestopt bent, met wat de leerlingen al schreven',
 	'teacher.row.plan': 'De vragen plannen',
 	'teacher.row.open': 'Naar de les',
 	'teacher.console.title': 'De les',
@@ -564,7 +562,6 @@ const nl: Record<string, string> = {
 	'proposal.send_mine': 'Mijn voorstel versturen',
 	'opening.name_save': 'Opslaan',
 	'opening.name_saving_short': 'Opslaan…',
-	'classPlan.counts': 'Spellen: {{games}} · Lessen: {{lessons}}',
 	'classPlan.parent': 'Lesplan',
 	'classPlan.rename': 'Naam wijzigen',
 	'classPlan.list_title': 'Lesplannen',
@@ -573,11 +570,9 @@ const nl: Record<string, string> = {
 	'game.title_label': 'Naam van het spel (het dilemma)',
 	'game.placeholder': 'Bijvoorbeeld: Melden of zwijgen?',
 	'game.no_lessons': 'Nog geen klas heeft dit spel gespeeld',
-	'teacher.home.open_now': 'Nu open',
 	'teacher.lesson.new': '+ Les met een klas',
 	'teacher.lesson.plan_label': 'Uit welk lesplan?',
 	'teacher.lesson.game_label': 'Welk spel?',
-	'teacher.home.open_now_empty': 'Er zijn nu geen lessen open',
 	'teacher.lesson.class_label': 'Welke klas?',
 	'teacher.lesson.class_none': 'Zonder klas',
 	'teacher.lesson.name_label': 'Naam van de les',
@@ -600,15 +595,7 @@ const nl: Record<string, string> = {
 	'teacher.lesson.not_approved':
 		'Je lerarenaccount is nog niet goedgekeurd voor klassen. Je kunt zonder klas beginnen.',
 	'plan.intro.text.line_too_long': 'Een regel is te lang. Kort hem in tot {{max}} tekens.',
-	'teacher.row.remove': 'Weghalen',
 	'teacher.row.restore': 'Terugzetten',
-	'teacher.home.removed': 'Weggehaald ({{n}})',
-	'teacher.row.removed_line': '{{name}} is weggehaald',
-	'classPlan.removed': 'Dit lesplan is weggehaald',
-	'game.removed': 'Dit spel is weggehaald',
-	'teacher.home.removed_plans': 'Lesplannen',
-	'teacher.home.removed_games': 'Spellen',
-	'teacher.home.removed_lessons': 'Lessen',
 	'proposals.talk.who_first': 'Wie spreekt als eerste?',
 	'proposals.talk.next_round':
 		'Ronde {{prev}} is voorbij. Ronde {{turn}} van {{max}}: wie spreekt als eerste?',
@@ -657,6 +644,7 @@ const nl: Record<string, string> = {
 	...planSettings,
 	...classBar,
 	...permanentDelete,
+	...teacherHome,
 };
 
 export default nl;

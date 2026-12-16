@@ -1,4 +1,4 @@
-// FA strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// FA strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../fa.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -11,13 +11,13 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'این کار برگشت‌پذیر نیست.',
 	'teacher.delete.busy': 'در حال حذف…',
 	'teacher.delete.done': '{{name}} حذف شد',
-	'teacher.delete.blocked': 'درس‌هایی که هنوز در آن هست: {{n}}. اول آن‌ها را بردارید و حذف کنید.',
-	'teacher.delete.refused_has_lessons': 'هنوز درس دارد. اول آن‌ها را بردارید و حذف کنید.',
+	'teacher.delete.blocked': 'درس‌هایی که هنوز در آن هست: {{n}}. اول آن‌ها را بایگانی و حذف کنید.',
+	'teacher.delete.refused_has_lessons': 'هنوز درس دارد. اول آن‌ها را بایگانی و حذف کنید.',
 	'teacher.delete.refused_running': 'درسی که در حال اجراست حذف نمی‌شود.',
-	'teacher.delete.refused_not_removed': 'دیگر در فهرست برداشته‌شده‌ها نیست، پس حذف نشد.',
+	'teacher.delete.refused_not_removed': 'دیگر در بایگانی نیست، پس حذف نشد.',
 	'teacher.delete.refused_denied': 'فقط معلمی که آن را ساخته می‌تواند آن را برای همیشه حذف کند.',
 	'teacher.delete.refused_old':
-		'درس قدیمی را می‌شود برداشت و برگرداند، اما برای همیشه حذف نمی‌شود.',
+		'درس قدیمی را می‌شود بایگانی کرد و برگرداند، اما برای همیشه حذف نمی‌شود.',
 	'teacher.delete.unfinished': 'حذف کامل نشد. دوباره روی حذف بزنید.',
 };
 

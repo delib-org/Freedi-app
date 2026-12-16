@@ -18,7 +18,8 @@ export type ConsoleIconName =
 	| 'ballot'
 	| 'shuffle'
 	| 'reset'
-	| 'home';
+	| 'home'
+	| 'archive';
 
 interface ShapeSpec {
 	tag: 'path' | 'rect';
@@ -61,6 +62,11 @@ const SHAPES: Record<ConsoleIconName, readonly ShapeSpec[]> = {
 		path('M10 21v-6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v6'),
 	],
 	reset: [path('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'), path('M3 3v5h5')],
+	archive: [
+		rect('2', '3', '20', '5'),
+		path('M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'),
+		path('M10 12h4'),
+	],
 };
 
 export function icon(name: ConsoleIconName): m.Vnode {

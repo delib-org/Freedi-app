@@ -1,4 +1,4 @@
-// NL strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// NL strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../nl.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -12,16 +12,15 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'Dit kan niet ongedaan worden gemaakt.',
 	'teacher.delete.busy': 'Verwijderen…',
 	'teacher.delete.done': '{{name}} is verwijderd',
-	'teacher.delete.blocked':
-		'Lessen die er nog in zitten: {{n}}. Haal ze eerst weg en verwijder ze.',
-	'teacher.delete.refused_has_lessons':
-		'Er zitten nog lessen in. Haal ze eerst weg en verwijder ze.',
+	'teacher.delete.blocked': 'Lessen die er nog in zitten: {{n}}. Archiveer en verwijder ze eerst.',
+	'teacher.delete.refused_has_lessons': 'Er zitten nog lessen in. Archiveer en verwijder ze eerst.',
 	'teacher.delete.refused_running': 'Een les die bezig is kan niet worden verwijderd.',
-	'teacher.delete.refused_not_removed': 'Het is niet meer weggehaald, dus het is niet verwijderd.',
+	'teacher.delete.refused_not_removed':
+		'Het staat niet meer in het archief, dus het is niet verwijderd.',
 	'teacher.delete.refused_denied':
 		'Alleen de leraar die het maakte kan het definitief verwijderen.',
 	'teacher.delete.refused_old':
-		'Een oudere les kan worden weggehaald en teruggezet, maar niet definitief verwijderd.',
+		'Een oudere les kan worden gearchiveerd en teruggezet, maar niet definitief verwijderd.',
 	'teacher.delete.unfinished': 'Het verwijderen is niet afgerond. Druk nogmaals op verwijderen.',
 };
 

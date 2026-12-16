@@ -1,4 +1,4 @@
-// HE strings of "Delete permanently" on the removed list (Trello c48VeDmc,
+// HE strings of "Delete permanently" on the archive (Trello c48VeDmc,
 // docs/ia/join-class-remove-lessons.md 11). Spread LAST into ../he.ts.
 
 const permanentDelete: Record<string, string> = {
@@ -11,12 +11,12 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.irreversible': 'אי אפשר לבטל את המחיקה.',
 	'teacher.delete.busy': 'מוחק…',
 	'teacher.delete.done': '{{name}} נמחק',
-	'teacher.delete.blocked': 'שיעורים שעדיין בו: {{n}}. יש להסיר ולמחוק אותם קודם.',
-	'teacher.delete.refused_has_lessons': 'עדיין יש בו שיעורים. יש להסיר ולמחוק אותם קודם.',
+	'teacher.delete.blocked': 'שיעורים שעדיין בו: {{n}}. קודם מעבירים אותם לארכיון ומוחקים.',
+	'teacher.delete.refused_has_lessons': 'עדיין יש בו שיעורים. קודם מעבירים אותם לארכיון ומוחקים.',
 	'teacher.delete.refused_running': 'אי אפשר למחוק שיעור שמתנהל כרגע.',
-	'teacher.delete.refused_not_removed': 'הפריט כבר לא ברשימת ההוסרו, ולכן לא נמחק.',
+	'teacher.delete.refused_not_removed': 'הפריט כבר לא בארכיון, ולכן לא נמחק.',
 	'teacher.delete.refused_denied': 'רק המורה שיצרה אותו יכולה למחוק אותו לצמיתות.',
-	'teacher.delete.refused_old': 'שיעור ישן אפשר להסיר ולהחזיר, אבל לא למחוק לצמיתות.',
+	'teacher.delete.refused_old': 'שיעור ישן אפשר להעביר לארכיון ולהחזיר, אבל לא למחוק לצמיתות.',
 	'teacher.delete.unfinished': 'המחיקה לא הסתיימה. יש ללחוץ שוב על מחיקה.',
 };
 
