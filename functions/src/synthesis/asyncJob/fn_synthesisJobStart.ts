@@ -67,7 +67,6 @@ export const synthesisJobStart = onCall<JobStartRequest>(
 		// Sub-second latency target: the callable must do nothing more than
 		// auth-check and write one Firestore doc.
 		timeoutSeconds: 30,
-		memory: '256MiB',
 		region: functionConfig.region,
 		cors: [...ALLOWED_ORIGINS],
 	},
@@ -105,7 +104,6 @@ export const synthesisJobStart = onCall<JobStartRequest>(
 export const synthesisJobCancel = onCall<JobCancelRequest>(
 	{
 		timeoutSeconds: 30,
-		memory: '256MiB',
 		region: functionConfig.region,
 		cors: [...ALLOWED_ORIGINS],
 	},

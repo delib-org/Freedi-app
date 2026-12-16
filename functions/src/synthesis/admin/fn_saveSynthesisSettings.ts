@@ -30,7 +30,6 @@ interface SaveResponse {
 export const saveSynthesisSettings = onCall<SaveRequest>(
 	{
 		timeoutSeconds: 30,
-		memory: '256MiB',
 		region: functionConfig.region,
 		cors: [...ALLOWED_ORIGINS],
 	},

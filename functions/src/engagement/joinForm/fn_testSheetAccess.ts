@@ -29,7 +29,7 @@ interface TestSheetAccessResult {
  * your sheet with this address" hint even when the test fails.
  */
 export const testSheetAccess = onCall(
-	{ memory: '256MiB', region: functionConfig.region },
+	{ region: functionConfig.region },
 	async (request: CallableRequest<TestSheetAccessRequest>): Promise<TestSheetAccessResult> => {
 		if (!request.auth) {
 			throw new HttpsError('unauthenticated', 'User must be authenticated');

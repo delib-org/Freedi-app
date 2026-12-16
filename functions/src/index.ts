@@ -1,3 +1,5 @@
+// First: the defaults must be set before any function below is defined.
+import './globalOptions';
 import {
 	onDocumentUpdated,
 	onDocumentCreated,
@@ -407,7 +409,7 @@ const wrapHttpFunction = (handler: (req: Request, res: Response) => Promise<void
 
 /**
  * Creates a wrapper for memory-intensive HTTP functions (AI, embeddings, etc.)
- * Uses 1GB memory instead of default 256MB
+ * Uses 1GB memory instead of the default (globalOptions.ts)
  * @param {Function} handler - The function handler to wrap
  * @returns {Function} - Wrapped function with error handling and increased memory
  */
@@ -457,7 +459,7 @@ const wrapMemoryIntensiveHttpFunction = (
 const wrapAdminHttpFunction = (
 	handler: (req: Request, res: Response) => Promise<void>,
 	overrides: {
-		memory?: '256MiB' | '512MiB' | '1GiB' | '2GiB' | '4GiB' | '8GiB';
+		memory?: '512MiB' | '1GiB' | '2GiB' | '4GiB' | '8GiB';
 		timeoutSeconds?: number;
 		secrets?: string[];
 	} = {},

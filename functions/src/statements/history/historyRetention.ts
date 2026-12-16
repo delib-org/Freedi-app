@@ -19,7 +19,6 @@ export const cleanupStatementHistory = onSchedule(
 		schedule: '15 3 * * *', // 03:15 UTC daily — offset from researchLogs cleanup (03:00)
 		timeZone: 'UTC',
 		retryCount: 1,
-		memory: '256MiB',
 		region: functionConfig.region,
 	},
 	async () => {

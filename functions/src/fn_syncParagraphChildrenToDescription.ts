@@ -27,7 +27,6 @@ export const fn_syncParagraphChildrenToDescription = onDocumentWritten(
 	{
 		document: `${Collections.statements}/{statementId}`,
 		region: functionConfig.region,
-		memory: '256MiB',
 	},
 	async (event) => {
 		const before = event.data?.before.data() as Statement | undefined;
