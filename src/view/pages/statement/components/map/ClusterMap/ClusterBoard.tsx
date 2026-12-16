@@ -11,7 +11,7 @@ import {
 	useState,
 } from 'react';
 import { arrayRemove, arrayUnion, updateDoc } from 'firebase/firestore';
-import type { MapFilterMetric, Results, Statement } from '@freedi/shared-types';
+import { ResultsBy, type Results, type Statement } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useAuthentication } from '@/controllers/hooks/useAuthentication';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
@@ -47,6 +47,12 @@ import ClusterStack from './ClusterStack';
 import stackStyles from './ClusterStack.module.scss';
 import type { LocalMapFilter } from './mapLocalFilter';
 import {
+	activeFilterChoice,
+	passesMapFilter,
+	resolveMapFilter,
+	selectTopAnswerIds,
+} from './mapFilter';
+import {
 	applyDetailLevel,
 	buildMembershipMap,
 	countsFor,
@@ -58,7 +64,6 @@ import {
 import type { MapDetailState } from '../mapHelpers/useMapDetailLevel';
 import styles from './ClusterBoard.module.scss';
 import { useQuestionScoreAccess } from '../../questionScreen/useAnswerScoreGate';
-import { areResultsOffForEveryone } from '../../questionScreen/resultsLogic';
 
 interface Props {
 	/** Results tree from useMindMap: top = subject, sub = clusters, cluster.sub = members. */
@@ -219,7 +224,7 @@ const ClusterBoard: FC<Props> = ({
 	// The board owner (subject creator) is always an admin of the board, even
 	// before their subscription role loads — mirrors StatementTopNav.
 	const isAdmin = isAdminRole(subscription?.role) || (!!user && subject.creatorId === user.uid);
-	const { facts } = useQuestionScoreAccess(subject);
+	const { canSee: canSeeScores, facts } = useQuestionScoreAccess(subject, { isHost: isAdmin });
 	const scoreViewer = { ...facts, isHost: facts.isHost || isAdmin };
 	// How participants rate options on this board — inherited from the question
 	// so the sticky notes match every other surface (reactions vs agree/disagree).
@@ -230,18 +235,23 @@ const ClusterBoard: FC<Props> = ({
 	const mapSettings = subject.statementSettings?.map;
 	const showProvenance = mapSettings?.showProvenance ?? true;
 
-	// Response filter. Hides notes whose consensus / average evaluation falls
-	// below the threshold; clusters left with no visible members drop off the
-	// board. The shared filter is persisted on the question (everyone sees it);
-	// a per-viewer `localFilter` (this user's own, or an admin's "only me")
-	// overrides it for this device only, so it takes precedence when present.
-	// With results off the filter rests: which notes clear a score is itself a result.
-	const filterMetric: MapFilterMetric = areResultsOffForEveryone(facts)
-		? 'none'
-		: (localFilter?.filterMetric ?? mapSettings?.filterMetric ?? 'none');
-	const minConsensus = localFilter?.minConsensus ?? mapSettings?.minConsensus ?? -1;
-	const minAverageEvaluation =
-		localFilter?.minAverageEvaluation ?? mapSettings?.minAverageEvaluation ?? -1;
+	// Answer filter. Hides notes below a score, or outside the question's N top
+	// answers; clusters left with no visible members drop off the board. The
+	// shared filter is persisted on the question (everyone sees it); a per-viewer
+	// `localFilter` (this user's own, or an admin's "only me") overrides it for
+	// this device only. Which notes clear a score is itself a result, so the filter
+	// rests until this viewer may see scores. See mapFilter.ts.
+	const resolvedFilter = resolveMapFilter(localFilter, mapSettings);
+	const filterMetric = activeFilterChoice(resolvedFilter, canSeeScores);
+	const { minConsensus, minAverageEvaluation, topAnswersLimit } = resolvedFilter;
+	const resultsBy = subject.resultsSettings?.resultsBy ?? ResultsBy.consensus;
+	const topAnswerIds = useMemo(
+		() =>
+			filterMetric === 'top'
+				? selectTopAnswerIds(flattenStatements(results), resultsBy, topAnswersLimit)
+				: null,
+		[filterMetric, results, resultsBy, topAnswersLimit],
+	);
 
 	// Options this user just added that are kept visible past an active filter for
 	// a grace period (see KEEP_VISIBLE_GRACE_MS) — session-only and local to this
@@ -256,15 +266,13 @@ const ClusterBoard: FC<Props> = ({
 	// The filter exactly as configured (ignores the local exemption) — used when a
 	// grace period ends to check whether the option now clears the filter on its own.
 	const passesRawFilter = useCallback(
-		(statement: Statement): boolean => {
-			if (filterMetric === 'consensus') return (statement.consensus ?? 0) >= minConsensus;
-			if (filterMetric === 'average') {
-				return (statement.evaluation?.averageEvaluation ?? 0) >= minAverageEvaluation;
-			}
-
-			return true;
-		},
-		[filterMetric, minConsensus, minAverageEvaluation],
+		(statement: Statement): boolean =>
+			passesMapFilter(
+				statement,
+				{ choice: filterMetric, minConsensus, minAverageEvaluation },
+				topAnswerIds,
+			),
+		[filterMetric, minConsensus, minAverageEvaluation, topAnswerIds],
 	);
 	const passesRawFilterRef = useRef(passesRawFilter);
 	passesRawFilterRef.current = passesRawFilter;

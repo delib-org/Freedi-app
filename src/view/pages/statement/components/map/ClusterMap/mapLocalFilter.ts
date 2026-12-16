@@ -9,15 +9,17 @@ import type { MapFilterMetric } from '@freedi/shared-types';
  * persisted to localStorage, keyed by (statementId, uid), so it survives a
  * reload but never leaves the device.
  *
- * A present override always supplies all three fields (so it fully replaces the
+ * A present override always supplies all its fields (so it fully replaces the
  * shared filter, including a deliberate `filterMetric: 'none'` = "show all to
  * me even though the admin set a filter"). `null` means "no override — inherit
- * the shared filter".
+ * the shared filter". `topAnswersLimit` came later: an override saved before it
+ * has none, and reads as "top answers off" (see mapFilter.ts).
  */
 export interface LocalMapFilter {
 	filterMetric: MapFilterMetric;
 	minConsensus: number;
 	minAverageEvaluation: number;
+	topAnswersLimit?: number;
 }
 
 const KEY_PREFIX = 'freedi_map_local_filter';
@@ -42,6 +44,9 @@ export function loadLocalFilter(
 			minConsensus: typeof parsed.minConsensus === 'number' ? parsed.minConsensus : -1,
 			minAverageEvaluation:
 				typeof parsed.minAverageEvaluation === 'number' ? parsed.minAverageEvaluation : -1,
+			...(typeof parsed.topAnswersLimit === 'number' && {
+				topAnswersLimit: parsed.topAnswersLimit,
+			}),
 		};
 	} catch {
 		return null;

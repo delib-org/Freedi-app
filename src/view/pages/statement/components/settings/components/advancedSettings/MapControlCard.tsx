@@ -6,13 +6,21 @@ import {
 	StatementType,
 	MapSettings,
 	MapSynthVisibility,
-	MapFilterMetric,
 } from '@freedi/shared-types';
 import { Eye, Sparkles, Users } from 'lucide-react';
 import { createStatementRef } from '@/utils/firebaseUtils';
 import { logError } from '@/utils/errorHandling';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { formatMapThreshold } from '../../../map/ClusterMap/mapThreshold';
+import {
+	MAP_FILTER_CHOICES,
+	TOP_ANSWERS_MAX,
+	TOP_ANSWERS_MIN,
+	clampTopAnswersLimit,
+	mapFilterChoicePatch,
+	resolveMapFilter,
+} from '../../../map/ClusterMap/mapFilter';
+import { FILTER_ICONS, FILTER_LABEL_KEYS } from '../../../map/ClusterMap/mapFilterOptions';
 import ToggleSwitch from './ToggleSwitch';
 import styles from './EnhancedAdvancedSettings.module.scss';
 
@@ -29,13 +37,10 @@ const FONT_MAX = 2.2;
 const FONT_STEP = 0.05;
 
 const visibilityOrder: MapSynthVisibility[] = ['all', 'clusters-only', 'originals-only'];
-const filterMetricOrder: MapFilterMetric[] = ['none', 'consensus', 'average'];
-
 // The filter threshold spans the full evaluation range; -1 means "show all".
 const FILTER_MIN = -1;
 const FILTER_MAX = 1;
 const FILTER_STEP = 0.05;
-const FILTER_DEFAULT = -1;
 
 const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 	const { t } = useTranslation();
@@ -51,14 +56,13 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 	const clusterFont = map.clusterFontRem ?? CLUSTER_FONT_DEFAULT;
 	const synthVisibility: MapSynthVisibility = map.synthVisibility ?? 'all';
 	const showProvenance = map.showProvenance ?? true;
-	const filterMetric: MapFilterMetric = map.filterMetric ?? 'none';
-	const minConsensus = map.minConsensus ?? FILTER_DEFAULT;
-	const minAverageEvaluation = map.minAverageEvaluation ?? FILTER_DEFAULT;
+	const filter = resolveMapFilter(null, map);
+	const { choice: filterChoice, minConsensus, minAverageEvaluation } = filter;
+	const isScoreFilter = filterChoice === 'consensus' || filterChoice === 'average';
 	const allowViewerFilter = map.allowViewerFilter ?? false;
 	const minResponseWords = settings.minResponseWords ?? 0;
 
-	const activeThreshold = filterMetric === 'average' ? minAverageEvaluation : minConsensus;
-	const thresholdDisplay = formatMapThreshold(filterMetric, activeThreshold);
+	const activeThreshold = filterChoice === 'average' ? minAverageEvaluation : minConsensus;
 
 	function update(patch: Partial<MapSettings>): void {
 		void setDoc(
@@ -92,9 +96,6 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 			: v === 'clusters-only'
 				? t('Clusters only')
 				: t('Originals only');
-
-	const filterMetricLabel = (m: MapFilterMetric): string =>
-		m === 'none' ? t('None') : m === 'consensus' ? t('Agreement score') : t('Average rating');
 
 	return (
 		<div className={styles.sliderSection}>
@@ -206,26 +207,26 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 				icon={Sparkles}
 			/>
 
-			{/* Filter responses */}
+			{/* Filter answers */}
 			<div className={styles.sliderHeader} style={{ marginTop: 16 }}>
 				<span className={styles.sliderLabel}>{t('Filter responses')}</span>
 			</div>
-			<p className={styles.sliderDescription}>{t('Only show responses at or above this score')}</p>
 			<div
 				role="radiogroup"
 				aria-label={t('Filter by')}
 				style={{ display: 'flex', gap: 8, padding: '0 16px 8px', flexWrap: 'wrap' }}
 			>
-				{filterMetricOrder.map((m) => {
-					const active = filterMetric === m;
+				{MAP_FILTER_CHOICES.map((choice) => {
+					const active = filterChoice === choice;
+					const Icon = FILTER_ICONS[choice];
 
 					return (
 						<button
-							key={m}
+							key={choice}
 							type="button"
 							role="radio"
 							aria-checked={active}
-							onClick={() => update({ filterMetric: m })}
+							onClick={() => update(mapFilterChoicePatch(choice, filter))}
 							style={{
 								flex: 1,
 								minWidth: 100,
@@ -238,14 +239,58 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 								color: active ? 'var(--btn-primary-text, #fff)' : 'inherit',
 								fontWeight: active ? 600 : 400,
 								cursor: 'pointer',
+								display: 'inline-flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								gap: 6,
+								minHeight: 44,
 							}}
 						>
-							{filterMetricLabel(m)}
+							<Icon size={16} aria-hidden />
+							{t(FILTER_LABEL_KEYS[choice])}
 						</button>
 					);
 				})}
 			</div>
-			{filterMetric !== 'none' && (
+			{filterChoice === 'top' && (
+				<>
+					<label
+						style={{
+							display: 'flex',
+							alignItems: 'center',
+							gap: 12,
+							padding: '8px 16px',
+							fontSize: '0.875rem',
+						}}
+					>
+						<span style={{ flex: 1 }}>{t('Number of answers')}</span>
+						<input
+							type="range"
+							min={TOP_ANSWERS_MIN}
+							max={TOP_ANSWERS_MAX}
+							step={1}
+							value={filter.topAnswersLimit}
+							onChange={(e) =>
+								update({
+									filterMetric: 'none',
+									topAnswersLimit: clampTopAnswersLimit(Number(e.target.value)),
+								})
+							}
+							style={{ flex: 1 }}
+						/>
+						<span dir="ltr" style={{ width: 48, textAlign: 'end' }}>
+							{filter.topAnswersLimit}
+						</span>
+					</label>
+					<p className={styles.sliderDescription}>{t('map.topAnswersRankedBy')}</p>
+				</>
+			)}
+			{isScoreFilter && (
+				<p className={styles.sliderDescription}>
+					{t('Only show responses at or above this score')}
+				</p>
+			)}
+			{isScoreFilter && (
 				<label
 					style={{
 						display: 'flex',
@@ -256,7 +301,7 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 					}}
 				>
 					<span style={{ flex: 1 }}>
-						{filterMetric === 'consensus' ? t('Minimum score') : t('Minimum rating')}
+						{filterChoice === 'consensus' ? t('Minimum score') : t('Minimum rating')}
 					</span>
 					<input
 						type="range"
@@ -266,7 +311,7 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 						value={activeThreshold}
 						onChange={(e) =>
 							update(
-								filterMetric === 'average'
+								filterChoice === 'average'
 									? { minAverageEvaluation: Number(e.target.value) }
 									: { minConsensus: Number(e.target.value) },
 							)
@@ -274,7 +319,7 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 						style={{ flex: 1 }}
 					/>
 					<span dir="ltr" style={{ width: 48, textAlign: 'end' }}>
-						{thresholdDisplay}
+						{formatMapThreshold(filterChoice, activeThreshold)}
 					</span>
 				</label>
 			)}

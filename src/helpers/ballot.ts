@@ -48,7 +48,7 @@ export function getBallotScope(statement: Statement | undefined): BallotScope {
 }
 
 /** Same metric the server ranks by (functions/src/evaluation/chosenOptionsSelection.ts). */
-function score(answer: Statement, resultsBy: ResultsBy): number {
+export function answerScore(answer: Statement, resultsBy: ResultsBy): number {
 	switch (resultsBy) {
 		case ResultsBy.mostLiked:
 			return answer.evaluation?.sumPro ?? 0;
@@ -63,10 +63,10 @@ function score(answer: Statement, resultsBy: ResultsBy): number {
 function topAnswers(answers: readonly Statement[], settings: ResultsSettings): Statement[] {
 	const { resultsBy, numberOfResults, cutoffNumber } = settings;
 	const cutoffBy = settings.cutoffBy || CutoffBy.topOptions;
-	const ranked = [...answers].sort((a, b) => score(b, resultsBy) - score(a, resultsBy));
+	const ranked = [...answers].sort((a, b) => answerScore(b, resultsBy) - answerScore(a, resultsBy));
 
 	if (cutoffBy === CutoffBy.aboveThreshold) {
-		return ranked.filter((answer) => score(answer, resultsBy) > (cutoffNumber ?? 0));
+		return ranked.filter((answer) => answerScore(answer, resultsBy) > (cutoffNumber ?? 0));
 	}
 	if (cutoffBy === CutoffBy.all) return ranked;
 

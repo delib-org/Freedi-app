@@ -234,6 +234,11 @@ export const MapSettingsSchema = object({
 	minConsensus: optional(number()), // threshold when filterMetric === 'consensus', range [-1,1]
 	minAverageEvaluation: optional(number()), // threshold when filterMetric === 'average', range [-1,1]
 	allowViewerFilter: optional(boolean()), // admin lets non-admin viewers adjust the filter
+	// Show only this many top answers (ranked by resultsSettings.resultsBy). Above 0 = on, and
+	// then filterMetric is stored as 'none' so builds that predate this field show everything.
+	// A separate number rather than a new filterMetric value: an unknown picklist value makes
+	// older clients and functions fail to parse the whole Statement.
+	topAnswersLimit: optional(number()),
 });
 export type MapSettings = InferOutput<typeof MapSettingsSchema>;
 
