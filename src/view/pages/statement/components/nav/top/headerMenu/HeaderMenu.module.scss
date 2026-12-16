@@ -33,12 +33,16 @@
   padding-block-end: 0.5rem;
 }
 
+.menuMaps button {
+  padding-inline-start: 2rem;
+}
+
 .languageCurrent {
   color: var(--text-caption);
   font-size: 0.875rem;
 }
 
-.languageChevron {
+.chevron {
   display: flex;
   flex-shrink: 0;
   transition: transform 0.2s ease;
@@ -49,7 +53,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .languageChevron {
+  .chevron {
     transition: none;
   }
 }

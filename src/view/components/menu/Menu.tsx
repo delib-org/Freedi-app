@@ -7,6 +7,7 @@ import { RootState } from '@/redux/store';
 import { Statement } from '@freedi/shared-types';
 import {
 	ComponentProps,
+	CSSProperties,
 	FC,
 	ReactNode,
 	useCallback,
@@ -30,6 +31,11 @@ const NAV_MENU_MAX_WIDTH = 280;
 const MOBILE_BREAKPOINT = 768;
 const VIEWPORT_EDGE_MARGIN = 8;
 const MENU_BUTTON_GAP = 4;
+
+interface NavMenuStyle extends CSSProperties {
+	/** Where the nav menu starts; Menu.module.scss ends it at the screen's bottom edge. */
+	'--menu-top'?: string;
+}
 
 interface MenuProps extends ComponentProps<'div'> {
 	iconColor: string;
@@ -167,6 +173,20 @@ const Menu: FC<MenuProps> = ({
 	// cards and their "…" buttons paint over it. Portaling escapes every
 	// ancestor stacking/overflow context.
 	const usePortal = menuPosition !== null;
+	const fitsScreen = usePortal && !isChatMenu && !isCardMenu;
+	const fixedStyle: NavMenuStyle | undefined = menuPosition
+		? {
+				position: 'fixed',
+				left: `${menuPosition.left}px`,
+				// Under dir="rtl" an over-constrained box drops `left`, so clear the
+				// stylesheet's `right` anchor.
+				right: 'auto',
+				...(showAbove
+					? { bottom: `${window.innerHeight - menuPosition.top}px`, top: 'auto' }
+					: { top: `${menuPosition.top}px`, bottom: 'auto' }),
+				...(fitsScreen ? { '--menu-top': `${menuPosition.top}px` } : {}),
+			}
+		: undefined;
 
 	const menuContent = isMenuOpen ? (
 		<div
@@ -176,22 +196,10 @@ const Menu: FC<MenuProps> = ({
 				isChatMenu ? styles.chatMenu : '',
 				(isChatMenu || isCardMenu) && showAbove ? styles.above : '',
 				usePortal ? styles.fixed : '',
+				fitsScreen ? styles.fitsScreen : '',
 			].join(' ')}
 			role="menu"
-			style={
-				usePortal && menuPosition
-					? {
-							position: 'fixed',
-							left: `${menuPosition.left}px`,
-							// Under dir="rtl" an over-constrained box drops `left`, so clear the
-							// stylesheet's `right` anchor.
-							right: 'auto',
-							...(showAbove
-								? { bottom: `${window.innerHeight - menuPosition.top}px`, top: 'auto' }
-								: { top: `${menuPosition.top}px`, bottom: 'auto' }),
-						}
-					: undefined
-			}
+			style={fixedStyle}
 		>
 			{isNavMenu && !isCardMenu && (
 				<div className={styles.menuHeader} style={{ backgroundColor, color: accentInk }}>

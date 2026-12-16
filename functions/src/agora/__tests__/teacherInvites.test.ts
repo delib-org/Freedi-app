@@ -34,6 +34,14 @@ jest.mock('../../utils/httpAuth', () => ({
 			.store.get(`usersV2/${uid}`)?.systemAdmin === true,
 }));
 jest.mock('../../utils/errorHandling', () => ({ logError: jest.fn() }));
+// No Google account behind any email unless it has a profile in the store
+jest.mock('firebase-admin/auth', () => ({
+	getAuth: () => ({
+		getUserByEmail: async () => {
+			throw Object.assign(new Error('no user'), { code: 'auth/user-not-found' });
+		},
+	}),
+}));
 jest.mock('../accessEmail', () => ({
 	sendDecisionEmail: jest.fn(async () => true),
 	sendNewRequestEmails: jest.fn(async () => 1),
