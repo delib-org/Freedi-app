@@ -12,6 +12,7 @@ import { Eye, Sparkles, Users } from 'lucide-react';
 import { createStatementRef } from '@/utils/firebaseUtils';
 import { logError } from '@/utils/errorHandling';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
+import { formatMapThreshold } from '../../../map/ClusterMap/mapThreshold';
 import ToggleSwitch from './ToggleSwitch';
 import styles from './EnhancedAdvancedSettings.module.scss';
 
@@ -57,10 +58,7 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 	const minResponseWords = settings.minResponseWords ?? 0;
 
 	const activeThreshold = filterMetric === 'average' ? minAverageEvaluation : minConsensus;
-	const thresholdDisplay =
-		filterMetric === 'consensus'
-			? `${Math.round(activeThreshold * 100)}%`
-			: activeThreshold.toFixed(2);
+	const thresholdDisplay = formatMapThreshold(filterMetric, activeThreshold);
 
 	function update(patch: Partial<MapSettings>): void {
 		void setDoc(
@@ -258,7 +256,7 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 					}}
 				>
 					<span style={{ flex: 1 }}>
-						{filterMetric === 'consensus' ? t('Minimum consensus') : t('Minimum rating')}
+						{filterMetric === 'consensus' ? t('Minimum score') : t('Minimum rating')}
 					</span>
 					<input
 						type="range"
@@ -275,7 +273,9 @@ const MapControlCard: FC<MapControlCardProps> = ({ statement, settings }) => {
 						}
 						style={{ flex: 1 }}
 					/>
-					<span style={{ width: 48, textAlign: 'end' }}>{thresholdDisplay}</span>
+					<span dir="ltr" style={{ width: 48, textAlign: 'end' }}>
+						{thresholdDisplay}
+					</span>
 				</label>
 			)}
 
