@@ -313,6 +313,8 @@ Route segments and `Screen` values stay. `title` and `rowTitle` in `mapViews` po
 
 **Cluster-map destination.** All in-app navigation goes to `/statement-screen/:id/cluster-board`: both `onNavigateToClusterMap` callers (`StatementTopNav`, `QuestionHeaderBar`), the Maps tab and `AgreementHub`. That screen has the back button, the map switcher and the question's title. `/map/:id` and `/map/:id/embed` stay as the public share and embed URLs only, so existing links keep working.
 
+**In the header menu** (2026-12-16) the five maps sit under one "Maps" row (key `Maps`) that opens in place, like Language. On a phone five map rows pushed Settings, Language and Log out off the screen. The menu ends at the bottom of the screen and scrolls inside, with Log out always in view.
+
 ### 3.6 Small labels
 
 | Item | Condition | EN | HE | Key |

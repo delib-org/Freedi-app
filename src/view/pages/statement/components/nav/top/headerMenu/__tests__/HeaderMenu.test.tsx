@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Statement } from '@freedi/shared-types';
+import { Screen, Statement } from '@freedi/shared-types';
 import HeaderMenu from '../HeaderMenu';
 
 jest.mock('@/assets/icons/addQuestion.svg?react', () => ({
@@ -68,6 +68,7 @@ function renderMenu(
 	onAskQuestion?: () => void,
 	variant: 'default' | 'tint' = 'default',
 	signUrl?: string,
+	onNavigateToScreen: (screen: Screen) => void = noop,
 ): void {
 	render(
 		<HeaderMenu
@@ -83,7 +84,7 @@ function renderMenu(
 			onFollowMe={noop}
 			onInvitePanel={noop}
 			onNavigateToSettings={noop}
-			onNavigateToScreen={noop}
+			onNavigateToScreen={onNavigateToScreen}
 			onNavigateToClusterMap={noop}
 			onNavigateHome={onNavigateHome}
 			onAskQuestion={onAskQuestion}
@@ -142,6 +143,30 @@ describe('HeaderMenu Open in Sign row', () => {
 		renderMenu();
 
 		expect(screen.queryByText('Open in Sign')).toBeNull();
+	});
+});
+
+describe('HeaderMenu maps', () => {
+	it('folds the maps into one closed row', () => {
+		renderMenu();
+		expect(screen.getByRole('button', { name: 'Maps' })).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByText('Mind map')).toBeNull();
+	});
+
+	it('opens all five in place, and a map row still navigates', () => {
+		const onNavigateToScreen = jest.fn();
+		renderMenu(undefined, undefined, 'default', undefined, onNavigateToScreen);
+		fireEvent.click(screen.getByRole('button', { name: 'Maps' }));
+		const rows = screen.getByRole('group', { name: 'Maps' }).querySelectorAll('button');
+		expect([...rows].map((row) => row.textContent)).toEqual([
+			'Agreement Map',
+			'Disagreement map',
+			'Mind map',
+			'Topics map',
+			'Questions map',
+		]);
+		fireEvent.click(screen.getByText('Mind map'));
+		expect(onNavigateToScreen).toHaveBeenCalledWith(Screen.mindMap);
 	});
 });
 

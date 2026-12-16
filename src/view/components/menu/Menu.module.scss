@@ -122,6 +122,26 @@
       pointer-events: none;
     }
 
+    /* NAV MENU: ends at the bottom of the screen and scrolls inside, with the
+       footer (Log out) always in view. dvh follows the phone's browser bar. */
+    &.fitsScreen {
+      $edge: calc(8px + env(safe-area-inset-bottom, 0px));
+
+      max-height: calc(100vh - var(--menu-top, 0px) - #{$edge});
+      max-height: calc(100dvh - var(--menu-top, 0px) - #{$edge});
+      overflow-y: auto;
+      overscroll-behavior: contain;
+
+      > * {
+        flex-shrink: 0;
+      }
+
+      .menuFooter {
+        position: sticky;
+        bottom: 0;
+      }
+    }
+
     /* CARD VARIANT: suggestion-card menu only */
     &.card {
       position: absolute;
