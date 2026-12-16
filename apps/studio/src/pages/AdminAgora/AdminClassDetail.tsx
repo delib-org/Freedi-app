@@ -7,6 +7,7 @@ import { IndicatorGrid } from '@/components/atomic/molecules/Chart';
 import StudioPage from '../_shared/StudioPage';
 import { useAgoraDetailAccess } from './agoraBase';
 import LessonsTable from './sections/LessonsTable';
+import TeachThisClass from './sections/TeachThisClass';
 import RosterTable from './sections/RosterTable';
 import { LoadError, Loading } from './sections/LoadState';
 import styles from './AdminDetail.module.scss';
@@ -46,6 +47,13 @@ export default function AdminClassDetail() {
 						{data.teachers.length > 0 &&
 							`: ${data.teachers.map((teacher) => teacher.name).join(', ')}`}
 					</p>
+					{inAdminTree && (
+						<TeachThisClass
+							classId={data.classId}
+							teacherIds={data.teachers.map((teacher) => teacher.uid)}
+							onChanged={refresh}
+						/>
+					)}
 					<IndicatorGrid scope="class" ctx={ctx} />
 
 					<h2 className={styles.sectionTitle}>{t('Roster')}</h2>

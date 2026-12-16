@@ -16,6 +16,7 @@ import { useGrace } from '../_shared/useGrace';
 import OpenClassModal from './OpenClassModal';
 import SchoolSupervisors, { type TeacherOption } from './SchoolSupervisors';
 import TeachersTable from './sections/TeachersTable';
+import TeachThisClass from './sections/TeachThisClass';
 import SchoolTeachers from './sections/SchoolTeachers';
 import { LoadError, PrivacyNote, TruncatedNote } from './sections/LoadState';
 import SignUpLink from '../AccessRequests/SignUpLink';
@@ -49,7 +50,9 @@ function AssignTeacher({ agoraClass }: { agoraClass: AgoraClass }) {
 			setEmail('');
 		} catch (err) {
 			logError(err, { operation: 'AdminSchoolDetail.assignTeacher' });
-			setError(t('Could not assign — the teacher must sign in to Agora with Google once first.'));
+			setError(
+				t('Could not assign — the teacher must sign in to WizCol Class with Google once first.'),
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -276,6 +279,11 @@ export default function AdminSchoolDetail() {
 											mini
 										/>
 									)}
+									<TeachThisClass
+										classId={agoraClass.classId}
+										teacherIds={agoraClass.teacherIds}
+										onChanged={refreshConsole}
+									/>
 									<AssignTeacher agoraClass={agoraClass} />
 								</li>
 							);

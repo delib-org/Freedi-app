@@ -90,13 +90,23 @@ export interface TeacherClassResponse {
 
 /** `agoraAdminOpenClass` — sys-admin only. */
 export interface OpenClassRequest {
-	action: 'create' | 'rename' | 'archive' | 'assignTeacher' | 'removeTeacher';
+	/** `teach` / `stopTeaching`: the calling admin joins or leaves the class's teachers */
+	action:
+		| 'create'
+		| 'rename'
+		| 'archive'
+		| 'assignTeacher'
+		| 'removeTeacher'
+		| 'teach'
+		| 'stopTeaching';
 	schoolId?: string;
 	classId?: string;
 	name?: string;
 	gradeLevel?: string;
-	/** assignTeacher/removeTeacher: the teacher's sign-in email, looked up server-side */
+	/** create/assignTeacher/removeTeacher: the teacher's sign-in email, looked up server-side */
 	teacherEmail?: string;
+	/** create: the calling admin becomes a teacher of the class */
+	teachMyself?: boolean;
 }
 
 export interface OpenClassResponse {
@@ -105,6 +115,10 @@ export interface OpenClassResponse {
 	classCode?: string;
 	/** Present on assignTeacher — the resolved uid, echoed for the admin UI */
 	teacherUid?: string;
+	/** create: nobody has signed in with `teacherEmail`, so the class opened with the admin as its teacher */
+	teacherNotFound?: boolean;
+	/** create: the calling admin is one of the class's teachers */
+	adminTeaches?: boolean;
 }
 
 /**

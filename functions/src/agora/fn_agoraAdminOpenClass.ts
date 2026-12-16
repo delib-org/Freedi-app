@@ -12,16 +12,17 @@ import { isSystemAdmin } from '../utils/httpAuth';
 import {
 	addClassTeacher,
 	archiveClass,
+	canRemoveTeacher,
 	cleanClassName,
 	cleanGradeLevel,
 	openClass,
 	removeClassTeacher,
 } from './classes';
-import { resolveTeacherUid } from './teacherLookup';
+import { findUidByEmail, resolveTeacherUid } from './teacherLookup';
 
 /**
  * Sys-admin class management: open a class under a school, assign or remove
- * its teachers, rename, archive. Clients cannot write `agoraClasses` (rules)
+ * its teachers, join or leave it as a teacher, rename, archive. Clients cannot write `agoraClasses` (rules)
  * — this callable is the only door.
  */
 export const agoraAdminOpenClass = onCall(
@@ -35,7 +36,8 @@ export const agoraAdminOpenClass = onCall(
 			throw new HttpsError('permission-denied', 'System admin required');
 		}
 
-		const { action, schoolId, classId, name, gradeLevel, teacherEmail } = request.data ?? {};
+		const { action, schoolId, classId, name, gradeLevel, teacherEmail, teachMyself } =
+			request.data ?? {};
 
 		try {
 			if (action === 'create') {
@@ -44,20 +46,27 @@ export const agoraAdminOpenClass = onCall(
 				}
 				const trimmed = cleanClassName(name, 'class');
 				// An assigned teacher at creation is optional — a class can be opened
-				// first and staffed later.
-				const teacherUid = teacherEmail ? await resolveTeacherUid(teacherEmail) : undefined;
+				// first and staffed later. An email nobody signed in with never blocks
+				// the class: it opens with the admin as its teacher (Tal, 2026-12-16).
+				const email = teacherEmail?.trim().toLowerCase() ?? '';
+				const teacherUid = email ? await findUidByEmail(email) : null;
+				const teacherNotFound = email !== '' && !teacherUid;
+				const teacherIds = new Set<string>(teacherUid ? [teacherUid] : []);
+				if (teachMyself === true || teacherNotFound) teacherIds.add(uid);
 				const agoraClass = await openClass({
 					schoolId,
 					name: trimmed,
 					...(cleanGradeLevel(gradeLevel) ? { gradeLevel: cleanGradeLevel(gradeLevel) } : {}),
 					createdBy: uid,
-					teacherIds: teacherUid ? [teacherUid] : [],
+					teacherIds: [...teacherIds],
 				});
 
 				return {
 					classId: agoraClass.classId,
 					classCode: agoraClass.classCode,
 					...(teacherUid ? { teacherUid } : {}),
+					...(teacherNotFound ? { teacherNotFound } : {}),
+					adminTeaches: teacherIds.has(uid),
 				};
 			}
 
@@ -83,6 +92,25 @@ export const agoraAdminOpenClass = onCall(
 					await removeClassTeacher(classId, teacherUid);
 
 					return { classId, teacherUid };
+				}
+				case 'teach': {
+					if (agoraClass.status !== 'active') {
+						throw new HttpsError('failed-precondition', 'This class is archived');
+					}
+					await addClassTeacher(classId, uid);
+
+					return { classId, teacherUid: uid };
+				}
+				case 'stopTeaching': {
+					if (!canRemoveTeacher(agoraClass.teacherIds, uid)) {
+						throw new HttpsError(
+							'failed-precondition',
+							'A class keeps at least one teacher — add another before leaving',
+						);
+					}
+					await removeClassTeacher(classId, uid);
+
+					return { classId, teacherUid: uid };
 				}
 				case 'rename': {
 					const trimmed = cleanClassName(name, 'class');
