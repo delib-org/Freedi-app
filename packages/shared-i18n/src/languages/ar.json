@@ -4964,6 +4964,7 @@
   "Participants can rate and vote": "يمكن للمشاركين التقييم والتصويت",
   "Participants see live results": "عرض النتائج المباشرة",
   "question.resultsOffHostNotice": "النتائج متوقفة للجميع، بما في ذلك أنت. فعّل \"عرض النتائج المباشرة\" لرؤيتها.",
+  "map.filterAfterRating": "يرى المشاركون الخريطة المُرشَّحة فقط بعد أن يقيّموا.",
   "map.filterAppliesWhenResultsOn": "النتائج متوقفة، لذا سيُطبَّق هذا المرشح عند تشغيلها.",
   "ballot.topOnly": "أفضل الإجابات فقط",
   "ballot.topOnlyHint": "تُطرح للتصويت فقط الإجابات التي تُعد الأفضل",

@@ -4841,6 +4841,7 @@
   "Participants can rate and vote": "Teilnehmende können bewerten und abstimmen",
   "Participants see live results": "Live-Ergebnisse anzeigen",
   "question.resultsOffHostNotice": "Die Ergebnisse sind für alle ausgeschaltet, auch für dich. Schalte „Live-Ergebnisse anzeigen“ ein, um sie zu sehen.",
+  "map.filterAfterRating": "Teilnehmende sehen die gefilterte Karte erst, nachdem sie bewertet haben.",
   "map.filterAppliesWhenResultsOn": "Die Ergebnisse sind ausgeschaltet. Dieser Filter gilt, sobald sie eingeschaltet sind.",
   "ballot.topOnly": "Nur die besten Antworten",
   "ballot.topOnlyHint": "Nur Antworten, die als beste zählen, stehen zur Abstimmung",

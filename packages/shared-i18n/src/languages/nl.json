@@ -4841,6 +4841,7 @@
   "Participants can rate and vote": "Deelnemers kunnen beoordelen en stemmen",
   "Participants see live results": "Live resultaten tonen",
   "question.resultsOffHostNotice": "De resultaten staan voor iedereen uit, ook voor jou. Zet \"Live resultaten tonen\" aan om ze te zien.",
+  "map.filterAfterRating": "Deelnemers zien de gefilterde kaart pas nadat ze hebben beoordeeld.",
   "map.filterAppliesWhenResultsOn": "De resultaten staan uit, dus dit filter geldt zodra ze aan staan.",
   "ballot.topOnly": "Alleen de beste antwoorden",
   "ballot.topOnlyHint": "Alleen de antwoorden die als beste tellen, komen in de stemming",

@@ -5560,6 +5560,7 @@
   "Participants can rate and vote": "המשתתפים יכולים לדרג ולהצביע",
   "Participants see live results": "הצגת תוצאות חיות",
   "question.resultsOffHostNotice": "התוצאות כבויות לכולם, גם לך. כדי לראות אותן, הפעילו את \"הצגת תוצאות חיות\".",
+  "map.filterAfterRating": "המשתתפים רואים את המפה המסוננת רק אחרי שדירגו.",
   "map.filterAppliesWhenResultsOn": "התוצאות כבויות, לכן המסנן יחול רק כשהן יופעלו.",
   "ballot.topOnly": "רק התשובות המובילות",
   "ballot.topOnlyHint": "רק התשובות שנחשבות מובילות עולות להצבעה",

@@ -4841,6 +4841,7 @@
   "Participants can rate and vote": "Los participantes pueden valorar y votar",
   "Participants see live results": "Mostrar resultados en vivo",
   "question.resultsOffHostNotice": "Los resultados están desactivados para todos, también para ti. Activa «Mostrar resultados en vivo» para verlos.",
+  "map.filterAfterRating": "Los participantes ven el mapa filtrado solo después de valorar.",
   "map.filterAppliesWhenResultsOn": "Los resultados están desactivados, así que este filtro se aplicará cuando se activen.",
   "ballot.topOnly": "Solo las mejores respuestas",
   "ballot.topOnlyHint": "Solo se votan las respuestas que cuentan como mejores",
