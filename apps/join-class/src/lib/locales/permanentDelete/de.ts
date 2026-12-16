@@ -21,6 +21,7 @@ const permanentDelete: Record<string, string> = {
 		'Nur die Lehrkraft, die ihn erstellt hat, kann ihn endgültig löschen.',
 	'teacher.delete.refused_old':
 		'Eine ältere Stunde kann entfernt und zurückgeholt, aber nicht endgültig gelöscht werden.',
+	'teacher.delete.unfinished': 'Das Löschen wurde nicht beendet. Drücke noch einmal auf Löschen.',
 };
 
 export default permanentDelete;

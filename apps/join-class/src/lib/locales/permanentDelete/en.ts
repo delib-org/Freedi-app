@@ -20,6 +20,7 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_denied': 'Only the teacher who made it can delete it for good.',
 	'teacher.delete.refused_old':
 		'An older lesson can be removed and restored, but not deleted for good.',
+	'teacher.delete.unfinished': 'The delete did not finish. Press delete again.',
 };
 
 export default permanentDelete;

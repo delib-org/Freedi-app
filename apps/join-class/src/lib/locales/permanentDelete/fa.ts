@@ -18,6 +18,7 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_denied': 'فقط معلمی که آن را ساخته می‌تواند آن را برای همیشه حذف کند.',
 	'teacher.delete.refused_old':
 		'درس قدیمی را می‌شود برداشت و برگرداند، اما برای همیشه حذف نمی‌شود.',
+	'teacher.delete.unfinished': 'حذف کامل نشد. دوباره روی حذف بزنید.',
 };
 
 export default permanentDelete;

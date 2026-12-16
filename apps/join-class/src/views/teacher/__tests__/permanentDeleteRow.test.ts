@@ -120,6 +120,17 @@ afterEach(() => {
 });
 
 describe('permanent delete on the removed list', () => {
+	it('a delete that did not finish keeps the row, hides Restore, says so, and Delete still works', () => {
+		entries = [lessonEntry('l1', { deletingAt: 5 })];
+		plans = [{ ...plan('p1', NOW), deletingAt: 5 } as ClassPlan];
+		redraw();
+		for (const sel of ['[data-removed-lesson="l1"]', '[data-removed-plan="p1"]']) {
+			expect(root.querySelector(`${sel} [data-action="restore"]`)).toBeNull();
+			expect(root.querySelector(sel)?.textContent).toContain('teacher.delete.unfinished');
+		}
+		expect(root.querySelector('[data-removed-lesson="l1"] [data-action="delete"]')).not.toBeNull();
+	});
+
 	it('shows no delete to a co-teacher, and none for an old lesson; Restore stays', () => {
 		session.uid = 'co-teacher';
 		redraw();

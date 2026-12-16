@@ -53,12 +53,16 @@ function renderRowActions(
 	restoreName: string,
 	deleteName: string,
 	entries: readonly ClassLessonEntry[],
+	unfinished: boolean,
 ): m.Children {
 	// Only who may delete it sees the button: a co-teacher's delete would always fail.
 	const mayDelete = canDeleteForGood(target, entries, getUserState().user?.uid);
 
+	// A delete that began and did not finish: Restore would only be refused, so only delete shows.
 	return m('.teacher-home__row-actions', [
-		renderRestore(target, restoreName),
+		unfinished
+			? m('p.teacher-home__hint', { role: 'status' }, t('teacher.delete.unfinished'))
+			: renderRestore(target, restoreName),
 		mayDelete ? renderDelete(target, deleteName, lessonsLeftOf(target, entries)) : null,
 	]);
 }
@@ -91,7 +95,13 @@ export function renderRemovedSection(
 						p.title,
 					),
 				),
-				renderRowActions({ kind: 'plan', planId: p.planId }, p.title, p.title, entries),
+				renderRowActions(
+					{ kind: 'plan', planId: p.planId },
+					p.title,
+					p.title,
+					entries,
+					p.deletingAt !== undefined,
+				),
 			]),
 		);
 	const games = keep(items.games)
@@ -105,6 +115,7 @@ export function renderRemovedSection(
 					g.title,
 					g.title,
 					entries,
+					g.deletingAt !== undefined,
 				),
 			]),
 		);
@@ -120,6 +131,7 @@ export function renderRemovedSection(
 					givenNameOf(l.entry) || l.gameTitle,
 					rowAriaName(l.entry),
 					entries,
+					l.entry.deletingAt !== undefined,
 				),
 			]),
 		);

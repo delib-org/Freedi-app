@@ -320,3 +320,43 @@ describe('classDeleteRemoved: no lesson starts from a plan or game being deleted
 		expect(fake.read('statements/new2')).toBeUndefined();
 	});
 });
+
+describe('classDeleteRemoved: a delete that stops half-way can be finished from the same row', () => {
+	type Hook = { write: (path: string, op: string, data?: Data) => void };
+
+	it('keeps the root and the creator subscription on a failure, and the repeat leaves nothing', async () => {
+		const fake = new FakeFirestore();
+		seedLesson(fake);
+		fake.seed(`statements/${MAIN}-q`, {
+			statementId: `${MAIN}-q`,
+			parentId: MAIN,
+			parents: [HOME, MAIN],
+		});
+		fake.seed(`statementsSubscribe/s1--${MAIN}`, { statementId: MAIN, userId: 's1' });
+		const hook = fake as unknown as Hook;
+		const realWrite = hook.write.bind(fake);
+		let failing = true;
+		hook.write = (path, op, data) => {
+			if (failing && op === 'delete' && path.startsWith('statements/')) throw new Error('timeout');
+			realWrite(path, op, data);
+		};
+		await expect(del(fake)).rejects.toThrow('timeout');
+		expect(fake.read(`statements/${MAIN}`)).toBeDefined();
+		expect(fake.read(`statementsSubscribe/${TEACHER}--${MAIN}`)).toBeDefined();
+		expect(fake.read(`statementsSubscribe/s1--${MAIN}`)).toBeUndefined();
+		expect(
+			(fake.read(`statements/${MAIN}`) as { statementSettings: Data }).statementSettings
+				.lessonDeletingAt,
+		).toEqual(expect.any(Number));
+		failing = false;
+		await del(fake);
+		expect([...fake.docs.keys()].filter((p) => p.includes(MAIN))).toEqual([]);
+	});
+
+	it('removes the creator subscription left behind by a crash after the root went', async () => {
+		const fake = new FakeFirestore();
+		fake.seed(`statementsSubscribe/${TEACHER}--${MAIN}`, { statementId: MAIN, userId: TEACHER });
+		await expect(del(fake)).resolves.toEqual({ deleted: true, kind: 'lesson' });
+		expect(fake.read(`statementsSubscribe/${TEACHER}--${MAIN}`)).toBeUndefined();
+	});
+});

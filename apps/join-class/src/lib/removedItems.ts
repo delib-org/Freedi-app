@@ -14,6 +14,8 @@ export interface RemovedPlan {
 	planId: string;
 	title: string;
 	removedAt: number;
+	/** The delete began and did not finish (ms). */
+	deletingAt?: number;
 }
 
 export interface RemovedGame {
@@ -22,6 +24,7 @@ export interface RemovedGame {
 	title: string;
 	planTitle: string;
 	removedAt: number;
+	deletingAt?: number;
 }
 
 export interface RemovedLesson {
@@ -51,9 +54,12 @@ export function buildRemoved(
 	for (const games of gamesByPlan.values())
 		for (const g of games) gameTitles.set(g.gameId, g.title);
 
-	const plans = planDocs
-		.filter(isRemoved)
-		.map((p) => ({ planId: p.planId, title: p.title, removedAt: p.removedAt ?? 0 }));
+	const plans = planDocs.filter(isRemoved).map((p) => ({
+		planId: p.planId,
+		title: p.title,
+		removedAt: p.removedAt ?? 0,
+		...(typeof p.deletingAt === 'number' ? { deletingAt: p.deletingAt } : {}),
+	}));
 
 	const games: RemovedGame[] = [];
 	for (const [planId, list] of gamesByPlan) {
@@ -65,6 +71,7 @@ export function buildRemoved(
 				title: g.title,
 				planTitle: planTitles.get(planId) ?? '',
 				removedAt: g.removedAt ?? 0,
+				...(typeof g.deletingAt === 'number' ? { deletingAt: g.deletingAt } : {}),
 			});
 		}
 	}

@@ -22,6 +22,7 @@ const permanentDelete: Record<string, string> = {
 		'Alleen de leraar die het maakte kan het definitief verwijderen.',
 	'teacher.delete.refused_old':
 		'Een oudere les kan worden weggehaald en teruggezet, maar niet definitief verwijderd.',
+	'teacher.delete.unfinished': 'Het verwijderen is niet afgerond. Druk nogmaals op verwijderen.',
 };
 
 export default permanentDelete;

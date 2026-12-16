@@ -1,7 +1,9 @@
 import type { Firestore } from 'firebase-admin/firestore';
+import { Collections } from '@freedi/shared-types';
 import type { ClassDeleteRemovedRequest, ClassDeleteRemovedResponse } from '@freedi/shared-types';
 import { requireId } from '../classroomAccess';
 import { ClassroomError } from '../classroomErrors';
+import { deleteRefs } from './deleteDocs';
 import { deleteGame, deletePlan } from './planDelete';
 import { deleteLesson } from './lessonFootprint';
 import { beginLessonDelete } from './lessonGate';
@@ -21,7 +23,15 @@ async function deleteOneLesson(
 ): Promise<void> {
 	// Checks every rule and marks the lesson as being deleted, in one transaction, before anything goes.
 	const main = await beginLessonDelete(firestore, actorUid, mainId);
-	if (main) await deleteLesson(firestore, main, actorUid);
+	if (main) {
+		await deleteLesson(firestore, main, actorUid);
+
+		return;
+	}
+	// The root is gone: a crash between it and the creator's subscription leaves that one behind.
+	await deleteRefs(firestore, [
+		firestore.collection(Collections.statementsSubscribe).doc(`${actorUid}--${mainId}`),
+	]);
 }
 
 export async function deleteRemoved(

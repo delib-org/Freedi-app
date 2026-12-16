@@ -193,7 +193,11 @@ async function deleteNoticeState(firestore: Firestore, ids: readonly string[]): 
  * subscriptions, then the statements deepest first. Returns how many documents it found, so the
  * caller knows when a pass finds nothing more.
  */
-async function purgePass(firestore: Firestore, mainId: string): Promise<number> {
+async function purgePass(
+	firestore: Firestore,
+	mainId: string,
+	keepSubscriptionId: string | null,
+): Promise<number> {
 	const found = await collectDescendants(firestore, mainId);
 	let all = [mainId, ...found.keys()];
 	let ratings = await ratingsOf(firestore, all);
@@ -225,7 +229,10 @@ async function purgePass(firestore: Firestore, mainId: string): Promise<number> 
 	const subs = await refsOf(all, (part) =>
 		firestore.collection(Collections.statementsSubscribe).where('statementId', 'in', part),
 	);
-	await deleteRefs(firestore, subs);
+	// The creator's subscription to the lesson is what lists the row in "removed": it stays until
+	// the root is gone, so a delete that stopped half-way can be finished from the same row.
+	const dropped = subs.filter((r) => r.id !== keepSubscriptionId);
+	await deleteRefs(firestore, dropped);
 	await deleteRefs(
 		firestore,
 		await refsOf(all, (part) =>
@@ -239,7 +246,7 @@ async function purgePass(firestore: Firestore, mainId: string): Promise<number> 
 		deepestFirst.map((id) => statementsCollection(firestore).doc(id)),
 	);
 
-	return ids.length + ratings.length + participants.length + subs.length;
+	return ids.length + ratings.length + participants.length + dropped.length;
 }
 
 /** The Tables registration a connected lesson names stops naming the lesson (the event itself stays). */
@@ -292,18 +299,19 @@ export async function deleteLesson(
 		throw new ClassroomError('failed-precondition', 'This is not a lesson');
 	}
 	await deleteLessonDocuments(firestore, main);
+	const subscriptionId = `${actorUid}--${mainId}`;
 	const root = statementsCollection(firestore).doc(mainId);
 	for (let pass = 0; pass < MAX_PASSES; pass++) {
 		// A restore or a start while the delete runs stops it before it goes any further.
 		const reread = await root.get();
 		if (!reread.exists) break;
 		assertDeletableLesson(reread.data() as Statement, actorUid);
-		const touched = await purgePass(firestore, mainId);
+		const touched = await purgePass(firestore, mainId, subscriptionId);
 		if (touched === 0 && pass > 0) break;
 	}
 	await root.delete();
 	// What students wrote while the delete ran, with its ratings.
 	for (let sweep = 0; sweep < MAX_PASSES; sweep++) {
-		if ((await purgePass(firestore, mainId)) === 0) break;
+		if ((await purgePass(firestore, mainId, null)) === 0) break;
 	}
 }

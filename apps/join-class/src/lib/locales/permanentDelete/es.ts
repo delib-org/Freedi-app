@@ -20,6 +20,7 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.refused_denied': 'Solo quien lo creó puede eliminarlo para siempre.',
 	'teacher.delete.refused_old':
 		'Una lección antigua se puede quitar y restaurar, pero no eliminar para siempre.',
+	'teacher.delete.unfinished': 'La eliminación no terminó. Pulsa eliminar de nuevo.',
 };
 
 export default permanentDelete;
