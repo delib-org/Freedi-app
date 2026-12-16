@@ -6,6 +6,7 @@ import { uxAnalytics } from '@/services/analytics';
 import { BALLOT_SCOPE_OPTIONS, BallotScope, getBallotScope } from '@/helpers/ballot';
 import { useBallot } from '../../hooks/useBallot';
 import { canParticipantsAddAnswers } from '../questionScreen/questionScreenLogic';
+import BallotEditor from './BallotEditor';
 import styles from './HostHubSheet.module.scss';
 
 interface BallotScopePickerProps {
@@ -17,7 +18,7 @@ interface BallotScopePickerProps {
 const BallotScopePicker: FC<BallotScopePickerProps> = ({ statement, onStatus }) => {
 	const { t } = useTranslation();
 	const scope = getBallotScope(statement);
-	const onBallot = useBallot(statement, true).length;
+	const { ballot, children } = useBallot(statement, true);
 
 	// The sheet offers the two everyday choices; the third shows only where it is in use.
 	const options = BALLOT_SCOPE_OPTIONS.filter(
@@ -58,11 +59,12 @@ const BallotScopePicker: FC<BallotScopePickerProps> = ({ statement, onStatus }) 
 				))}
 			</div>
 			<p className={styles.hub__ballotNote}>
-				{t('ballot.count').replace('{n}', String(onBallot))}
+				{t('ballot.count').replace('{n}', String(ballot.length))}
 				{scope !== 'all' && canParticipantsAddAnswers(statement) && (
 					<> · {t('ballot.newAnswersJoin')}</>
 				)}
 			</p>
+			<BallotEditor statement={statement} ballot={ballot} loaded={children} onStatus={onStatus} />
 		</div>
 	);
 };

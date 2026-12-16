@@ -283,6 +283,8 @@ The same three labels and keys are used in `HostHubSheet`, `LiveNowCard` (full a
 
 **Ballot (added 2026-12-16).** One choice, "Answers shown in voting" / תשובות שמוצגות בהצבעה, offered in Host tools during Voting, in the Top answers drawer and in Advanced settings. Values: "Show all answers", "Only the top answers" / רק התשובות המובילות (`ballot.topOnly`), "Only answers selected in the card-stack rating". "Top" means what "Which answers count as top" selects. Answers added during the vote always join it. Retired: the separate switch "Show Top Results Only".
 
+**Duplicates on the ballot (added 2026-12-16).** A combined answer takes the place of its originals, and themes are never on the ballot. Votes for an original count for its combined answer, in the app and in the server's choice of leader; a hidden answer cannot lead. Under the ballot choice, Host tools offer "Combine similar answers" / איחוד תשובות דומות (AI, all answers) and "Choose answers one by one" / בחירת תשובות אחת אחת, where each answer can be combined or hidden, and hidden answers shown again.
+
 The rate switch names voting because it controls voting too.
 
 The existing descriptions stay. `host.allowAddAnswersDesc` HE changes "מנחים" to "מארחים". `host.liveDesc` becomes "Presenter mode, PIN and QR, who can add, rate and vote, live results, close date" / "מצב מציג, קוד PIN ו-QR, מי יכול להוסיף, לדרג ולהצביע, תוצאות בזמן אמת, מועד סגירה".

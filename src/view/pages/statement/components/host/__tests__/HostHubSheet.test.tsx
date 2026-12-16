@@ -14,7 +14,10 @@ jest.mock('@/controllers/db/statements/setStagePreset', () => ({
 	setStagePresetToDB: jest.fn(),
 }));
 jest.mock('@/controllers/db/vote/setBallotScope', () => ({ setBallotScopeToDB: jest.fn() }));
-jest.mock('../../../hooks/useBallot', () => ({ useBallot: () => [] }));
+jest.mock('../../../hooks/useBallot', () => ({
+	useBallot: () => ({ ballot: [], children: [] }),
+}));
+jest.mock('../BallotEditor', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/services/analytics', () => ({ uxAnalytics: { settingChanged: jest.fn() } }));
 jest.mock('../../settings/useStatementSettingsHandlers', () => ({
 	useStatementSettingsHandlers: () => ({ handleSettingChange: jest.fn() }),
