@@ -15,11 +15,14 @@
 //     --positioned / --open / --dragging
 //   .admin-drawer__backdrop
 //   .admin-drawer__panel              --open
-//   .admin-drawer__header / __title / __close
-//   .admin-drawer__section / __section-title
+//   .admin-drawer__header / __title / __title-icon / __close
+//   .admin-drawer__group / __group-title / __group-icon   (Answer settings:
+//       groups told apart by space and weight, no rules or boxes)
+//   .admin-drawer__setting / __setting-label / __setting-icon / __note
+//   .admin-drawer__section / __section-title              (Map settings)
 //   .admin-drawer__row / __row-main / __row-label / __row-icon / __row-help
 //   .admin-drawer__toggle             --on, with __toggle-track / __toggle-knob
-//   .admin-drawer__segmented / __segment  --active
+//   choices: the `choice-group` molecule (_choice-group.scss)
 //   .admin-drawer__slider-row / __slider-label / __slider / __slider-value
 //   .admin-drawer__link               quiet inline text button
 //
@@ -161,18 +164,27 @@ $admin-drawer-width: 320px;
 	}
 
 	&__title {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		margin: 0;
-		font-size: 1rem;
-		font-weight: 600;
-		color: var(--text-body);
+		font-size: 1.125rem;
+		font-weight: 700;
+		color: var(--text-title);
+	}
+
+	&__title-icon {
+		flex-shrink: 0;
+		color: var(--btn-primary);
 	}
 
 	&__close {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
 		border: 0;
 		border-radius: 50%;
 		background: transparent;
@@ -184,6 +196,73 @@ $admin-drawer-width: 320px;
 		&:focus-visible {
 			background: var(--surface-edit);
 			outline: none;
+		}
+	}
+
+	// --- Groups (Answer settings) -------------------------------------------
+	// Three groups, one under the other. Space and a strong heading separate
+	// them; settings inside a group sit close together.
+	&__group {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		margin-block-start: 1.75rem;
+
+		&:first-of-type {
+			margin-block-start: 0.75rem;
+		}
+	}
+
+	&__group-title {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0;
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.3;
+		color: var(--text-title);
+	}
+
+	&__group-icon {
+		flex-shrink: 0;
+		color: var(--btn-primary);
+	}
+
+	&__setting {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	&__setting-label {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--text-body);
+	}
+
+	&__row-main &__setting-label {
+		flex: 1;
+	}
+
+	&__setting-icon {
+		flex-shrink: 0;
+		color: var(--text-secondary);
+	}
+
+	// "Now: Approve" — a stored value none of the choices shows.
+	&__note {
+		margin: 0;
+		font-size: 0.8125rem;
+		color: var(--text-body);
+
+		strong {
+			font-weight: 600;
 		}
 	}
 
@@ -242,7 +321,8 @@ $admin-drawer-width: 320px;
 	}
 
 	&__row-help {
-		font-size: 0.72rem;
+		margin: 0;
+		font-size: 0.75rem;
 		color: var(--text-secondary);
 		line-height: 1.4;
 	}
@@ -250,22 +330,28 @@ $admin-drawer-width: 320px;
 	// Quiet inline text button (e.g. "Reset to shared view", "Reorder manually…").
 	&__link {
 		align-self: flex-start;
-		margin-top: 0.25rem;
+		min-height: 44px;
 		padding: 0;
 		border: none;
 		background: none;
 		color: var(--btn-primary);
-		font-size: 0.72rem;
+		font-size: 0.8125rem;
 		font-weight: 600;
 		text-decoration: underline;
 		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 2px;
+		}
 	}
 
 	// Toggle switch (track + knob).
+	// 44px tall to press; the visible track stays 24px, centred.
 	&__toggle {
 		position: relative;
 		width: 44px;
-		height: 24px;
+		height: 44px;
 		padding: 0;
 		background: transparent;
 		border: 0;
@@ -275,13 +361,15 @@ $admin-drawer-width: 320px;
 		&:focus-visible {
 			outline: 2px solid var(--btn-primary);
 			outline-offset: 2px;
-			border-radius: 999px;
+			border-radius: 12px;
 		}
 	}
 
 	&__toggle-track {
 		position: absolute;
-		inset: 0;
+		inset-inline: 0;
+		top: 10px;
+		height: 24px;
 		background: var(--border-primary);
 		border-radius: 999px;
 		transition: background 0.14s ease;
@@ -289,7 +377,7 @@ $admin-drawer-width: 320px;
 
 	&__toggle-knob {
 		position: absolute;
-		top: 2px;
+		top: 12px;
 		inset-inline-start: 2px;
 		width: 20px;
 		height: 20px;
@@ -307,52 +395,25 @@ $admin-drawer-width: 320px;
 		transform: translateX(20px);
 	}
 
-	// Segmented control (radiogroup of pill buttons).
-	&__segmented {
-		display: inline-flex;
-		flex-wrap: wrap;
-		border-radius: 999px;
-		background: var(--surface-edit);
-		padding: 2px;
-		gap: 2px;
-	}
-
-	&__segment {
-		appearance: none;
-		border: 0;
-		background: transparent;
-		color: var(--text-body);
-		font-size: 0.75rem;
-		font-weight: 500;
-		padding: 4px 10px;
-		border-radius: 999px;
-		cursor: pointer;
-		transition:
-			background 0.14s ease,
-			color 0.14s ease;
-
-		&:focus-visible {
-			outline: 2px solid var(--btn-primary);
-			outline-offset: 2px;
-		}
-
-		&:disabled {
-			opacity: 0.5;
-			cursor: default;
-		}
-
-		&--active {
-			background: var(--btn-primary);
-			color: var(--btn-primary-text);
-		}
-	}
-
 	// Slider row (label + range + value).
 	&__slider-row {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.35rem 0;
+	}
+
+	// Inside a group the setting already has its heading: the slider's name
+	// takes its own line so the track keeps its width in every language.
+	&__group &__slider-row {
+		flex-wrap: wrap;
+		row-gap: 0;
+	}
+
+	&__group &__slider-label {
+		flex-basis: 100%;
+		font-size: 0.8125rem;
+		color: var(--text-secondary);
 	}
 
 	&__slider-label {
@@ -363,12 +424,16 @@ $admin-drawer-width: 320px;
 
 	&__slider {
 		flex: 1;
+		min-width: 0;
+		min-height: 44px;
 		accent-color: var(--btn-primary);
 		cursor: pointer;
 	}
 
 	&__slider-value {
 		min-width: 3em;
+		direction: ltr;
+		unicode-bidi: isolate;
 		text-align: end;
 		font-size: 0.75rem;
 		color: var(--text-secondary);
