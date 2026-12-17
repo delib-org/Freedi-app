@@ -1278,6 +1278,12 @@ export {
 	isClassHome,
 	isClassLesson,
 	cleanClassName,
+	cleanExtraTitle,
+	composeLessonName,
+	lessonNameBase,
+	LESSON_EXTRA_TITLE_MAX_LENGTH,
+	COMPOSED_LESSON_NAME_MAX_LENGTH,
+	LESSON_NAME_SEPARATOR,
 } from './models/classroom/classPlanModel';
 export type {
 	ClassPlan,

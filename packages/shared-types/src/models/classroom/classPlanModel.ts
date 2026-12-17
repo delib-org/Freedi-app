@@ -34,6 +34,12 @@ export const CLASS_PLAN_TITLE_MAX_LENGTH = 200;
 export const CLASS_NAME_MAX_LENGTH = 60;
 /** Longest name a teacher can give a lesson when starting it (classStartLesson `lessonName`). */
 export const LESSON_NAME_MAX_LENGTH = 80;
+/** Longest extra title a teacher can add to a lesson's name (classStartLesson `extraTitle`). */
+export const LESSON_EXTRA_TITLE_MAX_LENGTH = 60;
+/** Longest composed lesson name kept ("<plan> - <class> - <extra>"). */
+export const COMPOSED_LESSON_NAME_MAX_LENGTH = 200;
+/** Between the parts of a composed lesson name. */
+export const LESSON_NAME_SEPARATOR = ' - ';
 /** Caps on one game (the plan screen's own limits are lower). */
 export const CLASS_GAME_MAX_QUESTIONS = 50;
 export const CLASS_GAME_MAX_PARAGRAPHS = 30;
@@ -137,8 +143,18 @@ export interface ClassLessonLink {
 	gameId: string;
 	classId?: string | null;
 	className: string;
-	/** The name the teacher gave this lesson when starting it; absent on older lessons. */
+	/**
+	 * The lesson's name. Composed by the server as "<plan> - <class> - <extra>"
+	 * (composeLessonName) when `extraTitle` is present; a free text from an older client
+	 * otherwise; absent on the oldest lessons.
+	 */
 	lessonName?: string;
+	/**
+	 * The extra title the teacher added to the composed name ('' = none). Present only on
+	 * a lesson whose `lessonName` was composed, so a screen that already shows the class
+	 * can show the game and this, without the class twice.
+	 */
+	extraTitle?: string;
 }
 
 /** `statementSettings.classHome` of a home. */
@@ -183,6 +199,34 @@ export function cleanLessonName(raw: unknown): string {
 	if (typeof raw !== 'string') return '';
 
 	return raw.replace(/\s+/g, ' ').trim().slice(0, LESSON_NAME_MAX_LENGTH).trim();
+}
+
+/** What is stored as a lesson's extra title: one line, trimmed, capped. '' = none. */
+export function cleanExtraTitle(raw: unknown): string {
+	if (typeof raw !== 'string') return '';
+
+	return raw.replace(/\s+/g, ' ').trim().slice(0, LESSON_EXTRA_TITLE_MAX_LENGTH).trim();
+}
+
+/** The fixed start of a lesson's name: the plan's name, then the game's when it has another name. */
+export function lessonNameBase(planTitle: string, gameTitle: string): string {
+	const plan = planTitle.replace(/\s+/g, ' ').trim();
+	const game = gameTitle.replace(/\s+/g, ' ').trim();
+	if (!plan || plan === game) return game;
+
+	return game ? `${plan}${LESSON_NAME_SEPARATOR}${game}` : plan;
+}
+
+/**
+ * A lesson's name: "<base> - <class> - <extra>", empty parts left out. One line, capped.
+ * The server stores the result; the form shows the same function's answer as a preview.
+ */
+export function composeLessonName(base: string, className: string, extraTitle: unknown): string {
+	return [base.replace(/\s+/g, ' ').trim(), cleanClassName(className), cleanExtraTitle(extraTitle)]
+		.filter((part) => part !== '')
+		.join(LESSON_NAME_SEPARATOR)
+		.slice(0, COMPOSED_LESSON_NAME_MAX_LENGTH)
+		.trim();
 }
 
 /** What is stored as a class name: one line, trimmed, capped. */

@@ -1,16 +1,19 @@
 import type { ClassPlan } from '@freedi/shared-types';
 import type { ClassLessonEntry } from './joinSubscriptions';
-import { FILTER_NO_CLASS, isRemoved } from './planTree';
+import { FILTER_NO_CLASS, classIdOf, isOwnClassId, isRemoved } from './planTree';
+
+export { classIdOf };
 
 /**
- * The lists of the teacher's home that are not plans (docs/ia/join-class-teacher-home.md 4, 8):
- * recent lessons, the classes the lessons were held with, and one class's lessons. Pure.
+ * The lists of the teacher's home that are not plans (docs/ia/join-class-teacher-home.md 4, 8, 12):
+ * the current lessons (the ones to continue), the other recent lessons, the classes the lessons
+ * were held with, and one class's lessons. Pure.
  *
  * "Archived" is the removal flag (`removedAt`); an ended lesson of an archived plan is reached
  * through that plan in the archive, so it is left out here; one that is not over stays.
  */
 
-/** Recent lessons: opened within this many days, or still running. */
+/** A lesson counts as recent (and one not started yet as current) for this many days. */
 export const RECENT_DAYS = 7;
 /** At most this many recent lessons on the home. */
 export const RECENT_MAX = 6;
@@ -44,25 +47,44 @@ export function listedLessons<T extends Lesson>(
 	);
 }
 
-/** Running lessons first, then the most recently opened; only the last RECENT_DAYS days. */
-export function recentLessons<T extends Lesson>(listed: readonly T[], now: number): T[] {
+function openedRecently(entry: Pick<ClassLessonEntry, 'openedInClass'>, now: number): boolean {
+	return now - entry.openedInClass <= RECENT_DAYS * DAY_MS;
+}
+
+/**
+ * Current: a lesson the teacher is likely coming back for. One that is running, however old,
+ * or one made or opened in the last RECENT_DAYS days and not started yet.
+ */
+export function isCurrent(
+	entry: Pick<ClassLessonEntry, 'status' | 'stepIndex' | 'openedInClass'>,
+	now: number,
+): boolean {
+	if (isRunning(entry)) return true;
+
+	return entry.status === 'live' && openedRecently(entry, now);
+}
+
+/** Every current lesson, none cut: running ones first, then the most recently opened. */
+export function currentLessons<T extends Lesson>(listed: readonly T[], now: number): T[] {
 	return listed
-		.filter((e) => isRunning(e) || now - e.openedInClass <= RECENT_DAYS * DAY_MS)
+		.filter((e) => isCurrent(e, now))
 		.sort((a, b) => {
 			const running = Number(isRunning(b)) - Number(isRunning(a));
 
 			return running !== 0 ? running : b.openedInClass - a.openedInClass;
-		})
+		});
+}
+
+/** The other lessons of the last RECENT_DAYS days (the current ones have their own place). */
+export function recentLessons<T extends Lesson>(listed: readonly T[], now: number): T[] {
+	return listed
+		.filter((e) => !isCurrent(e, now) && openedRecently(e, now))
+		.sort((a, b) => b.openedInClass - a.openedInClass)
 		.slice(0, RECENT_MAX);
 }
 
-/** The class filter id of a lesson: its class, or FILTER_NO_CLASS. */
-export function classIdOf(entry: Pick<ClassLessonEntry, 'link'>): string {
-	return entry.link.classId ?? FILTER_NO_CLASS;
-}
-
 export interface ClassGroup {
-	/** The class id, or FILTER_NO_CLASS for lessons held with no class. */
+	/** The school class id, the id of a class of her own, or FILTER_NO_CLASS for no class. */
 	id: string;
 	/** The class name as the newest lesson recorded it ('' for no class). */
 	name: string;
@@ -93,6 +115,14 @@ export function classGroups(listed: readonly Lesson[]): ClassGroup[] {
 	});
 }
 
+/**
+ * The class cards say something only once a lesson was held with a real class: "no class"
+ * alone would repeat the lessons already on the page.
+ */
+export function hasRealClass(groups: readonly ClassGroup[]): boolean {
+	return groups.some((g) => g.id !== FILTER_NO_CLASS);
+}
+
 /** One class's lessons, newest first. */
 export function lessonsWithClass<T extends Lesson>(listed: readonly T[], classId: string): T[] {
 	return listed.filter((l) => classIdOf(l) === classId).sort((a, b) => b.createdAt - a.createdAt);
@@ -116,13 +146,20 @@ export function whenOf(ms: number, now: number): When {
 	return { kind: 'date', ms };
 }
 
+/** Between the game and the extra title on a row. */
+const WHAT_SEPARATOR = ' · ';
+
 /**
- * What the lesson is, for a row that already leads with its class: the name the teacher gave
- * it, unless that is only the suggested "<game> with <class>", which would repeat the class.
+ * What the lesson is, for a row that already leads with its class. A composed name
+ * ("<plan> - <class> - <extra>") would repeat the class, so the row shows the game and the
+ * extra title. An older free-text name is shown as given, unless it is only the suggested
+ * "<game> with <class>".
  */
 export function lessonWhatOf(entry: Pick<ClassLessonEntry, 'title' | 'link'>): string {
 	const given = entry.link.lessonName.trim();
 	const game = entry.title.trim();
+	const extra = entry.link.extraTitle;
+	if (extra !== null) return extra ? `${game}${WHAT_SEPARATOR}${extra}` : game;
 	const cls = entry.link.className.trim();
 	if (!given) return game;
 	const suggested = given.startsWith(game) && (cls === '' || given.endsWith(cls));
@@ -136,7 +173,7 @@ export type KnownClasses = readonly { classId: string; name: string }[] | 'loadi
 export interface ClassScreen {
 	/** The page title: the class's name, '' while not known. */
 	name: string;
-	/** "+ שיעור עם כיתה" with this class: only for a class of hers (or "no class"). */
+	/** "+ שיעור עם כיתה" with this class: a school class of hers, a class of her own, or "no class". */
 	canStart: boolean;
 	/** No such class of hers and no lesson with it: "class not found". */
 	notFound: boolean;
@@ -155,10 +192,12 @@ export function classScreenOf(
 	const mine = Array.isArray(classes) ? classes.find((c) => c.classId === classId) : undefined;
 	const fromLesson = lessons[0]?.link.className.trim() ?? '';
 	const known = classes !== 'loading';
+	// A class of her own is only the name on its lessons: with a lesson it exists and is hers.
+	const own = isOwnClassId(classId) && lessons.length > 0;
 
 	return {
 		name: mine?.name ?? fromLesson,
-		canStart: mine !== undefined,
+		canStart: mine !== undefined || own,
 		notFound: known && !mine && lessons.length === 0,
 	};
 }

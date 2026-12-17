@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { filterLessons, foldForSearch, gameChipsOf, statusChipOf } from '../homeHelpers';
+import {
+	filterLessons,
+	foldForSearch,
+	gameChipsOf,
+	gamesWorthNaming,
+	statusChipOf,
+} from '../homeHelpers';
 
 describe('statusChipOf', () => {
 	it('a live lesson on step 0 has not started', () => {
@@ -84,5 +90,22 @@ describe('gameChipsOf', () => {
 		gameChipsOf(games);
 
 		expect(games.map((g) => g.gameId)).toEqual(['b', 'a']);
+	});
+});
+
+describe('gamesWorthNaming', () => {
+	it('names nothing when the only game carries the plan name', () => {
+		expect(gamesWorthNaming(['בריונות'], ' בריונות ')).toEqual([]);
+	});
+
+	it('names one game with another name, and every game of two or more', () => {
+		expect(gamesWorthNaming(['Report or stay silent?'], 'Bullying')).toEqual([
+			'Report or stay silent?',
+		]);
+		expect(gamesWorthNaming(['Bullying', 'Screenshots'], 'Bullying')).toEqual([
+			'Bullying',
+			'Screenshots',
+		]);
+		expect(gamesWorthNaming([], 'Bullying')).toEqual([]);
 	});
 });

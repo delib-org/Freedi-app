@@ -3,8 +3,9 @@
 
 const teacherHome: Record<string, string> = {
 	'teacher.home.title': 'השיעורים שלי',
+	'teacher.home.current': 'ממשיכים מכאן',
+	'teacher.row.continue': 'המשך לשיעור',
 	'teacher.home.recent': 'שיעורים אחרונים',
-	'teacher.home.recent_empty': 'אין שיעורים מהשבוע האחרון.',
 	'teacher.home.classes': 'כיתות',
 	'teacher.summary.lessons': 'שיעורים: {{n}} · אחרון: {{when}}',
 	'teacher.summary.none': 'עוד לא היו שיעורים',

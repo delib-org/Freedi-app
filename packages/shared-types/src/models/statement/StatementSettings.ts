@@ -498,6 +498,8 @@ export const StatementSettingsSchema = object({
 			classId: optional(nullable(string())),
 			className: string(),
 			lessonName: optional(string()),
+			// The extra title inside a composed lessonName ('' = none); see ClassLessonLink.
+			extraTitle: optional(string()),
 		}),
 	),
 	// join-class: when the teacher removed this lesson from her lists (ms). Present = removed,

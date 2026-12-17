@@ -406,8 +406,18 @@ export interface ClassStartLessonRequest {
 	/** An `agoraClasses` id the caller teaches (active only), or null for "no class". */
 	classId: string | null;
 	newMainId: string;
-	/** The teacher's name for this lesson (trimmed and capped server-side); optional for old clients. */
+	/**
+	 * A whole name for the lesson, as older clients send it (trimmed and capped server-side).
+	 * Without it the server composes "<plan> - <class> - <extraTitle>".
+	 */
 	lessonName?: string;
+	/**
+	 * The name of a class of the teacher's own ("ט3"), used only when `classId` is null: the
+	 * lesson sits under her teacher home and carries this name, which groups her lessons.
+	 */
+	className?: string;
+	/** An extra title added to the composed name ("שיעור 2"); optional. */
+	extraTitle?: string;
 }
 export interface ClassStartLessonResponse {
 	mainId: string;

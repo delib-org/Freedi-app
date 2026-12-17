@@ -7,8 +7,10 @@ import { lessonWhatOf, whenOf } from '@/lib/teacherHomeLists';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
 
 /**
- * One lesson (a game played with one class) as a row (docs/ia/join-class-teacher-home.md 5, 9):
- * the class first, then what was played, when and its status. The whole row opens the lesson's
+ * One lesson (a game played with one class) as a row (docs/ia/join-class-teacher-home.md 5, 9, 12):
+ * the class first, then what was played, when and its status. A lesson with no class leads with
+ * what was played; "בלי כיתה" follows as plain text. A current lesson (the home's "ממשיכים
+ * מכאן") is the same row drawn large, with a solid "המשך לשיעור". The whole row opens the lesson's
  * console, whatever its status; an ended lesson opens on its "ended" banner, which has "פתיחה
  * מחדש". Nothing on a list changes a lesson. The archive button sits above the row's link.
  * Used on the home, the class screen and under a game on the plan screen.
@@ -74,6 +76,8 @@ export interface LessonRowOptions {
 	withoutWhat?: boolean;
 	/** Leave the class out (on the class's own screen). */
 	withoutClass?: boolean;
+	/** A current lesson on the home: drawn large, "המשך לשיעור" in place of "לשיעור". */
+	current?: boolean;
 	/** The row's DOM marker, kept for the e2e scripts (`data-open-now`, `data-lesson`). */
 	marker?: string;
 }
@@ -85,6 +89,10 @@ export function renderLessonArchive(entry: ClassLessonEntry): m.Children {
 	});
 }
 
+function rowClassOf(options: LessonRowOptions): string | undefined {
+	return options.current ? 'lesson-row--current' : undefined;
+}
+
 export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptions = {}): m.Vnode {
 	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
 	const attrs = { key: entry.id, [`data-${options.marker ?? 'lesson'}`]: entry.id };
@@ -93,8 +101,12 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 	}
 	const what = lessonWhatOf(entry);
 	const showWhat = !options.withoutWhat || what !== entry.title;
+	const hasClass = entry.link.className.trim() !== '';
+	// With no class the lesson's own name leads; "בלי כיתה" moves down beside the date.
+	const whatLeads = !hasClass && showWhat && !options.withoutClass;
+	const goKey = options.current ? 'teacher.row.continue' : 'teacher.row.open';
 
-	return m('li.teacher-home__row.lesson-row', attrs, [
+	return m('li.teacher-home__row.lesson-row', { ...attrs, class: rowClassOf(options) }, [
 		m('.lesson-row__main', [
 			m('h3.teacher-home__row-title.lesson-row__title', [
 				m(
@@ -104,28 +116,43 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 						href: `/t/${entry.id}`,
 						'data-action': 'open',
 						'aria-label': t('teacher.row.for', {
-							action: t('teacher.row.open'),
+							action: t(goKey),
 							name: rowAriaName(entry),
 						}),
 					},
-					[
-						options.withoutClass
-							? null
-							: m('bdi.lesson-row__class', { dir: 'auto' }, classLabelOf(entry)),
-						showWhat || options.withoutClass
-							? m('bdi.lesson-row__what', { dir: 'auto' }, what)
-							: null,
-					],
+					whatLeads
+						? m('bdi.lesson-row__class', { dir: 'auto' }, what)
+						: [
+								options.withoutClass
+									? null
+									: m('bdi.lesson-row__class', { dir: 'auto' }, classLabelOf(entry)),
+								showWhat || options.withoutClass
+									? m('bdi.lesson-row__what', { dir: 'auto' }, what)
+									: null,
+							],
 				),
 			]),
 			m('p.lesson-row__meta', [
-				m('span.lesson-row__when', whenText(entry.createdAt)),
 				renderChip(entry),
+				m('span.lesson-row__when', whenText(entry.createdAt)),
+				whatLeads ? m('span.lesson-row__when', t('teacher.lesson.class_none')) : null,
 			]),
 			options.context ? m('p.lesson-row__context', { dir: 'auto' }, options.context) : null,
 		]),
 		m('.lesson-row__tools', [
-			m('span.lesson-row__go', { 'aria-hidden': 'true' }, t('teacher.row.open')),
+			// A second, real link to the same place: a press on the pill must open the lesson by
+			// itself. Hidden from the keyboard and screen readers, which use the row's named link.
+			m(
+				m.route.Link,
+				{
+					class: 'lesson-row__go',
+					href: `/t/${entry.id}`,
+					'data-action': 'go',
+					'aria-hidden': 'true',
+					tabindex: -1,
+				},
+				t(goKey),
+			),
 			renderLessonArchive(entry),
 		]),
 	]);

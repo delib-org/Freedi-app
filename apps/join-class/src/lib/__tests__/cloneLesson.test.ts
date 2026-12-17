@@ -78,10 +78,29 @@ describe('startLesson / settleNewLesson', () => {
 			gameId: 'g1',
 			classId: 'c1',
 			newMainId: 'new1',
+			extraTitle: '',
 		});
 		expect(mockLoadQuestion).toHaveBeenCalledWith('new1');
 		expect(mockWait).toHaveBeenCalledWith('new1', 't1', expect.any(Number), expect.any(Number));
 		expect(mockMark).toHaveBeenCalledWith(STATEMENT, 't1', 'Tal');
+	});
+
+	it('sends the name of a class of her own only with no class id, and the extra title', async () => {
+		await startLesson({
+			planId: 'p1',
+			gameId: 'g1',
+			classId: null,
+			className: 'ט3',
+			extraTitle: 'שיעור 2',
+			newMainId: 'new1',
+		});
+		expect(mockStart).toHaveBeenCalledWith(
+			expect.objectContaining({ classId: null, className: 'ט3', extraTitle: 'שיעור 2' }),
+		);
+		await startLesson({ planId: 'p1', gameId: 'g1', classId: 'c1', className: 'ט׳2' });
+		expect(mockStart).toHaveBeenLastCalledWith(
+			expect.not.objectContaining({ className: expect.anything() }),
+		);
 	});
 
 	it('passes "no class" as null', async () => {

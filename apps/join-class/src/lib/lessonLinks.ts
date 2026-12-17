@@ -14,6 +14,11 @@ export interface LessonLink {
 	className: string;
 	/** The name the teacher gave the lesson when starting it; '' for old lessons. */
 	lessonName: string;
+	/**
+	 * The extra title inside a name the server composed ("<plan> - <class> - <extra>"), '' when
+	 * she added none; null when the name was not composed (an older lesson's free text).
+	 */
+	extraTitle: string | null;
 	/** True for a lesson with no `classLesson`. */
 	legacy: boolean;
 }
@@ -27,6 +32,7 @@ export function linkOf(lesson: Pick<Statement, 'statementId' | 'statementSetting
 			classId: null,
 			className: '',
 			lessonName: '',
+			extraTitle: null,
 			legacy: true,
 		};
 	}
@@ -37,6 +43,7 @@ export function linkOf(lesson: Pick<Statement, 'statementId' | 'statementSetting
 		classId: link.classId ?? null,
 		className: link.className ?? '',
 		lessonName: link.lessonName?.trim() ?? '',
+		extraTitle: typeof link.extraTitle === 'string' ? link.extraTitle.trim() : null,
 		legacy: false,
 	};
 }

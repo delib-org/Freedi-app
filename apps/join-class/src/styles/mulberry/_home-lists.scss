@@ -112,8 +112,10 @@
 }
 
 // Above the row's stretched link: everything here is pressed or read on its own (archive, its
-// reason, the done line, restore, a failure with "try again").
+// reason, the done line, restore, a failure with "try again"). The box itself lets a press
+// through to the row's link, so the gaps between its parts open the lesson too.
 #{$mulberry} .lesson-row__tools {
+  pointer-events: none;
   position: relative;
   z-index: 1;
   display: flex;
@@ -122,10 +124,15 @@
   gap: 8px;
 }
 
-// "לשיעור": what the row does, drawn as a flat pill. The row's link is the control.
+#{$mulberry} .lesson-row__tools > * {
+  pointer-events: auto;
+}
+
+// "לשיעור": what the row does, drawn as a flat pill. A link of its own to the lesson (it sits
+// above the row's stretched link, which a press would never reach through the tools' box).
 #{$mulberry} .lesson-row__go {
-  pointer-events: none; // a picture of the link: a press goes through to the row's link
   display: inline-flex;
+  text-decoration: none;
   align-items: center;
   min-block-size: 44px;
   padding-inline: 18px;

@@ -1,6 +1,6 @@
 # Class: the teacher's home, classes and the archive — IA spec
 
-Status: implemented (branch feat/class-teacher-ux), 2026-12-16
+Status: implemented (branch feat/class-teacher-ux), 2026-12-16; home simplified 2026-12-17 (branch feat/class-teacher-home-simple), see §12, which wins over §4, §7 and §8 where they differ
 Supersedes: join-class-lesson-plan.md §5 "Home /t, in order", §8 "Open now"; join-class-add-lesson.md "Placement on /t"; join-class-remove-lessons.md §3 labels (the word "הסרה"/"Remove" becomes "ארכיון"/"Archive"; behaviour unchanged)
 Reads with: join-class-lesson-plan.md (objects), join-class-remove-lessons.md (§2 rules, §11 permanent delete), join-class-teacher-console.md
 
@@ -141,3 +141,110 @@ Studio has `agoraTeacherClass({ action: 'archive', classId })` (class teachers o
 - never touched: plans and games (they belong to teachers), other classes, the school;
 - the client shows the class's archive button only once restore (A) exists, and "מחיקה לצמיתות" only on an archived class card in "ארכיון", only to those the server allows;
 - risks: co-teachers lose the class and its lessons; Agora history of the class is lost; a half-finished delete must stay listed with "delete" only, as lessons do.
+
+## 12. Home made simpler: the lessons to continue come first (2026-12-17)
+
+Tal, after a new teacher made a plan, started a lesson with no class and came back to `/t`: "she does not see where her lesson is... see what a complex screen! make it simpler, and show here the live lesson clearly."
+
+### What she met (worst first)
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | Her one lesson was a row among three sections; the way back into it was a small tinted pill "לשיעור" (on a phone only a grey chevron). | The one thing she came for looked like the least important thing on the page. | weak hierarchy, hidden next step |
+| 2 | The same lesson three times: a row under "שיעורים אחרונים", a card "בלי כיתה" under "כיתות", a card under "מערכי השיעור". | Three places, one thing; she could not tell which one is "the lesson". | repetition, too many equal choices |
+| 3 | With the "which plan?" step open, "+ מערך שיעור חדש" stood both in the toolbar and inside the step. | Two identical buttons. | duplicate control |
+| 4 | The row led with "בלי כיתה" in bold; the name she gave ("בריונות") came second, in grey. | The loudest words said what the lesson is not. | wrong order |
+| 5 | The plan card repeated the plan's name as "משחקים: בריונות". | Words that add nothing. | noise |
+
+### The questions on `/t`, in order
+1. Where is the lesson I am in, or just made? 2. How do I start another? 3. Where is the rest (earlier lessons, classes, plans)?
+
+### Hierarchy (replaces the `/t` block of §4)
+```
+0 /t   השיעורים שלי
+1    ממשיכים מכאן            the current lessons, one large card each → /t/:mid     NEW; only when there is one
+     [+ שיעור עם כיתה] [+ מערך שיעור חדש]   the toolbar; hidden while one of its forms is open
+1    שיעורים אחרונים          the other lessons of the last week (ended) → /t/:mid   only when there is one
+1    כיתות                    cards → /t/classes/:classId                            only when a lesson had a real class
+1    מערכי השיעור             compact cards → /t/plans/:planId
+1    ארכיון (N)
+```
+
+### Rules
+- **Current lesson** (code: `isCurrent`, `currentLessons`): a lesson that is running (past its first step, paused, or open to students), whatever its age; or one not started yet that was made or opened in the last `RECENT_DAYS` (7). All of them are shown, none cut: running ones first, then not started, each most recently opened first.
+- A current lesson is **not** repeated under "שיעורים אחרונים". That list holds what is left of the last week (in practice: ended lessons), at most `RECENT_MAX`, and the section is not drawn when empty (the line "אין שיעורים מהשבוע האחרון" is retired).
+- "כיתות" is not drawn when the only group is "בלי כיתה": it would repeat the lessons above. `/t/classes/__none` stays reachable by its address and from the class filter of a plan.
+- One primary per state: with a current lesson the solid button is "המשך לשיעור" on its card and "+ שיעור עם כיתה" is tinted; with none, "+ שיעור עם כיתה" is the solid one.
+- The toolbar's two buttons hide together while the lesson picker or the plan name form is open, so no button stands twice. Leaving the page always closes the form (unchanged; checked).
+- A lesson with no class leads with what it is (the lesson's or game's name); "בלי כיתה" follows as plain small text. A lesson with a class still leads with the class. Under a game on the plan screen, where the game is the heading, a no-class row still reads "בלי כיתה".
+- Plan cards are the same size as class cards (the current lessons are the loudest thing on the page). "משחקים: ..." is shown only when it says something the plan's name does not: two games or more, or one game with another name.
+- State is in words on every card (the status chip: "עוד לא התחיל", "שלב 4 מתוך 9", "בהפסקה · שלב 5", "פתוח לתלמידים"), with its mark; colour never alone.
+- The pill on a lesson row ("לשיעור", "המשך לשיעור") is a link of its own to `/t/:mid`, not a picture of the row's link: the row's tools sit above the stretched link, so a press on a picture never reached it (Tal: "I am pressing המשך לשיעור and nothing happens"; the small "לשיעור" pill had the same fault). It is skipped by the keyboard and screen readers, which use the row's named link.
+- Nothing changed in data or routes.
+
+### Labels (added to §3)
+| Concept | EN | HE | i18n key | Retired |
+|---|---|---|---|---|
+| Current lessons section | Continue from here | ממשיכים מכאן | `teacher.home.current` | — |
+| Open a current lesson | Back to the lesson | המשך לשיעור | `teacher.row.continue` | — ("לשיעור" `teacher.row.open` stays on ordinary rows) |
+| Recent, empty | — | — | — | `teacher.home.recent_empty` |
+
+### Task flows
+| Task | Before | After |
+|---|---|---|
+| Back to the lesson I just made or am teaching | find its row among three sections, press a small pill (1, after a search) | the first card on the page, solid "המשך לשיעור" (1) |
+| Start another lesson | toolbar (unchanged) | toolbar, under the current lessons (unchanged taps) |
+| An older lesson held with no class | "כיתות" → "בלי כיתה" (2) | its plan → the game's rows (2); or "כיתות" → "בלי כיתה" once she has a real class too |
+
+### Open questions for Tal
+1. A lesson made and never started stays on top for 7 days, then is found through its plan. Right length?
+2. A lesson left "פתוח לתלמידים" stays on top until she ends it, however old. Keep, or drop it to "אחרונים" after a week?
+3. Running lessons come before not-started ones (then newest first). Or strictly newest first?
+
+## 13. Starting a lesson: the class is typed, the lesson names itself (2026-12-17)
+
+Tal: "when a teacher starts a lesson she should enter the class name (like ט3) and by default she should have the last class that she worked with", and "the lesson name should be the lesson plan's name - the class's name and any other title the teacher added".
+
+### What she met
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | A teacher with no school got "עוד לא שויכו אליכם כיתות. השיעור יישמר תחת השם שלכם." and no way to say which class. | Every lesson became "בלי כיתה"; rows could not be told apart; "כיתות" stayed empty. | missing object |
+| 2 | One text field "שם השיעור" holding "<game> עם <class>", to edit by hand. | She had to keep the class inside a free text; change the class and her text was stale. | two facts in one field |
+
+### Objects (one new view, no new collection)
+- **Class** is now one of two things, shown the same way everywhere:
+  - a **school class** (Studio's `agoraClasses/{classId}`), as before: `classLesson.classId` set, the lesson under `jcClass_{classId}`;
+  - **a class of her own**: only a name. `classLesson.classId` is null, `classLesson.className` holds the name, the lesson sits under her teacher home `jcTeacher_{uid}` as "no class" lessons always did. Lessons whose names are the same after tidying (case, spaces, geresh and quote marks ignored: "ט3" = "ט׳3" = "ט'3") are one class. Its id in routes and filters is `own:<tidied name>` (`ownClassIdOf`), so `/t/classes/own:ט3` is its screen. Nothing is written for it but the lessons themselves; it is hers alone (a co-teacher needs a school class).
+- **Lesson name** = `<plan name> - <class> - <extra title>` (parts that are empty are left out; when the game's name differs from the plan's, it follows the plan: `<plan> - <game> - <class>`). The server composes it (`composeLessonName`, shared-types) and stores it whole in `classLesson.lessonName`, so the console bar, the projector, the archive and Studio read one ready name and never add the class a second time. The extra title is also stored alone (`classLesson.extraTitle`, '' when none) so a row that already leads with the class shows "<game> · <extra>" and not the class twice.
+- "בלי כיתה" stays for lessons made before this (and for old clients); the form no longer offers it.
+
+### The form "+ שיעור עם כיתה" (home picker, plan screen, game screen), in order
+1. **איזו כיתה?** one text field, required. Holds the class of her most recent lesson (or the class she came from, on a class screen). Empty with "למשל ט׳3" when she has none. Under it her classes (school classes, then her own, most recent first) as choice pills: a press fills the field. A typed name that matches a school class of hers is that class; any other name is a class of her own. Submitting with no name says "כתבו את שם הכיתה" and puts the cursor in the field.
+2. **כותרת נוספת (לא חובה)**, e.g. "שיעור 2".
+3. **שם השיעור:** the composed name, live, as plain text (information, not a field).
+4. **כמה תלמידים בכיתה?** unchanged. Then יצירה / ביטול.
+
+### Labels
+| Concept | EN | HE | i18n key | Retired |
+|---|---|---|---|---|
+| Class field | Which class? | איזו כיתה? | `teacher.lesson.class_label` (kept) | — |
+| Its placeholder | e.g. 9-3 | למשל ט׳3 | `teacher.lesson.class_placeholder` | — |
+| Her classes (group name) | Your classes | הכיתות שלך | `teacher.lesson.class_yours` | — |
+| No class typed | Write the class name | כתבו את שם הכיתה | `teacher.lesson.class_invalid` | — |
+| Extra title | Extra title (optional) | כותרת נוספת (לא חובה) | `teacher.lesson.extra_label` | — |
+| Its placeholder | e.g. Lesson 2 | למשל: שיעור 2 | `teacher.lesson.extra_placeholder` | — |
+| Composed name | Lesson name | שם השיעור | `teacher.lesson.name_label` (kept, now a label of text) | `teacher.lesson.name_default`, `teacher.lesson.no_classes` |
+
+### Task flows
+| Task | Before | After |
+|---|---|---|
+| Start a lesson with the class of last time | pick a radio (school teachers) / not possible (others) | the class is already there: יצירה (1) |
+| Start with a new class, no school | not possible | type "ט3", יצירה |
+| See what ט3 did | — | home → "כיתות" → ט3 (2) |
+
+### Server
+`classStartLesson` takes two optional fields: `className` (used only when `classId` is null) and `extraTitle`. A request that still sends `lessonName` (an old client) keeps that name. No rule, index or collection change.
+
+### Open questions for Tal
+1. Required class: a teacher who only wants to try a game alone must still type something ("ניסיון"). Acceptable?
+2. Two-game plans: the name carries the game too ("בריונות ברשת - צילום מסך בקבוצה - ח׳1"). Or the plan's name alone?
+3. A class of her own cannot be renamed or shared with a co-teacher; for that she needs a school class in Studio. Should Class offer "turn into a school class" later?

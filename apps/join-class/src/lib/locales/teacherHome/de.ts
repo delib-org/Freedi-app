@@ -3,8 +3,9 @@
 
 const teacherHome: Record<string, string> = {
 	'teacher.home.title': 'Meine Stunden',
+	'teacher.home.current': 'Hier geht es weiter',
+	'teacher.row.continue': 'Weiter zur Stunde',
 	'teacher.home.recent': 'Letzte Stunden',
-	'teacher.home.recent_empty': 'Keine Stunden in der letzten Woche.',
 	'teacher.home.classes': 'Klassen',
 	'teacher.summary.lessons': 'Stunden: {{n}} · zuletzt: {{when}}',
 	'teacher.summary.none': 'Noch keine Stunden',
