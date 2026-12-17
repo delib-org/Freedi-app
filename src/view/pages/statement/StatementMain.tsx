@@ -1,5 +1,6 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
+import { readMarksSpaceOf } from '@freedi/shared-types';
 
 // Components
 import LoadingPage from '../loadingPage/LoadingPage';
@@ -22,7 +23,7 @@ import { useComponentState } from './hooks/useComponentState';
 import { useStatementViewTracking } from '@/controllers/hooks/useStatementViewTracking';
 import { analyticsService } from '@/services/analytics';
 import { useMarkDiscussionRead } from './hooks/useMarkDiscussionRead';
-import { useTreeSeenMarkers } from '@/controllers/hooks/useTreeSeenMarkers';
+import { useReadMarks } from '@/controllers/hooks/useReadMarks';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { closePanels } from '@/controllers/hooks/panelUtils';
 
@@ -122,7 +123,7 @@ const StatementMain: React.FC = () => {
 	}, [statementId, statement, user?.uid]);
 
 	// What this person has seen in the tree, so cards below the top level can show unread numbers
-	useTreeSeenMarkers(user?.uid, statement?.topParentId);
+	useReadMarks(user?.uid, [statement && (readMarksSpaceOf(statement) ?? statement.statementId)]);
 
 	// Mark as read on open, then only when newer content arrives (throttled)
 	useMarkDiscussionRead({

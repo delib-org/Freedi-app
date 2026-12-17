@@ -24,7 +24,7 @@ const mockState = {
 };
 
 const mockMarkSeen = jest.fn();
-jest.mock('@/controllers/db/subscriptions/setSubscriptions', () => ({
+jest.mock('@/controllers/db/readMarks/readMarks', () => ({
 	markStatementSeen: (...args: unknown[]) => mockMarkSeen(...args),
 }));
 

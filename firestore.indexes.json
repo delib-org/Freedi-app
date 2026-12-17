@@ -2856,5 +2856,11 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "readMarks",
+      "fieldPath": "seen",
+      "indexes": []
+    }
+  ]
 }

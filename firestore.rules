@@ -3023,6 +3023,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // What one person has read in one space (readMarks/{uid}--{topParentId}).
+    // Only its owner touches it. The cap is MAX_READ_MARKS in shared-types; it
+    // keeps the document far below 1 MB.
+    match /readMarks/{marksId} {
+      function ownsReadMarks() {
+        return request.auth != null && marksId.split('--')[0] == request.auth.uid;
+      }
+      function readMarksOk(d) {
+        return d.keys().hasOnly(['userId', 'topParentId', 'seen', 'lastUpdate']) &&
+               d.userId == request.auth.uid &&
+               d.topParentId is string &&
+               marksId == d.userId + '--' + d.topParentId &&
+               d.seen is map && d.seen.size() <= 2000 &&
+               d.lastUpdate is number;
+      }
+      allow get, delete: if ownsReadMarks();
+      allow create, update: if ownsReadMarks() && readMarksOk(request.resource.data);
+      allow list: if false;
+    }
+
     // Server-only coalescing marker for userFeed fan-out (one per discussion).
     match /userFeedThrottle/{statementId} {
       allow read, write: if false;

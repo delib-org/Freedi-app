@@ -35,8 +35,8 @@ export const StatementSubscriptionSchema = object({
 	topParentId: optional(string()),
 	tokens: optional(array(string())),
 	totalSubStatementsRead: optional(number()), // deprecated at 3/8/2024
-	lastReadTimestamp: optional(number()),
-	seenMessageCount: optional(number()), // the statement's descendantMessageCount when this person last opened it
+	lastReadTimestamp: optional(number()), // no longer written (2026-12); old records still carry it
+	seenMessageCount: optional(number()), // a top-level statement's descendantMessageCount when this person last opened it; below the top see readMarks
 	user: UserSchema || CreatorSchema,
 	getInAppNotification: optional(boolean()),
 	getEmailNotification: optional(boolean()),

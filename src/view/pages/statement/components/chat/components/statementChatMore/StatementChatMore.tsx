@@ -14,7 +14,7 @@ import { createPredicateCountSelector } from '@/redux/utils/selectorFactories';
 import UnreadBadge from '@/view/components/unreadBadge/UnreadBadge';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
-import { markStatementSeen } from '@/controllers/db/subscriptions/setSubscriptions';
+import { markStatementSeen } from '@/controllers/db/readMarks/readMarks';
 import { useUnreadMessageCount } from '@/controllers/hooks/useUnreadMessageCount';
 import { translateCount } from '@/helpers/translateCount';
 import {

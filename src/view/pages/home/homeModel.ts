@@ -35,6 +35,8 @@ export interface HomeQuestion {
 	id: string;
 	title: string;
 	spaceId?: string;
+	/** The top-level statement whose read marks name this question. */
+	topParentId?: string;
 	spaceTitle?: string;
 	tone: HomeTone;
 	stage?: QuestionStageIndex;
@@ -222,6 +224,7 @@ export function buildHomeModel({
 			id: sub.statementId,
 			title: statement.statement,
 			spaceId,
+			topParentId: statement.topParentId,
 			spaceTitle: space?.title,
 			tone: space?.tone ?? 'sunken',
 			stage: stageOf(statement),

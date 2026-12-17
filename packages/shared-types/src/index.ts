@@ -1056,6 +1056,17 @@ export {
 } from './utils/searchCandidates';
 export type { SearchableStatement, SearchableSubscription } from './utils/searchCandidates';
 
+// Read marks: what one person has read in one space
+export {
+	MAX_READ_MARKS,
+	ReadMarkSchema,
+	ReadMarksSchema,
+	getReadMarksId,
+	readMarksSpaceOf,
+	readMarksToDrop,
+} from './models/readMarks/ReadMarks';
+export type { ReadMark, ReadMarks } from './models/readMarks/ReadMarks';
+
 // Home activity feed (server-written; replaces subscription lastUpdate stamps)
 export type { UserFeedItem, UserFeedThrottle } from './models/userFeed/UserFeed';
 export {

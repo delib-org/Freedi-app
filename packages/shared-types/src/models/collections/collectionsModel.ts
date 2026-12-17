@@ -13,6 +13,7 @@ export enum Collections {
     accessScopeJobs = 'accessScopeJobs',
     userFeed = 'userFeed', // server-written per-user home feed: one doc per (user, top-level discussion), ordered by lastActivity
     userFeedThrottle = 'userFeedThrottle', // server-only: last activity fan-out per discussion (coalesces userFeed writes)
+    readMarks = 'readMarks', // what one person has read in one space: one owner-only doc per (user, top-level statement)
     massConsensus = 'massConsensus',
     massConsensusMembers = 'massConsensusMembers',
     massConsensusProcesses = 'massConsensusProcesses',
