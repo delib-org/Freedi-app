@@ -1,4 +1,4 @@
-import { Statement, StatementSubscription } from '@freedi/shared-types';
+import { Creator, Statement, StatementSubscription } from '@freedi/shared-types';
 import {
 	statementsSlice,
 	setStatement,
@@ -66,6 +66,14 @@ describe('unreadMessagesSelector', () => {
 
 	it('counts a subscription with no marker as 0 seen', () => {
 		expect(unreadMessagesSelector('q1')(build({ descendantMessageCount: 3 }, {}))).toBe(3);
+	});
+
+	it('counts every reply to what the person wrote themselves, before any mark', () => {
+		const { statements } = build({ descendantMessageCount: 3, creatorId: 'me' });
+		const as = (uid: string) =>
+			unreadMessagesSelector('q1')({ statements, creator: { creator: { uid } as Creator } });
+		expect(as('me')).toBe(3);
+		expect(as('other')).toBe(0);
 	});
 
 	it('uses the fetched marker map for cards whose subscription is not in the store', () => {

@@ -1,7 +1,13 @@
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import type { Firestore, DocumentReference } from 'firebase-admin/firestore';
-import { Collections, StatementType, isHomeId } from '@freedi/shared-types';
-import type { Statement } from '@freedi/shared-types';
+import {
+	Collections,
+	StatementType,
+	getReadMarksId,
+	isHomeId,
+	readMarksSpaceOf,
+} from '@freedi/shared-types';
+import type { ReadMark, ReadMarks, Statement } from '@freedi/shared-types';
 import { logError } from '../utils/errorHandling';
 
 /** gRPC status code Firestore uses when an update targets a missing doc. */
@@ -64,11 +70,51 @@ async function commitUpdates(
 	}
 }
 
+/** The sender's subscription to the space itself, where Home reads how far they have read it. */
+async function senderSpaceUpdates(
+	db: Firestore,
+	senderId: string,
+	spaceId: string,
+): Promise<CounterUpdate[]> {
+	const ref = db.collection(Collections.statementsSubscribe).doc(`${senderId}--${spaceId}`);
+	const snapshot = await ref.get();
+
+	return snapshot.exists ? [{ ref, data: { seenMessageCount: FieldValue.increment(1) } }] : [];
+}
+
+/**
+ * +1 on the marks the sender already has for the levels above their message.
+ * Adds no mark: a level they never opened stays unmarked. In a transaction, so
+ * a mark dropped at the cap meanwhile does not come back half empty.
+ */
+async function raiseSenderReadMarks(
+	db: Firestore,
+	senderId: string,
+	spaceId: string,
+	levelIds: string[],
+): Promise<void> {
+	const ref = db.collection(Collections.readMarks).doc(getReadMarksId(senderId, spaceId));
+	await db.runTransaction(async (transaction) => {
+		const seen = ((await transaction.get(ref)).data() as ReadMarks | undefined)?.seen ?? {};
+		const marked = levelIds.filter((id) => seen[id] !== undefined);
+		if (marked.length === 0) return;
+		const now = Date.now();
+		transaction.update(
+			ref,
+			'lastUpdate',
+			now,
+			...marked.flatMap((id) => [
+				new FieldPath('seen', id),
+				{ count: seen[id].count + 1, at: now } satisfies ReadMark,
+			]),
+		);
+	});
+}
+
 /**
  * A new chat message or answer: +1 on `descendantMessageCount` of every
- * ancestor, and +1 on the sender's own `seenMessageCount` where the sender
- * already follows that ancestor (so they never see their own message as
- * unread). Never creates a subscription doc. Never throws.
+ * ancestor, and +1 on how far the sender has read each ancestor they opened
+ * before (so they never see their own message as unread). Never throws.
  */
 export async function recordMessageCreated(db: Firestore, statement: Statement): Promise<void> {
 	const operation = 'unread.recordMessageCreated';
@@ -82,26 +128,22 @@ export async function recordMessageCreated(db: Firestore, statement: Statement):
 			data: { descendantMessageCount: FieldValue.increment(1) },
 		}));
 
-		if (statement.creatorId) {
-			try {
-				const subRefs = ancestorIds.map((id) =>
-					db.collection(Collections.statementsSubscribe).doc(`${statement.creatorId}--${id}`),
-				);
-				const snapshots = await db.getAll(...subRefs);
-				snapshots
-					.filter((snapshot) => snapshot.exists)
-					.forEach((snapshot) =>
-						updates.push({
-							ref: snapshot.ref,
-							data: { seenMessageCount: FieldValue.increment(1) },
-						}),
-					);
-			} catch (error) {
-				logError(error, {
-					operation: `${operation}.senderSubscriptions`,
-					statementId: statement.statementId,
-				});
-			}
+		const { creatorId } = statement;
+		const logSenderError = (error: unknown): void =>
+			logError(error, { operation: `${operation}.sender`, statementId: statement.statementId });
+		const spaceId = readMarksSpaceOf(statement);
+		if (creatorId && spaceId) {
+			// Before the counters: a tab that sees the new counter marks itself read up
+			// to it, and a raise after that would count this message twice.
+			const levelIds = ancestorIds.filter((id) => id !== spaceId);
+			await raiseSenderReadMarks(db, creatorId, spaceId, levelIds).catch(logSenderError);
+			updates.push(
+				...(await senderSpaceUpdates(db, creatorId, spaceId).catch((error: unknown) => {
+					logSenderError(error);
+
+					return [];
+				})),
+			);
 		}
 
 		await commitUpdates(db, updates, operation, statement.statementId);

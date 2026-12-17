@@ -33,6 +33,8 @@ jest.mock('@freedi/shared-types', () => ({
 		statementsSubscriptions: 'statementsSubscriptions',
 	},
 	SubscriptionSchema: {},
+	readMarksSpaceOf: ({ parentId, topParentId }: { parentId?: string; topParentId?: string }) =>
+		parentId === 'top' ? undefined : topParentId,
 }));
 
 // Define types locally since we're mocking the module
@@ -93,7 +95,7 @@ interface Statement {
 
 import {
 	setStatementSubscriptionToDB,
-	updateLastReadTimestamp,
+	recordSeenOnSubscription,
 	updateMemberRole,
 	removeTokenFromSubscription,
 	updateNotificationPreferences,
@@ -439,140 +441,64 @@ describe('setSubscriptions', () => {
 		});
 	});
 
-	describe('updateLastReadTimestamp', () => {
-		const runWithStoredDoc = (
-			snapshot: { exists: boolean; lastReadTimestamp?: number; seenMessageCount?: number },
-			transactionUpdate: jest.Mock,
-		): void => {
-			mockRunTransaction.mockImplementation(async (_db, updateFn) => {
-				const transaction = {
+	describe('recordSeenOnSubscription', () => {
+		const update = jest.fn();
+		const storedSeen = (seenMessageCount: number | undefined, exists = true): void => {
+			mockRunTransaction.mockImplementation(async (_db, updateFn) =>
+				updateFn({
 					get: jest.fn().mockResolvedValue({
-						exists: () => snapshot.exists,
-						data: () => ({
-							lastReadTimestamp: snapshot.lastReadTimestamp,
-							seenMessageCount: snapshot.seenMessageCount,
-						}),
+						exists: () => exists,
+						data: () => ({ seenMessageCount }),
 					}),
-					update: transactionUpdate,
-				};
-
-				return updateFn(transaction as never);
-			});
+					update,
+				} as never),
+			);
 		};
 
-		it('should update timestamp when subscription exists', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: true, lastReadTimestamp: 1 }, update);
-
-			await updateLastReadTimestamp('stmt-123', 'user-123');
-
-			expect(update).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining({
-					lastReadTimestamp: expect.any(Number),
-					statementId: 'stmt-123',
-				}),
-			);
-			expect(mockGetDoc).not.toHaveBeenCalled();
-		});
-
-		it('should never write an older timestamp than the stored one', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: true, lastReadTimestamp: Date.now() + 60_000 }, update);
-
-			await updateLastReadTimestamp('stmt-123', 'user-123');
-
-			expect(update).not.toHaveBeenCalled();
-		});
-
-		it('records the message counter as seenMessageCount', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: true, lastReadTimestamp: 1, seenMessageCount: 2 }, update);
-
-			await updateLastReadTimestamp('stmt-123', 'user-123', 7);
-
-			expect(update).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining({ seenMessageCount: 7 }),
-			);
-		});
-
-		it('never lowers seenMessageCount', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: true, lastReadTimestamp: 1, seenMessageCount: 9 }, update);
-
-			await updateLastReadTimestamp('stmt-123', 'user-123', 5);
-
-			const written = update.mock.calls[0][1] as Record<string, unknown>;
-			expect(written).not.toHaveProperty('seenMessageCount');
-		});
-
-		it('moves the marker even when the read timestamp would not move', async () => {
-			const update = jest.fn();
-			runWithStoredDoc(
-				{ exists: true, lastReadTimestamp: Date.now() + 60_000, seenMessageCount: 1 },
-				update,
-			);
-
-			await updateLastReadTimestamp('stmt-123', 'user-123', 3);
-
-			expect(update).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining({ seenMessageCount: 3 }),
-			);
-		});
-
-		it('does not create a subscription to hold a marker', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: false }, update);
-
-			await updateLastReadTimestamp('stmt-123', 'user-123', 4);
-
-			expect(update).not.toHaveBeenCalled();
-		});
-
-		it('should not update or throw when subscription does not exist', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: false }, update);
-
-			await expect(updateLastReadTimestamp('stmt-123', 'user-123')).resolves.toBe(false);
-
-			expect(update).not.toHaveBeenCalled();
-		});
-
-		it('reports a missing subscription without recording a marker, so the caller retries', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: false }, update);
+		beforeEach(() => {
+			update.mockClear();
 			mockStoreDispatch.mockClear();
+		});
 
-			const found = await updateLastReadTimestamp('stmt-123', 'user-123', 5);
+		it('raises the mark', async () => {
+			storedSeen(2);
+			await expect(recordSeenOnSubscription('stmt-123', 'user-123', 7)).resolves.toBe(true);
+			expect(update).toHaveBeenCalledWith(expect.anything(), {
+				seenMessageCount: 7,
+				statementId: 'stmt-123',
+			});
+		});
 
-			expect(found).toBe(false);
+		it('never lowers the mark, and writes nothing when it would not move', async () => {
+			storedSeen(9);
+			await recordSeenOnSubscription('stmt-123', 'user-123', 5);
+			expect(update).not.toHaveBeenCalled();
+			expect(mockStoreDispatch).toHaveBeenCalledWith(
+				setSeenMessageCounts([{ statementId: 'stmt-123', seenMessageCount: 9 }]),
+			);
+		});
+
+		it('reports a missing subscription without creating one, so the caller retries', async () => {
+			storedSeen(undefined, false);
+			await expect(recordSeenOnSubscription('stmt-123', 'user-123', 5)).resolves.toBe(false);
+			expect(update).not.toHaveBeenCalled();
 			expect(mockStoreDispatch).not.toHaveBeenCalled();
 		});
 
-		it('gives the card a seen marker in Redux even when the counter is 0', async () => {
-			const update = jest.fn();
-			runWithStoredDoc({ exists: true, lastReadTimestamp: 1 }, update);
-			mockStoreDispatch.mockClear();
-
-			const found = await updateLastReadTimestamp('stmt-123', 'user-123', 0);
-
-			expect(found).toBe(true);
+		it('gives the card a marker even when the counter is 0', async () => {
+			storedSeen(undefined);
+			await recordSeenOnSubscription('stmt-123', 'user-123', 0);
 			expect(mockStoreDispatch).toHaveBeenCalledWith(
 				setSeenMessageCounts([{ statementId: 'stmt-123', seenMessageCount: 0 }]),
 			);
 		});
 
-		it('should not run a transaction when statementId is missing', async () => {
-			await updateLastReadTimestamp('', 'user-123');
-
-			expect(mockRunTransaction).not.toHaveBeenCalled();
-		});
-
-		it('should not run a transaction when userId is missing', async () => {
-			await updateLastReadTimestamp('stmt-123', '');
-
+		it.each([
+			['', 'user-123'],
+			['stmt-123', ''],
+		])('runs no transaction without both ids', async (statementId, userId) => {
+			mockRunTransaction.mockClear();
+			await recordSeenOnSubscription(statementId, userId, 1);
 			expect(mockRunTransaction).not.toHaveBeenCalled();
 		});
 	});

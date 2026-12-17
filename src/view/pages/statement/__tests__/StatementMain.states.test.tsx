@@ -29,7 +29,7 @@ jest.mock('../hooks/useHostLevelListeners', () => ({ useHostLevelListeners: jest
 jest.mock('../hooks/useNotificationSetup', () => ({ useNotificationSetup: jest.fn() }));
 jest.mock('../hooks/useDocumentTitle', () => ({ useDocumentTitle: jest.fn() }));
 jest.mock('../hooks/useMarkDiscussionRead', () => ({ useMarkDiscussionRead: jest.fn() }));
-jest.mock('@/controllers/hooks/useTreeSeenMarkers', () => ({ useTreeSeenMarkers: jest.fn() }));
+jest.mock('@/controllers/hooks/useReadMarks', () => ({ useReadMarks: jest.fn() }));
 jest.mock('@/controllers/hooks/useStatementViewTracking', () => ({
 	useStatementViewTracking: () => ({ elementRef: { current: null } }),
 }));

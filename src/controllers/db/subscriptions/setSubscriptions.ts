@@ -9,6 +9,7 @@ import {
 	Role,
 	StatementSubscription,
 	Creator,
+	readMarksSpaceOf,
 } from '@freedi/shared-types';
 import { parse } from 'valibot';
 import { store } from '@/redux/store';
@@ -75,12 +76,16 @@ export async function setStatementSubscriptionToDB({
 			}
 
 			// Already there: make sure the card has a seen marker in Redux
+			// (below the top the marker is a read mark, so an absent one means never opened)
 			const existingSeen = statementSubscription.data()?.seenMessageCount;
-			store.dispatch(
-				setSeenMessageCounts([
-					{ statementId, seenMessageCount: typeof existingSeen === 'number' ? existingSeen : 0 },
-				]),
-			);
+			const isTopLevel = readMarksSpaceOf(statement) === undefined;
+			if (typeof existingSeen === 'number' || isTopLevel) {
+				store.dispatch(
+					setSeenMessageCounts([
+						{ statementId, seenMessageCount: typeof existingSeen === 'number' ? existingSeen : 0 },
+					]),
+				);
+			}
 
 			return;
 		}
@@ -168,18 +173,14 @@ export async function setStatementSubscriptionToDB({
 }
 
 /**
- * Marks a discussion as read for a user. Runs in a transaction that only writes
- * when the new time is later than the stored one, so a stale tab or device can
- * never move lastReadTimestamp backwards. A missing subscription is left alone.
- *
- * `descendantMessageCount` is the statement's counter as the person sees it
- * now. It becomes their `seenMessageCount` (never lower than what is stored),
- * which is what clears the unread number on the card.
+ * Records how far a person has read a TOP-LEVEL statement, on their subscription
+ * to it (below the top see readMarks). Never lowers what is stored, and leaves a
+ * missing subscription alone: false then, so the caller may retry.
  */
-export async function updateLastReadTimestamp(
+export async function recordSeenOnSubscription(
 	statementId: string,
 	userId: string,
-	descendantMessageCount?: number,
+	messageCount: number,
 ): Promise<boolean> {
 	try {
 		if (!statementId || !userId) throw new Error('statementId and userId are required');
@@ -187,26 +188,17 @@ export async function updateLastReadTimestamp(
 
 		const seenAfter = await runTransaction(FireStore, async (transaction) => {
 			const docSnap = await transaction.get(statementsSubscribeRef);
-			// Don't create the doc - the user must be subscribed first
 			if (!docSnap.exists()) return null;
 
-			const stored = Number(docSnap.data()?.lastReadTimestamp ?? 0);
 			const storedSeen = Number(docSnap.data()?.seenMessageCount ?? 0);
-			const now = Date.now();
-			const moveSeen =
-				typeof descendantMessageCount === 'number' && descendantMessageCount > storedSeen;
-			if (now > stored || moveSeen) {
-				transaction.update(statementsSubscribeRef, {
-					lastReadTimestamp: Math.max(now, stored),
-					statementId: statementId, // Include statementId to satisfy Firebase rules
-					...(moveSeen ? { seenMessageCount: descendantMessageCount } : {}),
-				});
-			}
+			if (messageCount <= storedSeen) return storedSeen;
+			transaction.update(statementsSubscribeRef, {
+				seenMessageCount: messageCount,
+				statementId, // Include statementId to satisfy Firebase rules
+			});
 
-			return moveSeen ? (descendantMessageCount as number) : storedSeen;
+			return messageCount;
 		});
-
-		// null = no subscription doc yet: nothing recorded, the caller may retry
 		if (seenAfter === null) return false;
 
 		// Always give the card a seen marker (0 included), so later messages show a number
@@ -218,29 +210,14 @@ export async function updateLastReadTimestamp(
 		const err = error as { code?: string };
 		if (err?.code !== 'permission-denied') {
 			logError(error, {
-				operation: 'subscriptions.setSubscriptions.updateLastReadTimestamp',
+				operation: 'subscriptions.setSubscriptions.recordSeenOnSubscription',
 				userId,
 				statementId,
-				metadata: { message: 'Error updating last read timestamp:' },
 			});
 		}
 
 		return true;
 	}
-}
-
-/**
- * Clears a card's unread number when it opens without its own screen (the
- * answer chat sheet): marks it read with the counter the store holds now.
- */
-export function markStatementSeen(statementId: string, userId: string | undefined): void {
-	if (!userId) return;
-	const count = store
-		.getState()
-		.statements.statements.find(
-			(statement) => statement.statementId === statementId,
-		)?.descendantMessageCount;
-	void updateLastReadTimestamp(statementId, userId, count);
 }
 
 export async function setRoleToDB(statement: Statement, role: Role, user: User): Promise<void> {

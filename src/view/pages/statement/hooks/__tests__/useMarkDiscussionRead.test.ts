@@ -1,14 +1,14 @@
 import { renderHook } from '@testing-library/react';
 
 import { useMarkDiscussionRead } from '../useMarkDiscussionRead';
-import { updateLastReadTimestamp } from '@/controllers/db/subscriptions/setSubscriptions';
+import { markStatementRead } from '@/controllers/db/readMarks/readMarks';
 import { UI } from '@/constants/common';
 
-jest.mock('@/controllers/db/subscriptions/setSubscriptions', () => ({
-	updateLastReadTimestamp: jest.fn().mockResolvedValue(undefined),
+jest.mock('@/controllers/db/readMarks/readMarks', () => ({
+	markStatementRead: jest.fn().mockResolvedValue(undefined),
 }));
 
-const mockWrite = updateLastReadTimestamp as jest.MockedFunction<typeof updateLastReadTimestamp>;
+const mockWrite = markStatementRead as jest.MockedFunction<typeof markStatementRead>;
 
 interface HookProps {
 	statementId?: string;

@@ -13,6 +13,7 @@ import { setNewStatementModal } from '@/redux/statements/newStatementSlice';
 import { useOpenAskQuestion } from '@/controllers/hooks/useOpenAskQuestion';
 import { useHomeStatementOverlay } from '@/controllers/hooks/useHomeStatementOverlay';
 import { useFreshMessageCounts } from '@/controllers/hooks/useFreshMessageCounts';
+import { useReadMarks } from '@/controllers/hooks/useReadMarks';
 import {
 	HOME_VIEW_PARAM,
 	INBOX_VIEW,
@@ -76,6 +77,12 @@ export default function HomeMain() {
 			],
 			[model.spaces, model.questions],
 		),
+	);
+
+	// How far this person has read each question, kept with the space it is in.
+	useReadMarks(
+		user?.uid,
+		useMemo(() => model.questions.map((question) => question.topParentId), [model.questions]),
 	);
 
 	const create = useOpenAskQuestion();
