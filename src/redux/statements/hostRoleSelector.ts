@@ -4,8 +4,11 @@ import { statementSelector, statementSubscriptionSelector } from './statementsSl
 
 type StatementsRoot = Parameters<ReturnType<typeof statementSelector>>[0];
 
-/** Levels walked up from an item before giving up, so a damaged tree cannot loop. */
-const MAX_LEVELS_TO_CONTAINER = 10;
+/**
+ * Levels looked at above an item: its parent and the one above, as far as the
+ * database rules look (hostsAboveParentItem), so no control is shown that they refuse.
+ */
+const MAX_LEVELS_ABOVE_ITEM = 2;
 
 /**
  * The signed-in person's role on a statement, as the database rules see it.
@@ -24,7 +27,7 @@ export const hostRoleSelector =
 		if (!statement || isAdminRole(ownRole) || isContainer(statement)) return ownRole;
 
 		let level: typeof statement | undefined = statement;
-		for (let hops = 0; level && !isContainer(level) && hops < MAX_LEVELS_TO_CONTAINER; hops++) {
+		for (let hops = 0; level && !isContainer(level) && hops < MAX_LEVELS_ABOVE_ITEM; hops++) {
 			if (isAdminRole(roleOn(level.parentId))) return Role.admin;
 			level = statementSelector(level.parentId)(state);
 		}

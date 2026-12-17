@@ -63,10 +63,11 @@ describe('hostRoleSelector', () => {
 	it.each([
 		['answer', 'q'],
 		['message', 'q'],
-		['reply', 'q'],
 		['answer', 'space'],
 		['message', 'space'],
 		['message', 'answer'],
+		['reply', 'space'],
+		['reply', 'answer'],
 	])('makes a person a host of the %s through their role on the %s', (id, hosted) => {
 		expect(roleOf(id, { [hosted]: Role.admin })).toBe(Role.admin);
 	});
@@ -74,6 +75,10 @@ describe('hostRoleSelector', () => {
 	it('answers for a question with the person’s own record only', () => {
 		expect(roleOf('sub', { q: Role.admin })).toBeUndefined();
 		expect(roleOf('sub', { sub: Role.member, q: Role.admin })).toBe(Role.member);
+	});
+
+	it('looks no further up than the database rules do', () => {
+		expect(roleOf('reply', { q: Role.admin })).toBeUndefined();
 	});
 
 	it('stops at the nearest question', () => {
