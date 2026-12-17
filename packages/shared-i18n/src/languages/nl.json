@@ -6377,5 +6377,6 @@
   "answerSettings.orderWillDelete": "Een andere volgorde kiezen wist deze.",
   "answerSettings.now": "Nu:",
   "answerSettings.backendOrder": "Systeemvolgorde",
-  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest."
+  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest.",
+  "Answer distribution": "Verdeling van de antwoorden"
 }

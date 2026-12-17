@@ -6375,5 +6375,6 @@
   "answerSettings.orderWillDelete": "انتخاب ترتیبی دیگر این ترتیب را پاک می‌کند.",
   "answerSettings.now": "اکنون:",
   "answerSettings.backendOrder": "ترتیب سیستم",
-  "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند."
+  "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند.",
+  "Answer distribution": "توزیع پاسخ‌ها"
 }

@@ -6377,5 +6377,6 @@
   "answerSettings.orderWillDelete": "Elegir otro orden borra este.",
   "answerSettings.now": "Ahora:",
   "answerSettings.backendOrder": "Orden del sistema",
-  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas."
+  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas.",
+  "Answer distribution": "Distribución de respuestas"
 }

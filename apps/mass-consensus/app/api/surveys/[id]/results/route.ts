@@ -15,6 +15,8 @@ import { logger } from '@/lib/utils/logger';
 import { Collections, Statement, StatementType, UserDemographicQuestion } from '@freedi/shared-types';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { isDerivedStatement } from '@/lib/utils/derivedStatements';
+import { computeNumericDistribution } from '@/lib/utils/numericDistribution';
+import type { NumericDistribution } from '@/lib/utils/numericDistribution';
 
 /** Stored answers carry who gave them, which the shared type leaves out. */
 type DemographicAnswer = UserDemographicQuestion & { userId?: string; createdAt?: unknown };
@@ -30,11 +32,7 @@ interface DemographicQuestionResult {
   type: string;
   totalResponses: number;
   optionCounts?: DemographicOptionCount[];
-  numericStats?: {
-    min: number;
-    max: number;
-    average: number;
-  };
+  numericStats?: NumericDistribution;
 }
 
 /** Old evaluation records hold a Firestore Timestamp, newer ones milliseconds. */
@@ -146,20 +144,8 @@ function aggregateDemographicAnswers(
         count,
       }));
     } else if (['range', 'number'].includes(question.type)) {
-      const numericValues = questionAnswers
-        .map((a) => parseFloat(a.answer || ''))
-        .filter((v) => !isNaN(v));
-
-      if (numericValues.length > 0) {
-        result.numericStats = {
-          min: Math.min(...numericValues),
-          max: Math.max(...numericValues),
-          average:
-            Math.round(
-              (numericValues.reduce((sum, v) => sum + v, 0) / numericValues.length) * 100
-            ) / 100,
-        };
-      }
+      const numericValues = questionAnswers.map((a) => parseFloat(a.answer || ''));
+      result.numericStats = computeNumericDistribution(numericValues);
     }
 
     return result;

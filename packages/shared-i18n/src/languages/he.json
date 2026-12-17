@@ -6413,5 +6413,6 @@
   "answerSettings.orderWillDelete": "בחירה בסדר אחר תמחק את הסדר הזה.",
   "answerSettings.now": "כרגע:",
   "answerSettings.backendOrder": "סדר המערכת",
-  "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות."
+  "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות.",
+  "Answer distribution": "התפלגות התשובות"
 }

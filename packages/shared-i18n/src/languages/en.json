@@ -6360,5 +6360,6 @@
   "answerSettings.orderWillDelete": "Choosing another order deletes this one.",
   "answerSettings.now": "Now:",
   "answerSettings.backendOrder": "System order",
-  "map.topAnswersRankedBy": "Ranked the way this question picks its top answers."
+  "map.topAnswersRankedBy": "Ranked the way this question picks its top answers.",
+  "Answer distribution": "Answer distribution"
 }
