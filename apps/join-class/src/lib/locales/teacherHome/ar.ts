@@ -28,7 +28,7 @@ const teacherHome: Record<string, string> = {
 	'game.archived': 'هذا النشاط في الأرشيف',
 	'teacher.actions.more': 'إجراءات أخرى',
 	'teacher.actions.pause': 'إيقاف مؤقت',
-	'teacher.actions.resume': 'متابعة',
+	'teacher.actions.resume': 'تفعيل',
 	'teacher.actions.restart': 'البدء من جديد',
 	'teacher.actions.restart_title': 'هل نبدأ اللعبة من جديد؟',
 	'teacher.actions.restart_body':
@@ -37,7 +37,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.archive_title': 'هل ننقل اللعبة إلى الأرشيف؟',
 	'teacher.actions.archive_body': 'يمكن إعادتها من الأرشيف في أي وقت.',
 	'teacher.actions.paused_done': 'تم إيقاف اللعبة مؤقتًا: {{name}}',
-	'teacher.actions.resumed_done': 'اللعبة مستمرة: {{name}}',
+	'teacher.actions.resumed_done': 'تم تفعيل اللعبة: {{name}}',
 	'teacher.actions.restarted_done': 'عادت اللعبة إلى البداية: {{name}}',
 	'classPlan.single_game': 'النشاط: {{name}}',
 	'teacher.classes.new': 'صف جديد',

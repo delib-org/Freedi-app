@@ -31,7 +31,7 @@ const teacherHome: Record<string, string> = {
 	'game.archived': 'Diese Aktivität ist archiviert',
 	'teacher.actions.more': 'Weitere Aktionen',
 	'teacher.actions.pause': 'Pausieren',
-	'teacher.actions.resume': 'Fortsetzen',
+	'teacher.actions.resume': 'Aktivieren',
 	'teacher.actions.restart': 'Neu beginnen',
 	'teacher.actions.restart_title': 'Das Spiel neu beginnen?',
 	'teacher.actions.restart_body':
@@ -40,7 +40,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.archive_title': 'Das Spiel ins Archiv verschieben?',
 	'teacher.actions.archive_body': 'Es lässt sich jederzeit aus dem Archiv zurückholen.',
 	'teacher.actions.paused_done': 'Spiel pausiert: {{name}}',
-	'teacher.actions.resumed_done': 'Spiel läuft weiter: {{name}}',
+	'teacher.actions.resumed_done': 'Spiel aktiviert: {{name}}',
 	'teacher.actions.restarted_done': 'Spiel wieder am Anfang: {{name}}',
 	'classPlan.single_game': 'Aktivität: {{name}}',
 	'teacher.classes.new': 'Neue Klasse',

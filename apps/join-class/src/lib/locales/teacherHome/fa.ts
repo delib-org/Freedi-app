@@ -29,7 +29,7 @@ const teacherHome: Record<string, string> = {
 	'game.archived': 'این فعالیت بایگانی شده است',
 	'teacher.actions.more': 'کارهای دیگر',
 	'teacher.actions.pause': 'توقف موقت',
-	'teacher.actions.resume': 'ادامه',
+	'teacher.actions.resume': 'فعال‌سازی',
 	'teacher.actions.restart': 'شروع دوباره',
 	'teacher.actions.restart_title': 'بازی از اول شروع شود؟',
 	'teacher.actions.restart_body':
@@ -38,7 +38,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.archive_title': 'بازی به بایگانی برود؟',
 	'teacher.actions.archive_body': 'هر زمان می\u200cتوانید آن را از بایگانی برگردانید.',
 	'teacher.actions.paused_done': 'بازی متوقف شد: {{name}}',
-	'teacher.actions.resumed_done': 'بازی ادامه دارد: {{name}}',
+	'teacher.actions.resumed_done': 'بازی فعال شد: {{name}}',
 	'teacher.actions.restarted_done': 'بازی به آغاز برگشت: {{name}}',
 	'classPlan.single_game': 'فعالیت: {{name}}',
 	'teacher.classes.new': 'کلاس جدید',

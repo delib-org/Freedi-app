@@ -36,12 +36,16 @@ function mainWith(plan: Record<string, unknown>): void {
 }
 
 describe('lessonRowActionsOf', () => {
-	it('a lesson that has not started can only be archived', () => {
-		expect(lessonRowActionsOf({ status: 'live', stepIndex: 0 })).toEqual(['archive']);
+	it('a lesson that has not started can be paused or archived', () => {
+		expect(lessonRowActionsOf({ status: 'live', stepIndex: 0 })).toEqual(['pause', 'archive']);
 	});
 
 	it('a running lesson can be paused or started again, not archived', () => {
 		expect(lessonRowActionsOf({ status: 'live', stepIndex: 3 })).toEqual(['pause', 'restart']);
+	});
+
+	it('a paused lesson that has not started can be activated or started again', () => {
+		expect(lessonRowActionsOf({ status: 'paused', stepIndex: 0 })).toEqual(['resume', 'restart']);
 	});
 
 	it('a paused lesson can be resumed or started again', () => {

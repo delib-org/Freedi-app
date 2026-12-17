@@ -31,7 +31,7 @@ const teacherHome: Record<string, string> = {
 	'game.archived': 'Deze activiteit is gearchiveerd',
 	'teacher.actions.more': 'Meer acties',
 	'teacher.actions.pause': 'Pauzeren',
-	'teacher.actions.resume': 'Hervatten',
+	'teacher.actions.resume': 'Activeren',
 	'teacher.actions.restart': 'Opnieuw beginnen',
 	'teacher.actions.restart_title': 'Het spel opnieuw beginnen?',
 	'teacher.actions.restart_body':
@@ -40,7 +40,7 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.archive_title': 'Het spel naar het archief verplaatsen?',
 	'teacher.actions.archive_body': 'Je kunt het altijd uit het archief terughalen.',
 	'teacher.actions.paused_done': 'Spel gepauzeerd: {{name}}',
-	'teacher.actions.resumed_done': 'Spel gaat verder: {{name}}',
+	'teacher.actions.resumed_done': 'Spel geactiveerd: {{name}}',
 	'teacher.actions.restarted_done': 'Spel weer bij het begin: {{name}}',
 	'classPlan.single_game': 'Activiteit: {{name}}',
 	'teacher.classes.new': 'Nieuwe klas',
