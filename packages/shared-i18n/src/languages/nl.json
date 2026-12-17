@@ -3567,7 +3567,6 @@
   "Could not remove the teacher.": "De docent kon niet worden verwijderd.",
   "Could not assign — the teacher must sign in to WizCol Class with Google once first.": "Toewijzen mislukt — de docent moet eerst één keer met Google inloggen bij WizCol Class.",
   "School not found.": "School niet gevonden.",
-  "Open class": "Klas openen",
   "Could not load the classes.": "De klassen konden niet worden geladen.",
   "No classes yet": "Nog geen klassen",
   "{{count}} students on the roster": "{{count}} leerlingen op de lijst",
@@ -6377,5 +6376,15 @@
   "answerSettings.orderWillDelete": "Een andere volgorde kiezen wist deze.",
   "answerSettings.now": "Nu:",
   "answerSettings.backendOrder": "Systeemvolgorde",
-  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest."
+  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest.",
+  "Answer distribution": "Verdeling van de antwoorden",
+  "New class": "Nieuwe klas",
+  "Create class": "Klas aanmaken",
+  "Rename": "Hernoemen",
+  "Rename class": "Klas hernoemen",
+  "Delete the class {{name}}?": "De klas {{name}} verwijderen?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "De klas gaat naar ‘Gearchiveerde klassen’. Spellen en resultaten blijven bewaard en je kunt de klas op elk moment herstellen.",
+  "Could not rename the class. Please try again.": "De klas kon niet worden hernoemd. Probeer het opnieuw.",
+  "Could not restore the class. Please try again.": "De klas kon niet worden hersteld. Probeer het opnieuw.",
+  "Archived classes ({{count}})": "Gearchiveerde klassen ({{count}})"
 }

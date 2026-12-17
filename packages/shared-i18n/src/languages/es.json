@@ -3567,7 +3567,6 @@
   "Could not remove the teacher.": "No se pudo quitar al docente.",
   "Could not assign — the teacher must sign in to WizCol Class with Google once first.": "No se pudo asignar: el docente debe iniciar sesión en WizCol Class con Google una vez primero.",
   "School not found.": "Escuela no encontrada.",
-  "Open class": "Abrir clase",
   "Could not load the classes.": "No se pudieron cargar las clases.",
   "No classes yet": "Aún no hay clases",
   "{{count}} students on the roster": "{{count}} estudiantes en la lista",
@@ -6377,5 +6376,15 @@
   "answerSettings.orderWillDelete": "Elegir otro orden borra este.",
   "answerSettings.now": "Ahora:",
   "answerSettings.backendOrder": "Orden del sistema",
-  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas."
+  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas.",
+  "Answer distribution": "Distribución de respuestas",
+  "New class": "Nueva clase",
+  "Create class": "Crear clase",
+  "Rename": "Cambiar nombre",
+  "Rename class": "Cambiar el nombre de la clase",
+  "Delete the class {{name}}?": "¿Eliminar la clase {{name}}?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "La clase pasa a «Clases archivadas». Sus juegos y resultados se conservan y puedes restaurarla en cualquier momento.",
+  "Could not rename the class. Please try again.": "No se pudo cambiar el nombre de la clase. Inténtalo de nuevo.",
+  "Could not restore the class. Please try again.": "No se pudo restaurar la clase. Inténtalo de nuevo.",
+  "Archived classes ({{count}})": "Clases archivadas ({{count}})"
 }

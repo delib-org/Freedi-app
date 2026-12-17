@@ -17,12 +17,13 @@ import {
 	cleanGradeLevel,
 	openClass,
 	removeClassTeacher,
+	restoreClass,
 } from './classes';
 import { findUidByEmail, resolveTeacherUid } from './teacherLookup';
 
 /**
  * Sys-admin class management: open a class under a school, assign or remove
- * its teachers, join or leave it as a teacher, rename, archive. Clients cannot write `agoraClasses` (rules)
+ * its teachers, join or leave it as a teacher, rename, archive, restore. Clients cannot write `agoraClasses` (rules)
  * — this callable is the only door.
  */
 export const agoraAdminOpenClass = onCall(
@@ -124,6 +125,11 @@ export const agoraAdminOpenClass = onCall(
 				}
 				case 'archive': {
 					await archiveClass(agoraClass);
+
+					return { classId };
+				}
+				case 'restore': {
+					await restoreClass(agoraClass);
 
 					return { classId };
 				}
