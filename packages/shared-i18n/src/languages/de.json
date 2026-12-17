@@ -6385,7 +6385,6 @@
   "Could not rename the class. Please try again.": "Die Klasse konnte nicht umbenannt werden. Bitte versuche es erneut.",
   "Could not restore the class. Please try again.": "Die Klasse konnte nicht wiederhergestellt werden. Bitte versuche es erneut.",
   "Archived classes ({{count}})": "Archivierte Klassen ({{count}})",
-  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "Es konnte mehr als eine Antwort angekreuzt werden, daher können die Prozentwerte zusammen mehr als 100 % ergeben.",
   "notify.level.everything": "Alles",
   "notify.level.everythingDesc": "Neue Antworten und jeder Kommentar",
   "notify.level.normal": "Normal",
@@ -6409,5 +6408,7 @@
   "notify.channel.allOff": "Kein Kanal ist an, daher kommt nichts an",
   "notify.space.scope": "Nur für diesen Raum. Jede Frage hat ihre eigene Einstellung.",
   "Bring everyone to my screen": "Alle auf meinen Bildschirm holen",
-  "Stop bringing everyone": "Nicht mehr alle holen"
+  "Stop bringing everyone": "Nicht mehr alle holen",
+  "{{count}} people answered": "{{count}} Personen haben geantwortet",
+  "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} Personen haben mehr als eine Antwort angekreuzt, daher ergeben die Balken zusammen mehr als {{total}} Personen und mehr als 100 %."
 }

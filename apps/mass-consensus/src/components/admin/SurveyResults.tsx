@@ -11,8 +11,7 @@ import SurveyFunnelStats from './SurveyFunnelStats';
 import type { ParticipationStats } from '@/lib/firebase/surveys/surveyParticipation';
 import TopAgreementsPanel from './TopAgreementsPanel';
 import NumericDistributionChart from './NumericDistributionChart';
-import type { NumericDistribution } from '@/lib/utils/numericDistribution';
-import { UserDemographicQuestionType } from '@freedi/shared-types';
+import type { DemographicQuestionResult } from '@/lib/utils/demographicAggregation';
 import styles from './Admin.module.scss';
 
 interface QuestionResult {
@@ -21,23 +20,9 @@ interface QuestionResult {
   statement: string;
 }
 
-interface DemographicOptionCount {
-  option: string;
-  count: number;
-}
-
-interface DemographicQuestionResult {
-  userQuestionId: string;
-  question: string;
-  type: string;
-  totalResponses: number;
-  optionCounts?: DemographicOptionCount[];
-  numericStats?: NumericDistribution;
-}
-
-/** Shown under a question where people could tick more than one answer. */
+/** Under a question where some people ticked more than one answer. */
 const MULTI_ANSWER_NOTE =
-  'More than one answer could be ticked, so the percentages can add up to more than 100%.';
+  '{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.';
 
 interface ResultsData {
   questions: QuestionResult[];
@@ -199,7 +184,7 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
               <span className={styles.resultsDemographicType}>{dq.type}</span>
             </div>
             <div className={styles.resultsDemographicMeta}>
-              {t('totalResponses')}: {dq.totalResponses}
+              {tWithParams('{{count}} people answered', { count: dq.totalResponses })}
             </div>
 
             {dq.optionCounts && dq.optionCounts.length > 0 && (
@@ -228,8 +213,13 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
               </div>
             )}
 
-            {dq.type === UserDemographicQuestionType.checkbox && dq.totalResponses > 0 && (
-              <p className={styles.resultsMultiAnswerNote}>{t(MULTI_ANSWER_NOTE)}</p>
+            {(dq.multiAnswerCount ?? 0) > 0 && (
+              <p className={styles.resultsMultiAnswerNote}>
+                {tWithParams(MULTI_ANSWER_NOTE, {
+                  count: dq.multiAnswerCount ?? 0,
+                  total: dq.totalResponses,
+                })}
+              </p>
             )}
 
             {dq.numericStats && (

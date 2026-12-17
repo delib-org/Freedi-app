@@ -6385,7 +6385,6 @@
   "Could not rename the class. Please try again.": "De klas kon niet worden hernoemd. Probeer het opnieuw.",
   "Could not restore the class. Please try again.": "De klas kon niet worden hersteld. Probeer het opnieuw.",
   "Archived classes ({{count}})": "Gearchiveerde klassen ({{count}})",
-  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "Er kon meer dan één antwoord worden aangevinkt, dus de percentages kunnen samen meer dan 100% zijn.",
   "notify.level.everything": "Alles",
   "notify.level.everythingDesc": "Nieuwe antwoorden en elke reactie",
   "notify.level.normal": "Normaal",
@@ -6409,5 +6408,7 @@
   "notify.channel.allOff": "Er staat geen kanaal aan, dus er komt niets binnen",
   "notify.space.scope": "Alleen voor deze ruimte. Elke vraag heeft een eigen keuze.",
   "Bring everyone to my screen": "Iedereen naar mijn scherm halen",
-  "Stop bringing everyone": "Stoppen met iedereen halen"
+  "Stop bringing everyone": "Stoppen met iedereen halen",
+  "{{count}} people answered": "{{count}} mensen hebben geantwoord",
+  "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} mensen hebben meer dan één antwoord aangevinkt, daarom tellen de balken op tot meer dan {{total}} mensen en meer dan 100%."
 }

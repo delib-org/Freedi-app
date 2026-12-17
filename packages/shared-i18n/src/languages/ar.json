@@ -6385,7 +6385,6 @@
   "Could not rename the class. Please try again.": "تعذّر تغيير اسم الصف. حاول مرة أخرى.",
   "Could not restore the class. Please try again.": "تعذّرت استعادة الصف. حاول مرة أخرى.",
   "Archived classes ({{count}})": "الصفوف المؤرشفة ({{count}})",
-  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "كان بالإمكان اختيار أكثر من إجابة واحدة، لذلك قد يتجاوز مجموع النسب 100%.",
   "notify.level.everything": "كل شيء",
   "notify.level.everythingDesc": "الإجابات الجديدة وكل رد",
   "notify.level.normal": "عادي",
@@ -6409,5 +6408,7 @@
   "notify.channel.allOff": "كل القنوات متوقفة، لذلك لن يصلك شيء",
   "notify.space.scope": "لهذه المساحة فقط. لكل سؤال اختياره الخاص.",
   "Bring everyone to my screen": "إحضار الجميع إلى شاشتي",
-  "Stop bringing everyone": "التوقف عن إحضار الجميع"
+  "Stop bringing everyone": "التوقف عن إحضار الجميع",
+  "{{count}} people answered": "أجاب {{count}} شخصًا",
+  "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} أشخاص اختاروا أكثر من إجابة واحدة، لذلك يتجاوز مجموع الأعمدة {{total}} شخصًا و100%."
 }

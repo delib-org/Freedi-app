@@ -7,7 +7,8 @@ import { render, screen } from '@testing-library/react';
 jest.mock('@freedi/shared-i18n/next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    tWithParams: (key: string) => key,
+    tWithParams: (key: string, params: Record<string, string | number>) =>
+      key.replace(/\{\{(\w+)\}\}/g, (_: string, name: string) => String(params[name])),
     currentLanguage: 'en',
   }),
 }));
@@ -28,10 +29,11 @@ jest.mock('@/lib/api/authedFetch', () => ({
 import SurveyResults from '../SurveyResults';
 import type { Survey } from '@/types/survey';
 
-const NOTE = 'More than one answer could be ticked, so the percentages can add up to more than 100%.';
+const NOTE = '1 people ticked more than one answer, so the bars add up to more than 2 people and more than 100%.';
 
 function demographic(type: string) {
   return {
+    multiAnswerCount: type === 'checkbox' ? 1 : undefined,
     userQuestionId: `q-${type}`,
     question: `Question ${type}`,
     type,
@@ -63,7 +65,7 @@ function respondWith(types: string[]) {
 
 const SURVEY = { surveyId: 's1' } as Survey;
 
-describe('SurveyResults multi-answer note', () => {
+describe('SurveyResults demographic people counts', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -73,7 +75,9 @@ describe('SurveyResults multi-answer note', () => {
     render(<SurveyResults survey={SURVEY} />);
 
     expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.getByText('2 people answered')).toBeInTheDocument();
     expect(screen.getByText('2 (100%)')).toBeInTheDocument();
+    expect(screen.getByText('1 (50%)')).toBeInTheDocument();
   });
 
   it('leaves single-answer questions without the note', async () => {
