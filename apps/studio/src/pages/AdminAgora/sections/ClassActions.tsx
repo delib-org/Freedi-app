@@ -7,6 +7,7 @@ import { logError } from '@/utils/logError';
 import ConfirmDialog from '../../AccessRequests/ConfirmDialog';
 import SimpleModal from '../../_shared/SimpleModal';
 import { callableMessage } from '../../_shared/callableErrors';
+import { PencilIcon, TrashIcon } from './ClassIcons';
 import adminStyles from '../AdminAgora.module.scss';
 import styles from './ClassActions.module.scss';
 
@@ -121,7 +122,7 @@ export default function ClassActions({
 					aria-label={`${renameLabel}: ${name}`}
 					onClick={() => setDialog('rename')}
 				>
-					<span aria-hidden="true">✏️</span>
+					<PencilIcon />
 				</button>
 				<button
 					type="button"
@@ -130,7 +131,7 @@ export default function ClassActions({
 					aria-label={`${deleteLabel}: ${name}`}
 					onClick={() => setDialog('delete')}
 				>
-					<span aria-hidden="true">🗑️</span>
+					<TrashIcon />
 				</button>
 			</span>
 

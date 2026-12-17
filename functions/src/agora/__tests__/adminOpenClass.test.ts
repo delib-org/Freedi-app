@@ -178,6 +178,37 @@ describe('agoraAdminOpenClass', () => {
 			expect(classDoc('c1').teacherIds).toEqual([TEACHER]);
 		});
 
+		it('a second archive or restore leaves classCount alone', async () => {
+			store.set(`agoraSchools/${SCHOOL}`, { schoolId: SCHOOL, status: 'active', classCount: 1 });
+			seedClass([TEACHER]);
+			await call({ action: 'archive', classId: 'c1' });
+			await call({ action: 'archive', classId: 'c1' });
+			expect(school().classCount).toBe(0);
+			await call({ action: 'restore', classId: 'c1' });
+			await call({ action: 'restore', classId: 'c1' });
+			expect(school().classCount).toBe(1);
+		});
+
+		it('a teacher removed while archived stays removed after restore, aggregate agreeing', async () => {
+			store.set(`agoraSchools/${SCHOOL}`, { schoolId: SCHOOL, status: 'active', classCount: 1 });
+			seedClass([TEACHER, ADMIN]);
+			store.set('agoraClassAggregates/c1', {
+				classId: 'c1',
+				teacherMap: { [TEACHER]: true, [ADMIN]: true },
+			});
+			await call({ action: 'archive', classId: 'c1' });
+			await call({ action: 'stopTeaching', classId: 'c1' });
+			await call({ action: 'restore', classId: 'c1' });
+			const restored = classDoc('c1');
+			expect(restored.status).toBe('active');
+			expect(restored.teacherIds).toEqual([TEACHER]);
+			expect(restored.teacherMap).toEqual({ [TEACHER]: true });
+			expect(
+				(store.get('agoraClassAggregates/c1') as unknown as { teacherMap: Record<string, boolean> })
+					.teacherMap,
+			).toEqual({ [TEACHER]: true });
+		});
+
 		it('restoring an active class changes nothing', async () => {
 			store.set(`agoraSchools/${SCHOOL}`, { schoolId: SCHOOL, status: 'active', classCount: 1 });
 			seedClass([TEACHER]);

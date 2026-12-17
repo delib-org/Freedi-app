@@ -4,6 +4,7 @@ import { useTranslation } from '@freedi/shared-i18n/react';
 import { openAgoraClass } from '@/db/agoraAdminFunctions';
 import { logError } from '@/utils/logError';
 import { callableMessage } from '../../_shared/callableErrors';
+import { ArchiveIcon, RestoreIcon } from './ClassIcons';
 import styles from './ClassActions.module.scss';
 
 /**
@@ -41,8 +42,7 @@ export default function ArchivedClasses({
 	return (
 		<details className={styles.archived}>
 			<summary className={styles.archivedSummary}>
-				<span aria-hidden="true">🗄️ </span>
-				{tWithParams('Archived classes ({{count}})', { count: classes.length })}
+				<ArchiveIcon /> {tWithParams('Archived classes ({{count}})', { count: classes.length })}
 			</summary>
 			<ul className={styles.archivedList}>
 				{classes.map((agoraClass) => {
@@ -59,7 +59,7 @@ export default function ArchivedClasses({
 								disabled={busyId !== ''}
 								onClick={() => void restore(agoraClass.classId)}
 							>
-								<span aria-hidden="true">↩️</span>
+								<RestoreIcon />
 							</button>
 						</li>
 					);

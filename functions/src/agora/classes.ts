@@ -128,44 +128,50 @@ export async function openClass(input: OpenClassInput): Promise<AgoraClass> {
 	return agoraClass;
 }
 
-/** Archive a class and give its seat back to the school's count. Idempotent. */
-export async function archiveClass(agoraClass: AgoraClass): Promise<void> {
-	const now = Date.now();
-	const batch = db.batch();
-	batch.update(db.collection(Collections.agoraClasses).doc(agoraClass.classId), {
-		status: 'archived',
-		lastUpdate: now,
-	});
-	if (agoraClass.status === 'active') {
-		batch.update(db.collection(Collections.agoraSchools).doc(agoraClass.schoolId), {
-			classCount: FieldValue.increment(-1),
+/**
+ * Move a class between active and archived, and keep the school's seat count in
+ * step. The class (and, for restore, the school) is re-read inside the
+ * transaction and the decision made from that fresh status, so a double click
+ * or two admins cannot move the counter twice. Idempotent.
+ */
+async function setClassStatus(
+	agoraClass: AgoraClass,
+	target: 'active' | 'archived',
+): Promise<void> {
+	const classRef = db.collection(Collections.agoraClasses).doc(agoraClass.classId);
+	const schoolRef = db.collection(Collections.agoraSchools).doc(agoraClass.schoolId);
+	await db.runTransaction(async (tx) => {
+		const classSnap = await tx.get(classRef);
+		const fresh = classSnap.data() as AgoraClass | undefined;
+		if (!fresh) throw new HttpsError('not-found', 'Class not found');
+		if (fresh.status === target) return;
+		if (target === 'active') {
+			const school = (await tx.get(schoolRef)).data() as AgoraSchool | undefined;
+			if (!school || school.status !== 'active') {
+				throw new HttpsError('failed-precondition', 'School not found or archived');
+			}
+		}
+		const now = Date.now();
+		tx.update(classRef, { status: target, lastUpdate: now });
+		tx.update(schoolRef, {
+			classCount: FieldValue.increment(target === 'active' ? 1 : -1),
 			lastUpdate: now,
 		});
-	}
-	await batch.commit();
+	});
+}
+
+/** Archive a class and give its seat back to the school's count. Idempotent. */
+export async function archiveClass(agoraClass: AgoraClass): Promise<void> {
+	await setClassStatus(agoraClass, 'archived');
 }
 
 /**
  * Bring an archived class back and take its seat in the school's count again
  * (the reverse of `archiveClass`). Its games, results and roster were never
- * touched. Refuses an archived school — a class cannot live under one.
- * Idempotent: restoring an active class changes nothing.
+ * touched. Refuses an archived school. Idempotent.
  */
 export async function restoreClass(agoraClass: AgoraClass): Promise<void> {
-	if (agoraClass.status === 'active') return;
-	const schoolRef = db.collection(Collections.agoraSchools).doc(agoraClass.schoolId);
-	const school = (await schoolRef.get()).data() as AgoraSchool | undefined;
-	if (!school || school.status !== 'active') {
-		throw new HttpsError('failed-precondition', 'School not found or archived');
-	}
-	const now = Date.now();
-	const batch = db.batch();
-	batch.update(db.collection(Collections.agoraClasses).doc(agoraClass.classId), {
-		status: 'active',
-		lastUpdate: now,
-	});
-	batch.update(schoolRef, { classCount: FieldValue.increment(1), lastUpdate: now });
-	await batch.commit();
+	await setClassStatus(agoraClass, 'active');
 }
 
 /**
