@@ -86,8 +86,8 @@ export async function markOpenedInJoin(
 
 	// First-time write — minimum viable subscription doc. Mirrors the shape
 	// `setStatementSubscriptionToDB` produces in the main app, scoped to what
-	// the join app actually reads. The cloud-function fan-out for admin subs
-	// short-circuits when the doc already exists, so this won't be clobbered.
+	// the join app actually reads. The cloud function that writes the creator's
+	// admin record merges into this one, so `openedInJoin` is kept.
 	const sub: StatementSubscription = {
 		statementsSubscribeId: subId,
 		userId,

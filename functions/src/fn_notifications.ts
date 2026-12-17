@@ -59,8 +59,8 @@ export async function updateInAppNotifications(
 		const MAX_NOTIFICATION_SUBSCRIBERS = 500;
 
 		// Fetch direct parent subscribers + parent statement in parallel
-		// Only fetch from direct parent — subscribers to ancestor statements are already
-		// subscribed to the parent via the subscription inheritance system.
+		// Only the direct parent: a question holds its hosts' records, an answer those of
+		// its author, the people who replied to it and those who chose to follow it.
 		const [subscribersDB, parentStatementDB, pushSubscribersDB] = await fetchNotificationData(
 			statement.parentId,
 			MAX_NOTIFICATION_SUBSCRIBERS,
