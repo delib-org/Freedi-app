@@ -27,6 +27,20 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.lessons': 'درس‌ها',
 	'classPlan.archived': 'این طرح درس بایگانی شده است',
 	'game.archived': 'این بازی بایگانی شده است',
+	'teacher.actions.more': 'کارهای دیگر',
+	'teacher.actions.pause': 'توقف موقت',
+	'teacher.actions.resume': 'ادامه',
+	'teacher.actions.restart': 'شروع دوباره',
+	'teacher.actions.restart_title': 'درس از اول شروع شود؟',
+	'teacher.actions.restart_body':
+		'درس به مرحلهٔ اول برمی\u200cگردد. آنچه دانش\u200cآموزان نوشته\u200cاند، ارزیابی و انتخاب کرده\u200cاند حفظ می\u200cشود.',
+	'teacher.actions.restart_yes': 'شروع دوباره',
+	'teacher.actions.archive_title': 'درس به بایگانی برود؟',
+	'teacher.actions.archive_body': 'هر زمان می\u200cتوانید آن را از بایگانی برگردانید.',
+	'teacher.actions.paused_done': 'درس متوقف شد: {{name}}',
+	'teacher.actions.resumed_done': 'درس ادامه دارد: {{name}}',
+	'teacher.actions.restarted_done': 'درس به آغاز برگشت: {{name}}',
+	'classPlan.single_game': 'بازی: {{name}}',
 };
 
 export default teacherHome;

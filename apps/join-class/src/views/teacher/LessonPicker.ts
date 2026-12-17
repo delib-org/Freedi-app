@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { iconLabel } from './ConsoleIcon';
 import { t } from '@/lib/i18n';
 import { getUserState } from '@/lib/user';
 import { loadGames } from '@/lib/classPlans';
@@ -223,7 +224,7 @@ function renderPlanStep(): m.Vnode {
 			m(
 				'button.btn.btn--secondary',
 				{ type: 'button', 'data-action': 'picker-new-plan', onclick: () => addPlan() },
-				t('teacher.new'),
+				iconLabel('plus', t('teacher.new')),
 			),
 			m(
 				'button.btn.btn--tertiary',

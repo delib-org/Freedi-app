@@ -248,3 +248,108 @@ Tal: "when a teacher starts a lesson she should enter the class name (like ט3) 
 1. Required class: a teacher who only wants to try a game alone must still type something ("ניסיון"). Acceptable?
 2. Two-game plans: the name carries the game too ("בריונות ברשת - צילום מסך בקבוצה - ח׳1"). Or the plan's name alone?
 3. A class of her own cannot be renamed or shared with a co-teacher; for that she needs a school class in Studio. Should Class offer "turn into a school class" later?
+
+## 14. Plan page: no repeated names, actions on each row, icons (2026-12-17)
+
+Branch `feat/class-plan-page-actions`. Wins over §9 row 9 and join-class-lesson-plan.md §5 where they differ. The words below are the ones in use before Tal's naming decision; §15 holds the new words.
+
+### What she met (worst first)
+
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | "בריונות" three times: page title, card title, inside the row. | The page looked like three things; it is one plan with one game. | two names for one thing, depth |
+| 2 | To pause a class, or start it again, she had to open the console of that lesson. | The page that lists her lessons could not act on them. | action far from its subject |
+| 3 | Two archive icons one above the other (plan, game) and a third on every row. | Which one archives what? | too many equal choices |
+| 4 | Buttons were words only; the class and the date were bare text. | Nothing to recognise at a glance. | weak visual hierarchy |
+
+### The questions on the plan page, in order
+
+1. Which plan is this? (title, once)
+2. What can I start? ("+ שיעור עם כיתה", then "הכנת המשחק")
+3. Which lessons did I hold, with whom, and where do they stand? (rows: class, extra title, state, date)
+4. What can I do to one of them now? (continue; pause or resume; start again; archive)
+
+### Structure
+
+```
+/t/plans/:planId
+  title (h1)                      [rename ✎] [archive]
+  one game  -> folded: no game card, no game title
+      [+ שיעור עם כיתה] [הכנת המשחק]
+      (game's name, quiet, only when it differs from the plan's)
+      class filter (2+ classes)
+      lesson rows
+  2+ games -> one card per game, as before
+      game title (h2)             [archive]
+      [+ שיעור עם כיתה] [הכנת המשחק]
+      lesson rows
+  [+ משחק חדש]
+```
+
+Rules:
+- A plan with one game shows no game card. The game's archive button goes away with it (archiving the plan covers it).
+- A row on this page never names the plan or the game. It leads with the class, then the extra title if the teacher typed one, then state and date. An old lesson with a free name of its own keeps that name.
+- Row layout: `class · extra` / `state chip · date`, then the actions.
+
+### Actions per lesson, by state
+
+One primary action per row (the pill that opens the lesson). The others are icon buttons with a popup name; on a narrow row they fold behind one "עוד" button into a menu with icon and word.
+
+| State | Primary | Also offered | Not offered |
+|---|---|---|---|
+| Not started (step 1) | לשיעור / המשך לשיעור | archive | pause, start again |
+| Running (step 2+) | המשך לשיעור | pause, start again | archive (a running lesson cannot be archived) |
+| Paused | המשך לשיעור | resume, start again | archive |
+| Open to students after class | לשיעור | start again | pause, archive |
+| Ended | לשיעור | start again, archive | pause |
+
+- **Pause / resume**: `classSetLessonStatus` (`pause`, `resume`), the console's own callable. No confirm: it is undone by one press on the same spot.
+- **Start again** ("התחלה מחדש"): the lesson returns to step 1 and is live. Everything the students wrote, rated and chose is kept (the console's "go back to a step" rule). A paused lesson is resumed first, an ended one reopened first (`classSetLessonStatus`), then the step is written the way the console writes it (`lessonPlan` + follow-me path). No new server code. Asks first.
+- **Archive**: the existing removal (`classSetLessonRemoved`). On a lesson row it now asks first; the done line with "החזרה" stays as the undo.
+- A failure shows under the row with "נסו שוב". Each change is announced in the page's live region.
+
+### Icons
+
+One set (`ConsoleIcon`, 24 grid line icons). Every icon-only button has a popup on hover and keyboard focus and a spoken name; icons beside a word are decoration.
+
+| Where | Icon |
+|---|---|
+| + שיעור עם כיתה, + משחק חדש, + מערך שיעור | plus |
+| הכנת המשחק | list with ticks |
+| שינוי שם | pencil |
+| ארכיון | box |
+| השהיה / המשך | pause / play |
+| התחלה מחדש | round arrow |
+| המשך לשיעור (current lesson) | play |
+| עוד | three dots |
+| class name on a row or card | two people |
+| date | calendar |
+| state chips | the marks they already had (dot, bars, ring, tick) |
+
+The same icons are on the home's rows, class cards and plan cards.
+
+### Labels touched (keys; all 7 locales)
+
+| Key | Hebrew | New? |
+|---|---|---|
+| `teacher.actions.more` | עוד פעולות | new |
+| `teacher.actions.pause` | השהיה | new |
+| `teacher.actions.resume` | המשך | new |
+| `teacher.actions.restart` | התחלה מחדש | new |
+| `teacher.actions.restart_title` | להתחיל את השיעור מחדש? | new |
+| `teacher.actions.restart_body` | השיעור יחזור לשלב הראשון. מה שהתלמידים כתבו, דירגו ובחרו נשמר. | new |
+| `teacher.actions.restart_yes` | להתחיל מחדש | new |
+| `teacher.actions.archive_title` | להעביר את השיעור לארכיון? | new |
+| `teacher.actions.archive_body` | אפשר להחזיר אותו מהארכיון בכל רגע. | new |
+| `teacher.actions.paused_done` | השיעור הושהה: {{name}} | new |
+| `teacher.actions.resumed_done` | השיעור ממשיך: {{name}} | new |
+| `teacher.actions.restarted_done` | השיעור חזר להתחלה: {{name}} | new |
+| `classPlan.single_game` | המשחק: {{name}} | new |
+| `teacher.lesson.new`, `game.new`, `classPlan.new` | the "+" moved out of the text into the icon | changed |
+| `teacher.row.plan`, `classPlan.rename`, `teacher.archive.action`, `teacher.row.open`, `teacher.row.continue` | unchanged words, now with an icon | unchanged |
+
+### Open questions for Tal
+
+1. "התחלה מחדש" keeps the students' work. Should there also be a way to wipe it? Today a clean start is a new lesson with the same class.
+2. Archive on a lesson row now asks first. Plan and game archive still act at once with "החזרה". One rule for all three?
+3. A lesson left open to students has no pause on the list (the console has it). Wanted here too?

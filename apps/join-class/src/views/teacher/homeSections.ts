@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { icon, type ConsoleIconName } from './ConsoleIcon';
 import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { classPathOf, planPathOf } from '@/lib/lessonLinks';
@@ -24,8 +25,11 @@ import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
  * with the archive button above the link.
  */
 
-function sectionHead(id: string, titleKey: string): m.Vnode {
-	return m('.teacher-home__section-head', m('h2.teacher-home__section-title', { id }, t(titleKey)));
+function sectionHead(id: string, titleKey: string, mark?: ConsoleIconName): m.Vnode {
+	return m(
+		'.teacher-home__section-head',
+		m('h2.teacher-home__section-title', { id }, [mark ? icon(mark) : null, t(titleKey)]),
+	);
 }
 
 /** "Lessons: 4 · last: yesterday", or "No lessons yet". */
@@ -75,7 +79,10 @@ function renderClassCard(group: ClassGroup): m.Vnode {
 				'data-action': 'class-open',
 			},
 			[
-				m('bdi.teacher-home__class-name', { dir: 'auto' }, name),
+				m('span.teacher-home__class-name', [
+					group.id === FILTER_NO_CLASS ? null : icon('users'),
+					m('bdi', { dir: 'auto' }, name),
+				]),
 				m('span.teacher-home__class-summary', lessonsSummary(group.count, group.lastAt)),
 			],
 		),
@@ -88,7 +95,7 @@ export function renderClasses(listed: readonly ClassLessonEntry[]): m.Children {
 	if (!hasRealClass(groups)) return null;
 
 	return m('section.teacher-home__classes', { 'aria-labelledby': 'classes-title' }, [
-		sectionHead('classes-title', 'teacher.home.classes'),
+		sectionHead('classes-title', 'teacher.home.classes', 'users'),
 		m('ul.teacher-home__class-list', groups.map(renderClassCard)),
 	]);
 }

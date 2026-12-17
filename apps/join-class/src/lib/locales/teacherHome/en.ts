@@ -28,6 +28,20 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.lessons': 'Lessons',
 	'classPlan.archived': 'This lesson plan is archived',
 	'game.archived': 'This game is archived',
+	'teacher.actions.more': 'More actions',
+	'teacher.actions.pause': 'Pause',
+	'teacher.actions.resume': 'Resume',
+	'teacher.actions.restart': 'Start again',
+	'teacher.actions.restart_title': 'Start the lesson again?',
+	'teacher.actions.restart_body':
+		'The lesson goes back to the first step. What the students wrote, rated and chose is kept.',
+	'teacher.actions.restart_yes': 'Start again',
+	'teacher.actions.archive_title': 'Move the lesson to the archive?',
+	'teacher.actions.archive_body': 'You can bring it back from the archive at any time.',
+	'teacher.actions.paused_done': 'Lesson paused: {{name}}',
+	'teacher.actions.resumed_done': 'Lesson resumed: {{name}}',
+	'teacher.actions.restarted_done': 'Lesson back at the start: {{name}}',
+	'classPlan.single_game': 'Game: {{name}}',
 };
 
 export default teacherHome;

@@ -29,6 +29,20 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.lessons': 'Lessen',
 	'classPlan.archived': 'Dit lesplan is gearchiveerd',
 	'game.archived': 'Dit spel is gearchiveerd',
+	'teacher.actions.more': 'Meer acties',
+	'teacher.actions.pause': 'Pauzeren',
+	'teacher.actions.resume': 'Hervatten',
+	'teacher.actions.restart': 'Opnieuw beginnen',
+	'teacher.actions.restart_title': 'De les opnieuw beginnen?',
+	'teacher.actions.restart_body':
+		'De les gaat terug naar de eerste stap. Wat de leerlingen schreven, beoordeelden en kozen blijft bewaard.',
+	'teacher.actions.restart_yes': 'Opnieuw beginnen',
+	'teacher.actions.archive_title': 'De les naar het archief verplaatsen?',
+	'teacher.actions.archive_body': 'Je kunt hem altijd uit het archief terughalen.',
+	'teacher.actions.paused_done': 'Les gepauzeerd: {{name}}',
+	'teacher.actions.resumed_done': 'Les gaat verder: {{name}}',
+	'teacher.actions.restarted_done': 'Les weer bij het begin: {{name}}',
+	'classPlan.single_game': 'Spel: {{name}}',
 };
 
 export default teacherHome;

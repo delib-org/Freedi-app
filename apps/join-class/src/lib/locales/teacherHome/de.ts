@@ -29,6 +29,20 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.lessons': 'Stunden',
 	'classPlan.archived': 'Dieser Unterrichtsplan ist archiviert',
 	'game.archived': 'Dieses Spiel ist archiviert',
+	'teacher.actions.more': 'Weitere Aktionen',
+	'teacher.actions.pause': 'Pausieren',
+	'teacher.actions.resume': 'Fortsetzen',
+	'teacher.actions.restart': 'Neu beginnen',
+	'teacher.actions.restart_title': 'Die Stunde neu beginnen?',
+	'teacher.actions.restart_body':
+		'Die Stunde geht zurück zum ersten Schritt. Was die Schülerinnen und Schüler geschrieben, bewertet und gewählt haben, bleibt erhalten.',
+	'teacher.actions.restart_yes': 'Neu beginnen',
+	'teacher.actions.archive_title': 'Die Stunde ins Archiv verschieben?',
+	'teacher.actions.archive_body': 'Sie lässt sich jederzeit aus dem Archiv zurückholen.',
+	'teacher.actions.paused_done': 'Stunde pausiert: {{name}}',
+	'teacher.actions.resumed_done': 'Stunde läuft weiter: {{name}}',
+	'teacher.actions.restarted_done': 'Stunde wieder am Anfang: {{name}}',
+	'classPlan.single_game': 'Spiel: {{name}}',
 };
 
 export default teacherHome;

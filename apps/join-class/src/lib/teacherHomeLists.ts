@@ -167,6 +167,19 @@ export function lessonWhatOf(entry: Pick<ClassLessonEntry, 'title' | 'link'>): s
 	return suggested ? game : given;
 }
 
+/**
+ * What tells this lesson from the others of its own game: the extra title the teacher typed, or
+ * an older free-text name. '' when there is nothing more than the game. For rows on a page that
+ * already names the plan and the game.
+ */
+export function lessonExtraOf(entry: Pick<ClassLessonEntry, 'title' | 'link'>): string {
+	const extra = entry.link.extraTitle;
+	if (extra !== null) return extra.trim();
+	const what = lessonWhatOf(entry);
+
+	return what === entry.title.trim() ? '' : what;
+}
+
 /** The teacher's active classes as the class screen knows them: a list, still loading, or failed. */
 export type KnownClasses = readonly { classId: string; name: string }[] | 'loading' | 'error';
 

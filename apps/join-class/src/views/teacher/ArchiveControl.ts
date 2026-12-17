@@ -111,6 +111,20 @@ async function run(target: RemovalTarget, name: string, archived: boolean): Prom
 	}
 }
 
+/** Archive from another control (a lesson row's actions, after its confirm). */
+export function archiveNow(target: RemovalTarget, name: string): Promise<void> {
+	return run(target, name, true);
+}
+
+export function isArchiveBusy(target: RemovalTarget): boolean {
+	return busy.has(removalKey(target));
+}
+
+/** The "could not archive / restore" line with "try again", or nothing. */
+export function renderArchiveFailure(target: RemovalTarget, name: string): m.Children {
+	return renderFailure(target, name);
+}
+
 function renderFailure(target: RemovalTarget, name: string): m.Children {
 	const archived = failed.get(removalKey(target));
 	if (archived === undefined) return null;

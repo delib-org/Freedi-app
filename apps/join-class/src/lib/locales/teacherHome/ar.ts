@@ -26,6 +26,20 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.lessons': 'دروس',
 	'classPlan.archived': 'خطة الدرس هذه في الأرشيف',
 	'game.archived': 'هذه اللعبة في الأرشيف',
+	'teacher.actions.more': 'إجراءات أخرى',
+	'teacher.actions.pause': 'إيقاف مؤقت',
+	'teacher.actions.resume': 'متابعة',
+	'teacher.actions.restart': 'البدء من جديد',
+	'teacher.actions.restart_title': 'هل نبدأ الدرس من جديد؟',
+	'teacher.actions.restart_body':
+		'سيعود الدرس إلى المرحلة الأولى. كل ما كتبه الطلاب وقيّموه واختاروه يبقى محفوظًا.',
+	'teacher.actions.restart_yes': 'البدء من جديد',
+	'teacher.actions.archive_title': 'هل ننقل الدرس إلى الأرشيف؟',
+	'teacher.actions.archive_body': 'يمكن إعادته من الأرشيف في أي وقت.',
+	'teacher.actions.paused_done': 'تم إيقاف الدرس مؤقتًا: {{name}}',
+	'teacher.actions.resumed_done': 'الدرس مستمر: {{name}}',
+	'teacher.actions.restarted_done': 'عاد الدرس إلى البداية: {{name}}',
+	'classPlan.single_game': 'اللعبة: {{name}}',
 };
 
 export default teacherHome;

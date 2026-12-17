@@ -26,6 +26,19 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.lessons': 'שיעורים',
 	'classPlan.archived': 'מערך השיעור הזה בארכיון',
 	'game.archived': 'המשחק הזה בארכיון',
+	'teacher.actions.more': 'עוד פעולות',
+	'teacher.actions.pause': 'השהיה',
+	'teacher.actions.resume': 'המשך',
+	'teacher.actions.restart': 'התחלה מחדש',
+	'teacher.actions.restart_title': 'להתחיל את השיעור מחדש?',
+	'teacher.actions.restart_body': 'השיעור יחזור לשלב הראשון. מה שהתלמידים כתבו, דירגו ובחרו נשמר.',
+	'teacher.actions.restart_yes': 'להתחיל מחדש',
+	'teacher.actions.archive_title': 'להעביר את השיעור לארכיון?',
+	'teacher.actions.archive_body': 'אפשר להחזיר אותו מהארכיון בכל רגע.',
+	'teacher.actions.paused_done': 'השיעור הושהה: {{name}}',
+	'teacher.actions.resumed_done': 'השיעור ממשיך: {{name}}',
+	'teacher.actions.restarted_done': 'השיעור חזר להתחלה: {{name}}',
+	'classPlan.single_game': 'המשחק: {{name}}',
 };
 
 export default teacherHome;

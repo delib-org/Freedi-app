@@ -1,4 +1,7 @@
 import m from 'mithril';
+import { ConfirmDialog } from './ConfirmDialog';
+import { iconLabel } from './ConsoleIcon';
+import { resetLessonActions } from './LessonActions';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
 import { getUserState } from '@/lib/user';
@@ -65,6 +68,7 @@ export const ClassLessons: m.Component = {
 		library = { plans: [], lessons: [], ready: false };
 		classes = 'loading';
 		resetArchiveState();
+		resetLessonActions();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
 		if (classId !== FILTER_NO_CLASS) void loadClasses(uid);
@@ -98,11 +102,11 @@ export const ClassLessons: m.Component = {
 							m(
 								m.route.Link,
 								{
-									class: 'btn btn--primary teacher-home__new-lesson',
+									class: 'btn btn--primary btn--icon teacher-home__new-lesson',
 									href: `/t?for=${encodeURIComponent(classId)}`,
 									'data-action': 'add-lesson',
 								},
-								t('teacher.lesson.new'),
+								iconLabel('plus', t('teacher.lesson.new')),
 							),
 						)
 					: null,
@@ -124,6 +128,7 @@ export const ClassLessons: m.Component = {
 					: null,
 			]),
 			renderArchiveAnnouncer(),
+			m(ConfirmDialog),
 			m(WizColFooter),
 		]);
 	},
