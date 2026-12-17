@@ -2,10 +2,10 @@
 // Spread LAST into ../he.ts, so these win over the older plan.* keys of the same name.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'הכנת המשחק',
-	'plan.title_lesson': 'הכנת השיעור הזה',
+	'plan.title_game': 'הכנת הפעילות',
+	'plan.title_lesson': 'הכנת המשחק הזה',
 	'plan.help': 'רק השאלה חובה. את כל השאר אפשר לדלג.',
-	'plan.game_note': 'שינויים כאן יחולו על שיעורים חדשים. שיעור שכבר פתחתם לא ישתנה.',
+	'plan.game_note': 'שינויים כאן יחולו על משחקים חדשים. משחק שכבר פתחתם לא ישתנה.',
 	'plan.part.question': '1. השאלה',
 	'plan.part.sides': '2. שני הצדדים',
 	'plan.part.talk': '3. השיחה בשולחנות',
@@ -21,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'הכיתה כותבת הצעות לשאלה הזאת, ובסוף מצביעה.',
 	'plan.challenge.placeholder': 'למשל: איך עוצרים חרם בכיתה?',
 	'plan.challenge.missing_title': 'חסרה השאלה לפתרון',
-	'plan.challenge.missing': 'בלי השאלה אי אפשר להתחיל שיעור.',
+	'plan.challenge.missing': 'בלי השאלה אי אפשר להתחיל משחק.',
 	'plan.challenge.missing_action': 'כתיבת השאלה',
 	'plan.intro.add': '+ הקדמה: טקסט או סרטון',
 	'plan.intro.help': 'מה התלמידים רואים בהתחלה.',
@@ -59,11 +59,11 @@ const planSettings: Record<string, string> = {
 	'plan.details.language.device': 'כל תלמיד בוחר בעצמו',
 	'plan.look': 'איך המסכים נראים',
 	'plan.look_help': 'התלמידים והמקרן רואים את זה.',
-	'console.look.game': 'צבעוני, כמו משחק',
+	'console.look.game': 'צבעוני ושובב',
 	'console.look.solid': 'רגוע ופשוט',
 	'plan.save': 'שמירה',
 	'plan.saved': 'הכול נשמר',
-	'teacher.row.plan': 'הכנת המשחק',
+	'teacher.row.plan': 'הכנת הפעילות',
 };
 
 export default planSettings;

@@ -4,9 +4,9 @@ const frontDoor: Record<string, string> = {
 	'front.title': 'דיון כיתתי שמסתיים בהסכמה',
 	'front.lead':
 		'מציגים לכיתה דילמה. התלמידים בוחרים צד, יושבים בשולחנות מעורבים וכותבים יחד הצעות שרוב הכיתה מסכימה להן.',
-	'front.start': 'התחלת שיעור',
+	'front.start': 'התחלת משחק',
 	'front.join.label': 'תלמידים: הקלידו את קוד הכיתה',
-	'front.how.title': 'איך נראה שיעור',
+	'front.how.title': 'איך נראה משחק',
 	'front.how.1.title': 'מתכננים',
 	'front.how.1.text': 'כותבים דילמה עם שני צדדים ושאלות לדיון.',
 	'front.how.2.title': 'התלמידים נכנסים',

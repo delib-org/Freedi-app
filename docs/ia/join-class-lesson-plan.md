@@ -1,5 +1,7 @@
 # join-class: Lesson plans, games and lessons — IA spec
 
+> Words on the screen changed on 2026-12-17: a run with a class is "משחק" / game (code: `lesson`), a part of a plan is "פעילות" / activity (code: `game`). The glossary is at the top of join-class-teacher-home.md. Code "game" is not the screen's "משחק".
+
 Status: agreed (Tal, 2026-10-29; v2 applies Tal's model decisions; the defaults in §11 were taken without asking)
 Date: 2026-10-29
 Card: Trello mqqqRWqT, "Lesson type vs game. Need a hierarchical system with names that fit a school."

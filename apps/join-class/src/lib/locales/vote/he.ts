@@ -30,7 +30,7 @@ const vote: Record<string, string> = {
 	'summary.no_vote': 'לא הייתה הצבעה',
 	'summary.most_agreed': 'ההצעה שהכי הסכימו עליה',
 	'summary.tie_by_ratings': 'תיקו. הוכרע לפי הדירוגים',
-	'summary.by_side_explain': 'כמה כל צד תומך בהחלטה, לפי הצד שבחרתם בתחילת השיעור',
+	'summary.by_side_explain': 'כמה כל צד תומך בהחלטה, לפי הצד שבחרתם בתחילת המשחק',
 	'summary.winner': 'ההצעה שנבחרה',
 	'console.close_and_go_body': 'אחרי הסגירה אי אפשר לשנות הצבעה.',
 	'console.all_voted': 'כולם הצביעו',

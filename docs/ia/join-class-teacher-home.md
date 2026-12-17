@@ -4,6 +4,19 @@ Status: implemented (branch feat/class-teacher-ux), 2026-12-16; home simplified 
 Supersedes: join-class-lesson-plan.md §5 "Home /t, in order", §8 "Open now"; join-class-add-lesson.md "Placement on /t"; join-class-remove-lessons.md §3 labels (the word "הסרה"/"Remove" becomes "ארכיון"/"Archive"; behaviour unchanged)
 Reads with: join-class-lesson-plan.md (objects), join-class-remove-lessons.md (§2 rules, §11 permanent delete), join-class-teacher-console.md
 
+## Glossary: the word on the screen and the word in the code (2026-12-17, Tal's decision)
+
+The screens and the code use different words for the same things. Code identifiers, routes and i18n keys were NOT renamed. **Code "game" is not the screen's "משחק".**
+
+| On the screen (he / en) | What it is | In the code, keys and routes |
+|---|---|---|
+| כיתה / class | A school class: the same students all year. | `class`, `agoraClasses`, `classId`, `className` |
+| מערך שיעור / lesson plan | What the teacher prepares: a scenario. | `plan`, `classPlan`, `classPlans/{planId}`, keys `classPlan.*`, `teacher.new*` |
+| פעילות / activity | One dilemma with its questions, inside a lesson plan. Named on screen only when a plan has two or more. | **`game`**, `planGame`, `ClassGame`, `gameId`, keys `game.*`, `teacher.lesson.game_label` |
+| משחק / game | One run of a plan (or of one activity) with a class: it has a date, a join code and a state. | **`lesson`**, `classLesson`, `ClassLessonEntry`, `mainId`, keys `teacher.lesson.*`, `lesson.*`, `console.*` |
+
+Reading older sections of this spec and of join-class-lesson-plan.md: where they say "lesson" / "שיעור" for a run, the screen now says "משחק" / "game"; where they say "game" / "משחק" for a part of a plan, the screen now says "פעילות" / "activity". "מערך שיעור" / "lesson plan" is unchanged.
+
 Tal: "the UX/UI of the teachers lesson and classes is horrible", "make sure it is easy to archive and delete lessons and classes".
 
 ## 0. What a first-time teacher met (audit, worst first)
@@ -353,3 +366,51 @@ The same icons are on the home's rows, class cards and plan cards.
 1. "התחלה מחדש" keeps the students' work. Should there also be a way to wipe it? Today a clean start is a new lesson with the same class.
 2. Archive on a lesson row now asks first. Plan and game archive still act at once with "החזרה". One rule for all three?
 3. A lesson left open to students has no pause on the list (the console has it). Wanted here too?
+
+## 15. The names: כיתה, מערך שיעור, פעילות, משחק (2026-12-17)
+
+Tal decided the words (see the glossary at the top). Only texts changed: all 7 locales, teacher and student side. No key, route, type or stored field was renamed.
+
+### Rules
+
+- A run with a class is a **משחק** everywhere: home, plan page, class page, console, projector, the student's phone, confirms, the archive.
+- A part of a plan is a **פעילות**. It is named only where a plan has two or more (cards on the plan page, the picker's second question, the archive). A plan with one activity never shows the word except on "הכנת הפעילות" and "+ פעילות חדשה".
+- No screen uses "משחק" for both. The look option that was called "משחקי" is now "צבעוני" (en: "Playful"), so "עיצוב המשחק" does not offer "משחקי".
+- Texts that served both a run and an activity lost the noun ("מכינים...", "לא הצלחנו להכין. נסו שוב.").
+- The home's title is "המשחקים שלי". It also lists classes and lesson plans; see the open question.
+
+### Renamed strings (Hebrew; the other six locales carry the same meaning)
+
+| Was | Now | Keys |
+|---|---|---|
+| השיעורים שלי | המשחקים שלי | `teacher.home.title` |
+| שיעורים אחרונים | משחקים אחרונים | `teacher.home.recent` |
+| המשך לשיעור / לשיעור | המשך למשחק / למשחק | `teacher.row.continue`, `teacher.row.open`, `plan.to_console` |
+| שיעור עם כיתה | משחק עם כיתה | `teacher.lesson.new` |
+| שם השיעור | שם המשחק | `teacher.lesson.name_label` |
+| למשל: שיעור 2 | למשל: סבב 2 | `teacher.lesson.extra_placeholder` |
+| שיעורים: n · אחרון | משחקים: n · אחרון | `teacher.summary.lessons`, `teacher.summary.none`, `teacher.class.empty` |
+| משחק חדש | פעילות חדשה | `game.new` |
+| שם המשחק (הדילמה) | שם הפעילות (הדילמה) | `game.title_label`, `teacher.copy.title_label` |
+| הכנת המשחק | הכנת הפעילות | `teacher.row.plan`, `plan.title_game` |
+| הכנת השיעור הזה | הכנת המשחק הזה | `plan.title_lesson` |
+| איזה משחק? | איזו פעילות? | `teacher.lesson.game_label` |
+| שאלות ממשחק אחר | שאלות מפעילות אחרת | `teacher.new.from_previous`, `_help`, `teacher.new.pick_lead`, `teacher.copy.not_yours` |
+| משחקים: … (on a plan card) | פעילויות: … | `classPlan.games`, `classPlan.single_game`, `plan.lesson_game` |
+| עוד אף כיתה לא שיחקה במשחק הזה | עוד לא היה משחק עם כיתה | `game.no_lessons` |
+| ארכיון: משחקים / שיעורים | ארכיון: פעילויות / משחקים | `teacher.archive.games`, `teacher.archive.lessons`, `game.archived`, `teacher.archive.running` |
+| מחיקה: השיעור / המשחק יימחק | המשחק יימחק / הפעילות תימחק | `teacher.delete.*` |
+| סיום השיעור, השהיית השיעור, המשך השיעור, הגדרות השיעור, שלבי השיעור, עיצוב השיעור, שפת השיעור | the same with "המשחק" | `console.end*`, `console.pause`, `console.resume`, `console.settings*`, `console.rail_label`, `console.look.label`, `plan.details.language`, `console.held_*`, `console.more_label`, `console.join.title`, `console.challenge.*`, `console.register_ahead.*`, `console.act_for_held` |
+| משחקי (look) | צבעוני | `console.look.game`, `console.look.help` |
+| Student and projector: השיעור בהפסקה, השיעור הסתיים, השאלה של השיעור, לא מצאנו שיעור עם הקוד הזה, חזרה לשיעור | the same with "המשחק" | `lesson.*`, `opening.eyebrow`, `turn.pass_ask_confirm`, `projector.*`, `identity.replaced`, `summary.by_side_explain` |
+| Front door: התחלת שיעור, איך נראה שיעור | התחלת משחק, איך נראה משחק | `front.start`, `front.how.title`, `login.tagline`, `access.pending_text` |
+| 1. מערך שיעור · 2. משחקים ושאלות · 3. שיעור עם כיתה | 1. מערך שיעור · 2. שאלות · 3. משחק עם כיתה | `teacher.home.how` |
+
+About 114 strings in each locale. English: lesson -> game, game -> activity, "lesson plan" kept. Spanish gains a fix on the way: "clase" meant both the lesson and the class; the run is now "juego".
+
+### Open questions for Tal
+
+1. Home title. "המשחקים שלי" names the first thing on the page; the page also holds classes and lesson plans. Alternatives: "הכיתות והמשחקים שלי", or no noun at all ("שלום, <name>").
+2. A plan with one activity still says "הכנת הפעילות" and "+ פעילות חדשה". Should the single-activity button read "הכנת המשחק" / "הכנת השאלות" instead, so the word "פעילות" first appears when she adds a second one?
+3. The extra-title example is now "סבב 2" (it was "שיעור 2"). Teachers may still think "שיעור 2"; the field is free text.
+4. Lessons already made keep the name they were given; nothing stored was changed.

@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'De leerlingen komen binnen',
-	'console.settings_scope': 'Geldt alleen voor deze les',
+	'console.settings_scope': 'Geldt alleen voor dit spel',
 	'console.blocked.no_students': 'Nog geen leerlingen om te verdelen',
 	'console.blocked.no_proposals': 'Er zijn nog geen voorstellen om over te stemmen',
 	'console.busy_closing': 'Bezig met sluiten…',
@@ -25,7 +25,7 @@ const consoleUi: Record<string, string> = {
 	'console.steps_forward_note': 'Je gaat alleen vooruit met de grote knop, stap voor stap.',
 	'console.next_action_label': 'De volgende actie',
 	'console.more': 'Meer',
-	'console.more_label': 'Meer voor de les',
+	'console.more_label': 'Meer voor het spel',
 	'console.step_more': 'Meer voor deze stap',
 	'console.ready': 'Je kunt doorgaan',
 	'console.ready_live': 'De klas is klaar. Je kunt op ‘{{label}}’ drukken',
@@ -47,7 +47,7 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'Iedereen zit · 1 tafel',
 	'console.status.tables_done_one': '{{n}} van 1 tafel is klaar',
 	'console.status.tables_rating_one': '{{n}} van 1 tafel beoordeelt',
-	'console.join.title': 'Meedoen met de les',
+	'console.join.title': 'Meedoen met het spel',
 	'console.join.how': 'Scan de code, of ga naar {{address}} en typ:',
 	'console.join.projector': 'Tonen op de beamer',
 	'console.status.need_question':

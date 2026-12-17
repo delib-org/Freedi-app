@@ -1,11 +1,11 @@
 // Persian strings of the game settings screen. Spread LAST into ../fa.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'آماده‌سازی بازی',
-	'plan.title_lesson': 'آماده‌سازی همین درس',
+	'plan.title_game': 'آماده‌سازی فعالیت',
+	'plan.title_lesson': 'آماده‌سازی همین بازی',
 	'plan.help': 'فقط پرسش الزامی است. بقیه را می‌توانید رد کنید.',
 	'plan.game_note':
-		'تغییرها اینجا برای درس‌های تازه اعمال می‌شوند. درسی که پیش‌تر باز کرده‌اید تغییر نمی‌کند.',
+		'تغییرها اینجا برای بازی‌های تازه اعمال می‌شوند. بازی‌ای که پیش‌تر باز کرده‌اید تغییر نمی‌کند.',
 	'plan.part.question': '۱. پرسش',
 	'plan.part.sides': '۲. دو سمت',
 	'plan.part.talk': '۳. گفتگو سر میزها',
@@ -21,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'کلاس برای این پرسش پیشنهاد می‌نویسد و در پایان رأی می‌دهد.',
 	'plan.challenge.placeholder': 'مثلاً: چطور جلوی طرد یک همکلاسی را بگیریم؟',
 	'plan.challenge.missing_title': 'پرسشِ مورد حل نوشته نشده است',
-	'plan.challenge.missing': 'بدون آن نمی‌شود درس را شروع کرد.',
+	'plan.challenge.missing': 'بدون آن نمی‌شود بازی را شروع کرد.',
 	'plan.challenge.missing_action': 'نوشتن پرسش',
 	'plan.intro.add': '+ مقدمه: متن یا ویدیو',
 	'plan.intro.help': 'چیزی که دانش‌آموزان اول می‌بینند.',
@@ -62,11 +62,11 @@ const planSettings: Record<string, string> = {
 	'plan.details.language.device': 'هر دانش‌آموز خودش انتخاب می‌کند',
 	'plan.look': 'ظاهر صفحه‌ها',
 	'plan.look_help': 'دانش‌آموزان و پروژکتور این را می‌بینند.',
-	'console.look.game': 'رنگارنگ، مثل یک بازی',
+	'console.look.game': 'رنگارنگ و شاد',
 	'console.look.solid': 'آرام و ساده',
 	'plan.save': 'ذخیره',
 	'plan.saved': 'همه‌چیز ذخیره شد',
-	'teacher.row.plan': 'آماده‌سازی بازی',
+	'teacher.row.plan': 'آماده‌سازی فعالیت',
 };
 
 export default planSettings;

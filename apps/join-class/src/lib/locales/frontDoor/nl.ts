@@ -4,9 +4,9 @@ const frontDoor: Record<string, string> = {
 	'front.title': 'Een klassengesprek dat eindigt in overeenstemming',
 	'front.lead':
 		'Leg je klas een dilemma voor. Leerlingen kiezen een kant, zitten aan gemengde tafels en schrijven voorstellen waar de meesten het mee eens kunnen zijn.',
-	'front.start': 'Les starten',
+	'front.start': 'Spel starten',
 	'front.join.label': 'Leerlingen: typ de klascode',
-	'front.how.title': 'Zo verloopt een les',
+	'front.how.title': 'Zo verloopt een spel',
 	'front.how.1.title': 'Voorbereiden',
 	'front.how.1.text': 'Je schrijft een dilemma met twee kanten en de vragen erbij.',
 	'front.how.2.title': 'Leerlingen doen mee',

@@ -2,16 +2,15 @@
 // connected lesson, the personal link and the name gate. Spread into ../es.ts, so they ship in the same locale chunk.
 
 const bridge: Record<string, string> = {
-	'console.register_ahead': 'Inscripción previa',
-	'console.register_ahead.prompt':
-		'¿Quieren que se inscriban y reciban una mesa antes de la clase?',
+	'console.register_ahead': 'Inscripción antes del juego',
+	'console.register_ahead.prompt': '¿Quieren que se inscriban y reciban una mesa antes del juego?',
 	'console.register_ahead.effects': 'Qué cambia al conectar',
 	'console.register_ahead.effect.tables': 'Las mesas vendrán de la inscripción.',
 	'console.register_ahead.effect.side':
 		'La pregunta de posición de la inscripción reemplaza «Elegir un lado».',
-	'console.register_ahead.choose': '¿Qué inscripción corresponde a esta clase?',
-	'console.register_ahead.connected_lead': 'Esta inscripción está conectada a la clase',
-	'console.register_ahead.connect': 'Conectar a la clase',
+	'console.register_ahead.choose': '¿Qué inscripción corresponde a este juego?',
+	'console.register_ahead.connected_lead': 'Esta inscripción está conectada al juego',
+	'console.register_ahead.connect': 'Conectar al juego',
 	'console.register_ahead.new': 'Nueva inscripción',
 	'console.register_ahead.empty':
 		'Aún no tienen una inscripción. Abran una en Tables y vuelvan aquí.',
@@ -24,9 +23,9 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.published': 'La distribución está publicada',
 	'console.register_ahead.status.ended': 'Terminada',
 	'console.register_ahead.arrived': '{{arrived}} de {{registered}} han entrado en la discusión',
-	'console.register_ahead.gone': 'No se encontró la inscripción. Pueden quitarla de la clase.',
+	'console.register_ahead.gone': 'No se encontró la inscripción. Pueden quitarla del juego.',
 	'console.register_ahead.side_removed':
-		'La inscripción pregunta una posición, así que la clase no tiene el paso «Elegir un lado».',
+		'La inscripción pregunta una posición, así que el juego no tiene el paso «Elegir un lado».',
 	'console.register_ahead.close': 'Cerrar la inscripción',
 	'console.register_ahead.close_title': '¿Cerrar la inscripción?',
 	'console.register_ahead.close_body':
@@ -42,16 +41,15 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.arrange_body':
 		'Solo se sienta a quienes llegaron. Después nadie puede inscribirse.',
 	'console.register_ahead.arrange_yes': 'Sí, organizar',
-	'console.register_ahead.remove': 'Quitar la inscripción de la clase',
-	'console.register_ahead.remove_title': '¿Quitar la inscripción de la clase?',
+	'console.register_ahead.remove': 'Quitar la inscripción del juego',
+	'console.register_ahead.remove_title': '¿Quitar la inscripción del juego?',
 	'console.register_ahead.remove_body':
 		'La inscripción y las personas inscritas se quedan como están en Tables. Los enlaces personales dejan de funcionar.',
 	'console.register_ahead.remove_yes': 'Sí, quitar',
-	'console.register_ahead.remove_locked':
-		'No se puede quitar después de traer las mesas a la clase.',
-	'console.register_ahead.err.not_connected': 'Esta clase no tiene una inscripción conectada.',
+	'console.register_ahead.remove_locked': 'No se puede quitar después de traer las mesas al juego.',
+	'console.register_ahead.err.not_connected': 'Este juego no tiene una inscripción conectada.',
 	'console.register_ahead.err.connected_elsewhere':
-		'Esta inscripción ya está conectada a otra clase.',
+		'Esta inscripción ya está conectada a otro juego.',
 	'console.register_ahead.err.not_host':
 		'Solo la cuenta que abrió la inscripción puede conectarla.',
 	'console.register_ahead.err.ended': 'La inscripción ha terminado.',

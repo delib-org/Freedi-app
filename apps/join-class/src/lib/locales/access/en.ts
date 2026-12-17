@@ -34,7 +34,7 @@ const access: Record<string, string> = {
 	'access.another_school': 'You are already an approved teacher. This request is for this school.',
 	'access.without_link': 'Request without a link',
 	'access.pending_text':
-		'Your request was sent. Come back to this page to see the answer. Meanwhile you can prepare lesson plans and start lessons without a class.',
+		'Your request was sent. Come back to this page to see the answer. Meanwhile you can prepare lesson plans and start games without a class.',
 };
 
 export default access;

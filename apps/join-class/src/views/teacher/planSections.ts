@@ -115,7 +115,7 @@ export function renderSoloActions(
 export function renderSoloLessons(section: GameSection, filtered: PlanRow['lessons']): m.Vnode {
 	return m(
 		'section.plan-overview__solo-lessons',
-		{ 'aria-label': t('teacher.home.recent') },
+		{ 'aria-label': t('teacher.archive.lessons') },
 		renderLessons(lessonsOf(section, filtered)),
 	);
 }

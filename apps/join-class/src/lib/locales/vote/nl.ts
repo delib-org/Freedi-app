@@ -31,7 +31,7 @@ const vote: Record<string, string> = {
 	'summary.most_agreed': 'Het voorstel met de meeste overeenstemming',
 	'summary.tie_by_ratings': 'Gelijkspel, beslist op basis van de beoordelingen',
 	'summary.by_side_explain':
-		'Hoeveel elke kant de beslissing steunt, volgens de kant die je aan het begin van de les koos',
+		'Hoeveel elke kant de beslissing steunt, volgens de kant die je aan het begin van het spel koos',
 	'summary.winner': 'Het gekozen voorstel',
 	'console.close_and_go_body': 'Na het sluiten kan niemand zijn stem nog wijzigen.',
 	'console.all_voted': 'Iedereen heeft gestemd',

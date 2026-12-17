@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'دانش‌آموزان در حال ورودند',
-	'console.settings_scope': 'فقط برای همین درس',
+	'console.settings_scope': 'فقط برای همین بازی',
 	'console.blocked.no_students': 'هنوز دانش‌آموزی برای تقسیم نیست',
 	'console.blocked.no_proposals': 'هنوز پیشنهادی برای رأی‌گیری نیست',
 	'console.busy_closing': 'در حال بستن…',
@@ -24,7 +24,7 @@ const consoleUi: Record<string, string> = {
 	'console.steps_forward_note': 'فقط با دکمهٔ بزرگ به مرحلهٔ بعد می‌روید، قدم به قدم.',
 	'console.next_action_label': 'اقدام بعدی',
 	'console.more': 'بیشتر',
-	'console.more_label': 'گزینه‌های بیشتر درس',
+	'console.more_label': 'گزینه‌های بیشتر بازی',
 	'console.step_more': 'بیشتر برای این مرحله',
 	'console.ready': 'می‌توان ادامه داد',
 	'console.ready_live': 'کلاس آماده است. می‌توانید «{{label}}» را بزنید',
@@ -46,7 +46,7 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'همه نشسته‌اند · 1 میز',
 	'console.status.tables_done_one': '{{n}} از 1 میز تمام کرده است',
 	'console.status.tables_rating_one': '{{n}} از 1 میز در حال امتیازدهی است',
-	'console.join.title': 'پیوستن به درس',
+	'console.join.title': 'پیوستن به بازی',
 	'console.join.how': 'کد را اسکن کنید، یا به {{address}} بروید و بنویسید:',
 	'console.join.projector': 'نمایش روی ویدئو پروژکتور',
 	'console.status.need_question':

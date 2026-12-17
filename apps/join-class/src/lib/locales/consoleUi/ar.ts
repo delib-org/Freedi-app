@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'الطلاب يدخلون',
-	'console.settings_scope': 'يسري على هذا الدرس فقط',
+	'console.settings_scope': 'يسري على هذه اللعبة فقط',
 	'console.blocked.no_students': 'لا يوجد طلاب للتقسيم بعد',
 	'console.blocked.no_proposals': 'لا توجد اقتراحات للتصويت بعد',
 	'console.busy_closing': 'جارٍ الإغلاق…',
@@ -24,7 +24,7 @@ const consoleUi: Record<string, string> = {
 	'console.steps_forward_note': 'ننتقل إلى المرحلة التالية بالزر الكبير فقط، مرحلة بعد مرحلة.',
 	'console.next_action_label': 'الإجراء التالي',
 	'console.more': 'المزيد',
-	'console.more_label': 'المزيد من خيارات الدرس',
+	'console.more_label': 'المزيد من خيارات اللعبة',
 	'console.step_more': 'المزيد لهذه المرحلة',
 	'console.ready': 'يمكن المتابعة',
 	'console.ready_live': 'الصف جاهز. يمكنك الضغط على {{label}}',
@@ -46,7 +46,7 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'الجميع جالسون · طاولة واحدة',
 	'console.status.tables_done_one': '{{n}} من طاولة واحدة انتهت',
 	'console.status.tables_rating_one': '{{n}} من طاولة واحدة تقيّم',
-	'console.join.title': 'الانضمام إلى الدرس',
+	'console.join.title': 'الانضمام إلى اللعبة',
 	'console.join.how': 'امسحوا الرمز، أو ادخلوا إلى {{address}} واكتبوا:',
 	'console.join.projector': 'العرض على جهاز العرض',
 	'console.status.need_question': 'انضم {{n}} من {{total}} · للبدء يلزم سؤال للحل',
