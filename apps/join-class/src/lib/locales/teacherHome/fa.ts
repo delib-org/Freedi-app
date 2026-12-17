@@ -22,10 +22,10 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.title': 'بایگانی ({{n}})',
 	'teacher.archive.help':
 		'اینجا همراه با هرچه دانش‌آموزان نوشته‌اند نگه داشته می‌شود. «بازگرداندن» آن را به فهرست‌ها برمی‌گرداند.',
-	'teacher.archive.plans': 'طرح‌های درس',
+	'teacher.archive.plans': 'طرح‌های بازی',
 	'teacher.archive.games': 'فعالیت‌ها',
 	'teacher.archive.lessons': 'بازی‌ها',
-	'classPlan.archived': 'این طرح درس بایگانی شده است',
+	'classPlan.archived': 'این طرح بازی بایگانی شده است',
 	'game.archived': 'این فعالیت بایگانی شده است',
 	'teacher.actions.more': 'کارهای دیگر',
 	'teacher.actions.pause': 'توقف موقت',

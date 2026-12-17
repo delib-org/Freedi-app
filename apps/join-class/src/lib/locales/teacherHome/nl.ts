@@ -24,10 +24,10 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.title': 'Archief ({{n}})',
 	'teacher.archive.help':
 		'Hier bewaard, met alles wat leerlingen schreven. "Terugzetten" zet het terug op je lijsten.',
-	'teacher.archive.plans': 'Lesplannen',
+	'teacher.archive.plans': 'Spelplannen',
 	'teacher.archive.games': 'Activiteiten',
 	'teacher.archive.lessons': 'Spellen',
-	'classPlan.archived': 'Dit lesplan is gearchiveerd',
+	'classPlan.archived': 'Dit spelplan is gearchiveerd',
 	'game.archived': 'Deze activiteit is gearchiveerd',
 	'teacher.actions.more': 'Meer acties',
 	'teacher.actions.pause': 'Pauzeren',

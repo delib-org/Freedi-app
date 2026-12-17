@@ -46,7 +46,7 @@ export default function TeachThisClass({ classId, teacherIds, onChanged }: Teach
 				<>
 					<p className={styles.meta}>
 						{t(
-							'You teach this class. In WizCol Class you can create lesson plans and start lessons with it.',
+							'You teach this class. In WizCol Class you can create game plans and start games with it.',
 						)}
 					</p>
 					<a

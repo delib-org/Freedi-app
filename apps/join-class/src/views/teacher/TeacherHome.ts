@@ -81,7 +81,7 @@ async function handleSignOut(): Promise<void> {
 	m.route.set('/');
 }
 
-/** "+ מערך שיעור חדש": the plan doc and a first game named after it, then the game's questions (flow 1). */
+/** "+ תוכנית משחק חדשה": the plan doc and a first game named after it, then the game's questions (flow 1). */
 async function createPlan(title: string): Promise<string> {
 	const uid = getUserState().user?.uid;
 	if (!uid) throw new Error('not signed in');
@@ -158,7 +158,7 @@ function renderFilter(shown: number): m.Children {
 	];
 }
 
-/** "+ מערך שיעור חדש": the name form under the toolbar; it drops the lesson picker. */
+/** "+ תוכנית משחק חדשה": the name form under the toolbar; it drops the lesson picker. */
 function openAddPlan(): void {
 	closeLessonPicker();
 	resetCreate();

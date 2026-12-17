@@ -24,10 +24,10 @@ const teacherHome: Record<string, string> = {
 	'teacher.archive.title': 'Archiv ({{n}})',
 	'teacher.archive.help':
 		'Hier aufbewahrt, mit allem, was die Lernenden geschrieben haben. „Wiederherstellen“ holt es auf deine Listen zurück.',
-	'teacher.archive.plans': 'Unterrichtspläne',
+	'teacher.archive.plans': 'Spielpläne',
 	'teacher.archive.games': 'Aktivitäten',
 	'teacher.archive.lessons': 'Spiele',
-	'classPlan.archived': 'Dieser Unterrichtsplan ist archiviert',
+	'classPlan.archived': 'Dieser Spielplan ist archiviert',
 	'game.archived': 'Diese Aktivität ist archiviert',
 	'teacher.actions.more': 'Weitere Aktionen',
 	'teacher.actions.pause': 'Pausieren',

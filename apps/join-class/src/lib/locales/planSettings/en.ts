@@ -2,8 +2,8 @@
 // Spread LAST into ../en.ts, so these win over the older plan.* keys of the same name.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Prepare the activity',
-	'plan.title_lesson': 'Prepare this game',
+	'plan.title_game': 'Plan the game',
+	'plan.title_lesson': 'Plan this game',
 	'plan.help': 'Only the question is a must. You can skip the rest.',
 	'plan.game_note': 'Changes here apply to new games. A game you already opened stays the same.',
 	'plan.part.question': '1. The question',
@@ -65,7 +65,7 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'Calm and simple',
 	'plan.save': 'Save',
 	'plan.saved': 'All saved',
-	'teacher.row.plan': 'Prepare the activity',
+	'teacher.row.plan': 'Plan the game',
 };
 
 export default planSettings;

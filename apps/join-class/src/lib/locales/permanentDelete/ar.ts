@@ -6,7 +6,7 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.title': 'هل تريد حذف «{{name}}» نهائيًا؟',
 	'teacher.delete.body_lesson':
 		'ستُحذف اللعبة مع كل ما كتبه الطلاب وقيّموه فيها: الإجابات والردود والتقييمات والأصوات، والطاولات ورمز الانضمام.',
-	'teacher.delete.body_plan': 'ستُحذف خطة الدرس مع جميع أنشطتها وأسئلتها ومقدماتها.',
+	'teacher.delete.body_plan': 'ستُحذف خطة اللعبة مع جميع أنشطتها وأسئلتها ومقدماتها.',
 	'teacher.delete.body_game': 'سيُحذف النشاط مع أسئلته ومقدمته.',
 	'teacher.delete.irreversible': 'لا يمكن التراجع عن هذا.',
 	'teacher.delete.busy': 'جارٍ الحذف…',

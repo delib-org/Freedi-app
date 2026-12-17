@@ -6,7 +6,7 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.title': 'למחוק לצמיתות את „{{name}}”?',
 	'teacher.delete.body_lesson':
 		'המשחק יימחק יחד עם כל מה שהתלמידים כתבו ודירגו בו: תשובות, תגובות, דירוגים והצבעות, השולחנות וקוד ההצטרפות.',
-	'teacher.delete.body_plan': 'מערך השיעור יימחק יחד עם כל הפעילויות שלו, השאלות שלהן והפתיחים.',
+	'teacher.delete.body_plan': 'תוכנית המשחק תימחק יחד עם כל הפעילויות שלה, השאלות שלהן והפתיחים.',
 	'teacher.delete.body_game': 'הפעילות תימחק יחד עם השאלות והפתיח שלה.',
 	'teacher.delete.irreversible': 'אי אפשר לבטל את המחיקה.',
 	'teacher.delete.busy': 'מוחק…',
