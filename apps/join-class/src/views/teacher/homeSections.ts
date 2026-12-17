@@ -17,6 +17,8 @@ import { renderPlanArchive } from './planRowArchive';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
 import { planTargetOf } from './planRemoval';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
+import { canOpenClasses, deskClasses, renderNewClassButton, renderNewClassForm } from './ClassDesk';
+import { classCardsOf } from './classDeskLogic';
 
 /**
  * The lists of the teacher's home (docs/ia/join-class-teacher-home.md 4, 12): the current lessons
@@ -89,14 +91,25 @@ function renderClassCard(group: ClassGroup): m.Vnode {
 	]);
 }
 
-/** Shown once a lesson was held with a real class ("no class" alone would repeat the lessons). */
+/**
+ * Shown once a game was held with a real class ("no class" alone would repeat the games), or
+ * when she may open classes: then every school class has a card, played or not, and the
+ * heading carries "כיתה חדשה" (docs/ia/join-class-teacher-home.md 16).
+ */
 export function renderClasses(listed: readonly ClassLessonEntry[]): m.Children {
-	const groups = classGroups(listed);
-	if (!hasRealClass(groups)) return null;
+	const groups = classCardsOf(classGroups(listed), deskClasses());
+	if (!hasRealClass(groups) && !canOpenClasses()) return null;
 
 	return m('section.teacher-home__classes', { 'aria-labelledby': 'classes-title' }, [
-		sectionHead('classes-title', 'teacher.home.classes', 'users'),
-		m('ul.teacher-home__class-list', groups.map(renderClassCard)),
+		m('.teacher-home__section-head.class-desk__head', [
+			m('h2.teacher-home__section-title', { id: 'classes-title' }, [
+				icon('users'),
+				t('teacher.home.classes'),
+			]),
+			renderNewClassButton(),
+		]),
+		renderNewClassForm(),
+		hasRealClass(groups) ? m('ul.teacher-home__class-list', groups.map(renderClassCard)) : null,
 	]);
 }
 

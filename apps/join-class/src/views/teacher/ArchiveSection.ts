@@ -12,12 +12,13 @@ import { renderDelete, wasDeleted } from './DeleteControl';
 import { icon } from './ConsoleIcon';
 import { givenNameOf, renderLessonName, rowAriaName } from './LessonRow';
 import { renderRestore } from './ArchiveControl';
+import { renderArchivedClassRows } from './ClassDesk';
 
 /**
  * "ארכיון (N)": the one home of everything the teacher archived (docs/ia/join-class-teacher-home.md
  * 3, 4; rules in join-class-remove-lessons.md). A collapsed disclosure at the bottom of the home,
- * shown only when something is archived. Three fixed groups (plans, games, lessons), most
- * recently archived first. Each row has "החזרה" beside its name and, set apart at the row's end,
+ * shown only when something is archived. Four fixed groups (plans, games, lessons, classes), most
+ * recently archived first (classes by name; a class has "החזרה" only). Each row has "החזרה" beside its name and, set apart at the row's end,
  * "מחיקה לצמיתות" (the one delete that cannot be undone, and it asks first).
  */
 
@@ -82,7 +83,8 @@ export function renderArchiveSection(
 	items: RemovedItems,
 	entries: readonly ClassLessonEntry[] = [],
 ): m.Children {
-	const total = removedCount(items);
+	const classRows = renderArchivedClassRows();
+	const total = removedCount(items) + classRows.length;
 	if (total === 0) return null;
 	const filtering = total > PLAN_FILTER_FROM;
 	const keep = <T extends { title: string }>(list: readonly T[]): T[] =>
@@ -156,5 +158,6 @@ export function renderArchiveSection(
 		renderGroup('teacher.archive.plans', plans),
 		renderGroup('teacher.archive.games', games),
 		renderGroup('teacher.archive.lessons', lessons),
+		renderGroup('teacher.archive.classes', classRows),
 	]);
 }

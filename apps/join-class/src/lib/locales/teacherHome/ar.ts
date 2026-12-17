@@ -40,6 +40,23 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.resumed_done': 'اللعبة مستمرة: {{name}}',
 	'teacher.actions.restarted_done': 'عادت اللعبة إلى البداية: {{name}}',
 	'classPlan.single_game': 'النشاط: {{name}}',
+	'teacher.classes.new': 'صف جديد',
+	'teacher.classes.name_label': 'اسم الصف',
+	'teacher.classes.name_placeholder': 'مثلاً: التاسع 3',
+	'teacher.classes.school_label': 'في أي مدرسة؟',
+	'teacher.classes.create': 'فتح الصف',
+	'teacher.classes.name_missing': 'اكتبوا اسمًا للصف',
+	'teacher.classes.school_missing': 'اختاروا مدرسة',
+	'teacher.classes.failed': 'لم نتمكن من الحفظ. حاولوا مرة أخرى.',
+	'teacher.classes.rename': 'تغيير اسم الصف',
+	'teacher.classes.archive_title': 'نقل الصف إلى الأرشيف؟',
+	'teacher.classes.archive_body': 'ألعابه ونتائجها محفوظة. يمكن إعادته من الأرشيف في أي وقت.',
+	'teacher.classes.archived': 'هذا الصف في الأرشيف',
+	'teacher.classes.archived_done': 'انتقل الصف إلى الأرشيف: {{name}}',
+	'teacher.classes.restored_done': 'عاد الصف من الأرشيف: {{name}}',
+	'teacher.classes.created_done': 'فُتح الصف: {{name}}',
+	'teacher.classes.renamed_done': 'تغيّر اسم الصف: {{name}}',
+	'teacher.archive.classes': 'الصفوف',
 };
 
 export default teacherHome;

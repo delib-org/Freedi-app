@@ -41,6 +41,24 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.resumed_done': 'بازی ادامه دارد: {{name}}',
 	'teacher.actions.restarted_done': 'بازی به آغاز برگشت: {{name}}',
 	'classPlan.single_game': 'فعالیت: {{name}}',
+	'teacher.classes.new': 'کلاس جدید',
+	'teacher.classes.name_label': 'نام کلاس',
+	'teacher.classes.name_placeholder': 'مثلاً: نهم ۳',
+	'teacher.classes.school_label': 'در کدام مدرسه؟',
+	'teacher.classes.create': 'باز کردن کلاس',
+	'teacher.classes.name_missing': 'برای کلاس نامی بنویسید',
+	'teacher.classes.school_missing': 'یک مدرسه انتخاب کنید',
+	'teacher.classes.failed': 'ذخیره ممکن نشد. دوباره تلاش کنید.',
+	'teacher.classes.rename': 'تغییر نام کلاس',
+	'teacher.classes.archive_title': 'کلاس به بایگانی برود؟',
+	'teacher.classes.archive_body':
+		'بازی‌ها و نتیجه‌هایش حفظ می‌شود. هر زمان می‌توانید آن را از بایگانی برگردانید.',
+	'teacher.classes.archived': 'این کلاس در بایگانی است',
+	'teacher.classes.archived_done': 'کلاس به بایگانی رفت: {{name}}',
+	'teacher.classes.restored_done': 'کلاس از بایگانی برگشت: {{name}}',
+	'teacher.classes.created_done': 'کلاس باز شد: {{name}}',
+	'teacher.classes.renamed_done': 'نام کلاس تغییر کرد: {{name}}',
+	'teacher.archive.classes': 'کلاس‌ها',
 };
 
 export default teacherHome;

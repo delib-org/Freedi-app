@@ -43,6 +43,24 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.resumed_done': 'Spel gaat verder: {{name}}',
 	'teacher.actions.restarted_done': 'Spel weer bij het begin: {{name}}',
 	'classPlan.single_game': 'Activiteit: {{name}}',
+	'teacher.classes.new': 'Nieuwe klas',
+	'teacher.classes.name_label': 'Naam van de klas',
+	'teacher.classes.name_placeholder': 'bijv. 3B',
+	'teacher.classes.school_label': 'Op welke school?',
+	'teacher.classes.create': 'Klas openen',
+	'teacher.classes.name_missing': 'Schrijf een naam voor de klas',
+	'teacher.classes.school_missing': 'Kies een school',
+	'teacher.classes.failed': 'Opslaan is niet gelukt. Probeer het opnieuw.',
+	'teacher.classes.rename': 'Klas hernoemen',
+	'teacher.classes.archive_title': 'De klas naar het archief verplaatsen?',
+	'teacher.classes.archive_body':
+		'De spellen en resultaten blijven bewaard. Je kunt de klas op elk moment terughalen uit het archief.',
+	'teacher.classes.archived': 'Deze klas staat in het archief',
+	'teacher.classes.archived_done': 'De klas staat nu in het archief: {{name}}',
+	'teacher.classes.restored_done': 'De klas is terug uit het archief: {{name}}',
+	'teacher.classes.created_done': 'De klas is geopend: {{name}}',
+	'teacher.classes.renamed_done': 'De klas is hernoemd: {{name}}',
+	'teacher.archive.classes': 'Klassen',
 };
 
 export default teacherHome;

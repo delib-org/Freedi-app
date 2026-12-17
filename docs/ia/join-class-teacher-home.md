@@ -414,3 +414,68 @@ About 114 strings in each locale. English: lesson -> game, game -> activity, "le
 2. A plan with one activity still says "הכנת הפעילות" and "+ פעילות חדשה". Should the single-activity button read "הכנת המשחק" / "הכנת השאלות" instead, so the word "פעילות" first appears when she adds a second one?
 3. The extra-title example is now "סבב 2" (it was "שיעור 2"). Teachers may still think "שיעור 2"; the field is free text.
 4. Lessons already made keep the name they were given; nothing stored was changed.
+
+## 16. A school teacher opens, renames and archives her classes in Class (2026-12-17)
+
+Tal: "The teacher and the admin should be able to initiate and edit and delete classes." This is the teacher's half; the admin's half is in Studio. Replaces §11 for the teacher (§11 said "not built").
+
+### Decisions (Tal)
+
+- Teachers manage classes in Class; no trip to Studio.
+- "Delete" a class is **archive**: the class leaves the lists, its games and their results stay, and it can be restored.
+- Only a teacher approved for a school opens classes. A teacher with no school keeps typing the class name when she starts a game (§13); she sees no "כיתה חדשה".
+
+### Objects
+
+A school class is Studio's `agoraClasses/{classId}` (`name`, `schoolId`, `status: active | archived`, `teacherMap`). Class reads the teacher's classes (`teacherMap.<uid> == true`) and her schools (`agoraSchools` with `teacherMap.<uid> == true`). All changes go through the callable `agoraTeacherClass`: `create`, `rename`, `archive`, and the new `restore`. A class of her own (a typed name, no `classId`) is not an object: it cannot be renamed or archived, and the page shows no such buttons for it.
+
+### Where things live
+
+```
+/t  "כיתות"                       [+ כיתה חדשה]   (school teachers only)
+      form: שם הכיתה (must) · בית ספר (only with 2+ schools)   [פתיחת כיתה] [ביטול]
+      cards: every active school class (also one with no game yet), then classes of her own
+/t/classes/:classId   title        [rename ✎] [archive]      (school class, active)
+      archived: a strip "הכיתה הזאת בארכיון" + [החזרה]; no "+ משחק עם כיתה"
+/t  "ארכיון (N)"  gains a fourth group "כיתות": name + [החזרה]
+```
+
+Rules:
+- The section "כיתות" shows when she has a class with a game, or when she may open classes.
+- A new class appears at once as a card with "עוד לא היו משחקים"; its page offers "+ משחק עם כיתה".
+- Archive asks first: "להעביר את הכיתה לארכיון? המשחקים והתוצאות שלה נשמרים. אפשר להחזיר אותה מהארכיון." After it, the page stays, with the strip and "החזרה" (the undo).
+- An archived class has no card on the home and is not offered when starting a game. Its games stay on "ממשיכים מכאן", "משחקים אחרונים" and their plan pages.
+- There is no permanent delete of a class here.
+- The grade exists on the server (`gradeLevel`); the form does not ask for it. The name ("ט3") already carries it.
+
+### Labels (keys; all 7 locales)
+
+| Key | Hebrew |
+|---|---|
+| `teacher.classes.new` | כיתה חדשה |
+| `teacher.classes.name_label` | שם הכיתה |
+| `teacher.classes.name_placeholder` | למשל: ט3 |
+| `teacher.classes.school_label` | באיזה בית ספר? |
+| `teacher.classes.create` | פתיחת כיתה |
+| `teacher.classes.name_missing` | כותבים שם לכיתה |
+| `teacher.classes.school_missing` | בוחרים בית ספר |
+| `teacher.classes.failed` | לא הצלחנו לשמור. נסו שוב. |
+| `teacher.classes.rename` | שינוי שם הכיתה |
+| `teacher.classes.archive_title` | להעביר את הכיתה לארכיון? |
+| `teacher.classes.archive_body` | המשחקים והתוצאות שלה נשמרים. אפשר להחזיר אותה מהארכיון בכל רגע. |
+| `teacher.classes.archived` | הכיתה הזאת בארכיון |
+| `teacher.classes.archived_done` | הכיתה עברה לארכיון: {{name}} |
+| `teacher.classes.restored_done` | הכיתה חזרה מהארכיון: {{name}} |
+| `teacher.classes.created_done` | הכיתה נפתחה: {{name}} |
+| `teacher.classes.renamed_done` | שם הכיתה שונה: {{name}} |
+| `teacher.archive.classes` | כיתות |
+
+### Server
+
+`agoraTeacherClass` gains `{ action: 'restore', classId }` (`restoreClass` in `functions/src/agora/classes.ts`): the class is active again and takes its seat in the school's class count; a second call changes nothing; refused while the school is archived. Deploy: `agoraTeacherClass`.
+
+### Open questions for Tal
+
+1. Co-teachers: the callable can add and remove them; the class page does not offer it yet.
+2. Renaming a class does not rename it on games already played (each game keeps the class name it was started with). Should old games follow the new name?
+3. The grade field: wanted in the form?

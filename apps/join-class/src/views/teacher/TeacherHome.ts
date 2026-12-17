@@ -44,6 +44,7 @@ import {
 } from './LessonPicker';
 import { preferClass } from './ClassForm';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
+import { openClassDesk } from './ClassDesk';
 
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
 let unsub: Unsubscribe | null = null;
@@ -285,6 +286,7 @@ export const TeacherHome: m.Component = {
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
 		void claimInvitations(uid);
+		openClassDesk(uid);
 		if (unsub) unsub();
 		unsub = watchLibrary(uid, (next) => {
 			library = next;

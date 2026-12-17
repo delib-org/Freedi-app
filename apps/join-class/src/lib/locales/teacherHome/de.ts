@@ -43,6 +43,24 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.resumed_done': 'Spiel läuft weiter: {{name}}',
 	'teacher.actions.restarted_done': 'Spiel wieder am Anfang: {{name}}',
 	'classPlan.single_game': 'Aktivität: {{name}}',
+	'teacher.classes.new': 'Neue Klasse',
+	'teacher.classes.name_label': 'Name der Klasse',
+	'teacher.classes.name_placeholder': 'z. B. 9c',
+	'teacher.classes.school_label': 'An welcher Schule?',
+	'teacher.classes.create': 'Klasse eröffnen',
+	'teacher.classes.name_missing': 'Geben Sie der Klasse einen Namen',
+	'teacher.classes.school_missing': 'Wählen Sie eine Schule',
+	'teacher.classes.failed': 'Speichern nicht möglich. Bitte erneut versuchen.',
+	'teacher.classes.rename': 'Klasse umbenennen',
+	'teacher.classes.archive_title': 'Klasse ins Archiv verschieben?',
+	'teacher.classes.archive_body':
+		'Ihre Spiele und Ergebnisse bleiben erhalten. Sie können sie jederzeit aus dem Archiv zurückholen.',
+	'teacher.classes.archived': 'Diese Klasse ist im Archiv',
+	'teacher.classes.archived_done': 'Die Klasse ist jetzt im Archiv: {{name}}',
+	'teacher.classes.restored_done': 'Die Klasse ist zurück aus dem Archiv: {{name}}',
+	'teacher.classes.created_done': 'Die Klasse wurde eröffnet: {{name}}',
+	'teacher.classes.renamed_done': 'Die Klasse wurde umbenannt: {{name}}',
+	'teacher.archive.classes': 'Klassen',
 };
 
 export default teacherHome;

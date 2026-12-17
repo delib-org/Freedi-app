@@ -39,6 +39,23 @@ const teacherHome: Record<string, string> = {
 	'teacher.actions.resumed_done': 'המשחק ממשיך: {{name}}',
 	'teacher.actions.restarted_done': 'המשחק חזר להתחלה: {{name}}',
 	'classPlan.single_game': 'הפעילות: {{name}}',
+	'teacher.classes.new': 'כיתה חדשה',
+	'teacher.classes.name_label': 'שם הכיתה',
+	'teacher.classes.name_placeholder': 'למשל: ט3',
+	'teacher.classes.school_label': 'באיזה בית ספר?',
+	'teacher.classes.create': 'פתיחת כיתה',
+	'teacher.classes.name_missing': 'כותבים שם לכיתה',
+	'teacher.classes.school_missing': 'בוחרים בית ספר',
+	'teacher.classes.failed': 'לא הצלחנו לשמור. נסו שוב.',
+	'teacher.classes.rename': 'שינוי שם הכיתה',
+	'teacher.classes.archive_title': 'להעביר את הכיתה לארכיון?',
+	'teacher.classes.archive_body': 'המשחקים והתוצאות שלה נשמרים. אפשר להחזיר אותה מהארכיון בכל רגע.',
+	'teacher.classes.archived': 'הכיתה הזאת בארכיון',
+	'teacher.classes.archived_done': 'הכיתה עברה לארכיון: {{name}}',
+	'teacher.classes.restored_done': 'הכיתה חזרה מהארכיון: {{name}}',
+	'teacher.classes.created_done': 'הכיתה נפתחה: {{name}}',
+	'teacher.classes.renamed_done': 'שם הכיתה שונה: {{name}}',
+	'teacher.archive.classes': 'כיתות',
 };
 
 export default teacherHome;

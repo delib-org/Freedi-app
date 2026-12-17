@@ -291,3 +291,39 @@ $fold-below: 560px;
 		border: 1px solid var(--mul-border-control);
 	}
 }
+
+// ---- the class desk: a new class on the home, rename and archive on the class's page -------------
+#{$mulberry} .class-desk__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+}
+
+#{$mulberry} .class-desk__new,
+#{$mulberry} .class-desk__new:hover:not(:disabled) {
+	min-block-size: 44px;
+	border-color: transparent;
+	background: var(--mul-blush);
+	color: var(--mul-primary-text);
+	font-weight: 700;
+}
+
+#{$mulberry} .class-desk__new:hover:not(:disabled) {
+	background: var(--mul-primary-tint);
+}
+
+#{$mulberry} .class-desk__form {
+	margin-block-end: 16px;
+}
+
+#{$mulberry} .class-desk__title-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+}
+
+// The strip of an archived class is one line, not a share of the page's height.
+#{$mulberry} .class-lessons .archive-control__strip {
+	flex: 0 0 auto;
+}

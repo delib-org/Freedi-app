@@ -17,12 +17,20 @@ import {
 	listedLessons,
 	type KnownClasses,
 } from '@/lib/teacherHomeLists';
-import { loadTeacherClasses } from '@/lib/teacherClasses';
-import { captureException } from '@/lib/sentry';
+import { activeClassesOf } from '@/lib/teacherClasses';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { TeacherBackBar } from './TeacherBackBar';
 import { renderLessonRow } from './LessonRow';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
+import {
+	deskClasses,
+	deskLoad,
+	isRenamingClass,
+	openClassDesk,
+	renderClassArchivedStrip,
+	renderClassRename,
+	renderClassTools,
+} from './ClassDesk';
 
 /**
  * One class's lessons, `/t/classes/:classId` (docs/ia/join-class-teacher-home.md 4, 7): every
@@ -34,18 +42,14 @@ import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './A
 let classId = '';
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
 let stop: Unsubscribe | null = null;
-let classes: KnownClasses = 'loading';
 
-async function loadClasses(uid: string): Promise<void> {
-	classes = 'loading';
-	try {
-		classes = await loadTeacherClasses(uid);
-	} catch (err) {
-		captureException(err, { operation: 'classLessons.loadClasses', classId });
-		classes = 'error';
-	} finally {
-		m.redraw();
-	}
+/** The class desk reads the classes; this is what the page's rules know of them. */
+function knownClasses(): KnownClasses {
+	const state = deskLoad();
+	if (state === 'error') return 'error';
+	if (state !== 'ready') return 'loading';
+
+	return activeClassesOf(deskClasses());
 }
 
 function titleOf(name: string): string {
@@ -66,12 +70,11 @@ export const ClassLessons: m.Component = {
 		setFollowLessonLanguage(false);
 		classId = m.route.param('classId') ?? '';
 		library = { plans: [], lessons: [], ready: false };
-		classes = 'loading';
 		resetArchiveState();
 		resetLessonActions();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
-		if (classId !== FILTER_NO_CLASS) void loadClasses(uid);
+		openClassDesk(uid);
 		stop = watchLibrary(uid, (next) => {
 			library = next;
 			m.redraw();
@@ -86,17 +89,28 @@ export const ClassLessons: m.Component = {
 	view() {
 		const shown = withArchivedHere(library.plans, library.lessons);
 		const lessons = lessonsWithClass(listedLessons(shown.lessons, shown.plans), classId);
+		const classes = knownClasses();
+		const mine = deskClasses().find((c) => c.classId === classId);
+		const archived = mine?.archived === true;
 		const screen = classScreenOf(classId, lessons, classes);
 		const ready = library.ready && (classId === FILTER_NO_CLASS || classes !== 'loading');
+		// an archived class keeps its name and its games; only starting a new game is off
+		const name = archived ? mine.name : screen.name;
 
 		return m('.teacher-home.class-lessons', [
 			m(TeacherBackBar, {}),
 			m('main.teacher-home__body', [
 				ready
-					? m('h1.teacher-home__title', { dir: 'auto' }, titleOf(screen.name))
+					? m('.plan-overview__head.class-desk__title-row', [
+							mine && isRenamingClass(mine.classId)
+								? renderClassRename(mine)
+								: m('h1.teacher-home__title', { dir: 'auto' }, titleOf(name)),
+							mine && !archived && !isRenamingClass(mine.classId) ? renderClassTools(mine) : null,
+						])
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
 				// the page's one main action: a new lesson with this class, chosen already
-				ready && screen.canStart
+				ready && mine && archived ? renderClassArchivedStrip(mine) : null,
+				ready && screen.canStart && !archived
 					? m(
 							'.teacher-home__toolbar',
 							m(
@@ -110,14 +124,14 @@ export const ClassLessons: m.Component = {
 							),
 						)
 					: null,
-				ready && screen.notFound
+				ready && screen.notFound && !archived
 					? m(
 							'p.teacher-home__empty',
 							{ 'data-testid': 'class-not-found' },
 							t('teacher.class.not_found'),
 						)
 					: null,
-				ready && !screen.notFound && lessons.length === 0
+				ready && (!screen.notFound || archived) && lessons.length === 0
 					? m('p.teacher-home__empty', t('teacher.class.empty'))
 					: null,
 				ready && lessons.length > 0
