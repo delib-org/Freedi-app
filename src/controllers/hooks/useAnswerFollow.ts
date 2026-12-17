@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Statement, StatementSubscription } from '@freedi/shared-types';
+import { NotificationFrequency, Statement, StatementSubscription } from '@freedi/shared-types';
 import { followAnswer, muteAnswer } from '@/controllers/db/subscriptions/followAndMute';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
+import { usePendingRecord } from '@/controllers/hooks/usePendingRecord';
 import { useOwnSubscription } from '@/controllers/hooks/useOwnSubscription';
 import { AnswerFollowReason, answerFollowReason, isFollowing } from '@/helpers/answerFollowState';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
@@ -18,9 +18,9 @@ interface AnswerFollow {
 /** Whether the signed-in person hears the replies under an answer, and the switch for it. */
 export function useAnswerFollow(answer: Statement): AnswerFollow {
 	const creator = useAppSelector(creatorSelector);
-	const answerRecord = useOwnSubscription(answer.statementId);
+	const saved = useOwnSubscription(answer.statementId);
+	const { shown: answerRecord, hasFailed, save } = usePendingRecord(saved);
 	const questionRecord = useOwnSubscription(answer.parentId);
-	const [hasFailed, setHasFailed] = useState(false);
 
 	const reason =
 		answerRecord === undefined || questionRecord === undefined
@@ -32,13 +32,15 @@ export function useAnswerFollow(answer: Statement): AnswerFollow {
 				});
 
 	const toggle = (): void => {
-		if (!creator || reason === undefined || answerRecord === undefined) return;
-		setHasFailed(false);
-		const saving = isFollowing(reason)
-			? muteAnswer(answer, creator)
-			: followAnswer(answer, creator, answerRecord);
-		// Logged by the controller; the live record puts the shown state back.
-		saving.catch(() => setHasFailed(true));
+		if (!creator || reason === undefined || saved === undefined) return;
+		if (isFollowing(reason)) {
+			save({ notificationFrequency: NotificationFrequency.NONE }, muteAnswer(answer, creator));
+		} else {
+			save(
+				{ notificationFrequency: undefined, getInAppNotification: true },
+				followAnswer(answer, creator, saved),
+			);
+		}
 	};
 
 	return { reason, answerRecord, hasFailed, toggle };

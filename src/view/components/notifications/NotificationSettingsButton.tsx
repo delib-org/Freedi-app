@@ -8,6 +8,7 @@ import {
 import BellIcon from '@/assets/icons/bellIcon.svg?react';
 import BellSlashIcon from '@/assets/icons/bellSlashIcon.svg?react';
 import { useOwnSubscription } from '@/controllers/hooks/useOwnSubscription';
+import { usePendingRecord } from '@/controllers/hooks/usePendingRecord';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import MenuOption from '@/view/components/menu/MenuOption';
 import NotificationPreferences from './NotificationPreferences';
@@ -31,13 +32,13 @@ const NotificationSettingsButton: FC<NotificationSettingsButtonProps> = ({
 	startsOpen = false,
 }) => {
 	const { t } = useTranslation();
-	const record = useOwnSubscription(statement.statementId);
+	const { shown, hasFailed, save } = usePendingRecord(useOwnSubscription(statement.statementId));
 	const [isOpen, setIsOpen] = useState(startsOpen);
 
 	const isQuestion = statement.statementType === StatementType.question;
-	const level = questionNotifyLevelOf(record);
+	const level = questionNotifyLevelOf(shown);
 	// Silenced by choice or with every channel off: the same test as for an answer.
-	const Icon = isAnswerMuted(record) ? BellSlashIcon : BellIcon;
+	const Icon = isAnswerMuted(shown) ? BellSlashIcon : BellIcon;
 
 	return (
 		<>
@@ -53,7 +54,12 @@ const NotificationSettingsButton: FC<NotificationSettingsButtonProps> = ({
 			</MenuOption>
 			{isOpen && (
 				<div className={styles.inlinePanel}>
-					<NotificationPreferences statement={statement} record={record} />
+					<NotificationPreferences
+						statement={statement}
+						record={shown}
+						hasFailed={hasFailed}
+						save={save}
+					/>
 				</div>
 			)}
 		</>

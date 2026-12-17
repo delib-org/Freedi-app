@@ -107,7 +107,6 @@ export function listenToOwnSubscription(
 			(snap) => onChange(snap.exists() ? (snap.data() as StatementSubscription) : null),
 			(error) => {
 				onChange(null);
-				if (error.code === 'permission-denied') return;
 				logError(error, {
 					operation: 'subscriptions.ownSubscription.listenToOwnSubscription',
 					userId,

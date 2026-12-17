@@ -8,7 +8,8 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { AnswerFollowReason, isDecidedByQuestion, isFollowing } from '@/helpers/answerFollowState';
 import MenuOption from '@/view/components/menu/MenuOption';
 
-const MENU_ICON_STYLE = { width: '24px' };
+// Same icon width the other header menu rows use, so the labels line up.
+const HEADER_ICON_STYLE = { width: '24px' };
 
 /** [state, reason] keys for the line under the action; the reason is optional. */
 const STATE_LINE: Record<AnswerFollowReason, readonly string[]> = {
@@ -29,6 +30,8 @@ function actionKey(reason: AnswerFollowReason): string {
 
 interface AnswerFollowRowProps {
 	answer: Statement;
+	/** In a header menu, whose icons are wider than a card menu's. */
+	isInHeader?: boolean;
 	/** Called when the row leaves for the question, so its menu can close. */
 	onLeave?: () => void;
 }
@@ -37,7 +40,7 @@ interface AnswerFollowRowProps {
  * "Follow this answer" / "Mute this answer": one menu row that is the switch and
  * says why. When the question decides, it opens the question's panel instead.
  */
-const AnswerFollowRow: FC<AnswerFollowRowProps> = ({ answer, onLeave }) => {
+const AnswerFollowRow: FC<AnswerFollowRowProps> = ({ answer, isInHeader = false, onLeave }) => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { reason, hasFailed, toggle } = useAnswerFollow(answer);
@@ -56,7 +59,7 @@ const AnswerFollowRow: FC<AnswerFollowRowProps> = ({ answer, onLeave }) => {
 		<MenuOption
 			label={t(reason ? actionKey(reason) : 'Notifications')}
 			hint={hasFailed ? t('Could not save. Please try again.') : stateLine}
-			icon={<Icon style={MENU_ICON_STYLE} />}
+			icon={<Icon style={isInHeader ? HEADER_ICON_STYLE : undefined} />}
 			onOptionClick={handlePress}
 			disabled={reason === undefined}
 		/>

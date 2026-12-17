@@ -1,6 +1,6 @@
 # Main app: Follow and mute — IA spec
 
-Status: draft, for Tal's approval. Nothing is built.
+Status: approved by Tal 2026-12-17 (with the recommendations of section 12). Built on local `dev`, not deployed.
 Date: 2026-12-17
 Source: `docs/plans/refactoring/follow-architecture-plan.md`, section 2 and step 4
 Supersedes: in `main-option-notify-prompt.md`, only the settings panel part and "Answer-level panels are unchanged". The prompt itself stays.

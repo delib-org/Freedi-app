@@ -139,11 +139,19 @@ describe('a question: what, then how', () => {
 		);
 	});
 
-	it('a refused save says so', async () => {
+	it('shows the level at once, while it is still being saved', async () => {
+		setLevel.mockReturnValue(new Promise(() => undefined));
+		await openPanel(question);
+		fireEvent.click(screen.getByLabelText('notify.level.everything'));
+		expect(screen.getByLabelText('notify.level.everything')).toBeChecked();
+	});
+
+	it('a refused save puts the level back and says so', async () => {
 		setLevel.mockRejectedValue(new Error('offline'));
 		await openPanel(question);
 		fireEvent.click(screen.getByLabelText('notify.level.quiet'));
 		expect(await screen.findByRole('alert')).toHaveTextContent('Could not save');
+		expect(screen.getByLabelText('notify.level.quiet')).not.toBeChecked();
 	});
 });
 

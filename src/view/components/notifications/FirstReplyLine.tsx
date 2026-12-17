@@ -9,6 +9,7 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { AnswerFollowReason } from '@/helpers/answerFollowState';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
 import { RootState } from '@/redux/store';
+import styles from './FirstReplyLine.module.scss';
 import { getCurrentTimestamp } from '@/utils/firebaseUtils';
 
 interface NowFollowingProps {
@@ -41,6 +42,7 @@ const NowFollowing: FC<NowFollowingProps> = ({ answer, replyTimes }) => {
 	return (
 		<InlineNote
 			variant="info"
+			className={styles.line}
 			action={
 				<Button text={t('notify.answer.mute')} variant="secondary" size="small" onClick={toggle} />
 			}

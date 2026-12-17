@@ -1,5 +1,6 @@
-import { FC, useState } from 'react';
+import { FC } from 'react';
 import {
+	NotificationFrequency,
 	QuestionNotifyLevel,
 	questionNotifyLevelOf,
 	Statement,
@@ -19,21 +20,33 @@ import ChannelChoice from './ChannelChoice';
 import QuestionLevelChoice from './QuestionLevelChoice';
 import styles from './notificationPreferences.module.scss';
 
+/** How each level reads on the record, to show it while it is being saved. */
+const LEVEL_FIELDS: Record<QuestionNotifyLevel, Partial<StatementSubscription>> = {
+	[QuestionNotifyLevel.everything]: { notifyOnAllReplies: true, notificationFrequency: undefined },
+	[QuestionNotifyLevel.normal]: { notifyOnAllReplies: undefined, notificationFrequency: undefined },
+	[QuestionNotifyLevel.quiet]: { notificationFrequency: NotificationFrequency.NONE },
+};
+
 interface NotificationPreferencesProps {
 	statement: Statement;
 	/** The person's own record: undefined while loading, null when there is none. */
 	record: StatementSubscription | null | undefined;
+	hasFailed: boolean;
+	save: (fields: Partial<StatementSubscription>, saving: Promise<void>) => void;
 }
 
 /**
  * The notification panel of a question (what, then how) or a space (how only).
- * Saved at once. What is shown is the live record, so a refused save puts the
- * choice back by itself. IA: docs/ia/main-follow-and-mute.md.
+ * Saved at once. IA: docs/ia/main-follow-and-mute.md.
  */
-const NotificationPreferences: FC<NotificationPreferencesProps> = ({ statement, record }) => {
+const NotificationPreferences: FC<NotificationPreferencesProps> = ({
+	statement,
+	record,
+	hasFailed,
+	save,
+}) => {
 	const { t } = useTranslation();
 	const creator = useAppSelector(creatorSelector);
-	const [hasFailed, setHasFailed] = useState(false);
 
 	if (!creator) return null;
 	if (record === undefined) {
@@ -44,12 +57,6 @@ const NotificationPreferences: FC<NotificationPreferencesProps> = ({ statement, 
 	const level = isQuestion ? questionNotifyLevelOf(record) : undefined;
 	const hasChosen = !isQuestion || level !== undefined;
 
-	const save = (saving: Promise<void>): void => {
-		setHasFailed(false);
-		// Already logged by the controller.
-		saving.catch(() => setHasFailed(true));
-	};
-
 	return (
 		<div className={styles.notificationPreferences}>
 			{isQuestion && (
@@ -57,8 +64,12 @@ const NotificationPreferences: FC<NotificationPreferencesProps> = ({ statement, 
 					level={level}
 					newAnswers={record?.notifyOnNewAnswers !== false}
 					repliesToMine={record?.notifyOnReplies !== false}
-					onLevel={(next) => save(setQuestionNotifyLevel(statement, creator, next, record))}
-					onTick={(key, value) => save(setAnswerNotifyChoice(statement, creator, key, value))}
+					onLevel={(next) =>
+						save(LEVEL_FIELDS[next], setQuestionNotifyLevel(statement, creator, next, record))
+					}
+					onTick={(key, value) =>
+						save({ [key]: value }, setAnswerNotifyChoice(statement, creator, key, value))
+					}
 				/>
 			)}
 			{statement.statementType === StatementType.group && (
@@ -69,7 +80,9 @@ const NotificationPreferences: FC<NotificationPreferencesProps> = ({ statement, 
 				record={record}
 				isOff={!hasChosen}
 				warnWhenAllOff={hasChosen && level !== QuestionNotifyLevel.quiet}
-				onChannel={(channel, on) => save(setNotifyChannel(statement, creator, channel, on))}
+				onChannel={(channel, on) =>
+					save({ [channel]: on }, setNotifyChannel(statement, creator, channel, on))
+				}
 			/>
 			{hasFailed && (
 				<InlineNote variant="error">{t('Could not save. Please try again.')}</InlineNote>

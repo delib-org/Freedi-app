@@ -158,7 +158,7 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 				isFollowMeActive={isFollowMeActive}
 				notificationItem={
 					isAnswer ? (
-						<AnswerFollowRow answer={statement} onLeave={() => setIsMenuOpen(false)} />
+						<AnswerFollowRow isInHeader answer={statement} onLeave={() => setIsMenuOpen(false)} />
 					) : (
 						<NotificationSettingsButton statement={statement} startsOpen={sentToNotifications} />
 					)
