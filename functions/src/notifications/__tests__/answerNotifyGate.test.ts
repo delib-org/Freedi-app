@@ -1,6 +1,6 @@
 import {
 	StatementType,
-	type Role,
+	Role,
 	Statement,
 	type StatementSubscription,
 } from '@freedi/shared-types';
