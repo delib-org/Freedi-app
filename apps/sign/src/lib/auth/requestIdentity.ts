@@ -22,6 +22,7 @@ import { verifyAuthHeader, verifySessionCookieValue, VerifiedUser } from '@/lib/
 import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
 import { getAnonymousDisplayName, SignUser } from '@/lib/utils/user';
 import { SECURE_UID_COOKIE, SESSION_COOKIE } from './sessionCookies';
+import { isSessionCookieRevoked } from './revokedSessions';
 
 const SERVER_MINTED_ANON_ID = /^anon_\d+_[a-z0-9]+$/;
 const STATUS_UNAUTHORIZED = 401;
@@ -38,7 +39,7 @@ export interface ParticipantIdentity {
 }
 
 export interface VerifyOptions {
-  /** Also ask Firebase whether the session was revoked (network call; admin paths). */
+  /** Also check the session was not revoked or signed out (network calls; admin paths). */
   checkRevoked?: boolean;
 }
 
@@ -56,7 +57,12 @@ async function verifyRequest(request: NextRequest, checkRevoked: boolean): Promi
   const bearerUser = await verifyAuthHeader(request.headers.get('authorization'), checkRevoked);
   if (bearerUser) return bearerUser;
 
-  return verifySessionCookieValue(request.cookies.get(SESSION_COOKIE)?.value, checkRevoked);
+  const sessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
+  const sessionUser = await verifySessionCookieValue(sessionCookie, checkRevoked);
+  if (!sessionUser || !sessionCookie || !checkRevoked) return sessionUser;
+
+  // Firebase only knows about revoked refresh tokens; a single signed-out cookie is ours.
+  return (await isSessionCookieRevoked(sessionCookie)) ? null : sessionUser;
 }
 
 export function getVerifiedIdentity(
