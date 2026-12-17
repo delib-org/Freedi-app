@@ -11,7 +11,7 @@ import { captureException } from '@/lib/sentry';
  * The console's way back (docs/ia/join-class-lesson-plan.md 5): up to the lesson's plan
  * screen, named after the plan. "סיום השיעור" returns there too. An old lesson is its own
  * plan (named after itself). While the plan's title loads, or if it cannot be read, the link
- * still goes to the plan and is named "מערך השיעור" (`classPlan.parent`). With no lesson
+ * still goes to the plan and is named "תוכנית המשחק" (`classPlan.parent`). With no lesson
  * loaded there is no parent: back is the home (`/t`) and the bar shows the home chip only.
  */
 

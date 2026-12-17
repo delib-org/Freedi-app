@@ -11,11 +11,12 @@ The screens and the code use different words for the same things. Code identifie
 | On the screen (he / en) | What it is | In the code, keys and routes |
 |---|---|---|
 | כיתה / class | A school class: the same students all year. | `class`, `agoraClasses`, `classId`, `className` |
-| מערך שיעור / lesson plan | What the teacher prepares: a scenario. | `plan`, `classPlan`, `classPlans/{planId}`, keys `classPlan.*`, `teacher.new*` |
+| תוכנית משחק / game plan (was מערך שיעור / lesson plan, see §17) | What the teacher prepares: a scenario. It exists, so it is a noun: "תוכניות המשחק". | `plan`, `classPlan`, `classPlans/{planId}`, keys `classPlan.*`, `teacher.new*` |
+| תכנון משחק / game planning (§17) | The act and the screen of building or editing a plan ("תכנון המשחק" / "Plan the game"). Not an object. | `plan.title_*`, `teacher.row.plan`, route `/t/plan/...` |
 | פעילות / activity | One dilemma with its questions, inside a lesson plan. Named on screen only when a plan has two or more. | **`game`**, `planGame`, `ClassGame`, `gameId`, keys `game.*`, `teacher.lesson.game_label` |
 | משחק / game | One run of a plan (or of one activity) with a class: it has a date, a join code and a state. | **`lesson`**, `classLesson`, `ClassLessonEntry`, `mainId`, keys `teacher.lesson.*`, `lesson.*`, `console.*` |
 
-Reading older sections of this spec and of join-class-lesson-plan.md: where they say "lesson" / "שיעור" for a run, the screen now says "משחק" / "game"; where they say "game" / "משחק" for a part of a plan, the screen now says "פעילות" / "activity". "מערך שיעור" / "lesson plan" is unchanged.
+Reading older sections of this spec and of join-class-lesson-plan.md: where they say "lesson" / "שיעור" for a run, the screen now says "משחק" / "game"; where they say "game" / "משחק" for a part of a plan, the screen now says "פעילות" / "activity". "מערך שיעור" / "lesson plan" is now "תוכנית משחק" / "game plan" (§17).
 
 Tal: "the UX/UI of the teachers lesson and classes is horrible", "make sure it is easy to archive and delete lessons and classes".
 
@@ -485,3 +486,32 @@ Rules:
 1. Co-teachers: the callable can add and remove them; the class page does not offer it yet.
 2. Renaming a class does not rename it on games already played (each game keeps the class name it was started with). Should old games follow the new name?
 3. The grade field: wanted in the form?
+
+## 17. Game plan and game planning (2026-12-17, Tal's decision, task t3)
+
+Tal: "Game (actively playing) and Game Plans/ing", then "when a teacher is planning it will be game planning, while there are game plans which were created". Texts only, all 7 locales. No key, route, type or stored field was renamed.
+
+### Rules
+
+- A plan that exists (lists, cards, pickers, archive, confirms, counts) is a **תוכנית משחק** (feminine; plural תוכניות משחק; with the article "תוכנית המשחק"). English "game plan(s)".
+- Building or editing it is **תכנון משחק** / "תכנון המשחק" (en: "Plan the game"). It names the act and the screen, never the object.
+- **פעילות** stays for one part of a multi-activity plan; **משחק** stays for a run with a class.
+
+### Renamed strings (Hebrew)
+
+| Was | Now | Keys |
+|---|---|---|
+| מערך שיעור חדש | תוכנית משחק חדשה | `teacher.new` |
+| שם מערך השיעור | שם תוכנית המשחק | `teacher.new.title_label` |
+| עוד אין מערכי שיעור. תנו שם לראשון: | עוד אין תוכניות משחק. תנו שם לראשונה: | `teacher.home.empty` |
+| 1. מערך שיעור · 2. שאלות · 3. משחק עם כיתה… | 1. תוכנית משחק · 2. שאלות · 3. משחק עם כיתה… | `teacher.home.how` |
+| אין מערך שיעור בשם הזה / מוצגים {{n}} מערכי שיעור | אין תוכנית משחק בשם הזה / מוצגות {{n}} תוכניות משחק | `teacher.home.filter_none`, `teacher.home.filter_count` |
+| מערך השיעור / מערכי השיעור | תוכנית המשחק / תוכניות המשחק | `classPlan.parent`, `classPlan.list_title` |
+| מאיזה מערך שיעור? | מאיזו תוכנית משחק? | `teacher.lesson.plan_label` |
+| ארכיון: מערכי שיעור | ארכיון: תוכניות משחק | `teacher.archive.plans` |
+| מערך השיעור הזה בארכיון | תוכנית המשחק הזאת בארכיון | `classPlan.archived` |
+| מערך השיעור יימחק יחד עם כל הפעילויות שלו… | תוכנית המשחק תימחק יחד עם כל הפעילויות שלה… | `teacher.delete.body_plan` |
+| …אפשר להכין מערכי שיעור ולהתחיל משחק בלי כיתה | …אפשר להכין תוכניות משחק ולהתחיל משחק בלי כיתה | `access.pending_text` |
+| הכנת הפעילות | תכנון המשחק | `plan.title_game`, `teacher.row.plan` |
+| הכנת המשחק הזה | תכנון המשחק הזה | `plan.title_lesson` |
+| Studio: ליצור מערכי שיעור ולהתחיל איתה שיעורים | ליצור תוכניות משחק ולהתחיל איתה משחקים | the English sentence in `TeachThisClass.tsx` is its key; its text now says "game plans" and "games" |

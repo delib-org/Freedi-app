@@ -1,8 +1,8 @@
 // Arabic strings of the settings screen of an activity and of one game. Spread LAST into ../ar.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'تجهيز النشاط',
-	'plan.title_lesson': 'تجهيز هذه اللعبة',
+	'plan.title_game': 'تخطيط اللعبة',
+	'plan.title_lesson': 'تخطيط هذه اللعبة',
 	'plan.help': 'السؤال وحده إلزامي. يمكنكم تخطّي الباقي.',
 	'plan.game_note':
 		'التغييرات هنا تنطبق على الألعاب الجديدة. اللعبة التي فتحتموها سابقًا لن تتغيّر.',
@@ -65,7 +65,7 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'هادئ وبسيط',
 	'plan.save': 'حفظ',
 	'plan.saved': 'تم حفظ كل شيء',
-	'teacher.row.plan': 'تجهيز النشاط',
+	'teacher.row.plan': 'تخطيط اللعبة',
 };
 
 export default planSettings;

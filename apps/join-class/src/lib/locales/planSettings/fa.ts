@@ -1,8 +1,8 @@
 // Persian strings of the settings screen of an activity and of one game. Spread LAST into ../fa.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'آماده‌سازی فعالیت',
-	'plan.title_lesson': 'آماده‌سازی همین بازی',
+	'plan.title_game': 'برنامه‌ریزی بازی',
+	'plan.title_lesson': 'برنامه‌ریزی همین بازی',
 	'plan.help': 'فقط پرسش الزامی است. بقیه را می‌توانید رد کنید.',
 	'plan.game_note':
 		'تغییرها اینجا برای بازی‌های تازه اعمال می‌شوند. بازی‌ای که پیش‌تر باز کرده‌اید تغییر نمی‌کند.',
@@ -67,7 +67,7 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'آرام و ساده',
 	'plan.save': 'ذخیره',
 	'plan.saved': 'همه‌چیز ذخیره شد',
-	'teacher.row.plan': 'آماده‌سازی فعالیت',
+	'teacher.row.plan': 'برنامه‌ریزی بازی',
 };
 
 export default planSettings;

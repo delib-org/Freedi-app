@@ -99,7 +99,7 @@ afterEach(() => {
 describe('the actions of a lesson row', () => {
 	it('offers only what the state allows', () => {
 		mount(lesson());
-		expect(actions()).toEqual(['archive']);
+		expect(actions()).toEqual(['pause', 'archive']);
 		mount(lesson({ stepIndex: 3 }));
 		expect(actions()).toEqual(['pause', 'restart']);
 		mount(lesson({ status: 'paused', stepIndex: 3 }));

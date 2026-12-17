@@ -120,7 +120,7 @@ export function pickGame(step: PickerStep, gameId: string): PickerMove | null {
 	return { step: { kind: 'class', planId: step.planId, gameId, viaGames: true }, focus: 'lead' };
 }
 
-/** "+ מערך שיעור חדש" at the end of the plan list. */
+/** "+ תוכנית משחק חדשה" at the end of the plan list. */
 export function chooseNewPlan(step: PickerStep): PickerMove | null {
 	if (step.kind !== 'plan') return null;
 

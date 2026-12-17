@@ -1,8 +1,8 @@
 // German strings of the settings screen of an activity and of one game. Spread LAST into ../de.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Die Aktivität vorbereiten',
-	'plan.title_lesson': 'Dieses Spiel vorbereiten',
+	'plan.title_game': 'Das Spiel planen',
+	'plan.title_lesson': 'Dieses Spiel planen',
 	'plan.help': 'Nur die Frage ist Pflicht. Alles andere können Sie überspringen.',
 	'plan.game_note':
 		'Änderungen hier gelten für neue Spiele. Ein Spiel, das Sie schon geöffnet haben, bleibt, wie es ist.',
@@ -66,7 +66,7 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'Ruhig und schlicht',
 	'plan.save': 'Speichern',
 	'plan.saved': 'Alles gespeichert',
-	'teacher.row.plan': 'Die Aktivität vorbereiten',
+	'teacher.row.plan': 'Das Spiel planen',
 };
 
 export default planSettings;

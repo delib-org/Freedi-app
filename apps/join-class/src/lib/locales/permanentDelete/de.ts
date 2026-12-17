@@ -7,7 +7,7 @@ const permanentDelete: Record<string, string> = {
 	'teacher.delete.body_lesson':
 		'Das Spiel wird gelöscht, zusammen mit allem, was die Schülerinnen und Schüler darin geschrieben und bewertet haben: Antworten, Erwiderungen, Bewertungen und Stimmen, die Tische und der Beitrittscode.',
 	'teacher.delete.body_plan':
-		'Der Unterrichtsplan wird samt allen Aktivitäten, deren Fragen und Einführungen gelöscht.',
+		'Der Spielplan wird samt allen Aktivitäten, deren Fragen und Einführungen gelöscht.',
 	'teacher.delete.body_game': 'Die Aktivität wird samt ihren Fragen und ihrer Einführung gelöscht.',
 	'teacher.delete.irreversible': 'Das lässt sich nicht rückgängig machen.',
 	'teacher.delete.busy': 'Löschen …',

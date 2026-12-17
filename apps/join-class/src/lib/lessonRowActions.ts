@@ -15,6 +15,7 @@ import { lessonRemovable } from './removalTargets';
 /**
  * What a teacher can do to one lesson from a list, without opening its console
  * (docs/ia/join-class-teacher-home.md 14). Only the moves the lesson's state allows are offered.
+ * A live game can always be paused, even before its first step moves; a paused one is activated.
  * Pause and resume are the console's own status callable; "start again" is the console's own step
  * move (`moveToStep`) aimed at the first step, so everything the students did is kept.
  */
@@ -31,7 +32,7 @@ function started(entry: ActionState): boolean {
 export function lessonRowActionsOf(entry: ActionState): LessonRowAction[] {
 	const actions: LessonRowAction[] = [];
 	if (entry.status === 'paused') actions.push('resume');
-	else if (entry.status === 'live' && started(entry)) actions.push('pause');
+	else if (entry.status === 'live') actions.push('pause');
 	if (started(entry)) actions.push('restart');
 	if (lessonRemovable(entry)) actions.push('archive');
 

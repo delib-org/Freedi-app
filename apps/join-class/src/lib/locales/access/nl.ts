@@ -34,7 +34,7 @@ const access: Record<string, string> = {
 	'access.another_school': 'Je bent al goedgekeurd als docent. Deze aanvraag is voor deze school.',
 	'access.without_link': 'Aanvragen zonder link',
 	'access.pending_text':
-		'Je aanvraag is verstuurd. Kom terug naar deze pagina om het antwoord te zien. Intussen kun je lesplannen voorbereiden en spellen zonder klas starten.',
+		'Je aanvraag is verstuurd. Kom terug naar deze pagina om het antwoord te zien. Intussen kun je spelplannen voorbereiden en spellen zonder klas starten.',
 };
 
 export default access;
