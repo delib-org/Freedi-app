@@ -41,9 +41,13 @@ export async function followRepliedItem(
 	// The author has (or is about to get) an admin record of their own.
 	if (replier.uid === parent.creator.uid) return;
 
+	const item: Statement = { ...parent, creator: withoutEmail(parent.creator) };
+	// The copied latest replies carry their writers' emails.
+	delete item.lastSubStatements;
+
 	try {
 		const record = createSubscription({
-			statement: { ...parent, creator: withoutEmail(parent.creator) },
+			statement: item,
 			user: replier,
 			role: Role.member,
 			getInAppNotification: true,

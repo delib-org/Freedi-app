@@ -54,9 +54,12 @@ describe('followRepliedItem', () => {
 		});
 	});
 
-	it('stores nobody’s email address', async () => {
-		await followRepliedItem(db(), reply, answer);
+	it('stores nobody’s email address, the earlier repliers’ included', async () => {
+		const earlier = statementOf({ statementId: 'earlier' }, 'someone');
+		await followRepliedItem(db(), reply, { ...answer, lastSubStatements: [earlier] });
 		expect(JSON.stringify(recordOf('replier'))).not.toContain('@');
+		// Firestore refuses a field set to undefined.
+		expect(recordOf('replier')?.statement).not.toHaveProperty('lastSubStatements');
 	});
 
 	it('leaves a record they already have as it is', async () => {
