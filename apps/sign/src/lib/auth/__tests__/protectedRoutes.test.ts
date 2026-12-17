@@ -14,6 +14,9 @@ jest.mock('@/lib/firebase/admin', () => ({
   verifySessionCookieValue: jest.fn(),
   getFirestoreAdmin: jest.fn(),
 }));
+jest.mock('@/lib/auth/revokedSessions', () => ({
+  isSessionCookieRevoked: jest.fn().mockResolvedValue(false),
+}));
 jest.mock('@/lib/utils/adminAccess', () => ({
   checkAdminAccess: jest.fn(),
   checkDocumentAccess: jest.fn(),
