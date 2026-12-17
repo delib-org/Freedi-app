@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthAdmin, verifyAuthHeader } from '@/lib/firebase/admin';
 import { getVerifiedIdentity } from '@/lib/auth/requestIdentity';
+import { revokeSessionCookie } from '@/lib/auth/revokedSessions';
 import {
   SECURE_UID_COOKIE,
   SESSION_COOKIE,
@@ -23,10 +24,11 @@ export interface SessionResponse {
 
 /**
  * GET /api/auth/session
- * Returns the verified session status. A bare `_uid` cookie is not a session.
+ * Returns the verified session status. A bare `_uid` cookie is not a session,
+ * and neither is a revoked or signed-out one.
  */
 export async function GET(request: NextRequest): Promise<NextResponse<SessionResponse>> {
-  const verified = await getVerifiedIdentity(request);
+  const verified = await getVerifiedIdentity(request, { checkRevoked: true });
 
   return NextResponse.json({
     authenticated: Boolean(verified),
@@ -72,9 +74,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 /**
  * DELETE /api/auth/session
- * Clears the user's session cookies (logout)
+ * Signs out: records this session cookie as revoked on the server, so a copy
+ * taken earlier stops working too, then clears the cookies in the browser.
+ * Other devices and other Freedi apps stay signed in.
  */
-export async function DELETE(): Promise<NextResponse> {
+export async function DELETE(request: NextRequest): Promise<NextResponse> {
+  await revokeSessionCookie(request.cookies.get(SESSION_COOKIE)?.value);
+
   const response = NextResponse.json({ success: true });
   const expired = { path: '/', maxAge: 0 };
 

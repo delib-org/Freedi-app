@@ -3,6 +3,7 @@
  */
 import { NextRequest } from 'next/server';
 import { getAuthAdmin, verifyAuthHeader } from '@/lib/firebase/admin';
+import { revokeSessionCookie } from '@/lib/auth/revokedSessions';
 import { DELETE, POST } from '../../../../app/api/auth/session/route';
 import { POST as clearSession } from '../../../../app/api/auth/clear-session/route';
 
@@ -10,6 +11,10 @@ jest.mock('@/lib/firebase/admin', () => ({
   verifyAuthHeader: jest.fn(),
   verifySessionCookieValue: jest.fn(),
   getAuthAdmin: jest.fn(),
+}));
+jest.mock('@/lib/auth/revokedSessions', () => ({
+  revokeSessionCookie: jest.fn(),
+  isSessionCookieRevoked: jest.fn(),
 }));
 jest.mock('@/lib/utils/adminAccess', () => ({
   checkAdminAccess: jest.fn(),
@@ -30,6 +35,12 @@ function sessionPost(headers: Record<string, string>, body?: string): NextReques
   return new NextRequest('http://localhost/api/auth/session', { method: 'POST', headers, body });
 }
 
+function signOutRequest(cookie?: string): NextRequest {
+  const headers: Record<string, string> = cookie ? { cookie } : {};
+
+  return new NextRequest('http://localhost/api/auth/session', { method: 'DELETE', headers });
+}
+
 describe('session routes', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -39,12 +50,25 @@ describe('session routes', () => {
   });
 
   it.each([
-    ['sign-out', () => DELETE()],
+    ['sign-out', () => DELETE(signOutRequest())],
     ['clear-session', () => clearSession()],
   ])('%s expires the session cookie and _uid', async (_name, call) => {
     expect(expiredCookieNames(await call())).toEqual(
       expect.arrayContaining(['__session', '_uid', 'sessionUid', 'userId', 'userDisplayName'])
     );
+  });
+
+  it('sign-out revokes the session cookie on the server, not only in the browser', async () => {
+    await DELETE(signOutRequest('__session=signed-session'));
+
+    expect(revokeSessionCookie).toHaveBeenCalledWith('signed-session');
+  });
+
+  it('sign-out without a session cookie still clears the browser', async () => {
+    const response = await DELETE(signOutRequest());
+
+    expect(revokeSessionCookie).toHaveBeenCalledWith(undefined);
+    expect(expiredCookieNames(response)).toContain('__session');
   });
 
   it('sets an HttpOnly session and a readable marker together', async () => {
