@@ -6386,5 +6386,6 @@
   "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "De klas gaat naar ‘Gearchiveerde klassen’. Spellen en resultaten blijven bewaard en je kunt de klas op elk moment herstellen.",
   "Could not rename the class. Please try again.": "De klas kon niet worden hernoemd. Probeer het opnieuw.",
   "Could not restore the class. Please try again.": "De klas kon niet worden hersteld. Probeer het opnieuw.",
-  "Archived classes ({{count}})": "Gearchiveerde klassen ({{count}})"
+  "Archived classes ({{count}})": "Gearchiveerde klassen ({{count}})",
+  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "Er kon meer dan één antwoord worden aangevinkt, dus de percentages kunnen samen meer dan 100% zijn."
 }
