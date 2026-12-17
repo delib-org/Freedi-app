@@ -7,11 +7,13 @@ import StatementChatMore from '@/view/pages/statement/components/chat/components
 import {
 	SimpleStatement,
 	StatementSubscription,
+	StatementType,
 	statementToSimpleStatement,
 } from '@freedi/shared-types';
 import { getTime } from '@/controllers/general/helpers';
 import { getTitle } from './updateMainCard/UpdateMainCard';
 import BranchBell from '@/view/components/atomic/atoms/BranchBell/BranchBell';
+import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useBranchBell } from '@/controllers/hooks/useBranchBell';
 import { statementSelector } from '@/redux/statements/statementsSlice';
 
@@ -20,6 +22,7 @@ interface Props {
 }
 
 const MainCard: FC<Props> = ({ subscription }) => {
+	const { t } = useTranslation();
 	// Overlay: prefer fresh Statement from Redux, fall back to subscription snapshot
 	const freshStatement = useSelector(statementSelector(subscription.statementId));
 	const simpleStatement = freshStatement
@@ -56,7 +59,16 @@ const MainCard: FC<Props> = ({ subscription }) => {
 								e.stopPropagation();
 							}}
 						>
-							<BranchBell state={bellState} size="small" onFrequencyChange={onFrequencyChange} />
+							<BranchBell
+								state={bellState}
+								size="small"
+								onFrequencyChange={onFrequencyChange}
+								silenceLabel={
+									simpleStatement.statementType === StatementType.question
+										? t('notify.level.quiet')
+										: undefined
+								}
+							/>
 						</div>
 						<div onClick={(e) => e.stopPropagation()}>
 							<StatementChatMore statement={simpleStatement} />

@@ -3,10 +3,10 @@ import Modal from '@/view/components/atomic/molecules/Modal/Modal';
 import Checkbox from '@/view/components/atomic/atoms/Checkbox/Checkbox';
 import { Button } from '@/view/components/atomic/atoms/Button';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
+import { PushState } from './pushState';
 import styles from './AnswerNotifyPrompt.module.scss';
 
 /** What the device can do about push, decided when the prompt opens. */
-export type PushState = 'granted' | 'default' | 'denied' | 'ios-install' | 'unsupported';
 
 export interface AnswerNotifyPromptProps {
 	isOpen: boolean;

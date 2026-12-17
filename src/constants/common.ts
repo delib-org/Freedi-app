@@ -92,6 +92,8 @@ export const UI = {
 	POPOVER_VIEWPORT_MARGIN: 8,
 	POPOVER_ARROW_INSET: 16,
 	TOOLTIP_DELAY: 500,
+	// How long "You now follow this answer" stays after a first reply.
+	FIRST_REPLY_LINE_DURATION: 12000,
 	// Minimum gap between two animated list reorders. Live evaluation updates
 	// can reshuffle a consensus ranking many times a second; coalescing them
 	// keeps the FLIP glide followable and stops the measure-storm that used to

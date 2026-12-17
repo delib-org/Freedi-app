@@ -37,6 +37,10 @@ jest.mock('@/services/notificationService', () => ({
 	},
 }));
 jest.mock('@/utils/errorHandling', () => ({ logError: jest.fn() }));
+jest.mock('@/utils/firestorePersistenceFallback', () => ({ guardUnsubscribe: (u: unknown) => u }));
+jest.mock('@/controllers/utils/subscribeWhenAuthenticated', () => ({
+	subscribeWhenAuthenticated: jest.fn(),
+}));
 
 import {
 	markAnswerPromptClosed,
@@ -92,7 +96,8 @@ describe('answerNotifyChoices', () => {
 	});
 
 	describe('markAnswerPromptClosed (dismiss)', () => {
-		it('writes the marker only: no choices, no permission request', async () => {
+		it('on an existing record writes the marker only: no choices, no permission request', async () => {
+			getDocMock.mockResolvedValue(snap({ statementId: 'q1' }));
 			await markAnswerPromptClosed(question, creator);
 			const [ref, data] = questionWrites()[0];
 			expect(ref.id).toBe('u1--q1');
@@ -102,10 +107,22 @@ describe('answerNotifyChoices', () => {
 			expect(requestPermission).not.toHaveBeenCalled();
 		});
 
+		it('with no earlier record saves new answers as off, so "Not now" does not start them', async () => {
+			getDocMock.mockResolvedValue(snap());
+			await markAnswerPromptClosed(question, creator);
+			expect(questionWrites()[0][1]).toMatchObject({
+				notifyOnNewAnswers: false,
+				notifyPromptClosedAt: 1000,
+			});
+		});
+
 		it('updates the existing document (the create helper returns early when it exists)', async () => {
 			await markAnswerPromptClosed(question, creator);
 			expect(setStatementSubscriptionToDBMock).toHaveBeenCalledWith(
-				expect.objectContaining({ statement: question, creator }),
+				expect.objectContaining({
+					statement: question,
+					creator: expect.objectContaining({ uid: 'u1' }),
+				}),
 			);
 			expect(updateDocMock).toHaveBeenCalled();
 		});

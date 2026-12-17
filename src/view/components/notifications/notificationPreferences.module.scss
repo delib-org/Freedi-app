@@ -1,232 +1,110 @@
 .notificationPreferences {
-	background: var(--card-default);
-	border-radius: 8px;
-	padding: 1.5rem;
-	max-width: 500px;
-	margin: 0 auto;
-	position: relative;
-	
-	// Mobile adjustments
-	@media (max-width: 768px) {
-		padding: 2rem 1rem 1.5rem;
-		border-radius: 0;
-		max-width: 100%;
-		
-		// Add drag handle for mobile bottom sheet
-		&::before {
-			content: '';
-			position: absolute;
-			top: 0.75rem;
-			left: 50%;
-			transform: translateX(-50%);
-			width: 40px;
-			height: 4px;
-			background-color: var(--border-light);
-			border-radius: 2px;
-		}
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1rem;
+	color: var(--text-body);
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+}
+
+.sectionTitle {
+	margin: 0 0 0.25rem;
+	padding: 0;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: var(--text-title);
+}
+
+.caption {
+	display: block;
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--text-caption);
+}
+
+.notChosen {
+	margin: 0 0 0.25rem;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--text-body);
+}
+
+.level {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 3.25rem;
+	cursor: pointer;
+}
+
+.levelInput {
+	flex-shrink: 0;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+	accent-color: var(--btn-primary);
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--btn-primary);
+		outline-offset: 2px;
 	}
+}
 
-	&.loading {
-		text-align: center;
-		color: var(--text-secondary);
-		padding: 2rem;
+.levelName {
+	display: block;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	color: var(--text-title);
+}
+
+.ticks {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding-block: 0.25rem 0.75rem;
+	padding-inline-start: 2rem;
+}
+
+.channel {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+	padding-block: 0.25rem;
+}
+
+// Name at the start, switch at the end, as in the other menu rows.
+.channelToggle {
+	flex-direction: row-reverse;
+	justify-content: space-between;
+	width: 100%;
+	min-height: 2.75rem;
+}
+
+.permission {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+
+	ol {
+		padding-inline-start: 1.25rem;
 	}
+}
 
-	h3 {
-		margin: 0 0 0.5rem 0;
-		color: var(--text-primary);
-		font-size: 1.25rem;
-	}
-
-	.sectionTitle {
-		margin: 1.5rem 0 0.5rem 0;
-		font-size: 1rem;
-		font-weight: 500;
-		color: var(--text-primary);
-	}
-
-	.description {
-		color: var(--text-secondary);
-		margin: 0 0 1.5rem 0;
-		font-size: 0.875rem;
-	}
-
-	.preferenceItem {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 1rem 0;
-		border-bottom: 1px solid var(--border-light);
-
-		&:last-of-type {
-			border-bottom: none;
-		}
-
-		.preferenceInfo {
-			display: flex;
-			align-items: flex-start;
-			gap: 1rem;
-			flex: 1;
-
-			.icon {
-				width: 24px;
-				height: 24px;
-				color: var(--primary-color);
-				flex-shrink: 0;
-				margin-top: 0.125rem;
-			}
-
-			div {
-				flex: 1;
-
-				h4 {
-					margin: 0 0 0.25rem 0;
-					font-size: 1rem;
-					color: var(--text-primary);
-					font-weight: 500;
-				}
-
-				p {
-					margin: 0;
-					font-size: 0.875rem;
-					color: var(--text-secondary);
-					line-height: 1.4;
-					
-					&.warningText {
-						color: #ff9800;
-						font-size: 0.75rem;
-						margin-top: 0.25rem;
-						font-weight: 500;
-					}
-				}
-			}
-		}
-	}
-
-	.switch {
-		position: relative;
-		display: inline-block;
-		width: 48px;
-		height: 24px;
-		flex-shrink: 0;
-
-		input {
-			opacity: 0;
-			width: 0;
-			height: 0;
-
-			&:checked + .slider {
-				background-color: var(--primary-color, #4CAF50);
-
-				&:before {
-					transform: translateX(24px);
-				}
-			}
-
-			&:disabled + .slider {
-				opacity: 0.5;
-				cursor: not-allowed;
-			}
-		}
-
-		.slider {
-			position: absolute;
-			cursor: pointer;
-			top: 0;
-			left: 0;
-			right: 0;
-			bottom: 0;
-			background-color: var(--switch-bg, #ccc);
-			transition: 0.3s;
-			border-radius: 24px;
-
-			&:before {
-				position: absolute;
-				content: "";
-				height: 18px;
-				width: 18px;
-				left: 3px;
-				bottom: 3px;
-				background-color: white;
-				transition: 0.3s;
-				border-radius: 50%;
-			}
-		}
-	}
-
-	.savingIndicator {
-		text-align: center;
-		color: var(--text-secondary);
-		font-size: 0.875rem;
-		margin: 1rem 0 0 0;
-		font-style: italic;
-	}
-
-	.quietHoursSection {
-		margin-top: 1.5rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--border-light);
-
-		h4 {
-			margin: 0 0 0.5rem 0;
-			font-size: 1rem;
-			color: var(--text-primary);
-			font-weight: 500;
-		}
-
-		.quietHoursDescription {
-			color: var(--text-secondary);
-			font-size: 0.875rem;
-			margin-bottom: 1rem;
-		}
-
-		.quietHoursToggle {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			margin-bottom: 1rem;
-		}
-
-		.timeInputs {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
-			flex-wrap: wrap;
-
-			.timeGroup {
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
-
-				label {
-					color: var(--text-secondary);
-					font-size: 0.875rem;
-				}
-
-				input[type="time"] {
-					padding: 0.5rem;
-					border: 1px solid var(--border-light);
-					border-radius: 4px;
-					font-size: 0.875rem;
-					background: var(--input-active);
-					color: var(--text-primary);
-
-					&:disabled {
-						opacity: 0.5;
-						cursor: not-allowed;
-					}
-				}
-			}
-
-			.separator {
-				color: var(--text-secondary);
-			}
-		}
-
-		.timezoneNote {
-			margin-top: 0.75rem;
-			font-size: 0.75rem;
-			color: var(--text-secondary);
-		}
-	}
+.generalLink {
+	font-size: 0.8125rem;
+	color: var(--text-title);
+	text-decoration: underline;
 }

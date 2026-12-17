@@ -3,6 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Statement, StatementType } from '@freedi/shared-types';
 import SolutionMenu from '../SolutionMenu';
 
+jest.mock('@/view/components/notifications/AnswerFollowRow', () => ({
+	__esModule: true,
+	default: () => null,
+}));
 jest.mock('lucide-react', () => ({
 	ArrowUpRight: () => null,
 	FileSignature: () => null,

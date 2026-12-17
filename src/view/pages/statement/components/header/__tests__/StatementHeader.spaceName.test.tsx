@@ -97,6 +97,10 @@ jest.mock('@/view/components/notificationBtn/NotificationBtn', () => ({
 	__esModule: true,
 	default: () => null,
 }));
+jest.mock('@/view/components/notifications/AnswerFollowRow', () => ({
+	__esModule: true,
+	default: () => null,
+}));
 jest.mock('@/view/components/notifications/NotificationSettingsButton', () => ({
 	__esModule: true,
 	default: () => null,

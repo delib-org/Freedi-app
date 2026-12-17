@@ -48,8 +48,8 @@ interface HeaderMenuProps {
 	variant?: 'default' | 'tint';
 	/** When set, the menu has an "Open in Sign" row right after Share. */
 	signUrl?: string;
-	/** Extra rows appended to the menu (e.g. notification settings). */
-	extraItems?: ReactNode;
+	/** The notification choice for this screen, right after Share. */
+	notificationItem?: ReactNode;
 }
 
 const HeaderMenu: FC<HeaderMenuProps> = ({
@@ -72,7 +72,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 	isFollowMeActive,
 	variant = 'default',
 	signUrl,
-	extraItems,
+	notificationItem,
 }) => {
 	const [showLanguagePopover, setShowLanguagePopover] = useState(false);
 	const [showMaps, setShowMaps] = useState(false);
@@ -234,6 +234,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					icon={<ShareIcon style={menuIconStyle} />}
 					onOptionClick={onShare}
 				/>
+				{notificationItem}
 				{signUrl && (
 					<MenuOption
 						label={t('Open in Sign')}
@@ -247,7 +248,9 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				{isAdmin && (
 					<>
 						<MenuOption
-							label={isFollowMeActive ? t('Stop Follow Me') : t('Follow Me')}
+							label={
+								isFollowMeActive ? t('Stop bringing everyone') : t('Bring everyone to my screen')
+							}
 							icon={<FollowMe style={menuIconStyle} />}
 							onOptionClick={onFollowMe}
 						/>
@@ -268,7 +271,6 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 						/>
 					</>
 				)}
-				{extraItems}
 				{isTint && languageRow}
 			</Menu>
 

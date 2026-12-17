@@ -2,24 +2,17 @@ import { useMemo, useCallback } from 'react';
 import { useAppSelector } from './reduxHooks';
 import { NotificationFrequency } from '@freedi/shared-types';
 import type { StatementSubscription } from '@freedi/shared-types';
-import {
-	updateBranchPreference,
-	updateSubscriptionFrequency,
-} from '@/controllers/db/engagement/db_branchPreferences';
+import { updateSubscriptionFrequency } from '@/controllers/db/engagement/db_branchPreferences';
 import type { BranchBellState } from '@/view/components/atomic/atoms/BranchBell/BranchBell';
 
 /**
- * Hook to manage branch notification bell state.
+ * Hook to manage the notification bell of a space or top-level question.
  * Reads the current frequency from the subscription data and provides
  * a handler to update it.
  *
  * @param topParentId - The top-level discussion ID
- * @param branchId - The specific branch statement ID (optional - if omitted, controls the whole discussion)
  */
-export function useBranchBell(
-	topParentId: string,
-	branchId?: string,
-): {
+export function useBranchBell(topParentId: string): {
 	state: BranchBellState;
 	onFrequencyChange: (frequency: NotificationFrequency) => void;
 } {
@@ -32,29 +25,19 @@ export function useBranchBell(
 
 		if (!subscription) return 'unsubscribed';
 
-		// Check branch-specific preference first
-		if (branchId && subscription.branchPreferences?.[branchId]) {
-			return frequencyToState(subscription.branchPreferences[branchId].frequency);
-		}
-
-		// Fall back to discussion-level preference
 		if (subscription.notificationFrequency) {
 			return frequencyToState(subscription.notificationFrequency);
 		}
 
 		// Default: subscribed with instant
 		return 'instant';
-	}, [subscriptions, topParentId, branchId]);
+	}, [subscriptions, topParentId]);
 
 	const onFrequencyChange = useCallback(
 		(frequency: NotificationFrequency) => {
-			if (branchId) {
-				updateBranchPreference(topParentId, branchId, frequency);
-			} else {
-				updateSubscriptionFrequency(topParentId, frequency);
-			}
+			updateSubscriptionFrequency(topParentId, frequency);
 		},
-		[topParentId, branchId],
+		[topParentId],
 	);
 
 	return { state, onFrequencyChange };

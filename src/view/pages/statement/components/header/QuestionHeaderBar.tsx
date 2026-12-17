@@ -1,5 +1,5 @@
-import { FC, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import { FC, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Screen, Statement, StatementType } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
@@ -10,6 +10,7 @@ import { signLinkFor } from '@/utils/signLink';
 import { buildStatementPath } from '@/routes/statementPaths';
 import ApproveMembers from '@/view/components/approveMembers/WaitingList';
 import NotificationBtn from '@/view/components/notificationBtn/NotificationBtn';
+import AnswerFollowRow from '@/view/components/notifications/AnswerFollowRow';
 import NotificationSettingsButton from '@/view/components/notifications/NotificationSettingsButton';
 import HeaderMenu from '../nav/top/headerMenu/HeaderMenu';
 import { HOME_PATH } from '@/view/components/atomic/organisms/BottomNav/bottomNavModel';
@@ -35,7 +36,7 @@ interface QuestionHeaderBarProps {
 /**
  * Top row of the question header: back · space name · שיתוף · ⚙ מארח/ת, then
  * the inbox and the menu (maps, follow me, invite, research, settings,
- * notification settings, language, disconnect — everything the old top nav had).
+ * language, disconnect) and, after Share, what to notify me about here.
  */
 const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 	statement,
@@ -63,6 +64,24 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 	// floating bar "+" any more, so the menu carries it (signed-in people only).
 	const canAskQuestion = !!user && statement.statementType === StatementType.group;
 	const isFollowMeActive = !!topParent?.followMe && topParent.followMe !== '';
+
+	const isAnswer = statement.statementType === StatementType.option;
+
+	// Someone pressed an answer's row whose state is decided here, on its
+	// question: open the panel for them, once (a reload must not repeat it).
+	const location = useLocation();
+	const asksForNotifications =
+		(location.state as { openNotifications?: boolean } | null)?.openNotifications === true;
+	const [sentToNotifications, setSentToNotifications] = useState(false);
+	useEffect(() => {
+		if (!asksForNotifications || isAnswer) return;
+		setSentToNotifications(true);
+		setIsMenuOpen(true);
+		navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+	}, [asksForNotifications, isAnswer]);
+	useEffect(() => {
+		if (!isMenuOpen && !asksForNotifications) setSentToNotifications(false);
+	}, [isMenuOpen]);
 
 	function goToScreen(target: Screen | 'settings') {
 		setIsMenuOpen(false);
@@ -137,7 +156,13 @@ const QuestionHeaderBar: FC<QuestionHeaderBarProps> = ({
 						: undefined
 				}
 				isFollowMeActive={isFollowMeActive}
-				extraItems={<NotificationSettingsButton statementId={statement.statementId} asMenuRow />}
+				notificationItem={
+					isAnswer ? (
+						<AnswerFollowRow answer={statement} onLeave={() => setIsMenuOpen(false)} />
+					) : (
+						<NotificationSettingsButton statement={statement} startsOpen={sentToNotifications} />
+					)
+				}
 			/>
 		</div>
 	);

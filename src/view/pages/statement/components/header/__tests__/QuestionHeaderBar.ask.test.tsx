@@ -6,7 +6,14 @@ import { OpenAskQuestionContext } from '@/controllers/hooks/useOpenAskQuestion';
 
 let mockUser: { uid: string } | null = { uid: 'u1' };
 
-jest.mock('react-router', () => ({ useNavigate: () => jest.fn() }));
+jest.mock('@/view/components/notifications/AnswerFollowRow', () => ({
+	__esModule: true,
+	default: () => null,
+}));
+jest.mock('react-router', () => ({
+	useNavigate: () => jest.fn(),
+	useLocation: () => ({ pathname: '/statement/s1', search: '', state: null }),
+}));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
 	useTranslation: () => ({ t: (key: string) => key, currentLanguage: 'en' }),
 }));

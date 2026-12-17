@@ -16,6 +16,7 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useRouteTargets } from '@/controllers/statementRouter/useRouteTargets';
 import Menu from '@/view/components/menu/Menu';
 import MenuOption from '@/view/components/menu/MenuOption';
+import AnswerFollowRow from '@/view/components/notifications/AnswerFollowRow';
 import RoutePicker from '@/view/components/statementRouter/RoutePicker/RoutePicker';
 import { Statement, StatementType } from '@freedi/shared-types';
 import { useSelector } from 'react-redux';
@@ -95,6 +96,9 @@ const SolutionMenu: FC<Props> = ({
 				isCardMenu={true}
 				isNavMenu={false}
 			>
+				{isOption && (
+					<AnswerFollowRow answer={statement} onLeave={() => setIsCardMenuOpen(false)} />
+				)}
 				{signLink && (
 					<MenuOption
 						label={t('Open in Sign')}

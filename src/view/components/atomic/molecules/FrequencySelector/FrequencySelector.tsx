@@ -20,6 +20,9 @@ export interface FrequencySelectorProps {
 	/** Called when the popover should close */
 	onClose: () => void;
 
+	/** What silence is called here: Quiet on a question, Off on a space. */
+	silenceLabel?: string;
+
 	/** Additional CSS classes */
 	className?: string;
 }
@@ -56,9 +59,9 @@ const FREQUENCY_OPTIONS: FrequencyOption[] = [
 	},
 	{
 		frequency: NotificationFrequency.NONE,
-		labelKey: 'Mute',
+		labelKey: 'Off',
 		descriptionKey: 'No notifications',
-		fallbackLabel: 'Mute',
+		fallbackLabel: 'Off',
 		fallbackDescription: 'No notifications',
 	},
 ];
@@ -67,6 +70,7 @@ const FrequencySelector: React.FC<FrequencySelectorProps> = ({
 	currentFrequency,
 	onSelect,
 	onClose,
+	silenceLabel,
 	className,
 }) => {
 	const popoverRef = useRef<HTMLDivElement>(null);
@@ -188,7 +192,9 @@ const FrequencySelector: React.FC<FrequencySelectorProps> = ({
 						>
 							<div className="frequency-selector__option-content">
 								<span className="frequency-selector__label">
-									{t(option.labelKey) || option.fallbackLabel}
+									{(option.frequency === NotificationFrequency.NONE && silenceLabel) ||
+										t(option.labelKey) ||
+										option.fallbackLabel}
 								</span>
 								<span className="frequency-selector__description" id={descId}>
 									{t(option.descriptionKey) || option.fallbackDescription}

@@ -1,138 +1,198 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import { Statement, StatementType } from '@freedi/shared-types';
-import { creatorSlice, setCreator } from '@/redux/creator/creatorSlice';
-import { statementsSlice, setStatement } from '@/redux/statements/statementsSlice';
+import { ReactElement } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import {
+	NotificationFrequency,
+	QuestionNotifyLevel,
+	Statement,
+	StatementSubscription,
+	StatementType,
+} from '@freedi/shared-types';
 
-const readState = jest.fn();
-const setChoice = jest.fn();
-const permission = jest.fn();
+type RecordState = StatementSubscription | null | undefined;
+let mockRecords: Record<string, RecordState> = {};
+const setLevel = jest.fn();
+const setChannel = jest.fn();
+const setTick = jest.fn();
+const follow = jest.fn();
+const mute = jest.fn();
+const general = jest.fn();
+const mockNavigate = jest.fn();
+const mockCreator = { uid: 'u1', displayName: 'U' };
 
+jest.mock('react-router', () => ({
+	...jest.requireActual('react-router'),
+	useNavigate: () => mockNavigate,
+}));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
 	useTranslation: () => ({ t: (key: string) => key, currentLanguage: 'en' }),
 }));
+jest.mock('@/controllers/hooks/reduxHooks', () => ({ useAppSelector: () => mockCreator }));
+jest.mock('@/controllers/hooks/useOwnSubscription', () => ({
+	useOwnSubscription: (id: string) => mockRecords[id],
+}));
 jest.mock('@/controllers/db/subscriptions/answerNotifyChoices', () => ({
-	readAnswerNotifyState: (...a: unknown[]) => readState(...a),
-	setAnswerNotifyChoice: (...a: unknown[]) => setChoice(...a),
+	setAnswerNotifyChoice: (...a: unknown[]) => setTick(...a),
 }));
-jest.mock('@/services/notificationService', () => ({
-	notificationService: {
-		isSupported: () => permission() !== 'unsupported',
-		safeGetPermission: () => permission(),
-		getToken: () => null,
-		registerForStatementNotifications: jest.fn(),
-		initialize: jest.fn(),
-		requestPermission: jest.fn(),
-	},
+jest.mock('@/controllers/db/subscriptions/followAndMute', () => ({
+	setQuestionNotifyLevel: (...a: unknown[]) => setLevel(...a),
+	setNotifyChannel: (...a: unknown[]) => setChannel(...a),
+	followAnswer: (...a: unknown[]) => follow(...a),
+	muteAnswer: (...a: unknown[]) => mute(...a),
 }));
-jest.mock('@/controllers/db/subscriptions/setSubscriptions', () => ({
-	updateNotificationPreferences: jest.fn(),
+jest.mock('@/controllers/db/notificationSettings/db_notificationSettings', () => ({
+	getNotificationSettings: () => general(),
 }));
-jest.mock('firebase/auth', () => ({ getAuth: () => ({ currentUser: null }) }));
-jest.mock('firebase/firestore', () => ({ doc: jest.fn(), getDoc: jest.fn() }));
-jest.mock('@/controllers/db/config', () => ({ DB: {} }));
+jest.mock('@/services/notificationService', () => ({ notificationService: {} }));
+jest.mock('../answerNotifyPrompt/pushState', () => ({ detectPushState: () => 'granted' }));
+jest.mock('@/redux/creator/creatorSlice', () => ({ creatorSelector: jest.fn() }));
 jest.mock('@/utils/errorHandling', () => ({ logError: jest.fn() }));
 
+import AnswerFollowRow from '../AnswerFollowRow';
 import NotificationSettingsButton from '../NotificationSettingsButton';
 
-const creator = { uid: 'u1', displayName: 'U', email: '', photoURL: '' };
-const question = {
-	statementId: 'q1',
-	statement: 'Q',
-	statementType: StatementType.question,
-} as Statement;
-const answer = {
-	statementId: 'a1',
-	statement: 'A',
-	parentId: 'q1',
-	statementType: StatementType.option,
-} as Statement;
+const make = (statementId: string, statementType: StatementType) =>
+	({ statementId, statementType, parentId: 'q1', creator: { uid: 'other' } }) as Statement;
+const question = make('q1', StatementType.question);
+const answer = make('a1', StatementType.option);
+const record = (fields: Partial<StatementSubscription> = {}) =>
+	({ getInAppNotification: true, ...fields }) as StatementSubscription;
 
-function setup(statementId: string) {
-	const store = configureStore({
-		reducer: { creator: creatorSlice.reducer, statements: statementsSlice.reducer },
-		middleware: (getDefault) => getDefault({ serializableCheck: false, immutableCheck: false }),
+async function renderInRouter(element: ReactElement): Promise<void> {
+	await act(async () => {
+		render(<MemoryRouter>{element}</MemoryRouter>);
 	});
-	store.dispatch(setCreator(creator));
-	store.dispatch(setStatement(question));
-	store.dispatch(setStatement(answer));
-	render(
-		<Provider store={store}>
-			<NotificationSettingsButton statementId={statementId} />
-		</Provider>,
-	);
 }
+const openPanel = (statement: Statement) =>
+	renderInRouter(<NotificationSettingsButton statement={statement} startsOpen />);
 
-async function openPanel(): Promise<void> {
-	fireEvent.click(await screen.findByTitle('Notification settings'));
-}
+beforeEach(() => {
+	jest.clearAllMocks();
+	mockRecords = { q1: null, a1: null, s1: null };
+	for (const fn of [setLevel, setChannel, setTick, follow, mute]) fn.mockResolvedValue(undefined);
+	general.mockResolvedValue({ defaultChannels: { inApp: true, push: true, email: true } });
+});
 
-describe('Notification settings: what to notify me about', () => {
-	beforeEach(() => {
-		jest.clearAllMocks();
-		permission.mockReturnValue('granted');
-		readState.mockResolvedValue({ asked: false });
-		setChoice.mockResolvedValue(undefined);
+describe('a question: what, then how', () => {
+	it('with nothing chosen says so, ticks no level and locks the channels', async () => {
+		await openPanel(question);
+		expect(screen.getByText('notify.level.none')).toBeInTheDocument();
+		screen.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked());
+		expect(screen.getByLabelText('In-App Notifications')).toBeDisabled();
+		expect(screen.queryByText('notify.channel.allOff')).toBeNull();
 	});
 
-	it('absent choices display as ticked (today the person is notified)', async () => {
-		setup('q1');
-		await openPanel();
-		expect(await screen.findByText('What to notify me about')).toBeInTheDocument();
-		expect(screen.getByLabelText('Replies to my answers')).toBeChecked();
-		expect(screen.getByLabelText('New answers to this question')).toBeChecked();
-	});
-
-	it('shows saved choices', async () => {
-		readState.mockResolvedValue({ asked: true, replies: false, newAnswers: true });
-		setup('q1');
-		await openPanel();
-		await waitFor(() => expect(screen.getByLabelText('Replies to my answers')).not.toBeChecked());
-		expect(screen.getByLabelText('New answers to this question')).toBeChecked();
-	});
-
-	it('a toggle is saved at once', async () => {
-		setup('q1');
-		await openPanel();
-		fireEvent.click(await screen.findByLabelText('New answers to this question'));
-		await waitFor(() =>
-			expect(setChoice).toHaveBeenCalledWith(
-				expect.objectContaining({ statementId: 'q1' }),
-				creator,
-				'notifyOnNewAnswers',
-				false,
-			),
+	it('saves a level at once', async () => {
+		await openPanel(question);
+		fireEvent.click(screen.getByLabelText('notify.level.everything'));
+		expect(setLevel).toHaveBeenCalledWith(
+			question,
+			mockCreator,
+			QuestionNotifyLevel.everything,
+			null,
 		);
 	});
 
-	it('a failed save puts the box back', async () => {
-		setChoice.mockRejectedValue(new Error('offline'));
-		setup('q1');
-		await openPanel();
-		const box = await screen.findByLabelText('Replies to my answers');
-		fireEvent.click(box);
-		await waitFor(() => expect(setChoice).toHaveBeenCalled());
-		await waitFor(() => expect(screen.getByLabelText('Replies to my answers')).toBeChecked());
+	it('shows the level beside the row name, and the two ticks under Normal only', async () => {
+		mockRecords.q1 = record({ notifyOnReplies: false });
+		await openPanel(question);
+		expect(screen.getByRole('button', { name: /Notifications/ })).toHaveTextContent(
+			'notify.level.normal',
+		);
+		expect(screen.getByLabelText('New answers to this question')).toBeChecked();
+		const replies = screen.getByLabelText('Replies to my answers');
+		expect(replies).not.toBeChecked();
+		fireEvent.click(replies);
+		expect(setTick).toHaveBeenCalledWith(question, mockCreator, 'notifyOnReplies', true);
 	});
 
-	it('stays reachable when push is blocked, undecided or unsupported', async () => {
-		for (const state of ['denied', 'default', 'unsupported']) {
-			permission.mockReturnValue(state);
-			const { unmount } = render(<div />);
-			unmount();
-			document.body.innerHTML = '';
-			setup('q1');
-			await openPanel();
-			expect(await screen.findByText('What to notify me about')).toBeInTheDocument();
-			document.body.innerHTML = '';
-		}
+	it('hides the ticks on Everything', async () => {
+		mockRecords.q1 = record({ notifyOnAllReplies: true });
+		await openPanel(question);
+		expect(screen.queryByLabelText('Replies to my answers')).toBeNull();
 	});
 
-	it('an answer-level panel has no choices section (they belong to the question)', async () => {
-		setup('a1');
-		await openPanel();
-		await screen.findByText('How to notify me');
-		expect(screen.queryByText('What to notify me about')).toBeNull();
+	it('says when nothing can arrive, but not on Quiet', async () => {
+		mockRecords.q1 = record({ getInAppNotification: false });
+		await openPanel(question);
+		expect(screen.getByText('notify.channel.allOff')).toBeInTheDocument();
+	});
+
+	it('does not warn on Quiet', async () => {
+		mockRecords.q1 = record({
+			getInAppNotification: false,
+			notificationFrequency: NotificationFrequency.NONE,
+		});
+		await openPanel(question);
+		expect(screen.queryByText('notify.channel.allOff')).toBeNull();
+	});
+
+	it('a channel off in the general settings is locked and leads there', async () => {
+		general.mockResolvedValue({ defaultChannels: { inApp: true, push: true, email: false } });
+		mockRecords.q1 = record({ getEmailNotification: true });
+		await openPanel(question);
+		expect(screen.getByLabelText('Email Notifications')).toBeDisabled();
+		expect(screen.getByLabelText('Email Notifications')).not.toBeChecked();
+		expect(screen.getByText('notify.channel.offGenerally')).toHaveAttribute(
+			'href',
+			'/my/check-notifications',
+		);
+	});
+
+	it('a refused save says so', async () => {
+		setLevel.mockRejectedValue(new Error('offline'));
+		await openPanel(question);
+		fireEvent.click(screen.getByLabelText('notify.level.quiet'));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Could not save');
+	});
+});
+
+it('a space has channels only, and says it is for this space', async () => {
+	await openPanel(make('s1', StatementType.group));
+	expect(screen.getByText('notify.space.scope')).toBeInTheDocument();
+	expect(screen.queryByRole('radio')).toBeNull();
+	fireEvent.click(screen.getByLabelText('In-App Notifications'));
+	expect(setChannel).toHaveBeenCalledWith(
+		expect.objectContaining({ statementId: 's1' }),
+		mockCreator,
+		'getInAppNotification',
+		true,
+	);
+});
+
+describe('an answer: one row', () => {
+	it('offers Follow when nothing reaches the person', async () => {
+		await renderInRouter(<AnswerFollowRow answer={answer} />);
+		const row = screen.getByRole('button', { name: /notify.answer.follow/ });
+		expect(row).toHaveTextContent('notify.answer.notFollowing');
+		fireEvent.click(row);
+		expect(follow).toHaveBeenCalledWith(answer, mockCreator, null);
+	});
+
+	it('offers Mute to a follower and says why they follow', async () => {
+		mockRecords.a1 = record();
+		await renderInRouter(<AnswerFollowRow answer={answer} />);
+		const row = screen.getByRole('button', { name: /notify.answer.mute/ });
+		expect(row).toHaveTextContent('notify.answer.following: notify.answer.whyTookPart');
+		fireEvent.click(row);
+		expect(mute).toHaveBeenCalledWith(answer, mockCreator);
+	});
+
+	it('on a Quiet question leads to the question instead of changing the answer', async () => {
+		mockRecords.q1 = record({ notificationFrequency: NotificationFrequency.NONE });
+		const onLeave = jest.fn();
+		await renderInRouter(<AnswerFollowRow answer={answer} onLeave={onLeave} />);
+		fireEvent.click(screen.getByRole('button', { name: /notify.answer.changeOnQuestion/ }));
+		expect(onLeave).toHaveBeenCalled();
+		expect(mockNavigate).toHaveBeenCalledWith('/statement/q1', {
+			state: { openNotifications: true },
+		});
+		expect(follow).not.toHaveBeenCalled();
+	});
+
+	it('waits until the state is known', async () => {
+		mockRecords.a1 = undefined;
+		await renderInRouter(<AnswerFollowRow answer={answer} />);
+		expect(screen.getByRole('button')).toBeDisabled();
 	});
 });

@@ -5,6 +5,10 @@ import TreeOptionNode from '../TreeOptionNode';
 
 const mockEvaluation = jest.fn();
 
+jest.mock('@/view/components/notifications/FirstReplyLine', () => ({
+	__esModule: true,
+	default: () => null,
+}));
 jest.mock('../TreeOptionNode.module.scss', () => ({
 	__esModule: true,
 	default: new Proxy({}, { get: (_target, key) => key }),

@@ -28,6 +28,9 @@ export interface BranchBellProps {
 	/** Called when frequency changes */
 	onFrequencyChange: (frequency: NotificationFrequency) => void;
 
+	/** What silence is called in the list; Off when left out. */
+	silenceLabel?: string;
+
 	/** Additional CSS classes */
 	className?: string;
 
@@ -70,6 +73,7 @@ const BranchBell: React.FC<BranchBellProps> = ({
 	size = 'medium',
 	disabled = false,
 	onFrequencyChange,
+	silenceLabel,
 	className,
 	ariaLabel,
 }) => {
@@ -133,6 +137,7 @@ const BranchBell: React.FC<BranchBellProps> = ({
 					currentFrequency={stateToFrequency(state)}
 					onSelect={handleSelect}
 					onClose={handleClose}
+					silenceLabel={silenceLabel}
 				/>
 			)}
 		</div>

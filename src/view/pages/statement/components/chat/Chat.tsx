@@ -5,6 +5,7 @@ import { StatementContext } from '../../StatementCont';
 import styles from './Chat.module.scss';
 import TreeOptionNode from '../treeView/components/TreeOptionNode/TreeOptionNode';
 import TreeMessageNode from '../treeView/components/TreeMessageNode/TreeMessageNode';
+import FirstReplyLine from '@/view/components/notifications/FirstReplyLine';
 import ChatInput from './components/input/ChatInput';
 import NewMessages from './components/newMessages/NewMessages';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
@@ -328,6 +329,9 @@ const Chat: FC<ChatProps> = ({ sideChat = false, numberOfSubStatements = 0, show
 
 			{statement && showInput && (
 				<div className={sideChat ? styles.sideChatInputWrapper : styles.input}>
+					{statement.statementType === StatementType.option && (
+						<FirstReplyLine key={statement.statementId} answer={statement} />
+					)}
 					<ChatInput statement={statement} sideChat={sideChat} />
 				</div>
 			)}

@@ -222,7 +222,7 @@ const ClusterBoard: FC<Props> = ({
 		statementSubscriptionSelector(subject.topParentId ?? subject.statementId),
 	);
 	// The board owner (subject creator) is always an admin of the board, even
-	// before their subscription role loads — mirrors StatementTopNav.
+	// before their subscription role loads.
 	const isAdmin = isAdminRole(subscription?.role) || (!!user && subject.creatorId === user.uid);
 	const { canSee: canSeeScores, facts } = useQuestionScoreAccess(subject, { isHost: isAdmin });
 	const scoreViewer = { ...facts, isHost: facts.isHost || isAdmin };

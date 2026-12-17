@@ -4,6 +4,8 @@ import { Statement } from '@freedi/shared-types';
 import { Layers, Sparkles, Tags, ChevronDown, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { statementsSelector } from '@/redux/statements/statementsSlice';
+import FirstReplyLine from '@/view/components/notifications/FirstReplyLine';
+import { getCurrentTimestamp } from '@/utils/firebaseUtils';
 import { isAuthorized } from '@/controllers/general/helpers';
 import { handleAddStatement } from '@/view/pages/statement/components/chat/components/input/StatementInputCont';
 import { logError } from '@/utils/errorHandling';
@@ -73,6 +75,7 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 	const [isCardMenuOpen, setIsCardMenuOpen] = useState(false);
 	const [showReplyInput, setShowReplyInput] = useState(false);
 	const [replyText, setReplyText] = useState('');
+	const [repliedSince, setRepliedSince] = useState<number>();
 	// Synthesis-only: collapse the source list under a "Built from N ideas"
 	// toggle so the proposal text is the dominant element of the node.
 	const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -107,6 +110,7 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 		if (!replyText.trim()) return;
 
 		try {
+			setRepliedSince((since) => since ?? getCurrentTimestamp());
 			handleAddStatement(replyText, statement);
 			setReplyText('');
 			setShowReplyInput(false);
@@ -449,6 +453,7 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 						)}
 					</>
 				)}
+				{repliedSince !== undefined && <FirstReplyLine answer={statement} since={repliedSince} />}
 				<div className={styles['tree-option-node__footer']}>
 					<div className={styles['tree-option-node__evaluation']}>
 						<Evaluation
