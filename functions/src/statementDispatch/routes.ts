@@ -11,6 +11,7 @@ import { fn_updateQueueConsensus } from '../fn_updateQueueConsensus';
 import { updateOptionInMassConsensus } from '../fn_massConsensus';
 import { mirrorQuestionStatusToSurvey } from '../organizations/studio/mirrorQuestionStatusToSurvey';
 import { onVoteUpdate } from '../fn_popperHebbian_onVote';
+import { onStatementBecameContainer } from '../onStatementBecameContainer';
 import { STATEMENT_GATES, StatementChange, StatementGate } from './routeGates';
 
 export type StatementWriteEvent = FirestoreEvent<
@@ -83,6 +84,9 @@ export const STATEMENT_ROUTES: readonly StatementRoute[] = [
 	}),
 	route('mirrorQuestionStatusToSurvey', 'update', 'statementId', mirrorQuestionStatusToSurvey),
 	route('onVoteUpdate', 'update', 'statementId', onVoteUpdate),
+	route('onStatementBecameContainer', 'update', 'statementId', {
+		run: onStatementBecameContainer,
+	}),
 ];
 
 export function routeMatches(statementRoute: StatementRoute, change: StatementChange): boolean {

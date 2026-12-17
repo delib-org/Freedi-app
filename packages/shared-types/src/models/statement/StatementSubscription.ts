@@ -42,6 +42,7 @@ export const StatementSubscriptionSchema = object({
 	getEmailNotification: optional(boolean()),
 	getPushNotification: optional(boolean()),
 	coins: optional(number()), // In fair-Division, the coins the user has in this statement
+	inheritedFrom: optional(string()), // set on a host role copied from above: the space or question it came from
 	isDocument: optional(boolean()), // Marks this subscription as a Sign document for home page display
 	isBookmarked: optional(boolean()), // User bookmark for quick access filtering
 

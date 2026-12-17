@@ -477,11 +477,15 @@ export const listenToMembers =
 						}
 					});
 				},
-				(error) =>
+				(error) => {
+					// Expected for the author of an answer: only its hosts see who follows it.
+					if ((error as { code?: string })?.code === 'permission-denied') return;
 					logError(error, {
-						operation: 'statements.listenToStatements.unknown',
+						operation: 'statements.listenToStatements.listenToMembers',
+						statementId,
 						metadata: { message: 'Error in members listener:' },
-					}),
+					});
+				},
 				'query',
 			);
 		} catch (error) {

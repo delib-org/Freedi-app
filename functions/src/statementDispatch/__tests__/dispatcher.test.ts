@@ -29,6 +29,7 @@ jest.mock('../../organizations/studio/mirrorQuestionStatusToSurvey', () => ({
 	mirrorQuestionStatusToSurvey: { run: jest.fn() },
 }));
 jest.mock('../../fn_popperHebbian_onVote', () => ({ onVoteUpdate: { run: jest.fn() } }));
+jest.mock('../../onStatementBecameContainer', () => ({ onStatementBecameContainer: jest.fn() }));
 jest.mock('../../utils/errorHandling', () => ({ logError: jest.fn() }));
 
 import { queueDeliberation } from '../../deliberation/functions';
@@ -43,6 +44,7 @@ import { fn_updateQueueConsensus } from '../../fn_updateQueueConsensus';
 import { updateOptionInMassConsensus } from '../../fn_massConsensus';
 import { mirrorQuestionStatusToSurvey } from '../../organizations/studio/mirrorQuestionStatusToSurvey';
 import { onVoteUpdate } from '../../fn_popperHebbian_onVote';
+import { onStatementBecameContainer } from '../../onStatementBecameContainer';
 import { logError } from '../../utils/errorHandling';
 import { CUTOVER_NOT_SET, MIN_PLAUSIBLE_CUTOVER_MS } from '../cutover';
 import { dispatchStatementWrite } from '../onStatementWriteDispatch';
@@ -67,7 +69,11 @@ const HANDLERS: Record<string, RunMock> = {
 	updateOptionInMassConsensus: updateOptionInMassConsensus as unknown as RunMock,
 	mirrorQuestionStatusToSurvey: asRun(mirrorQuestionStatusToSurvey),
 	onVoteUpdate: asRun(onVoteUpdate),
+	onStatementBecameContainer: onStatementBecameContainer as unknown as RunMock,
 };
+
+/** Never had a trigger of their own, so the cutover check has nothing deployed to look for. */
+const BORN_AS_ROUTES: readonly string[] = ['onStatementBecameContainer'];
 
 const CUTOVER_PASSED = COMMIT_MS - 1;
 
@@ -193,7 +199,12 @@ describe('dispatchStatementWrite', () => {
 		) as { functions: string[]; minPlausibleCutoverMs: number };
 
 		expect([...config.functions].sort()).toEqual(
-			[...STATEMENT_ROUTES.map(({ name }) => name), 'onStatementWriteDispatch'].sort(),
+			[
+				...STATEMENT_ROUTES.map(({ name }) => name).filter(
+					(name) => !BORN_AS_ROUTES.includes(name),
+				),
+				'onStatementWriteDispatch',
+			].sort(),
 		);
 		expect(config.minPlausibleCutoverMs).toBe(MIN_PLAUSIBLE_CUTOVER_MS);
 	});

@@ -261,12 +261,24 @@ describe('subscription lifecycle (member count + userFeed)', () => {
 		mockDb.rowsOf(Collections.questionProgress).delete(DISCUSSION);
 		mockDb.resetCounters();
 
-		await expect(updateMemberCount(mockDb as never, DISCUSSION)).resolves.toBe(1);
+		await expect(updateMemberCount(mockDb as never, DISCUSSION)).resolves.toBeUndefined();
 		await leave(alice);
 
 		expect(mockDb.read(Collections.statements, DISCUSSION)).toBeUndefined();
 		expect(mockDb.read(Collections.questionProgress, DISCUSSION)).toBeUndefined();
 		expect(logError).not.toHaveBeenCalled();
+	});
+
+	it('keeps no member count on an answer, so a follow writes nothing to it', async () => {
+		const answer = {
+			statementId: DISCUSSION,
+			parentId: 'question-1',
+			topParentId: 'space',
+			statementType: StatementType.option,
+		};
+		mockDb.seed(Collections.statements, DISCUSSION, answer);
+		await updateMemberCount(mockDb as never, DISCUSSION);
+		expect(mockDb.read(Collections.statements, DISCUSSION)).toEqual(answer);
 	});
 
 	it('still reports a real failure while counting', async () => {
@@ -318,18 +330,6 @@ describe('subscription lifecycle (member count + userFeed)', () => {
 
 			expect(progress()?.members).toBe(20);
 			expect(memberCount()).toBe(20);
-		});
-
-		it('writes the count straight to statements that have no progress doc', async () => {
-			mockDb.seed(Collections.statements, DISCUSSION, {
-				statementId: DISCUSSION,
-				parentId: 'q1',
-				statementType: StatementType.option,
-			});
-			await joinMany(1, 21);
-
-			expect(memberCount()).toBe(21);
-			expect(progress()).toBeUndefined();
 		});
 
 		it('gives a nested group no progress doc, or Studio would list it as an activity', async () => {

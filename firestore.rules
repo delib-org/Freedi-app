@@ -2949,8 +2949,27 @@ service cloud.firestore {
         let statement = statementDataOf(statementId);
         return isClassLessonData(statement)
           ? classLessonReadOk(statementId, statement)
-          : (isInStatement(statementId) ||
-             (statement != null && hostsAbove(statementId, statement)));
+          : (isItemData(statement)
+              ? (hostsAbove(statementId, statement) || hostsAboveItem(statement))
+              : (isInStatement(statementId) ||
+                 (statement != null && hostsAbove(statementId, statement))));
+      }
+      // An answer or a message (packages/shared-types isContainer keeps the list).
+      // Its records are its author and the people following it, who are not shown
+      // each other: only the hosts above it read them all.
+      function isItemData(data) {
+        return data != null &&
+               !(data.get('statementType', '') in ['group', 'question', 'document']) &&
+               data.get('isDocument', false) != true &&
+               data.get('parentId', 'top') != 'top';
+      }
+      function hostsAboveItem(item) {
+        let parentId = item.get('parentId', 'top');
+        let parent = statementDataOf(parentId);
+        return parent != null &&
+               (isItemData(parent)
+                 ? subRoleAt(parent.get('parentId', 'top')) in ['admin', 'statement-creator']
+                 : subRoleAt(parentId) in ['admin', 'statement-creator']);
       }
 
       // No `resource == null` pass: whether a get finds a document is itself an

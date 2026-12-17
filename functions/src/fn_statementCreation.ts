@@ -22,6 +22,7 @@ import { onClassOptionCreated } from './classroom/autoEvaluations';
 import { logError } from './utils/errorHandling';
 import { recordMessageCreated } from './unread/messageCounter';
 import { setupAdminsForStatement } from './setupAdminsForStatement';
+import { followRepliedItem } from './followRepliedItem';
 import { splitStatementIntoParagraphs } from './fn_splitStatementIntoParagraphs';
 import { embedNewQuestion } from './services/question-embedding-store';
 import {
@@ -298,6 +299,8 @@ async function createNotificationsForStatement(statement: Statement): Promise<vo
 		// Fan out to subscribers via the shared, settings-aware path (in-app +
 		// push). Behaviour is unchanged for users without a settings doc.
 		await notifyStatementSubscribers(statement, parentStatement);
+
+		await followRepliedItem(db, statement, parentStatement);
 	} catch (error) {
 		logger.error('Error in createNotificationsForStatement:', error);
 		throw error;

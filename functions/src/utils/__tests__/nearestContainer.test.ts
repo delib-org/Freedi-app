@@ -1,7 +1,12 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { Collections, StatementType } from '@freedi/shared-types';
+import { Collections, Statement, StatementType } from '@freedi/shared-types';
 import { createFakeDb, FakeDb } from '../../progress/__tests__/fakeDb';
-import { levelsUpToContainer, MAX_LEVELS_TO_CONTAINER } from '../nearestContainer';
+import {
+	becameContainer,
+	levelsUpToContainer,
+	MAX_LEVELS_TO_CONTAINER,
+	nearestContainerAbove,
+} from '../nearestContainer';
 
 let fake: FakeDb;
 
@@ -50,5 +55,33 @@ describe('levelsUpToContainer', () => {
 		expect(await levels(seed('deep', 'n19', StatementType.statement))).toHaveLength(
 			MAX_LEVELS_TO_CONTAINER,
 		);
+	});
+});
+
+describe('nearestContainerAbove', () => {
+	const above = (statement: ReturnType<typeof seed>) =>
+		nearestContainerAbove(fake.db as unknown as Firestore, statement);
+
+	it('looks past an answer to the question above it', async () => {
+		seed('answer', 'q', StatementType.option);
+		expect(await above(seed('sub', 'answer', StatementType.question))).toBe('q');
+	});
+
+	it('names no answer as a container when the levels above are missing', async () => {
+		seed('answer', 'gone', StatementType.option);
+		expect(await above(seed('sub', 'answer', StatementType.question))).toBeUndefined();
+	});
+});
+
+describe('becameContainer', () => {
+	const option = { statementType: StatementType.option, parentId: 'q' } as Statement;
+	const question = { ...option, statementType: StatementType.question } as Statement;
+
+	it('is true only when an item turns into a container', () => {
+		expect(becameContainer(option, question)).toBe(true);
+		expect(becameContainer(option, { ...option, isDocument: true } as Statement)).toBe(true);
+		expect(becameContainer(question, option)).toBe(false);
+		expect(becameContainer(question, question)).toBe(false);
+		expect(becameContainer(undefined, question)).toBe(false);
 	});
 });
