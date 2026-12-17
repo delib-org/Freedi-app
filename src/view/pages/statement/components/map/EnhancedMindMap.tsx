@@ -17,12 +17,8 @@ import MindMapLoadingView from './MindMapLoadingView';
 // Hooks and utilities
 import { isAdmin } from '@/controllers/general/helpers';
 import { FilterType } from '@/controllers/general/sorting';
-import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useMapContext } from '@/controllers/hooks/useMap';
-import {
-	statementSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementSelector } from '@/redux/statements/statementsSlice';
 import { createMindMapTreeSelector } from '@/redux/statements/mindMapSelectors';
 
 // Services
@@ -36,6 +32,7 @@ import { MINDMAP_CONFIG } from '@/constants/mindMap';
 import { MindMapLoadingState } from '@/services/mindMap/types';
 import { logError } from '@/utils/errorHandling';
 import { Results } from '@freedi/shared-types';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 // Helper to convert MindMapNode to Results
 function convertMindMapNodeToResults(node: MindMapNode): Results {
@@ -53,23 +50,9 @@ const EnhancedMindMap: FC = () => {
 	const statement = useSelector(statementSelector(statementId));
 	const [statementParent, setStatementParent] = useState<typeof current>();
 
-	// Subscription management
-	const subscriptionStatementId = statementId;
-	const userSubscription = useAppSelector(
-		subscriptionStatementId
-			? statementSubscriptionSelector(subscriptionStatementId)
-			: () => undefined,
-	);
-
-	const rootStatementId = statement?.topParentId ?? statement?.statementId;
-	const rootSubscription = useAppSelector(
-		rootStatementId && !userSubscription
-			? statementSubscriptionSelector(rootStatementId)
-			: () => undefined,
-	);
-
-	const effectiveSubscription = userSubscription || rootSubscription;
-	const role = effectiveSubscription ? effectiveSubscription.role : Role.member;
+	const ownRole = useHostRole(statementId);
+	const rootRole = useHostRole(statement?.topParentId ?? statement?.statementId);
+	const role = ownRole ?? rootRole ?? Role.member;
 	const _isAdmin = isAdmin(role);
 
 	// Hooks

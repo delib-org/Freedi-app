@@ -1,6 +1,5 @@
 import { FC } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useSelector } from 'react-redux';
 import { Role, Screen, Statement } from '@freedi/shared-types';
 
 // Hooks
@@ -11,14 +10,12 @@ import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { buildStatementPath } from '@/routes/statementPaths';
 
 // Redux
-import {
-	statementSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementSelector } from '@/redux/statements/statementsSlice';
 
 // Components
 import NavButtons from './navButtons/NavButtons';
 import HeaderMenu from './headerMenu/HeaderMenu';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface Props {
 	statement?: Statement;
@@ -45,7 +42,7 @@ const StatementTopNav: FC<Props> = ({
 	const { user } = useAuthentication();
 	const navigate = useNavigate();
 	const { screen } = useParams();
-	const role = useSelector(statementSubscriptionSelector(statement?.statementId))?.role;
+	const role = useHostRole(statement?.statementId);
 	const statementColor = useStatementColor({ statement });
 	const headerStyle = {
 		...statementColor,

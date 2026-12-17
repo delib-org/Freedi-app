@@ -1,5 +1,5 @@
 import { FC, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import {
 	Paragraph,
 	ParagraphType,
@@ -11,13 +11,13 @@ import {
 import Button from '@/view/components/atomic/atoms/Button/Button';
 import { useAuthentication } from '@/controllers/hooks/useAuthentication';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
-import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
 import { logError } from '@/utils/errorHandling';
 import { generateParagraphId } from '@/utils/paragraphUtils';
 import { createStatementWithSubscription } from '@/controllers/db/statements/createStatementWithSubscription';
 import { useUserConfig } from '@/controllers/hooks/useUserConfig';
 import { parseBulkOptions } from './parseBulkOptions';
 import styles from './BulkAddOptions.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface BulkAddOptionsProps {
 	statement: Statement;
@@ -48,14 +48,14 @@ const BulkAddOptions: FC<BulkAddOptionsProps> = ({ statement }) => {
 	const { currentLanguage } = useUserConfig();
 	const { creator } = useAuthentication();
 	const dispatch = useDispatch();
-	const subscription = useSelector(statementSubscriptionSelector(statement.statementId));
+	const role = useHostRole(statement.statementId);
 
 	const [value, setValue] = useState('');
 	const [status, setStatus] = useState<Status>({ kind: 'idle' });
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const parsed = useMemo(() => parseBulkOptions(value), [value]);
-	const isAdmin = subscription?.role === Role.admin || subscription?.role === Role.creator;
+	const isAdmin = role === Role.admin || role === Role.creator;
 	const isQuestion = statement.statementType === StatementType.question;
 
 	if (!isAdmin || !isQuestion) return null;

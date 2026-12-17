@@ -2,10 +2,7 @@ import { useState } from 'react';
 import { Role, Statement } from '@freedi/shared-types';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useAuthentication } from '@/controllers/hooks/useAuthentication';
-import {
-	statementSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementSelector } from '@/redux/statements/statementsSlice';
 import {
 	resolveInheritedStakeholders,
 	type InheritedStakeholders,
@@ -18,6 +15,7 @@ import {
 	type StakeholdersChoice,
 	type StakeholdersDraft,
 } from './stakeholdersDraft';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 export interface StakeholdersBlockModel {
 	/** A1: only someone creating at top, or under something they host, is asked. */
@@ -42,12 +40,12 @@ export function useStakeholdersBlock(parent: Statement | 'top'): StakeholdersBlo
 	const { user } = useAuthentication();
 	const parentStatement = parent === 'top' ? undefined : parent;
 	const top = useAppSelector(statementSelector(parentStatement?.topParentId));
-	const subscription = useAppSelector(statementSubscriptionSelector(parentStatement?.statementId));
+	const role = useHostRole(parentStatement?.statementId);
 	const [draft, setDraft] = useState<StakeholdersDraft>(EMPTY_STAKEHOLDERS_DRAFT);
 
 	const isHost =
-		subscription?.role === Role.admin ||
-		subscription?.role === Role.creator ||
+		role === Role.admin ||
+		role === Role.creator ||
 		(!!user?.uid && parentStatement?.creatorId === user.uid);
 	const inherited = parentStatement
 		? resolveInheritedStakeholders(parentStatement, top)

@@ -6,8 +6,6 @@ import { useNavigate } from 'react-router';
 import { Statement, StatementType } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useUserConfig } from '@/controllers/hooks/useUserConfig';
-import { useAppSelector } from '@/controllers/hooks/reduxHooks';
-import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
 import { isAuthorized } from '@/controllers/general/helpers';
 import { changeStatementType } from '@/controllers/db/statements/changeStatementType';
 import { handleAddStatement } from '@/view/pages/statement/components/chat/components/input/StatementInputCont';
@@ -27,6 +25,7 @@ import UnreadMessagesBadge from '@/view/components/unreadBadge/UnreadMessagesBad
 import { DiveInIconButton, BookmarkIconButton } from '../CardActionButtons/CardActionButtons';
 import ChatQuestionSummary from './ChatQuestionSummary';
 import styles from './TreeMessageNode.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface TreeMessageNodeProps {
 	statement: Statement;
@@ -59,16 +58,12 @@ const TreeMessageNode: FC<TreeMessageNodeProps> = ({
 	const { t } = useTranslation();
 	const { dir } = useUserConfig();
 	const { user } = useAuthentication();
-	const statementSubscription = useAppSelector(statementSubscriptionSelector(statement.parentId));
+	const parentRole = useHostRole(statement.parentId);
 	const timeString = useMemo(() => formatMessageTime(statement.createdAt), [statement.createdAt]);
 	const { isBookmarked, toggle: toggleBookmark } = useBookmark(statement.statementId);
 	const isMe = user?.uid === statement.creator?.uid;
 
-	const _isAuthorized = isAuthorized(
-		statement,
-		statementSubscription,
-		parentStatement?.creator?.uid,
-	);
+	const _isAuthorized = isAuthorized(statement, parentRole, parentStatement?.creator?.uid);
 
 	// AI type detection for the creator's own statements
 	const {

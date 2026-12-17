@@ -6,6 +6,7 @@ import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
 import { getMainAppResolver } from '@/controllers/events/activityUrls';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 /**
  * Cross-App Statement Router — per-card target derivation.
@@ -20,10 +21,10 @@ import { getMainAppResolver } from '@/controllers/events/activityUrls';
  */
 export function useRouteTargets(statement: Statement): RouteTarget[] {
 	const user = useSelector(creatorSelector);
-	const ownSubscription = useAppSelector(statementSubscriptionSelector(statement.statementId));
+	const ownRole = useHostRole(statement.statementId);
 	const topSubscription = useAppSelector(statementSubscriptionSelector(statement.topParentId));
 
-	const role = ownSubscription?.role ?? topSubscription?.role;
+	const role = ownRole ?? topSubscription?.role;
 	const isCreator = Boolean(user?.uid) && statement.creatorId === user?.uid;
 	const isAdmin = isCreator || role === Role.admin || role === Role.creator;
 

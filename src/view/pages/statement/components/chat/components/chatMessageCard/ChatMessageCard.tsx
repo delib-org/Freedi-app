@@ -11,10 +11,8 @@ import React, {
 import StatementChatMore from '../statementChatMore/StatementChatMore';
 import UserAvatar from '../userAvatar/UserAvatar';
 import { isAuthorized } from '@/controllers/general/helpers';
-import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import useStatementColor from '@/controllers/hooks/useStatementColor';
-import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
 import EditableStatement from '@/view/components/edit/EditableStatement';
 import styles from './ChatMessageCard.module.scss';
 import UploadImage from '@/view/components/uploadImage/UploadImage';
@@ -24,6 +22,7 @@ import { useAuthentication } from '@/controllers/hooks/useAuthentication';
 import ChatMessageMenu from './ChatMessageMenu';
 import TypeSuggestionBanner from './TypeSuggestionBanner';
 import { useStatementTypeDetection } from '@/controllers/hooks/useStatementTypeDetection';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 const CreateStatementModal = lazy(
 	() => import('@/view/pages/statement/components/createStatementModal/CreateStatementModal'),
@@ -73,7 +72,7 @@ const ChatMessageCard: FC<ChatMessageCardProps> = ({
 	const { user } = useAuthentication();
 
 	// Redux store
-	const statementSubscription = useAppSelector(statementSubscriptionSelector(statement.parentId));
+	const parentRole = useHostRole(statement.parentId);
 
 	// Use States
 	const [isEdit, setIsEdit] = useState(false);
@@ -83,11 +82,7 @@ const ChatMessageCard: FC<ChatMessageCardProps> = ({
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 
 	// Variables
-	const _isAuthorized = isAuthorized(
-		statement,
-		statementSubscription,
-		parentStatement?.creator?.uid,
-	);
+	const _isAuthorized = isAuthorized(statement, parentRole, parentStatement?.creator?.uid);
 	const isMe = user?.uid === statement.creator?.uid;
 	const isStatement = statementType === StatementType.statement;
 

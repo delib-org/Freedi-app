@@ -26,7 +26,6 @@ import { useDecreaseLearningRemain } from '@/controllers/hooks/useDecreaseLearni
 import { useDispatch, useSelector } from 'react-redux';
 import { setNewStatementModal } from '@/redux/statements/newStatementSlice';
 import {
-	statementSubscriptionSelector,
 	statementOptionsSelector,
 	statementSubsSelector,
 } from '@/redux/statements/statementsSlice';
@@ -41,6 +40,7 @@ import { useShowHiddenCards } from '@/controllers/hooks/useShowHiddenCards';
 import { QuestionAnswersTabContext } from '../../questionScreen/useQuestionScreenData';
 import { useQuestionScoreAccess } from '../../questionScreen/useAnswerScoreGate';
 import { isScoreOrderedSort } from '../../questionScreen/canSeeScore';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface Props {
 	showNav?: boolean;
@@ -61,10 +61,9 @@ const StatementBottomNav: FC<Props> = () => {
 	// button / the shell nav's "+", and `?compose=solution`) and sorting (the
 	// chip in the list header), so this bar renders nothing there.
 	const answersTabOwned = useContext(QuestionAnswersTabContext);
-	const subscription = useSelector(statementSubscriptionSelector(statementId));
 	const options = useSelector(statementOptionsSelector(statementId));
 	const allSubs = useSelector(statementSubsSelector(statementId));
-	const role = subscription?.role;
+	const role = useHostRole(statementId);
 	const isAdmin = role === 'admin' || role === Role.creator;
 	const { isHalted } = useIsProcessHalted(statement);
 

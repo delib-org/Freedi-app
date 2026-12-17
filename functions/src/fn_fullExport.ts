@@ -2,7 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
 import { FullExportRequest, FullExportResponse, functionConfig } from '@freedi/shared-types';
 import { db } from './index';
-import { assertStatementAdmin } from './utils/assertStatementAdmin';
+import { assertStatementAdmin } from './progress/assertStatementAdmin';
 import { logError } from './utils/errorHandling';
 import { buildFullExport } from './utils/fullExportBuilder';
 
@@ -22,7 +22,11 @@ export async function applyFullExport(
 	}
 
 	try {
-		const main = await assertStatementAdmin(firestore, statementId, uid);
+		const { statement: main } = await assertStatementAdmin(
+			uid,
+			statementId,
+			'fullExport.applyFullExport',
+		);
 
 		return await buildFullExport(firestore, main);
 	} catch (error) {

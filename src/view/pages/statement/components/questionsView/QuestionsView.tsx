@@ -1,21 +1,19 @@
 import { FC, useContext, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { Role } from '@freedi/shared-types';
-import {
-	questionsSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { questionsSelector } from '@/redux/statements/statementsSlice';
 import { StatementContext } from '../../StatementCont';
 import SubGroupCard from '@/view/components/subGroupCard/SubGroupCard';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import styles from './QuestionsView.module.scss';
 import { HelpCircle, Plus, MessageSquare } from 'lucide-react';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 const QuestionsView: FC = () => {
 	const { t } = useTranslation();
 	const { statement } = useContext(StatementContext);
-	const subscription = useSelector(statementSubscriptionSelector(statement?.statementId));
-	const isAdmin = subscription?.role === Role.admin || subscription?.role === Role.creator;
+	const role = useHostRole(statement?.statementId);
+	const isAdmin = role === Role.admin || role === Role.creator;
 	const questionsSelect = useMemo(
 		() => questionsSelector(statement?.statementId),
 		[statement?.statementId],

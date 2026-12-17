@@ -1251,13 +1251,9 @@ service cloud.firestore {
     }
 
     match /statements/{statementId} {
+      // One read helper for every role below: a missing record is '' (no role).
       function isAdmin() {
-        let subId = string(request.auth.uid) + '--' + cleanPath(string(statementId));
-        let subPath = /databases/$(database)/documents/statementsSubscribe/$(subId);
-        // Must check exists() first - get() on non-existent doc returns null,
-        // and null.data crashes the entire rule evaluation
-        return exists(subPath) &&
-               (get(subPath).data.role == 'admin' || get(subPath).data.role == 'statement-creator');
+        return subRoleAt(statementId) in ['admin', 'statement-creator'];
       }
 
       function isCreator() {
@@ -1267,19 +1263,28 @@ service cloud.firestore {
       // Check if user is admin of the statement's direct parent
       // Only called when parentId is confirmed non-null (via short-circuit)
       function checkParentAdmin() {
-        let parentSubId = string(request.auth.uid) + '--' + cleanPath(string(resource.data.parentId));
-        let parentSubPath = /databases/$(database)/documents/statementsSubscribe/$(parentSubId);
-        return exists(parentSubPath) &&
-               (get(parentSubPath).data.role == 'admin' || get(parentSubPath).data.role == 'statement-creator');
+        return subRoleAt(resource.data.parentId) in ['admin', 'statement-creator'];
       }
 
       // Check if user is admin of the top-level parent statement
       // Only called when topParentId is confirmed non-null (via short-circuit)
       function checkTopParentAdmin() {
-        let topSubId = string(request.auth.uid) + '--' + cleanPath(string(resource.data.topParentId));
-        let topSubPath = /databases/$(database)/documents/statementsSubscribe/$(topSubId);
-        return exists(topSubPath) &&
-               (get(topSubPath).data.role == 'admin' || get(topSubPath).data.role == 'statement-creator');
+        return subRoleAt(resource.data.topParentId) in ['admin', 'statement-creator'];
+      }
+
+      // A message under an answer: its parent is an item, which holds no host
+      // record, so the hosts are those of the level above that answer. Stops at a
+      // container (packages/shared-types isContainer keeps the same list): a host
+      // of a question above another question is not a host of its answers. Two to
+      // four reads, so every caller asks the parent and the top first.
+      function hostsAboveParentItem() {
+        let path = statementPathOf(resource.data.get('parentId', 'top'));
+        let parent = exists(path) ? get(path).data : {};
+        let above = parent.get('parentId', 'top');
+        return above is string && above != 'top' &&
+               !(parent.get('statementType', '') in ['group', 'question', 'document']) &&
+               parent.get('isDocument', false) != true &&
+               subRoleAt(above) in ['admin', 'statement-creator'];
       }
 
       // Check if user is a system-wide admin (usersV2 document). One read, not
@@ -1314,6 +1319,7 @@ service cloud.firestore {
                (resource.data.keys().hasAll(['topParentId']) &&
                 resource.data.topParentId != null &&
                 checkTopParentAdmin()) ||
+               hostsAboveParentItem() ||
                (resource.data.keys().hasAll(['parentId', 'creatorRole']) &&
                 resource.data.parentId != null &&
                 resource.data.creatorRole == 'admin' &&
@@ -1405,7 +1411,8 @@ service cloud.firestore {
       function isHostOfAnswer() {
         return isSystemAdmin() ||
                (resource.data.get('parentId', null) != null && checkParentAdmin()) ||
-               (resource.data.get('topParentId', null) != null && checkTopParentAdmin());
+               (resource.data.get('topParentId', null) != null && checkTopParentAdmin()) ||
+               hostsAboveParentItem();
       }
 
       // A host's restore may add `restoredAt` to the mark, in the same write that
@@ -1433,22 +1440,27 @@ service cloud.firestore {
       // While the check is what keeps an answer hidden, only a host brings it
       // back. A restore records restoredAt, after which this lock is over, so
       // an author cannot lock their own answer by hiding it later.
-      function unhidesHeldAnswerWithoutHost() {
+      function unhidesHeldAnswer() {
         let mark = resource.data.get('answerModeration', null);
         return mark != null &&
                mark.get('restoredAt', null) == null &&
                resource.data.get('hide', false) == true &&
-               request.resource.data.get('hide', false) != true &&
-               !isHostOfAnswer();
+               request.resource.data.get('hide', false) != true;
       }
 
       // Hosts are worked out from where the answer is now, so moving it under a
       // question the author hosts would make them its host.
-      function movesModeratedAnswerWithoutHost() {
+      function movesModeratedAnswer() {
         return resource.data.get('answerModeration', null) != null &&
                request.resource.data.diff(resource.data).affectedKeys()
-                 .hasAny(['parentId', 'topParentId', 'parents']) &&
-               !isHostOfAnswer();
+                 .hasAny(['parentId', 'topParentId', 'parents']);
+      }
+
+      // Both of these are for a host only. A host is always isAuthorized(), so the
+      // update rule asks isHostOfAnswer() INSTEAD of isAllowedToUpdate(), never
+      // both: the two together pass the 1000-expression limit.
+      function needsAnswerHost() {
+        return unhidesHeldAnswer() || movesModeratedAnswer();
       }
 
       function isAllowedToUpdate() {
@@ -2220,8 +2232,6 @@ service cloud.firestore {
                        !(isScoredProposal() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['statement', 'statementType', 'parentId', 'parents', 'topParentId', 'createdAt'])) &&
                        !rewordsTestedParagraph() &&
                        !changesAnswerModeration() &&
-                       !unhidesHeldAnswerWithoutHost() &&
-                       !movesModeratedAnswerWithoutHost() &&
                        !changesCreatorRole() &&
                        !changesCreatorIdWithoutBeingCreator() &&
                        !changesOrganizationId() &&
@@ -2239,8 +2249,9 @@ service cloud.firestore {
                        classStatementUpdateOk() &&
                        (isAgoraStatement()
                           ? (isCreator() && agoraServerFieldsUnchanged() &&
-                             !agoraRemovedFrom(resource.data.agoraSessionId))
-                          : isAllowedToUpdate());
+                             !agoraRemovedFrom(resource.data.agoraSessionId) &&
+                             (!needsAnswerHost() || isHostOfAnswer()))
+                          : (needsAnswerHost() ? isHostOfAnswer() : isAllowedToUpdate()));
       // Agora text is never deleted from a browser: the teacher takes it down
       // through agoraModerateStatement (soft, restorable, told to the author).
       // The session teacher inherits an admin subscription on every proposal
