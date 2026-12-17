@@ -55,6 +55,7 @@ import {
 import type { RootState } from '@/redux/store';
 import { createStatementRef } from '@/utils/firebaseUtils';
 import { logError } from '@/utils/errorHandling';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 // Stable identity accessor for useThrottledOrder (must not change per render).
 const getStatementId = (statement: Statement): string => statement.statementId;
@@ -94,11 +95,11 @@ const SuggestionCards: FC = () => {
 	const isQuestion = statement?.statementType === StatementType.question;
 	const creator = useSelector(creatorSelector);
 	const parentSubscription = useSelector(statementSubscriptionSelector(statementId));
+	const parentRole = useHostRole(statementId);
 	const [randomSeed, setRandomSeed] = useState(Date.now());
 
 	const isAdmin =
-		creator?.uid === parentSubscription?.statement?.creatorId ||
-		parentSubscription?.role === Role.admin;
+		creator?.uid === parentSubscription?.statement?.creatorId || parentRole === Role.admin;
 	const { showHiddenCards } = useShowHiddenCards();
 	const answerHostContext = useAnswerHostContext();
 	const treeFilter = useTreeFilterOptional();

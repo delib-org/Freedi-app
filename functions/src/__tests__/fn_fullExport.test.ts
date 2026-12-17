@@ -1,7 +1,13 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import type { Firestore } from 'firebase-admin/firestore';
 
+let mockDb: unknown = {};
 jest.mock('../index', () => ({ db: {} }));
+jest.mock('../db', () => ({
+	get db() {
+		return mockDb;
+	},
+}));
 jest.mock('../utils/errorHandling', () => ({ logError: jest.fn() }));
 
 import { applyFullExport } from '../fn_fullExport';
@@ -32,7 +38,8 @@ interface FakeOptions {
 function fakeFirestore({ children, subscriptionRole }: FakeOptions): Firestore {
 	const statements = createFakeFirestore({ statements: [MAIN, ...children] });
 
-	return {
+	// The admin check reads the shared db, the export the one it is given.
+	const firestore = {
 		collection: (name: string) =>
 			name === 'statements'
 				? statements.collection(name)
@@ -45,6 +52,9 @@ function fakeFirestore({ children, subscriptionRole }: FakeOptions): Firestore {
 						}),
 					},
 	} as unknown as Firestore;
+	mockDb = firestore;
+
+	return firestore;
 }
 
 describe('applyFullExport', () => {

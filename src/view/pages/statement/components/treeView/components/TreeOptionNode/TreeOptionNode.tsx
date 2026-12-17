@@ -3,10 +3,7 @@ import { useNavigate } from 'react-router';
 import { Statement } from '@freedi/shared-types';
 import { Layers, Sparkles, Tags, ChevronDown, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
-import {
-	statementSubscriptionSelector,
-	statementsSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementsSelector } from '@/redux/statements/statementsSlice';
 import { isAuthorized } from '@/controllers/general/helpers';
 import { handleAddStatement } from '@/view/pages/statement/components/chat/components/input/StatementInputCont';
 import { logError } from '@/utils/errorHandling';
@@ -30,6 +27,7 @@ import UnreadMessagesBadge from '@/view/components/unreadBadge/UnreadMessagesBad
 import { DiveInIconButton, BookmarkIconButton } from '../CardActionButtons/CardActionButtons';
 import ReadMoreClamp from './ReadMoreClamp';
 import styles from './TreeOptionNode.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 // Stable empty array reference shared across all non-synthesis nodes, so the
 // useMemo bail-out doesn't return a new [] each render and trigger the
@@ -61,13 +59,9 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 }) => {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
-	const statementSubscription = useAppSelector(statementSubscriptionSelector(statement.parentId));
+	const parentRole = useHostRole(statement.parentId);
 
-	const _isAuthorized = isAuthorized(
-		statement,
-		statementSubscription,
-		parentStatement?.creator?.uid,
-	);
+	const _isAuthorized = isAuthorized(statement, parentRole, parentStatement?.creator?.uid);
 
 	const { isBookmarked, toggle: toggleBookmarkFn } = useBookmark(statement.statementId);
 	// Authorize against the parent so admin actions on the imported question

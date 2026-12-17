@@ -1579,6 +1579,8 @@ export {
 	readScopesOfRoot,
 } from './models/statement/accessScope';
 export type { AccessScopeLevel, AccessScopeParent } from './models/statement/accessScope';
+export { isContainer } from './models/statement/container';
+export type { ContainerFields } from './models/statement/container';
 export { childTopParentId } from './models/statement/treeFields';
 export type { TreeParent } from './models/statement/treeFields';
 

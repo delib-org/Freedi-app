@@ -7,7 +7,6 @@ import { fillPlaceholders } from '@/helpers/fillPlaceholders';
 import { translateCount } from '@/helpers/translateCount';
 import { isAdminRole } from '@/helpers/roleHelpers';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
-import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
 import Button from '@/view/components/atomic/atoms/Button';
 import { Chip } from '@/view/components/atomic/atoms/Chip';
 import InlineNote from '@/view/components/atomic/atoms/InlineNote';
@@ -33,6 +32,7 @@ import { PeopleToaster } from './usePeopleToast';
 import { MembersPaging } from './useMembersPaging';
 import { WaitingDecisions } from './useWaitingDecisions';
 import styles from './MembersSubsection.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface MembersSubsectionProps {
 	statement: Statement;
@@ -84,10 +84,10 @@ const MembersSubsection: FC<MembersSubsectionProps> = ({
 	const { t } = useTranslation();
 	const { statementId } = statement;
 	const self = useAppSelector(creatorSelector);
-	const selfSubscription = useAppSelector(statementSubscriptionSelector(statementId));
+	const selfRole = useHostRole(statementId);
 	const creatorUid = statement.creator?.uid;
 	// Only the creator or a host manages people (the Firestore rules agree).
-	const canManage = (!!self?.uid && self.uid === creatorUid) || isAdminRole(selfSubscription?.role);
+	const canManage = (!!self?.uid && self.uid === creatorUid) || isAdminRole(selfRole);
 
 	const roleActions = useMemberRoleActions({ statementId, members, toaster });
 	const entries = useMemo(

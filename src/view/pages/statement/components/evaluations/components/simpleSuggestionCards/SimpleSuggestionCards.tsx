@@ -16,6 +16,7 @@ import { creatorSelector } from '@/redux/creator/creatorSlice';
 import SuggestionCard from '../suggestionCards/suggestionCard/SuggestionCard';
 import EmptyScreen from '../emptyScreen/EmptyScreen';
 import styles from './SimpleSuggestionCards.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface Props {
 	subStatements?: Statement[];
@@ -27,11 +28,11 @@ const SimpleSuggestionCards: FC<Props> = ({ subStatements: propSubStatements }) 
 	const statement = useSelector(statementSelector(statementId));
 	const creator = useSelector(creatorSelector);
 	const parentSubscription = useSelector(statementSubscriptionSelector(statementId));
+	const parentRole = useHostRole(statementId);
 
 	// Check if user is admin
 	const isAdmin =
-		creator?.uid === parentSubscription?.statement?.creatorId ||
-		parentSubscription?.role === Role.admin;
+		creator?.uid === parentSubscription?.statement?.creatorId || parentRole === Role.admin;
 
 	// Filter statements based on visibility and permissions
 	const visibleStatements =

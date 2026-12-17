@@ -15,6 +15,7 @@ import { RootState } from '@/redux/store';
 // Custom hooks
 import { useStatementData } from './hooks/useStatementData';
 import { useStatementListeners } from './hooks/useStatementListeners';
+import { useHostLevelListeners } from './hooks/useHostLevelListeners';
 import { useNotificationSetup } from './hooks/useNotificationSetup';
 import { useDocumentTitle } from './hooks/useDocumentTitle';
 import { useComponentState } from './hooks/useComponentState';
@@ -109,6 +110,9 @@ const StatementMain: React.FC = () => {
 
 	// Get user from store
 	const user = useAppSelector(creatorSelector);
+
+	// The hosts of an answer or a message are found on the levels above it
+	useHostLevelListeners(statementId, user);
 
 	// Track initial view when statement loads and update read timestamp
 	React.useEffect(() => {
