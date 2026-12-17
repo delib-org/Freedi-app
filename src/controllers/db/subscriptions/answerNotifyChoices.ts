@@ -1,4 +1,4 @@
-import { getDoc } from 'firebase/firestore';
+import { deleteField, getDoc } from 'firebase/firestore';
 import {
 	Creator,
 	QuestionNotifyLevel,
@@ -73,14 +73,13 @@ export async function readAnswerNotifyState(
 
 /**
  * "Not now", close, Esc, backdrop: the marker, and no choices on a record that
- * was there. Without one, the marker creates it, and a record with no choice
- * means "tell me about new answers", so that choice is saved as off.
+ * was there. Without one, the marker creates it, marked as not chosen.
  */
 export async function markAnswerPromptClosed(question: Statement, creator: Creator): Promise<void> {
 	const subId = getStatementSubscriptionId(question.statementId, creator.uid);
 	const hasRecord = !!subId && (await getDoc(createSubscriptionRef(subId))).exists();
 	await saveOnOwnSubscription(question, creator, {
-		...(hasRecord ? {} : { notifyOnNewAnswers: false }),
+		...(hasRecord ? {} : { notifyNotChosen: true }),
 		notifyPromptClosedAt: getCurrentTimestamp(),
 	});
 }
@@ -111,6 +110,7 @@ export async function saveAnswerNotifyChoices({
 		await saveOnOwnSubscription(question, creator, {
 			notifyOnReplies: replies,
 			notifyOnNewAnswers: newAnswers,
+			notifyNotChosen: deleteField(),
 			notifyPromptClosedAt: getCurrentTimestamp(),
 		});
 
@@ -147,6 +147,7 @@ export async function setAnswerNotifyChoice(
 	try {
 		await saveOnOwnSubscription(question, creator, {
 			[key]: value,
+			notifyNotChosen: deleteField(),
 			notifyPromptClosedAt: getCurrentTimestamp(),
 		});
 		if (value && key === 'notifyOnNewAnswers') await enableChannelsFor(question, creator);

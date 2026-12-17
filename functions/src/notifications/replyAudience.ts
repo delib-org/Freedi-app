@@ -164,7 +164,8 @@ async function applyChoices(
 /**
  * The people who hear `reply`, starting from the followers of what was replied
  * to. A message in a question's own discussion needs no extra reads: its
- * followers already carry their question record. A failed read must not cost
+ * followers already carry their question record, and whoever came in without
+ * choosing a level is left out. A failed read must not cost
  * everyone their notice, so the followers are then used as they are.
  */
 export async function resolveReplyAudience(
@@ -173,11 +174,11 @@ export async function resolveReplyAudience(
 	parent: Statement,
 	followers: Audience,
 ): Promise<Audience> {
-	if (
-		parent.statementType === StatementType.question ||
-		parent.statementType === StatementType.group
-	) {
-		return followers;
+	if (parent.statementType === StatementType.group) return followers;
+	if (parent.statementType === StatementType.question) {
+		return new Map(
+			[...followers].filter(([, { sub }]) => questionNotifyLevelOf(sub) !== undefined),
+		);
 	}
 
 	try {

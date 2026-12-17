@@ -109,6 +109,14 @@ describe('ensureTopParentSubscription', () => {
 		expect(typeof created?.createdAt).toBe('number');
 	});
 
+	it('on a question on its own, leaves what to hear unchosen', async () => {
+		seedTop({ statementType: StatementType.question });
+		await ensureTopParentSubscription(event(baseSub));
+		expect(fake.read(Collections.statementsSubscribe, `${UID}--${TOP}`)).toMatchObject({
+			notifyNotChosen: true,
+		});
+	});
+
 	it('mirrors for userId, not user.uid (server admin copies store the creator as user)', async () => {
 		seedTop({ membership: { access: Access.openToAll } });
 		const ADMIN = 'inherited-admin';

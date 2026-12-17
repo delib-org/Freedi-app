@@ -1,6 +1,6 @@
 import { useMemo, useCallback } from 'react';
 import { useAppSelector } from './reduxHooks';
-import { NotificationFrequency } from '@freedi/shared-types';
+import { NotificationFrequency, questionNotifyLevelOf } from '@freedi/shared-types';
 import type { StatementSubscription } from '@freedi/shared-types';
 import { updateSubscriptionFrequency } from '@/controllers/db/engagement/db_branchPreferences';
 import type { BranchBellState } from '@/view/components/atomic/atoms/BranchBell/BranchBell';
@@ -28,6 +28,9 @@ export function useBranchBell(topParentId: string): {
 		if (subscription.notificationFrequency) {
 			return frequencyToState(subscription.notificationFrequency);
 		}
+
+		// Came in, and has not chosen to hear anything yet
+		if (questionNotifyLevelOf(subscription) === undefined) return 'unsubscribed';
 
 		// Default: subscribed with instant
 		return 'instant';

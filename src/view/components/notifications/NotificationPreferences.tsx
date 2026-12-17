@@ -22,9 +22,20 @@ import styles from './notificationPreferences.module.scss';
 
 /** How each level reads on the record, to show it while it is being saved. */
 const LEVEL_FIELDS: Record<QuestionNotifyLevel, Partial<StatementSubscription>> = {
-	[QuestionNotifyLevel.everything]: { notifyOnAllReplies: true, notificationFrequency: undefined },
-	[QuestionNotifyLevel.normal]: { notifyOnAllReplies: undefined, notificationFrequency: undefined },
-	[QuestionNotifyLevel.quiet]: { notificationFrequency: NotificationFrequency.NONE },
+	[QuestionNotifyLevel.everything]: {
+		notifyNotChosen: undefined,
+		notifyOnAllReplies: true,
+		notificationFrequency: undefined,
+	},
+	[QuestionNotifyLevel.normal]: {
+		notifyNotChosen: undefined,
+		notifyOnAllReplies: undefined,
+		notificationFrequency: undefined,
+	},
+	[QuestionNotifyLevel.quiet]: {
+		notifyNotChosen: undefined,
+		notificationFrequency: NotificationFrequency.NONE,
+	},
 };
 
 interface NotificationPreferencesProps {

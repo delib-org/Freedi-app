@@ -51,6 +51,7 @@ export async function setQuestionNotifyLevel(
 	try {
 		await saveOnOwnSubscription(question, creator, {
 			...levelFields(level, record),
+			notifyNotChosen: deleteField(),
 			notifyPromptClosedAt: getCurrentTimestamp(),
 		});
 		if (level !== QuestionNotifyLevel.quiet) await enableChannelsFor(question, creator);

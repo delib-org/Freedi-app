@@ -11,6 +11,7 @@ const permission = jest.fn();
 const callOrder: string[] = [];
 
 jest.mock('firebase/firestore', () => ({
+	deleteField: () => 'DELETED',
 	getDoc: (...a: unknown[]) => getDocMock(...a),
 	updateDoc: (...a: unknown[]) => updateDocMock(...a),
 }));
@@ -107,11 +108,11 @@ describe('answerNotifyChoices', () => {
 			expect(requestPermission).not.toHaveBeenCalled();
 		});
 
-		it('with no earlier record saves new answers as off, so "Not now" does not start them', async () => {
+		it('with no earlier record says nothing was chosen, so "Not now" starts nothing', async () => {
 			getDocMock.mockResolvedValue(snap());
 			await markAnswerPromptClosed(question, creator);
 			expect(questionWrites()[0][1]).toMatchObject({
-				notifyOnNewAnswers: false,
+				notifyNotChosen: true,
 				notifyPromptClosedAt: 1000,
 			});
 		});

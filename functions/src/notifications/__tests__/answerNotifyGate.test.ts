@@ -1,4 +1,9 @@
-import { StatementType, type Statement, type StatementSubscription } from '@freedi/shared-types';
+import {
+	StatementType,
+	type Role,
+	Statement,
+	type StatementSubscription,
+} from '@freedi/shared-types';
 
 /** In-memory Firestore stand-in: subscriptions are queryable by statementId + channel flag. */
 const subscriptions: Record<string, Partial<StatementSubscription>> = {};
@@ -116,6 +121,13 @@ describe('answer notification gate', () => {
 			expect(recipients()).toEqual(['bob']);
 		});
 
+		it('skips someone who only came in, but not a host', async () => {
+			sub('bob', 'q1', { notifyNotChosen: true });
+			sub('dana', 'q1', { notifyNotChosen: true, role: Role.admin });
+			await notifyStatementSubscribers(answer, question);
+			expect(recipients()).toEqual(['dana']);
+		});
+
 		it('is not vetoed by the replies choice', async () => {
 			sub('bob', 'q1', { notifyOnReplies: false });
 			await notifyStatementSubscribers(answer, question);
@@ -136,6 +148,15 @@ describe('answer notification gate', () => {
 	});
 
 	describe('discussion on the question itself', () => {
+		it('skips someone who only came in', async () => {
+			sub('bob', 'q1', { notifyNotChosen: true });
+			await notifyStatementSubscribers(
+				stmt('d1', 'q1', StatementType.statement, 'carol'),
+				question,
+			);
+			expect(recipients()).toEqual([]);
+		});
+
 		it('is never gated, whatever the choices say', async () => {
 			sub('bob', 'q1', { notifyOnReplies: false, notifyOnNewAnswers: false });
 			const discussion = stmt('d1', 'q1', StatementType.statement, 'carol');

@@ -1,3 +1,4 @@
+import { Role } from '../models/user/UserSettings';
 import { NotificationFrequency } from '../models/engagement/NotificationFrequency';
 import {
 	isAnswerMuted,
@@ -11,6 +12,18 @@ describe('questionNotifyLevelOf', () => {
 	it('is undefined with no record: nothing was chosen', () => {
 		expect(questionNotifyLevelOf(null)).toBeUndefined();
 		expect(questionNotifyLevelOf(undefined)).toBeUndefined();
+	});
+
+	it('is undefined for someone who only came in, until they choose; a host is on Normal', () => {
+		const cameIn = { notifyNotChosen: true, role: Role.member };
+		expect(questionNotifyLevelOf(cameIn)).toBeUndefined();
+		expect(questionNotifyLevelOf({ ...cameIn, notifyOnAllReplies: true })).toBe(
+			QuestionNotifyLevel.everything,
+		);
+		expect(questionNotifyLevelOf({ ...cameIn, notificationFrequency: NONE })).toBe(
+			QuestionNotifyLevel.quiet,
+		);
+		expect(questionNotifyLevelOf({ ...cameIn, role: Role.admin })).toBe(QuestionNotifyLevel.normal);
 	});
 
 	it('reads Quiet before Everything, and anything else as Normal', () => {

@@ -4,6 +4,7 @@ import { getStatementSubscriptionId } from '@/controllers/general/helpers';
 import {
 	Statement,
 	StatementSchema,
+	StatementType,
 	StatementSubscriptionSchema,
 	User,
 	Role,
@@ -30,6 +31,8 @@ interface SetSubscriptionProps {
 	getInAppNotification?: boolean;
 	getEmailNotification?: boolean;
 	getPushNotification?: boolean;
+	/** The person only came in: on a question, nothing is sent until they choose a level. */
+	isEntry?: boolean;
 }
 
 export async function setStatementSubscriptionToDB({
@@ -39,6 +42,7 @@ export async function setStatementSubscriptionToDB({
 	getInAppNotification = true,
 	getEmailNotification = false,
 	getPushNotification = false,
+	isEntry = false,
 }: SetSubscriptionProps): Promise<void> {
 	try {
 		// Validate inputs
@@ -104,6 +108,9 @@ export async function setStatementSubscriptionToDB({
 			getInAppNotification,
 			getEmailNotification,
 			getPushNotification,
+			...(isEntry && statement.statementType === StatementType.question
+				? { notifyNotChosen: true }
+				: {}),
 			// Top-level query fields (promoted from embedded statement for efficient Firestore queries)
 			parentId: statement.parentId,
 			statementType: statement.statementType,

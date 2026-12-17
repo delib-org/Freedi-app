@@ -1,5 +1,5 @@
 import { store } from '@/redux/store';
-import { doc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, updateDoc } from 'firebase/firestore';
 import { DB } from '../config';
 import { Collections, NotificationFrequency } from '@freedi/shared-types';
 import { logError } from '@/utils/errorHandling';
@@ -26,6 +26,7 @@ export async function updateSubscriptionFrequency(
 
 		await updateDoc(subscriptionRef, {
 			notificationFrequency: frequency,
+			notifyNotChosen: deleteField(), // choosing how often is choosing to hear
 			lastUpdate: Date.now(),
 		});
 	} catch (error) {

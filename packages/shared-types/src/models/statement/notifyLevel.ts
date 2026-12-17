@@ -4,6 +4,7 @@
  * by the server (to act on it). IA: docs/ia/main-follow-and-mute.md.
  */
 import { NotificationFrequency } from '../engagement/NotificationFrequency';
+import { Role } from '../user/UserSettings';
 import type { StatementSubscription } from './StatementSubscription';
 
 export enum QuestionNotifyLevel {
@@ -13,7 +14,10 @@ export enum QuestionNotifyLevel {
 }
 
 type LevelFields = Partial<
-	Pick<StatementSubscription, 'notifyOnAllReplies' | 'notificationFrequency'>
+	Pick<
+		StatementSubscription,
+		'notifyOnAllReplies' | 'notificationFrequency' | 'notifyNotChosen' | 'role'
+	>
 >;
 
 type ChannelFields = Partial<
@@ -26,16 +30,24 @@ type ChannelFields = Partial<
 	>
 >;
 
-/** The level on a question record. No record means the person has not chosen: undefined. */
+const HOST_ROLES: readonly Role[] = [Role.admin, Role.creator];
+
+/**
+ * The level on a question record; undefined when the person has not chosen one.
+ * That is so with no record, and with a record that only says they came in. A
+ * host is on Normal from the start, also one who first came in as a visitor.
+ */
 export function questionNotifyLevelOf(
 	record: LevelFields | null | undefined,
 ): QuestionNotifyLevel | undefined {
 	if (!record) return undefined;
 	if (record.notificationFrequency === NotificationFrequency.NONE) return QuestionNotifyLevel.quiet;
 
-	return record.notifyOnAllReplies === true
-		? QuestionNotifyLevel.everything
-		: QuestionNotifyLevel.normal;
+	if (record.notifyOnAllReplies === true) return QuestionNotifyLevel.everything;
+
+	const isHost = !!record.role && HOST_ROLES.includes(record.role);
+
+	return record.notifyNotChosen === true && !isHost ? undefined : QuestionNotifyLevel.normal;
 }
 
 /** Muted by choice, or with every channel switched off in the old answer panel. */

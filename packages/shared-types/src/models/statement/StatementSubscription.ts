@@ -58,6 +58,9 @@ export const StatementSubscriptionSchema = object({
 	notifyOnNewAnswers: optional(boolean()), // new answers added to this question
 	// "Everything" on a QUESTION: new answers and every reply in it; both choices above are then ignored.
 	notifyOnAllReplies: optional(boolean()),
+	// On a QUESTION: coming in created this record and the person has not chosen a level yet,
+	// so nothing is sent about the question itself. Any choice removes it; hosts ignore it.
+	notifyNotChosen: optional(boolean()),
 	notifyPromptClosedAt: optional(number()), // epoch-ms the first-answer prompt was closed; marks "asked"
 
 	// Join app — marks this subscription so the corresponding top-level

@@ -62,12 +62,14 @@ Levels apply to the question they are set on, not to follow-up questions under i
 
 | State | Stored | Who starts here |
 |---|---|---|
-| Not chosen | No record | Visitors and most space members |
+| Not chosen | No record, or `notifyNotChosen: true` on one that coming in created | Visitors and most space members |
 | Normal | A record, with nothing set | Hosts, the question's author |
 | Everything | `notifyOnAllReplies: true` | Only by choice |
 | Quiet | `notificationFrequency: NONE` | Only by choice |
 
 "Not chosen" is not a fourth level. It is the honest picture of "I hear nothing about new answers here, only replies where I took part". No level is marked, and choosing one creates the record.
+
+A question that stands alone, or has its own access setting, gets a member record when someone comes in. That record carries `notifyNotChosen`, so it counts as not chosen (Tal, 2026-12-17). Any choice removes the mark, "how often" in My subscriptions included. Hosts ignore it. Records from before this rule stay on Normal.
 
 ### Answer states: what the control shows, and why
 

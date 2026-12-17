@@ -86,6 +86,8 @@ export async function ensureTopParentSubscription(event: SubscriptionCreatedEven
 			getInAppNotification: true,
 			getEmailNotification: false,
 			getPushNotification: false,
+			// Taking part makes a person a member; what to hear is theirs to choose.
+			...(top.statementType === StatementType.question ? { notifyNotChosen: true } : {}),
 			...(top.organizationId ? { organizationId: top.organizationId } : {}),
 		};
 

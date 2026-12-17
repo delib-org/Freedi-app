@@ -9,7 +9,12 @@
  * and frequency are applied elsewhere and still win. The replies choice is
  * applied in `replyAudience`, with the rest of what decides who hears a reply.
  */
-import { Statement, StatementSubscription, StatementType } from '@freedi/shared-types';
+import {
+	questionNotifyLevelOf,
+	Statement,
+	StatementSubscription,
+	StatementType,
+} from '@freedi/shared-types';
 
 /** An option added under a question. */
 export function isNewAnswer(statement: Statement, parent: Statement): boolean {
@@ -19,9 +24,24 @@ export function isNewAnswer(statement: Statement, parent: Statement): boolean {
 	);
 }
 
-/** The subscriber turned "new answers" off on this question. "Everything" ignores that choice. */
+/**
+ * The subscriber hears nothing about new answers on this question: they turned
+ * that off ("Everything" ignores it), or came in and never chose a level.
+ */
 export function vetoesNewAnswers(
-	sub: Pick<StatementSubscription, 'notifyOnNewAnswers' | 'notifyOnAllReplies'> | undefined,
+	sub:
+		| Pick<
+				StatementSubscription,
+				| 'notifyOnNewAnswers'
+				| 'notifyOnAllReplies'
+				| 'notifyNotChosen'
+				| 'notificationFrequency'
+				| 'role'
+		  >
+		| undefined,
 ): boolean {
-	return sub?.notifyOnNewAnswers === false && sub.notifyOnAllReplies !== true;
+	if (!sub) return false;
+	if (questionNotifyLevelOf(sub) === undefined) return true;
+
+	return sub.notifyOnNewAnswers === false && sub.notifyOnAllReplies !== true;
 }

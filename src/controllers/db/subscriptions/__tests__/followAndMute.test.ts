@@ -50,6 +50,7 @@ describe('followAndMute', () => {
 			expect(savedFields()).toEqual({
 				notifyOnAllReplies: true,
 				notificationFrequency: DELETED,
+				notifyNotChosen: DELETED,
 				notifyPromptClosedAt: 1000,
 			});
 			expect(enable).toHaveBeenCalledWith(question, creator);
@@ -57,7 +58,11 @@ describe('followAndMute', () => {
 
 		it('Normal keeps a daily choice', async () => {
 			await setQuestionNotifyLevel(question, creator, QuestionNotifyLevel.normal, daily);
-			expect(savedFields()).toEqual({ notifyOnAllReplies: DELETED, notifyPromptClosedAt: 1000 });
+			expect(savedFields()).toEqual({
+				notifyOnAllReplies: DELETED,
+				notifyNotChosen: DELETED,
+				notifyPromptClosedAt: 1000,
+			});
 		});
 
 		it('Quiet silences and turns no channel on', async () => {
@@ -65,6 +70,7 @@ describe('followAndMute', () => {
 			expect(savedFields()).toEqual({
 				notifyOnAllReplies: DELETED,
 				notificationFrequency: NotificationFrequency.NONE,
+				notifyNotChosen: DELETED,
 				notifyPromptClosedAt: 1000,
 			});
 			expect(enable).not.toHaveBeenCalled();

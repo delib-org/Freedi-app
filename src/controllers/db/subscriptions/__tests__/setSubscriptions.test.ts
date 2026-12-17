@@ -233,6 +233,24 @@ describe('setSubscriptions', () => {
 			);
 		});
 
+		it.each([
+			[StatementType.question, true],
+			[StatementType.group, false],
+		])('coming in to a %s marks nothing chosen: %s', async (statementType, marked) => {
+			mockGetDoc.mockResolvedValue({
+				exists: () => false,
+			} as ReturnType<typeof getDoc> extends Promise<infer T> ? T : never);
+
+			await setStatementSubscriptionToDB({
+				statement: { ...mockStatement, statementType },
+				creator: { uid: 'visitor', displayName: 'Visitor' },
+				isEntry: true,
+			});
+
+			const saved = mockSetDoc.mock.calls[0][1];
+			expect('notifyNotChosen' in (saved as object)).toBe(marked);
+		});
+
 		it('gives a subscription created after the tree fetch its seen marker, caught up to the counter', async () => {
 			mockGetDoc.mockResolvedValue({
 				exists: () => false,
