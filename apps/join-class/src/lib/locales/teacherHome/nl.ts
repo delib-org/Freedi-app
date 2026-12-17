@@ -3,8 +3,9 @@
 
 const teacherHome: Record<string, string> = {
 	'teacher.home.title': 'Mijn lessen',
+	'teacher.home.current': 'Ga hier verder',
+	'teacher.row.continue': 'Verder naar de les',
 	'teacher.home.recent': 'Recente lessen',
-	'teacher.home.recent_empty': 'Geen lessen in de afgelopen week.',
 	'teacher.home.classes': 'Klassen',
 	'teacher.summary.lessons': 'Lessen: {{n}} · laatste: {{when}}',
 	'teacher.summary.none': 'Nog geen lessen',

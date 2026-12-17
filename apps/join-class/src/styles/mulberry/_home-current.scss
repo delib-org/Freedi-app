@@ -1,0 +1,111 @@
+// =============================================================================
+// Mulberry: the current lessons of the teacher home, "ממשיכים מכאן"
+// (docs/ia/join-class-teacher-home.md 12). The lesson row of _home-lists.scss drawn
+// large: a line at its side, the name in display type, and the page's one solid
+// button, "המשך לשיעור". With a current lesson on the page, "+ שיעור עם כיתה" in
+// the toolbar steps down to a tinted pill.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+#{$mulberry} .teacher-home__current {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+// One card takes the row; several sit side by side where there is room, so a busy day
+// still leaves the rest of the page in reach.
+#{$mulberry} .teacher-home__current > .lesson-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 12px;
+}
+
+#{$mulberry} .lesson-row--current {
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  border-inline-start: 4px solid var(--mul-primary);
+  box-shadow: var(--mul-shadow-xs);
+}
+
+#{$mulberry} .lesson-row--current .lesson-row__main {
+  flex: 1 1 260px;
+  gap: 10px;
+}
+
+#{$mulberry} .lesson-row--current .lesson-row__class {
+  @include display(clamp(1.5rem, 2.4vw, 1.75rem), 700, 1.2);
+}
+
+#{$mulberry} .lesson-row--current .lesson-row__what {
+  font-size: 1.1875rem;
+}
+
+// The row's "go" link, as on every lesson row; here it is the solid main action.
+#{$mulberry} .lesson-row--current .lesson-row__go {
+  order: 0;
+  inline-size: auto;
+  justify-content: center;
+  min-block-size: var(--mul-control-height);
+  padding-inline: 24px;
+  background: var(--mul-primary);
+  color: var(--mul-on-primary);
+  font-size: 1.0625rem;
+  box-shadow: var(--mul-shadow-primary);
+  transition: background-color 0.2s ease;
+
+  &::after {
+    margin-inline-start: 10px;
+    inline-size: 0.45em;
+    block-size: 0.45em;
+  }
+}
+
+@media (hover: hover) {
+  #{$mulberry} .lesson-row--current:hover .lesson-row__go {
+    background: var(--mul-primary-hover);
+  }
+}
+
+// Phone: the button takes the card's width under the words, the archive button beside it.
+@media (max-width: 479px) {
+  #{$mulberry} .lesson-row--current {
+    padding: 16px;
+  }
+
+  #{$mulberry} .lesson-row--current .lesson-row__tools {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+
+  #{$mulberry} .lesson-row--current .lesson-row__go {
+    flex: 1 1 auto;
+  }
+}
+
+// ---- the toolbar when a current lesson holds the page's solid button -------------------
+#{$mulberry} .teacher-home__new-lesson--quiet,
+#{$mulberry} .teacher-home__new-lesson--quiet:hover:not(:disabled) {
+  background: var(--mul-blush);
+  border-color: transparent;
+  color: var(--mul-primary-text);
+  box-shadow: none;
+}
+
+#{$mulberry} .teacher-home__new-lesson--quiet:hover:not(:disabled) {
+  background: var(--mul-primary-tint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$mulberry} .lesson-row--current .lesson-row__go {
+    transition: none;
+  }
+}
+
+@include more-contrast {
+  #{$mulberry} .teacher-home__new-lesson--quiet {
+    border: 1px solid var(--mul-border-control);
+  }
+}

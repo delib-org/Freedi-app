@@ -3,8 +3,9 @@
 
 const teacherHome: Record<string, string> = {
 	'teacher.home.title': 'درس‌های من',
+	'teacher.home.current': 'از همین‌جا ادامه دهید',
+	'teacher.row.continue': 'ادامهٔ درس',
 	'teacher.home.recent': 'درس‌های اخیر',
-	'teacher.home.recent_empty': 'در هفتهٔ گذشته درسی نبوده است.',
 	'teacher.home.classes': 'کلاس‌ها',
 	'teacher.summary.lessons': 'درس‌ها: {{n}} · آخرین: {{when}}',
 	'teacher.summary.none': 'هنوز درسی نبوده',

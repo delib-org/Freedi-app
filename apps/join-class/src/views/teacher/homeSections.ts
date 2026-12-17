@@ -4,17 +4,24 @@ import { t } from '@/lib/i18n';
 import { classPathOf, planPathOf } from '@/lib/lessonLinks';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { FILTER_NO_CLASS, type PlanRow } from '@/lib/planTree';
-import { classGroups, recentLessons, type ClassGroup } from '@/lib/teacherHomeLists';
+import {
+	classGroups,
+	currentLessons,
+	hasRealClass,
+	recentLessons,
+	type ClassGroup,
+} from '@/lib/teacherHomeLists';
 import { renderLessonRow, whenText } from './LessonRow';
 import { renderPlanArchive } from './planRowArchive';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
 import { planTargetOf } from './planRemoval';
-import { gameChipsOf } from './homeHelpers';
+import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
 
 /**
- * The three lists of the teacher's home (docs/ia/join-class-teacher-home.md 4): recent lessons,
- * the classes, the lesson plans. Each is a section with a real heading; rows and cards are one
- * link each, with the archive button above the link.
+ * The lists of the teacher's home (docs/ia/join-class-teacher-home.md 4, 12): the current lessons
+ * (large, first), the other recent lessons, the classes, the lesson plans. Each is a section with
+ * a real heading, drawn only when it has something to show; rows and cards are one link each,
+ * with the archive button above the link.
  */
 
 function sectionHead(id: string, titleKey: string): m.Vnode {
@@ -28,17 +35,31 @@ export function lessonsSummary(count: number, lastAt: number): string {
 	return t('teacher.summary.lessons', { n: count, when: whenText(lastAt) });
 }
 
-export function renderRecent(listed: readonly ClassLessonEntry[], now: number): m.Vnode {
+/** "ממשיכים מכאן": every lesson that is running, or made lately and not started, one large card each. */
+export function renderCurrent(listed: readonly ClassLessonEntry[], now: number): m.Children {
+	const current = currentLessons(listed, now);
+	if (current.length === 0) return null;
+
+	return m('section.teacher-home__current', { 'aria-labelledby': 'current-title' }, [
+		sectionHead('current-title', 'teacher.home.current'),
+		m(
+			'ul.teacher-home__list.lesson-list',
+			current.map((l) => renderLessonRow(l, { marker: 'open-now', current: true })),
+		),
+	]);
+}
+
+/** The other lessons of the last week; nothing is drawn when there are none. */
+export function renderRecent(listed: readonly ClassLessonEntry[], now: number): m.Children {
 	const recent = recentLessons(listed, now);
+	if (recent.length === 0) return null;
 
 	return m('section.teacher-home__recent', { 'aria-labelledby': 'recent-title' }, [
 		sectionHead('recent-title', 'teacher.home.recent'),
-		recent.length > 0
-			? m(
-					'ul.teacher-home__list.lesson-list',
-					recent.map((l) => renderLessonRow(l, { marker: 'open-now' })),
-				)
-			: m('p.teacher-home__empty', t('teacher.home.recent_empty')),
+		m(
+			'ul.teacher-home__list.lesson-list',
+			recent.map((l) => renderLessonRow(l, { marker: 'recent' })),
+		),
 	]);
 }
 
@@ -61,10 +82,10 @@ function renderClassCard(group: ClassGroup): m.Vnode {
 	]);
 }
 
-/** Shown once the lessons were held with at least one class (or with none). */
+/** Shown once a lesson was held with a real class ("no class" alone would repeat the lessons). */
 export function renderClasses(listed: readonly ClassLessonEntry[]): m.Children {
 	const groups = classGroups(listed);
-	if (groups.length === 0) return null;
+	if (!hasRealClass(groups)) return null;
 
 	return m('section.teacher-home__classes', { 'aria-labelledby': 'classes-title' }, [
 		sectionHead('classes-title', 'teacher.home.classes'),
@@ -87,7 +108,10 @@ function renderArchivedPlanCard(row: PlanRow): m.Vnode | null {
 export function renderPlanCard(row: PlanRow, games: readonly ClassGame[] | undefined): m.Vnode {
 	const done = renderArchivedPlanCard(row);
 	if (done) return done;
-	const titles = gameChipsOf(games).map((g) => g.title);
+	const titles = gamesWorthNaming(
+		gameChipsOf(games).map((g) => g.title),
+		row.title,
+	);
 	const lastAt = Math.max(0, ...row.lessons.map((l) => l.createdAt));
 
 	// the archive button sits on the title's row, as on the plan screen's game cards

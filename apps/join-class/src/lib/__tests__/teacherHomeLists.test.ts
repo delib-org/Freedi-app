@@ -6,6 +6,9 @@ import {
 	RECENT_MAX,
 	classGroups,
 	classScreenOf,
+	currentLessons,
+	hasRealClass,
+	isCurrent,
 	isRunning,
 	lessonWhatOf,
 	lessonsWithClass,
@@ -107,22 +110,58 @@ describe('classScreenOf', () => {
 	});
 });
 
-describe('recentLessons', () => {
-	it('keeps the last 7 days and every running lesson, running first, then newest', () => {
-		const entries = [
-			lesson('old-ended', { openedInClass: NOW - 10 * DAY }),
-			lesson('old-paused', { openedInClass: NOW - 20 * DAY, status: 'paused', stepIndex: 4 }),
-			lesson('yesterday', { openedInClass: NOW - DAY }),
-			lesson('today', { openedInClass: NOW - 60_000 }),
-			lesson('live', { openedInClass: NOW - 2 * DAY, status: 'live', stepIndex: 2 }),
-		];
+describe('isCurrent', () => {
+	it('a running lesson is current however old it is', () => {
+		const old = NOW - 30 * DAY;
 
-		expect(recentLessons(entries, NOW).map((l) => l.id)).toEqual([
+		expect(isCurrent({ status: 'live', stepIndex: 2, openedInClass: old }, NOW)).toBe(true);
+		expect(isCurrent({ status: 'paused', stepIndex: 0, openedInClass: old }, NOW)).toBe(true);
+		expect(isCurrent({ status: 'open', stepIndex: 8, openedInClass: old }, NOW)).toBe(true);
+	});
+
+	it('a lesson not started yet is current only for the last 7 days', () => {
+		expect(isCurrent({ status: 'live', stepIndex: 0, openedInClass: NOW - DAY }, NOW)).toBe(true);
+		expect(isCurrent({ status: 'live', stepIndex: 0, openedInClass: NOW - 8 * DAY }, NOW)).toBe(
+			false,
+		);
+	});
+
+	it('an ended lesson is never current', () => {
+		expect(isCurrent({ status: 'ended', stepIndex: 8, openedInClass: NOW }, NOW)).toBe(false);
+	});
+});
+
+const mixedLessons = (): ClassLessonEntry[] => [
+	lesson('old-ended', { openedInClass: NOW - 10 * DAY }),
+	lesson('old-paused', { openedInClass: NOW - 20 * DAY, status: 'paused', stepIndex: 4 }),
+	lesson('yesterday', { openedInClass: NOW - DAY }),
+	lesson('new', { openedInClass: NOW - 60_000, status: 'live', stepIndex: 0 }),
+	lesson('old-new', { openedInClass: NOW - 9 * DAY, status: 'live', stepIndex: 0 }),
+	lesson('today', { openedInClass: NOW - 120_000 }),
+	lesson('live', { openedInClass: NOW - 2 * DAY, status: 'live', stepIndex: 2 }),
+];
+
+describe('currentLessons', () => {
+	it('lists running lessons first, then the ones not started, each newest first', () => {
+		expect(currentLessons(mixedLessons(), NOW).map((l) => l.id)).toEqual([
 			'live',
 			'old-paused',
-			'today',
-			'yesterday',
+			'new',
 		]);
+	});
+
+	it('cuts none', () => {
+		const entries = Array.from({ length: RECENT_MAX + 3 }, (_, i) =>
+			lesson(`l${i}`, { openedInClass: NOW - i, status: 'paused' }),
+		);
+
+		expect(currentLessons(entries, NOW)).toHaveLength(RECENT_MAX + 3);
+	});
+});
+
+describe('recentLessons', () => {
+	it('keeps the last 7 days without the current lessons, newest first', () => {
+		expect(recentLessons(mixedLessons(), NOW).map((l) => l.id)).toEqual(['today', 'yesterday']);
 	});
 
 	it('shows at most RECENT_MAX', () => {
@@ -131,6 +170,17 @@ describe('recentLessons', () => {
 		);
 
 		expect(recentLessons(entries, NOW)).toHaveLength(RECENT_MAX);
+	});
+});
+
+describe('hasRealClass', () => {
+	it('is false with no lessons, or when every lesson was held with no class', () => {
+		const link = lesson('x').link;
+		const none = lesson('a', { link: { ...link, classId: null, className: '' } });
+
+		expect(hasRealClass(classGroups([]))).toBe(false);
+		expect(hasRealClass(classGroups([none]))).toBe(false);
+		expect(hasRealClass(classGroups([none, lesson('b')]))).toBe(true);
 	});
 });
 

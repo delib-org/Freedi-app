@@ -14,7 +14,7 @@ import type { ClassGame } from '@freedi/shared-types';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { gamePathOf } from '@/lib/lessonLinks';
 import { buildPlanRows, FILTER_NO_CLASS, type PlanRow } from '@/lib/planTree';
-import { listedLessons } from '@/lib/teacherHomeLists';
+import { currentLessons, listedLessons } from '@/lib/teacherHomeLists';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { buildRemoved } from '@/lib/removedItems';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -22,7 +22,7 @@ import { resetDeleteState } from './DeleteControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
 import { filterLessons } from './homeHelpers';
-import { renderClasses, renderPlanCard, renderRecent } from './homeSections';
+import { renderClasses, renderCurrent, renderPlanCard, renderRecent } from './homeSections';
 import {
 	configureCreate,
 	createIdle,
@@ -168,27 +168,35 @@ function openAddLesson(): void {
 	openLessonPicker({ rows: currentRows, countOf: (id) => gameCounts.get(id)?.count });
 }
 
-/** The two ways to start, together: a lesson with a class (the page's main action), a new plan. */
-function renderToolbar(): m.Children {
+/**
+ * The two ways to start, together. Both hide while one of their forms is open (the form has its
+ * own buttons). "A lesson with a class" is the page's main action only when there is no current
+ * lesson: with one, the solid button is "המשך לשיעור" on its card.
+ */
+function renderToolbar(hasCurrent: boolean): m.Children {
 	const planFormOpen = !isPickerNaming() && !createIdle(false);
+	const formOpen = isPickerOpen() || planFormOpen;
 
 	return [
-		m('.teacher-home__toolbar', [
-			isPickerOpen()
-				? null
-				: m(
-						'button.btn.btn--primary.teacher-home__new-lesson',
-						{ type: 'button', 'data-action': 'add-lesson', onclick: () => openAddLesson() },
+		formOpen
+			? null
+			: m('.teacher-home__toolbar', [
+					m(
+						'button.btn.teacher-home__new-lesson',
+						{
+							type: 'button',
+							class: hasCurrent ? 'btn--secondary teacher-home__new-lesson--quiet' : 'btn--primary',
+							'data-action': 'add-lesson',
+							onclick: () => openAddLesson(),
+						},
 						t('teacher.lesson.new'),
 					),
-			planFormOpen
-				? null
-				: m(
+					m(
 						'button.btn.btn--secondary.teacher-home__new',
 						{ type: 'button', 'data-action': 'add-plan', onclick: () => openAddPlan() },
 						t('teacher.new'),
 					),
-		]),
+				]),
 		isPickerOpen() ? m('.teacher-home__create', renderPicker()) : null,
 		planFormOpen ? renderCreate(false) : null,
 	];
@@ -226,10 +234,12 @@ function renderLists(rows: PlanRow[]): m.Children {
 	if (rows.length === 0) return [renderCreate(true), archive];
 	const shown = withArchivedHere(library.plans, library.lessons);
 	const listed = listedLessons(shown.lessons, shown.plans);
+	const now = Date.now();
 
 	return [
-		renderToolbar(),
-		renderRecent(listed, Date.now()),
+		renderCurrent(listed, now),
+		renderToolbar(currentLessons(listed, now).length > 0),
+		renderRecent(listed, now),
 		renderClasses(listed),
 		renderPlans(rows),
 		archive,

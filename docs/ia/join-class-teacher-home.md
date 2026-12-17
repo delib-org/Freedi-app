@@ -1,6 +1,6 @@
 # Class: the teacher's home, classes and the archive — IA spec
 
-Status: implemented (branch feat/class-teacher-ux), 2026-12-16
+Status: implemented (branch feat/class-teacher-ux), 2026-12-16; home simplified 2026-12-17 (branch feat/class-teacher-home-simple), see §12, which wins over §4, §7 and §8 where they differ
 Supersedes: join-class-lesson-plan.md §5 "Home /t, in order", §8 "Open now"; join-class-add-lesson.md "Placement on /t"; join-class-remove-lessons.md §3 labels (the word "הסרה"/"Remove" becomes "ארכיון"/"Archive"; behaviour unchanged)
 Reads with: join-class-lesson-plan.md (objects), join-class-remove-lessons.md (§2 rules, §11 permanent delete), join-class-teacher-console.md
 
@@ -141,3 +141,61 @@ Studio has `agoraTeacherClass({ action: 'archive', classId })` (class teachers o
 - never touched: plans and games (they belong to teachers), other classes, the school;
 - the client shows the class's archive button only once restore (A) exists, and "מחיקה לצמיתות" only on an archived class card in "ארכיון", only to those the server allows;
 - risks: co-teachers lose the class and its lessons; Agora history of the class is lost; a half-finished delete must stay listed with "delete" only, as lessons do.
+
+## 12. Home made simpler: the lessons to continue come first (2026-12-17)
+
+Tal, after a new teacher made a plan, started a lesson with no class and came back to `/t`: "she does not see where her lesson is... see what a complex screen! make it simpler, and show here the live lesson clearly."
+
+### What she met (worst first)
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | Her one lesson was a row among three sections; the way back into it was a small tinted pill "לשיעור" (on a phone only a grey chevron). | The one thing she came for looked like the least important thing on the page. | weak hierarchy, hidden next step |
+| 2 | The same lesson three times: a row under "שיעורים אחרונים", a card "בלי כיתה" under "כיתות", a card under "מערכי השיעור". | Three places, one thing; she could not tell which one is "the lesson". | repetition, too many equal choices |
+| 3 | With the "which plan?" step open, "+ מערך שיעור חדש" stood both in the toolbar and inside the step. | Two identical buttons. | duplicate control |
+| 4 | The row led with "בלי כיתה" in bold; the name she gave ("בריונות") came second, in grey. | The loudest words said what the lesson is not. | wrong order |
+| 5 | The plan card repeated the plan's name as "משחקים: בריונות". | Words that add nothing. | noise |
+
+### The questions on `/t`, in order
+1. Where is the lesson I am in, or just made? 2. How do I start another? 3. Where is the rest (earlier lessons, classes, plans)?
+
+### Hierarchy (replaces the `/t` block of §4)
+```
+0 /t   השיעורים שלי
+1    ממשיכים מכאן            the current lessons, one large card each → /t/:mid     NEW; only when there is one
+     [+ שיעור עם כיתה] [+ מערך שיעור חדש]   the toolbar; hidden while one of its forms is open
+1    שיעורים אחרונים          the other lessons of the last week (ended) → /t/:mid   only when there is one
+1    כיתות                    cards → /t/classes/:classId                            only when a lesson had a real class
+1    מערכי השיעור             compact cards → /t/plans/:planId
+1    ארכיון (N)
+```
+
+### Rules
+- **Current lesson** (code: `isCurrent`, `currentLessons`): a lesson that is running (past its first step, paused, or open to students), whatever its age; or one not started yet that was made or opened in the last `RECENT_DAYS` (7). All of them are shown, none cut: running ones first, then not started, each most recently opened first.
+- A current lesson is **not** repeated under "שיעורים אחרונים". That list holds what is left of the last week (in practice: ended lessons), at most `RECENT_MAX`, and the section is not drawn when empty (the line "אין שיעורים מהשבוע האחרון" is retired).
+- "כיתות" is not drawn when the only group is "בלי כיתה": it would repeat the lessons above. `/t/classes/__none` stays reachable by its address and from the class filter of a plan.
+- One primary per state: with a current lesson the solid button is "המשך לשיעור" on its card and "+ שיעור עם כיתה" is tinted; with none, "+ שיעור עם כיתה" is the solid one.
+- The toolbar's two buttons hide together while the lesson picker or the plan name form is open, so no button stands twice. Leaving the page always closes the form (unchanged; checked).
+- A lesson with no class leads with what it is (the lesson's or game's name); "בלי כיתה" follows as plain small text. A lesson with a class still leads with the class. Under a game on the plan screen, where the game is the heading, a no-class row still reads "בלי כיתה".
+- Plan cards are the same size as class cards (the current lessons are the loudest thing on the page). "משחקים: ..." is shown only when it says something the plan's name does not: two games or more, or one game with another name.
+- State is in words on every card (the status chip: "עוד לא התחיל", "שלב 4 מתוך 9", "בהפסקה · שלב 5", "פתוח לתלמידים"), with its mark; colour never alone.
+- The pill on a lesson row ("לשיעור", "המשך לשיעור") is a link of its own to `/t/:mid`, not a picture of the row's link: the row's tools sit above the stretched link, so a press on a picture never reached it (Tal: "I am pressing המשך לשיעור and nothing happens"; the small "לשיעור" pill had the same fault). It is skipped by the keyboard and screen readers, which use the row's named link.
+- Nothing changed in data or routes.
+
+### Labels (added to §3)
+| Concept | EN | HE | i18n key | Retired |
+|---|---|---|---|---|
+| Current lessons section | Continue from here | ממשיכים מכאן | `teacher.home.current` | — |
+| Open a current lesson | Back to the lesson | המשך לשיעור | `teacher.row.continue` | — ("לשיעור" `teacher.row.open` stays on ordinary rows) |
+| Recent, empty | — | — | — | `teacher.home.recent_empty` |
+
+### Task flows
+| Task | Before | After |
+|---|---|---|
+| Back to the lesson I just made or am teaching | find its row among three sections, press a small pill (1, after a search) | the first card on the page, solid "המשך לשיעור" (1) |
+| Start another lesson | toolbar (unchanged) | toolbar, under the current lessons (unchanged taps) |
+| An older lesson held with no class | "כיתות" → "בלי כיתה" (2) | its plan → the game's rows (2); or "כיתות" → "בלי כיתה" once she has a real class too |
+
+### Open questions for Tal
+1. A lesson made and never started stays on top for 7 days, then is found through its plan. Right length?
+2. A lesson left "פתוח לתלמידים" stays on top until she ends it, however old. Keep, or drop it to "אחרונים" after a week?
+3. Running lessons come before not-started ones (then newest first). Or strictly newest first?

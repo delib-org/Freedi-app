@@ -3,14 +3,15 @@ import type { ClassLessonEntry } from './joinSubscriptions';
 import { FILTER_NO_CLASS, isRemoved } from './planTree';
 
 /**
- * The lists of the teacher's home that are not plans (docs/ia/join-class-teacher-home.md 4, 8):
- * recent lessons, the classes the lessons were held with, and one class's lessons. Pure.
+ * The lists of the teacher's home that are not plans (docs/ia/join-class-teacher-home.md 4, 8, 12):
+ * the current lessons (the ones to continue), the other recent lessons, the classes the lessons
+ * were held with, and one class's lessons. Pure.
  *
  * "Archived" is the removal flag (`removedAt`); an ended lesson of an archived plan is reached
  * through that plan in the archive, so it is left out here; one that is not over stays.
  */
 
-/** Recent lessons: opened within this many days, or still running. */
+/** A lesson counts as recent (and one not started yet as current) for this many days. */
 export const RECENT_DAYS = 7;
 /** At most this many recent lessons on the home. */
 export const RECENT_MAX = 6;
@@ -44,15 +45,39 @@ export function listedLessons<T extends Lesson>(
 	);
 }
 
-/** Running lessons first, then the most recently opened; only the last RECENT_DAYS days. */
-export function recentLessons<T extends Lesson>(listed: readonly T[], now: number): T[] {
+function openedRecently(entry: Pick<ClassLessonEntry, 'openedInClass'>, now: number): boolean {
+	return now - entry.openedInClass <= RECENT_DAYS * DAY_MS;
+}
+
+/**
+ * Current: a lesson the teacher is likely coming back for. One that is running, however old,
+ * or one made or opened in the last RECENT_DAYS days and not started yet.
+ */
+export function isCurrent(
+	entry: Pick<ClassLessonEntry, 'status' | 'stepIndex' | 'openedInClass'>,
+	now: number,
+): boolean {
+	if (isRunning(entry)) return true;
+
+	return entry.status === 'live' && openedRecently(entry, now);
+}
+
+/** Every current lesson, none cut: running ones first, then the most recently opened. */
+export function currentLessons<T extends Lesson>(listed: readonly T[], now: number): T[] {
 	return listed
-		.filter((e) => isRunning(e) || now - e.openedInClass <= RECENT_DAYS * DAY_MS)
+		.filter((e) => isCurrent(e, now))
 		.sort((a, b) => {
 			const running = Number(isRunning(b)) - Number(isRunning(a));
 
 			return running !== 0 ? running : b.openedInClass - a.openedInClass;
-		})
+		});
+}
+
+/** The other lessons of the last RECENT_DAYS days (the current ones have their own place). */
+export function recentLessons<T extends Lesson>(listed: readonly T[], now: number): T[] {
+	return listed
+		.filter((e) => !isCurrent(e, now) && openedRecently(e, now))
+		.sort((a, b) => b.openedInClass - a.openedInClass)
 		.slice(0, RECENT_MAX);
 }
 
@@ -91,6 +116,14 @@ export function classGroups(listed: readonly Lesson[]): ClassGroup[] {
 
 		return noClass !== 0 ? noClass : b.lastAt - a.lastAt;
 	});
+}
+
+/**
+ * The class cards say something only once a lesson was held with a real class: "no class"
+ * alone would repeat the lessons already on the page.
+ */
+export function hasRealClass(groups: readonly ClassGroup[]): boolean {
+	return groups.some((g) => g.id !== FILTER_NO_CLASS);
 }
 
 /** One class's lessons, newest first. */

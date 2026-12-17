@@ -1,8 +1,9 @@
 // =============================================================================
 // Mulberry: the teacher home (/t). Mockup: Teacher-2-Home.dc.html, restructured by
-// docs/ia/join-class-teacher-home.md: one toolbar to start, then recent lessons,
-// classes and lesson plans (a grid of cards), then the archive. Lesson rows, class
-// cards and the archive are in _home-lists.scss and _archive.scss.
+// docs/ia/join-class-teacher-home.md (12): the current lessons first, one toolbar to
+// start, then recent lessons, classes and lesson plans (compact cards), then the
+// archive. Lesson rows and class cards are in _home-lists.scss, the current lessons
+// in _home-current.scss, the archive in _archive.scss.
 // =============================================================================
 
 @use '../look-scope' as *;
@@ -138,8 +139,8 @@
 // ---- lesson plans: a grid of cards ---------------------------------------------------------------
 #{$mulberry} .teacher-home__plans > .teacher-home__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
 }
 
 #{$mulberry} .teacher-home__plans .teacher-home__row {
@@ -147,14 +148,15 @@
   flex-wrap: nowrap;
   align-items: stretch;
   justify-content: flex-start;
-  gap: 6px;
-  padding: 20px 24px;
-  @include hairline-card;
+  gap: 4px;
+  padding: 14px 18px;
+  @include hairline-card(var(--mul-shadow-xs));
+  border-radius: var(--mul-radius-control);
 }
 
 #{$mulberry} .teacher-home__plans .teacher-home__row-title {
   flex: none;
-  @include display(1.75rem);
+  @include display(1.375rem, 700, 1.2);
 }
 
 #{$mulberry} .teacher-home__plans .teacher-home__row-link:hover {
@@ -171,7 +173,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--mul-radius-card);
+  border-radius: var(--mul-radius-control);
 }
 
 #{$mulberry} .teacher-home__plans .teacher-home__row:hover {
