@@ -2899,6 +2899,12 @@
   }
 }
 
+.resultsMultiAnswerNote {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted, #718096);
+}
+
 .resultsNumericStats {
   display: flex;
   gap: 1.5rem;

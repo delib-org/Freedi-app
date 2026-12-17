@@ -12,6 +12,7 @@ import type { ParticipationStats } from '@/lib/firebase/surveys/surveyParticipat
 import TopAgreementsPanel from './TopAgreementsPanel';
 import NumericDistributionChart from './NumericDistributionChart';
 import type { NumericDistribution } from '@/lib/utils/numericDistribution';
+import { UserDemographicQuestionType } from '@freedi/shared-types';
 import styles from './Admin.module.scss';
 
 interface QuestionResult {
@@ -33,6 +34,10 @@ interface DemographicQuestionResult {
   optionCounts?: DemographicOptionCount[];
   numericStats?: NumericDistribution;
 }
+
+/** Shown under a question where people could tick more than one answer. */
+const MULTI_ANSWER_NOTE =
+  'More than one answer could be ticked, so the percentages can add up to more than 100%.';
 
 interface ResultsData {
   questions: QuestionResult[];
@@ -221,6 +226,10 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
                   );
                 })}
               </div>
+            )}
+
+            {dq.type === UserDemographicQuestionType.checkbox && dq.totalResponses > 0 && (
+              <p className={styles.resultsMultiAnswerNote}>{t(MULTI_ANSWER_NOTE)}</p>
             )}
 
             {dq.numericStats && (

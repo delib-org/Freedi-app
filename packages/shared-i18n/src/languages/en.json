@@ -6369,5 +6369,6 @@
   "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.",
   "Could not rename the class. Please try again.": "Could not rename the class. Please try again.",
   "Could not restore the class. Please try again.": "Could not restore the class. Please try again.",
-  "Archived classes ({{count}})": "Archived classes ({{count}})"
+  "Archived classes ({{count}})": "Archived classes ({{count}})",
+  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "More than one answer could be ticked, so the percentages can add up to more than 100%."
 }

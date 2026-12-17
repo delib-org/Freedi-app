@@ -6422,5 +6422,6 @@
   "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "הכיתה עוברת אל ״כיתות בארכיון״. המשחקים והתוצאות שלה נשמרים, ואפשר לשחזר את הכיתה בכל עת.",
   "Could not rename the class. Please try again.": "לא הצלחנו לשנות את שם הכיתה. נסו שוב.",
   "Could not restore the class. Please try again.": "לא הצלחנו לשחזר את הכיתה. נסו שוב.",
-  "Archived classes ({{count}})": "כיתות בארכיון ({{count}})"
+  "Archived classes ({{count}})": "כיתות בארכיון ({{count}})",
+  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "אפשר היה לסמן יותר מתשובה אחת, ולכן סכום האחוזים יכול לעלות על 100%."
 }
