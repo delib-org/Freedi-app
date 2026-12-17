@@ -6413,5 +6413,14 @@
   "answerSettings.orderWillDelete": "בחירה בסדר אחר תמחק את הסדר הזה.",
   "answerSettings.now": "כרגע:",
   "answerSettings.backendOrder": "סדר המערכת",
-  "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות."
+  "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות.",
+  "New class": "כיתה חדשה",
+  "Create class": "יצירת כיתה",
+  "Rename": "שינוי שם",
+  "Rename class": "שינוי שם הכיתה",
+  "Delete the class {{name}}?": "למחוק את הכיתה {{name}}?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "הכיתה עוברת אל ״כיתות בארכיון״. המשחקים והתוצאות שלה נשמרים, ואפשר לשחזר את הכיתה בכל עת.",
+  "Could not rename the class. Please try again.": "לא הצלחנו לשנות את שם הכיתה. נסו שוב.",
+  "Could not restore the class. Please try again.": "לא הצלחנו לשחזר את הכיתה. נסו שוב.",
+  "Archived classes ({{count}})": "כיתות בארכיון ({{count}})"
 }

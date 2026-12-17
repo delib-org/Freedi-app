@@ -146,6 +146,29 @@ export async function archiveClass(agoraClass: AgoraClass): Promise<void> {
 }
 
 /**
+ * Bring an archived class back and take its seat in the school's count again
+ * (the reverse of `archiveClass`). Its games, results and roster were never
+ * touched. Refuses an archived school — a class cannot live under one.
+ * Idempotent: restoring an active class changes nothing.
+ */
+export async function restoreClass(agoraClass: AgoraClass): Promise<void> {
+	if (agoraClass.status === 'active') return;
+	const schoolRef = db.collection(Collections.agoraSchools).doc(agoraClass.schoolId);
+	const school = (await schoolRef.get()).data() as AgoraSchool | undefined;
+	if (!school || school.status !== 'active') {
+		throw new HttpsError('failed-precondition', 'School not found or archived');
+	}
+	const now = Date.now();
+	const batch = db.batch();
+	batch.update(db.collection(Collections.agoraClasses).doc(agoraClass.classId), {
+		status: 'active',
+		lastUpdate: now,
+	});
+	batch.update(schoolRef, { classCount: FieldValue.increment(1), lastUpdate: now });
+	await batch.commit();
+}
+
+/**
  * Carry a teacherMap change onto the class's aggregate doc, which keeps its
  * own copy so a teacher's browser can query advancement without the rule
  * reading the class per document.

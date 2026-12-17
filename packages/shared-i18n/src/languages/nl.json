@@ -6377,5 +6377,14 @@
   "answerSettings.orderWillDelete": "Een andere volgorde kiezen wist deze.",
   "answerSettings.now": "Nu:",
   "answerSettings.backendOrder": "Systeemvolgorde",
-  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest."
+  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest.",
+  "New class": "Nieuwe klas",
+  "Create class": "Klas aanmaken",
+  "Rename": "Hernoemen",
+  "Rename class": "Klas hernoemen",
+  "Delete the class {{name}}?": "De klas {{name}} verwijderen?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "De klas gaat naar ‘Gearchiveerde klassen’. Spellen en resultaten blijven bewaard en je kunt de klas op elk moment herstellen.",
+  "Could not rename the class. Please try again.": "De klas kon niet worden hernoemd. Probeer het opnieuw.",
+  "Could not restore the class. Please try again.": "De klas kon niet worden hersteld. Probeer het opnieuw.",
+  "Archived classes ({{count}})": "Gearchiveerde klassen ({{count}})"
 }

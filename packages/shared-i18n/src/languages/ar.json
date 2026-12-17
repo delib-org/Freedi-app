@@ -6377,5 +6377,14 @@
   "answerSettings.orderWillDelete": "اختيار ترتيب آخر يحذف هذا الترتيب.",
   "answerSettings.now": "حاليًا:",
   "answerSettings.backendOrder": "ترتيب النظام",
-  "map.topAnswersRankedBy": "مرتبة بالطريقة التي يختار بها هذا السؤال أبرز إجاباته."
+  "map.topAnswersRankedBy": "مرتبة بالطريقة التي يختار بها هذا السؤال أبرز إجاباته.",
+  "New class": "صف جديد",
+  "Create class": "إنشاء صف",
+  "Rename": "تغيير الاسم",
+  "Rename class": "تغيير اسم الصف",
+  "Delete the class {{name}}?": "هل تريد حذف الصف {{name}}؟",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "ينتقل الصف إلى «الصفوف المؤرشفة». تبقى ألعابه ونتائجه محفوظة، ويمكنك استعادة الصف في أي وقت.",
+  "Could not rename the class. Please try again.": "تعذّر تغيير اسم الصف. حاول مرة أخرى.",
+  "Could not restore the class. Please try again.": "تعذّرت استعادة الصف. حاول مرة أخرى.",
+  "Archived classes ({{count}})": "الصفوف المؤرشفة ({{count}})"
 }

@@ -6360,5 +6360,14 @@
   "answerSettings.orderWillDelete": "Choosing another order deletes this one.",
   "answerSettings.now": "Now:",
   "answerSettings.backendOrder": "System order",
-  "map.topAnswersRankedBy": "Ranked the way this question picks its top answers."
+  "map.topAnswersRankedBy": "Ranked the way this question picks its top answers.",
+  "New class": "New class",
+  "Create class": "Create class",
+  "Rename": "Rename",
+  "Rename class": "Rename class",
+  "Delete the class {{name}}?": "Delete the class {{name}}?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.",
+  "Could not rename the class. Please try again.": "Could not rename the class. Please try again.",
+  "Could not restore the class. Please try again.": "Could not restore the class. Please try again.",
+  "Archived classes ({{count}})": "Archived classes ({{count}})"
 }

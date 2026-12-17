@@ -6377,5 +6377,14 @@
   "answerSettings.orderWillDelete": "Eine andere Reihenfolge zu wählen löscht diese.",
   "answerSettings.now": "Jetzt:",
   "answerSettings.backendOrder": "Systemreihenfolge",
-  "map.topAnswersRankedBy": "Gereiht so, wie diese Frage ihre Top-Antworten wählt."
+  "map.topAnswersRankedBy": "Gereiht so, wie diese Frage ihre Top-Antworten wählt.",
+  "New class": "Neue Klasse",
+  "Create class": "Klasse erstellen",
+  "Rename": "Umbenennen",
+  "Rename class": "Klasse umbenennen",
+  "Delete the class {{name}}?": "Die Klasse {{name}} löschen?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "Die Klasse wird zu „Archivierte Klassen“ verschoben. Ihre Spiele und Ergebnisse bleiben erhalten, und du kannst die Klasse jederzeit wiederherstellen.",
+  "Could not rename the class. Please try again.": "Die Klasse konnte nicht umbenannt werden. Bitte versuche es erneut.",
+  "Could not restore the class. Please try again.": "Die Klasse konnte nicht wiederhergestellt werden. Bitte versuche es erneut.",
+  "Archived classes ({{count}})": "Archivierte Klassen ({{count}})"
 }
