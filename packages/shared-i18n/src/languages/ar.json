@@ -6377,5 +6377,6 @@
   "answerSettings.orderWillDelete": "اختيار ترتيب آخر يحذف هذا الترتيب.",
   "answerSettings.now": "حاليًا:",
   "answerSettings.backendOrder": "ترتيب النظام",
-  "map.topAnswersRankedBy": "مرتبة بالطريقة التي يختار بها هذا السؤال أبرز إجاباته."
+  "map.topAnswersRankedBy": "مرتبة بالطريقة التي يختار بها هذا السؤال أبرز إجاباته.",
+  "Answer distribution": "توزيع الإجابات"
 }
