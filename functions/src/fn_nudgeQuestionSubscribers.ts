@@ -12,6 +12,7 @@ import {
 	Collections,
 	NotificationTriggerType,
 	NotificationType,
+	QuestionNotifyLevel,
 	QuestionParticipation,
 	QuestionProgress,
 	SourceApp,
@@ -19,6 +20,7 @@ import {
 	StatementSubscription,
 	functionConfig,
 	getQuestionParticipationId,
+	questionNotifyLevelOf,
 } from '@freedi/shared-types';
 import { db } from './db';
 import { assertStatementAdmin } from './progress/assertStatementAdmin';
@@ -111,6 +113,8 @@ async function loadSubscribers(
 			const uid = sub.user?.uid ?? sub.userId;
 			if (!uid || uid === callerUid) return;
 			if (EXCLUDED_SUBSCRIBER_ROLES.includes(sub.role) || blockedAbove.has(sub.userId)) return;
+			// Quiet on this question means nothing from it, a host's reminder included.
+			if (questionNotifyLevelOf(sub) === QuestionNotifyLevel.quiet) return;
 			byUser.set(uid, sub);
 		});
 		if (page.size < PAGE_SIZE) break;

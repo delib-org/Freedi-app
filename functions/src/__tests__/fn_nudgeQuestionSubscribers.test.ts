@@ -230,3 +230,13 @@ describe('nudgeQuestionSubscribersForAdmin', () => {
 		expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: 'u1@example.com' }));
 	});
 });
+
+describe('someone on Quiet', () => {
+	it('gets no reminder, and is not counted as reached', async () => {
+		seedSub(ADMIN, { role: Role.admin });
+		seedSub('quiet', { notificationFrequency: 'none' });
+		seedSub('normal');
+		const result = await nudgeQuestionSubscribersForAdmin(ADMIN, 'Admin', request() as never);
+		expect(result.sent).toBe(1);
+	});
+});

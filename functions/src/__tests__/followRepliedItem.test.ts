@@ -62,6 +62,18 @@ describe('followRepliedItem', () => {
 		expect(recordOf('replier')?.statement).not.toHaveProperty('lastSubStatements');
 	});
 
+	it('follows the answer, not the message, when replying deeper in its discussion', async () => {
+		fake.seed(Collections.statements, 'answer', answer as unknown as Record<string, unknown>);
+		const message = statementOf({ ...reply, statementId: 'message' }, 'someone');
+		await followRepliedItem(
+			db(),
+			statementOf({ ...reply, parentId: 'message' }, 'replier'),
+			message,
+		);
+		expect(recordOf('replier')).toMatchObject({ statementId: 'answer' });
+		expect(fake.read(Collections.statementsSubscribe, 'replier--message')).toBeUndefined();
+	});
+
 	it('leaves a record they already have as it is', async () => {
 		const muted = { role: Role.admin, getPushNotification: false };
 		fake.seed(Collections.statementsSubscribe, 'replier--answer', muted);

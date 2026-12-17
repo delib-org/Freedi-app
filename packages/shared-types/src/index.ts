@@ -404,6 +404,12 @@ export {
 	StatementViewSchema,
 	WaitingMemberSchema,
 } from './models/statement/StatementSubscription';
+
+export {
+	QuestionNotifyLevel,
+	questionNotifyLevelOf,
+	isAnswerMuted,
+} from './models/statement/notifyLevel';
 export type { Statement, LastMessage, StatementMetaData } from './models/statement/StatementTypes';
 
 export {

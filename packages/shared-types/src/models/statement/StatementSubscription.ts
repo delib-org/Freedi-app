@@ -56,6 +56,8 @@ export const StatementSubscriptionSchema = object({
 	// Absent also means "never asked", so today's behaviour continues.
 	notifyOnReplies: optional(boolean()), // replies in the chat on my answers to this question
 	notifyOnNewAnswers: optional(boolean()), // new answers added to this question
+	// "Everything" on a QUESTION: new answers and every reply in it; both choices above are then ignored.
+	notifyOnAllReplies: optional(boolean()),
 	notifyPromptClosedAt: optional(number()), // epoch-ms the first-answer prompt was closed; marks "asked"
 
 	// Join app — marks this subscription so the corresponding top-level
