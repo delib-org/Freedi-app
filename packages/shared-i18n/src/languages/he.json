@@ -4322,7 +4322,6 @@
   "Could not remove the teacher.": "לא הצלחנו להסיר את המורה.",
   "Could not assign — the teacher must sign in to WizCol Class with Google once first.": "לא ניתן לשייך — על המורה להתחבר ל־WizCol Class עם Google פעם אחת קודם.",
   "School not found.": "בית הספר לא נמצא.",
-  "Open class": "פתיחת כיתה",
   "Could not load the classes.": "לא ניתן לטעון את הכיתות.",
   "No classes yet": "אין עדיין כיתות",
   "{{count}} students on the roster": "{{count}} תלמידים ברשימה",
@@ -6414,5 +6413,14 @@
   "answerSettings.now": "כרגע:",
   "answerSettings.backendOrder": "סדר המערכת",
   "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות.",
-  "Answer distribution": "התפלגות התשובות"
+  "Answer distribution": "התפלגות התשובות",
+  "New class": "כיתה חדשה",
+  "Create class": "יצירת כיתה",
+  "Rename": "שינוי שם",
+  "Rename class": "שינוי שם הכיתה",
+  "Delete the class {{name}}?": "למחוק את הכיתה {{name}}?",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "הכיתה עוברת אל ״כיתות בארכיון״. המשחקים והתוצאות שלה נשמרים, ואפשר לשחזר את הכיתה בכל עת.",
+  "Could not rename the class. Please try again.": "לא הצלחנו לשנות את שם הכיתה. נסו שוב.",
+  "Could not restore the class. Please try again.": "לא הצלחנו לשחזר את הכיתה. נסו שוב.",
+  "Archived classes ({{count}})": "כיתות בארכיון ({{count}})"
 }

@@ -37,7 +37,7 @@ describe('an admin teaches a class', () => {
 		fireEvent.change(screen.getByLabelText('Class name'), { target: { value: '9-2' } });
 		if (email)
 			fireEvent.change(screen.getByLabelText('Teacher email'), { target: { value: email } });
-		fireEvent.click(screen.getByRole('button', { name: 'Open class' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Create class' }));
 	};
 
 	it('opens a class as its teacher and links to Class', async () => {

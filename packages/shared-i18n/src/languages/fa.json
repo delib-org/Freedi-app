@@ -4057,7 +4057,6 @@
   "Could not remove the teacher.": "حذف معلم ممکن نشد.",
   "Could not assign — the teacher must sign in to WizCol Class with Google once first.": "تخصیص ممکن نشد — معلم باید ابتدا یک بار با Google وارد WizCol Class شود.",
   "School not found.": "مدرسه پیدا نشد.",
-  "Open class": "گشودن کلاس",
   "Could not load the classes.": "بارگذاری کلاس‌ها ممکن نشد.",
   "No classes yet": "هنوز کلاسی نیست",
   "{{count}} students on the roster": "{{count}} دانش‌آموز در فهرست",
@@ -6376,5 +6375,14 @@
   "answerSettings.now": "اکنون:",
   "answerSettings.backendOrder": "ترتیب سیستم",
   "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند.",
-  "Answer distribution": "توزیع پاسخ‌ها"
+  "Answer distribution": "توزیع پاسخ‌ها",
+  "New class": "کلاس جدید",
+  "Create class": "ساخت کلاس",
+  "Rename": "تغییر نام",
+  "Rename class": "تغییر نام کلاس",
+  "Delete the class {{name}}?": "کلاس {{name}} حذف شود؟",
+  "The class moves to “Archived classes”. Its games and results are kept, and you can restore the class at any time.": "کلاس به «کلاس‌های بایگانی‌شده» منتقل می‌شود. بازی‌ها و نتایج آن حفظ می‌شود و هر زمان می‌توانید کلاس را بازیابی کنید.",
+  "Could not rename the class. Please try again.": "تغییر نام کلاس ممکن نشد. دوباره تلاش کنید.",
+  "Could not restore the class. Please try again.": "بازیابی کلاس ممکن نشد. دوباره تلاش کنید.",
+  "Archived classes ({{count}})": "کلاس‌های بایگانی‌شده ({{count}})"
 }

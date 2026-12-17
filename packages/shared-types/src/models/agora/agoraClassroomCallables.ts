@@ -95,6 +95,7 @@ export interface OpenClassRequest {
 		| 'create'
 		| 'rename'
 		| 'archive'
+		| 'restore'
 		| 'assignTeacher'
 		| 'removeTeacher'
 		| 'teach'

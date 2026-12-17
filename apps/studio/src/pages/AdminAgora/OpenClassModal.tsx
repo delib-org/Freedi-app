@@ -92,7 +92,7 @@ export default function OpenClassModal({ schoolId, onClose }: OpenClassModalProp
 	}
 
 	return (
-		<SimpleModal title={t('Open class')} onClose={onClose}>
+		<SimpleModal title={t('New class')} onClose={onClose}>
 			<div className={styles.form}>
 				<Input
 					ariaLabel={t('Class name')}
@@ -122,7 +122,7 @@ export default function OpenClassModal({ schoolId, onClose }: OpenClassModalProp
 				<div className={styles.formActions}>
 					<Button text={t('Cancel')} variant="secondary" onClick={onClose} />
 					<Button
-						text={submitting ? t('Opening…') : t('Open class')}
+						text={submitting ? t('Opening…') : t('Create class')}
 						variant="primary"
 						disabled={!canSubmit}
 						onClick={() => void handleCreate()}
