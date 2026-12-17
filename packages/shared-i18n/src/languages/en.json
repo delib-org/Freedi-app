@@ -6368,7 +6368,6 @@
   "Could not rename the class. Please try again.": "Could not rename the class. Please try again.",
   "Could not restore the class. Please try again.": "Could not restore the class. Please try again.",
   "Archived classes ({{count}})": "Archived classes ({{count}})",
-  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "More than one answer could be ticked, so the percentages can add up to more than 100%.",
   "notify.level.everything": "Everything",
   "notify.level.everythingDesc": "New answers and every reply",
   "notify.level.normal": "Normal",
@@ -6392,5 +6391,7 @@
   "notify.channel.allOff": "No channel is on, so nothing will arrive",
   "notify.space.scope": "For this space only. Each question has its own choice.",
   "Bring everyone to my screen": "Bring everyone to my screen",
-  "Stop bringing everyone": "Stop bringing everyone"
+  "Stop bringing everyone": "Stop bringing everyone",
+  "{{count}} people answered": "{{count}} people answered",
+  "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%."
 }

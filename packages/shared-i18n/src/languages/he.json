@@ -6421,7 +6421,6 @@
   "Could not rename the class. Please try again.": "לא הצלחנו לשנות את שם הכיתה. נסו שוב.",
   "Could not restore the class. Please try again.": "לא הצלחנו לשחזר את הכיתה. נסו שוב.",
   "Archived classes ({{count}})": "כיתות בארכיון ({{count}})",
-  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "אפשר היה לסמן יותר מתשובה אחת, ולכן סכום האחוזים יכול לעלות על 100%.",
   "notify.level.everything": "הכול",
   "notify.level.everythingDesc": "תשובות חדשות וכל תגובה",
   "notify.level.normal": "רגיל",
@@ -6445,5 +6444,7 @@
   "notify.channel.allOff": "כל הערוצים כבויים, ולכן לא יגיעו התראות",
   "notify.space.scope": "למרחב הזה בלבד. לכל שאלה יש בחירה משלה.",
   "Bring everyone to my screen": "להביא את כולם למסך שלי",
-  "Stop bringing everyone": "להפסיק להביא את כולם"
+  "Stop bringing everyone": "להפסיק להביא את כולם",
+  "{{count}} people answered": "{{count}} אנשים ענו",
+  "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} אנשים סימנו יותר מתשובה אחת, ולכן סכום העמודות גדול מ־{{total}} אנשים ומ־100%."
 }

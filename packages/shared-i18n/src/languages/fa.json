@@ -6383,7 +6383,6 @@
   "Could not rename the class. Please try again.": "تغییر نام کلاس ممکن نشد. دوباره تلاش کنید.",
   "Could not restore the class. Please try again.": "بازیابی کلاس ممکن نشد. دوباره تلاش کنید.",
   "Archived classes ({{count}})": "کلاس‌های بایگانی‌شده ({{count}})",
-  "More than one answer could be ticked, so the percentages can add up to more than 100%.": "امکان انتخاب بیش از یک پاسخ وجود داشت، بنابراین مجموع درصدها ممکن است از ۱۰۰٪ بیشتر شود.",
   "notify.level.everything": "همه چیز",
   "notify.level.everythingDesc": "پاسخ‌های جدید و همه واکنش‌ها",
   "notify.level.normal": "معمولی",
@@ -6407,5 +6406,7 @@
   "notify.channel.allOff": "هیچ کانالی روشن نیست، پس چیزی نمی‌رسد",
   "notify.space.scope": "فقط برای این فضا. هر پرسش انتخاب خودش را دارد.",
   "Bring everyone to my screen": "آوردن همه به صفحه من",
-  "Stop bringing everyone": "توقف آوردن همه"
+  "Stop bringing everyone": "توقف آوردن همه",
+  "{{count}} people answered": "{{count}} نفر پاسخ دادند",
+  "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} نفر بیش از یک پاسخ را انتخاب کردند، بنابراین مجموع ستون‌ها از {{total}} نفر و از ۱۰۰٪ بیشتر است."
 }
