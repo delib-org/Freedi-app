@@ -4,6 +4,19 @@ Status: implemented (branch feat/class-teacher-ux), 2026-12-16; home simplified 
 Supersedes: join-class-lesson-plan.md §5 "Home /t, in order", §8 "Open now"; join-class-add-lesson.md "Placement on /t"; join-class-remove-lessons.md §3 labels (the word "הסרה"/"Remove" becomes "ארכיון"/"Archive"; behaviour unchanged)
 Reads with: join-class-lesson-plan.md (objects), join-class-remove-lessons.md (§2 rules, §11 permanent delete), join-class-teacher-console.md
 
+## Glossary: the word on the screen and the word in the code (2026-12-17, Tal's decision)
+
+The screens and the code use different words for the same things. Code identifiers, routes and i18n keys were NOT renamed. **Code "game" is not the screen's "משחק".**
+
+| On the screen (he / en) | What it is | In the code, keys and routes |
+|---|---|---|
+| כיתה / class | A school class: the same students all year. | `class`, `agoraClasses`, `classId`, `className` |
+| מערך שיעור / lesson plan | What the teacher prepares: a scenario. | `plan`, `classPlan`, `classPlans/{planId}`, keys `classPlan.*`, `teacher.new*` |
+| פעילות / activity | One dilemma with its questions, inside a lesson plan. Named on screen only when a plan has two or more. | **`game`**, `planGame`, `ClassGame`, `gameId`, keys `game.*`, `teacher.lesson.game_label` |
+| משחק / game | One run of a plan (or of one activity) with a class: it has a date, a join code and a state. | **`lesson`**, `classLesson`, `ClassLessonEntry`, `mainId`, keys `teacher.lesson.*`, `lesson.*`, `console.*` |
+
+Reading older sections of this spec and of join-class-lesson-plan.md: where they say "lesson" / "שיעור" for a run, the screen now says "משחק" / "game"; where they say "game" / "משחק" for a part of a plan, the screen now says "פעילות" / "activity". "מערך שיעור" / "lesson plan" is unchanged.
+
 Tal: "the UX/UI of the teachers lesson and classes is horrible", "make sure it is easy to archive and delete lessons and classes".
 
 ## 0. What a first-time teacher met (audit, worst first)
@@ -248,3 +261,227 @@ Tal: "when a teacher starts a lesson she should enter the class name (like ט3) 
 1. Required class: a teacher who only wants to try a game alone must still type something ("ניסיון"). Acceptable?
 2. Two-game plans: the name carries the game too ("בריונות ברשת - צילום מסך בקבוצה - ח׳1"). Or the plan's name alone?
 3. A class of her own cannot be renamed or shared with a co-teacher; for that she needs a school class in Studio. Should Class offer "turn into a school class" later?
+
+## 14. Plan page: no repeated names, actions on each row, icons (2026-12-17)
+
+Branch `feat/class-plan-page-actions`. Wins over §9 row 9 and join-class-lesson-plan.md §5 where they differ. The words below are the ones in use before Tal's naming decision; §15 holds the new words.
+
+### What she met (worst first)
+
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | "בריונות" three times: page title, card title, inside the row. | The page looked like three things; it is one plan with one game. | two names for one thing, depth |
+| 2 | To pause a class, or start it again, she had to open the console of that lesson. | The page that lists her lessons could not act on them. | action far from its subject |
+| 3 | Two archive icons one above the other (plan, game) and a third on every row. | Which one archives what? | too many equal choices |
+| 4 | Buttons were words only; the class and the date were bare text. | Nothing to recognise at a glance. | weak visual hierarchy |
+
+### The questions on the plan page, in order
+
+1. Which plan is this? (title, once)
+2. What can I start? ("+ שיעור עם כיתה", then "הכנת המשחק")
+3. Which lessons did I hold, with whom, and where do they stand? (rows: class, extra title, state, date)
+4. What can I do to one of them now? (continue; pause or resume; start again; archive)
+
+### Structure
+
+```
+/t/plans/:planId
+  title (h1)                      [rename ✎] [archive]
+  one game  -> folded: no game card, no game title
+      [+ שיעור עם כיתה] [הכנת המשחק]
+      (game's name, quiet, only when it differs from the plan's)
+      class filter (2+ classes)
+      lesson rows
+  2+ games -> one card per game, as before
+      game title (h2)             [archive]
+      [+ שיעור עם כיתה] [הכנת המשחק]
+      lesson rows
+  [+ משחק חדש]
+```
+
+Rules:
+- A plan with one game shows no game card. The game's archive button goes away with it (archiving the plan covers it).
+- A row on this page never names the plan or the game. It leads with the class, then the extra title if the teacher typed one, then state and date. An old lesson with a free name of its own keeps that name.
+- Row layout: `class · extra` / `state chip · date`, then the actions.
+
+### Actions per lesson, by state
+
+One primary action per row (the pill that opens the lesson). The others are icon buttons with a popup name; on a narrow row they fold behind one "עוד" button into a menu with icon and word.
+
+| State | Primary | Also offered | Not offered |
+|---|---|---|---|
+| Not started (step 1) | לשיעור / המשך לשיעור | archive | pause, start again |
+| Running (step 2+) | המשך לשיעור | pause, start again | archive (a running lesson cannot be archived) |
+| Paused | המשך לשיעור | resume, start again | archive |
+| Open to students after class | לשיעור | start again | pause, archive |
+| Ended | לשיעור | start again, archive | pause |
+
+- **Pause / resume**: `classSetLessonStatus` (`pause`, `resume`), the console's own callable. No confirm: it is undone by one press on the same spot.
+- **Start again** ("התחלה מחדש"): the lesson returns to step 1 and is live. Everything the students wrote, rated and chose is kept (the console's "go back to a step" rule). A paused lesson is resumed first, an ended one reopened first (`classSetLessonStatus`), then the step is written the way the console writes it (`lessonPlan` + follow-me path). No new server code. Asks first.
+- **Archive**: the existing removal (`classSetLessonRemoved`). On a lesson row it now asks first; the done line with "החזרה" stays as the undo.
+- A failure shows under the row with "נסו שוב". Each change is announced in the page's live region.
+
+### Icons
+
+One set (`ConsoleIcon`, 24 grid line icons). Every icon-only button has a popup on hover and keyboard focus and a spoken name; icons beside a word are decoration.
+
+| Where | Icon |
+|---|---|
+| + שיעור עם כיתה, + משחק חדש, + מערך שיעור | plus |
+| הכנת המשחק | list with ticks |
+| שינוי שם | pencil |
+| ארכיון | box |
+| השהיה / המשך | pause / play |
+| התחלה מחדש | round arrow |
+| המשך לשיעור (current lesson) | play |
+| עוד | three dots |
+| class name on a row or card | two people |
+| date | calendar |
+| state chips | the marks they already had (dot, bars, ring, tick) |
+
+The same icons are on the home's rows, class cards and plan cards.
+
+### Labels touched (keys; all 7 locales)
+
+| Key | Hebrew | New? |
+|---|---|---|
+| `teacher.actions.more` | עוד פעולות | new |
+| `teacher.actions.pause` | השהיה | new |
+| `teacher.actions.resume` | המשך | new |
+| `teacher.actions.restart` | התחלה מחדש | new |
+| `teacher.actions.restart_title` | להתחיל את השיעור מחדש? | new |
+| `teacher.actions.restart_body` | השיעור יחזור לשלב הראשון. מה שהתלמידים כתבו, דירגו ובחרו נשמר. | new |
+| `teacher.actions.restart_yes` | להתחיל מחדש | new |
+| `teacher.actions.archive_title` | להעביר את השיעור לארכיון? | new |
+| `teacher.actions.archive_body` | אפשר להחזיר אותו מהארכיון בכל רגע. | new |
+| `teacher.actions.paused_done` | השיעור הושהה: {{name}} | new |
+| `teacher.actions.resumed_done` | השיעור ממשיך: {{name}} | new |
+| `teacher.actions.restarted_done` | השיעור חזר להתחלה: {{name}} | new |
+| `classPlan.single_game` | המשחק: {{name}} | new |
+| `teacher.lesson.new`, `game.new`, `classPlan.new` | the "+" moved out of the text into the icon | changed |
+| `teacher.row.plan`, `classPlan.rename`, `teacher.archive.action`, `teacher.row.open`, `teacher.row.continue` | unchanged words, now with an icon | unchanged |
+
+### Open questions for Tal
+
+1. "התחלה מחדש" keeps the students' work. Should there also be a way to wipe it? Today a clean start is a new lesson with the same class.
+2. Archive on a lesson row now asks first. Plan and game archive still act at once with "החזרה". One rule for all three?
+3. A lesson left open to students has no pause on the list (the console has it). Wanted here too?
+
+### Review fixes (2026-12-17)
+
+- "Start again" uses the console's own step move (`moveToStep` in `apps/join-class/src/lib/lessonStepMove.ts`). The step is written first and a paused or ended game is woken second, so a failure never leaves a live game at its old step. A game left open to students turns live with the move (intended).
+- Focus: after an action changes a row's buttons, or the row moves to another list, focus goes to the row's first control. After archive it goes to the done line's "החזרה"; if the row left the screen, to the page heading.
+- The settings screen's language label names what the screen prepares: "את הפעילות" for an activity (`plan.details.language`), "את המשחק" for one game (`plan.details.language_lesson`).
+
+## 15. The names: כיתה, מערך שיעור, פעילות, משחק (2026-12-17)
+
+Tal decided the words (see the glossary at the top). Only texts changed: all 7 locales, teacher and student side. No key, route, type or stored field was renamed.
+
+### Rules
+
+- A run with a class is a **משחק** everywhere: home, plan page, class page, console, projector, the student's phone, confirms, the archive.
+- A part of a plan is a **פעילות**. It is named only where a plan has two or more (cards on the plan page, the picker's second question, the archive). A plan with one activity never shows the word except on "הכנת הפעילות" and "+ פעילות חדשה".
+- No screen uses "משחק" for both. The look option that was called "משחקי" is now "צבעוני" (en: "Playful"), so "עיצוב המשחק" does not offer "משחקי".
+- Texts that served both a run and an activity lost the noun ("מכינים...", "לא הצלחנו להכין. נסו שוב.").
+- The home's title is "המשחקים שלי". It also lists classes and lesson plans; see the open question.
+
+### Renamed strings (Hebrew; the other six locales carry the same meaning)
+
+| Was | Now | Keys |
+|---|---|---|
+| השיעורים שלי | המשחקים שלי | `teacher.home.title` |
+| שיעורים אחרונים | משחקים אחרונים | `teacher.home.recent` |
+| המשך לשיעור / לשיעור | המשך למשחק / למשחק | `teacher.row.continue`, `teacher.row.open`, `plan.to_console` |
+| שיעור עם כיתה | משחק עם כיתה | `teacher.lesson.new` |
+| שם השיעור | שם המשחק | `teacher.lesson.name_label` |
+| למשל: שיעור 2 | למשל: סבב 2 | `teacher.lesson.extra_placeholder` |
+| שיעורים: n · אחרון | משחקים: n · אחרון | `teacher.summary.lessons`, `teacher.summary.none`, `teacher.class.empty` |
+| משחק חדש | פעילות חדשה | `game.new` |
+| שם המשחק (הדילמה) | שם הפעילות (הדילמה) | `game.title_label`, `teacher.copy.title_label` |
+| הכנת המשחק | הכנת הפעילות | `teacher.row.plan`, `plan.title_game` |
+| הכנת השיעור הזה | הכנת המשחק הזה | `plan.title_lesson` |
+| איזה משחק? | איזו פעילות? | `teacher.lesson.game_label` |
+| שאלות ממשחק אחר | שאלות מפעילות אחרת | `teacher.new.from_previous`, `_help`, `teacher.new.pick_lead`, `teacher.copy.not_yours` |
+| משחקים: … (on a plan card) | פעילויות: … | `classPlan.games`, `classPlan.single_game`, `plan.lesson_game` |
+| עוד אף כיתה לא שיחקה במשחק הזה | עוד לא היה משחק עם כיתה | `game.no_lessons` |
+| ארכיון: משחקים / שיעורים | ארכיון: פעילויות / משחקים | `teacher.archive.games`, `teacher.archive.lessons`, `game.archived`, `teacher.archive.running` |
+| מחיקה: השיעור / המשחק יימחק | המשחק יימחק / הפעילות תימחק | `teacher.delete.*` |
+| סיום השיעור, השהיית השיעור, המשך השיעור, הגדרות השיעור, שלבי השיעור, עיצוב השיעור, שפת השיעור | the same with "המשחק" | `console.end*`, `console.pause`, `console.resume`, `console.settings*`, `console.rail_label`, `console.look.label`, `plan.details.language`, `console.held_*`, `console.more_label`, `console.join.title`, `console.challenge.*`, `console.register_ahead.*`, `console.act_for_held` |
+| משחקי (look) | צבעוני | `console.look.game`, `console.look.help` |
+| Student and projector: השיעור בהפסקה, השיעור הסתיים, השאלה של השיעור, לא מצאנו שיעור עם הקוד הזה, חזרה לשיעור | the same with "המשחק" | `lesson.*`, `opening.eyebrow`, `turn.pass_ask_confirm`, `projector.*`, `identity.replaced`, `summary.by_side_explain` |
+| Front door: התחלת שיעור, איך נראה שיעור | התחלת משחק, איך נראה משחק | `front.start`, `front.how.title`, `login.tagline`, `access.pending_text` |
+| 1. מערך שיעור · 2. משחקים ושאלות · 3. שיעור עם כיתה | 1. מערך שיעור · 2. שאלות · 3. משחק עם כיתה | `teacher.home.how` |
+
+About 114 strings in each locale. English: lesson -> game, game -> activity, "lesson plan" kept. Spanish gains a fix on the way: "clase" meant both the lesson and the class; the run is now "juego".
+
+### Open questions for Tal
+
+1. Home title. "המשחקים שלי" names the first thing on the page; the page also holds classes and lesson plans. Alternatives: "הכיתות והמשחקים שלי", or no noun at all ("שלום, <name>").
+2. A plan with one activity still says "הכנת הפעילות" and "+ פעילות חדשה". Should the single-activity button read "הכנת המשחק" / "הכנת השאלות" instead, so the word "פעילות" first appears when she adds a second one?
+3. The extra-title example is now "סבב 2" (it was "שיעור 2"). Teachers may still think "שיעור 2"; the field is free text.
+4. Lessons already made keep the name they were given; nothing stored was changed.
+
+## 16. A school teacher opens, renames and archives her classes in Class (2026-12-17)
+
+Tal: "The teacher and the admin should be able to initiate and edit and delete classes." This is the teacher's half; the admin's half is in Studio. Replaces §11 for the teacher (§11 said "not built").
+
+### Decisions (Tal)
+
+- Teachers manage classes in Class; no trip to Studio.
+- "Delete" a class is **archive**: the class leaves the lists, its games and their results stay, and it can be restored.
+- Only a teacher approved for a school opens classes. A teacher with no school keeps typing the class name when she starts a game (§13); she sees no "כיתה חדשה".
+
+### Objects
+
+A school class is Studio's `agoraClasses/{classId}` (`name`, `schoolId`, `status: active | archived`, `teacherMap`). Class reads the teacher's classes (`teacherMap.<uid> == true`) and her schools (`agoraSchools` with `teacherMap.<uid> == true`). All changes go through the callable `agoraTeacherClass`: `create`, `rename`, `archive`, and the new `restore`. A class of her own (a typed name, no `classId`) is not an object: it cannot be renamed or archived, and the page shows no such buttons for it.
+
+### Where things live
+
+```
+/t  "כיתות"                       [+ כיתה חדשה]   (school teachers only)
+      form: שם הכיתה (must) · בית ספר (only with 2+ schools)   [פתיחת כיתה] [ביטול]
+      cards: every active school class (also one with no game yet), then classes of her own
+/t/classes/:classId   title        [rename ✎] [archive]      (school class, active)
+      archived: a strip "הכיתה הזאת בארכיון" + [החזרה]; no "+ משחק עם כיתה"
+/t  "ארכיון (N)"  gains a fourth group "כיתות": name + [החזרה]
+```
+
+Rules:
+- The section "כיתות" shows when she has a class with a game, or when she may open classes.
+- A new class appears at once as a card with "עוד לא היו משחקים"; its page offers "+ משחק עם כיתה".
+- Archive asks first: "להעביר את הכיתה לארכיון? המשחקים והתוצאות שלה נשמרים. אפשר להחזיר אותה מהארכיון." After it, the page stays, with the strip and "החזרה" (the undo).
+- An archived class has no card on the home and is not offered when starting a game. Its games stay on "ממשיכים מכאן", "משחקים אחרונים" and their plan pages.
+- There is no permanent delete of a class here.
+- The grade exists on the server (`gradeLevel`); the form does not ask for it. The name ("ט3") already carries it.
+
+### Labels (keys; all 7 locales)
+
+| Key | Hebrew |
+|---|---|
+| `teacher.classes.new` | כיתה חדשה |
+| `teacher.classes.name_label` | שם הכיתה |
+| `teacher.classes.name_placeholder` | למשל: ט3 |
+| `teacher.classes.school_label` | באיזה בית ספר? |
+| `teacher.classes.create` | פתיחת כיתה |
+| `teacher.classes.name_missing` | כותבים שם לכיתה |
+| `teacher.classes.school_missing` | בוחרים בית ספר |
+| `teacher.classes.failed` | לא הצלחנו לשמור. נסו שוב. |
+| `teacher.classes.rename` | שינוי שם הכיתה |
+| `teacher.classes.archive_title` | להעביר את הכיתה לארכיון? |
+| `teacher.classes.archive_body` | המשחקים והתוצאות שלה נשמרים. אפשר להחזיר אותה מהארכיון בכל רגע. |
+| `teacher.classes.archived` | הכיתה הזאת בארכיון |
+| `teacher.classes.archived_done` | הכיתה עברה לארכיון: {{name}} |
+| `teacher.classes.restored_done` | הכיתה חזרה מהארכיון: {{name}} |
+| `teacher.classes.created_done` | הכיתה נפתחה: {{name}} |
+| `teacher.classes.renamed_done` | שם הכיתה שונה: {{name}} |
+| `teacher.archive.classes` | כיתות |
+
+### Server
+
+`agoraTeacherClass` gains `{ action: 'restore', classId }` (`restoreClass` in `functions/src/agora/classes.ts`): the class is active again and takes its seat in the school's class count; a second call changes nothing; refused while the school is archived. Deploy: `agoraTeacherClass`.
+
+### Open questions for Tal
+
+1. Co-teachers: the callable can add and remove them; the class page does not offer it yet.
+2. Renaming a class does not rename it on games already played (each game keeps the class name it was started with). Should old games follow the new name?
+3. The grade field: wanted in the form?

@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'Los estudiantes están entrando',
-	'console.settings_scope': 'Solo para esta clase',
+	'console.settings_scope': 'Solo para este juego',
 	'console.blocked.no_students': 'Aún no hay estudiantes que dividir',
 	'console.blocked.no_proposals': 'Aún no hay propuestas para votar',
 	'console.busy_closing': 'Cerrando…',
@@ -24,7 +24,7 @@ const consoleUi: Record<string, string> = {
 	'console.steps_forward_note': 'Se avanza solo con el botón grande, paso a paso.',
 	'console.next_action_label': 'La siguiente acción',
 	'console.more': 'Más',
-	'console.more_label': 'Más opciones de la clase',
+	'console.more_label': 'Más opciones del juego',
 	'console.step_more': 'Más para este paso',
 	'console.ready': 'Se puede continuar',
 	'console.ready_live': 'La clase está lista. Puedes pulsar «{{label}}»',
@@ -46,7 +46,7 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'Todos sentados · 1 mesa',
 	'console.status.tables_done_one': '{{n}} de 1 mesa ha terminado',
 	'console.status.tables_rating_one': '{{n}} de 1 mesa puntúa',
-	'console.join.title': 'Unirse a la clase',
+	'console.join.title': 'Unirse al juego',
 	'console.join.how': 'Escaneen el código, o entren a {{address}} y escriban:',
 	'console.join.projector': 'Mostrar en el proyector',
 	'console.status.need_question':

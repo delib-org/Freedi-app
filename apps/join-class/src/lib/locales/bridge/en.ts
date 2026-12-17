@@ -2,15 +2,15 @@
 // connected lesson, the personal link and the name gate. Spread into ../en.ts, so they ship in the same locale chunk.
 
 const bridge: Record<string, string> = {
-	'console.register_ahead': 'Registration before the lesson',
-	'console.register_ahead.prompt': 'Want people to register and get a table before the lesson?',
+	'console.register_ahead': 'Registration before the game',
+	'console.register_ahead.prompt': 'Want people to register and get a table before the game?',
 	'console.register_ahead.effects': 'What connecting changes',
 	'console.register_ahead.effect.tables': 'The tables will come from the registration.',
 	'console.register_ahead.effect.side':
 		'The position question from the registration replaces "Choose a side".',
-	'console.register_ahead.choose': 'Which registration belongs to this lesson?',
-	'console.register_ahead.connected_lead': 'This registration is connected to the lesson',
-	'console.register_ahead.connect': 'Connect to the lesson',
+	'console.register_ahead.choose': 'Which registration belongs to this game?',
+	'console.register_ahead.connected_lead': 'This registration is connected to the game',
+	'console.register_ahead.connect': 'Connect to the game',
 	'console.register_ahead.new': 'New registration',
 	'console.register_ahead.empty':
 		'You have no registration yet. Open one in Tables and come back here.',
@@ -23,10 +23,9 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.published': 'The seating is published',
 	'console.register_ahead.status.ended': 'Ended',
 	'console.register_ahead.arrived': '{{arrived}} of {{registered}} entered the discussion',
-	'console.register_ahead.gone':
-		'The registration was not found. You can remove it from the lesson.',
+	'console.register_ahead.gone': 'The registration was not found. You can remove it from the game.',
 	'console.register_ahead.side_removed':
-		'The registration asks a position, so this lesson has no "Choose a side" step.',
+		'The registration asks a position, so this game has no "Choose a side" step.',
 	'console.register_ahead.close': 'Close the registration',
 	'console.register_ahead.close_title': 'Close the registration?',
 	'console.register_ahead.close_body':
@@ -42,16 +41,16 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.arrange_body':
 		'Only people who arrived are seated. Nobody can register after this.',
 	'console.register_ahead.arrange_yes': 'Yes, arrange',
-	'console.register_ahead.remove': 'Remove the registration from the lesson',
-	'console.register_ahead.remove_title': 'Remove the registration from the lesson?',
+	'console.register_ahead.remove': 'Remove the registration from the game',
+	'console.register_ahead.remove_title': 'Remove the registration from the game?',
 	'console.register_ahead.remove_body':
 		'The registration and the people registered stay as they are in Tables. Personal links stop working.',
 	'console.register_ahead.remove_yes': 'Yes, remove it',
 	'console.register_ahead.remove_locked':
-		'It cannot be removed after the tables were brought into the lesson.',
-	'console.register_ahead.err.not_connected': 'This lesson has no registration connected.',
+		'It cannot be removed after the tables were brought into the game.',
+	'console.register_ahead.err.not_connected': 'This game has no registration connected.',
 	'console.register_ahead.err.connected_elsewhere':
-		'This registration is already connected to another lesson.',
+		'This registration is already connected to another game.',
 	'console.register_ahead.err.not_host':
 		'Only the account that opened the registration can connect it.',
 	'console.register_ahead.err.ended': 'The registration has ended.',

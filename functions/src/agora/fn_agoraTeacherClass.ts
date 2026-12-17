@@ -19,6 +19,7 @@ import {
 	openClass,
 	pickSchoolForTeacher,
 	removeClassTeacher,
+	restoreClass,
 } from './classes';
 import { resolveTeacherUid } from './teacherLookup';
 import { requireApprovedTeacher } from './libraryAccess';
@@ -27,7 +28,7 @@ import { requestAccessForCoTeacher } from './coTeacherRequest';
 /**
  * A teacher's own classes. The admin opens the school and attaches its
  * teachers; from then on a teacher opens classes in it without anyone's help,
- * and the class's teachers rename it, archive it, and bring in co-teachers.
+ * and the class's teachers rename it, archive it, restore it, and bring in co-teachers.
  * Clients cannot write `agoraClasses` (rules) — this is the teacher's door,
  * `agoraAdminOpenClass` the admin's, and both mint a class through `classes.ts`.
  */
@@ -99,6 +100,11 @@ export const agoraTeacherClass = onCall(
 				}
 				case 'archive': {
 					await archiveClass(agoraClass);
+
+					return { classId };
+				}
+				case 'restore': {
+					await restoreClass(agoraClass);
 
 					return { classId };
 				}

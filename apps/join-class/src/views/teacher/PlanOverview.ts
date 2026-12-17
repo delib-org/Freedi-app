@@ -21,7 +21,6 @@ import {
 	lessonsOfClass,
 	visibleLessons,
 	type CopySource,
-	type GameSection,
 	type PlanRow,
 } from '@/lib/planTree';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
@@ -29,7 +28,6 @@ import type { RemovalTarget } from '@/lib/removalTargets';
 import { planIsRemovedOf, planRemovableOf, planTargetOf } from './planRemoval';
 import { NotYourLesson } from './NotYourLesson';
 import { renderPickList, type SourcesLoad } from './PlanPickList';
-import { renderLessonRow } from './LessonRow';
 import {
 	renderArchive,
 	renderArchiveAnnouncer,
@@ -41,7 +39,11 @@ import {
 } from './ArchiveControl';
 import { effectiveClassFilter, renderClassFilter } from './planClassFilter';
 import { TeacherBackBar } from './TeacherBackBar';
-import { ClassForm, closeClassForm, isClassFormOpen, openClassForm } from './ClassForm';
+import { closeClassForm } from './ClassForm';
+import { ConfirmDialog } from './ConfirmDialog';
+import { icon, iconLabel } from './ConsoleIcon';
+import { resetLessonActions } from './LessonActions';
+import { isFolded, renderGameCard, renderSoloActions, renderSoloLessons } from './planSections';
 import {
 	configureCreate,
 	createIdle,
@@ -55,9 +57,10 @@ import { captureException } from '@/lib/sentry';
 
 /**
  * The lesson plan screen, `/t/:planId` under `/t/plans` (docs/ia/join-class-lesson-plan.md 5, 7):
- * the plan's name (renamed in place), one section per game with "תכנון השאלות", "+ שיעור עם כיתה"
- * and the lessons played from it (newest first, with a class filter at two or more classes),
- * and "+ משחק חדש" at the end. An old lesson shows here as a plan of its own.
+ * the plan's name (renamed in place), then its games with "+ שיעור עם כיתה", "הכנת המשחק" and the
+ * lessons played from each (newest first, with a class filter at two or more classes), and
+ * "+ משחק חדש" at the end. A plan with one game shows no game card (teacher-home.md 14).
+ * An old lesson shows here as a plan of its own.
  */
 
 let planId = '';
@@ -229,16 +232,18 @@ function renderTitle(title: string): m.Children {
 		m('.plan-overview__tools', [
 			hasPlanDoc()
 				? m(
-						'button.btn.btn--small.plan-overview__rename-btn',
+						'button.icon-btn.plan-overview__rename-btn',
 						{
 							type: 'button',
 							'data-action': 'rename',
+							'data-tip': t('classPlan.rename'),
+							'aria-label': t('teacher.row.for', { action: t('classPlan.rename'), name: title }),
 							onclick: () => {
 								renameText = title;
 								renaming = true;
 							},
 						},
-						t('classPlan.rename'),
+						icon('pencil'),
 					)
 				: null,
 			target && !planIsRemoved()
@@ -249,54 +254,6 @@ function renderTitle(title: string): m.Children {
 }
 
 // ---- sections ---------------------------------------------------------------------
-
-function renderSection(section: GameSection, filtered: PlanRow['lessons']): m.Vnode {
-	const lessons = filtered.filter((l) => l.link.gameId === section.gameId);
-	const questionsPath = section.game
-		? gamePathOf(planId, section.gameId)
-		: `/t/${section.gameId}/plan`;
-
-	return m('section.plan-overview__game', { key: section.gameId, 'data-game': section.gameId }, [
-		m('.plan-overview__game-head', [
-			m('h2.plan-overview__game-title', { dir: 'auto' }, section.title),
-			section.game
-				? renderArchive({ kind: 'game', planId, gameId: section.gameId }, section.title)
-				: null,
-		]),
-		m('.plan-overview__game-actions', [
-			// a game that is only an old lesson has no game doc yet: no "+ lesson" until it has one
-			section.game
-				? m(
-						'button.btn.btn--primary.btn--small',
-						{
-							type: 'button',
-							'data-action': 'new-lesson',
-							onclick: () => openClassForm(section.gameId, section.title),
-						},
-						t('teacher.lesson.new'),
-					)
-				: null,
-			m(
-				m.route.Link,
-				{
-					class: 'btn btn--small plan-overview__prepare',
-					href: questionsPath,
-					'data-action': 'plan',
-				},
-				t('teacher.row.plan'),
-			),
-		]),
-		section.game && isClassFormOpen(section.gameId)
-			? m(ClassForm, { planId, gameId: section.gameId })
-			: null,
-		lessons.length > 0
-			? m(
-					'ul.teacher-home__list.lesson-list',
-					lessons.map((l) => renderLessonRow(l, { withoutWhat: true })),
-				)
-			: m('p.teacher-home__empty', t('game.no_lessons')),
-	]);
-}
 
 /** A game removed on this screen: its done line stays (with "Restore") until the teacher leaves. */
 function removedHereGames(): ClassGame[] {
@@ -336,6 +293,7 @@ export const PlanOverview: m.Component = {
 		classFilter = FILTER_ALL;
 		renaming = false;
 		resetArchiveState();
+		resetLessonActions();
 		sources = [];
 		sourcesLoad = 'idle';
 		pendingGameId = null;
@@ -408,6 +366,11 @@ export const PlanOverview: m.Component = {
 		const sections = gameSections(shownGames, lessons);
 		const emptyState = loaded && sections.length === 0 && removedHereGames().length === 0;
 		const isPicking = picking();
+		const folded = isFolded(sections, removedHereGames().length);
+		const filter = (): m.Children =>
+			renderClassFilter(lessons, classFilter, (next) => {
+				classFilter = next;
+			});
 		if (isPicking && sourcesLoad === 'idle') void loadSources();
 
 		return m('.teacher-home.plan-overview', { onkeydown: (e: KeyboardEvent) => onPageEscape(e) }, [
@@ -419,13 +382,14 @@ export const PlanOverview: m.Component = {
 				loaded
 					? m('.plan-overview__head', renderTitle(title))
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
-				loaded
-					? renderClassFilter(lessons, classFilter, (next) => {
-							classFilter = next;
-						})
-					: null,
+				loaded && !folded ? filter() : null,
 				loaded && !isPicking ? renderRemovedGames() : null,
-				loaded && !isPicking ? sections.map((s) => renderSection(s, filtered)) : null,
+				loaded && !isPicking && folded ? renderSoloActions(planId, title, sections[0]) : null,
+				loaded && folded ? filter() : null,
+				loaded && !isPicking && folded ? renderSoloLessons(sections[0], filtered) : null,
+				loaded && !isPicking && !folded
+					? sections.map((s) => renderGameCard(planId, s, filtered))
+					: null,
 				loaded && isPicking
 					? renderPickList({ sources, load: sourcesLoad, onRetry: retrySources })
 					: null,
@@ -433,13 +397,14 @@ export const PlanOverview: m.Component = {
 					? renderCreate(emptyState)
 					: loaded
 						? m(
-								'button.btn.btn--secondary.teacher-home__new',
+								'button.btn.btn--secondary.btn--icon.teacher-home__new',
 								{ type: 'button', 'data-action': 'new-game', onclick: () => startCreate() },
-								t('game.new'),
+								iconLabel('plus', t('game.new')),
 							)
 						: null,
 			]),
 			renderArchiveAnnouncer(),
+			m(ConfirmDialog),
 			m(WizColFooter),
 		]);
 	},

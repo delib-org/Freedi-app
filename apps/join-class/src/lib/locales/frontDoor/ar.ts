@@ -4,9 +4,9 @@ const frontDoor: Record<string, string> = {
 	'front.title': 'نقاش صفّي ينتهي باتفاق',
 	'front.lead':
 		'اعرضوا على الصف معضلة. يختار الطلاب جانبًا، يجلسون إلى طاولات مختلطة ويكتبون معًا اقتراحات يوافق عليها معظم الصف.',
-	'front.start': 'بدء درس',
+	'front.start': 'بدء لعبة',
 	'front.join.label': 'للطلاب: اكتبوا رمز الصف',
-	'front.how.title': 'كيف يسير الدرس',
+	'front.how.title': 'كيف تسير اللعبة',
 	'front.how.1.title': 'التخطيط',
 	'front.how.1.text': 'تكتبون معضلة لها جانبان وأسئلة للنقاش.',
 	'front.how.2.title': 'الطلاب ينضمّون',

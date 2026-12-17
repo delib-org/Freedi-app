@@ -1,4 +1,6 @@
 import m from 'mithril';
+import { icon, iconLabel } from './ConsoleIcon';
+import { resetLessonActions } from './LessonActions';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
 import { getRandomUID } from '@freedi/shared-types';
@@ -42,6 +44,7 @@ import {
 } from './LessonPicker';
 import { preferClass } from './ClassForm';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
+import { openClassDesk } from './ClassDesk';
 
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
 let unsub: Unsubscribe | null = null;
@@ -182,19 +185,19 @@ function renderToolbar(hasCurrent: boolean): m.Children {
 			? null
 			: m('.teacher-home__toolbar', [
 					m(
-						'button.btn.teacher-home__new-lesson',
+						'button.btn.btn--icon.teacher-home__new-lesson',
 						{
 							type: 'button',
 							class: hasCurrent ? 'btn--secondary teacher-home__new-lesson--quiet' : 'btn--primary',
 							'data-action': 'add-lesson',
 							onclick: () => openAddLesson(),
 						},
-						t('teacher.lesson.new'),
+						iconLabel('plus', t('teacher.lesson.new')),
 					),
 					m(
-						'button.btn.btn--secondary.teacher-home__new',
+						'button.btn.btn--secondary.btn--icon.teacher-home__new',
 						{ type: 'button', 'data-action': 'add-plan', onclick: () => openAddPlan() },
-						t('teacher.new'),
+						iconLabel('plus', t('teacher.new')),
 					),
 				]),
 		isPickerOpen() ? m('.teacher-home__create', renderPicker()) : null,
@@ -209,7 +212,10 @@ function renderPlans(rows: PlanRow[]): m.Vnode {
 	return m('section.teacher-home__plans', { 'aria-labelledby': 'plans-title' }, [
 		m(
 			'.teacher-home__section-head',
-			m('h2.teacher-home__section-title', { id: 'plans-title' }, t('classPlan.list_title')),
+			m('h2.teacher-home__section-title', { id: 'plans-title' }, [
+				icon('book'),
+				t('classPlan.list_title'),
+			]),
 		),
 		filtering ? renderFilter(shown.length) : null,
 		filtering && shown.length === 0
@@ -274,11 +280,13 @@ export const TeacherHome: m.Component = {
 		filterText = '';
 		startFor = m.route.param('for') || null;
 		resetArchiveState();
+		resetLessonActions();
 		resetDeleteState();
 		resetArchiveSection();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
 		void claimInvitations(uid);
+		openClassDesk(uid);
 		if (unsub) unsub();
 		unsub = watchLibrary(uid, (next) => {
 			library = next;

@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { icon, type ConsoleIconName } from './ConsoleIcon';
 import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { classPathOf, planPathOf } from '@/lib/lessonLinks';
@@ -16,6 +17,8 @@ import { renderPlanArchive } from './planRowArchive';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
 import { planTargetOf } from './planRemoval';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
+import { canOpenClasses, deskClasses, renderNewClassButton, renderNewClassForm } from './ClassDesk';
+import { classCardsOf } from './classDeskLogic';
 
 /**
  * The lists of the teacher's home (docs/ia/join-class-teacher-home.md 4, 12): the current lessons
@@ -24,8 +27,11 @@ import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
  * with the archive button above the link.
  */
 
-function sectionHead(id: string, titleKey: string): m.Vnode {
-	return m('.teacher-home__section-head', m('h2.teacher-home__section-title', { id }, t(titleKey)));
+function sectionHead(id: string, titleKey: string, mark?: ConsoleIconName): m.Vnode {
+	return m(
+		'.teacher-home__section-head',
+		m('h2.teacher-home__section-title', { id }, [mark ? icon(mark) : null, t(titleKey)]),
+	);
 }
 
 /** "Lessons: 4 · last: yesterday", or "No lessons yet". */
@@ -75,21 +81,35 @@ function renderClassCard(group: ClassGroup): m.Vnode {
 				'data-action': 'class-open',
 			},
 			[
-				m('bdi.teacher-home__class-name', { dir: 'auto' }, name),
+				m('span.teacher-home__class-name', [
+					group.id === FILTER_NO_CLASS ? null : icon('users'),
+					m('bdi', { dir: 'auto' }, name),
+				]),
 				m('span.teacher-home__class-summary', lessonsSummary(group.count, group.lastAt)),
 			],
 		),
 	]);
 }
 
-/** Shown once a lesson was held with a real class ("no class" alone would repeat the lessons). */
+/**
+ * Shown once a game was held with a real class ("no class" alone would repeat the games), or
+ * when she may open classes: then every school class has a card, played or not, and the
+ * heading carries "כיתה חדשה" (docs/ia/join-class-teacher-home.md 16).
+ */
 export function renderClasses(listed: readonly ClassLessonEntry[]): m.Children {
-	const groups = classGroups(listed);
-	if (!hasRealClass(groups)) return null;
+	const groups = classCardsOf(classGroups(listed), deskClasses());
+	if (!hasRealClass(groups) && !canOpenClasses()) return null;
 
 	return m('section.teacher-home__classes', { 'aria-labelledby': 'classes-title' }, [
-		sectionHead('classes-title', 'teacher.home.classes'),
-		m('ul.teacher-home__class-list', groups.map(renderClassCard)),
+		m('.teacher-home__section-head.class-desk__head', [
+			m('h2.teacher-home__section-title', { id: 'classes-title' }, [
+				icon('users'),
+				t('teacher.home.classes'),
+			]),
+			renderNewClassButton(),
+		]),
+		renderNewClassForm(),
+		hasRealClass(groups) ? m('ul.teacher-home__class-list', groups.map(renderClassCard)) : null,
 	]);
 }
 

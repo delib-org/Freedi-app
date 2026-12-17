@@ -2,14 +2,14 @@
 // connected lesson, the personal link and the name gate. Spread into ../fa.ts, so they ship in the same locale chunk.
 
 const bridge: Record<string, string> = {
-	'console.register_ahead': 'ثبت‌نام پیش از درس',
-	'console.register_ahead.prompt': 'می‌خواهید پیش از درس ثبت‌نام کنند و میز بگیرند؟',
+	'console.register_ahead': 'ثبت‌نام پیش از بازی',
+	'console.register_ahead.prompt': 'می‌خواهید پیش از بازی ثبت‌نام کنند و میز بگیرند؟',
 	'console.register_ahead.effects': 'با اتصال چه تغییر می‌کند',
 	'console.register_ahead.effect.tables': 'میزها از ثبت‌نام می‌آیند.',
 	'console.register_ahead.effect.side': 'پرسش موضع در ثبت‌نام جای «انتخاب سمت» را می‌گیرد.',
-	'console.register_ahead.choose': 'کدام ثبت‌نام به این درس مربوط است؟',
-	'console.register_ahead.connected_lead': 'این ثبت‌نام به درس وصل است',
-	'console.register_ahead.connect': 'اتصال به درس',
+	'console.register_ahead.choose': 'کدام ثبت‌نام به این بازی مربوط است؟',
+	'console.register_ahead.connected_lead': 'این ثبت‌نام به بازی وصل است',
+	'console.register_ahead.connect': 'اتصال به بازی',
 	'console.register_ahead.new': 'ثبت‌نام جدید',
 	'console.register_ahead.empty':
 		'هنوز ثبت‌نامی ندارید. یکی را در Tables باز کنید و به اینجا برگردید.',
@@ -22,9 +22,9 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.published': 'چینش میزها منتشر شد',
 	'console.register_ahead.status.ended': 'پایان یافت',
 	'console.register_ahead.arrived': '{{arrived}} نفر از {{registered}} نفر وارد گفت‌وگو شده‌اند',
-	'console.register_ahead.gone': 'ثبت‌نام پیدا نشد. می‌توانید آن را از درس بردارید.',
+	'console.register_ahead.gone': 'ثبت‌نام پیدا نشد. می‌توانید آن را از بازی بردارید.',
 	'console.register_ahead.side_removed':
-		'ثبت‌نام موضع را می‌پرسد، پس این درس مرحلهٔ «انتخاب سمت» ندارد.',
+		'ثبت‌نام موضع را می‌پرسد، پس این بازی مرحلهٔ «انتخاب سمت» ندارد.',
 	'console.register_ahead.close': 'بستن ثبت‌نام',
 	'console.register_ahead.close_title': 'ثبت‌نام بسته شود؟',
 	'console.register_ahead.close_body':
@@ -40,14 +40,14 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.arrange_body':
 		'فقط حاضران جا می‌گیرند. پس از آن کسی نمی‌تواند ثبت‌نام کند.',
 	'console.register_ahead.arrange_yes': 'بله، بچین',
-	'console.register_ahead.remove': 'برداشتن ثبت‌نام از درس',
-	'console.register_ahead.remove_title': 'ثبت‌نام از درس برداشته شود؟',
+	'console.register_ahead.remove': 'برداشتن ثبت‌نام از بازی',
+	'console.register_ahead.remove_title': 'ثبت‌نام از بازی برداشته شود؟',
 	'console.register_ahead.remove_body':
 		'ثبت‌نام و ثبت‌نام‌شدگان در Tables همان‌طور که هستند می‌مانند. پیوندهای شخصی از کار می‌افتند.',
 	'console.register_ahead.remove_yes': 'بله، برداشته شود',
-	'console.register_ahead.remove_locked': 'پس از آوردن میزها به درس نمی‌توان آن را برداشت.',
-	'console.register_ahead.err.not_connected': 'هیچ ثبت‌نامی به این درس وصل نیست.',
-	'console.register_ahead.err.connected_elsewhere': 'این ثبت‌نام قبلاً به درس دیگری وصل شده است.',
+	'console.register_ahead.remove_locked': 'پس از آوردن میزها به بازی نمی‌توان آن را برداشت.',
+	'console.register_ahead.err.not_connected': 'هیچ ثبت‌نامی به این بازی وصل نیست.',
+	'console.register_ahead.err.connected_elsewhere': 'این ثبت‌نام قبلاً به بازی دیگری وصل شده است.',
 	'console.register_ahead.err.not_host': 'فقط حسابی که ثبت‌نام را باز کرده می‌تواند آن را وصل کند.',
 	'console.register_ahead.err.ended': 'ثبت‌نام پایان یافته است.',
 	'console.copy_seating': 'آوردن میزها از ثبت‌نام',

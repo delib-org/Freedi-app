@@ -277,14 +277,14 @@
   gap: 8px;
 }
 
-#{$mulberry} :is(.plan-overview__rename-btn, .plan-overview__prepare) {
+#{$mulberry} .plan-overview__prepare {
   border-color: transparent;
   background: var(--mul-blush);
   color: var(--mul-primary-text);
   font-weight: 700;
 }
 
-#{$mulberry} :is(.plan-overview__rename-btn, .plan-overview__prepare):hover {
+#{$mulberry} .plan-overview__prepare:hover {
   background: var(--mul-primary-tint);
 }
 
@@ -340,7 +340,7 @@
 }
 
 @include more-contrast {
-  #{$mulberry} :is(.lesson-row__go, .plan-overview__rename-btn, .plan-overview__prepare) {
+  #{$mulberry} :is(.lesson-row__go, .plan-overview__prepare) {
     border: 1px solid var(--mul-border-control);
   }
 }

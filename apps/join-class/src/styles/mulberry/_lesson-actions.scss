@@ -1,0 +1,329 @@
+// =============================================================================
+// Mulberry: icons and the actions of a lesson row (docs/ia/join-class-teacher-home.md 14).
+// - `.icon-btn`: the one look of an icon-only button (44px flat tinted pill, popup name).
+// - `.btn--icon`: a word button that also carries an icon.
+// - `.lesson-actions`: pause or resume, start again, archive. Icon buttons in a line on a wide
+//   row; behind one "more" button, as a menu of icon and word, on a narrow row. The row's own
+//   width decides (container query), so a card in a two-column grid folds like a phone row.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+$fold-below: 560px;
+
+#{$mulberry} .btn--icon .console-icon {
+	inline-size: 18px;
+	block-size: 18px;
+}
+
+#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item) {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--mul-radius-pill);
+	background: var(--mul-blush);
+	color: var(--mul-ink-mid);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background-color 0.2s ease,
+		color 0.2s ease;
+
+	.console-icon {
+		inline-size: 20px;
+		block-size: 20px;
+	}
+}
+
+#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item):disabled {
+	opacity: 0.55;
+	cursor: progress;
+}
+
+@media (hover: hover) {
+	#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item):hover:not(:disabled) {
+		background: var(--mul-primary-tint);
+		color: var(--mul-ink);
+	}
+}
+
+#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item):focus-visible {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: 2px;
+}
+
+#{$mulberry} .lesson-actions__toggle[aria-expanded='true'] {
+	background: var(--mul-primary-tint);
+	color: var(--mul-ink);
+}
+
+// The popup name of an icon-only button: on hover and on keyboard focus.
+#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item)[data-tip]::after {
+	content: attr(data-tip);
+	position: absolute;
+	inset-block-end: calc(100% + 8px);
+	inset-inline-end: 0;
+	z-index: 3;
+	inline-size: max-content;
+	max-inline-size: 240px;
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: var(--mul-ink);
+	color: var(--mul-surface);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.35;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(4px);
+	transition:
+		opacity 0.2s ease 0.12s,
+		transform 0.2s ease 0.12s;
+}
+
+@media (hover: hover) {
+	#{$mulberry}
+		:is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item)[data-tip]:hover::after {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+#{$mulberry}
+	:is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item)[data-tip]:focus-visible::after {
+	opacity: 1;
+	transform: none;
+}
+
+// ---- the row is its own measure ---------------------------------------------------------------
+#{$mulberry} .lesson-row {
+	container: lesson-row / inline-size;
+}
+
+// An open menu, or a popup name, must lie over the rows after it.
+#{$mulberry} .lesson-row:has(.lesson-actions--open),
+#{$mulberry}
+	.lesson-row:has(:is(.lesson-actions__item, .lesson-actions__toggle):is(:hover, :focus-visible)) {
+	z-index: 2;
+}
+
+#{$mulberry} .lesson-actions {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+}
+
+// Wide row: the actions in a line, the word hidden (it is the popup and the spoken name).
+#{$mulberry} .lesson-actions__toggle {
+	display: none;
+}
+
+#{$mulberry} .lesson-actions__list {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#{$mulberry} .lesson-actions__label {
+	display: none;
+}
+
+// Narrow row with two actions or more: one "more" button, and a menu of icon and word.
+@container lesson-row (max-width: #{$fold-below - 1px}) {
+	#{$mulberry} .lesson-actions:has(.lesson-actions__item + .lesson-actions__item) {
+		.lesson-actions__toggle {
+			display: inline-flex;
+		}
+
+		.lesson-actions__list {
+			position: absolute;
+			inset-block-start: calc(100% + 6px);
+			inset-inline-end: 0;
+			z-index: 4;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 4px;
+			inline-size: max-content;
+			min-inline-size: 200px;
+			max-inline-size: min(280px, 80vw);
+			padding: 8px;
+			border: 1px solid var(--mul-line);
+			border-radius: var(--mul-radius-control);
+			background: var(--mul-surface);
+			box-shadow: var(--mul-shadow-raised);
+			visibility: hidden;
+			opacity: 0;
+			transform: translateY(-4px);
+			transition:
+				opacity 0.32s ease,
+				transform 0.32s ease,
+				visibility 0s linear 0.32s;
+		}
+
+		.lesson-actions__item {
+			justify-content: flex-start;
+			padding-inline: 14px 18px;
+			border-radius: var(--mul-radius-control);
+			background: transparent;
+			color: var(--mul-ink);
+			text-align: start;
+
+			&::after {
+				content: none;
+			}
+		}
+
+		.lesson-actions__label {
+			display: inline;
+		}
+	}
+
+	#{$mulberry}
+		.lesson-actions--open:has(.lesson-actions__item + .lesson-actions__item)
+		.lesson-actions__list {
+		visibility: visible;
+		opacity: 1;
+		transform: none;
+		transition:
+			opacity 0.32s ease,
+			transform 0.32s ease,
+			visibility 0s;
+	}
+
+	@media (hover: hover) {
+		#{$mulberry}
+			.lesson-actions:has(.lesson-actions__item + .lesson-actions__item)
+			.lesson-actions__item:hover:not(:disabled) {
+			background: var(--mul-blush);
+		}
+	}
+}
+
+// A failure of an action opens on its own line under the row.
+#{$mulberry} .lesson-row:has(.lesson-row__tools > .teacher-home__error) {
+	flex-wrap: wrap;
+}
+
+// ---- icons beside the words they explain -------------------------------------------------------
+#{$mulberry}
+	:is(
+		.lesson-row__class,
+		.lesson-row__when,
+		.teacher-home__class-name,
+		.teacher-home__section-title
+	) {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#{$mulberry}
+	:is(.lesson-row__class, .teacher-home__class-name, .teacher-home__section-title)
+	> .console-icon {
+	inline-size: 0.85em;
+	block-size: 0.85em;
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .lesson-row__when {
+	gap: 6px;
+
+	> .console-icon {
+		inline-size: 15px;
+		block-size: 15px;
+	}
+}
+
+#{$mulberry} .lesson-row__go {
+	gap: 8px;
+
+	> .console-icon {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+}
+
+// "המשך לשיעור" says "play" with its icon: the chevron would be a second arrow.
+#{$mulberry} .lesson-row--current .lesson-row__go::after {
+	content: none;
+}
+
+// ---- plan screen: one game, no card -----------------------------------------------------------
+#{$mulberry} .plan-overview__solo {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+#{$mulberry} .plan-overview__solo-name {
+	margin: 0;
+	font-size: 1rem;
+	color: var(--mul-ink-mid);
+}
+
+#{$mulberry} .plan-overview__solo-lessons {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item),
+	#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item)::after,
+	#{$mulberry} .lesson-actions__list {
+		transition: none;
+	}
+}
+
+@include more-contrast {
+	#{$mulberry}
+		:is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item, .lesson-actions__list) {
+		border: 1px solid var(--mul-border-control);
+	}
+}
+
+// ---- the class desk: a new class on the home, rename and archive on the class's page -------------
+#{$mulberry} .class-desk__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+}
+
+#{$mulberry} .class-desk__new,
+#{$mulberry} .class-desk__new:hover:not(:disabled) {
+	min-block-size: 44px;
+	border-color: transparent;
+	background: var(--mul-blush);
+	color: var(--mul-primary-text);
+	font-weight: 700;
+}
+
+#{$mulberry} .class-desk__new:hover:not(:disabled) {
+	background: var(--mul-primary-tint);
+}
+
+#{$mulberry} .class-desk__form {
+	margin-block-end: 16px;
+}
+
+#{$mulberry} .class-desk__title-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+}
+
+// The strip of an archived class is one line, not a share of the page's height.
+#{$mulberry} .class-lessons .archive-control__strip {
+	flex: 0 0 auto;
+}

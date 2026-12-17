@@ -1,11 +1,11 @@
-// Dutch strings of the game settings screen. Spread LAST into ../nl.ts.
+// Dutch strings of the settings screen of an activity and of one game. Spread LAST into ../nl.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Het spel voorbereiden',
-	'plan.title_lesson': 'Deze les voorbereiden',
+	'plan.title_game': 'De activiteit voorbereiden',
+	'plan.title_lesson': 'Dit spel voorbereiden',
 	'plan.help': 'Alleen de vraag is verplicht. De rest mag je overslaan.',
 	'plan.game_note':
-		'Wijzigingen hier gelden voor nieuwe lessen. Een les die je al hebt geopend, verandert niet.',
+		'Wijzigingen hier gelden voor nieuwe spellen. Een spel dat je al hebt geopend, verandert niet.',
 	'plan.part.question': '1. De vraag',
 	'plan.part.sides': '2. De twee kanten',
 	'plan.part.talk': '3. Het gesprek aan de tafels',
@@ -21,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'De klas schrijft voorstellen voor deze vraag en stemt op het eind.',
 	'plan.challenge.placeholder': 'Bijvoorbeeld: Hoe stoppen we pesten in de klas?',
 	'plan.challenge.missing_title': 'De vraag om op te lossen ontbreekt',
-	'plan.challenge.missing': 'Zonder die vraag kun je geen les starten.',
+	'plan.challenge.missing': 'Zonder die vraag kun je geen spel starten.',
 	'plan.challenge.missing_action': 'De vraag schrijven',
 	'plan.intro.add': '+ Introductie: tekst of video',
 	'plan.intro.help': 'Wat de leerlingen als eerste zien.',
@@ -57,15 +57,16 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'Hoeveel voorstellen elke leerling stuurt',
 	'plan.proposal_limit_help': 'In de meeste klassen: één.',
 	'console.proposal_limit_unlimited': 'Zoveel ze willen',
-	'plan.details.language': 'In welke taal de leerlingen het spel zien',
+	'plan.details.language': 'In welke taal de leerlingen de activiteit zien',
+	'plan.details.language_lesson': 'In welke taal de leerlingen het spel zien',
 	'plan.details.language.device': 'Elke leerling kiest zelf',
 	'plan.look': 'Hoe de schermen eruitzien',
 	'plan.look_help': 'De leerlingen en de beamer zien dit.',
-	'console.look.game': 'Kleurrijk, zoals een spel',
+	'console.look.game': 'Kleurrijk en speels',
 	'console.look.solid': 'Rustig en eenvoudig',
 	'plan.save': 'Opslaan',
 	'plan.saved': 'Alles opgeslagen',
-	'teacher.row.plan': 'Het spel voorbereiden',
+	'teacher.row.plan': 'De activiteit voorbereiden',
 };
 
 export default planSettings;

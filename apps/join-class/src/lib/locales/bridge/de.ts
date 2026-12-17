@@ -2,15 +2,15 @@
 // connected lesson, the personal link and the name gate. Spread into ../de.ts, so they ship in the same locale chunk.
 
 const bridge: Record<string, string> = {
-	'console.register_ahead': 'Anmeldung vorab',
+	'console.register_ahead': 'Anmeldung vor dem Spiel',
 	'console.register_ahead.prompt':
-		'Sollen sich alle vorab anmelden und schon einen Tisch bekommen?',
+		'Sollen sich alle vor dem Spiel anmelden und schon einen Tisch bekommen?',
 	'console.register_ahead.effects': 'Was sich durch die Verbindung ändert',
 	'console.register_ahead.effect.tables': 'Die Tische kommen aus der Anmeldung.',
 	'console.register_ahead.effect.side': 'Die Positionsfrage der Anmeldung ersetzt „Seite wählen“.',
-	'console.register_ahead.choose': 'Welche Anmeldung gehört zu dieser Stunde?',
-	'console.register_ahead.connected_lead': 'Diese Anmeldung ist mit der Stunde verbunden',
-	'console.register_ahead.connect': 'Mit der Stunde verbinden',
+	'console.register_ahead.choose': 'Welche Anmeldung gehört zu diesem Spiel?',
+	'console.register_ahead.connected_lead': 'Diese Anmeldung ist mit dem Spiel verbunden',
+	'console.register_ahead.connect': 'Mit dem Spiel verbinden',
 	'console.register_ahead.new': 'Neue Anmeldung',
 	'console.register_ahead.empty':
 		'Ihr habt noch keine Anmeldung. Öffnet eine in Tables und kommt hierher zurück.',
@@ -25,9 +25,9 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.arrived':
 		'{{arrived}} von {{registered}} sind in die Diskussion gekommen',
 	'console.register_ahead.gone':
-		'Die Anmeldung wurde nicht gefunden. Ihr könnt sie aus der Stunde entfernen.',
+		'Die Anmeldung wurde nicht gefunden. Ihr könnt sie aus dem Spiel entfernen.',
 	'console.register_ahead.side_removed':
-		'Die Anmeldung fragt nach einer Position, deshalb hat die Stunde keinen Schritt „Seite wählen“.',
+		'Die Anmeldung fragt nach einer Position, deshalb hat das Spiel keinen Schritt „Seite wählen“.',
 	'console.register_ahead.close': 'Anmeldung schließen',
 	'console.register_ahead.close_title': 'Anmeldung schließen?',
 	'console.register_ahead.close_body':
@@ -43,16 +43,16 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.arrange_body':
 		'Nur wer da ist, wird eingeteilt. Danach kann sich niemand mehr anmelden.',
 	'console.register_ahead.arrange_yes': 'Ja, einteilen',
-	'console.register_ahead.remove': 'Anmeldung aus der Stunde entfernen',
-	'console.register_ahead.remove_title': 'Anmeldung aus der Stunde entfernen?',
+	'console.register_ahead.remove': 'Anmeldung aus dem Spiel entfernen',
+	'console.register_ahead.remove_title': 'Anmeldung aus dem Spiel entfernen?',
 	'console.register_ahead.remove_body':
 		'Anmeldung und Angemeldete bleiben in Tables, wie sie sind. Persönliche Links funktionieren nicht mehr.',
 	'console.register_ahead.remove_yes': 'Ja, entfernen',
 	'console.register_ahead.remove_locked':
-		'Nach dem Übernehmen der Tische in die Stunde ist das Entfernen nicht mehr möglich.',
-	'console.register_ahead.err.not_connected': 'Mit dieser Stunde ist keine Anmeldung verbunden.',
+		'Nach dem Übernehmen der Tische in das Spiel ist das Entfernen nicht mehr möglich.',
+	'console.register_ahead.err.not_connected': 'Mit diesem Spiel ist keine Anmeldung verbunden.',
 	'console.register_ahead.err.connected_elsewhere':
-		'Diese Anmeldung ist schon mit einer anderen Stunde verbunden.',
+		'Diese Anmeldung ist schon mit einem anderen Spiel verbunden.',
 	'console.register_ahead.err.not_host':
 		'Nur das Konto, das die Anmeldung geöffnet hat, kann sie verbinden.',
 	'console.register_ahead.err.ended': 'Die Anmeldung ist beendet.',

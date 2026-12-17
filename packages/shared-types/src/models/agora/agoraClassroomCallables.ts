@@ -77,6 +77,8 @@ export type TeacherClassRequest =
 	  }
 	| { action: 'rename'; classId: string; name: string; gradeLevel?: string }
 	| { action: 'archive'; classId: string }
+	/** Bring an archived class back to the lists */
+	| { action: 'restore'; classId: string }
 	| { action: 'addTeacher'; classId: string; teacherEmail: string }
 	| { action: 'removeTeacher'; classId: string; teacherUid: string };
 
@@ -95,6 +97,7 @@ export interface OpenClassRequest {
 		| 'create'
 		| 'rename'
 		| 'archive'
+		| 'restore'
 		| 'assignTeacher'
 		| 'removeTeacher'
 		| 'teach'

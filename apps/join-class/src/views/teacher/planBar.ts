@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { iconLabel } from './ConsoleIcon';
 import { t } from '@/lib/i18n';
 import { flushAll, getNewCards, getTitle, hasAnyError, isFlushing } from './planController';
 import { isGameMode } from './planSource';
@@ -43,7 +44,7 @@ export function renderPlanBar(mainId: string): m.Vnode {
 								openClassForm(mainId, getTitle());
 							},
 						},
-						t('teacher.lesson.new'),
+						iconLabel('plus', t('teacher.lesson.new')),
 					)
 				: m(
 						'button.btn.btn--secondary.plan__console',

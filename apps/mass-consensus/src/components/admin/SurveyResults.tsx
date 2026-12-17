@@ -10,6 +10,9 @@ import ExportModal from './ExportModal';
 import SurveyFunnelStats from './SurveyFunnelStats';
 import type { ParticipationStats } from '@/lib/firebase/surveys/surveyParticipation';
 import TopAgreementsPanel from './TopAgreementsPanel';
+import NumericDistributionChart from './NumericDistributionChart';
+import type { NumericDistribution } from '@/lib/utils/numericDistribution';
+import { UserDemographicQuestionType } from '@freedi/shared-types';
 import styles from './Admin.module.scss';
 
 interface QuestionResult {
@@ -29,12 +32,12 @@ interface DemographicQuestionResult {
   type: string;
   totalResponses: number;
   optionCounts?: DemographicOptionCount[];
-  numericStats?: {
-    min: number;
-    max: number;
-    average: number;
-  };
+  numericStats?: NumericDistribution;
 }
+
+/** Shown under a question where people could tick more than one answer. */
+const MULTI_ANSWER_NOTE =
+  'More than one answer could be ticked, so the percentages can add up to more than 100%.';
 
 interface ResultsData {
   questions: QuestionResult[];
@@ -225,6 +228,10 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
               </div>
             )}
 
+            {dq.type === UserDemographicQuestionType.checkbox && dq.totalResponses > 0 && (
+              <p className={styles.resultsMultiAnswerNote}>{t(MULTI_ANSWER_NOTE)}</p>
+            )}
+
             {dq.numericStats && (
               <div className={styles.resultsNumericStats}>
                 <div className={styles.resultsNumericItem}>
@@ -239,7 +246,15 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
                   <span className={styles.resultsNumericLabel}>{t('average')}</span>
                   <span className={styles.resultsNumericValue}>{dq.numericStats.average}</span>
                 </div>
+                <div className={styles.resultsNumericItem}>
+                  <span className={styles.resultsNumericLabel}>{t('Median')}</span>
+                  <span className={styles.resultsNumericValue}>{dq.numericStats.median}</span>
+                </div>
               </div>
+            )}
+
+            {dq.numericStats?.bins && dq.numericStats.bins.length > 0 && (
+              <NumericDistributionChart distribution={dq.numericStats} />
             )}
 
             {['text', 'textarea'].includes(dq.type) && dq.totalResponses > 0 && (

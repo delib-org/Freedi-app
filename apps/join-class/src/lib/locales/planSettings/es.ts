@@ -1,11 +1,11 @@
-// Spanish strings of the game settings screen. Spread LAST into ../es.ts.
+// Spanish strings of the settings screen of an activity and of one game. Spread LAST into ../es.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Preparar el juego',
-	'plan.title_lesson': 'Preparar esta clase',
+	'plan.title_game': 'Preparar la actividad',
+	'plan.title_lesson': 'Preparar este juego',
 	'plan.help': 'Solo la pregunta es obligatoria. Puedes saltarte el resto.',
 	'plan.game_note':
-		'Los cambios aquí se aplican a las clases nuevas. Una clase que ya abriste no cambia.',
+		'Los cambios aquí se aplican a los juegos nuevos. Un juego que ya abriste no cambia.',
 	'plan.part.question': '1. La pregunta',
 	'plan.part.sides': '2. Los dos lados',
 	'plan.part.talk': '3. La conversación en las mesas',
@@ -21,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'El grupo escribe propuestas para esta pregunta y al final vota.',
 	'plan.challenge.placeholder': 'Por ejemplo: ¿Cómo frenamos un boicot en el grupo?',
 	'plan.challenge.missing_title': 'Falta la pregunta a resolver',
-	'plan.challenge.missing': 'Sin ella no se puede empezar una clase.',
+	'plan.challenge.missing': 'Sin ella no se puede empezar un juego.',
 	'plan.challenge.missing_action': 'Escribir la pregunta',
 	'plan.intro.add': '+ Introducción: texto o vídeo',
 	'plan.intro.help': 'Lo primero que ven los estudiantes.',
@@ -57,15 +57,16 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'Cuántas propuestas envía cada estudiante',
 	'plan.proposal_limit_help': 'La mayoría de los grupos: una.',
 	'console.proposal_limit_unlimited': 'Las que quieran',
-	'plan.details.language': 'En qué idioma ven el juego los estudiantes',
+	'plan.details.language': 'En qué idioma ven la actividad los estudiantes',
+	'plan.details.language_lesson': 'En qué idioma ven el juego los estudiantes',
 	'plan.details.language.device': 'Cada estudiante elige',
 	'plan.look': 'Cómo se ven las pantallas',
 	'plan.look_help': 'Lo ven los estudiantes y el proyector.',
-	'console.look.game': 'Colorido, como un juego',
+	'console.look.game': 'Colorido y lúdico',
 	'console.look.solid': 'Tranquilo y sencillo',
 	'plan.save': 'Guardar',
 	'plan.saved': 'Todo guardado',
-	'teacher.row.plan': 'Preparar el juego',
+	'teacher.row.plan': 'Preparar la actividad',
 };
 
 export default planSettings;

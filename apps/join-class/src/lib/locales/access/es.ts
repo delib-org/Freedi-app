@@ -35,7 +35,7 @@ const access: Record<string, string> = {
 		'Ya tienes aprobación como docente. Esta solicitud es para esta escuela.',
 	'access.without_link': 'Solicitar sin enlace',
 	'access.pending_text':
-		'Tu solicitud se envió. Vuelve a esta página para ver la respuesta. Mientras tanto puedes preparar planes de clase e iniciar lecciones sin un grupo.',
+		'Tu solicitud se envió. Vuelve a esta página para ver la respuesta. Mientras tanto puedes preparar planes de clase e iniciar juegos sin un grupo.',
 };
 
 export default access;

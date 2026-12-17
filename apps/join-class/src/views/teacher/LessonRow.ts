@@ -3,17 +3,19 @@ import { t, getLang } from '@/lib/i18n';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { statusChipOf } from './homeHelpers';
 import { lessonRemovable, type RemovalTarget } from '@/lib/removalTargets';
-import { lessonWhatOf, whenOf } from '@/lib/teacherHomeLists';
+import { lessonExtraOf, lessonWhatOf, whenOf } from '@/lib/teacherHomeLists';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
+import { icon } from './ConsoleIcon';
+import { renderLessonActionFailure, renderLessonActions } from './LessonActions';
 
 /**
  * One lesson (a game played with one class) as a row (docs/ia/join-class-teacher-home.md 5, 9, 12):
  * the class first, then what was played, when and its status. A lesson with no class leads with
  * what was played; "בלי כיתה" follows as plain text. A current lesson (the home's "ממשיכים
  * מכאן") is the same row drawn large, with a solid "המשך לשיעור". The whole row opens the lesson's
- * console, whatever its status; an ended lesson opens on its "ended" banner, which has "פתיחה
- * מחדש". Nothing on a list changes a lesson. The archive button sits above the row's link.
- * Used on the home, the class screen and under a game on the plan screen.
+ * console, whatever its status. Beside it sit the actions its state allows (pause or resume,
+ * start again, archive: IA 14), above the row's link. The class and the date carry an icon.
+ * Used on the home, the class screen and on the plan screen.
  */
 
 const SENTINEL = '\u0001';
@@ -72,7 +74,7 @@ export function renderChip(entry: ClassLessonEntry): m.Vnode {
 export interface LessonRowOptions {
 	/** A line under the name, e.g. "From: <plan> · <game>" on the class screen. */
 	context?: string;
-	/** Leave the game out (under a game section the game is the heading). */
+	/** Leave the plan and the game out (the plan screen names them): only the extra title stays. */
 	withoutWhat?: boolean;
 	/** Leave the class out (on the class's own screen). */
 	withoutClass?: boolean;
@@ -82,7 +84,7 @@ export interface LessonRowOptions {
 	marker?: string;
 }
 
-/** The archive button of a lesson: waiting (and saying why) while the lesson runs. */
+/** The done line of a lesson archived on this screen (with "החזרה"). */
 export function renderLessonArchive(entry: ClassLessonEntry): m.Children {
 	return renderArchive({ kind: 'lesson', mainId: entry.id }, rowAriaName(entry), {
 		allowed: lessonRemovable(entry),
@@ -99,8 +101,9 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 	if (wasArchivedHere(target)) {
 		return m('li.teacher-home__row.lesson-row.lesson-row--done', attrs, renderLessonArchive(entry));
 	}
-	const what = lessonWhatOf(entry);
-	const showWhat = !options.withoutWhat || what !== entry.title;
+	const what = options.withoutWhat ? lessonExtraOf(entry) : lessonWhatOf(entry);
+	const showWhat = what !== '';
+	const name = rowAriaName(entry);
 	const hasClass = entry.link.className.trim() !== '';
 	// With no class the lesson's own name leads; "בלי כיתה" moves down beside the date.
 	const whatLeads = !hasClass && showWhat && !options.withoutClass;
@@ -117,7 +120,7 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 						'data-action': 'open',
 						'aria-label': t('teacher.row.for', {
 							action: t(goKey),
-							name: rowAriaName(entry),
+							name,
 						}),
 					},
 					whatLeads
@@ -125,16 +128,17 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 						: [
 								options.withoutClass
 									? null
-									: m('bdi.lesson-row__class', { dir: 'auto' }, classLabelOf(entry)),
-								showWhat || options.withoutClass
-									? m('bdi.lesson-row__what', { dir: 'auto' }, what)
-									: null,
+									: m('span.lesson-row__class', [
+											hasClass ? icon('users') : null,
+											m('bdi', { dir: 'auto' }, classLabelOf(entry)),
+										]),
+								showWhat ? m('bdi.lesson-row__what', { dir: 'auto' }, what) : null,
 							],
 				),
 			]),
 			m('p.lesson-row__meta', [
 				renderChip(entry),
-				m('span.lesson-row__when', whenText(entry.createdAt)),
+				m('span.lesson-row__when', [icon('calendar'), m('span', whenText(entry.createdAt))]),
 				whatLeads ? m('span.lesson-row__when', t('teacher.lesson.class_none')) : null,
 			]),
 			options.context ? m('p.lesson-row__context', { dir: 'auto' }, options.context) : null,
@@ -151,9 +155,10 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 					'aria-hidden': 'true',
 					tabindex: -1,
 				},
-				t(goKey),
+				options.current ? [icon('play'), m('span', t(goKey))] : t(goKey),
 			),
-			renderLessonArchive(entry),
+			renderLessonActions(entry, name),
+			renderLessonActionFailure(entry, name),
 		]),
 	]);
 }

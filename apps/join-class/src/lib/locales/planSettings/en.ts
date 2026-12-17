@@ -1,12 +1,11 @@
-// English strings of the game settings screen ("Prepare the game"), docs/ia/join-class-lesson-settings.md 5.
+// English strings of the settings screen of an activity ("Prepare the activity") and of one game, docs/ia/join-class-lesson-settings.md 5.
 // Spread LAST into ../en.ts, so these win over the older plan.* keys of the same name.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Prepare the game',
-	'plan.title_lesson': 'Prepare this lesson',
+	'plan.title_game': 'Prepare the activity',
+	'plan.title_lesson': 'Prepare this game',
 	'plan.help': 'Only the question is a must. You can skip the rest.',
-	'plan.game_note':
-		'Changes here apply to new lessons. A lesson you already opened stays the same.',
+	'plan.game_note': 'Changes here apply to new games. A game you already opened stays the same.',
 	'plan.part.question': '1. The question',
 	'plan.part.sides': '2. The two sides',
 	'plan.part.talk': '3. Talking at the tables',
@@ -22,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'The class writes proposals for this question, then votes.',
 	'plan.challenge.placeholder': 'e.g. How do we stop a boycott in class?',
 	'plan.challenge.missing_title': 'The question to solve is missing',
-	'plan.challenge.missing': 'Without it you cannot start a lesson.',
+	'plan.challenge.missing': 'Without it you cannot start a game.',
 	'plan.challenge.missing_action': 'Write the question',
 	'plan.intro.add': '+ Introduction: text or video',
 	'plan.intro.help': 'What students see first.',
@@ -58,14 +57,15 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit_help': 'Most classes: one.',
 	'console.proposal_limit_unlimited': 'As many as they like',
 	'plan.details.language': 'Which language students see',
+	'plan.details.language_lesson': 'Which language students see',
 	'plan.details.language.device': 'Each student chooses',
 	'plan.look': 'How the screens look',
 	'plan.look_help': 'Students and the projector see this.',
-	'console.look.game': 'Colourful, like a game',
+	'console.look.game': 'Colourful and playful',
 	'console.look.solid': 'Calm and simple',
 	'plan.save': 'Save',
 	'plan.saved': 'All saved',
-	'teacher.row.plan': 'Prepare the game',
+	'teacher.row.plan': 'Prepare the activity',
 };
 
 export default planSettings;

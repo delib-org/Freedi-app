@@ -9,6 +9,13 @@ vi.mock('@/lib/i18n', () => ({
 	getLang: () => 'he',
 }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
+// the row's actions reach Firebase; no test here presses them
+vi.mock('@/lib/firebase', () => ({ db: {}, doc: vi.fn(), getDoc: vi.fn() }));
+vi.mock('@/lib/classroom/api', () => ({
+	classSetLessonStatus: vi.fn(),
+	classEnterTableTalk: vi.fn(),
+}));
+vi.mock('@/lib/store', () => ({ setMainStatementSetting: vi.fn(), setPowerFollowMe: vi.fn() }));
 vi.mock('@/lib/classroom/api', () => ({}));
 const session = vi.hoisted(() => ({ uid: 'teacher-1' }));
 vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: session.uid } }) }));

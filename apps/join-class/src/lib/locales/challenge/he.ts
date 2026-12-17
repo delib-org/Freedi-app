@@ -3,14 +3,14 @@
 const challenge: Record<string, string> = {
 	'plan.challenge.missing_title': 'עוד אין שאלה לפתרון',
 	'plan.challenge.missing':
-		'התלמידים צריכים שאלה כדי לכתוב עליה הצעות. אפשר לשמור את השיעור עכשיו, אבל אי אפשר להתחיל אותו לפני שכותבים את השאלה.',
+		'התלמידים צריכים שאלה כדי לכתוב עליה הצעות. אפשר לשמור את המשחק עכשיו, אבל אי אפשר להתחיל אותו לפני שכותבים את השאלה.',
 	'plan.challenge.missing_action': 'כתבו את השאלה',
 	'console.challenge.missing_title': 'עוד אין שאלה לפתרון',
-	'console.challenge.missing_start': 'אי אפשר להתחיל את השיעור לפני שיש בו שאלה לפתרון.',
+	'console.challenge.missing_start': 'אי אפשר להתחיל את המשחק לפני שיש בו שאלה לפתרון.',
 	'console.challenge.go_plan': 'כתבו אותה בתוכנית',
-	'console.challenge.blocked': 'קודם מוסיפים את השאלה לפתרון. בלעדיה אי אפשר להתחיל את השיעור.',
+	'console.challenge.blocked': 'קודם מוסיפים את השאלה לפתרון. בלעדיה אי אפשר להתחיל את המשחק.',
 	'console.challenge.missing_live':
-		'התלמידים בשלב ההצעות לא רואים שאלה לפתרון. בחרו אחת משאלות השיעור או כתבו שאלה חדשה.',
+		'התלמידים בשלב ההצעות לא רואים שאלה לפתרון. בחרו אחת משאלות המשחק או כתבו שאלה חדשה.',
 	'console.challenge.pick_label': 'בחירת השאלה לפתרון',
 	'console.challenge.start_game': 'התחלת המשחק',
 	'console.challenge.use': 'להשתמש בשאלה הזאת',

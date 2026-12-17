@@ -35,7 +35,7 @@ const access: Record<string, string> = {
 		'Du bist bereits als Lehrkraft freigegeben. Diese Anfrage gilt für diese Schule.',
 	'access.without_link': 'Anfrage ohne Link',
 	'access.pending_text':
-		'Deine Anfrage wurde gesendet. Komm auf diese Seite zurück, um die Antwort zu sehen. Bis dahin kannst du Unterrichtspläne vorbereiten und Stunden ohne Klasse starten.',
+		'Deine Anfrage wurde gesendet. Komm auf diese Seite zurück, um die Antwort zu sehen. Bis dahin kannst du Unterrichtspläne vorbereiten und Spiele ohne Klasse starten.',
 };
 
 export default access;

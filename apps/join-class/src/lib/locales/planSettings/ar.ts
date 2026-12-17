@@ -1,10 +1,11 @@
-// Arabic strings of the game settings screen. Spread LAST into ../ar.ts.
+// Arabic strings of the settings screen of an activity and of one game. Spread LAST into ../ar.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'تجهيز اللعبة',
-	'plan.title_lesson': 'تجهيز هذا الدرس',
+	'plan.title_game': 'تجهيز النشاط',
+	'plan.title_lesson': 'تجهيز هذه اللعبة',
 	'plan.help': 'السؤال وحده إلزامي. يمكنكم تخطّي الباقي.',
-	'plan.game_note': 'التغييرات هنا تنطبق على الدروس الجديدة. الدرس الذي فتحتموه سابقًا لن يتغيّر.',
+	'plan.game_note':
+		'التغييرات هنا تنطبق على الألعاب الجديدة. اللعبة التي فتحتموها سابقًا لن تتغيّر.',
 	'plan.part.question': '1. السؤال',
 	'plan.part.sides': '2. الجانبان',
 	'plan.part.talk': '3. الحديث على الطاولات',
@@ -20,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'يكتب الصف اقتراحات لهذا السؤال، ثم يصوّت في النهاية.',
 	'plan.challenge.placeholder': 'مثلًا: كيف نوقف مقاطعة زميل في الصف؟',
 	'plan.challenge.missing_title': 'السؤال المطلوب حلّه ناقص',
-	'plan.challenge.missing': 'بدونه لا يمكن بدء الدرس.',
+	'plan.challenge.missing': 'بدونه لا يمكن بدء اللعبة.',
 	'plan.challenge.missing_action': 'كتابة السؤال',
 	'plan.intro.add': '+ مقدمة: نص أو فيديو',
 	'plan.intro.help': 'ما يراه الطلاب في البداية.',
@@ -55,15 +56,16 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'كم اقتراحًا يرسل كل طالب',
 	'plan.proposal_limit_help': 'في معظم الصفوف: واحد.',
 	'console.proposal_limit_unlimited': 'بلا حدّ',
-	'plan.details.language': 'بأي لغة يرى الطلاب اللعبة',
+	'plan.details.language': 'بأي لغة يرى الطلاب النشاط',
+	'plan.details.language_lesson': 'بأي لغة يرى الطلاب اللعبة',
 	'plan.details.language.device': 'كل طالب يختار بنفسه',
 	'plan.look': 'كيف تبدو الشاشات',
 	'plan.look_help': 'يراه الطلاب والعارض.',
-	'console.look.game': 'ملوّن، مثل لعبة',
+	'console.look.game': 'ملوّن ومرِح',
 	'console.look.solid': 'هادئ وبسيط',
 	'plan.save': 'حفظ',
 	'plan.saved': 'تم حفظ كل شيء',
-	'teacher.row.plan': 'تجهيز اللعبة',
+	'teacher.row.plan': 'تجهيز النشاط',
 };
 
 export default planSettings;

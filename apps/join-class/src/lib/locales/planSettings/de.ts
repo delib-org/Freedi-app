@@ -1,11 +1,11 @@
-// German strings of the game settings screen. Spread LAST into ../de.ts.
+// German strings of the settings screen of an activity and of one game. Spread LAST into ../de.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Das Spiel vorbereiten',
-	'plan.title_lesson': 'Diese Stunde vorbereiten',
+	'plan.title_game': 'Die Aktivität vorbereiten',
+	'plan.title_lesson': 'Dieses Spiel vorbereiten',
 	'plan.help': 'Nur die Frage ist Pflicht. Alles andere können Sie überspringen.',
 	'plan.game_note':
-		'Änderungen hier gelten für neue Stunden. Eine Stunde, die Sie schon geöffnet haben, bleibt, wie sie ist.',
+		'Änderungen hier gelten für neue Spiele. Ein Spiel, das Sie schon geöffnet haben, bleibt, wie es ist.',
 	'plan.part.question': '1. Die Frage',
 	'plan.part.sides': '2. Die zwei Seiten',
 	'plan.part.talk': '3. Gespräch an den Tischen',
@@ -21,7 +21,7 @@ const planSettings: Record<string, string> = {
 	'plan.challenge.help': 'Die Klasse schreibt Vorschläge zu dieser Frage und stimmt am Ende ab.',
 	'plan.challenge.placeholder': 'z. B. Wie stoppen wir Ausgrenzung in der Klasse?',
 	'plan.challenge.missing_title': 'Die Frage zur Lösung fehlt',
-	'plan.challenge.missing': 'Ohne sie kann keine Stunde starten.',
+	'plan.challenge.missing': 'Ohne sie kann kein Spiel starten.',
 	'plan.challenge.missing_action': 'Frage schreiben',
 	'plan.intro.add': '+ Einführung: Text oder Video',
 	'plan.intro.help': 'Das sehen die Lernenden zuerst.',
@@ -57,15 +57,16 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'Wie viele Vorschläge jede Person sendet',
 	'plan.proposal_limit_help': 'In den meisten Klassen: einer.',
 	'console.proposal_limit_unlimited': 'Beliebig viele',
-	'plan.details.language': 'In welcher Sprache die Lernenden das Spiel sehen',
+	'plan.details.language': 'In welcher Sprache die Lernenden die Aktivität sehen',
+	'plan.details.language_lesson': 'In welcher Sprache die Lernenden das Spiel sehen',
 	'plan.details.language.device': 'Jede Person wählt selbst',
 	'plan.look': 'So sehen die Bildschirme aus',
 	'plan.look_help': 'Das sehen die Lernenden und der Beamer.',
-	'console.look.game': 'Bunt, wie ein Spiel',
+	'console.look.game': 'Bunt und verspielt',
 	'console.look.solid': 'Ruhig und schlicht',
 	'plan.save': 'Speichern',
 	'plan.saved': 'Alles gespeichert',
-	'teacher.row.plan': 'Das Spiel vorbereiten',
+	'teacher.row.plan': 'Die Aktivität vorbereiten',
 };
 
 export default planSettings;
