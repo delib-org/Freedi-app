@@ -162,6 +162,56 @@ describe('the actions of a lesson row', () => {
 		expect(root.querySelector('[data-action="restore"]')).not.toBeNull();
 	});
 
+	it('after "start again" changes the row\'s buttons, focus stays on the row', async () => {
+		mount(lesson({ stepIndex: 3 }));
+		const restart = root.querySelector<HTMLElement>('.lesson-actions__item[data-action="restart"]');
+		restart?.focus();
+		press('restart');
+		m.redraw.sync();
+		root.querySelector<HTMLElement>('.confirm-dialog__yes')?.click();
+		await settle();
+		// the snapshot arrives: the game is back at step 1, so "start again" and "pause" are gone
+		restart?.blur();
+		entry = lesson();
+		m.redraw.sync();
+		expect(root.querySelector('.lesson-actions__item[data-action="restart"]')).toBeNull();
+		expect(root.querySelector('li')?.contains(document.activeElement)).toBe(true);
+	});
+
+	it('after pause, focus is on a control of the same row once resume replaces it', async () => {
+		mount(lesson({ stepIndex: 3 }));
+		const pause = root.querySelector<HTMLElement>('.lesson-actions__item[data-action="pause"]');
+		pause?.focus();
+		press('pause');
+		await settle();
+		pause?.blur();
+		entry = lesson({ status: 'paused', stepIndex: 3 });
+		m.redraw.sync();
+		expect(root.querySelector('li')?.contains(document.activeElement)).toBe(true);
+	});
+
+	it('does not pull focus back once she moved elsewhere', async () => {
+		const other = document.createElement('button');
+		document.body.appendChild(other);
+		mount(lesson({ stepIndex: 3 }));
+		press('pause');
+		await settle();
+		other.focus();
+		entry = lesson({ status: 'paused', stepIndex: 3 });
+		m.redraw.sync();
+		expect(document.activeElement).toBe(other);
+		other.remove();
+	});
+
+	it('after archive, focus is on the done line\'s "restore"', async () => {
+		mount(lesson());
+		press('archive');
+		m.redraw.sync();
+		root.querySelector<HTMLElement>('.confirm-dialog__yes')?.click();
+		await settle();
+		expect((document.activeElement as HTMLElement | null)?.dataset.action).toBe('restore');
+	});
+
 	it('a failed action says so under the row and can be tried again', async () => {
 		pauseLesson.mockRejectedValueOnce(new Error('offline'));
 		mount(lesson({ stepIndex: 3 }));

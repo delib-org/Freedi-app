@@ -1,4 +1,4 @@
-// English strings of the game settings screen ("Prepare the game"), docs/ia/join-class-lesson-settings.md 5.
+// English strings of the settings screen of an activity ("Prepare the activity") and of one game, docs/ia/join-class-lesson-settings.md 5.
 // Spread LAST into ../en.ts, so these win over the older plan.* keys of the same name.
 
 const planSettings: Record<string, string> = {
@@ -57,6 +57,7 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit_help': 'Most classes: one.',
 	'console.proposal_limit_unlimited': 'As many as they like',
 	'plan.details.language': 'Which language students see',
+	'plan.details.language_lesson': 'Which language students see',
 	'plan.details.language.device': 'Each student chooses',
 	'plan.look': 'How the screens look',
 	'plan.look_help': 'Students and the projector see this.',

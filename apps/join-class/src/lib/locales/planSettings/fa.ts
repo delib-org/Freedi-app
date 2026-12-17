@@ -1,4 +1,4 @@
-// Persian strings of the game settings screen. Spread LAST into ../fa.ts.
+// Persian strings of the settings screen of an activity and of one game. Spread LAST into ../fa.ts.
 
 const planSettings: Record<string, string> = {
 	'plan.title_game': 'آماده‌سازی فعالیت',
@@ -58,7 +58,8 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'هر دانش‌آموز چند پیشنهاد می‌فرستد',
 	'plan.proposal_limit_help': 'در بیشتر کلاس‌ها: یکی.',
 	'console.proposal_limit_unlimited': 'هر تعداد',
-	'plan.details.language': 'دانش‌آموزان بازی را به چه زبانی ببینند',
+	'plan.details.language': 'دانش‌آموزان فعالیت را به چه زبانی ببینند',
+	'plan.details.language_lesson': 'دانش‌آموزان بازی را به چه زبانی ببینند',
 	'plan.details.language.device': 'هر دانش‌آموز خودش انتخاب می‌کند',
 	'plan.look': 'ظاهر صفحه‌ها',
 	'plan.look_help': 'دانش‌آموزان و پروژکتور این را می‌بینند.',

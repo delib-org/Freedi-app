@@ -1,4 +1,4 @@
-// Spanish strings of the game settings screen. Spread LAST into ../es.ts.
+// Spanish strings of the settings screen of an activity and of one game. Spread LAST into ../es.ts.
 
 const planSettings: Record<string, string> = {
 	'plan.title_game': 'Preparar la actividad',
@@ -57,7 +57,8 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'Cuántas propuestas envía cada estudiante',
 	'plan.proposal_limit_help': 'La mayoría de los grupos: una.',
 	'console.proposal_limit_unlimited': 'Las que quieran',
-	'plan.details.language': 'En qué idioma ven el juego los estudiantes',
+	'plan.details.language': 'En qué idioma ven la actividad los estudiantes',
+	'plan.details.language_lesson': 'En qué idioma ven el juego los estudiantes',
 	'plan.details.language.device': 'Cada estudiante elige',
 	'plan.look': 'Cómo se ven las pantallas',
 	'plan.look_help': 'Lo ven los estudiantes y el proyector.',

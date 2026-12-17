@@ -6,18 +6,17 @@ import type { ClassLessonEntry } from './joinSubscriptions';
 import {
 	FIRST_LESSON_STEP_INDEX,
 	lessonStatusOfMain,
+	lessonStepOf,
 	planStepKeys,
-	planStepMove,
-	stepFollowMePath,
 } from './lessonCore';
+import { moveToStep } from './lessonStepMove';
 import { lessonRemovable } from './removalTargets';
-import { setMainStatementSetting, setPowerFollowMe } from './store';
 
 /**
  * What a teacher can do to one lesson from a list, without opening its console
  * (docs/ia/join-class-teacher-home.md 14). Only the moves the lesson's state allows are offered.
- * Pause and resume are the console's own status callable; "start again" is the console's "go back
- * to a step" aimed at the first step, so everything the students did is kept.
+ * Pause and resume are the console's own status callable; "start again" is the console's own step
+ * move (`moveToStep`) aimed at the first step, so everything the students did is kept.
  */
 
 export type LessonRowAction = 'pause' | 'resume' | 'restart' | 'archive';
@@ -56,23 +55,24 @@ export function wakeActionOf(status: ActionState['status']): LessonStatusAction 
 }
 
 /**
- * Back to the first step, live. A paused lesson is resumed and an ended one reopened first
- * (steps do not move while a lesson stands); then the step and the follow-me path are written
- * the way the console writes them.
+ * Back to the first step, live, the way the console moves a step (`moveToStep`).
+ * The step is written first and the game woken second (a paused game resumed, an ended one
+ * reopened), so a failure in between leaves a game that still stands, at step 1: never a live
+ * game at its old step. A game left open to students turns live with the move itself.
  */
 export async function restartLesson(mainId: string): Promise<void> {
 	const snap = await getDoc(doc(db, Collections.statements, mainId));
 	if (!snap.exists()) throw new Error('The lesson is gone');
 	const main = snap.data() as Statement;
+	const plan = main.statementSettings?.lessonPlan;
 	const status = lessonStatusOfMain(main);
+	await moveToStep({
+		mainId,
+		index: FIRST_LESSON_STEP_INDEX,
+		status,
+		steps: planStepKeys(plan),
+		previousKey: lessonStepOf(plan).key,
+	});
 	const wake = wakeActionOf(status);
 	if (wake) await classSetLessonStatus({ mainId, action: wake });
-	const steps = planStepKeys(main.statementSettings?.lessonPlan);
-	const movedFrom = wake ? 'live' : status;
-	await setMainStatementSetting(mainId, {
-		statementSettings: {
-			lessonPlan: planStepMove(FIRST_LESSON_STEP_INDEX, movedFrom, Date.now(), steps),
-		},
-	});
-	await setPowerFollowMe(mainId, stepFollowMePath(mainId, steps[FIRST_LESSON_STEP_INDEX]));
 }

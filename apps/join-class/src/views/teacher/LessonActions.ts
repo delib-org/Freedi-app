@@ -49,11 +49,59 @@ const failed = new Map<string, Exclude<LessonRowAction, 'archive'>>();
 /** The lesson whose folded menu is open (one at a time). */
 let openId: string | null = null;
 
+/**
+ * The lesson whose row owes the keyboard its focus. An action changes which buttons a row has
+ * (pause becomes resume, "start again" leaves a game back at step 1), and the row can move to
+ * another list. The pressed button is then gone and focus would fall to the page. While the debt
+ * stands, the row gives focus to its first control each time it is drawn and finds focus lost.
+ */
+let focusOwed: string | null = null;
+
+function forgiveFocus(): void {
+	if (focusOwed === null) return;
+	focusOwed = null;
+	document.removeEventListener('focusin', onFocusElsewhere, true);
+}
+
+/** She moved on by herself: nothing is owed any more. */
+function onFocusElsewhere(event: FocusEvent): void {
+	const target = event.target;
+	if (!(target instanceof Element) || focusOwed === null) return;
+	if (target.closest(`[data-row-of="${focusOwed}"]`)) return;
+	forgiveFocus();
+}
+
+function oweFocus(id: string): void {
+	forgiveFocus();
+	focusOwed = id;
+	document.addEventListener('focusin', onFocusElsewhere, true);
+}
+
+function focusIsLost(): boolean {
+	const active = document.activeElement;
+	if (!(active instanceof HTMLElement) || active === document.body || !active.isConnected) {
+		return true;
+	}
+
+	return active instanceof HTMLButtonElement && active.disabled;
+}
+
+/** Called each time a row's actions are drawn: pay the debt when focus has nowhere to be. */
+function payFocus(dom: Element, id: string): void {
+	if (focusOwed !== id || busy.has(id) || !focusIsLost()) return;
+	const row = dom.closest('li') ?? dom;
+	const controls = [...row.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')];
+	// a folded row shows only its "more" button, a wide row only its icon buttons
+	const next = controls.find((el) => el.offsetParent !== null) ?? controls[0];
+	next?.focus();
+}
+
 /** A screen opened: forget the last one's menus and failures. */
 export function resetLessonActions(): void {
 	busy.clear();
 	failed.clear();
 	closeMenu();
+	forgiveFocus();
 }
 
 function onOutsidePress(event: Event): void {
@@ -98,6 +146,7 @@ async function runStatus(
 	if (busy.has(entry.id)) return;
 	busy.set(entry.id, action);
 	failed.delete(entry.id);
+	oweFocus(entry.id);
 	m.redraw();
 	try {
 		if (action === 'pause') await pauseLesson(entry.id);
@@ -189,7 +238,13 @@ export function renderLessonActions(entry: ClassLessonEntry, name: string): m.Ch
 
 	return m(
 		'.lesson-actions',
-		{ class: open ? 'lesson-actions--open' : undefined, 'data-lesson-actions': entry.id },
+		{
+			class: open ? 'lesson-actions--open' : undefined,
+			'data-lesson-actions': entry.id,
+			'data-row-of': entry.id,
+			oncreate: (vnode: m.VnodeDOM) => payFocus(vnode.dom, entry.id),
+			onupdate: (vnode: m.VnodeDOM) => payFocus(vnode.dom, entry.id),
+		},
 		[
 			m(
 				'button.lesson-actions__toggle',

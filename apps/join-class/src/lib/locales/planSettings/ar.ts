@@ -1,4 +1,4 @@
-// Arabic strings of the game settings screen. Spread LAST into ../ar.ts.
+// Arabic strings of the settings screen of an activity and of one game. Spread LAST into ../ar.ts.
 
 const planSettings: Record<string, string> = {
 	'plan.title_game': 'تجهيز النشاط',
@@ -56,7 +56,8 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'كم اقتراحًا يرسل كل طالب',
 	'plan.proposal_limit_help': 'في معظم الصفوف: واحد.',
 	'console.proposal_limit_unlimited': 'بلا حدّ',
-	'plan.details.language': 'بأي لغة يرى الطلاب اللعبة',
+	'plan.details.language': 'بأي لغة يرى الطلاب النشاط',
+	'plan.details.language_lesson': 'بأي لغة يرى الطلاب اللعبة',
 	'plan.details.language.device': 'كل طالب يختار بنفسه',
 	'plan.look': 'كيف تبدو الشاشات',
 	'plan.look_help': 'يراه الطلاب والعارض.',

@@ -367,6 +367,12 @@ The same icons are on the home's rows, class cards and plan cards.
 2. Archive on a lesson row now asks first. Plan and game archive still act at once with "החזרה". One rule for all three?
 3. A lesson left open to students has no pause on the list (the console has it). Wanted here too?
 
+### Review fixes (2026-12-17)
+
+- "Start again" uses the console's own step move (`moveToStep` in `apps/join-class/src/lib/lessonStepMove.ts`). The step is written first and a paused or ended game is woken second, so a failure never leaves a live game at its old step. A game left open to students turns live with the move (intended).
+- Focus: after an action changes a row's buttons, or the row moves to another list, focus goes to the row's first control. After archive it goes to the done line's "החזרה"; if the row left the screen, to the page heading.
+- The settings screen's language label names what the screen prepares: "את הפעילות" for an activity (`plan.details.language`), "את המשחק" for one game (`plan.details.language_lesson`).
+
 ## 15. The names: כיתה, מערך שיעור, פעילות, משחק (2026-12-17)
 
 Tal decided the words (see the glossary at the top). Only texts changed: all 7 locales, teacher and student side. No key, route, type or stored field was renamed.

@@ -69,21 +69,37 @@ function focusWasOn(key: string): boolean {
 	return active instanceof HTMLElement && active.dataset.archiveKey === key;
 }
 
-/** After the swap, focus the control that replaced the one she pressed. */
+/**
+ * After the swap, focus the control that replaced the one she pressed. When the row itself left
+ * the screen, the next thing to read is the page's heading: focus never falls to nowhere.
+ */
 function refocus(key: string, archived: boolean): void {
 	m.redraw.sync();
 	const action = archived ? 'restore' : 'archive';
 	const next = [...document.querySelectorAll<HTMLElement>(`[data-action="${action}"]`)].find(
 		(el) => el.dataset.archiveKey === key,
 	);
-	next?.focus();
+	if (next) {
+		next.focus();
+
+		return;
+	}
+	const heading = document.querySelector<HTMLElement>('main h1');
+	if (!heading) return;
+	heading.tabIndex = -1;
+	heading.focus();
 }
 
-async function run(target: RemovalTarget, name: string, archived: boolean): Promise<void> {
+async function run(
+	target: RemovalTarget,
+	name: string,
+	archived: boolean,
+	keepFocus = false,
+): Promise<void> {
 	const key = removalKey(target);
 	if (busy.has(key)) return;
 	// read before the button turns disabled, which drops the focus
-	const hadFocus = focusWasOn(key);
+	const hadFocus = keepFocus || focusWasOn(key);
 	busy.add(key);
 	failed.delete(key);
 	m.redraw();
@@ -111,9 +127,12 @@ async function run(target: RemovalTarget, name: string, archived: boolean): Prom
 	}
 }
 
-/** Archive from another control (a lesson row's actions, after its confirm). */
+/**
+ * Archive from another control (a lesson row's actions, after its confirm). The pressed button
+ * is gone with the row's actions, so focus always moves to the done line's "החזרה".
+ */
 export function archiveNow(target: RemovalTarget, name: string): Promise<void> {
-	return run(target, name, true);
+	return run(target, name, true, true);
 }
 
 export function isArchiveBusy(target: RemovalTarget): boolean {

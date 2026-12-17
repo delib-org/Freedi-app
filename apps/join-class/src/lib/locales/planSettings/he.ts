@@ -1,4 +1,4 @@
-// Hebrew strings of the game settings screen ("הכנת המשחק"), docs/ia/join-class-lesson-settings.md 5.
+// Hebrew strings of the settings screen of an activity ("הכנת הפעילות") and of one game ("הכנת המשחק הזה"), docs/ia/join-class-lesson-settings.md 5.
 // Spread LAST into ../he.ts, so these win over the older plan.* keys of the same name.
 
 const planSettings: Record<string, string> = {
@@ -55,7 +55,8 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'כמה הצעות כל תלמיד שולח',
 	'plan.proposal_limit_help': 'רוב הכיתות: אחת.',
 	'console.proposal_limit_unlimited': 'כמה שרוצים',
-	'plan.details.language': 'באיזו שפה התלמידים רואים את המשחק',
+	'plan.details.language': 'באיזו שפה התלמידים רואים את הפעילות',
+	'plan.details.language_lesson': 'באיזו שפה התלמידים רואים את המשחק',
 	'plan.details.language.device': 'כל תלמיד בוחר בעצמו',
 	'plan.look': 'איך המסכים נראים',
 	'plan.look_help': 'התלמידים והמקרן רואים את זה.',

@@ -1,4 +1,4 @@
-// Dutch strings of the game settings screen. Spread LAST into ../nl.ts.
+// Dutch strings of the settings screen of an activity and of one game. Spread LAST into ../nl.ts.
 
 const planSettings: Record<string, string> = {
 	'plan.title_game': 'De activiteit voorbereiden',
@@ -57,7 +57,8 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'Hoeveel voorstellen elke leerling stuurt',
 	'plan.proposal_limit_help': 'In de meeste klassen: één.',
 	'console.proposal_limit_unlimited': 'Zoveel ze willen',
-	'plan.details.language': 'In welke taal de leerlingen het spel zien',
+	'plan.details.language': 'In welke taal de leerlingen de activiteit zien',
+	'plan.details.language_lesson': 'In welke taal de leerlingen het spel zien',
 	'plan.details.language.device': 'Elke leerling kiest zelf',
 	'plan.look': 'Hoe de schermen eruitzien',
 	'plan.look_help': 'De leerlingen en de beamer zien dit.',

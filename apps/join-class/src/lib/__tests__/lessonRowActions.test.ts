@@ -12,7 +12,14 @@ vi.mock('../firebase', () => ({
 }));
 vi.mock('../classroom/api', () => ({
 	classSetLessonStatus: (req: unknown) => classSetLessonStatus(req),
+	classEnterTableTalk: (req: unknown) => classEnterTableTalk(req),
 }));
+const classEnterTableTalk = vi.fn((_req: unknown) => Promise.resolve({}));
+const lockSidesAfterMove = vi.fn((_id: string, _key: string) => Promise.resolve());
+vi.mock('../classroom/sideLock', () => ({
+	lockSidesAfterMove: (id: string, key: string) => lockSidesAfterMove(id, key),
+}));
+vi.mock('../sentry', () => ({ captureException: vi.fn() }));
 vi.mock('../store', () => ({
 	setMainStatementSetting: (id: string, patch: unknown) => setMainStatementSetting(id, patch),
 	setPowerFollowMe: (id: string, path: string) => setPowerFollowMe(id, path),
@@ -83,19 +90,34 @@ describe('restartLesson', () => {
 		);
 	});
 
-	it('resumes a paused lesson before the step moves', async () => {
+	it('moves a paused game to step 1 first, then resumes it', async () => {
 		mainWith({ steps: [...LESSON_STEP_KEYS], stepIndex: 4, status: 'paused' });
 		await restartLesson('m1');
 		expect(classSetLessonStatus).toHaveBeenCalledWith({ mainId: 'm1', action: 'resume' });
-		expect(classSetLessonStatus.mock.invocationCallOrder[0]).toBeLessThan(
-			setMainStatementSetting.mock.invocationCallOrder[0],
+		expect(setMainStatementSetting.mock.invocationCallOrder[0]).toBeLessThan(
+			classSetLessonStatus.mock.invocationCallOrder[0],
 		);
+		// the step write leaves the stored status alone: the callable is what wakes the game
+		const patch = setMainStatementSetting.mock.calls[0][1] as {
+			statementSettings: { lessonPlan: Record<string, unknown> };
+		};
+		expect(patch.statementSettings.lessonPlan).not.toHaveProperty('status');
 	});
 
-	it('reopens an ended lesson before the step moves', async () => {
+	it('moves an ended game to step 1 first, then reopens it', async () => {
 		mainWith({ steps: [...LESSON_STEP_KEYS], stepIndex: 8, status: 'ended' });
 		await restartLesson('m1');
 		expect(classSetLessonStatus).toHaveBeenCalledWith({ mainId: 'm1', action: 'reopen' });
+		expect(setMainStatementSetting.mock.invocationCallOrder[0]).toBeLessThan(
+			classSetLessonStatus.mock.invocationCallOrder[0],
+		);
+	});
+
+	it('moves the step the way the console does: follow-me, then the side lock check', async () => {
+		mainWith({ steps: [...LESSON_STEP_KEYS], stepIndex: 4, status: 'live' });
+		await restartLesson('m1');
+		expect(lockSidesAfterMove).toHaveBeenCalledWith('m1', LESSON_STEP_KEYS[0]);
+		expect(classEnterTableTalk).not.toHaveBeenCalled();
 	});
 
 	it('a lesson left open becomes live again with the move', async () => {
@@ -116,11 +138,21 @@ describe('restartLesson', () => {
 		});
 	});
 
-	it('does not move the step when the status move fails', async () => {
+	it('a failed step write leaves a standing game standing: it is never woken at its old step', async () => {
 		mainWith({ steps: [...LESSON_STEP_KEYS], stepIndex: 4, status: 'paused' });
+		setMainStatementSetting.mockRejectedValueOnce(new Error('offline'));
+		await expect(restartLesson('m1')).rejects.toThrow('offline');
+		expect(classSetLessonStatus).not.toHaveBeenCalled();
+		expect(setPowerFollowMe).not.toHaveBeenCalled();
+	});
+
+	it('a failed wake reports the failure; the game stands at step 1, not live at its old step', async () => {
+		mainWith({ steps: [...LESSON_STEP_KEYS], stepIndex: 4, status: 'ended' });
 		classSetLessonStatus.mockRejectedValueOnce(new Error('offline'));
 		await expect(restartLesson('m1')).rejects.toThrow('offline');
-		expect(setMainStatementSetting).not.toHaveBeenCalled();
+		expect(setMainStatementSetting).toHaveBeenCalledWith('m1', {
+			statementSettings: { lessonPlan: expect.objectContaining({ stepIndex: 0 }) },
+		});
 	});
 
 	it('refuses a lesson that is gone', async () => {
