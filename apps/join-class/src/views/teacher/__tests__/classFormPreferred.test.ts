@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
+import type { TeacherLibrary } from '@/lib/teacherLibrary';
 
 vi.mock('@/lib/i18n', () => ({
 	t: (key: string, params?: Record<string, unknown>): string =>
@@ -10,7 +11,8 @@ vi.mock('@/lib/i18n', () => ({
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/firebase', () => ({}));
 vi.mock('../classSizeActions', () => ({ rememberUnsavedClassSize: vi.fn() }));
-vi.mock('@/lib/lesson', () => ({ startLesson: vi.fn() }));
+const lessonApi = vi.hoisted(() => ({ startLesson: vi.fn(() => Promise.resolve('new-lesson')) }));
+vi.mock('@/lib/lesson', () => lessonApi);
 vi.mock('@/lib/classroom/classSizeApi', () => ({ writeClassSizeOnNewLesson: vi.fn() }));
 vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'teacher' } }) }));
 const classes = vi.hoisted(() => ({
@@ -23,6 +25,14 @@ const classes = vi.hoisted(() => ({
 	),
 }));
 vi.mock('@/lib/teacherClasses', () => classes);
+const libraryState = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock('@/lib/teacherLibrary', () => ({
+	watchLibrary: (_uid: string, onChange: (library: TeacherLibrary) => void) => {
+		onChange(libraryState.current as TeacherLibrary);
+
+		return () => undefined;
+	},
+}));
 
 import { ClassForm, closeClassForm, openClassForm, preferClass } from '../ClassForm';
 
@@ -31,15 +41,56 @@ const settle = async (): Promise<void> => {
 	m.redraw.sync();
 };
 
+function lessonWith(createdAt: number, classId: string | null, className: string): unknown {
+	return {
+		id: `l${createdAt}`,
+		createdAt,
+		link: {
+			planId: 'p1',
+			gameId: 'g1',
+			classId,
+			className,
+			lessonName: '',
+			extraTitle: null,
+			legacy: false,
+		},
+	};
+}
+
+function setLibrary(lessons: unknown[]): void {
+	libraryState.current = {
+		plans: [{ planId: 'p1', title: 'בריונות' }],
+		lessons,
+		ready: true,
+	};
+}
+
 function mountForm(): HTMLElement {
 	const root = document.createElement('div');
+	document.body.appendChild(root);
 	m.mount(root, { view: () => m(ClassForm, { planId: 'p1', gameId: 'g1', onBack: () => {} }) });
 
 	return root;
 }
 
-const checked = (root: HTMLElement): string | null =>
-	root.querySelector<HTMLInputElement>('[data-class]:checked')?.value ?? null;
+const classField = (root: HTMLElement): HTMLInputElement =>
+	root.querySelector('#class-form-class') as HTMLInputElement;
+const preview = (root: HTMLElement): string =>
+	root.querySelector('.class-form__name-value')?.textContent ?? '';
+
+function type(input: HTMLInputElement, text: string): void {
+	input.value = text;
+	input.dispatchEvent(new Event('input', { bubbles: true }));
+	m.redraw.sync();
+}
+
+async function openForm(): Promise<HTMLElement> {
+	openClassForm('g1', 'בריונות');
+	const root = mountForm();
+	await settle();
+
+	return root;
+}
 
 beforeEach(() => {
 	window.matchMedia = ((query: string) => ({
@@ -49,44 +100,105 @@ beforeEach(() => {
 		removeEventListener: () => {},
 	})) as unknown as typeof window.matchMedia;
 	Element.prototype.scrollIntoView = () => {};
+	document.body.innerHTML = '';
 	closeClassForm();
 	preferClass(undefined);
+	lessonApi.startLesson.mockClear();
+	setLibrary([]);
 });
 
-describe('ClassForm with a class chosen ahead (from a class screen)', () => {
-	it('opens with that class chosen and the lesson named after it', async () => {
+describe('ClassForm: which class?', () => {
+	it('opens with the class of her most recent lesson, and names the lesson after it', async () => {
+		setLibrary([lessonWith(1, 'c1', 'ט׳2'), lessonWith(2, null, 'ט3')]);
+		const root = await openForm();
+
+		expect(classField(root).value).toBe('ט3');
+		expect(preview(root)).toBe('בריונות - ט3');
+	});
+
+	it('opens empty, with a placeholder, when she has no lesson yet', async () => {
+		const root = await openForm();
+
+		expect(classField(root).value).toBe('');
+		expect(classField(root).getAttribute('placeholder')).toBe('teacher.lesson.class_placeholder');
+		expect(preview(root)).toBe('בריונות');
+	});
+
+	it('opens with the class she came from (a class screen)', async () => {
+		setLibrary([lessonWith(2, null, 'ט3')]);
 		preferClass('c2');
-		openClassForm('g1', 'Game');
-		const root = mountForm();
-		await settle();
-		expect(checked(root)).toBe('c2');
-		expect(root.querySelector<HTMLInputElement>('#class-form-name')?.value).toContain('ח׳1');
+		const root = await openForm();
+
+		expect(classField(root).value).toBe('ח׳1');
 	});
 
-	it('chooses nothing when the class is no longer hers, and nothing without a preference', async () => {
-		preferClass('gone');
-		openClassForm('g1', 'Game');
-		const root = mountForm();
-		await settle();
-		expect(checked(root)).toBeNull();
+	it('a press on one of her classes fills the field; the name follows the class', async () => {
+		const root = await openForm();
+		root.querySelector<HTMLButtonElement>('[data-class="c2"]')?.click();
+		m.redraw.sync();
 
-		closeClassForm();
-		preferClass(undefined);
-		openClassForm('g1', 'Game');
-		await settle();
-		expect(checked(root)).toBeNull();
+		expect(classField(root).value).toBe('ח׳1');
+		expect(root.querySelector('[data-class="c2"]')?.getAttribute('aria-pressed')).toBe('true');
+		expect(preview(root)).toBe('בריונות - ח׳1');
 	});
 
-	it('drops the class chosen ahead when her classes cannot be read, even after "try again"', async () => {
+	it('the extra title joins the end of the name', async () => {
+		const root = await openForm();
+		type(classField(root), 'ט3');
+		type(root.querySelector('#class-form-extra') as HTMLInputElement, 'שיעור 2');
+
+		expect(preview(root)).toBe('בריונות - ט3 - שיעור 2');
+	});
+
+	it('refuses to start with no class: says so, keeps the cursor in the field', async () => {
+		const root = await openForm();
+		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+		await settle();
+
+		expect(lessonApi.startLesson).not.toHaveBeenCalled();
+		expect(root.querySelector('#class-form-class-error')?.textContent).toBe(
+			'teacher.lesson.class_invalid',
+		);
+		expect(document.activeElement).toBe(classField(root));
+	});
+
+	it('a typed name is a class of her own: no class id, the name and the extra title sent', async () => {
+		const root = await openForm();
+		type(classField(root), ' ט3 ');
+		type(root.querySelector('#class-form-extra') as HTMLInputElement, 'שיעור 2');
+		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+		await settle();
+
+		expect(lessonApi.startLesson).toHaveBeenCalledWith(
+			expect.objectContaining({
+				planId: 'p1',
+				gameId: 'g1',
+				classId: null,
+				className: 'ט3',
+				extraTitle: 'שיעור 2',
+			}),
+		);
+	});
+
+	it('a typed name of a school class of hers is sent as that class', async () => {
+		const root = await openForm();
+		type(classField(root), 'ט2');
+		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+		await settle();
+
+		expect(lessonApi.startLesson).toHaveBeenCalledWith(
+			expect.objectContaining({ classId: 'c1', className: 'ט׳2', extraTitle: '' }),
+		);
+	});
+
+	it('waits for "try again" when her school classes cannot be read', async () => {
 		classes.loadTeacherClasses.mockImplementationOnce(() => Promise.reject(new Error('offline')));
-		preferClass('c2');
-		openClassForm('g1', 'Game');
-		const root = mountForm();
-		await settle();
-		expect(root.querySelector('.class-form__error')).not.toBeNull();
+		setLibrary([lessonWith(2, 'c2', 'ח׳1')]);
+		const root = await openForm();
+
+		expect(root.querySelector('#class-form-class')).toBeNull();
 		root.querySelector<HTMLButtonElement>('.class-form__error button')?.click();
 		await settle();
-		expect(root.querySelector('[data-class="c2"]')).not.toBeNull();
-		expect(checked(root)).toBeNull();
+		expect(classField(root).value).toBe('ח׳1');
 	});
 });

@@ -35,6 +35,7 @@ function lesson(id: string, over: Partial<ClassLessonEntry> = {}): ClassLessonEn
 			classId: 'c1',
 			className: 'ט׳2',
 			lessonName: '',
+			extraTitle: null,
 			legacy: false,
 		},
 		...over,
@@ -103,6 +104,17 @@ describe('classScreenOf', () => {
 			canStart: false,
 			notFound: false,
 		});
+	});
+
+	it('a class of her own exists through its lessons: named after them, with "+ lesson"', () => {
+		const own = [lesson('a', { link: { ...lesson('a').link, classId: null, className: 'ט3' } })];
+
+		expect(classScreenOf('own:ט3', own, [])).toEqual({
+			name: 'ט3',
+			canStart: true,
+			notFound: false,
+		});
+		expect(classScreenOf('own:ט3', [], [])).toMatchObject({ canStart: false, notFound: true });
 	});
 
 	it('"no class" can always start', () => {
@@ -247,5 +259,43 @@ describe('lessonWhatOf', () => {
 			'שיעור חזרה',
 		);
 		expect(lessonWhatOf({ title: 'לדווח?', link: { ...link, lessonName: '' } })).toBe('לדווח?');
+	});
+});
+
+describe('a class of her own (a name with no class id)', () => {
+	const own = (id: string, className: string, createdAt: number): ClassLessonEntry =>
+		lesson(id, { createdAt, link: { ...lesson(id).link, classId: null, className } });
+
+	it('groups lessons whose names differ only by geresh, quotes, spaces or case', () => {
+		const groups = classGroups([
+			own('a', 'ט3', NOW - DAY),
+			own('b', "ט'3 ", NOW),
+			own('c', '', NOW),
+		]);
+
+		expect(groups.map((g) => [g.id, g.name, g.count])).toEqual([
+			['own:ט3', "ט'3", 2],
+			[FILTER_NO_CLASS, '', 1],
+		]);
+		expect(hasRealClass(groups)).toBe(true);
+	});
+
+	it('lists its lessons on its screen', () => {
+		const entries = [own('a', 'ט3', NOW - DAY), own('b', 'ט׳3', NOW), own('c', 'ח1', NOW)];
+
+		expect(lessonsWithClass(entries, 'own:ט3').map((l) => l.id)).toEqual(['b', 'a']);
+	});
+});
+
+describe('lessonWhatOf with a composed name', () => {
+	const composed = (extraTitle: string): ClassLessonEntry =>
+		lesson('a', {
+			title: 'בריונות',
+			link: { ...lesson('a').link, lessonName: 'בריונות - ט׳2 - x', extraTitle },
+		});
+
+	it('shows the game, then the extra title: never the class a second time', () => {
+		expect(lessonWhatOf(composed(''))).toBe('בריונות');
+		expect(lessonWhatOf(composed('שיעור 2'))).toBe('בריונות · שיעור 2');
 	});
 });

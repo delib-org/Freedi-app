@@ -1,5 +1,13 @@
 import m from 'mithril';
-import { getRandomUID } from '@freedi/shared-types';
+import {
+	CLASS_NAME_MAX_LENGTH,
+	LESSON_EXTRA_TITLE_MAX_LENGTH,
+	cleanClassName,
+	cleanExtraTitle,
+	composeLessonName,
+	getRandomUID,
+	lessonNameBase,
+} from '@freedi/shared-types';
 import { ACCESS_REQUEST_PATH } from '@/lib/accessRequestPath';
 import { t } from '@/lib/i18n';
 import { startLesson } from '@/lib/lesson';
@@ -7,24 +15,25 @@ import { DEFAULT_CLASS_SIZE } from '@/lib/classroom/classSize';
 import { writeClassSizeOnNewLesson } from '@/lib/classroom/classSizeApi';
 import { rememberUnsavedClassSize } from './classSizeActions';
 import { getUserState } from '@/lib/user';
+import type { Unsubscribe } from '@/lib/firebase';
 import { loadTeacherClasses, type TeacherClass } from '@/lib/teacherClasses';
+import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { startFailureOf, type StartFailure } from './startFailure';
 import { captureException } from '@/lib/sentry';
 import {
-	LESSON_NAME_MAX,
-	defaultLessonName,
-	freshDraft,
-	onChoiceChanged,
-	onTyped,
-	submittedName,
-	type LessonNameDraft,
-} from './lessonNameDraft';
+	chosenOptionId,
+	classOptions,
+	defaultClassName,
+	resolveClass,
+	type ClassOption,
+} from './classChoice';
 
 /**
- * "+ שיעור עם כיתה" (docs/ia/join-class-lesson-plan.md 5 and 6.4): an inline choice
- * "איזו כיתה?" among the teacher's active Studio classes plus "בלי כיתה". With no
- * classes it says so and offers one "יצירה" (the lesson is kept under the teacher).
- * Then the teacher lands on the console at Waiting, with the code.
+ * "+ שיעור עם כיתה" (docs/ia/join-class-teacher-home.md 13): "איזו כיתה?" is one typed name,
+ * opened with the class of her most recent lesson, with her classes under it as pills. A name
+ * that matches a school class of hers is that class; any other is a class of her own. Then an
+ * optional extra title, and the lesson's name as the server will compose it:
+ * "<plan> - <class> - <extra>". Then the teacher lands on the console at Waiting, with the code.
  *
  * One form is open at a time, keyed by the game it plays. `newMainId` is made when
  * the form opens and kept until it succeeds or closes, so a retry after a failure
@@ -33,21 +42,29 @@ import {
 
 type ClassesLoad = 'loading' | 'ready' | 'error';
 
+const EMPTY_LIBRARY: TeacherLibrary = { plans: [], lessons: [], ready: false };
+
 let openGameId: string | null = null;
 let classes: TeacherClass[] = [];
 let classesLoad: ClassesLoad = 'loading';
-/** undefined = nothing picked yet; null = "בלי כיתה"; a string = that class. */
-let picked: string | null | undefined;
+let library: TeacherLibrary = EMPTY_LIBRARY;
+let stopLibrary: Unsubscribe | null = null;
+/** What the teacher sees in "איזו כיתה?". */
+let classText = '';
+/** True once the field got its opening name, or she typed: it is not filled again. */
+let classSettled = false;
+/** She pressed "יצירה" with no class name. */
+let classMissing = false;
+let extraText = '';
 let newMainId = '';
 let openGameTitle = '';
-let nameDraft: LessonNameDraft = freshDraft('');
 /** What the teacher typed for "how many students"; empty counts as the default. */
 let studentsText = '';
 let busy = false;
 let failure: StartFailure | null = null;
 /**
- * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): chosen already when the
- * form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
+ * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): in the field already
+ * when the form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
  */
 let preferredClass: string | null | undefined;
 
@@ -59,14 +76,15 @@ export function isClassFormOpen(gameId: string): boolean {
 	return openGameId === gameId;
 }
 
-function joinGameAndClass(game: string, className: string): string {
-	return t('teacher.lesson.name_default', { game, class: className });
+function options(): ClassOption[] {
+	return classOptions(classes, library.lessons);
 }
 
-function suggestionFor(classId: string | null | undefined): string {
-	const cls = classId ? (classes.find((c) => c.classId === classId)?.name ?? null) : null;
-
-	return defaultLessonName(openGameTitle, cls, joinGameAndClass);
+/** Once her classes and her lessons are both read, the field opens with its name (once). */
+function settleClass(): void {
+	if (classSettled || classesLoad !== 'ready' || !library.ready) return;
+	classText = defaultClassName(options(), preferredClass);
+	classSettled = true;
 }
 
 async function loadClasses(): Promise<void> {
@@ -74,38 +92,51 @@ async function loadClasses(): Promise<void> {
 	classesLoad = 'loading';
 	if (!uid) {
 		classesLoad = 'error';
-		if (typeof picked === 'string') picked = undefined;
 
 		return;
 	}
 	try {
-		const list = await loadTeacherClasses(uid);
-		classes = list;
+		classes = await loadTeacherClasses(uid);
 		classesLoad = 'ready';
-		// a chosen-ahead class the teacher no longer has is not chosen; one she has names the lesson
-		if (typeof picked === 'string' && !list.some((c) => c.classId === picked)) picked = undefined;
-		else if (picked !== undefined) nameDraft = onChoiceChanged(nameDraft, suggestionFor(picked));
+		settleClass();
 	} catch (err) {
 		captureException(err, { operation: 'classForm.loadClasses' });
+		// a typed name cannot be checked against her school classes: the form waits for a retry
 		classesLoad = 'error';
-		// a class chosen ahead cannot be checked against her classes: choose nothing
-		if (typeof picked === 'string') picked = undefined;
 	} finally {
 		m.redraw();
 	}
+}
+
+function watchLessons(): void {
+	stopLibrary?.();
+	stopLibrary = null;
+	const uid = getUserState().user?.uid;
+	if (!uid) return;
+	stopLibrary = watchLibrary(uid, (next) => {
+		library = next;
+		settleClass();
+		m.redraw();
+	});
 }
 
 export function openClassForm(gameId: string, gameTitle: string): void {
 	if (openGameId === gameId) return;
 	openGameId = gameId;
 	openGameTitle = gameTitle;
-	nameDraft = freshDraft(defaultLessonName(gameTitle, null, joinGameAndClass));
+	classText = '';
+	classSettled = false;
+	classMissing = false;
+	extraText = '';
 	studentsText = '';
-	picked = preferredClass;
 	newMainId = getRandomUID();
 	busy = false;
 	failure = null;
 	classes = [];
+	// before the library answers (it may at once): the field waits for her classes of this opening
+	classesLoad = 'loading';
+	library = EMPTY_LIBRARY;
+	watchLessons();
 	void loadClasses();
 	m.redraw();
 }
@@ -114,19 +145,36 @@ export function closeClassForm(): void {
 	openGameId = null;
 	busy = false;
 	failure = null;
+	stopLibrary?.();
+	stopLibrary = null;
+}
+
+function focusClassField(): void {
+	document.querySelector<HTMLInputElement>('#class-form-class')?.focus();
 }
 
 async function submit(planId: string, gameId: string): Promise<void> {
-	if (busy) return;
-	const noClasses = classesLoad === 'ready' && classes.length === 0;
-	const classId = noClasses ? null : picked;
-	const lessonName = submittedName(nameDraft);
-	if (classId === undefined || lessonName === null) return;
+	if (busy || classesLoad !== 'ready') return;
+	const choice = resolveClass(classText, classes);
+	if (!choice) {
+		classMissing = true;
+		m.redraw.sync();
+		focusClassField();
+
+		return;
+	}
 	busy = true;
 	failure = null;
 	m.redraw();
 	try {
-		const id = await startLesson({ planId, gameId, classId, newMainId, lessonName });
+		const id = await startLesson({
+			planId,
+			gameId,
+			classId: choice.classId,
+			className: choice.className,
+			extraTitle: cleanExtraTitle(extraText),
+			newMainId,
+		});
 		// The lesson is open and has no ratings yet; if N cannot be written the
 		// lesson still opens and the console says so, with a retry.
 		try {
@@ -146,40 +194,106 @@ async function submit(planId: string, gameId: string): Promise<void> {
 	}
 }
 
-function choice(id: string | null, label: string, value: string): m.Vnode {
-	return m('label.class-form__choice', [
-		m('input', {
-			type: 'radio',
-			name: 'class-choice',
-			value,
-			checked: picked === id,
+function setClassText(text: string): void {
+	classText = text;
+	classSettled = true;
+	classMissing = false;
+}
+
+/** Her classes as choice pills: a press puts the name in the field. */
+function classPills(): m.Children {
+	const list = options();
+	if (list.length === 0) return null;
+	const chosen = chosenOptionId(classText, list);
+
+	return m(
+		'.class-form__pills',
+		{ role: 'group', 'aria-label': t('teacher.lesson.class_yours') },
+		list.map((option) =>
+			m(
+				'button.class-form__pill',
+				{
+					key: option.id,
+					type: 'button',
+					disabled: busy,
+					'aria-pressed': chosen === option.id ? 'true' : 'false',
+					'data-class': option.id,
+					onclick: () => setClassText(option.name),
+				},
+				m('bdi', { dir: 'auto' }, option.name),
+			),
+		),
+	);
+}
+
+/** "איזו כיתה?": one typed name, required; her classes under it. */
+function classField(): m.Vnode {
+	return m('.class-form__field', [
+		m('label.teacher-home__label', { for: 'class-form-class' }, t('teacher.lesson.class_label')),
+		m('input.teacher-home__input.class-form__class-input', {
+			id: 'class-form-class',
+			type: 'text',
+			dir: 'auto',
+			value: classText,
+			maxlength: CLASS_NAME_MAX_LENGTH,
+			placeholder: t('teacher.lesson.class_placeholder'),
+			autocomplete: 'off',
 			disabled: busy,
-			'data-class': value,
-			onchange: () => {
-				picked = id;
-				nameDraft = onChoiceChanged(nameDraft, suggestionFor(id));
-			},
+			'aria-required': 'true',
+			'aria-invalid': classMissing ? 'true' : undefined,
+			'aria-describedby': classMissing ? 'class-form-class-error' : undefined,
+			'data-field': 'class-name',
+			oninput: (e: Event) => setClassText((e.target as HTMLInputElement).value),
 		}),
-		m('bdi', { dir: 'auto' }, label),
+		classMissing
+			? m(
+					'p.class-form__error#class-form-class-error',
+					{ role: 'alert' },
+					t('teacher.lesson.class_invalid'),
+				)
+			: null,
+		classPills(),
 	]);
 }
 
-/** "שם השיעור": above the class choice, prefilled, kept once she types. */
-function nameField(): m.Vnode {
-	return m('.class-form__name', [
-		m('label.teacher-home__label', { for: 'class-form-name' }, t('teacher.lesson.name_label')),
+/** "כותרת נוספת": optional, added to the end of the lesson's name. */
+function extraField(): m.Vnode {
+	return m('.class-form__field', [
+		m('label.teacher-home__label', { for: 'class-form-extra' }, t('teacher.lesson.extra_label')),
 		m('input.teacher-home__input', {
-			id: 'class-form-name',
+			id: 'class-form-extra',
 			type: 'text',
-			value: nameDraft.text,
-			maxlength: LESSON_NAME_MAX,
-			required: true,
+			dir: 'auto',
+			value: extraText,
+			maxlength: LESSON_EXTRA_TITLE_MAX_LENGTH,
+			placeholder: t('teacher.lesson.extra_placeholder'),
+			autocomplete: 'off',
 			disabled: busy,
-			'data-field': 'lesson-name',
+			'data-field': 'extra-title',
 			oninput: (e: Event) => {
-				nameDraft = onTyped((e.target as HTMLInputElement).value);
+				extraText = (e.target as HTMLInputElement).value;
 			},
 		}),
+	]);
+}
+
+/** The name the lesson will carry, as the server composes it. Information, not a field. */
+function previewName(planTitle: string): string {
+	const choice = resolveClass(classText, classes);
+
+	return composeLessonName(
+		lessonNameBase(planTitle, openGameTitle),
+		choice?.className ?? cleanClassName(classText),
+		extraText,
+	);
+}
+
+function namePreview(planId: string): m.Vnode {
+	const planTitle = library.plans.find((p) => p.planId === planId)?.title ?? '';
+
+	return m('p.class-form__name', { 'data-field': 'lesson-name' }, [
+		m('span.class-form__name-label', `${t('teacher.lesson.name_label')}: `),
+		m('bdi.class-form__name-value', { dir: 'auto' }, previewName(planTitle)),
 	]);
 }
 
@@ -230,14 +344,13 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 	view({ attrs }) {
 		const { planId, gameId, onBack } = attrs;
 		if (openGameId !== gameId) return null;
-		const noClasses = classesLoad === 'ready' && classes.length === 0;
-		const ready = classesLoad === 'ready';
-		const canSubmit =
-			!busy && ready && (noClasses || picked !== undefined) && submittedName(nameDraft) !== null;
+		const loading = classesLoad === 'loading' || (classesLoad === 'ready' && !library.ready);
+		const ready = classesLoad === 'ready' && library.ready;
 
 		return m(
 			'form.class-form',
 			{
+				novalidate: true,
 				'aria-busy': busy ? 'true' : undefined,
 				// opened from a button far away (the game screen's fixed bar): bring it into view
 				oncreate: (vn: m.VnodeDOM) => {
@@ -253,7 +366,7 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 				},
 			},
 			[
-				classesLoad === 'loading' ? m('p.class-form__lead', t('plan.loading')) : null,
+				loading ? m('p.class-form__lead', t('plan.loading')) : null,
 				classesLoad === 'error'
 					? m('.class-form__error', { role: 'alert' }, [
 							m('span', t('teacher.copy.failed')),
@@ -264,23 +377,14 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 							),
 						])
 					: null,
-				ready ? nameField() : null,
-				ready && noClasses ? m('p.class-form__lead', t('teacher.lesson.no_classes')) : null,
-				ready && !noClasses
-					? m('fieldset.class-form__choices', [
-							m('legend.class-form__lead', t('teacher.lesson.class_label')),
-							...classes.map((c) => choice(c.classId, c.name, c.classId)),
-							choice(null, t('teacher.lesson.class_none'), '__none'),
-						])
-					: null,
-				ready ? studentsField() : null,
+				ready ? [classField(), extraField(), namePreview(planId), studentsField()] : null,
 				m('.class-form__actions', [
 					m(
 						'button.btn.btn--primary',
 						{
 							type: 'submit',
 							'data-action': 'start-lesson',
-							disabled: !canSubmit,
+							disabled: busy || !ready,
 							'aria-busy': busy ? 'true' : undefined,
 						},
 						busy ? t('teacher.lesson.busy') : t('teacher.new.create'),

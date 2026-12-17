@@ -14,7 +14,15 @@ const lesson = (id: string, classId: string): ClassLessonEntry => ({
 	stepIndex: 0,
 	stepCount: 9,
 	createdAt: 1,
-	link: { planId: 'p', gameId: 'g', classId, className: classId, lessonName: '', legacy: false },
+	link: {
+		planId: 'p',
+		gameId: 'g',
+		classId,
+		className: classId,
+		lessonName: '',
+		extraTitle: null,
+		legacy: false,
+	},
 });
 
 describe('effectiveClassFilter', () => {

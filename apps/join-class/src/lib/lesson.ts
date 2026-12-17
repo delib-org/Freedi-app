@@ -294,15 +294,18 @@ export async function startLesson(input: {
 	gameId: string;
 	classId: string | null;
 	newMainId?: string;
-	/** The teacher's name for this lesson; the server falls back to "<game> עם <class>". */
-	lessonName?: string;
+	/** The name of a class of her own, with `classId` null (docs/ia/join-class-teacher-home.md 13). */
+	className?: string;
+	/** Added to the name the server composes, "<plan> - <class> - <extra>"; '' for none. */
+	extraTitle?: string;
 }): Promise<string> {
 	const res = await classStartLesson({
 		planId: input.planId,
 		gameId: input.gameId,
 		classId: input.classId,
 		newMainId: input.newMainId ?? getRandomUID(),
-		...(input.lessonName ? { lessonName: input.lessonName } : {}),
+		...(input.classId === null && input.className ? { className: input.className } : {}),
+		extraTitle: input.extraTitle ?? '',
 	});
 	await settleNewLesson(res.mainId);
 

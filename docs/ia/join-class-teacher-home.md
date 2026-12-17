@@ -199,3 +199,52 @@ Tal, after a new teacher made a plan, started a lesson with no class and came ba
 1. A lesson made and never started stays on top for 7 days, then is found through its plan. Right length?
 2. A lesson left "פתוח לתלמידים" stays on top until she ends it, however old. Keep, or drop it to "אחרונים" after a week?
 3. Running lessons come before not-started ones (then newest first). Or strictly newest first?
+
+## 13. Starting a lesson: the class is typed, the lesson names itself (2026-12-17)
+
+Tal: "when a teacher starts a lesson she should enter the class name (like ט3) and by default she should have the last class that she worked with", and "the lesson name should be the lesson plan's name - the class's name and any other title the teacher added".
+
+### What she met
+| # | What she saw | Why it was unclear | Cause |
+|---|---|---|---|
+| 1 | A teacher with no school got "עוד לא שויכו אליכם כיתות. השיעור יישמר תחת השם שלכם." and no way to say which class. | Every lesson became "בלי כיתה"; rows could not be told apart; "כיתות" stayed empty. | missing object |
+| 2 | One text field "שם השיעור" holding "<game> עם <class>", to edit by hand. | She had to keep the class inside a free text; change the class and her text was stale. | two facts in one field |
+
+### Objects (one new view, no new collection)
+- **Class** is now one of two things, shown the same way everywhere:
+  - a **school class** (Studio's `agoraClasses/{classId}`), as before: `classLesson.classId` set, the lesson under `jcClass_{classId}`;
+  - **a class of her own**: only a name. `classLesson.classId` is null, `classLesson.className` holds the name, the lesson sits under her teacher home `jcTeacher_{uid}` as "no class" lessons always did. Lessons whose names are the same after tidying (case, spaces, geresh and quote marks ignored: "ט3" = "ט׳3" = "ט'3") are one class. Its id in routes and filters is `own:<tidied name>` (`ownClassIdOf`), so `/t/classes/own:ט3` is its screen. Nothing is written for it but the lessons themselves; it is hers alone (a co-teacher needs a school class).
+- **Lesson name** = `<plan name> - <class> - <extra title>` (parts that are empty are left out; when the game's name differs from the plan's, it follows the plan: `<plan> - <game> - <class>`). The server composes it (`composeLessonName`, shared-types) and stores it whole in `classLesson.lessonName`, so the console bar, the projector, the archive and Studio read one ready name and never add the class a second time. The extra title is also stored alone (`classLesson.extraTitle`, '' when none) so a row that already leads with the class shows "<game> · <extra>" and not the class twice.
+- "בלי כיתה" stays for lessons made before this (and for old clients); the form no longer offers it.
+
+### The form "+ שיעור עם כיתה" (home picker, plan screen, game screen), in order
+1. **איזו כיתה?** one text field, required. Holds the class of her most recent lesson (or the class she came from, on a class screen). Empty with "למשל ט׳3" when she has none. Under it her classes (school classes, then her own, most recent first) as choice pills: a press fills the field. A typed name that matches a school class of hers is that class; any other name is a class of her own. Submitting with no name says "כתבו את שם הכיתה" and puts the cursor in the field.
+2. **כותרת נוספת (לא חובה)**, e.g. "שיעור 2".
+3. **שם השיעור:** the composed name, live, as plain text (information, not a field).
+4. **כמה תלמידים בכיתה?** unchanged. Then יצירה / ביטול.
+
+### Labels
+| Concept | EN | HE | i18n key | Retired |
+|---|---|---|---|---|
+| Class field | Which class? | איזו כיתה? | `teacher.lesson.class_label` (kept) | — |
+| Its placeholder | e.g. 9-3 | למשל ט׳3 | `teacher.lesson.class_placeholder` | — |
+| Her classes (group name) | Your classes | הכיתות שלך | `teacher.lesson.class_yours` | — |
+| No class typed | Write the class name | כתבו את שם הכיתה | `teacher.lesson.class_invalid` | — |
+| Extra title | Extra title (optional) | כותרת נוספת (לא חובה) | `teacher.lesson.extra_label` | — |
+| Its placeholder | e.g. Lesson 2 | למשל: שיעור 2 | `teacher.lesson.extra_placeholder` | — |
+| Composed name | Lesson name | שם השיעור | `teacher.lesson.name_label` (kept, now a label of text) | `teacher.lesson.name_default`, `teacher.lesson.no_classes` |
+
+### Task flows
+| Task | Before | After |
+|---|---|---|
+| Start a lesson with the class of last time | pick a radio (school teachers) / not possible (others) | the class is already there: יצירה (1) |
+| Start with a new class, no school | not possible | type "ט3", יצירה |
+| See what ט3 did | — | home → "כיתות" → ט3 (2) |
+
+### Server
+`classStartLesson` takes two optional fields: `className` (used only when `classId` is null) and `extraTitle`. A request that still sends `lessonName` (an old client) keeps that name. No rule, index or collection change.
+
+### Open questions for Tal
+1. Required class: a teacher who only wants to try a game alone must still type something ("ניסיון"). Acceptable?
+2. Two-game plans: the name carries the game too ("בריונות ברשת - צילום מסך בקבוצה - ח׳1"). Or the plan's name alone?
+3. A class of her own cannot be renamed or shared with a co-teacher; for that she needs a school class in Studio. Should Class offer "turn into a school class" later?

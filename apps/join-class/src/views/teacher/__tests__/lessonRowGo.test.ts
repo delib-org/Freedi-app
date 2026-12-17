@@ -29,6 +29,7 @@ function lesson(over: Partial<ClassLessonEntry> = {}): ClassLessonEntry {
 			classId: null,
 			className: '',
 			lessonName: '',
+			extraTitle: null,
 			legacy: false,
 		},
 		...over,

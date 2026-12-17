@@ -252,6 +252,9 @@ function lessonSettings(
 						classId: classLesson.classId ?? null,
 						className: classLesson.className,
 						...(classLesson.lessonName ? { lessonName: classLesson.lessonName } : {}),
+						...(typeof classLesson.extraTitle === 'string'
+							? { extraTitle: classLesson.extraTitle }
+							: {}),
 					},
 				}
 			: {}),

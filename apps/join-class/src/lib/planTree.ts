@@ -156,6 +156,41 @@ export function gameSections(
 	return sections;
 }
 
+/** Starts the id of a class of the teacher's own, which is only a name on her lessons. */
+export const OWN_CLASS_PREFIX = 'own:';
+
+/**
+ * A class name tidied for comparing: "ט3", "ט׳3" and "ט'3 " are one class. Case, spaces,
+ * geresh, gershayim and quote marks are ignored.
+ */
+export function classKeyOf(name: string): string {
+	return name
+		.normalize('NFKC')
+		.toLocaleLowerCase()
+		.replace(/[\s'"`\u2018\u2019\u201C\u201D\u05F3\u05F4]/g, '');
+}
+
+/** The id of a class of the teacher's own, from its name. */
+export function ownClassIdOf(name: string): string {
+	return `${OWN_CLASS_PREFIX}${classKeyOf(name)}`;
+}
+
+export function isOwnClassId(classId: string): boolean {
+	return classId.startsWith(OWN_CLASS_PREFIX);
+}
+
+/**
+ * The class of a lesson, as routes and filters name it: the school class's id, the id of a
+ * class of her own (a name with no class id), or FILTER_NO_CLASS
+ * (docs/ia/join-class-teacher-home.md 13).
+ */
+export function classIdOf(entry: Pick<ClassLessonEntry, 'link'>): string {
+	if (entry.link.classId) return entry.link.classId;
+	const key = classKeyOf(entry.link.className);
+
+	return key ? `${OWN_CLASS_PREFIX}${key}` : FILTER_NO_CLASS;
+}
+
 /** A class a plan's lessons were held with (`id` is FILTER_NO_CLASS for "no class"). */
 export interface PlanClass {
 	id: string;
@@ -166,7 +201,7 @@ export interface PlanClass {
 export function classesOf(lessons: readonly ClassLessonEntry[]): PlanClass[] {
 	const seen = new Map<string, PlanClass>();
 	for (const lesson of [...lessons].sort(newestFirst)) {
-		const id = lesson.link.classId ?? FILTER_NO_CLASS;
+		const id = classIdOf(lesson);
 		if (!seen.has(id)) seen.set(id, { id, name: lesson.link.className });
 	}
 
@@ -185,7 +220,7 @@ export function lessonsOfClass(
 ): ClassLessonEntry[] {
 	if (filter === FILTER_ALL) return [...lessons];
 
-	return lessons.filter((l) => (l.link.classId ?? FILTER_NO_CLASS) === filter);
+	return lessons.filter((l) => classIdOf(l) === filter);
 }
 
 /** A source for "questions from another game": a game, or an old lesson that is still only a lesson. */

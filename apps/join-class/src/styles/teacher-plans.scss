@@ -117,10 +117,46 @@
   cursor: pointer;
 }
 
-.class-form__students {
+.class-form__students,
+.class-form__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+}
+
+// Her classes under "which class?": a press puts the name in the field.
+.class-form__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.class-form__pill {
+  min-block-size: 44px;
+  padding-inline: var(--space-md);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    color: var(--bg-card);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+}
+
+// The lesson's name as it will be kept: information, so plain text.
+.class-form__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.class-form__name-value {
+  font-weight: 700;
 }
 
 .class-form__students-input {

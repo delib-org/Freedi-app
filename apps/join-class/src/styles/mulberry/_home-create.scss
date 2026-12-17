@@ -47,7 +47,7 @@
 
 // The class of the lesson: a quiet inset inside the card.
 #{$mulberry} .class-form {
-  gap: 12px;
+  gap: 16px;
   margin-block-end: 0;
   padding: 16px 20px;
   border: 1px solid var(--mul-line);
@@ -59,6 +59,59 @@
   inline-size: 20px;
   block-size: 20px;
   accent-color: var(--mul-primary);
+}
+
+#{$mulberry} .class-form__field {
+  gap: 8px;
+}
+
+#{$mulberry} .class-form__class-input {
+  max-inline-size: 280px;
+}
+
+// Her classes: choices of one question, so flat tinted pills; the chosen one is solid dark.
+#{$mulberry} .class-form__pill {
+  padding-inline: 18px;
+  border: 0;
+  background: var(--mul-blush);
+  color: var(--mul-primary-text);
+  font-weight: 700;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) {
+  #{$mulberry} .class-form__pill:hover:not(:disabled, [aria-pressed='true']) {
+    background: var(--mul-primary-tint);
+  }
+}
+
+#{$mulberry} .class-form__pill[aria-pressed='true'] {
+  background: var(--mul-ink);
+  color: var(--mul-surface);
+}
+
+#{$mulberry} .class-form__pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+// The composed lesson name: information with a line at its side, no fill and no edge.
+#{$mulberry} .class-form__name {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--mul-primary-line);
+  font-size: 1rem;
+  color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .class-form__name-value {
+  color: var(--mul-ink);
+  font-size: 1.0625rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$mulberry} .class-form__pill {
+    transition: none;
+  }
 }
 
 #{$mulberry} .class-form__help {
