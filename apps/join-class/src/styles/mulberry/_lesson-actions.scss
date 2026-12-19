@@ -327,3 +327,28 @@ $fold-below: 560px;
 #{$mulberry} .class-lessons .archive-control__strip {
 	flex: 0 0 auto;
 }
+
+// Deleting for good is the one action without an undo: danger ink, on a row, in the menu and on a card.
+// (the longer selector outranks the folded menu's own ink)
+#{$mulberry} .archive-control__button--danger:not(:disabled),
+#{$mulberry}
+	.lesson-actions
+	.lesson-actions__list
+	.lesson-actions__item[data-action='delete']:not(:disabled) {
+	color: var(--mul-danger-ink);
+}
+
+@media (hover: hover) {
+	#{$mulberry}
+		:is(
+			.lesson-actions__item[data-action='delete'],
+			.archive-control__button--danger
+		):hover:not(:disabled) {
+		background: var(--mul-danger-bg);
+		color: var(--mul-danger-ink);
+	}
+}
+
+#{$mulberry} .teacher-home__card-tools {
+	gap: 8px;
+}

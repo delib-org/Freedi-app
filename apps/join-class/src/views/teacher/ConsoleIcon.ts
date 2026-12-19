@@ -20,6 +20,7 @@ export type ConsoleIconName =
 	| 'reset'
 	| 'home'
 	| 'archive'
+	| 'trash'
 	| 'more'
 	| 'plus'
 	| 'pencil'
@@ -73,6 +74,13 @@ const SHAPES: Record<ConsoleIconName, readonly ShapeSpec[]> = {
 		rect('2', '3', '20', '5'),
 		path('M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'),
 		path('M10 12h4'),
+	],
+	trash: [
+		path('M3 6h18'),
+		path('M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2'),
+		path('M5.5 6 6.4 20a1 1 0 0 0 1 1h9.2a1 1 0 0 0 1-1L18.5 6'),
+		path('M10 11v5'),
+		path('M14 11v5'),
 	],
 	more: [path('M5 12h.01'), path('M12 12h.01'), path('M19 12h.01')],
 	plus: [path('M12 5v14'), path('M5 12h14')],

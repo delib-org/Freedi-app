@@ -347,13 +347,17 @@ export interface ClassSetLessonRemovedResponse {
  *  - a plan or game only when no lessons still belong to it;
  *  - a lesson never while it is live, paused or open;
  *  - a lesson takes everything the students wrote and rated in it.
+ * With `force` (docs/ia/join-class-remove-lessons.md 12) the first three no longer apply: a
+ * lesson goes in any state, archived or not, old lessons too, and a plan takes all its lessons
+ * with it. Who may delete never changes: the plan's owner, the lesson's creator; a plan with a
+ * lesson another teacher made is refused before anything goes.
  * Safe to repeat: a delete that stopped half-way is finished by the same call, and a repeat
  * after it finished answers `deleted: true` too.
  */
 export type ClassDeleteRemovedRequest =
-	| { kind: 'plan'; planId: string }
+	| { kind: 'plan'; planId: string; force?: boolean }
 	| { kind: 'game'; planId: string; gameId: string }
-	| { kind: 'lesson'; mainId: string };
+	| { kind: 'lesson'; mainId: string; force?: boolean };
 export interface ClassDeleteRemovedResponse {
 	deleted: true;
 	kind: ClassDeleteRemovedRequest['kind'];
@@ -368,6 +372,8 @@ export const CLASS_DELETE_REFUSALS = {
 	lessonRunning: 'lesson-running',
 	/** An old lesson (made before plans): it can be removed and restored, never deleted for good. */
 	notDeletable: 'not-deletable',
+	/** A forced plan delete: another teacher made a lesson from this plan. */
+	othersLessons: 'others-lessons',
 } as const;
 export type ClassDeleteRefusal = (typeof CLASS_DELETE_REFUSALS)[keyof typeof CLASS_DELETE_REFUSALS];
 

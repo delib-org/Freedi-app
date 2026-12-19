@@ -125,7 +125,11 @@ function renderArchivedPlanCard(row: PlanRow): m.Vnode | null {
 	);
 }
 
-export function renderPlanCard(row: PlanRow, games: readonly ClassGame[] | undefined): m.Vnode {
+export function renderPlanCard(
+	row: PlanRow,
+	games: readonly ClassGame[] | undefined,
+	entries: readonly ClassLessonEntry[],
+): m.Vnode {
 	const done = renderArchivedPlanCard(row);
 	if (done) return done;
 	const titles = gamesWorthNaming(
@@ -150,7 +154,7 @@ export function renderPlanCard(row: PlanRow, games: readonly ClassGame[] | undef
 					row.title,
 				),
 			),
-			renderPlanArchive(row),
+			renderPlanArchive(row, entries),
 		]),
 		m('p.teacher-home__counts', lessonsSummary(row.lessons.length, lastAt)),
 		titles.length > 0

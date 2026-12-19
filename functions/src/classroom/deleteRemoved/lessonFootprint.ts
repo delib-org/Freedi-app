@@ -18,7 +18,7 @@ import {
 import type { Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../classroomErrors';
 import { BATCH_WRITE_LIMIT, chunk } from '../batchedWrites';
-import { assertDeletableLesson } from './lessonGate';
+import { assertDeletableLesson, assertForceDeletableLesson } from './lessonGate';
 import { CLASS_CODES_COLLECTION } from '../startLesson';
 import { registrationSeatsQuery } from '../registration/registrationAccess';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -293,8 +293,10 @@ export async function deleteLesson(
 	firestore: Firestore,
 	main: Statement,
 	actorUid: string,
+	force = false,
 ): Promise<void> {
 	const mainId = main.statementId;
+	const assertStillDeletable = force ? assertForceDeletableLesson : assertDeletableLesson;
 	if (belongsToOthers(main)) {
 		throw new ClassroomError('failed-precondition', 'This is not a lesson');
 	}
@@ -305,7 +307,7 @@ export async function deleteLesson(
 		// A restore or a start while the delete runs stops it before it goes any further.
 		const reread = await root.get();
 		if (!reread.exists) break;
-		assertDeletableLesson(reread.data() as Statement, actorUid);
+		assertStillDeletable(reread.data() as Statement, actorUid);
 		const touched = await purgePass(firestore, mainId, subscriptionId);
 		if (touched === 0 && pass > 0) break;
 	}

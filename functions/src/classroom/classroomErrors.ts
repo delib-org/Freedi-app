@@ -43,6 +43,8 @@ export type ClassroomErrorReason =
 	| 'has-lessons'
 	/** Permanent delete: an old lesson (no plan link) cannot be deleted for good. */
 	| 'not-deletable'
+	/** Forced delete of a plan: another teacher made a lesson from it. */
+	| 'others-lessons'
 	/** A lesson (or plan, game) whose permanent delete has begun cannot be restored or started. */
 	| 'being-deleted'
 	/** Proposals pen: someone else took it first / the table is not writing / not the pen holder / already sent. */

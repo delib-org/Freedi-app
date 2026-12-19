@@ -127,3 +127,26 @@ Tal decided: Remove stays the easy, undoable action; deleting for good exists to
 **Unread numbers.** The class home's `descendantMessageCount` is read only by the main app's unread badges (it is never shown in Class). Deleting a lesson no longer lowers a home's count (`recordMessageDeleted` skips `jcClass_*` and `jcTeacher_*`), so a teacher's seen count can never sit above it and hide new messages. Other ancestors are unchanged.
 
 **Old links.** A class code is deleted with the lesson, so a student who still holds it gets the normal "unknown code" screen. A student link `/m/:mid` shows "not a lesson". The teacher's old `/t/:mid` link shows the console's load-error line with the home chip.
+
+## 12. Deleting a game at once, and a plan with its games (2026-12-19)
+
+Tal asked to delete a game, and to force the delete of a game plan. Archive stays the easy, undoable action; section 11 stays for an activity of a plan. What changes, under the same name ("מחיקה לצמיתות", `teacher.delete.action`):
+
+| Item | Where | What goes | Who |
+|---|---|---|---|
+| Game (a lesson) | Last in its row's actions / "…" menu, in danger ink; and in the archive | The game, as in section 11 | Its creator (`creatorId`) |
+| Game plan | Beside its archive button (home card, plan screen); and in the archive | The plan, its activities, and every game played from it | The plan's owner |
+
+**Rules (they replace 11.1, 11.2 and 11.7 for a call with `force`, which the app sends for games and plans).**
+1. A game goes in any state: running, paused, open, ended, archived or not. The dialog adds that the game is not over and the students will be cut off.
+2. An old game (no `classLesson`, top level) can be deleted too. The server asks that it is a lesson and that the actor is its `creatorId`. The rules already let a creator delete their own question, so nobody gains a power.
+3. A plan takes its games. The dialog says how many. If another teacher made even one game from it, the server refuses before anything goes (`others-lessons`), and the teacher can still archive it.
+4. One transaction checks, then marks: the game ends, is archived and gets `lessonDeletingAt`; the plan is archived and gets `deletingAt`, so no game starts from it. A delete that stopped half-way waits in the archive and is finished from there.
+5. One confirmation, Cancel focused, "cannot be undone" in bold. No undo.
+6. Without `force` the callable behaves as in section 11, so an app that is still open on an old version keeps working.
+
+| Concept | HE | i18n key |
+|---|---|---|
+| The game is not over | המשחק עוד לא הסתיים. התלמידים ינותקו ממנו. | `teacher.delete.running` |
+| Games that go with the plan | משחקים ששוחקו ממנה ויימחקו איתה… {{n}} | `teacher.delete.plan_lessons` |
+| Another teacher's game | למורה אחר יש משחק מהתוכנית הזו… | `teacher.delete.refused_others` |

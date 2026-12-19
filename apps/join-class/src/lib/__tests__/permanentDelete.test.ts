@@ -17,9 +17,9 @@ describe('deleteForGood', () => {
 		await deleteForGood({ kind: 'game', planId: 'p1', gameId: 'g1' });
 		await deleteForGood({ kind: 'lesson', mainId: 'l1' });
 		expect(api.classDeleteRemoved.mock.calls).toEqual([
-			[{ kind: 'plan', planId: 'p1' }],
+			[{ kind: 'plan', planId: 'p1', force: true }],
 			[{ kind: 'game', planId: 'p1', gameId: 'g1' }],
-			[{ kind: 'lesson', mainId: 'l1' }],
+			[{ kind: 'lesson', mainId: 'l1', force: true }],
 		]);
 	});
 });
@@ -42,6 +42,7 @@ describe('deleteRefusalOf', () => {
 		expect(deleteRefusalOf({ details: { reason: 'not-removed' } })).toBe('not-removed');
 		expect(deleteRefusalOf({ details: { reason: 'turn-claimed' } })).toBeNull();
 		expect(deleteRefusalOf({ details: { reason: 'not-deletable' } })).toBe('not-deletable');
+		expect(deleteRefusalOf({ details: { reason: 'others-lessons' } })).toBe('others-lessons');
 		expect(deleteRefusalOf({ code: 'functions/permission-denied' })).toBe('denied');
 		expect(deleteRefusalOf({ code: 'permission-denied' })).toBe('denied');
 		expect(deleteRefusalOf(new Error('boom'))).toBeNull();

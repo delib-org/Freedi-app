@@ -8,7 +8,7 @@ import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { canDeleteForGood, lessonsLeftOf } from '@/lib/permanentDelete';
 import { getUserState } from '@/lib/user';
 import type { RemovalTarget } from '@/lib/removalTargets';
-import { renderDelete, wasDeleted } from './DeleteControl';
+import { isDeleteBusy, renderDelete, wasDeleted } from './DeleteControl';
 import { icon } from './ConsoleIcon';
 import { givenNameOf, renderLessonName, rowAriaName } from './LessonRow';
 import { renderRestore } from './ArchiveControl';
@@ -66,7 +66,9 @@ function renderRowActions(
 		m(
 			'.teacher-home__row-actions',
 			unfinished
-				? m('p.teacher-home__hint', { role: 'status' }, t('teacher.delete.unfinished'))
+				? isDeleteBusy(target)
+					? null
+					: m('p.teacher-home__hint', { role: 'status' }, t('teacher.delete.unfinished'))
 				: renderRestore(target, restoreName),
 		),
 		mayDelete

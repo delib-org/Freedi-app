@@ -79,6 +79,48 @@ async function begin(
 	});
 }
 
+/**
+ * Start of a forced plan delete: checks the owner and that every lesson of the plan was made by
+ * them, then archives and marks the plan, all in one transaction. Returns the lessons to delete.
+ * One lesson of another teacher refuses the whole call: nobody's student work goes unasked.
+ */
+export async function beginForcedPlanDelete(
+	firestore: Firestore,
+	actorUid: string,
+	planId: string,
+	now: () => number = Date.now,
+): Promise<string[]> {
+	const ref = planRef(firestore, planId);
+	const statements = firestore.collection(Collections.statements);
+
+	return firestore.runTransaction(async (tx) => {
+		const snap = await tx.get(ref);
+		if (!snap.exists) return [];
+		const plan = snap.data() as ClassPlan;
+		if (plan.ownerUid !== actorUid) {
+			throw new ClassroomError('permission-denied', 'That lesson plan is not yours');
+		}
+		const named = await tx.get(
+			statements.where('statementSettings.classLesson.planId', '==', planId),
+		);
+		const lessons = named.docs.map((d) => d.data() as Statement);
+		// An old lesson is its own plan: the statement with the plan's id.
+		const own = await tx.get(statements.doc(planId));
+		if (own.exists && isClassLesson(own.data() as Statement)) lessons.push(own.data() as Statement);
+		if (lessons.some((lesson) => lesson.creatorId !== actorUid)) {
+			throw new ClassroomError(
+				'failed-precondition',
+				'Another teacher has a lesson from this plan',
+				'others-lessons',
+			);
+		}
+		const at = now();
+		tx.update(ref, { removedAt: plan.removedAt ?? at, deletingAt: plan.deletingAt ?? at });
+
+		return [...new Set(lessons.map((lesson) => lesson.statementId))];
+	});
+}
+
 export async function deletePlan(
 	firestore: Firestore,
 	actorUid: string,

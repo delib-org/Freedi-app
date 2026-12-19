@@ -25,6 +25,8 @@ import {
 } from '@/lib/planTree';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import type { RemovalTarget } from '@/lib/removalTargets';
+import { resetDeleteState, wasDeleted, withoutDeleted } from './DeleteControl';
+import { renderPlanDelete } from './planRowArchive';
 import { planIsRemovedOf, planRemovableOf, planTargetOf } from './planRemoval';
 import { NotYourLesson } from './NotYourLesson';
 import { renderPickList, type SourcesLoad } from './PlanPickList';
@@ -87,10 +89,15 @@ function uid(): string {
 
 /** The plan as stored, removed lessons and a removed plan included (a removed plan opens from "הוסרו"). */
 function row(): PlanRow | undefined {
-	return buildAllPlanRows(library.lessons, library.plans).find((r) => r.planId === planId);
+	const kept = withoutDeleted(library.plans, library.lessons);
+
+	return buildAllPlanRows(kept.lessons, kept.plans).find((r) => r.planId === planId);
 }
 
 const targetOf = (): RemovalTarget | null => planTargetOf(plan, row(), planId);
+/** Deleted for good from this screen: the plan, or the old lesson that stood for it. */
+const planWasDeleted = (): boolean =>
+	wasDeleted({ kind: 'plan', planId }) || wasDeleted({ kind: 'lesson', mainId: planId });
 const planIsRemoved = (): boolean => planIsRemovedOf(plan, row(), planId);
 
 /** The plan exists as a doc of this teacher. An old lesson that is only a plan so far has none. */
@@ -249,6 +256,7 @@ function renderTitle(title: string): m.Children {
 			target && !planIsRemoved()
 				? renderArchive(target, title, { allowed: planRemovableOf(plan, row(), planId) })
 				: null,
+			target && !wasArchivedHere(target) ? renderPlanDelete(target, title, library.lessons) : null,
 		]),
 	];
 }
@@ -294,6 +302,7 @@ export const PlanOverview: m.Component = {
 		renaming = false;
 		resetArchiveState();
 		resetLessonActions();
+		resetDeleteState();
 		sources = [];
 		sourcesLoad = 'idle';
 		pendingGameId = null;
@@ -343,6 +352,11 @@ export const PlanOverview: m.Component = {
 	view() {
 		const loaded = library.ready && planLoaded && gamesLoaded;
 		const own = row();
+		if (planWasDeleted()) {
+			m.route.set('/t');
+
+			return null;
+		}
 		// not ours: no plan doc and no old lesson standing for it
 		if (loaded && ((!plan && !own) || (gamesDenied && !plan))) return m(NotYourLesson);
 		const title = plan?.title ?? own?.title ?? '';

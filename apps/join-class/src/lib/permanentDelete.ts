@@ -5,16 +5,17 @@ import type { ClassLessonEntry } from './joinSubscriptions';
 import type { RemovalTarget } from './removalTargets';
 
 /**
- * Deleting for good what the teacher already removed (docs/ia/join-class-remove-lessons.md 11).
- * Only the removed list offers it. The rules are the server's; the client only works out, from
- * the lessons it already holds, whether a plan or game can be offered at all.
+ * Deleting for good (docs/ia/join-class-remove-lessons.md 11, 12). A lesson goes in any state and
+ * a plan goes with all its lessons (`force`), from the lists or from the archive; a game of a plan
+ * only from the archive and only without lessons. The rules are the server's; the client only
+ * works out, from the lessons it already holds, what can be offered.
  */
 
-/** Deletes one removed item. Throws when the callable refuses or fails. */
+/** Deletes one item. Throws when the callable refuses or fails. */
 export async function deleteForGood(target: RemovalTarget): Promise<void> {
 	switch (target.kind) {
 		case 'plan':
-			await classDeleteRemoved({ kind: 'plan', planId: target.planId });
+			await classDeleteRemoved({ kind: 'plan', planId: target.planId, force: true });
 
 			return;
 		case 'game':
@@ -22,13 +23,13 @@ export async function deleteForGood(target: RemovalTarget): Promise<void> {
 
 			return;
 		default:
-			await classDeleteRemoved({ kind: 'lesson', mainId: target.mainId });
+			await classDeleteRemoved({ kind: 'lesson', mainId: target.mainId, force: true });
 	}
 }
 
 /**
- * How many lessons still belong to a plan or game, removed or not. A plan or game with any
- * cannot be deleted; a lesson has none.
+ * How many lessons still belong to a plan or game, removed or not. A plan's go with it; a game
+ * with any cannot be deleted; a lesson has none.
  */
 export function lessonsLeftOf(target: RemovalTarget, entries: readonly ClassLessonEntry[]): number {
 	switch (target.kind) {
@@ -47,6 +48,7 @@ export type DeleteRefusal =
 	| 'lesson-running'
 	| 'not-removed'
 	| 'not-deletable'
+	| 'others-lessons'
 	| 'denied';
 
 export function deleteRefusalOf(error: unknown): DeleteRefusal | null {
@@ -71,8 +73,7 @@ function isPermissionDenied(error: unknown): boolean {
 
 /**
  * Whether this teacher may delete the item for good. Plans and games are listed only for their
- * owner. A lesson is deleted only by who made it (`creatorId`), and an old lesson (no plan link)
- * is not deletable at all; both stay removable and restorable.
+ * owner. A lesson, an old one too, is deleted only by who made it (`creatorId`).
  */
 export function canDeleteForGood(
 	target: RemovalTarget,
@@ -82,5 +83,5 @@ export function canDeleteForGood(
 	if (target.kind !== 'lesson') return true;
 	const entry = entries.find((e) => e.id === target.mainId);
 
-	return !!entry && !entry.link.legacy && !!uid && entry.creatorId === uid;
+	return !!entry && !!uid && entry.creatorId === uid;
 }

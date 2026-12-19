@@ -10,6 +10,11 @@ const permanentDelete: Record<string, string> = {
 		'The game plan will be deleted together with all its activities, their questions and introductions.',
 	'teacher.delete.body_game':
 		'The activity will be deleted together with its questions and introduction.',
+	'teacher.delete.running': 'The game is not over yet. The students will be cut off from it.',
+	'teacher.delete.plan_lessons':
+		'Games played from it that will be deleted too, with everything the students wrote and rated: {{n}}.',
+	'teacher.delete.refused_others':
+		'Another teacher has a game from this plan, so it cannot be deleted. You can archive it.',
 	'teacher.delete.irreversible': 'This cannot be undone.',
 	'teacher.delete.busy': 'Deleting…',
 	'teacher.delete.done': '{{name}} was deleted',

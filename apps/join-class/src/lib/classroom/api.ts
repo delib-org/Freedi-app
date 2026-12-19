@@ -64,9 +64,13 @@ import type {
 	ClassTableStepRequest,
 	ClassTableStepResponse,
 } from '@freedi/shared-types';
+import type { HttpsCallableOptions } from 'firebase/functions';
 import { functions, httpsCallable } from '../firebase';
 import { captureException } from '../sentry';
 import { isRaceRefusal } from './turnMoment';
+
+/** Deleting a game with many answers takes minutes: wait as long as the server allows itself. */
+const DELETE_TIMEOUT_MS = 540_000;
 
 /**
  * Typed wrappers around the classroom callables (region me-west1 — the shared
@@ -77,9 +81,13 @@ import { isRaceRefusal } from './turnMoment';
  * rethrown so the view can show its own message.
  */
 
-export async function call<Req, Res>(name: string, payload: Req): Promise<Res> {
+export async function call<Req, Res>(
+	name: string,
+	payload: Req,
+	options?: HttpsCallableOptions,
+): Promise<Res> {
 	try {
-		const result = await httpsCallable<Req, Res>(functions, name)(payload);
+		const result = await httpsCallable<Req, Res>(functions, name, options)(payload);
 
 		return result.data;
 	} catch (error) {
@@ -162,7 +170,7 @@ export function classSetLessonRemoved(
 export function classDeleteRemoved(
 	req: ClassDeleteRemovedRequest,
 ): Promise<ClassDeleteRemovedResponse> {
-	return call('classDeleteRemoved', req);
+	return call('classDeleteRemoved', req, { timeout: DELETE_TIMEOUT_MS });
 }
 
 /** Owner of the plan: play a prepared game with a class (or none). Safe to repeat with the same `newMainId`. */

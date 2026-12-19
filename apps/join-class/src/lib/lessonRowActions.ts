@@ -20,7 +20,7 @@ import { lessonRemovable } from './removalTargets';
  * move (`moveToStep`) aimed at the first step, so everything the students did is kept.
  */
 
-export type LessonRowAction = 'pause' | 'resume' | 'restart' | 'archive';
+export type LessonRowAction = 'pause' | 'resume' | 'restart' | 'archive' | 'delete';
 
 type ActionState = Pick<ClassLessonEntry, 'status' | 'stepIndex'>;
 
@@ -28,13 +28,14 @@ function started(entry: ActionState): boolean {
 	return entry.status !== 'live' || entry.stepIndex > FIRST_LESSON_STEP_INDEX;
 }
 
-/** The actions a row offers, in the order they are drawn. */
-export function lessonRowActionsOf(entry: ActionState): LessonRowAction[] {
+/** The actions a row offers, in the order they are drawn. Deleting is last, for who made the lesson. */
+export function lessonRowActionsOf(entry: ActionState, mayDelete = false): LessonRowAction[] {
 	const actions: LessonRowAction[] = [];
 	if (entry.status === 'paused') actions.push('resume');
 	else if (entry.status === 'live') actions.push('pause');
 	if (started(entry)) actions.push('restart');
 	if (lessonRemovable(entry)) actions.push('archive');
+	if (mayDelete) actions.push('delete');
 
 	return actions;
 }

@@ -140,7 +140,7 @@ describe('permanent delete in the archive', () => {
 		).not.toBeNull();
 	});
 
-	it('shows no delete to a co-teacher, and none for an old lesson; Restore stays', () => {
+	it('shows no delete to a co-teacher; an old lesson has one for who made it', () => {
 		session.uid = 'co-teacher';
 		redraw();
 		expect(
@@ -154,7 +154,7 @@ describe('permanent delete in the archive', () => {
 		redraw();
 		expect(
 			root.querySelector('[data-archived-lesson="l1"] [data-action="delete-for-good"]'),
-		).toBeNull();
+		).not.toBeNull();
 	});
 
 	it('opens a dialog that names the item, says what goes and that it cannot be undone; Cancel has the focus', () => {
@@ -221,18 +221,18 @@ describe('permanent delete in the archive', () => {
 		expect(alert.querySelector('button')).toBeNull();
 	});
 
-	it('a plan with lessons left cannot be deleted: the row says how many come first', () => {
+	it('a plan with lessons can be deleted: the dialog says how many go with it', async () => {
 		plans = [plan('p1', NOW)];
 		entries = [lessonEntry('l1'), lessonEntry('l2', { removedAt: undefined })];
+		permanent.deleteForGood.mockResolvedValue(undefined);
 		redraw();
-		const button = root.querySelector(
-			'[data-archived-plan="p1"] [data-action="delete-for-good"]',
-		) as HTMLButtonElement;
-		expect(button.disabled).toBe(true);
-		expect(button.getAttribute('aria-describedby')).toBeTruthy();
-		expect(root.querySelector('[data-archived-plan="p1"]')?.textContent).toContain('"n":2');
-		// the archived lesson of the archived plan is listed too, so the plan can be emptied from here
-		expect(root.querySelector('[data-archived-lesson="l1"]')).not.toBeNull();
+		click('[data-archived-plan="p1"] [data-action="delete-for-good"]');
+		expect(root.querySelector('dialog')?.textContent).toContain(
+			'teacher.delete.plan_lessons|{"n":2}',
+		);
+		click('.confirm-dialog__yes');
+		await settle();
+		expect(permanent.deleteForGood).toHaveBeenCalledWith({ kind: 'plan', planId: 'p1' });
 	});
 
 	it('a plan with no lessons left is deleted as a plan', async () => {
@@ -268,6 +268,27 @@ describe('Archive on a plan card of the home', () => {
 
 		return root;
 	}
+
+	it('deletes the plan from its card after one confirm, counting archived lessons too', async () => {
+		permanent.deleteForGood.mockResolvedValue(undefined);
+		const all = [lessonEntry('l1'), lessonEntry('l2', { removedAt: undefined })];
+		m.mount(root, {
+			view: () => [renderPlanArchive(row(plan('p1'), [all[1]]), all), m(ConfirmDialog)],
+		});
+		redraw();
+		click('[data-action="delete-for-good"]');
+		expect(permanent.deleteForGood).not.toHaveBeenCalled();
+		expect(root.querySelector('dialog')?.textContent).toContain('"n":2');
+		click('.confirm-dialog__yes');
+		await settle();
+		expect(permanent.deleteForGood).toHaveBeenCalledWith({ kind: 'plan', planId: 'p1' });
+	});
+
+	it('a card that stands for another teacher’s old lesson has no delete', () => {
+		draw(row(null, [lessonEntry('p1', { removedAt: undefined, creatorId: 'someone' })]));
+		expect(root.querySelector('[data-action="archive"]')).not.toBeNull();
+		expect(root.querySelector('[data-action="delete-for-good"]')).toBeNull();
+	});
 
 	it('shows the archive button, named for the plan, and archives the plan', async () => {
 		draw(row(plan('p1')));

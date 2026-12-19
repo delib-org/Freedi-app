@@ -22,6 +22,12 @@ vi.mock('@/lib/lessonRowActions', async (original) => ({
 	resumeLesson: (id: string) => resumeLesson(id),
 	restartLesson: (id: string) => restartLesson(id),
 }));
+const deleteForGood = vi.fn((_target: unknown) => Promise.resolve());
+vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'teacher-1' } }) }));
+vi.mock('@/lib/permanentDelete', async (original) => ({
+	...(await original<typeof import('@/lib/permanentDelete')>()),
+	deleteForGood: (target: unknown) => deleteForGood(target),
+}));
 vi.mock('@/lib/firebase', () => ({ db: {}, doc: vi.fn(), getDoc: vi.fn() }));
 vi.mock('@/lib/classroom/api', () => ({ classSetLessonStatus: vi.fn() }));
 vi.mock('@/lib/store', () => ({ setMainStatementSetting: vi.fn(), setPowerFollowMe: vi.fn() }));
@@ -29,6 +35,7 @@ vi.mock('@/lib/store', () => ({ setMainStatementSetting: vi.fn(), setPowerFollow
 import { renderLessonRow } from '../LessonRow';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { resetLessonActions } from '../LessonActions';
+import { resetDeleteState, withoutDeleted } from '../DeleteControl';
 import { resetArchiveState } from '../ArchiveControl';
 import { lessonExtraOf } from '@/lib/teacherHomeLists';
 
@@ -81,6 +88,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	resetLessonActions();
 	resetArchiveState();
+	resetDeleteState();
 	HTMLDialogElement.prototype.showModal = function showModal(): void {
 		this.setAttribute('open', '');
 	};
@@ -106,6 +114,46 @@ describe('the actions of a lesson row', () => {
 		expect(actions()).toEqual(['resume', 'restart']);
 		mount(lesson({ status: 'ended', stepIndex: 8 }));
 		expect(actions()).toEqual(['restart', 'archive']);
+	});
+
+	it('offers delete last, in every state, only to who made the lesson', () => {
+		mount(lesson({ creatorId: 'teacher-1', status: 'paused', stepIndex: 3 }));
+		expect(actions()).toEqual(['resume', 'restart', 'delete']);
+		mount(lesson({ creatorId: 'teacher-1', status: 'ended', stepIndex: 8 }));
+		expect(actions()).toEqual(['restart', 'archive', 'delete']);
+		mount(lesson({ creatorId: 'someone', status: 'paused', stepIndex: 3 }));
+		expect(actions()).toEqual(['resume', 'restart']);
+	});
+
+	it('delete asks first, warns that the game is not over, then deletes and leaves the lists', async () => {
+		const running = lesson({ creatorId: 'teacher-1', stepIndex: 3 });
+		mount(running);
+		press('delete');
+		m.redraw.sync();
+		const dialog = root.querySelector('dialog[open]');
+		expect(dialog?.textContent).toContain('teacher.delete.running');
+		expect(dialog?.textContent).toContain('teacher.delete.irreversible');
+		expect(deleteForGood).not.toHaveBeenCalled();
+		root.querySelector<HTMLElement>('.confirm-dialog__yes')?.click();
+		await settle();
+		expect(deleteForGood).toHaveBeenCalledWith({ kind: 'lesson', mainId: 'l1' });
+		expect(withoutDeleted([], [running, lesson({ id: 'l2' })]).lessons.map((l) => l.id)).toEqual([
+			'l2',
+		]);
+	});
+
+	it('a delete that failed says so on the row and can be tried again', async () => {
+		deleteForGood.mockRejectedValueOnce(new Error('offline'));
+		mount(lesson({ creatorId: 'teacher-1', stepIndex: 3 }));
+		press('delete');
+		m.redraw.sync();
+		root.querySelector<HTMLElement>('.confirm-dialog__yes')?.click();
+		await settle();
+		const alert = root.querySelector('[role="alert"]');
+		expect(alert?.textContent).toContain('console.failed');
+		alert?.querySelector('button')?.click();
+		await settle();
+		expect(deleteForGood).toHaveBeenCalledTimes(2);
 	});
 
 	it('every action has a spoken name and a popup name', () => {
