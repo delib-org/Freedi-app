@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import ar from '@/lib/locales/ar';
-import de from '@/lib/locales/de';
-import en from '@/lib/locales/en';
-import es from '@/lib/locales/es';
-import fa from '@/lib/locales/fa';
-import he from '@/lib/locales/he';
-import nl from '@/lib/locales/nl';
+import { ar, de, en, es, fa, he, nl } from '@/lib/__tests__/allWords';
 import bridgeEn from '@/lib/locales/bridge/en';
 
 const LOCALES: Record<string, Record<string, string>> = { en, he, ar, fa, de, es, nl };

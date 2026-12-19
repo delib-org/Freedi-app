@@ -32,6 +32,18 @@ const localeLoaders: Record<string, () => Promise<{ default: Record<string, stri
 	nl: () => import('@/lib/locales/nl'),
 };
 
+/** Words only teacher screens draw, in chunks of their own: a student never
+ *  downloads them. Literal specifiers, for the same reason as above. */
+const teacherLoaders: typeof localeLoaders = {
+	en: () => import('@/lib/locales/teacher/teacher-en'),
+	ar: () => import('@/lib/locales/teacher/teacher-ar'),
+	de: () => import('@/lib/locales/teacher/teacher-de'),
+	es: () => import('@/lib/locales/teacher/teacher-es'),
+	fa: () => import('@/lib/locales/teacher/teacher-fa'),
+	he: () => import('@/lib/locales/teacher/teacher-he'),
+	nl: () => import('@/lib/locales/teacher/teacher-nl'),
+};
+
 /** Dictionaries available right now. Grows as locale chunks land. */
 const translations: Record<string, Record<string, string>> = {};
 
@@ -56,10 +68,57 @@ const LANG_STORAGE_KEY = 'freedi_joinclass_lang';
 
 const localeRequests = new Map<string, Promise<void>>();
 
+/** Teacher words that have landed, by language, and the requests for them. */
+const teacherWords: Record<string, Record<string, string>> = {};
+const teacherRequests = new Map<string, Promise<void>>();
+
+/** Set by the first teacher screen: from then on every language brings its teacher words. */
+let teacherWordsWanted = false;
+
 /** Fetch a locale's dictionary, once. Resolves (rather than rejects) on a
  *  failed chunk load: a visitor who can't reach the locale chunk is better off
  *  reading English than staring at a dead splash screen. */
 function loadLocale(lang: string): Promise<void> {
+	if (!teacherWordsWanted) return loadBaseLocale(lang);
+
+	return Promise.all([loadBaseLocale(lang), loadTeacherLocale(lang)]).then(() => undefined);
+}
+
+/** Fetch a language's teacher words, once; a failed fetch is tried again next time. */
+function loadTeacherLocale(lang: string): Promise<void> {
+	const loader = teacherLoaders[lang];
+	if (!loader || teacherWords[lang]) return Promise.resolve();
+
+	let request = teacherRequests.get(lang);
+	if (!request) {
+		request = loader()
+			.then((mod) => {
+				teacherWords[lang] = mod.default;
+				if (translations[lang]) translations[lang] = { ...translations[lang], ...mod.default };
+				if (lang === currentLang || lang === FALLBACK_LANG) {
+					notifyLangChange();
+					m.redraw();
+				}
+			})
+			.catch(() => {
+				teacherRequests.delete(lang);
+			});
+		teacherRequests.set(lang, request);
+	}
+
+	return request;
+}
+
+/** Called by every teacher route: resolves once the teacher words of the active
+ *  language are in hand (or could not be fetched, in which case English is tried). */
+export async function loadTeacherWords(): Promise<void> {
+	teacherWordsWanted = true;
+	await loadTeacherLocale(currentLang);
+	if (!teacherWords[currentLang]) await loadLocale(FALLBACK_LANG);
+	else if (currentLang !== FALLBACK_LANG) afterLoad(() => void loadLocale(FALLBACK_LANG));
+}
+
+function loadBaseLocale(lang: string): Promise<void> {
 	if (translations[lang]) return Promise.resolve();
 
 	const loader = localeLoaders[lang];
@@ -69,7 +128,7 @@ function loadLocale(lang: string): Promise<void> {
 	if (!request) {
 		request = loader()
 			.then((mod) => {
-				translations[lang] = mod.default;
+				translations[lang] = { ...mod.default, ...teacherWords[lang] };
 				// A dictionary can land after whoever asked for it gave up
 				// waiting — the boot timeout below, or a facilitator language
 				// push that raced a slow chunk. If it's still the active
