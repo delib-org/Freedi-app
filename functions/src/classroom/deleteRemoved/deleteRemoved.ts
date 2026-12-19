@@ -4,7 +4,7 @@ import type { ClassDeleteRemovedRequest, ClassDeleteRemovedResponse } from '@fre
 import { requireId } from '../classroomAccess';
 import { ClassroomError } from '../classroomErrors';
 import { deleteRefs } from './deleteDocs';
-import { deleteGame, deletePlan } from './planDelete';
+import { beginForcedPlanDelete, deleteGame, deletePlan } from './planDelete';
 import { deleteLesson } from './lessonFootprint';
 import { beginLessonDelete } from './lessonGate';
 
@@ -14,17 +14,21 @@ import { beginLessonDelete } from './lessonGate';
  * lessons, a lesson that is running, and anyone but the owner (plan, game) or the creator
  * (lesson) are all refused. A missing item means an earlier call already finished: answered as
  * deleted, so a retry after a lost reply is safe.
+ *
+ * `force` deletes a lesson in any state, and a plan together with its lessons (spec, section 12).
+ * Who may delete stays the same.
  */
 
 async function deleteOneLesson(
 	firestore: Firestore,
 	actorUid: string,
 	mainId: string,
+	force: boolean,
 ): Promise<void> {
 	// Checks every rule and marks the lesson as being deleted, in one transaction, before anything goes.
-	const main = await beginLessonDelete(firestore, actorUid, mainId);
+	const main = await beginLessonDelete(firestore, actorUid, mainId, force);
 	if (main) {
-		await deleteLesson(firestore, main, actorUid);
+		await deleteLesson(firestore, main, actorUid, force);
 
 		return;
 	}
@@ -34,15 +38,33 @@ async function deleteOneLesson(
 	]);
 }
 
+/**
+ * A plan with everything played from it. The plan is marked first, so no lesson can start from it
+ * meanwhile; its lessons go one by one; the plan goes last, by the ordinary delete, which checks
+ * again that no lesson is left. A call that stopped half-way is finished by the same call.
+ */
+async function forceDeletePlan(
+	firestore: Firestore,
+	actorUid: string,
+	planId: string,
+): Promise<void> {
+	const lessonIds = await beginForcedPlanDelete(firestore, actorUid, planId);
+	for (const mainId of lessonIds) await deleteOneLesson(firestore, actorUid, mainId, true);
+	await deletePlan(firestore, actorUid, planId);
+}
+
 export async function deleteRemoved(
 	firestore: Firestore,
 	actorUid: string,
 	req: ClassDeleteRemovedRequest,
 ): Promise<ClassDeleteRemovedResponse> {
 	switch (req?.kind) {
-		case 'plan':
-			await deletePlan(firestore, actorUid, requireId(req.planId, 'planId'));
+		case 'plan': {
+			const planId = requireId(req.planId, 'planId');
+			if (req.force === true) await forceDeletePlan(firestore, actorUid, planId);
+			else await deletePlan(firestore, actorUid, planId);
 			break;
+		}
 		case 'game':
 			await deleteGame(
 				firestore,
@@ -52,7 +74,12 @@ export async function deleteRemoved(
 			);
 			break;
 		case 'lesson':
-			await deleteOneLesson(firestore, actorUid, requireId(req.mainId, 'mainId'));
+			await deleteOneLesson(
+				firestore,
+				actorUid,
+				requireId(req.mainId, 'mainId'),
+				req.force === true,
+			);
 			break;
 		default:
 			throw new ClassroomError('invalid-argument', 'kind must be plan, game or lesson');

@@ -10,6 +10,11 @@ const permanentDelete: Record<string, string> = {
 		'Se eliminará el plan de juego junto con todas sus actividades, sus preguntas y sus introducciones.',
 	'teacher.delete.body_game':
 		'Se eliminará la actividad junto con sus preguntas y su introducción.',
+	'teacher.delete.running': 'El juego aún no ha terminado. Los estudiantes perderán el acceso.',
+	'teacher.delete.plan_lessons':
+		'Juegos hechos con este plan que también se eliminarán, con todo lo que los estudiantes escribieron y valoraron: {{n}}.',
+	'teacher.delete.refused_others':
+		'Otro docente tiene un juego de este plan, así que no se puede eliminar. Puedes archivarlo.',
 	'teacher.delete.irreversible': 'No se puede deshacer.',
 	'teacher.delete.busy': 'Eliminando…',
 	'teacher.delete.done': 'Se eliminó {{name}}',

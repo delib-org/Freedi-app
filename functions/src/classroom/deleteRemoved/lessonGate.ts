@@ -11,7 +11,24 @@ import { ClassroomError } from '../classroomErrors';
  * server writes: `creatorId` (the rules protect it), `classLesson` (written by classStartLesson),
  * and a lesson that sits under a home. A main-app question with a forged `lessonPlan` has none
  * of these. `lessonDeletingAt` only ever adds refusals; clearing or forging it lets nothing in.
+ *
+ * A FORCED delete (docs/ia/join-class-remove-lessons.md 12) asks only two things: that this is a
+ * lesson, and that the actor is its `creatorId`. It also takes an old lesson (no `classLesson`,
+ * top level). A creator's own main-app question dressed as one passes too, which gives nothing
+ * new: the rules already let a creator delete their own question.
  */
+
+const TOP_LEVEL = 'top';
+
+/** What a forced delete asks of a lesson: a real one, made by the actor. Its state does not matter. */
+export function assertForceDeletableLesson(main: Statement, actorUid: string): void {
+	if (!isClassLesson(main) || !(isHomeId(main.parentId) || main.parentId === TOP_LEVEL)) {
+		throw new ClassroomError('failed-precondition', 'This is not a lesson', 'not-deletable');
+	}
+	if (main.creatorId !== actorUid) {
+		throw new ClassroomError('permission-denied', 'Only the lesson’s creator can delete it');
+	}
+}
 
 /** Refuses anyone and anything that may not be deleted for good. Throws a ClassroomError. */
 export function assertDeletableLesson(main: Statement, actorUid: string): void {
@@ -55,6 +72,7 @@ export async function beginLessonDelete(
 	firestore: Firestore,
 	actorUid: string,
 	mainId: string,
+	force = false,
 	now: () => number = Date.now,
 ): Promise<Statement | null> {
 	const ref = firestore.collection(Collections.statements).doc(mainId);
@@ -63,6 +81,19 @@ export async function beginLessonDelete(
 		const snap = await tx.get(ref);
 		if (!snap.exists) return null;
 		const main = snap.data() as Statement;
+		if (force) {
+			assertForceDeletableLesson(main, actorUid);
+			// Ended and archived with the mark: students stop writing while it goes, and a delete that
+			// stopped half-way is waiting in the archive, to be finished from there.
+			const at = now();
+			tx.update(ref, {
+				'statementSettings.lessonDeletingAt': main.statementSettings?.lessonDeletingAt ?? at,
+				'statementSettings.lessonRemovedAt': main.statementSettings?.lessonRemovedAt ?? at,
+				'statementSettings.lessonPlan.status': 'ended',
+			});
+
+			return main;
+		}
 		assertDeletableLesson(main, actorUid);
 		if (typeof main.statementSettings?.lessonDeletingAt !== 'number') {
 			tx.update(ref, { 'statementSettings.lessonDeletingAt': now() });

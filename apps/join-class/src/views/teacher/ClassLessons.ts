@@ -1,6 +1,7 @@
 import m from 'mithril';
 import { ConfirmDialog } from './ConfirmDialog';
 import { iconLabel } from './ConsoleIcon';
+import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { resetLessonActions } from './LessonActions';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
@@ -72,6 +73,7 @@ export const ClassLessons: m.Component = {
 		library = { plans: [], lessons: [], ready: false };
 		resetArchiveState();
 		resetLessonActions();
+		resetDeleteState();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
 		openClassDesk(uid);
@@ -87,7 +89,8 @@ export const ClassLessons: m.Component = {
 	},
 
 	view() {
-		const shown = withArchivedHere(library.plans, library.lessons);
+		const kept = withoutDeleted(library.plans, library.lessons);
+		const shown = withArchivedHere(kept.plans, kept.lessons);
 		const lessons = lessonsWithClass(listedLessons(shown.lessons, shown.plans), classId);
 		const classes = knownClasses();
 		const mine = deskClasses().find((c) => c.classId === classId);

@@ -8,6 +8,11 @@ const permanentDelete: Record<string, string> = {
 		'ستُحذف اللعبة مع كل ما كتبه الطلاب وقيّموه فيها: الإجابات والردود والتقييمات والأصوات، والطاولات ورمز الانضمام.',
 	'teacher.delete.body_plan': 'ستُحذف خطة اللعبة مع جميع أنشطتها وأسئلتها ومقدماتها.',
 	'teacher.delete.body_game': 'سيُحذف النشاط مع أسئلته ومقدمته.',
+	'teacher.delete.running': 'لم تنتهِ اللعبة بعد. سينقطع اتصال الطلاب بها.',
+	'teacher.delete.plan_lessons':
+		'الألعاب التي لُعبت منها وستُحذف معها، مع كل ما كتبه الطلاب وقيّموه: {{n}}.',
+	'teacher.delete.refused_others':
+		'لدى معلّم آخر لعبة من هذه الخطة، لذلك لا يمكن حذفها. يمكنك نقلها إلى الأرشيف.',
 	'teacher.delete.irreversible': 'لا يمكن التراجع عن هذا.',
 	'teacher.delete.busy': 'جارٍ الحذف…',
 	'teacher.delete.done': 'تم حذف {{name}}',

@@ -9,14 +9,17 @@ import {
 	resumeLesson,
 	type LessonRowAction,
 } from '@/lib/lessonRowActions';
-import { removalKey, type RemovalTarget } from '@/lib/removalTargets';
+import { canDeleteForGood } from '@/lib/permanentDelete';
+import { lessonRemovable, removalKey, type RemovalTarget } from '@/lib/removalTargets';
+import { getUserState } from '@/lib/user';
 import { announceArchive, archiveNow, isArchiveBusy, renderArchiveFailure } from './ArchiveControl';
 import { askConfirm } from './ConfirmDialog';
+import { confirmDelete, isDeleteBusy, renderDeleteFailure } from './DeleteControl';
 import { icon, type ConsoleIconName } from './ConsoleIcon';
 
 /**
  * The actions of one lesson on a list (docs/ia/join-class-teacher-home.md 14): pause or resume,
- * start again, archive; only the ones its state allows. On a wide row they are icon buttons with
+ * start again, archive, delete permanently (who made it); only the ones its state allows. On a wide row they are icon buttons with
  * a popup name. On a narrow row they fold behind one "more" button into a menu of icon and word.
  * One DOM for both: the row's own width decides (a container query in the styles).
  * The screen that draws rows also draws `ConfirmDialog` and the archive announcer.
@@ -27,6 +30,7 @@ const ICON: Record<LessonRowAction, ConsoleIconName> = {
 	resume: 'play',
 	restart: 'reset',
 	archive: 'archive',
+	delete: 'trash',
 };
 
 const LABEL_KEY: Record<LessonRowAction, string> = {
@@ -34,9 +38,13 @@ const LABEL_KEY: Record<LessonRowAction, string> = {
 	resume: 'teacher.actions.resume',
 	restart: 'teacher.actions.restart',
 	archive: 'teacher.archive.action',
+	delete: 'teacher.delete.action',
 };
 
-const DONE_KEY: Record<Exclude<LessonRowAction, 'archive'>, string> = {
+/** The moves that only change the lesson's status: no row leaves the list. */
+type StatusAction = Exclude<LessonRowAction, 'archive' | 'delete'>;
+
+const DONE_KEY: Record<StatusAction, string> = {
 	pause: 'teacher.actions.paused_done',
 	resume: 'teacher.actions.resumed_done',
 	restart: 'teacher.actions.restarted_done',
@@ -45,7 +53,7 @@ const DONE_KEY: Record<Exclude<LessonRowAction, 'archive'>, string> = {
 /** Lessons with a status move on its way: lesson id -> the action. */
 const busy = new Map<string, LessonRowAction>();
 /** Lessons whose last move failed: lesson id -> the action, for "try again". */
-const failed = new Map<string, Exclude<LessonRowAction, 'archive'>>();
+const failed = new Map<string, StatusAction>();
 /** The lesson whose folded menu is open (one at a time). */
 let openId: string | null = null;
 
@@ -141,7 +149,7 @@ function toggleMenu(id: string): void {
 async function runStatus(
 	entry: ClassLessonEntry,
 	name: string,
-	action: Exclude<LessonRowAction, 'archive'>,
+	action: StatusAction,
 ): Promise<void> {
 	if (busy.has(entry.id)) return;
 	busy.set(entry.id, action);
@@ -165,6 +173,11 @@ async function runStatus(
 function press(entry: ClassLessonEntry, name: string, action: LessonRowAction): void {
 	closeMenu();
 	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
+	if (action === 'delete') {
+		confirmDelete(target, name, { running: !lessonRemovable(entry) });
+
+		return;
+	}
 	if (action === 'archive') {
 		askConfirm({
 			title: t('teacher.actions.archive_title'),
@@ -193,7 +206,8 @@ function press(entry: ClassLessonEntry, name: string, action: LessonRowAction): 
 function renderItem(entry: ClassLessonEntry, name: string, action: LessonRowAction): m.Vnode {
 	const label = t(LABEL_KEY[action]);
 	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
-	const working = busy.has(entry.id) || isArchiveBusy(target);
+	const working = busy.has(entry.id) || isArchiveBusy(target) || isDeleteBusy(target);
+	const inProgress = busy.get(entry.id) === action || (action === 'delete' && isDeleteBusy(target));
 
 	return m(
 		'button.lesson-actions__item',
@@ -204,7 +218,7 @@ function renderItem(entry: ClassLessonEntry, name: string, action: LessonRowActi
 			'data-archive-key': action === 'archive' ? removalKey(target) : undefined,
 			'data-tip': label,
 			disabled: working,
-			'aria-busy': busy.get(entry.id) === action ? 'true' : undefined,
+			'aria-busy': inProgress ? 'true' : undefined,
 			'aria-label': t('teacher.row.for', { action: label, name }),
 			onclick: () => press(entry, name, action),
 		},
@@ -215,8 +229,8 @@ function renderItem(entry: ClassLessonEntry, name: string, action: LessonRowActi
 /** "Could not: pause" with "try again", on its own line under the row. */
 export function renderLessonActionFailure(entry: ClassLessonEntry, name: string): m.Children {
 	const action = failed.get(entry.id);
-	const archiveFailure = renderArchiveFailure({ kind: 'lesson', mainId: entry.id }, name);
-	if (!action) return archiveFailure;
+	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
+	if (!action) return [renderArchiveFailure(target, name), renderDeleteFailure(target, name)];
 
 	return m('.teacher-home__error', { role: 'alert' }, [
 		m('span', t('console.failed', { label: t(LABEL_KEY[action]) })),
@@ -230,7 +244,10 @@ export function renderLessonActionFailure(entry: ClassLessonEntry, name: string)
 
 /** The action buttons of a lesson row, or nothing when its state allows none. */
 export function renderLessonActions(entry: ClassLessonEntry, name: string): m.Children {
-	const actions = lessonRowActionsOf(entry);
+	const actions = lessonRowActionsOf(
+		entry,
+		canDeleteForGood({ kind: 'lesson', mainId: entry.id }, [entry], getUserState().user?.uid),
+	);
 	if (actions.length === 0) return null;
 	const open = openId === entry.id;
 	const more = t('teacher.actions.more');

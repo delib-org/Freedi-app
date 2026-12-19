@@ -20,7 +20,7 @@ import { currentLessons, listedLessons } from '@/lib/teacherHomeLists';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { buildRemoved } from '@/lib/removedItems';
 import { ConfirmDialog } from './ConfirmDialog';
-import { resetDeleteState } from './DeleteControl';
+import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
 import { filterLessons } from './homeHelpers';
@@ -223,7 +223,7 @@ function renderPlans(rows: PlanRow[]): m.Vnode {
 			: null,
 		m(
 			'ul.teacher-home__list',
-			shown.map((row) => renderPlanCard(row, gameCounts.get(row.planId)?.games)),
+			shown.map((row) => renderPlanCard(row, gameCounts.get(row.planId)?.games, library.lessons)),
 		),
 	]);
 }
@@ -313,7 +313,8 @@ export const TeacherHome: m.Component = {
 	},
 
 	view() {
-		const shown = withArchivedHere(library.plans, library.lessons);
+		const kept = withoutDeleted(library.plans, library.lessons);
+		const shown = withArchivedHere(kept.plans, kept.lessons);
 		const rows = library.ready ? buildPlanRows(shown.lessons, shown.plans) : [];
 		currentRows = rows;
 		const emptyState = library.ready && rows.length === 0;

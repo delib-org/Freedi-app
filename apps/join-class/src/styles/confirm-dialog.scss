@@ -1,0 +1,53 @@
+// The teacher's confirm dialog. Its own file, loaded by the dialog itself: it also opens on the
+// home, class and plan screens, which do not load console.scss.
+// Confirm before going back or resetting (IA 18): same look as .end-choice.
+.confirm-dialog {
+  inline-size: min(440px, calc(100% - 32px));
+  margin: auto;
+  padding: var(--space-lg);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-lg);
+
+  &::backdrop {
+    background: var(--bg-overlay);
+  }
+
+  &[open] {
+    display: grid;
+    row-gap: var(--space-sm);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__body {
+    margin: 0;
+    font-size: var(--font-size-base);
+    color: var(--ink-muted);
+  }
+
+  // The line that says a permanent delete cannot be undone.
+  &__warning {
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    justify-content: flex-end;
+  }
+
+  &__cancel,
+  &__yes {
+    min-block-size: 48px;
+  }
+}
