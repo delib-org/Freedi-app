@@ -86,6 +86,29 @@
   text-decoration: underline;
 }
 
+// ---- choosing a side: the question as the title --------------------------------------------
+#{$mulberry} .side-question {
+  margin-block-end: 16px;
+  padding: 24px;
+  @include hairline-card;
+}
+
+#{$mulberry} .side-question__title {
+  color: var(--mul-ink);
+  @include display(1.75rem, 700, 1.25);
+}
+
+#{$mulberry} .side-question__input {
+  border-color: var(--mul-border-control);
+  border-radius: var(--mul-radius-control);
+  background: var(--mul-surface);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .side-question__help {
+  color: var(--mul-ink-soft);
+}
+
 // ---- the opening: what is on the projector -------------------------------------------------
 #{$mulberry} .console-opening {
   gap: 16px;

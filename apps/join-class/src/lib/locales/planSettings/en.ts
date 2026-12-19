@@ -29,7 +29,6 @@ const planSettings: Record<string, string> = {
 	'plan.intro.video.invalid': 'This link does not work. Paste a YouTube link.',
 	'plan.sides.help': 'First each student picks a side. Then every table has both sides.',
 	'plan.sides.empty_note': 'Left empty, students just see "Side A" and "Side B".',
-	'plan.sides.question_default': 'The usual question',
 	'plan.details.claim_a': 'What Side A says',
 	'plan.details.claim_b': 'What Side B says',
 	'plan.details.claim_a.placeholder': 'e.g. We should tell a teacher',
@@ -66,6 +65,10 @@ const planSettings: Record<string, string> = {
 	'plan.save': 'Save',
 	'plan.saved': 'All saved',
 	'teacher.row.plan': 'Plan the game',
+	// The side question on the console, at "Choosing a side".
+	'console.side_question.write': 'Write a question',
+	'console.side_question.change': 'Change the question',
+	'console.side_question.save': 'Save',
 };
 
 export default planSettings;

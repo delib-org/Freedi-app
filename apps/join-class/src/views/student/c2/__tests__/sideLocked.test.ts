@@ -11,6 +11,7 @@ import { draw } from '../../../__tests__/vnodeText';
 const state = vi.hoisted(() => ({
 	classState: { mySide: { side: 80 }, sideLock: null as { lockedAt: number } | null },
 	sliderAttrs: null as Record<string, unknown> | null,
+	frameAttrs: null as Record<string, unknown> | null,
 	setMySide: vi.fn(() => Promise.resolve()),
 }));
 
@@ -21,10 +22,11 @@ vi.mock('@/lib/classroom/classState', () => ({ classState: state.classState }));
 vi.mock('@/lib/classroom/studentWrites', () => ({ setMySide: state.setMySide }));
 vi.mock('@/components/StudentFrame', () => ({
 	StudentFrame: {
-		view: (vnode: { attrs: { action: m.Children }; children: m.Children }) => [
-			vnode.attrs.action,
-			vnode.children,
-		],
+		view: (vnode: { attrs: Record<string, unknown>; children: m.Children }) => {
+			state.frameAttrs = vnode.attrs;
+
+			return [vnode.attrs.action as m.Children, vnode.children];
+		},
 	},
 }));
 vi.mock('@/components/SideSlider', () => ({
@@ -60,6 +62,11 @@ describe('the Side step of a locked lesson', () => {
 	beforeEach(() => {
 		state.setMySide.mockClear();
 		state.sliderAttrs = null;
+	});
+
+	it('shows the side question as the title of the screen', () => {
+		render();
+		expect(state.frameAttrs).toMatchObject({ instruction: 'side.title', questionHeading: true });
 	});
 
 	it('shows the saved side read-only with the locked line, no button, no write', () => {

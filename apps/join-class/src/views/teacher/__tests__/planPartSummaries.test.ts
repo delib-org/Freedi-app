@@ -22,7 +22,7 @@ vi.mock('@/lib/i18n', async () => {
 });
 
 import { t } from '@/lib/i18n';
-import { SUMMARY_QUESTION_MAX, lookSummary, sidesSummary, talkSummary } from '../planPartSummaries';
+import { lookSummary, talkSummary } from '../planPartSummaries';
 
 /** The one-line summary on each closed "more options" group (IA 4). */
 describe('talkSummary', () => {
@@ -43,22 +43,6 @@ describe('talkSummary', () => {
 		expect(text).toContain(t('plan.speak_time_60'));
 		expect(text).toContain(t('plan.turns_summary_other', { n: 3 }));
 		expect(text).toContain(t('plan.limit_summary_unlimited'));
-	});
-});
-
-describe('sidesSummary', () => {
-	it('says "the usual question" when none is set', () => {
-		expect(sidesSummary('')).toBe(t('plan.sides.question_default'));
-		expect(sidesSummary('   ')).toBe(t('plan.sides.question_default'));
-	});
-
-	it('shows a short question as typed and cuts a long one', () => {
-		expect(sidesSummary('Who is right?')).toBe('Who is right?');
-		const long = 'x'.repeat(SUMMARY_QUESTION_MAX + 20);
-		const cut = sidesSummary(long);
-
-		expect(cut.endsWith('…')).toBe(true);
-		expect(cut.length).toBe(SUMMARY_QUESTION_MAX + 1);
 	});
 });
 

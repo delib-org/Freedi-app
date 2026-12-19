@@ -37,6 +37,7 @@ import { LazyStudentScreen } from './studentScreen/LazyStudentScreen';
 import { OpeningPanel } from './OpeningPanel';
 import { ProjectorPick } from './ProjectorPick';
 import { readClassCode, studentJoinUrl } from './planHelpers';
+import { SideQuestionPanel } from './SideQuestionPanel';
 import { SupportPanel } from './SupportPanel';
 import { TablesBoard } from './TablesBoard';
 import { WhatTheyWrote } from './WhatTheyWrote';
@@ -123,6 +124,7 @@ export function board(
 
 	return [
 		decisionCard(status, stepKey, challenge, proposals),
+		stepKey === 'side' && main ? m(SideQuestionPanel, { main }) : null,
 		m(TablesBoard, {
 			mainId: mid,
 			tables: classState.tables,
