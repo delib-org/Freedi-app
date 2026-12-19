@@ -110,6 +110,17 @@ describe('forced delete of a lesson', () => {
 		expect(fake.read(`statements/${HOME}`)).toBeDefined();
 	});
 
+	it.each(['agreementBallot', 'researchValidity'])(
+		'refuses a question dressed as an old lesson that carries %s',
+		async (field) => {
+			const fake = new FakeFirestore();
+			seedLesson(fake, 'old', { parentId: 'top', planId: null });
+			fake.seed('statements/old', { ...(fake.read('statements/old') as Data), [field]: {} });
+			await refused(run(fake, TEACHER, lesson('old')), 'failed-precondition', 'not-deletable');
+			expect(fake.read('statements/old-a')).toBeDefined();
+		},
+	);
+
 	it('without force a running lesson is still refused', async () => {
 		const fake = new FakeFirestore();
 		seedLesson(fake, 'l1', { settings: { lessonRemovedAt: 5 } });

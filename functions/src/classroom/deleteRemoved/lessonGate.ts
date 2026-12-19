@@ -20,9 +20,17 @@ import { ClassroomError } from '../classroomErrors';
 
 const TOP_LEVEL = 'top';
 
+/** Records the rules keep even from the question's creator (statements `allow delete`). */
+const KEPT_RECORDS = ['agreementBallot', 'researchValidity'] as const;
+
+/** An old lesson: top level, no plan link, and not a question whose records must stay. */
+function isOldLesson(main: Statement): boolean {
+	return main.parentId === TOP_LEVEL && !KEPT_RECORDS.some((field) => field in main);
+}
+
 /** What a forced delete asks of a lesson: a real one, made by the actor. Its state does not matter. */
 export function assertForceDeletableLesson(main: Statement, actorUid: string): void {
-	if (!isClassLesson(main) || !(isHomeId(main.parentId) || main.parentId === TOP_LEVEL)) {
+	if (!isClassLesson(main) || !(isHomeId(main.parentId) || isOldLesson(main))) {
 		throw new ClassroomError('failed-precondition', 'This is not a lesson', 'not-deletable');
 	}
 	if (main.creatorId !== actorUid) {
