@@ -263,3 +263,16 @@ Investigation questions: 3–8 by design, in the teacher's order (drag or arrows
 ## 12. Handoff to UX
 Fixed here: the four parts, their order and contents; what is open and what is behind "עוד אפשרויות"; the summary line on each closed group; the game note; the labels in §5; the defaults; the index; the same structure on the lesson route.
 Yours: how parts and "חסר / לא חובה" look; whether the index is chips, a side list or both; whether the bar sticks; how the inline start form appears; how "הכול נשמר" reads beside "+ שיעור עם כיתה"; reorder affordance on phone.
+
+## The side question, also during the game (2026-12-19)
+Tal asked to write the question of "בחירת צד" from the teacher panel, and to show it as the title.
+- One field, three places to see it: `sideQuestion` on the game. Empty = the usual question (`side.title`).
+- **Planning**: first field of "2. שני הצדדים", in the open (it was behind "more options").
+- **Teacher panel, at "בחירת צד"**: the question is the title above the class; "כתיבת שאלה" (or "שינוי השאלה") turns it into a field in place, Enter saves, Escape leaves. Changing it during a game changes that game only, never the plan. Votes for a side stay.
+- **Students**: the title of the screen (the same big question heading as at the tables). **Projector**: the title, as before.
+
+| Key | HE | EN |
+|---|---|---|
+| `console.side_question.write` | כתיבת שאלה | Write a question |
+| `console.side_question.change` | שינוי השאלה | Change the question |
+| `console.side_question.save` | שמירה | Save |

@@ -142,6 +142,7 @@ export const SideView: m.Component<StepAttrs> = {
 			{
 				headerLine: stepLabel('side'),
 				instruction: sideQuestionOf(vnode.attrs.main),
+				questionHeading: true,
 				action: frozen
 					? m(
 							'p.side-step__locked',

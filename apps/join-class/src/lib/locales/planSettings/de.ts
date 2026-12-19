@@ -30,7 +30,6 @@ const planSettings: Record<string, string> = {
 	'plan.sides.help':
 		'Zuerst wählt jede Person eine Seite. So sitzen an jedem Tisch Lernende beider Seiten.',
 	'plan.sides.empty_note': 'Bleibt es leer, sehen die Lernenden nur „Seite A“ und „Seite B“.',
-	'plan.sides.question_default': 'Die übliche Frage',
 	'plan.details.claim_a': 'Was Seite A sagt',
 	'plan.details.claim_b': 'Was Seite B sagt',
 	'plan.details.claim_a.placeholder': 'z. B. Wir sollten es einer Lehrkraft sagen',
@@ -67,6 +66,10 @@ const planSettings: Record<string, string> = {
 	'plan.save': 'Speichern',
 	'plan.saved': 'Alles gespeichert',
 	'teacher.row.plan': 'Das Spiel planen',
+	// The side question on the console, at "Choosing a side".
+	'console.side_question.write': 'Frage schreiben',
+	'console.side_question.change': 'Frage ändern',
+	'console.side_question.save': 'Speichern',
 };
 
 export default planSettings;

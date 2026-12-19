@@ -30,7 +30,6 @@ const planSettings: Record<string, string> = {
 	'plan.sides.help':
 		'Eerst kiest elke leerling een kant. Zo zitten aan elke tafel leerlingen van beide kanten.',
 	'plan.sides.empty_note': 'Blijft dit leeg, dan zien de leerlingen alleen „Kant A” en „Kant B”.',
-	'plan.sides.question_default': 'De gewone vraag',
 	'plan.details.claim_a': 'Wat kant A zegt',
 	'plan.details.claim_b': 'Wat kant B zegt',
 	'plan.details.claim_a.placeholder': 'Bijvoorbeeld: We moeten het aan een docent vertellen',
@@ -67,6 +66,10 @@ const planSettings: Record<string, string> = {
 	'plan.save': 'Opslaan',
 	'plan.saved': 'Alles opgeslagen',
 	'teacher.row.plan': 'Het spel plannen',
+	// The side question on the console, at "Choosing a side".
+	'console.side_question.write': 'Een vraag schrijven',
+	'console.side_question.change': 'De vraag wijzigen',
+	'console.side_question.save': 'Opslaan',
 };
 
 export default planSettings;

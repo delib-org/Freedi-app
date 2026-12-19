@@ -30,7 +30,6 @@ const planSettings: Record<string, string> = {
 	'plan.sides.help':
 		'اول هر دانش‌آموز یک سمت را انتخاب می‌کند. این‌طور سر هر میز دانش‌آموزانی از هر دو سمت می‌نشینند.',
 	'plan.sides.empty_note': 'اگر خالی بماند، دانش‌آموزان فقط «سمت الف» و «سمت ب» را می‌بینند.',
-	'plan.sides.question_default': 'پرسش معمول',
 	'plan.details.claim_a': 'سمت الف چه می‌گوید',
 	'plan.details.claim_b': 'سمت ب چه می‌گوید',
 	'plan.details.claim_a.placeholder': 'مثلاً: باید به معلم بگوییم',
@@ -68,6 +67,10 @@ const planSettings: Record<string, string> = {
 	'plan.save': 'ذخیره',
 	'plan.saved': 'همه‌چیز ذخیره شد',
 	'teacher.row.plan': 'برنامه‌ریزی بازی',
+	// The side question on the console, at "Choosing a side".
+	'console.side_question.write': 'نوشتن پرسش',
+	'console.side_question.change': 'تغییر پرسش',
+	'console.side_question.save': 'ذخیره',
 };
 
 export default planSettings;

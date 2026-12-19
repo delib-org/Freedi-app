@@ -29,7 +29,6 @@ const planSettings: Record<string, string> = {
 	'plan.intro.video.invalid': 'הקישור לא עובד. הדביקו קישור מ־YouTube.',
 	'plan.sides.help': 'בהתחלה כל תלמיד בוחר צד. כך בכל שולחן יושבים תלמידים משני הצדדים.',
 	'plan.sides.empty_note': 'אם משאירים ריק, התלמידים רואים רק „צד א׳” ו„צד ב׳”.',
-	'plan.sides.question_default': 'השאלה הרגילה',
 	'plan.details.claim_a': 'מה צד א׳ אומר',
 	'plan.details.claim_b': 'מה צד ב׳ אומר',
 	'plan.details.claim_a.placeholder': 'למשל: צריך לספר למורה',
@@ -65,6 +64,10 @@ const planSettings: Record<string, string> = {
 	'plan.save': 'שמירה',
 	'plan.saved': 'הכול נשמר',
 	'teacher.row.plan': 'תכנון המשחק',
+	// The side question on the console, at "Choosing a side".
+	'console.side_question.write': 'כתיבת שאלה',
+	'console.side_question.change': 'שינוי השאלה',
+	'console.side_question.save': 'שמירה',
 };
 
 export default planSettings;

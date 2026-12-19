@@ -91,6 +91,7 @@ export function sideSample(main: Statement): m.Children {
 		{
 			headerLine: stepLabel('side'),
 			instruction: sideQuestionOf(main),
+			questionHeading: true,
 			action: disabledButton(t('side.confirm')),
 		},
 		m(SideSlider, {
