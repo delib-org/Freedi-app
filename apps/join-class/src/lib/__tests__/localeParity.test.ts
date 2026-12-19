@@ -6,9 +6,19 @@ import de from '@/lib/locales/de';
 import es from '@/lib/locales/es';
 import fa from '@/lib/locales/fa';
 import nl from '@/lib/locales/nl';
+import teacherEn from '@/lib/locales/teacher/teacher-en';
+import teacherHe from '@/lib/locales/teacher/teacher-he';
+import teacherAr from '@/lib/locales/teacher/teacher-ar';
+import teacherDe from '@/lib/locales/teacher/teacher-de';
+import teacherEs from '@/lib/locales/teacher/teacher-es';
+import teacherFa from '@/lib/locales/teacher/teacher-fa';
+import teacherNl from '@/lib/locales/teacher/teacher-nl';
 
-function missingFrom(dictionary: Record<string, string>): string[] {
-	return Object.keys(en).filter((key) => !(key in dictionary));
+function missingFrom(
+	dictionary: Record<string, string>,
+	source: Record<string, string> = en,
+): string[] {
+	return Object.keys(source).filter((key) => !(key in dictionary));
 }
 
 describe('locale parity', () => {
@@ -20,6 +30,13 @@ describe('locale parity', () => {
 		const others = { ar, de, es, fa, nl };
 		for (const [lang, dictionary] of Object.entries(others)) {
 			expect({ lang, missing: missingFrom(dictionary) }).toEqual({ lang, missing: [] });
+		}
+	});
+
+	it('the teacher words have every English key in every language', () => {
+		const teacher = { teacherHe, teacherAr, teacherDe, teacherEs, teacherFa, teacherNl };
+		for (const [lang, dictionary] of Object.entries(teacher)) {
+			expect({ lang, missing: missingFrom(dictionary, teacherEn) }).toEqual({ lang, missing: [] });
 		}
 	});
 });

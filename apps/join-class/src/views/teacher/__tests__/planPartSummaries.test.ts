@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 // i18n loads its dictionaries lazily in the browser; here the English one stands in.
 vi.mock('@/lib/i18n', async () => {
-	const en = (await import('@/lib/locales/en')).default as Record<string, string>;
+	const en: Record<string, string> = {
+		...(await import('@/lib/locales/en')).default,
+		...(await import('@/lib/locales/teacher/teacher-en')).default,
+	};
 	const t = (key: string, params?: Record<string, string | number>): string =>
 		Object.entries(params ?? {}).reduce(
 			(text, [k, v]) => text.replace(`{{${k}}}`, String(v)),

@@ -4,7 +4,7 @@ import './styles/global.scss';
 import { initSentry, setSentryUser } from '@/lib/sentry';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
-import { initI18n } from '@/lib/i18n';
+import { initI18n, loadTeacherWords } from '@/lib/i18n';
 import { applySurfaceOf } from '@/lib/surface';
 import { withSurface } from '@/lib/surfaceRoutes';
 import { mountAccessibilityWidget } from '@/components/AccessibilityWidget';
@@ -79,7 +79,7 @@ function teacherRoute(load: () => Promise<m.ComponentTypes>): m.RouteResolver {
 					return { view: () => null };
 				}
 
-				return load();
+				return Promise.all([load(), loadTeacherWords()]).then(([screen]) => screen);
 			});
 		},
 	};

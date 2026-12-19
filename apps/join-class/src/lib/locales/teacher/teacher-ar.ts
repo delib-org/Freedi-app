@@ -1,0 +1,20 @@
+// Words only teacher screens draw, fetched with the first teacher screen (lib/i18n.ts)
+// so a student never downloads them. Laid over the base dictionary.
+
+import teacherBase from '../teacherBase/ar';
+import consoleUi from '../consoleUi/ar';
+import planSettings from '../planSettings/ar';
+import classBar from '../classBar/ar';
+import permanentDelete from '../permanentDelete/ar';
+import teacherHome from '../teacherHome/ar';
+
+const teacherAr: Record<string, string> = {
+	...consoleUi,
+	...teacherBase,
+	...planSettings,
+	...classBar,
+	...permanentDelete,
+	...teacherHome,
+};
+
+export default teacherAr;

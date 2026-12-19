@@ -1,13 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import he from '@/lib/locales/he';
-import en from '@/lib/locales/en';
-import ar from '@/lib/locales/ar';
-import de from '@/lib/locales/de';
-import es from '@/lib/locales/es';
-import fa from '@/lib/locales/fa';
-import nl from '@/lib/locales/nl';
+import { ar, de, en, es, fa, he, nl } from '@/lib/__tests__/allWords';
 import { consoleViewOf } from '../../consoleView';
 import { sampleMates, sampleProposals, sampleResults } from '../sampleData';
 

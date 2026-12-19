@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import en from '@/lib/locales/en';
-import he from '@/lib/locales/he';
-import ar from '@/lib/locales/ar';
-import de from '@/lib/locales/de';
-import es from '@/lib/locales/es';
-import fa from '@/lib/locales/fa';
-import nl from '@/lib/locales/nl';
+import { ar, de, en, es, fa, he, nl } from '@/lib/__tests__/allWords';
 import { gatePercent } from '@/lib/classroom/gatePercent';
 import { consoleStepLabelKey } from '@/lib/classroom/consoleStepLabel';
 
