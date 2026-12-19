@@ -9,6 +9,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/deferWork', () => ({ afterLoad: (): void => undefined }));
 
+// Mithril keeps the requestAnimationFrame it finds when it first loads. Node has
+// none, so a redraw after a language change would throw outside any test.
+vi.hoisted(() => {
+	globalThis.requestAnimationFrame = (callback: FrameRequestCallback): number => {
+		setTimeout(() => callback(0), 0);
+
+		return 0;
+	};
+});
+
 const STORAGE_KEY = 'freedi_joinclass_lang';
 
 interface Browser {
