@@ -147,7 +147,7 @@ eq('an unknown tag is refused', await refuses(callable('agoraLibraryPublish', { 
 eq('a cover from someone else folder is refused', await refuses(callable('agoraLibraryPublish', { ...publishBody, coverUrl: 'https://evil.example.com/agora/x/y.png' }, author.idToken), /cover/i), true);
 
 step('D2. AI cover: generated from the scenario, limited per teacher per day');
-// Real OpenAI image call when the functions env has a key (about 20 s, ~USD 0.015 each);
+// Real OpenAI image call when the functions env has a key (about 10 s, ~USD 0.034 each);
 // with AGORA_COVER_STUB=1 on the functions emulator a fixed swatch is painted instead.
 const genBody = { scenarioId: pkgId, summary };
 eq('outsider cannot generate', await refuses(callable('agoraLibraryGenerateCover', genBody, outsider.idToken), /PERMISSION_DENIED|approved/i), true);

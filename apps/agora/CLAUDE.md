@@ -206,9 +206,9 @@ words in `lib/scenarioLibrary/strings*.ts` (merged into `i18n.ts`), styles
   emulator DB and `OPENAI_API_KEY` in `functions/.env`.
 - **Cover (P3).** `agoraLibraryGenerateCover` paints a cover from the
   scenario's own words (never student data): scene brief via `WORKER_MODEL`,
-  moderation check, then `gpt-image-1-mini` 1536x1024 medium webp
+  moderation check, then `gpt-image-2.6-flare` 1536x1024 medium webp
   (`COVER_IMAGE` in `libraryCover.ts`, override with `AGORA_COVER_IMAGE_MODEL`;
-  about USD 0.015 an image, from published pricing, not fetched live), stored
+  about USD 0.034 an image, measured Dec 2026, not fetched live), stored
   under `agora/{id}/library-cover-ai-*.webp`. 10 a teacher a day on the approval
   marker (`AGORA_LIBRARY.COVERS_PER_DAY`). Provider seam `libraryCoverProvider.ts`
   (stubbed in jest; `AGORA_COVER_STUB=1` on the functions emulator, no network).
