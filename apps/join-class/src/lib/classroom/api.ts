@@ -67,7 +67,7 @@ import type {
 import type { HttpsCallableOptions } from 'firebase/functions';
 import { functions, httpsCallable } from '../firebase';
 import { captureException } from '../sentry';
-import { isRaceRefusal } from './turnMoment';
+import { isAlreadySplit, isExpectedRefusal } from './turnMoment';
 
 /** Deleting a game with many answers takes minutes: wait as long as the server allows itself. */
 const DELETE_TIMEOUT_MS = 540_000;
@@ -85,14 +85,15 @@ export async function call<Req, Res>(
 	name: string,
 	payload: Req,
 	options?: HttpsCallableOptions,
+	isExpected: (error: unknown) => boolean = isExpectedRefusal,
 ): Promise<Res> {
 	try {
 		const result = await httpsCallable<Req, Res>(functions, name, options)(payload);
 
 		return result.data;
 	} catch (error) {
-		// "Someone was first" is an expected race the screen already shows, not a failure.
-		if (!isRaceRefusal(error)) captureException(error, { operation: `classroom.${name}` });
+		// "Someone was first" is an expected refusal the screen already shows, not a failure.
+		if (!isExpected(error)) captureException(error, { operation: `classroom.${name}` });
 		throw error;
 	}
 }
@@ -101,7 +102,13 @@ export async function call<Req, Res>(
 export function classAssignTables(
 	req: ClassAssignTablesRequest,
 ): Promise<ClassAssignTablesResponse> {
-	return call('classAssignTables', req);
+	// Without `replace`, "already set" is what the teacher asked for (consoleActions treats it as done).
+	return call(
+		'classAssignTables',
+		req,
+		undefined,
+		(error) => req.replace !== true && isAlreadySplit(error),
+	);
 }
 
 /** Admin: move one student to table `toTable` (1-based) or unseat with `null`. */

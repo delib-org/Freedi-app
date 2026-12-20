@@ -11,7 +11,7 @@ vi.mock('../../firebase', () => ({
 }));
 vi.mock('../../sentry', () => ({ captureException }));
 
-import { classTableStep } from '../api';
+import { classAssignTables, classTableStep } from '../api';
 
 const refusal = (reason: string): Error =>
 	Object.assign(new Error('refused'), { details: { reason } });
@@ -33,5 +33,25 @@ describe('a refused classroom call', () => {
 		expect(captureException).toHaveBeenCalledWith(expect.any(Error), {
 			operation: 'classroom.classTableStep',
 		});
+	});
+
+	it('is not reported when a tablemate used the question first (Sentry FREEDI-APP-40)', async () => {
+		callable.mockRejectedValue(refusal('question-used'));
+
+		await expect(
+			classTableStep({ tableId: 't', action: 'claimTurn', fromTurn: 1, questionId: 'q' }),
+		).rejects.toThrow();
+		expect(captureException).not.toHaveBeenCalled();
+	});
+
+	it('is not reported when a split finds the tables already set (Sentry FREEDI-APP-3Z)', async () => {
+		const alreadySet = Object.assign(new Error('set'), { code: 'functions/already-exists' });
+		callable.mockRejectedValue(alreadySet);
+
+		await expect(classAssignTables({ mainId: 'm', replace: false })).rejects.toBe(alreadySet);
+		expect(captureException).not.toHaveBeenCalled();
+
+		await expect(classAssignTables({ mainId: 'm', replace: true })).rejects.toBe(alreadySet);
+		expect(captureException).toHaveBeenCalledTimes(1);
 	});
 });

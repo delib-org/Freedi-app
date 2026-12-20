@@ -36,6 +36,7 @@ import {
 	predictTableAction,
 } from '@/lib/classroom/tableOptimism';
 import { serverNow } from '@/lib/classroom/serverClock';
+import { isAlreadySplit } from '@/lib/classroom/turnMoment';
 import { getUserState } from '@/lib/user';
 import {
 	getMainStatement,
@@ -93,11 +94,6 @@ function guardedAct(
 const PLENUM_PATCH = {
 	statementSettings: { roundPhase: 'improve' },
 } as Partial<Statement>;
-
-/** Tables already exist: the callable refuses a split without `replace` (a race with another tab). */
-function isAlreadySplit(error: unknown): boolean {
-	return (error as { code?: unknown } | null)?.code === 'functions/already-exists';
-}
 
 /**
  * Seat the class when a step opens and it has no tables (IA 25.3). The step has
