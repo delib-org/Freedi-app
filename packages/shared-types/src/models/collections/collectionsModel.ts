@@ -159,6 +159,9 @@ export enum Collections {
     odysseyFeedback = 'odysseyFeedback',
     odysseyRateLimits = 'odysseyRateLimits',
 
+    // Feedback tab (submitAppFeedback). Server only: holds phone numbers and addresses.
+    appFeedback = 'appFeedback',
+
     // WizCol Studio — consultant organizations (Cloud-Function-only writes)
     organizations = 'organizations',
     organizationMembers = 'organizationMembers',

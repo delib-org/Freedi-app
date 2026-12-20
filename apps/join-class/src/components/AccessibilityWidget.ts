@@ -14,6 +14,7 @@
  */
 
 import { a11yStore } from '../lib/accessibility';
+import { isSpotTaken } from '../lib/clearSpot';
 import { clampTop, firstClearTop, readSavedTop, saveTop } from '../lib/a11yPlacement';
 import {
 	t,
@@ -31,10 +32,6 @@ const PLACEMENT_STEP_PX = 48;
 const PLACEMENT_TOP_MIN_PX = 8;
 const PLACEMENT_BOTTOM_GAP_PX = 100;
 const PLACEMENT_DEBOUNCE_MS = 300;
-/** Heights inside the 44 px tab that are probed for something pressable beneath it. */
-const PLACEMENT_PROBES_PX = [4, 22, 40];
-const PRESSABLE =
-	'a[href], button, input, select, textarea, summary, label, [role="button"], [role="tab"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])';
 
 // --------------------------------------------------------------------------
 // SVG icons (inlined to avoid any asset pipeline dependency)
@@ -64,25 +61,6 @@ const LIGHT_CONTRAST_SVG = `
      aria-hidden="true" focusable="false" width="18" height="18">
   <circle cx="12" cy="12" r="10"/>
 </svg>`;
-
-/** True when a line of the element's own text is drawn at this point (not just its empty padding). */
-function hasTextAt(el: Element, x: number, y: number): boolean {
-	try {
-		for (const node of Array.from(el.childNodes)) {
-			if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
-			const range = document.createRange();
-			range.selectNodeContents(node);
-			const hit = Array.from(range.getClientRects()).some(
-				(r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom,
-			);
-			if (hit) return true;
-		}
-	} catch {
-		// no layout (a test DOM): nothing can be said to be under the tab
-	}
-
-	return false;
-}
 
 function safeStorage(): Storage | null {
 	try {
@@ -539,17 +517,8 @@ export class AccessibilityWidget {
 	// --------------------------------------------------------------------------
 	private isBlockedAt(top: number): boolean {
 		const rect = this.triggerBtn.getBoundingClientRect();
-		const x = rect.left + rect.width / 2;
 
-		return PLACEMENT_PROBES_PX.some((offset) =>
-			document
-				.elementsFromPoint(x, top + offset)
-				.some(
-					(el) =>
-						!this.root.contains(el) &&
-						(el.closest(PRESSABLE) !== null || hasTextAt(el, x, top + offset)),
-				),
-		);
+		return isSpotTaken({ x: rect.left + rect.width / 2, top, own: this.root });
 	}
 
 	private placeClear(): void {

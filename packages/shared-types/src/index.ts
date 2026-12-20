@@ -1026,6 +1026,9 @@ export * from './models/agora';
 // Israeli Odyssey pre-election civic-voice game
 export * from './models/odyssey';
 
+// Feedback tab: what a user sends from inside an app
+export * from './models/appFeedback';
+
 export * from './models/covenant/covenant';
 
 export * from './models/covenant/deliberation';

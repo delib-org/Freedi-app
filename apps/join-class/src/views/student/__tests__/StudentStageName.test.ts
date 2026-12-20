@@ -13,7 +13,7 @@ vi.mock('@/lib/classroom/listeners', () => ({}));
 vi.mock('@/lib/classroom/studentNotices', () => ({ startStudentNotices: vi.fn() }));
 vi.mock('@/lib/user', () => ({ getUserState: () => userState }));
 vi.mock('@/lib/store', () => ({ getCustomDisplayName: () => deviceName }));
-vi.mock('@/lib/studentStage', () => ({ setStudentStage: vi.fn() }));
+vi.mock('@/lib/studentStage', () => ({ setStudentStage: vi.fn(), setStudentOffStage: vi.fn() }));
 vi.mock('@/lib/lessonCore', () => ({ lessonStatusOfMain: () => 'live' }));
 vi.mock('@/lib/lesson', () => ({
 	lessonStepOf: () => ({ key: 'summary', index: 7 }),

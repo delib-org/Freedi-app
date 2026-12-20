@@ -110,6 +110,8 @@ export const RATE_BUDGETS = {
 
 	addEmailSubscriber: emailBudget('addEmailSubscriber', 10, 5000, EMAIL_IP_HOUR),
 	addFeedback: emailBudget('addFeedback', 5, 200, EMAIL_IP_HOUR),
+	// A whole class may send at once from one address; the daily ceiling guards the mail account.
+	submitAppFeedback: emailBudget('submitAppFeedback', 5, 300, EMAIL_IP_HOUR),
 	sendEmailToSubscribers: emailBudget('sendEmailToSubscribers', 5, 100),
 
 	// Class (apps/join-class), per uid + lesson. Each post/edit/reply is an AI language
