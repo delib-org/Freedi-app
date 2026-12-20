@@ -14,6 +14,7 @@ import type {
 	ClassTable,
 	ClassTableMarker,
 	Creator,
+	LessonStepKey,
 	Statement,
 	StatementSubscription,
 } from '@freedi/shared-types';
@@ -133,19 +134,23 @@ function penTableOf(
 	return tableRef(firestore, sub.tableId);
 }
 
+/** The steps whose phone screen has a box for a new proposal (WritePanel in apps/join-class). */
+const STUDENT_WRITING_STEPS: ReadonlySet<LessonStepKey> = new Set(['proposals', 'allProposals']);
+
 /**
- * The pen exists only at Proposals (tablePen.ts: "The pen is only used at Proposals"), and a
- * student writes only while holding it. So at any other step of a planned lesson a student has
- * no pen and no way to write: refuse, instead of letting a direct call skip the pen (class
- * pentest L-5). A teacher acts for students at any step. A lesson with no plan has no steps,
- * tables or pen at all (an old top-level lesson), so it is left as it was.
+ * A student sends at Proposals, holding the table's pen (`penTableOf`), and at All proposals,
+ * where there is no pen: "write my proposal" stays open there until the vote opens, for whoever
+ * did not send in time. At any other step of a planned lesson there is no box, so a direct call
+ * is refused (class pentest L-5). The limit and the language check hold at both. A teacher acts
+ * for students at any step. A lesson with no plan has no steps, tables or pen at all (an old
+ * top-level lesson), so it is left as it was.
  */
 function assertProposalsOpenForStudent(main: Statement, teacher: boolean): void {
 	const step = lessonStepOf(main);
-	if (teacher || step === null || step === 'proposals') return;
+	if (teacher || step === null || STUDENT_WRITING_STEPS.has(step)) return;
 	throw new ClassroomError(
 		'failed-precondition',
-		'The pen is only used at Proposals',
+		'Proposals are not open at this step',
 		'not-writing',
 	);
 }
