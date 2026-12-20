@@ -169,6 +169,13 @@ async function fillFromSignIn(
 	}
 }
 
+/** Every system admin: they decide the requests no coordinator is there to decide */
+export async function systemAdminUids(): Promise<string[]> {
+	const snap = await db.collection(Collections.users).where('systemAdmin', '==', true).get();
+
+	return snap.docs.map((doc) => doc.id);
+}
+
 /** School docs by id (missing ones left out) */
 export async function schoolsById(ids: readonly string[]): Promise<Map<string, AgoraSchool>> {
 	const unique = [...new Set(ids.filter(Boolean))];

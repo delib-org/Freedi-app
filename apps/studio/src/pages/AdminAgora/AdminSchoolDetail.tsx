@@ -18,6 +18,7 @@ import SchoolSupervisors, { type TeacherOption } from './SchoolSupervisors';
 import TeachersTable from './sections/TeachersTable';
 import TeachThisClass from './sections/TeachThisClass';
 import SchoolTeachers from './sections/SchoolTeachers';
+import WaitingRequests from './sections/WaitingRequests';
 import ClassActions from './sections/ClassActions';
 import ArchivedClasses from './sections/ArchivedClasses';
 import { LoadError, PrivacyNote, TruncatedNote } from './sections/LoadState';
@@ -177,6 +178,7 @@ export default function AdminSchoolDetail() {
 		>
 			{school.city && <p className={styles.meta}>{school.city}</p>}
 
+			<WaitingRequests schoolId={school.schoolId} onApproved={refreshConsole} />
 			<SchoolTeachers school={school} names={teacherNames} onChanged={refreshConsole} />
 			<SignUpLink schoolId={school.schoolId} />
 			<SchoolSupervisors

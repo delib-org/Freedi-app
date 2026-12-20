@@ -160,17 +160,21 @@ export async function sendDecisionEmail(
 	);
 }
 
-/** To each coordinator of the request's school: a new teacher request waits for them */
+/**
+ * To each person who may decide it: a new teacher request waits for them.
+ * `studioBase` is their own door in Studio (coordinators and admins differ).
+ */
 export async function sendNewRequestEmails(
 	request: AgoraAccessRequest,
 	schoolName: string,
-	coordinatorUids: readonly string[],
+	approverUids: readonly string[],
+	studioBase: '/agora' | '/admin/agora' = '/agora',
 ): Promise<number> {
-	if (coordinatorUids.length === 0) return 0;
-	const people = await applicantInfo(coordinatorUids);
-	const url = `${getStudioBaseUrl()}/agora/requests/${encodeURIComponent(request.requestId)}`;
+	if (approverUids.length === 0) return 0;
+	const people = await applicantInfo(approverUids);
+	const url = `${getStudioBaseUrl()}${studioBase}/requests/${encodeURIComponent(request.requestId)}`;
 	let sent = 0;
-	for (const uid of coordinatorUids) {
+	for (const uid of approverUids) {
 		const email = people.get(uid)?.email;
 		if (!email) continue;
 		const ok = await send(
@@ -181,7 +185,7 @@ export async function sendNewRequestEmails(
 				en: [`${request.fullName} asks for teacher access at ${schoolName}.`],
 				link: { url, he: 'לבקשה', en: 'Open the request' },
 			},
-			{ requestId: request.requestId, coordinatorUid: uid },
+			{ requestId: request.requestId, approverUid: uid },
 		);
 		if (ok) sent++;
 	}

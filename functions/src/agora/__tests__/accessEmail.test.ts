@@ -18,7 +18,7 @@ jest.mock('../accessRequests', () => ({
 	applicantInfo: async () => new Map([['u1', { email: 'dana@school.org' }]]),
 }));
 
-import { sendDecisionEmail } from '../accessEmail';
+import { sendDecisionEmail, sendNewRequestEmails } from '../accessEmail';
 
 function requestOf(over: Partial<AgoraAccessRequest> = {}): AgoraAccessRequest {
 	return {
@@ -57,5 +57,23 @@ describe('sendDecisionEmail', () => {
 	it('keeps coordinators in Studio', async () => {
 		await sendDecisionEmail(requestOf({ role: 'supervisor' }), 'declined');
 		expect(sendMail.mock.calls[0][0].text).toContain('https://studio.example/agora');
+	});
+});
+
+describe('sendNewRequestEmails', () => {
+	beforeEach(() => {
+		sendMail.mockClear();
+	});
+
+	it("links a coordinator to the coordinator's request page", async () => {
+		expect(await sendNewRequestEmails(requestOf(), 'School 1', ['u1'])).toBe(1);
+		expect(sendMail.mock.calls[0][0].text).toContain('https://studio.example/agora/requests/r1');
+	});
+
+	it("links an admin to the admin's request page", async () => {
+		await sendNewRequestEmails(requestOf(), 'School 1', ['u1'], '/admin/agora');
+		expect(sendMail.mock.calls[0][0].text).toContain(
+			'https://studio.example/admin/agora/requests/r1',
+		);
 	});
 });
