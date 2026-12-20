@@ -70,3 +70,16 @@ export function isRaceRefusal(error: unknown): boolean {
 
 	return reason !== null && RACE_REASONS.has(reason);
 }
+
+/**
+ * A refusal the app is built to meet, so it is not reported as a failure: a lost race, or a
+ * question a tablemate used first (the screen says so and asks for another one).
+ */
+export function isExpectedRefusal(error: unknown): boolean {
+	return isRaceRefusal(error) || refusalReason(error) === 'question-used';
+}
+
+/** Tables already exist: the callable refuses a split without `replace` (a race with another tab). */
+export function isAlreadySplit(error: unknown): boolean {
+	return (error as { code?: unknown } | null)?.code === 'functions/already-exists';
+}
