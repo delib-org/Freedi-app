@@ -1,0 +1,244 @@
+// =============================================================================
+// The feedback tab and its dialog (docs/ia/join-class-feedback.md).
+// Loaded with components/feedback, after the page is idle.
+// =============================================================================
+
+// Mirrors .a11y-widget__trigger, on the other edge.
+.feedback-tab {
+  position: fixed;
+  // Under sheets, popups and the accessibility panel; over the page.
+  z-index: 30;
+  inset-inline-end: 0;
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  block-size: 44px;
+  padding: 0 var(--space-sm);
+  border: 2px solid var(--paper);
+  border-inline-end: none;
+  border-start-start-radius: var(--radius-full);
+  border-end-start-radius: var(--radius-full);
+  background: var(--teal-600);
+  color: var(--text-inverse);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  // Until a clear spot is found (and where there is none) the tab is not there at all.
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.32s ease-in-out,
+    top 0.32s ease-in-out;
+
+  &--placed {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  &:hover {
+    background: var(--teal-700);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  // On a phone the margin has room for the icon only.
+  &__word {
+    display: none;
+  }
+
+  &__dot {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: 6px;
+    inline-size: 10px;
+    block-size: 10px;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    background: var(--terra-600);
+  }
+
+  @media (min-width: 1200px) {
+    padding-inline: var(--space-md) var(--space-sm);
+
+    &__word {
+      display: inline;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+:root[data-high-contrast] .feedback-tab {
+  border-color: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.feedback {
+  position: fixed;
+  inset: 0;
+  inline-size: min(480px, calc(100% - 24px));
+  max-block-size: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+
+  &::backdrop {
+    background: var(--bg-overlay);
+  }
+
+  &__panel {
+    padding: var(--space-md);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__close {
+    inline-size: 44px;
+    block-size: 44px;
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--bg-subtle);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  &__note,
+  &__error,
+  &__thanks {
+    margin: 0;
+  }
+
+  &__note {
+    color: var(--ink-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  &__thanks {
+    margin-block-start: var(--space-sm);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    outline: none;
+  }
+
+  &__error {
+    color: var(--danger);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__field {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+    min-inline-size: 0;
+  }
+
+  &__label,
+  &__legend {
+    padding: 0;
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__contact {
+    display: grid;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  &__contact &__label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__legend {
+    margin-block-end: var(--space-sm);
+  }
+
+  &__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
+
+  &__input {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: var(--space-sm);
+    border: 1.5px solid var(--border-medium);
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font: inherit;
+    // iOS zooms the page in on a field whose text is smaller than 16px.
+    font-size: max(16px, 1rem);
+
+    // Numbers and addresses run left to right, but sit where the form's text starts.
+    [dir='rtl'] &[dir='ltr'] {
+      text-align: right;
+    }
+
+    &[aria-invalid] {
+      border-color: var(--danger);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    // Each line, and the placeholder, runs by its own language.
+    &--message {
+      unicode-bidi: plaintext;
+      text-align: start;
+      resize: vertical;
+    }
+  }
+
+  &__close:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+@media print {
+  .feedback-tab {
+    display: none;
+  }
+}
+
+:root:fullscreen .feedback-tab {
+  display: none;
+}

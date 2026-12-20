@@ -1,7 +1,7 @@
 import m from 'mithril';
 import { registerSW } from 'virtual:pwa-register';
 import './styles/global.scss';
-import { initSentry, setSentryUser } from '@/lib/sentry';
+import { captureException, initSentry, setSentryUser } from '@/lib/sentry';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
 import { initI18n, loadTeacherWords } from '@/lib/i18n';
@@ -85,6 +85,17 @@ function teacherRoute(load: () => Promise<m.ComponentTypes>): m.RouteResolver {
 	};
 }
 
+/** The feedback tab is not part of the first paint, and the student entry has no room for it. */
+function mountFeedbackWhenIdle(): void {
+	afterLoad(() => {
+		import('@/components/feedback/mountFeedback')
+			.then(({ mountFeedback }) => mountFeedback())
+			.catch((error: unknown) => {
+				captureException(error, { operation: 'feedback.mount' });
+			});
+	});
+}
+
 const root = document.getElementById('app');
 
 // Mount once the active language's dictionary is in hand. Every view calls
@@ -97,6 +108,7 @@ i18nReady.then(() => {
 	// The accessibility widget lives outside Mithril's redraw loop and reads
 	// translated aria-labels at construction time.
 	mountAccessibilityWidget();
+	mountFeedbackWhenIdle();
 
 	if (!root) return;
 

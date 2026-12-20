@@ -1488,6 +1488,9 @@ export { covenantWorkflow } from './fn_covenant';
 // join-class classroom engine (lane C1 adds its callables inside ./classroom only)
 export * from './classroom';
 
+// Feedback tab: store what a user sent and email it
+export { submitAppFeedback } from './appFeedback';
+
 // Tables (table assignment): host + participant callables
 export * from './tableAssignment';
 

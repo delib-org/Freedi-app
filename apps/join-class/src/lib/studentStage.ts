@@ -19,6 +19,28 @@ export interface StageProgress {
 
 let currentProgress: StageProgress | null = null;
 
+/** What a student sees in place of a lesson step. The feedback tab reports it as the screen. */
+export type StudentOffStage =
+	| 'loading'
+	| 'nameGate'
+	| 'registeredGate'
+	| 'seatMoved'
+	| 'paused'
+	| 'ended';
+
+let offStage: StudentOffStage = 'loading';
+
+/** No step is on screen: no stage name, and the reason is kept for `studentScreen`. */
+export function setStudentOffStage(reason: StudentOffStage): void {
+	offStage = reason;
+	setStudentStage(null);
+}
+
+/** The step the student is on, or what stands in its place. */
+export function studentScreen(): LessonStepKey | StudentOffStage {
+	return currentStage ?? offStage;
+}
+
 /** `position` is the step's 0-based index in a lesson of `total` steps; omit it to show no progress. */
 export function setStudentStage(
 	key: LessonStepKey | null,

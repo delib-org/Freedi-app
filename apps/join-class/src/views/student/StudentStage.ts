@@ -3,7 +3,7 @@ import type { LessonStepKey, Statement } from '@freedi/shared-types';
 import { lessonStepOf, planStepKeys } from '@/lib/lesson';
 import { lessonStatusOfMain } from '@/lib/lessonCore';
 import { AllProposalsStep } from './steps/AllProposalsStep';
-import { setStudentStage } from '@/lib/studentStage';
+import { setStudentOffStage, setStudentStage } from '@/lib/studentStage';
 import { classState, watchClass } from '@/lib/classroom/classState';
 import { studentGateOf } from '@/lib/classroom/studentGate';
 import { stopClassOptions } from '@/lib/classroom/classOptionsStore';
@@ -118,7 +118,7 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 	view({ attrs }) {
 		const status = lessonStatusOfMain(attrs.main);
 		if (status === 'paused' || status === 'ended') {
-			setStudentStage(null);
+			setStudentOffStage(status);
 
 			return renderState(attrs.main, status);
 		}
@@ -133,11 +133,17 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			reenter: gateMemory.reenter,
 		});
 		if (gate !== 'none') {
-			setStudentStage(null);
-			if (gate === 'seat-moved') return m(SeatMoved, { key: 'seat-moved' });
+			if (gate === 'seat-moved') {
+				setStudentOffStage('seatMoved');
+
+				return m(SeatMoved, { key: 'seat-moved' });
+			}
 			if (gate === 'registered') {
+				setStudentOffStage('registeredGate');
+
 				return m(RegisteredNameGate, { mainId: attrs.main.statementId, key: 'registered-gate' });
 			}
+			setStudentOffStage('nameGate');
 
 			return m(NameGate, { mainId: attrs.main.statementId, key: 'name-gate' });
 		}

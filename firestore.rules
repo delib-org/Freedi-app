@@ -811,6 +811,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Feedback tab letters (submitAppFeedback callable only). They hold phone
+    // numbers and addresses, some of them minors', so no client may read them.
+    match /appFeedback/{feedbackId} {
+      allow read, write: if false;
+    }
+
     // Per-uid (and one `_global`) throttle counters for Odyssey server
     // functions. A client-writable counter is not a counter.
     match /odysseyRateLimits/{docId} {
