@@ -96,6 +96,18 @@ describe('agoraRequestAccess', () => {
 		);
 	});
 
+	it('tells the system admins when the school has no coordinator', async () => {
+		const path = `agoraSchools/${SCHOOL_A}`;
+		store.set(path, { ...store.get(path), supervisorMap: {} });
+		const requestId = await submitTeacher(APPLICANT, SCHOOL_A);
+		expect(sendNewRequestEmails).toHaveBeenCalledWith(
+			expect.objectContaining({ requestId }),
+			`School ${SCHOOL_A}`,
+			[ADMIN],
+			'/admin/agora',
+		);
+	});
+
 	it('returns the same pending request on a second tap (one per person, role and school)', async () => {
 		const first = await submitTeacher(APPLICANT, SCHOOL_A);
 		const second = await submitTeacher(APPLICANT, SCHOOL_A);
