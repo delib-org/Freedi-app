@@ -11,6 +11,7 @@ export const ALLOWED_ORIGINS = [
 	'https://join.wizcol.com',
 	'https://wizcol-join.web.app',
 	'https://wizcol-join.firebaseapp.com',
+	'https://mc.wizcol.com',
 	'https://sign-wizcol.web.app',
 	'https://sign.wizcol.com',
 	'https://sign-wizcol.firebaseapp.com',
