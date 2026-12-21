@@ -63,7 +63,7 @@ const words: Record<string, string> = {
 		'בכל קבוצה יושבים יחד תלמידים שבחרו צדדים שונים. מוצאים את השם ויושבים יחד.',
 	'needs.stage.talk_question': 'מה אתם צריכים מהפתרון?',
 	'needs.stage.ideas_question': 'איזה פתרון יענה על הצרכים?',
-	'needs.stage.speaking': 'לכל אחד {{time}}. מי שמודגש מדבר עכשיו.',
+	'needs.stage.speaking': 'השם המודגש מדבר עכשיו.',
 	'needs.sheet.move': 'העברה לקבוצה אחרת',
 	'needs.sheet.add': 'צירוף מי שבלי קבוצה',
 	'needs.sheet.free_pen': 'שחרור העט',

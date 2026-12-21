@@ -69,7 +69,7 @@ const words: Record<string, string> = {
 		'In elke groep zitten leerlingen die verschillende kanten kozen. Zoek je naam en ga bij elkaar zitten.',
 	'needs.stage.talk_question': 'Wat hebben jullie van de oplossing nodig?',
 	'needs.stage.ideas_question': 'Welke oplossing past bij de behoeften?',
-	'needs.stage.speaking': 'Ieder {{time}}. De gemarkeerde naam spreekt nu.',
+	'needs.stage.speaking': 'De gemarkeerde naam spreekt nu.',
 	'needs.sheet.move': 'Naar een andere groep',
 	'needs.sheet.add': 'Iemand zonder groep toevoegen',
 	'needs.sheet.free_pen': 'Pen vrijgeven',

@@ -27,7 +27,11 @@ export type Buckets = ReadonlyMap<string, MixBucket>;
 
 const allNames = (): number[] => Array.from({ length: GROUP_NAME_COUNT }, (_, i) => i);
 
-/** The whole class at once: every group mixes the buckets and gets a name of its own. */
+/**
+ * The whole class at once: every group mixes the buckets and gets a name of its own.
+ * The deal goes bucket by bucket, so its order would tell who chose what: the groups get their
+ * numbers, and the members their turns to speak, by lot.
+ */
 export function dealClass(
 	uids: readonly string[],
 	buckets: Buckets,
@@ -37,8 +41,8 @@ export function dealClass(
 	const students = uids.map((uid) => ({ uid, ...buckets.get(uid) }));
 	const names = shuffled(allNames(), rng);
 
-	return dealByBucket(students, size, order, rng).map(({ n, memberUids }, i) => ({
-		...newTable(mainId, n, memberUids, now),
+	return shuffled(dealByBucket(students, size, order, rng), rng).map(({ memberUids }, i) => ({
+		...newTable(mainId, i + 1, shuffled(memberUids, rng), now),
 		nameIndex: names[i % names.length],
 	}));
 }

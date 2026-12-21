@@ -70,7 +70,7 @@ const words: Record<string, string> = {
 		'In jeder Gruppe sitzen Schüler, die verschiedene Seiten gewählt haben. Findet euren Namen und setzt euch zusammen.',
 	'needs.stage.talk_question': 'Was braucht ihr von der Lösung?',
 	'needs.stage.ideas_question': 'Welche Lösung erfüllt die Bedürfnisse?',
-	'needs.stage.speaking': 'Je {{time}}. Wer hervorgehoben ist, spricht gerade.',
+	'needs.stage.speaking': 'Wer hervorgehoben ist, spricht gerade.',
 	'needs.sheet.move': 'In eine andere Gruppe',
 	'needs.sheet.add': 'Jemanden ohne Gruppe hinzufügen',
 	'needs.sheet.free_pen': 'Stift freigeben',

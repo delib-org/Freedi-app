@@ -63,7 +63,7 @@ const words: Record<string, string> = {
 		'في كل مجموعة طلاب اختاروا جوانب مختلفة. ابحثوا عن اسمكم واجلسوا معًا.',
 	'needs.stage.talk_question': 'ماذا تحتاجون من الحل؟',
 	'needs.stage.ideas_question': 'أي حل يلبّي الاحتياجات؟',
-	'needs.stage.speaking': 'لكل واحد {{time}}. الاسم المميّز يتحدث الآن.',
+	'needs.stage.speaking': 'الاسم المميّز يتحدث الآن.',
 	'needs.sheet.move': 'نقل إلى مجموعة أخرى',
 	'needs.sheet.add': 'إضافة من ليس في مجموعة',
 	'needs.sheet.free_pen': 'تحرير القلم',

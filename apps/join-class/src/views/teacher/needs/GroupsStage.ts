@@ -7,7 +7,6 @@ import { classState } from '@/lib/classroom/classState';
 import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers';
 import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
-import { digitsOf } from '@/lib/needs/clockView';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt, stepAt } from '@/lib/needs/gameState';
 import { groupName, membersOf } from '@/lib/needs/groups';
@@ -18,8 +17,6 @@ import type { StageAttrs } from './stages';
  * Steps 4, 5 and 7 on the stage: every group with its name, its table and its people. Names
  * only, never who stands where. While the groups talk, each card shows whose minute it is.
  */
-
-const MS_PER_SECOND = 1000;
 
 const inRound = (game: ClassNeedsGame): boolean => partAt(game)?.key === NEEDS_PART.round;
 
@@ -72,15 +69,10 @@ function heading({ game }: StageAttrs): m.Children {
 	const key = stepAt(game)?.key;
 	if (key === NEEDS_STEP_KEY.tables) return m('p.needs-line', t('needs.stage.groups_note'));
 	const question = key === NEEDS_STEP_KEY.needs ? 'talk_question' : 'ideas_question';
-	const { speakSeconds } = game.plan.rules;
-	const share = Math.min(
-		speakSeconds,
-		Math.floor(game.clock.plannedMs / MS_PER_SECOND / game.plan.rules.tableSize),
-	);
 
 	return m('.needs-groups-heading', [
 		m('p.needs-question', t(`needs.stage.${question}`)),
-		inRound(game) ? m('p.needs-line', t('needs.stage.speaking', { time: digitsOf(share) })) : null,
+		inRound(game) ? m('p.needs-line', t('needs.stage.speaking')) : null,
 	]);
 }
 

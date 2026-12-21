@@ -948,6 +948,8 @@ Demonstrable: a class is seated in named groups, each phone shows whose minute i
 **Built 2026-12-21.** What came out different from the lines above, and why:
 
 - The seats live in `seats/{seatPlan,seatStore,seatClass}.ts`. One transaction writes the tables and `game.groups` together, without a new `seq`; `game.enteredAt` tells who was seated after the class came to the step, so a latecomer speaks last (`lateCountOf`).
+- The deal goes side by side, so `dealClass` draws the numbers of the groups and the order inside each group by lot: the speaking order must not tell who chose what.
+- Moving a student out of a group in the middle of a round shares that round's time anew, so the speaker may change. Accepted: it is rare and the teacher's own act.
 - A latecomer joins the smallest suitable group. When every group already has one more than the group size, a new group opens.
 - Steps 5 to 9 refuse to open while there are no groups (`no-groups`). The teacher can divide the class again at step 4 only ("עוד"), and not once a group has written (`groups-write`).
 - The board is `GroupsStage.ts`. The sheet of a group is screen state in a native `<dialog>`, not a route: a change of route mounts the game screen again and empties the game store. `/t/:mid/table/:n` still opens it.

@@ -74,7 +74,9 @@ function sideQuestion({ main, game }: NeedsStepAttrs, state: LateState): m.Child
 				{
 					type: 'button',
 					'data-testid': 'late-join',
-					onclick: () => void askForSeat(state, state.side),
+					onclick: () => {
+						if (!state.asking) void askForSeat(state, state.side);
+					},
 				},
 				t('side.confirm'),
 			),
