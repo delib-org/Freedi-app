@@ -9,8 +9,12 @@ import {
 	subscribeSubQuestions,
 	setFollowLessonLanguage,
 } from '@/lib/store';
-import { checkAdminStatus, isAdmin } from '@/lib/admin';
+import { checkAdminStatus, isAdmin, probeAdminSubscription } from '@/lib/admin';
+import { initServerClock } from '@/lib/classroom/serverClock';
+import { prefetchFirstStepChunk } from '@/views/student/prefetchSteps';
 import { t } from '@/lib/i18n';
+import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
+import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/lib/entryProgress';
 import { SplashLoader } from '@/views/Splash';
 import { StudentStage } from '@/views/student/StudentStage';
 import { useStudentStage } from '@/views/student/useStudentStage';
@@ -34,6 +38,8 @@ let mainUnsub: Unsubscribe | null = null;
 let subUnsub: Unsubscribe | null = null;
 /** Bumped by every init and by removal: an init that wakes up under an older number stops there. */
 let generation = 0;
+/** Takes the retry and give-up handlers back when the screen is left. */
+let releaseHandlers: (() => void) | null = null;
 
 function teardown(): void {
 	if (mainUnsub) {
@@ -80,7 +86,25 @@ function focusHeading(vnode: m.VnodeDOM): void {
 	(vnode.dom as HTMLElement).focus();
 }
 
+/** The student's wait is over without a lesson (55 s): this attempt is abandoned and the retry screen shows. */
+function giveUpWaiting(): void {
+	generation++;
+	teardown();
+	failed = true;
+	loading = false;
+	m.redraw();
+}
+
+/** The "try again" button of the loading screen: the attempt in flight is dropped, a new one starts. */
+function retryWaiting(): void {
+	restartEntryProgress();
+	void startHub();
+}
+
 async function startHub(): Promise<void> {
+	// An entry (a no-op when one is already running, a new one after a failed attempt).
+	beginEntry('link');
+	startEntryProgress();
 	const mine = ++generation;
 	const stale = (): boolean => mine !== generation;
 	setFollowLessonLanguage(true);
@@ -97,6 +121,7 @@ async function startHub(): Promise<void> {
 	if (isHomeId(mainId)) {
 		// the rules refuse a student the home anyway; say "not a lesson" without asking
 		homeId = true;
+		cancelEntry();
 		loading = false;
 		m.redraw();
 
@@ -106,16 +131,23 @@ async function startHub(): Promise<void> {
 	// re-attach the listeners behind it.
 	loading = getMainStatement()?.statementId !== mainId;
 	if (!loading) m.redraw();
+	// The id is known: what the first screen needs is fetched now, not after the reads below.
+	void initServerClock();
+	prefetchFirstStepChunk();
 	try {
 		await ensureUser();
 		if (stale()) return;
+		// The admin check needs only the id, so it runs with the lesson read, not after it.
+		const adminProbe = probeAdminSubscription(mainId);
 		if (loading) await loadMainStatement(mainId);
 		if (stale()) return;
+		markEntryStage('lessonRead');
 		const main = getMainStatement();
-		if (main) await checkAdminStatus(mainId, main.creatorId);
+		if (main) await checkAdminStatus(mainId, main.creatorId, adminProbe);
 		// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
 		if (stale()) return;
 		if (main && sendsToConsole(main)) {
+			cancelEntry();
 			m.route.set(`/t/${mainId}`, undefined, { replace: true });
 
 			return;
@@ -124,14 +156,20 @@ async function startHub(): Promise<void> {
 		mainUnsub = subscribeMainStatement(mainId, () => {
 			if (stale()) return;
 			unavailable = true;
+			cancelEntry();
 			m.redraw();
 		});
 		subUnsub = subscribeSubQuestions(mainId);
 	} catch (err) {
 		if (stale()) return;
 		console.error('[MainHub] Failed to load:', err);
-		if ((err as { code?: unknown } | null)?.code === 'permission-denied') unavailable = true;
-		else failed = true;
+		if ((err as { code?: unknown } | null)?.code === 'permission-denied') {
+			unavailable = true;
+			cancelEntry();
+		} else {
+			failed = true;
+			failEntry('error');
+		}
 	} finally {
 		if (!stale()) {
 			loading = false;
@@ -142,12 +180,15 @@ async function startHub(): Promise<void> {
 
 export const MainHub: m.Component = {
 	oninit() {
+		releaseHandlers = setEntryHandlers({ retry: retryWaiting, giveUp: giveUpWaiting });
 		void startHub();
 	},
 
 	onremove() {
 		generation++;
 		teardown();
+		releaseHandlers?.();
+		releaseHandlers = null;
 	},
 
 	view() {
@@ -157,7 +198,11 @@ export const MainHub: m.Component = {
 		if (failed) return lessonScreen('lesson.load_failed', true);
 
 		const main = getMainStatement();
-		if (!main?.statementSettings?.lessonPlan || isClassHome(main)) return notALesson();
+		if (!main?.statementSettings?.lessonPlan || isClassHome(main)) {
+			cancelEntry();
+
+			return notALesson();
+		}
 
 		if (sendsToConsole(main)) return m(SplashLoader);
 		if (useStudentStage(main, isAdmin(), m.route.param('student'))) {

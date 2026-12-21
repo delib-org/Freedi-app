@@ -52,3 +52,17 @@ export function prefetchStepChunks(): void {
 		void prefetchSequentially(STEP_CHUNK_LOADERS);
 	});
 }
+
+let firstStarted = false;
+
+/**
+ * The first step slot's code, fetched the moment the lesson id is known (S4), in parallel with the
+ * sign-in and the lesson read: a student arrives in the waiting or opening step far more often
+ * than anywhere else, and these views are what the first screen is made of. Ignored when it fails;
+ * the slot loads its own chunk on demand. Not held back by "save data": the first screen needs it.
+ */
+export function prefetchFirstStepChunk(): void {
+	if (firstStarted) return;
+	firstStarted = true;
+	void prefetchSequentially(STEP_CHUNK_LOADERS.slice(0, 1));
+}

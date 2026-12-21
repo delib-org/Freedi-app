@@ -17,7 +17,8 @@ const CLASS_CODE_PATTERN = /^[0-9]{6}$/;
  * `classResolveCode` (any signed-in caller, anonymous included): the lesson
  * behind a six-digit class code (`/c/:code`). Students no longer read
  * `classCodes` directly (audit S9): a million codes could be walked with
- * plain gets. Here every lookup spends the caller's and the address's budget.
+ * plain gets. Here every lookup spends the caller's budget and the global one (not the address's:
+ * a classroom shares one, see rateBudgets.ts).
  */
 export async function resolveCode(
 	firestore: Firestore,
@@ -65,8 +66,15 @@ async function chargeMiss(
 	}
 }
 
+/**
+ * Kept warm (entry speed, T2): a class types its codes in the same few seconds, and a cold start
+ * of this bundle (about 210 MB, 512 MiB) put the first students seconds behind. One idle instance
+ * costs a small fixed monthly amount and nothing else changes.
+ */
+const WARM_INSTANCES = 1;
+
 export const classResolveCode = onCall(
-	{ region: functionConfig.region },
+	{ region: functionConfig.region, minInstances: WARM_INSTANCES },
 	async (request: CallableRequest<ClassResolveCodeRequest>): Promise<ClassResolveCodeResponse> => {
 		let uid: string | undefined;
 		try {

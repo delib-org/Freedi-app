@@ -79,7 +79,9 @@
         color: #fff;
         text-align: center;
         overflow: hidden;
-        z-index: 0;
+        /* above #app (position: relative, later in the page) so a button on the splash is tappable;
+           the splash is hidden as soon as the app has a real view, and the page widgets sit higher */
+        z-index: 1;
       }
       .boot-splash::before {
         content: '';
@@ -113,6 +115,16 @@
         font-weight: 400;
         color: rgba(255,255,255,.85);
       }
+      .boot-splash[hidden] { display: none; }
+      .boot-splash__extra {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: .75rem;
+        min-height: 5.5rem;
+        margin: 0;
+      }
+      .boot-splash__slow { margin: 0; font-size: .95rem; color: rgba(255,255,255,.85); }
       .boot-splash__status {
         margin: 0;
         font-size: .95rem;
@@ -284,29 +296,33 @@
   </head>
   <body>
     <a class="visually-hidden" href="#app">Skip to main content</a>
-    <div id="app" role="main">
-      <div class="boot-splash">
-        <div class="boot-splash__content">
-          <h1 class="boot-splash__brand">WizCol</h1>
-          <p class="boot-splash__tagline">Empowering collective decisions</p>
-          <div class="boot-loader" role="img" aria-label="Loading">
-            <div class="boot-loader__ring"></div>
-            <div class="boot-loader__center"></div>
-            <div class="boot-loader__node"></div>
-            <div class="boot-loader__node"></div>
-            <div class="boot-loader__node"></div>
-            <div class="boot-loader__node"></div>
-            <div class="boot-loader__node"></div>
-            <div class="boot-loader__node"></div>
-            <div class="boot-loader__connections"></div>
-          </div>
-          <p class="boot-splash__status">Loading your workspace...</p>
-          <div class="boot-progress">
-            <div class="boot-progress__bar" role="progressbar" aria-label="Loading"></div>
-          </div>
+    <!-- The boot splash is one element for the life of the page (src/views/Splash.ts): the app mounts
+         beside it, never over it, and it hides itself once a real view is on the page. #boot-text
+         and #boot-extra are the two live regions the app writes the stage words and the slow-network
+         line into; the inline script below fills the first words before any dictionary has loaded. -->
+    <div class="boot-splash" id="boot-splash">
+      <div class="boot-splash__content">
+        <h1 class="boot-splash__brand">WizCol</h1>
+        <p class="boot-splash__tagline">Empowering collective decisions</p>
+        <div class="boot-loader" role="img" aria-label="WizCol">
+          <div class="boot-loader__ring"></div>
+          <div class="boot-loader__center"></div>
+          <div class="boot-loader__node"></div>
+          <div class="boot-loader__node"></div>
+          <div class="boot-loader__node"></div>
+          <div class="boot-loader__node"></div>
+          <div class="boot-loader__node"></div>
+          <div class="boot-loader__node"></div>
+          <div class="boot-loader__connections"></div>
         </div>
+        <p class="boot-splash__status" role="status" aria-live="polite" aria-atomic="true"><span id="boot-text">Connecting</span></p>
+        <div class="boot-progress">
+          <div class="boot-progress__bar"></div>
+        </div>
+        <div class="boot-splash__extra" id="boot-extra" role="status" aria-live="polite"></div>
       </div>
     </div>
+    <div id="app" role="main"></div>
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>

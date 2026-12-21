@@ -9,6 +9,7 @@ import {
 	onAuthStateChanged,
 	User,
 } from './firebase';
+import { markEntryStage } from './entryTrace';
 
 export type IdentityTier = 0 | 1 | 2;
 
@@ -79,10 +80,13 @@ export async function ensureUser(): Promise<User> {
 	await waitForAuthReady();
 
 	if (auth.currentUser) {
+		markEntryStage('signedIn');
+
 		return auth.currentUser;
 	}
 
 	const credential = await signInAnonymously(auth);
+	markEntryStage('signedIn');
 
 	return credential.user;
 }

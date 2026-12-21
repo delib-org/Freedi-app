@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 import { localePreload } from './vite-plugin-locale-preload';
+import { preconnectHosts } from './vite-plugin-preconnect';
+import { studentPrecache, withoutTeacherChunks } from './vite-plugin-student-precache';
 
 export default defineConfig({
   test: {
@@ -28,6 +30,8 @@ export default defineConfig({
 
   plugins: [
     localePreload(),
+    preconnectHosts(),
+    studentPrecache(),
     VitePWA({
       registerType: 'autoUpdate',
       // Registered manually in src/index.ts via `virtual:pwa-register` so we can
@@ -35,6 +39,10 @@ export default defineConfig({
       // `navigator.serviceWorker.register()` rejects (would otherwise surface as
       // unhandled promise rejections in Sentry).
       injectRegister: false,
+      // The manifest's eight PNG sizes are fetched by the browser when it installs the app; precaching
+      // them put about 100 kB in the burst for no student's benefit. They are cached on first use
+      // by the image rule below.
+      includeManifestIcons: false,
       includeAssets: [
         'favicon.ico',
         'favicon.svg',
@@ -63,6 +71,9 @@ export default defineConfig({
           // The push worker (IA 22) is registered by itself at /class-push/.
           'class-push-sw.js',
         ],
+        // Teacher-only chunks stay out of a student phone's install-time burst (S3); they are
+        // cached on first use by the runtime rule below.
+        manifestTransforms: [withoutTeacherChunks],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
