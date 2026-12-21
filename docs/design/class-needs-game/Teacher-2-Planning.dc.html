@@ -11,87 +11,82 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Fredoka:wght@500;600;700&display=swap">
 <style>
 body{margin:0}
-.pg{box-sizing:border-box;width:1440px;background:#FAF7FB;color:#2A1F3D;font-family:'Assistant','Arial Hebrew',Arial,sans-serif;font-size:17px;line-height:1.5}
-.in{box-sizing:border-box;max-width:1200px;margin:0 auto;padding:20px 48px 56px;display:flex;flex-direction:column;gap:32px}
+.pg{box-sizing:border-box;width:1440px;background:#FBF6FA;color:#2A1F3D;font-family:'Assistant','Arial Hebrew',Arial,sans-serif;font-size:18px;line-height:1.5}
+.in{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:20px 48px 56px;display:flex;flex-direction:column;gap:30px}
 .f{font-family:'Fredoka','Rubik','Arial Hebrew',Arial,sans-serif}
-h1{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:46px;line-height:1.1}
-h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.04em;color:#7B2D6E}
+h1{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:44px;line-height:1.15}
+h2{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:600;font-size:24px}
 h3{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:24px;line-height:1.2}
 p{margin:0}
-.mut{color:#6B6079;font-size:15px}
-.card{box-sizing:border-box;background:#fff;border:1px solid #E7DEEA;border-radius:18px;box-shadow:0 1px 2px rgba(42,31,61,.05),0 8px 24px rgba(42,31,61,.06);padding:22px 24px}
+.mut{color:#6B6079;font-size:16px}
+.card{box-sizing:border-box;background:#fff;border-radius:26px;box-shadow:0 2px 0 #EADFEA,0 14px 34px rgba(74,35,90,.09);padding:24px 26px}
 .row{display:flex;align-items:center;gap:16px}
 .col{display:flex;flex-direction:column;gap:12px}
-.bp,.bs,.bt{box-sizing:border-box;height:48px;padding:0 22px;border-radius:12px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
-.bp{border:0;background:#7B2D6E;color:#fff;box-shadow:0 1px 2px rgba(42,31,61,.12),0 6px 16px rgba(123,45,110,.22)}
-.bs{border:1.5px solid #9B8AA3;background:#fff;color:#2A1F3D;font-weight:600}
-.bt{border:0;background:transparent;color:#7B2D6E;padding:0 10px}
-.chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:#F4EAF2;color:#7B2D6E;font-size:14px;font-weight:700;white-space:nowrap}
-.ok{background:#E3F4EA;color:#17603A}.warn{background:#FDEBD8;color:#8A4A12}.gray{background:#EEEAF1;color:#5A5066}
-.tab{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:12px;font-size:18px;font-weight:700;color:#5A5066;border:0;background:transparent;font-family:inherit;cursor:pointer}
+.bp,.bs,.bt,.bg{box-sizing:border-box;height:52px;padding:0 26px;border-radius:999px;font-family:'Fredoka','Assistant',sans-serif;font-size:19px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:0}
+.bp{background:#7B2D6E;color:#fff;box-shadow:0 4px 0 #4F1B45}
+.bg{background:linear-gradient(180deg,#FFE066,#FFB627);color:#4A1A00;box-shadow:0 4px 0 #C25E00}
+.bs{background:#fff;color:#2A1F3D;box-shadow:inset 0 0 0 2px #C9B8CF}
+.bt{background:transparent;color:#7B2D6E;padding:0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:#F4EAF2;color:#7B2D6E;font-size:15px;font-weight:700;white-space:nowrap}
+.ok{background:#DDF5E6;color:#17603A}.soft{background:#FFF1C9;color:#6B4A00}.gray{background:#EEEAF1;color:#5A5066}
+.tab{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:999px;font-size:19px;font-weight:600;color:#5A5066;border:0;background:transparent;font-family:'Fredoka','Assistant',sans-serif;cursor:pointer}
 .tab.on{background:#7B2D6E;color:#fff}
-.fld{box-sizing:border-box;width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #9B8AA3;border-radius:12px;background:#fff;font-family:inherit;font-size:17px;color:#2A1F3D}
-.lbl{font-size:15px;font-weight:700;color:#2A1F3D}
-.num{box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:#7B2D6E;color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-.line{border:0;border-top:1px solid #E7DEEA;margin:0}
-.sq{box-sizing:border-box;width:44px;height:44px;border-radius:12px;border:1.5px solid #9B8AA3;background:#fff;color:#2A1F3D;font-size:22px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
+.fld{box-sizing:border-box;width:100%;min-height:56px;padding:14px 18px;border:2px solid #D9CBDD;border-radius:18px;background:#fff;font-family:inherit;font-size:20px;color:#2A1F3D;resize:none}
+.lbl{font-size:16px;font-weight:700}
+.cover{position:relative;overflow:hidden;border-radius:20px;height:120px}
+.cA{background:linear-gradient(160deg,#1A0F55,#3B2CC4 60%,#5B7BFF)}
+.cB{background:linear-gradient(160deg,#0B5D4B,#17A27C 60%,#7BE0B0)}
+.cC{background:linear-gradient(160deg,#5A1F52,#A3408F 60%,#F08BC8)}
+.sky{color:#fff;background:radial-gradient(circle at 12% 9%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 70% 14%,#BFD4FF 0 1px,transparent 2px),radial-gradient(circle at 88% 40%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#170A45 0%,#2A1C8F 55%,#3F5BD8 100%)}
+.sq{box-sizing:border-box;width:44px;height:44px;border-radius:50%;border:0;background:#F4EAF2;color:#7B2D6E;font-size:24px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
 </style>
 </helmet>
-<main dir="rtl" lang="he" class="pg" style="min-height:1040px">
+<main dir="rtl" lang="he" class="pg" style="min-height:1120px">
   <div class="in">
-<header class="row" style="padding-bottom:16px;border-bottom:1px solid #E7DEEA">
-      <span class="f" style="font-size:22px;font-weight:700;color:#7B2D6E">WizCol Class</span>
-      <nav class="row" style="gap:6px;margin-inline-start:24px" aria-label="ניווט ראשי"><button type="button" class="tab">משחקים</button><button type="button" class="tab on" aria-current="page">תכנון משחק</button></nav>
+<header class="row" style="padding-bottom:6px">
+      <span class="f" style="font-size:24px;font-weight:700;color:#7B2D6E">WizCol Class</span>
+      <nav class="row" style="gap:6px;margin-inline-start:24px;background:#fff;border-radius:999px;padding:5px;box-shadow:0 2px 0 #EADFEA" aria-label="ניווט ראשי"><button type="button" class="tab">משחקים</button><button type="button" class="tab on" aria-current="page">תכנון משחק</button></nav>
       <span style="flex-grow:1"></span>
-      <span class="mut">מחוברים כ־[שם המורה]</span>
+      <span class="mut">שלום, [שם המורה]</span>
       <button type="button" class="bt">התנתקות</button>
     </header>
     <div class="row" style="align-items:flex-end;justify-content:space-between">
-      <div class="col" style="gap:8px"><h1>תכנון משחק</h1><p class="mut" style="font-size:17px">כאן מכינים תוכנית משחק. תוכנית מוכנה אפשר להריץ עם כל כיתה, כמה פעמים שרוצים.</p></div>
-      <button type="button" class="bp">תוכנית משחק חדשה</button>
+      <div class="col" style="gap:6px"><h1>מתכננים משחק</h1><p class="mut" style="font-size:18px">שלוש שאלות קצרות, והמשחק מוכן. אפשר לשחק אותו עם כל כיתה, כמה פעמים שרוצים.</p></div>
+      <button type="button" class="bg" style="height:60px;font-size:21px">משחק חדש</button>
     </div>
-    <section class="card row" style="background:#F4EAF2;border-color:#E3D2E0;box-shadow:none;gap:28px" aria-label="איך מתכננים משחק">
-      <div class="row" style="flex:1;align-items:flex-start;gap:12px"><span class="num">1</span><div><div style="font-weight:700;font-size:18px">בוחרים סוג משחק</div><div class="mut">או מתחילים מדוגמה מוכנה</div></div></div><div class="row" style="flex:1;align-items:flex-start;gap:12px"><span class="num">2</span><div><div style="font-weight:700;font-size:18px">ממלאים שאלה, צדדים וסרטון</div><div class="mut">רק מה שהסוג צריך</div></div></div><div class="row" style="flex:1;align-items:flex-start;gap:12px"><span class="num">3</span><div><div style="font-weight:700;font-size:18px">בודקים את הזמנים</div><div class="mut">רואים אם זה נכנס לשיעור</div></div></div><div class="row" style="flex:1;align-items:flex-start;gap:12px"><span class="num">4</span><div><div style="font-weight:700;font-size:18px">משחק עם כיתה</div><div class="mut">בוחרים כיתה ומציגים קוד</div></div></div>
-    </section>
-    <section class="col"><div class="row" style="justify-content:space-between"><h2>תוכניות המשחק שלי</h2>
-        <label class="row" style="gap:10px;height:48px;padding:0 14px;border:1.5px solid #9B8AA3;border-radius:12px;background:#fff"><span class="mut" style="font-weight:600">חיפוש לפי שם</span><input type="search" style="width:170px;height:40px;border:0;outline:0;background:transparent;font-family:inherit;font-size:16px"></label></div>
+    <section class="col" style="gap:16px"><h2>הכי מהיר: מתחילים ממשחק מוכן</h2>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
-        <article class="card col" style="gap:14px">
-          <div class="col" style="gap:8px"><h3 style="font-size:26px">מגרש אחד, שתי שכבות</h3>
-            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">צרכים מהתלמידים</span><span class="chip ok">מוכנה</span></div>
-            <p class="mut">37.5 דקות · משחקים: 3 · אחרון: היום</p></div>
-          <div class="row" style="justify-content:space-between;padding-top:14px;border-top:1px solid #E7DEEA;margin-top:auto">
-            <button type="button" class="bs">תכנון</button><button type="button" class="bp">משחק עם כיתה</button>
-          </div>
-        </article><article class="card col" style="gap:14px">
-          <div class="col" style="gap:8px"><h3 style="font-size:26px">שעת מחנך: טיול שנתי</h3>
-            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">צרכים מהתלמידים</span><span class="chip warn">חסר: 2</span></div>
-            <p class="mut">41 דקות · עוד לא שוחק</p><p style="font-size:15px;color:#8A4A12;font-weight:600">חסר: סרטון פתיחה 1, מה צד ב׳ אומר</p></div>
-          <div class="row" style="justify-content:space-between;padding-top:14px;border-top:1px solid #E7DEEA;margin-top:auto">
-            <button type="button" class="bs">תכנון</button><button type="button" class="bp">משחק עם כיתה</button>
-          </div>
-        </article><article class="card col" style="gap:14px">
-          <div class="col" style="gap:8px"><h3 style="font-size:26px">לדווח או לשתוק?</h3>
-            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">חקירה והצבעה</span><span class="chip ok">מוכנה</span></div>
-            <p class="mut">משחקים: 5 · אחרון: 9.12</p></div>
-          <div class="row" style="justify-content:space-between;padding-top:14px;border-top:1px solid #E7DEEA;margin-top:auto">
-            <button type="button" class="bs">תכנון</button><button type="button" class="bp">משחק עם כיתה</button>
-          </div>
+        <article class="card row" style="padding:14px;gap:14px"><div style="width:110px;flex-shrink:0"><div class="cover cA" style="height:96px;display:flex;align-items:center;justify-content:center;gap:16px"><span style="width:54px;height:54px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><span style="width:54px;height:54px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span><span style="width:46px;height:46px;border-radius:8px;transform:rotate(45deg);background:radial-gradient(circle at 35% 28%,#F1E9FF,#B99BFF 55%,#7A4FE0)" aria-hidden="true"></span></div></div><div class="col" style="gap:4px;flex:1"><h3 style="font-size:21px">מי מקבל את המגרש בהפסקה?</h3><span class="mut">37 דקות · כיתות ז׳ עד ט׳</span><button type="button" class="bt" style="align-self:flex-start;padding:0;height:36px">משתמשים במשחק הזה</button></div></article>
+        <article class="card row" style="padding:14px;gap:14px"><div style="width:110px;flex-shrink:0"><div class="cover cA" style="height:96px;display:flex;align-items:center;justify-content:center;gap:16px"><span style="width:54px;height:54px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><span style="width:54px;height:54px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span><span style="width:46px;height:46px;border-radius:8px;transform:rotate(45deg);background:radial-gradient(circle at 35% 28%,#F1E9FF,#B99BFF 55%,#7A4FE0)" aria-hidden="true"></span></div></div><div class="col" style="gap:4px;flex:1"><h3 style="font-size:21px">טלפונים בשיעור: לאסוף או להשאיר?</h3><span class="mut">36 דקות · כיתות ז׳ עד ט׳</span><button type="button" class="bt" style="align-self:flex-start;padding:0;height:36px">משתמשים במשחק הזה</button></div></article>
+        <article class="card row" style="padding:14px;gap:14px;opacity:.8"><div style="width:110px;flex-shrink:0"><div class="cover cB" style="height:96px;display:flex;align-items:center;justify-content:center;gap:16px"><span style="width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#FFF7D1,#FFD23F 55%,#D99200);box-shadow:0 3px 0 rgba(0,0,0,.2)" aria-hidden="true"></span><span style="width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#FFF7D1,#FFD23F 55%,#D99200);box-shadow:0 3px 0 rgba(0,0,0,.2)" aria-hidden="true"></span><span style="width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#FFF7D1,#FFD23F 55%,#D99200);box-shadow:0 3px 0 rgba(0,0,0,.2)" aria-hidden="true"></span></div></div><div class="col" style="gap:4px;flex:1"><h3 style="font-size:21px">יוקר המחיה: מחלקים את התקציב</h3><span class="mut">40 דקות</span><span class="chip gray" style="align-self:flex-start">בקרוב</span></div></article>
+      </div>
+    </section>
+    <section class="col" style="gap:16px"><div class="row" style="justify-content:space-between"><h2>המשחקים שתכננתי</h2>
+        <label class="row" style="gap:10px;height:50px;padding:0 18px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #D9CBDD"><span class="mut" style="font-weight:600">חיפוש</span><input type="search" style="width:170px;height:40px;border:0;outline:0;background:transparent;font-family:inherit;font-size:17px"></label></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+        <article class="card col" style="padding:14px;gap:12px"><div class="cover cA" style="height:120px;display:flex;align-items:center;justify-content:center;gap:16px"><span style="width:54px;height:54px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><span style="width:54px;height:54px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span><span style="width:46px;height:46px;border-radius:8px;transform:rotate(45deg);background:radial-gradient(circle at 35% 28%,#F1E9FF,#B99BFF 55%,#7A4FE0)" aria-hidden="true"></span></div>
+          <div class="col" style="gap:8px;padding:0 8px"><h3 style="font-size:26px">מגרש אחד, שתי שכבות</h3>
+            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">צרכים מהתלמידים</span><span class="chip ok">מוכן לשחק</span></div>
+            <p class="mut">37.5 דקות · שוחק 3 פעמים</p></div>
+          <div class="row" style="padding:4px 8px 6px;gap:10px;margin-top:auto"><button type="button" class="bp" style="flex:1">משחק עם כיתה</button><button type="button" class="bs">עריכה</button></div>
+        </article><article class="card col" style="padding:14px;gap:12px"><div class="cover cA" style="height:120px;display:flex;align-items:center;justify-content:center;gap:16px"><span style="width:54px;height:54px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><span style="width:54px;height:54px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span><span style="width:46px;height:46px;border-radius:8px;transform:rotate(45deg);background:radial-gradient(circle at 35% 28%,#F1E9FF,#B99BFF 55%,#7A4FE0)" aria-hidden="true"></span></div>
+          <div class="col" style="gap:8px;padding:0 8px"><h3 style="font-size:26px">טיול שנתי: לאן נוסעים?</h3>
+            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">צרכים מהתלמידים</span><span class="chip soft">נשארו 2 צעדים</span></div>
+            <p class="mut">עוד רגע מוכן: שני הצדדים וסרטון</p></div>
+          <div class="row" style="padding:4px 8px 6px;gap:10px;margin-top:auto"><button type="button" class="bg" style="flex:1">ממשיכים לתכנן</button><button type="button" class="bs">עריכה</button></div>
+        </article><article class="card col" style="padding:14px;gap:12px"><div class="cover cC" style="height:120px;display:flex;align-items:center;justify-content:center;gap:16px"><span style="width:60px;height:44px;border-radius:14px 14px 14px 4px;background:#fff;opacity:.92" aria-hidden="true"></span><span style="width:50px;height:38px;border-radius:14px 14px 4px 14px;background:#FFD23F" aria-hidden="true"></span></div>
+          <div class="col" style="gap:8px;padding:0 8px"><h3 style="font-size:26px">לדווח או לשתוק?</h3>
+            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">חקירה והצבעה</span><span class="chip ok">מוכן לשחק</span></div>
+            <p class="mut">שוחק 5 פעמים</p></div>
+          <div class="row" style="padding:4px 8px 6px;gap:10px;margin-top:auto"><button type="button" class="bp" style="flex:1">משחק עם כיתה</button><button type="button" class="bs">עריכה</button></div>
         </article>
       </div>
     </section>
-    <section class="col"><h2>דוגמאות מוכנות</h2>
-      <div class="card" style="padding:6px 24px">
-        <div class="row" style="padding:14px 0"><span style="flex:1;font-weight:700">מי מקבל את המגרש בהפסקה?</span><span class="chip">צרכים מהתלמידים</span><span class="mut" style="width:90px">37.5 דקות</span><button type="button" class="bs">שימוש בדוגמה</button></div>
-        <div class="row" style="padding:14px 0;border-top:1px solid #E7DEEA"><span style="flex:1;font-weight:700">טלפונים בשיעור: לאסוף או להשאיר?</span><span class="chip">צרכים מהתלמידים</span><span class="mut" style="width:90px">36 דקות</span><button type="button" class="bs">שימוש בדוגמה</button></div>
-        <div class="row" style="padding:14px 0;border-top:1px solid #E7DEEA"><span style="flex:1;font-weight:700">יוקר המחיה: מחלקים את התקציב</span><span class="chip gray">תפקידים ותקציב · בקרוב</span><span class="mut" style="width:90px">40 דקות</span><button type="button" class="bs" disabled style="opacity:.5">שימוש בדוגמה</button></div>
-      </div>
-    </section>
-    <button type="button" class="bt" style="align-self:flex-start">ארכיון: תוכניות שהוסרו (2)</button>
+    <button type="button" class="bt" style="align-self:flex-start">משחקים שהסרתי (2)</button>
   </div>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};
