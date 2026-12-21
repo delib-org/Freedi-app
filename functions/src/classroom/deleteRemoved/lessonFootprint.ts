@@ -22,6 +22,7 @@ import { assertDeletableLesson, assertForceDeletableLesson } from './lessonGate'
 import { CLASS_CODES_COLLECTION } from '../startLesson';
 import { registrationSeatsQuery } from '../registration/registrationAccess';
 import { FieldValue } from 'firebase-admin/firestore';
+import { deleteNeedsGame } from './needsGameDelete';
 import { IN_QUERY_LIMIT, deleteQuery, deleteRefs, queryInChunks } from './deleteDocs';
 
 /**
@@ -36,7 +37,7 @@ import { IN_QUERY_LIMIT, deleteQuery, deleteRefs, queryInChunks } from './delete
  *  - who took part (`evaluationParticipants`), the answer notice state and the statement history;
  *  - the subscriptions to the lesson and to those statements, and waiting-room entries;
  *  - the documents keyed by this lesson: tables, sides and the side lock, seat claims,
- *    registration seats, language flags, class codes;
+ *    registration seats, language flags, class codes, and the documents of a needs game;
  *  - the back reference a connected Tables registration keeps to the lesson.
  *
  * Never touched: the class home (`jcClass_*`, `jcTeacher_*`) and anything the lesson only
@@ -271,6 +272,7 @@ async function deleteLessonDocuments(firestore: Firestore, main: Statement): Pro
 	await deleteQuery(firestore, byMain(CLASS_SEAT_CLAIMS_COLLECTION));
 	await deleteQuery(firestore, byMain(CLASS_LANGUAGE_FLAGS_COLLECTION));
 	await deleteQuery(firestore, byMain(CLASS_CODES_COLLECTION));
+	await deleteNeedsGame(firestore, mainId);
 	await deleteQuery(firestore, registrationSeatsQuery(firestore, mainId));
 	const refs: DocumentReference[] = [firestore.collection(CLASS_SIDE_LOCKS_COLLECTION).doc(mainId)];
 	const code = main.statementSettings?.classCode;
@@ -316,4 +318,6 @@ export async function deleteLesson(
 	for (let sweep = 0; sweep < MAX_PASSES; sweep++) {
 		if ((await purgePass(firestore, mainId, null)) === 0) break;
 	}
+	// And what a server still working for the game wrote.
+	if (main.statementSettings?.classGameKind) await deleteNeedsGame(firestore, mainId);
 }

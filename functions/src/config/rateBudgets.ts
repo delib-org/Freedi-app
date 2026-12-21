@@ -133,6 +133,9 @@ export const RATE_BUDGETS = {
 	classDeleteRemoved: classBudget('classDeleteRemoved', 60),
 	// Taps at a table (pen, speaker, step), per uid + table.
 	classTableStep: classBudget('classTableStep', 600),
+	// The needs game: the teacher's presses, and one nudge per part that ends.
+	classNeedsTeacher: classBudget('classNeedsTeacher', 600),
+	classNeedsStudent: classBudget('classNeedsStudent', 600),
 } as const;
 
 /** Addressees across every admin send in a day. One Gmail account carries them all. */

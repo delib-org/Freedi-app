@@ -84,7 +84,7 @@ function setup(game?: object) {
 describe('advanceIfDue', () => {
 	it('opens the next step with a full, running clock', async () => {
 		const { read, nudge } = setup(gameAt('opening', 0, startClock(240_000, START)));
-		expect(await nudge(START + 240_000)).toEqual({ moved: true, seq: 8 });
+		expect(await nudge(START + 240_000)).toMatchObject({ moved: true, game: { seq: 8 } });
 		const game = read();
 		expect(game.plan.steps[game.stepIndex].key).toBe('side');
 		expect(game.clock).toMatchObject({
@@ -123,7 +123,7 @@ describe('advanceIfDue', () => {
 	it('still moves when another field of the game changed in between', async () => {
 		const { read, nudge, interfere } = setup(gameAt('side', 0, startClock(90_000, START)));
 		interfere({ sent: { t1: { sentAt: 1, version: 1 } } });
-		expect(await nudge(START + 90_000)).toEqual({ moved: true, seq: 8 });
+		expect(await nudge(START + 90_000)).toMatchObject({ moved: true, game: { seq: 8 } });
 		expect(read().sent).toEqual({ t1: { sentAt: 1, version: 1 } });
 	});
 
@@ -131,13 +131,21 @@ describe('advanceIfDue', () => {
 		const running = startClock(90_000, START);
 		const { read, nudge, interfere } = setup(gameAt('side', 0, running));
 		interfere({ clock: stopClock(running, START + 89_999), seq: 8 });
-		expect(await nudge(START + 90_000)).toEqual({ moved: false, refusal: 'moved', seq: 8 });
+		expect(await nudge(START + 90_000)).toMatchObject({
+			moved: false,
+			refusal: 'moved',
+			game: { seq: 8 },
+		});
 		expect(read().clock.state).toBe('stopped');
 	});
 
 	it('refuses a phone whose clock runs ahead', async () => {
 		const { read, nudge } = setup(gameAt('side', 0, startClock(90_000, START)));
-		expect(await nudge(START + 89_000)).toEqual({ moved: false, refusal: 'not-due', seq: 7 });
+		expect(await nudge(START + 89_000)).toMatchObject({
+			moved: false,
+			refusal: 'not-due',
+			game: { seq: 7 },
+		});
 		expect(read().seq).toBe(7);
 	});
 

@@ -73,6 +73,8 @@ export const GameWorkSchema = object({
 	status: string(),
 	startedAt: number(),
 	attempt: number(),
+	/** Steps the class left forward and the server still has to close (take drafts, freeze). */
+	closesSteps: optional(array(number())),
 });
 export type GameWork = InferOutput<typeof GameWorkSchema>;
 
@@ -120,6 +122,9 @@ export const ClassNeedsGameSchema = object({
 	/** +1 on every write that changes step, part or clock. The nudge's guard. */
 	seq: number(),
 	clock: GameClockSchema,
+	/** The lesson's pause or end stopped the clock, not the teacher's button: resuming runs it again. */
+	clockHeld: optional(boolean()),
+	/** Present while, and after, the server works for this position; absent when it owes nothing. */
 	work: optional(GameWorkSchema),
 	status: string(),
 	groups: array(GameGroupSchema),
