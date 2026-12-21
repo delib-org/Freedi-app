@@ -1,5 +1,4 @@
 import m from 'mithril';
-import type { Statement } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
 import type { GameScreenAttrs } from './needs/GameScreen';
@@ -24,8 +23,8 @@ function load(): void {
 		.finally(() => m.redraw());
 }
 
-export function needsGameScreen(main: Statement, sheetN?: number): m.Children {
-	if (screen) return m(screen, { main, sheetN });
+export function needsGameScreen({ main, sheetN, texts }: GameScreenAttrs): m.Children {
+	if (screen) return m(screen, { main, sheetN, texts });
 	if (state === 'idle') load();
 	if (state === 'failed') {
 		return m('p.plan__load-error', { role: 'alert' }, [

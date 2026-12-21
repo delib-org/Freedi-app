@@ -81,6 +81,44 @@ const words: Record<string, string> = {
 	'needs.again.body': 'Todos pasarán a grupos nuevos, con nombres y mesas nuevos.',
 	'needs.refusal.groups_write':
 		'Un grupo ya está escribiendo su propuesta, así que no se puede volver a repartir',
+	'needs.stage.sent': 'necesidades recibidas',
+	'needs.stage.points':
+		'Cada uno elige en su teléfono. El primer puesto da {{a}} puntos, el segundo {{b}}, el tercero {{c}}.',
+	'needs.status.sent': '{{k}} de {{n}} enviaron una necesidad',
+	'needs.status.review': '{{k}} necesidades de la clase. La clase aún no elige',
+	'needs.status.pick': '{{k}} de {{n}} eligieron',
+	'needs.mix.running': 'Mezclando…',
+	'needs.mix.from': 'De {{n}} necesidades escritas',
+	'needs.mix.again': 'Mezclar de nuevo',
+	'needs.mix.failed': 'La mezcla no funcionó',
+	'needs.mix.nobody': 'Nadie escribió una necesidad',
+	'needs.mix.write_more': 'Más tiempo para escribir',
+	'needs.mix.by_hand': 'Elegir las necesidades a mano',
+	'needs.mix.by_hand_done': 'Estas son las necesidades de la clase',
+	'needs.mix.ticked': 'Marcadas: {{k}}. Hasta {{n}}',
+	'needs.mix.confirm': '¿Mezclar las necesidades de nuevo?',
+	'needs.mix.confirm_body':
+		'Habrá necesidades nuevas y se borrará lo que eligieron los alumnos. Las propuestas ya escritas se quedan.',
+	'needs.review.lead':
+		'Se leen antes de que la clase elija. Al pulsar una necesidad se abre para corregirla.',
+	'needs.review.from': 'La escribieron: {{n}}',
+	'needs.review.look': 'Conviene revisar',
+	'needs.review.unassigned': 'Sin asignar',
+	'needs.review.manual': 'Estas necesidades se eligieron a mano, con las palabras de los alumnos.',
+	'needs.review.need_n': 'Necesidad {{n}}',
+	'needs.review.sentences': 'Lo que se escribió, sin nombres',
+	'needs.review.save': 'Guardar el texto',
+	'needs.review.split': 'Sacar como necesidad aparte',
+	'needs.review.unchecked':
+		'La revisión del lenguaje no respondió. Conviene leerla antes de que la vea la clase.',
+	'needs.texts.private': 'Solo para el docente',
+	'needs.texts.back': 'Volver al juego',
+	'needs.texts.warning': 'Si esta pantalla se proyecta, la clase ve esta página con los nombres.',
+	'needs.texts.none': 'Aún no han escrito',
+	'needs.texts.refused': 'No aceptadas por el lenguaje',
+	'needs.refusal.language': 'No se guardó: hay palabras que pueden herir',
+	'needs.refusal.too_long': 'No se guardó: 12 palabras como máximo',
+	'needs.refusal.needs_full': 'Ya hay suficientes necesidades, no caben más',
 };
 
 export default words;

@@ -7,12 +7,15 @@ import { t } from '@/lib/i18n';
 import { lessonStatusOfMain } from '@/lib/lessonCore';
 import { SLOW_AFTER_MS, needsStore, watchNeedsGame } from '@/lib/needs/gameListeners';
 import { stepAt, stepNameKey } from '@/lib/needs/gameState';
+import { pickCount } from '@/lib/needs/pickCount';
+import { rawNeeds, watchRawNeeds } from '@/lib/needs/rawNeeds';
 import { applySurface, applySurfaceOf, overrideSurface } from '@/lib/surface';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { failureBanner } from '../ConsoleBar';
 import { readClassCode, studentJoinUrl } from '../planHelpers';
 import { GroupSheet } from './GroupSheet';
 import { NavBar } from './NavBar';
+import { NeedsTexts } from './NeedsTexts';
 import { StageFrame } from './StageFrame';
 import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
 import { JoinPanel, QuestionStage, stageOf } from './stages';
@@ -27,6 +30,8 @@ export interface GameScreenAttrs {
 	main: Statement;
 	/** The table of `/t/:mid/table/:n`: its group's sheet is open from the start. */
 	sheetN?: number;
+	/** "What they wrote", in place of the stage. */
+	texts?: boolean;
 }
 
 interface GameScreenState {
@@ -73,6 +78,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		state.groupN = attrs.sheetN ?? null;
 		state.stops = [
 			watchNeedsGame(attrs.main.statementId, 'teacher'),
+			watchRawNeeds(attrs.main.statementId),
 			onFullscreenChange(() => m.redraw()),
 		];
 	},
@@ -82,15 +88,21 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		overrideSurface(null);
 		applySurfaceOf(document.documentElement, m.route.get());
 	},
-	view({ attrs: { main }, state }) {
+	view({ attrs: { main, texts }, state }) {
 		const { game } = needsStore;
 		if (!game) return m('.needs-game', waitingForGame());
 		followStep(state, game);
+		if (texts) return m('.needs-game', m(NeedsTexts, { game }));
 		const status = lessonStatusOfMain(main);
 		const held = status === 'paused' || status === 'ended';
 		const code = readClassCode(main);
 		const joinUrl = studentJoinUrl(window.location.origin, main.statementId);
-		const counts = classState.rosterLoaded ? countClass(classState.roster) : null;
+		const counts = classState.rosterLoaded
+			? countClass(classState.roster, {
+					sent: rawNeeds.all?.length ?? null,
+					picked: pickCount.picked,
+				})
+			: null;
 		const stage = { main, game, counts, joinUrl, code, onGroup: (n: number) => (state.groupN = n) };
 		const lateUrl = game.stepIndex > 0 && status !== 'ended' ? joinUrl : undefined;
 

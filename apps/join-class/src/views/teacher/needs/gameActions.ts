@@ -1,7 +1,7 @@
 import type { ClassNeedsGame, ClassNeedsTeacherRequest } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { classNeedsTeacher } from '@/lib/needs/api';
-import { needsStore } from '@/lib/needs/gameListeners';
+import { needsStore, whenClassMoves } from '@/lib/needs/gameListeners';
 import { refusalKey } from '@/lib/needs/teacherMoves';
 import type { PrimaryMove } from '@/lib/needs/teacherMoves';
 import { act, isBusy } from '../consoleState';
@@ -9,7 +9,7 @@ import { act, isBusy } from '../consoleState';
 /** The teacher's presses on a needs game. A refusal stays on the bar until the next press or step. */
 
 /** All moves share one key: a second press while the first is on its way does nothing. */
-const MOVE_KEY = 'needs:move';
+export const MOVE_KEY = 'needs:move';
 const CLOCK_KEY = 'needs:clock';
 const GROUPS_KEY = 'needs:groups';
 
@@ -24,12 +24,21 @@ export const isMoving = (): boolean => isBusy(MOVE_KEY);
 export const isChangingGroups = (): boolean => isBusy(GROUPS_KEY);
 export const isPressingClock = (): boolean => isBusy(CLOCK_KEY);
 
-async function press(key: string, label: string, req: ClassNeedsTeacherRequest): Promise<boolean> {
+/**
+ * One press. A move answers only when the server has done the work of the new step, which may
+ * take most of a minute at the mix; the press is over as soon as the class is seen to move.
+ */
+export async function press(
+	key: string,
+	label: string,
+	req: ClassNeedsTeacherRequest,
+): Promise<boolean> {
 	refusal = null;
 	const seq = needsStore.game?.seq ?? 0;
 	let allowed = false;
 	const reached = await act(key, label, async () => {
-		const answer = await classNeedsTeacher(req);
+		const moved = whenClassMoves(seq);
+		const answer = await Promise.race([classNeedsTeacher(req), moved.promise]).finally(moved.stop);
 		allowed = answer.ok;
 		if (!answer.ok) refusal = { seq, text: t(refusalKey(answer.reason)) };
 	});

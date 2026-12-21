@@ -79,6 +79,45 @@ const words: Record<string, string> = {
 	'needs.again.body': 'Alle leerlingen gaan naar nieuwe groepen, met nieuwe namen en tafels.',
 	'needs.refusal.groups_write':
 		'Een groep schrijft haar voorstel al, dus opnieuw verdelen kan niet meer',
+	'needs.stage.sent': 'behoeften binnen',
+	'needs.stage.points':
+		'Iedereen kiest op de eigen telefoon. Plaats één geeft {{a}} punten, twee {{b}}, drie {{c}}.',
+	'needs.status.sent': '{{k}} van {{n}} stuurden een behoefte',
+	'needs.status.review': '{{k}} behoeften van de klas. De klas kiest nog niet',
+	'needs.status.pick': '{{k}} van {{n}} hebben gekozen',
+	'needs.mix.running': 'Mengen…',
+	'needs.mix.from': 'Uit {{n}} geschreven behoeften',
+	'needs.mix.again': 'Opnieuw mengen',
+	'needs.mix.failed': 'Het mengen is niet gelukt',
+	'needs.mix.nobody': 'Niemand schreef een behoefte',
+	'needs.mix.write_more': 'Meer tijd om te schrijven',
+	'needs.mix.by_hand': 'De behoeften met de hand kiezen',
+	'needs.mix.by_hand_done': 'Dit zijn de behoeften van de klas',
+	'needs.mix.ticked': 'Aangevinkt: {{k}}. Hoogstens {{n}}',
+	'needs.mix.confirm': 'De behoeften opnieuw mengen?',
+	'needs.mix.confirm_body':
+		'De klas krijgt nieuwe behoeften en de keuzes van de leerlingen worden gewist. Geschreven voorstellen blijven.',
+	'needs.review.lead':
+		'Lezen voordat de klas kiest. Druk op een behoefte om die te openen en te verbeteren.',
+	'needs.review.from': 'Geschreven door: {{n}}',
+	'needs.review.look': 'Even nakijken',
+	'needs.review.unassigned': 'Niet toegewezen',
+	'needs.review.manual':
+		'Deze behoeften zijn met de hand gekozen, in de woorden van de leerlingen.',
+	'needs.review.need_n': 'Behoefte {{n}}',
+	'needs.review.sentences': 'Wat er geschreven is, zonder namen',
+	'needs.review.save': 'Tekst opslaan',
+	'needs.review.split': 'Als aparte behoefte eruit halen',
+	'needs.review.unchecked': 'De taalcontrole gaf geen antwoord. Lees dit voordat de klas het ziet.',
+	'needs.texts.private': 'Alleen voor de leerkracht',
+	'needs.texts.back': 'Terug naar het spel',
+	'needs.texts.warning':
+		'Als dit scherm geprojecteerd wordt, ziet de klas deze pagina met de namen.',
+	'needs.texts.none': 'Nog niets geschreven',
+	'needs.texts.refused': 'Niet aangenomen vanwege de taal',
+	'needs.refusal.language': 'Niet opgeslagen: sommige woorden kunnen kwetsen',
+	'needs.refusal.too_long': 'Niet opgeslagen: hoogstens 12 woorden',
+	'needs.refusal.needs_full': 'Er zijn al genoeg behoeften, er kan niets meer bij',
 };
 
 export default words;

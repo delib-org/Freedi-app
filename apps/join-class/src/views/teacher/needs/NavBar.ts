@@ -67,10 +67,10 @@ function statusLine({ game, status, counts }: NavBarAttrs): m.Children {
 	);
 }
 
-function primaryButton(label: string, onclick: () => void): m.Vnode {
+function primaryButton(label: string, onclick: () => void, waits = false): m.Vnode {
 	return m(
 		'button.needs-button.needs-button--primary.needs-bar__primary',
-		{ type: 'button', 'data-testid': 'needs-primary', disabled: isMoving(), onclick },
+		{ type: 'button', 'data-testid': 'needs-primary', disabled: waits || isMoving(), onclick },
 		label,
 	);
 }
@@ -79,14 +79,16 @@ function primary({ game, status }: NavBarAttrs): m.Vnode {
 	if (status === 'paused') {
 		return primaryButton(t('console.resume'), () => void changeLessonStatus(game.mainId, 'resume'));
 	}
-	const { move, labelKey } = primaryOf(game);
+	const { move, labelKey, waits } = primaryOf(game);
 	const next = game.plan.steps[game.stepIndex + 1];
 	const label = t(labelKey, { name: next ? t(stepNameKey(next.key)) : '' });
 
-	return primaryButton(label, () => {
+	const go = (): void => {
 		if (move === 'end') askToEnd(game.mainId);
 		else void pressPrimary(game, move);
-	});
+	};
+
+	return primaryButton(label, go, waits);
 }
 
 function wayBack(game: ClassNeedsGame): m.Children {
@@ -148,6 +150,7 @@ export const NavBar: m.Component<NavBarAttrs> = {
 					status,
 					onShowQr,
 					canSeatAgain: !held && stepAt(game)?.type === 'seating' && game.groups.length > 0,
+					canMixAgain: !held && stepAt(game)?.type === 'needsPick' && game.needs.length > 0,
 				}),
 			]),
 			m('.needs-bar__group.needs-bar__group--do', ended ? wayBack(game) : controls(attrs)),

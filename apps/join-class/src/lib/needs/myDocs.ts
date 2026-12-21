@@ -1,0 +1,55 @@
+import m from 'mithril';
+import {
+	CLASS_NEED_CHOICES_COLLECTION,
+	CLASS_RAW_NEEDS_COLLECTION,
+	needsStudentDocId,
+} from '@freedi/shared-types';
+import type { ClassNeedChoice, ClassNeedsGame, ClassRawNeed } from '@freedi/shared-types';
+import { db, doc } from '../firebase';
+import type { Unsubscribe } from '../firebase';
+import { CLASS_LISTENER_KINDS, resilientOnSnapshot } from '../resilientListeners';
+import { getUserState } from '../user';
+
+/** What this student wrote and picked, live. Nobody else may read these docs. */
+
+/** `undefined` until the first answer, `null` when there is none. */
+export interface Mine<T> {
+	value: T | null | undefined;
+	stop: Unsubscribe;
+}
+
+function watchMine<T>(kind: string, collectionName: string, mainId: string): Mine<T> {
+	const mine: Mine<T> = { value: undefined, stop: () => undefined };
+	const uid = getUserState().user?.uid;
+	if (!uid) return mine;
+	mine.stop = resilientOnSnapshot(
+		kind,
+		doc(db, collectionName, needsStudentDocId(mainId, uid)),
+		(snap) => {
+			mine.value = snap.exists() ? (snap.data() as T) : null;
+			m.redraw();
+		},
+	);
+
+	return mine;
+}
+
+export const watchMyNeed = (mainId: string): Mine<ClassRawNeed> =>
+	watchMine(CLASS_LISTENER_KINDS.myNeed, CLASS_RAW_NEEDS_COLLECTION, mainId);
+
+export const watchMyChoice = (mainId: string): Mine<ClassNeedChoice> =>
+	watchMine(CLASS_LISTENER_KINDS.myNeedChoice, CLASS_NEED_CHOICES_COLLECTION, mainId);
+
+type Versioned = Pick<ClassNeedsGame, 'needs' | 'needsVersion'>;
+
+/** The class need my sentence joined, in the needs of this mix. */
+export function myNeedId(need: ClassRawNeed | null | undefined, game: Versioned): string | null {
+	return need?.needsVersion === game.needsVersion ? (need.classNeedId ?? null) : null;
+}
+
+/** My picks among the needs of this mix; what I picked among older ones counts no more. */
+export function myPicks(choice: ClassNeedChoice | null | undefined, game: Versioned): string[] {
+	if (choice?.needsVersion !== game.needsVersion) return [];
+
+	return choice.ranked.filter((id) => game.needs.some(({ needId }) => needId === id));
+}

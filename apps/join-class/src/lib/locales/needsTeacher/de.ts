@@ -80,6 +80,45 @@ const words: Record<string, string> = {
 	'needs.again.body': 'Alle kommen in neue Gruppen mit neuen Namen und Tischen.',
 	'needs.refusal.groups_write':
 		'Eine Gruppe schreibt schon ihren Vorschlag, deshalb geht das Neueinteilen nicht mehr',
+	'needs.stage.sent': 'Bedürfnisse sind da',
+	'needs.stage.points':
+		'Alle wählen auf dem eigenen Handy. Platz eins gibt {{a}} Punkte, Platz zwei {{b}}, Platz drei {{c}}.',
+	'needs.status.sent': '{{k}} von {{n}} haben ein Bedürfnis gesendet',
+	'needs.status.review': '{{k}} Bedürfnisse der Klasse. Die Klasse wählt noch nicht',
+	'needs.status.pick': '{{k}} von {{n}} haben gewählt',
+	'needs.mix.running': 'Wird gemischt…',
+	'needs.mix.from': 'Aus {{n}} geschriebenen Bedürfnissen',
+	'needs.mix.again': 'Neu mischen',
+	'needs.mix.failed': 'Das Mischen hat nicht geklappt',
+	'needs.mix.nobody': 'Niemand hat ein Bedürfnis geschrieben',
+	'needs.mix.write_more': 'Mehr Zeit zum Schreiben',
+	'needs.mix.by_hand': 'Bedürfnisse von Hand wählen',
+	'needs.mix.by_hand_done': 'Das sind die Bedürfnisse der Klasse',
+	'needs.mix.ticked': 'Markiert: {{k}}. Höchstens {{n}}',
+	'needs.mix.confirm': 'Die Bedürfnisse neu mischen?',
+	'needs.mix.confirm_body':
+		'Die Klasse bekommt neue Bedürfnisse, und die Auswahl der Lernenden wird gelöscht. Geschriebene Vorschläge bleiben.',
+	'needs.review.lead':
+		'Erst lesen, dann wählt die Klasse. Ein Druck auf ein Bedürfnis öffnet es zum Ändern.',
+	'needs.review.from': 'Geschrieben von: {{n}}',
+	'needs.review.look': 'Bitte prüfen',
+	'needs.review.unassigned': 'Nicht zugeordnet',
+	'needs.review.manual': 'Diese Bedürfnisse wurden von Hand gewählt, in den Worten der Lernenden.',
+	'needs.review.need_n': 'Bedürfnis {{n}}',
+	'needs.review.sentences': 'Was geschrieben wurde, ohne Namen',
+	'needs.review.save': 'Wortlaut speichern',
+	'needs.review.split': 'Als eigenes Bedürfnis herausnehmen',
+	'needs.review.unchecked':
+		'Die Sprachprüfung hat nicht geantwortet. Bitte lesen, bevor die Klasse es sieht.',
+	'needs.texts.private': 'Nur für die Lehrkraft',
+	'needs.texts.back': 'Zurück zum Spiel',
+	'needs.texts.warning':
+		'Wird dieser Bildschirm projiziert, sieht die Klasse diese Seite mit den Namen.',
+	'needs.texts.none': 'Noch nichts geschrieben',
+	'needs.texts.refused': 'Wegen der Sprache nicht angenommen',
+	'needs.refusal.language': 'Nicht gespeichert: Einige Wörter könnten verletzen',
+	'needs.refusal.too_long': 'Nicht gespeichert: höchstens 12 Wörter',
+	'needs.refusal.needs_full': 'Es gibt schon genug Bedürfnisse, mehr passen nicht',
 };
 
 export default words;

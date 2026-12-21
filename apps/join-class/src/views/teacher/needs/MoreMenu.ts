@@ -12,6 +12,7 @@ import { icon } from '../ConsoleIcon';
 import { changeLessonStatus } from '../consoleActions';
 import { Disclosure } from '../Disclosure';
 import { seatAgain } from './gameActions';
+import { mixAgain } from './needsActions';
 
 /** What the teacher needs now and then: the large code, full screen, pausing and ending the game. */
 
@@ -21,6 +22,8 @@ export interface MoreMenuAttrs {
 	onShowQr: () => void;
 	/** The class stands at the step that divides it, so it may be divided again. */
 	canSeatAgain: boolean;
+	/** The class has needs of its own at this step, so new ones may be made. */
+	canMixAgain: boolean;
 }
 
 export function askToEnd(mainId: string): void {
@@ -43,12 +46,22 @@ function askToSeatAgain(mainId: string): void {
 	});
 }
 
+function askToMixAgain(mainId: string): void {
+	askConfirm({
+		title: t('needs.mix.confirm'),
+		body: t('needs.mix.confirm_body'),
+		yesLabel: t('needs.mix.again'),
+		destructive: false,
+		run: () => void mixAgain(mainId),
+	});
+}
+
 function toggleFullscreen(): void {
 	void (isFullscreen() ? exitFullscreen() : enterFullscreen());
 }
 
 export const MoreMenu: m.Component<MoreMenuAttrs> = {
-	view({ attrs: { mainId, status, onShowQr, canSeatAgain } }) {
+	view({ attrs: { mainId, status, onShowQr, canSeatAgain, canMixAgain } }) {
 		const paused = status === 'paused';
 		const ended = status === 'ended';
 		const item = (label: string, run: () => void, close: () => void): m.Vnode =>
@@ -77,6 +90,8 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 					canSeatAgain
 						? item(t('needs.more.seat_again'), () => askToSeatAgain(mainId), close)
 						: null,
+					canMixAgain ? item(t('needs.mix.again'), () => askToMixAgain(mainId), close) : null,
+					item(t('console.texts'), () => m.route.set(`/t/${mainId}`, { view: 'texts' }), close),
 					fullscreenSupported()
 						? item(
 								t(isFullscreen() ? 'projector.fullscreen_exit' : 'projector.fullscreen'),

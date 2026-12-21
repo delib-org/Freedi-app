@@ -18,13 +18,12 @@ export type ScreenKey = GameStepType | 'late';
 
 export const isScreenKey = (key: string): key is ScreenKey => key === 'late' || isGameStepType(key);
 
-const round = (): Promise<Screen> => import('./steps/Round').then((mod) => mod.Round);
-
 const LAZY: Partial<Record<ScreenKey, () => Promise<Screen>>> = {
 	mixKeyInput: () => import('./steps/MixKey').then((mod) => mod.MixKey),
 	seating: () => import('./steps/Group').then((mod) => mod.Group),
-	needsInput: round,
-	groupProposal: round,
+	needsInput: () => import('./steps/MyNeed').then((mod) => mod.MyNeed),
+	needsPick: () => import('./steps/NeedsPick').then((mod) => mod.NeedsPick),
+	groupProposal: () => import('./steps/Round').then((mod) => mod.Round),
 	late: () => import('./steps/LatePath').then((mod) => mod.LatePath),
 };
 

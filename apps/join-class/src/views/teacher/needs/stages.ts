@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { SEAM_MIX_KEY } from '@freedi/shared-types';
+import { NEEDS_PART, SEAM_MIX_KEY } from '@freedi/shared-types';
 import type { ClassNeedsGame, Statement } from '@freedi/shared-types';
 import { IntroText, blocksFromPlainText } from '@/components/IntroText';
 import { sideClaimsOf, sideNamesOf, sideQuestionOf } from '@/lib/classroom/classSettings';
@@ -10,9 +10,10 @@ import {
 	projectorVideoOf,
 } from '@/lib/classroom/introVideos';
 import { t } from '@/lib/i18n';
-import { isBeforeStart } from '@/lib/needs/gameState';
+import { isBeforeStart, partAt } from '@/lib/needs/gameState';
 import { ProjectorQr, QR_WAITING_SIZE } from '../projector/ProjectorBand';
 import { GroupsStage } from './GroupsStage';
+import { NeedsPickStage, WriteStage } from './NeedsStages';
 import type { ClassCounts } from './statusLine';
 
 /** What the class sees on the stage at each step type. Class totals only, never one student. */
@@ -184,6 +185,8 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	const type = game.plan.steps[game.stepIndex]?.type;
 	if (type === 'waiting') return WaitingStage;
 	if (type === 'opening') return OpeningStage;
+	if (type === 'needsInput' && partAt(game)?.key === NEEDS_PART.write) return WriteStage;
+	if (type === 'needsPick') return NeedsPickStage;
 	if (type === 'seating' || type === 'needsInput' || type === 'groupProposal') return GroupsStage;
 	if (type === 'mixKeyInput') return MIX_KEY_STAGES[game.plan.seams.mixKey] ?? QuestionStage;
 

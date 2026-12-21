@@ -1,0 +1,250 @@
+// =============================================================================
+// Needs game — the class's needs on the teacher's screen: the board of steps 5
+// and 6, the sheet of one need, and "what they wrote".
+// Painted with the --ng-* set of teacher.scss.
+// =============================================================================
+
+.needs-huge {
+	display: block;
+	font-size: max(72px, calc(150 * var(--u)));
+	line-height: 1;
+}
+
+.needs-choices {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 14px;
+}
+
+.needs-choice {
+	min-block-size: 52px;
+	padding-inline: 24px;
+	font-size: max(18px, calc(22 * var(--u)));
+}
+
+.needs-mixing {
+	display: grid;
+	gap: 12px;
+}
+
+.needs-board {
+	display: grid;
+	// Three columns at most, also on a wide projector.
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, 30%)), 1fr));
+	gap: max(8px, calc(10 * var(--u))) max(10px, calc(16 * var(--u)));
+	inline-size: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__card {
+		display: flex;
+		align-items: center;
+		gap: max(10px, calc(12 * var(--u)));
+		box-sizing: border-box;
+		inline-size: 100%;
+		block-size: 100%;
+		min-block-size: 52px;
+		padding: max(8px, calc(8 * var(--u))) max(12px, calc(16 * var(--u)));
+		border: 2px solid transparent;
+		border-radius: max(14px, calc(18 * var(--u)));
+		background: var(--ng-card);
+		color: var(--ng-card-ink);
+		font: inherit;
+		text-align: start;
+
+		&--tick {
+			cursor: pointer;
+
+			input {
+				flex: none;
+				inline-size: 24px;
+				block-size: 24px;
+				accent-color: currentColor;
+				color-scheme: light;
+			}
+		}
+	}
+
+	&__number {
+		flex: none;
+		display: grid;
+		place-items: center;
+		inline-size: max(32px, calc(40 * var(--u)));
+		block-size: max(32px, calc(40 * var(--u)));
+		border-radius: 50%;
+		background: var(--ng-primary);
+		color: var(--ng-primary-ink);
+		font-size: max(17px, calc(20 * var(--u)));
+		font-weight: 700;
+	}
+
+	&__text {
+		flex: 1;
+		min-inline-size: 0;
+		font-size: max(18px, calc(21 * var(--u)));
+		font-weight: 600;
+		line-height: 1.25;
+		overflow-wrap: break-word;
+	}
+
+	&__side {
+		flex: none;
+		display: grid;
+		justify-items: end;
+		font-size: max(15px, calc(16 * var(--u)));
+	}
+}
+
+button.needs-board__card {
+	cursor: pointer;
+	transition: filter 0.2s ease-in-out;
+
+	&:hover {
+		filter: brightness(1.06);
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--ng-line);
+		outline-offset: 3px;
+	}
+}
+
+:root[data-high-contrast] .needs-board__card,
+:root[data-look='solid'] .needs-board__card {
+	border-color: currentColor;
+}
+
+.need-sheet {
+	&__form {
+		display: grid;
+		justify-items: start;
+		gap: 12px;
+		inline-size: 100%;
+	}
+
+	&__text {
+		box-sizing: border-box;
+		inline-size: 100%;
+		padding: 10px 12px;
+		border: 2px solid currentColor;
+		border-radius: 14px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: 20px;
+		font-weight: 600;
+		resize: none;
+	}
+
+	&__heading {
+		margin: 0;
+		color: inherit;
+		font-size: 18px;
+		font-weight: 700;
+	}
+
+	&__sentences {
+		display: grid;
+		gap: 12px;
+		inline-size: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__sentence {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+	}
+
+	&__words {
+		flex: 1 1 12em;
+		text-align: start;
+		padding-inline-start: 12px;
+		border-inline-start: 3px solid currentColor;
+		font-size: 18px;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+}
+
+.needs-texts {
+	box-sizing: border-box;
+	display: grid;
+	align-content: start;
+	gap: 20px;
+	inline-size: 100%;
+	max-inline-size: 960px;
+	margin-inline: auto;
+	padding: 28px 20px 60px;
+
+	&__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 16px;
+
+		.needs-button {
+			margin-inline-start: auto;
+		}
+	}
+
+	&__title,
+	&__heading {
+		margin: 0;
+		color: inherit;
+		overflow-wrap: anywhere;
+	}
+
+	&__title {
+		font-size: 34px;
+	}
+
+	&__private {
+		font-size: 18px;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	&__heading {
+		font-size: 22px;
+	}
+
+	&__need {
+		display: grid;
+		gap: 10px;
+		padding: 18px 20px;
+		border-radius: 20px;
+		background: var(--ng-card);
+		color: var(--ng-card-ink);
+	}
+
+	&__lines {
+		display: grid;
+		gap: 10px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 18px;
+		line-height: 1.4;
+
+		li {
+			display: grid;
+			grid-template-columns: minmax(6em, 9em) 1fr;
+			gap: 4px 14px;
+			overflow-wrap: anywhere;
+		}
+	}
+}
+
+@media (max-width: 480px) {
+	.needs-texts__lines li {
+		grid-template-columns: 1fr;
+	}
+}
