@@ -9,7 +9,9 @@ import {
 	subscribeSubQuestions,
 	setFollowLessonLanguage,
 } from '@/lib/store';
-import { checkAdminStatus, isAdmin } from '@/lib/admin';
+import { checkAdminStatus, isAdmin, probeAdminSubscription } from '@/lib/admin';
+import { initServerClock } from '@/lib/classroom/serverClock';
+import { prefetchFirstStepChunk } from '@/views/student/prefetchSteps';
 import { t } from '@/lib/i18n';
 import { cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
 import { SplashLoader } from '@/views/Splash';
@@ -108,14 +110,19 @@ async function startHub(): Promise<void> {
 	// re-attach the listeners behind it.
 	loading = getMainStatement()?.statementId !== mainId;
 	if (!loading) m.redraw();
+	// The id is known: what the first screen needs is fetched now, not after the reads below.
+	void initServerClock();
+	prefetchFirstStepChunk();
 	try {
 		await ensureUser();
 		if (stale()) return;
+		// The admin check needs only the id, so it runs with the lesson read, not after it.
+		const adminProbe = probeAdminSubscription(mainId);
 		if (loading) await loadMainStatement(mainId);
 		if (stale()) return;
 		markEntryStage('lessonRead');
 		const main = getMainStatement();
-		if (main) await checkAdminStatus(mainId, main.creatorId);
+		if (main) await checkAdminStatus(mainId, main.creatorId, adminProbe);
 		// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
 		if (stale()) return;
 		if (main && sendsToConsole(main)) {

@@ -92,11 +92,36 @@ function resetState(questionId: string | null): void {
 }
 
 /**
+ * Does the signed-in user hold an admin or creator subscription on the question? Needs only the
+ * question id, so the lesson entry starts it together with the lesson read instead of after it (S4)
+ * and hands the promise to `checkAdminStatus`. Never rejects: a failed read counts as "no".
+ */
+export async function probeAdminSubscription(questionId: string): Promise<boolean> {
+	const user = getUserState().user;
+	if (!user) return false;
+
+	try {
+		const snap = await getDoc(
+			doc(db, Collections.statementsSubscribe, buildSubId(user.uid, questionId)),
+		);
+		const role = snap.exists() ? snap.data()?.role : null;
+
+		return role === Role.admin || role === Role.creator;
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Resolve admin + delegate status for the given question and update flags.
  * Safe to call repeatedly; resets state first so navigation across questions
  * cannot leak prior context.
  */
-export async function checkAdminStatus(questionId: string, creatorId: string): Promise<void> {
+export async function checkAdminStatus(
+	questionId: string,
+	creatorId: string,
+	subscriptionProbe?: Promise<boolean>,
+): Promise<void> {
 	resetState(questionId);
 
 	const user = getUserState().user;
@@ -109,22 +134,13 @@ export async function checkAdminStatus(questionId: string, creatorId: string): P
 		return;
 	}
 
-	try {
-		const subId = buildSubId(user.uid, questionId);
-		const snap = await getDoc(doc(db, Collections.statementsSubscribe, subId));
-		if (snap.exists()) {
-			const role = snap.data()?.role;
-			if (role === Role.admin || role === Role.creator) {
-				if (currentQuestionId === questionId) {
-					isAdminFlag = true;
-					m.redraw();
-				}
-
-				return;
-			}
+	if (await (subscriptionProbe ?? probeAdminSubscription(questionId))) {
+		if (currentQuestionId === questionId) {
+			isAdminFlag = true;
+			m.redraw();
 		}
-	} catch {
-		/* ignore — fall through to delegate probe */
+
+		return;
 	}
 
 	// Not an admin. Check whether the user has a delegate record on this
