@@ -184,11 +184,15 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 		notifyEnd();
 	}
 
+	function reached(stage: EntryStage): boolean {
+		return marks[stage] !== undefined;
+	}
+
 	function isActive(): boolean {
 		return kind !== null && !sent;
 	}
 
-	return { mark, markAppCheck, begin, finish, fail, cancel, isActive, onEnd };
+	return { mark, markAppCheck, begin, finish, fail, cancel, isActive, onEnd, reached };
 }
 
 /**
@@ -214,4 +218,5 @@ export const failEntry = tracer.fail;
 export const cancelEntry = tracer.cancel;
 export const isEntryActive = tracer.isActive;
 export const onEntryEnd = tracer.onEnd;
+export const hasEntryStage = tracer.reached;
 export const finishEntry = tracer.finish;

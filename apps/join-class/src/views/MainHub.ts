@@ -13,7 +13,8 @@ import { checkAdminStatus, isAdmin, probeAdminSubscription } from '@/lib/admin';
 import { initServerClock } from '@/lib/classroom/serverClock';
 import { prefetchFirstStepChunk } from '@/views/student/prefetchSteps';
 import { t } from '@/lib/i18n';
-import { cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
+import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
+import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/lib/entryProgress';
 import { SplashLoader } from '@/views/Splash';
 import { StudentStage } from '@/views/student/StudentStage';
 import { useStudentStage } from '@/views/student/useStudentStage';
@@ -37,6 +38,8 @@ let mainUnsub: Unsubscribe | null = null;
 let subUnsub: Unsubscribe | null = null;
 /** Bumped by every init and by removal: an init that wakes up under an older number stops there. */
 let generation = 0;
+/** Takes the retry and give-up handlers back when the screen is left. */
+let releaseHandlers: (() => void) | null = null;
 
 function teardown(): void {
 	if (mainUnsub) {
@@ -83,7 +86,25 @@ function focusHeading(vnode: m.VnodeDOM): void {
 	(vnode.dom as HTMLElement).focus();
 }
 
+/** The student's wait is over without a lesson (55 s): this attempt is abandoned and the retry screen shows. */
+function giveUpWaiting(): void {
+	generation++;
+	teardown();
+	failed = true;
+	loading = false;
+	m.redraw();
+}
+
+/** The "try again" button of the loading screen: the attempt in flight is dropped, a new one starts. */
+function retryWaiting(): void {
+	restartEntryProgress();
+	void startHub();
+}
+
 async function startHub(): Promise<void> {
+	// An entry (a no-op when one is already running, a new one after a failed attempt).
+	beginEntry('link');
+	startEntryProgress();
 	const mine = ++generation;
 	const stale = (): boolean => mine !== generation;
 	setFollowLessonLanguage(true);
@@ -159,12 +180,15 @@ async function startHub(): Promise<void> {
 
 export const MainHub: m.Component = {
 	oninit() {
+		releaseHandlers = setEntryHandlers({ retry: retryWaiting, giveUp: giveUpWaiting });
 		void startHub();
 	},
 
 	onremove() {
 		generation++;
 		teardown();
+		releaseHandlers?.();
+		releaseHandlers = null;
 	},
 
 	view() {

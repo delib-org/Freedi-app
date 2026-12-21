@@ -2,6 +2,8 @@ import m from 'mithril';
 import './styles/global.scss';
 import { captureException, initSentry, setSentryUser } from '@/lib/sentry';
 import { beginEntry, entryKindOfPath, markEntryStage, onEntryEnd } from '@/lib/entryTrace';
+import { startEntryProgress } from '@/lib/entryProgress';
+import { mountBootSplash } from '@/views/Splash';
 import { requestServiceWorker } from '@/lib/serviceWorker';
 import { warmGooglePopup } from '@/lib/firebase';
 import { afterLoad } from '@/lib/deferWork';
@@ -24,7 +26,10 @@ applySurfaceOf(document.documentElement, window.location.pathname);
 markEntryStage('scriptStart');
 // A link or a scanned code is an entry from the first byte; a typed code starts its own in ClassCode.
 const arrivalKind = entryKindOfPath(window.location.pathname);
-if (arrivalKind) beginEntry(arrivalKind);
+if (arrivalKind) {
+	beginEntry(arrivalKind);
+	startEntryProgress();
+}
 
 initSentry({ holdForEntry: arrivalKind !== null });
 // Kicked off before the i18n await below so the auth handshake and the locale
@@ -106,6 +111,7 @@ const root = document.getElementById('app');
 // the correct direction.
 i18nReady.then(() => {
 	markEntryStage('languageReady');
+	if (root) mountBootSplash(root);
 	// The accessibility widget lives outside Mithril's redraw loop and reads
 	// translated aria-labels at construction time.
 	mountAccessibilityWidget();

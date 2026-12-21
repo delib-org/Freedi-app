@@ -4,6 +4,7 @@ import { normalizeClassCode, resolveClassCode } from '@/lib/lesson';
 import { SplashLoader } from '@/views/Splash';
 import { isTooManyTries } from '@/lib/tooManyTries';
 import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
+import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/lib/entryProgress';
 import type { DoorError } from '@/views/FrontDoor';
 
 /**
@@ -12,17 +13,27 @@ import type { DoorError } from '@/views/FrontDoor';
  * screen of its own: an unknown code (or a lookup that failed, e.g. no network)
  * goes back to the front door with the code filled in and the reason flagged,
  * so there is never a dead end.
+ *
+ * The wait is the entry's loading screen (lib/entryProgress.ts): after 40 seconds it offers
+ * "try again", which really starts over, and after 55 it gives up as "no connection".
  */
 
 function backToDoor(code: string | null, error: DoorError): void {
 	m.route.set('/', code ? { code, error } : { error }, { replace: true });
 }
 
+/** Bumped by every attempt and by leaving the screen: an attempt that wakes up under an older number stops there. */
+let attempt = 0;
+let releaseHandlers: (() => void) | null = null;
+
 async function resolve(): Promise<void> {
+	const mine = ++attempt;
+	const stale = (): boolean => mine !== attempt;
 	const raw = m.route.param('code');
 	const code = typeof raw === 'string' ? normalizeClassCode(raw) : null;
 	// A typed code starts an entry here; a scanned one started at script start and this is a no-op.
 	beginEntry('typedCode');
+	startEntryProgress();
 	if (!code) {
 		cancelEntry();
 		backToDoor(null, 'unknown');
@@ -31,7 +42,9 @@ async function resolve(): Promise<void> {
 	}
 	try {
 		await ensureUser();
+		if (stale()) return;
 		const mainId = await resolveClassCode(code);
+		if (stale()) return;
 		markEntryStage('codeResolved');
 		if (mainId) {
 			m.route.set(`/m/${mainId}`, undefined, { replace: true });
@@ -41,6 +54,7 @@ async function resolve(): Promise<void> {
 		cancelEntry();
 		backToDoor(code, 'unknown');
 	} catch (err) {
+		if (stale()) return;
 		failEntry('error');
 		if (isTooManyTries(err)) {
 			backToDoor(code, 'tooMany');
@@ -52,9 +66,28 @@ async function resolve(): Promise<void> {
 	}
 }
 
+/** The wait ran out: this attempt is dropped, whatever it answers later, and the door says "no connection". */
+function giveUpWaiting(): void {
+	attempt++;
+	const raw = m.route.param('code');
+	backToDoor(typeof raw === 'string' ? normalizeClassCode(raw) : null, 'offline');
+}
+
+function retryWaiting(): void {
+	restartEntryProgress();
+	void resolve();
+}
+
 export const ClassCode: m.Component = {
 	oninit() {
+		releaseHandlers = setEntryHandlers({ retry: retryWaiting, giveUp: giveUpWaiting });
 		void resolve();
+	},
+
+	onremove() {
+		attempt++;
+		releaseHandlers?.();
+		releaseHandlers = null;
 	},
 
 	view() {
