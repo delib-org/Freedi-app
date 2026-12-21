@@ -89,6 +89,7 @@ function byHand(game: ClassNeedsGame, ticked: Set<string>): m.Children {
 							onchange: () => void (ticked.delete(id) || ticked.add(id)),
 						}),
 						m('span.needs-board__text', { dir: 'auto' }, need.text),
+						need.uncheckedAt ? m('strong.needs-board__side', t('needs.review.look')) : null,
 					]),
 				]),
 			),

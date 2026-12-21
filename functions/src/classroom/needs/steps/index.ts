@@ -18,9 +18,9 @@ export const STEP_HANDLERS: Record<GameStepType, StepHandler> = {
 	needsInput,
 	needsPick,
 	groupProposal: { refusal: needsClassNeeds, opens: freezesNeeds },
-	/** The points once more: a latecomer picked after the class did. */
+	/** The points once more, here and at the results: a latecomer picked after the class did. */
 	compare: { refusal: needsClassNeeds, opens: freezesNeeds, work: countPoints },
-	results: { refusal: needsClassNeeds, opens: freezesNeeds },
+	results: { refusal: needsClassNeeds, opens: freezesNeeds, work: countPoints },
 };
 
 export type HandlerOf = (step: Pick<GamePlanStep, 'type'>) => StepHandler;

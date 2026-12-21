@@ -24,6 +24,7 @@ import { needTextOf } from '../rawNeeds/needText';
 import { rawNeedRefById, rawNeedsQuery } from '../rawNeeds/rawNeedStore';
 import { needsSourceOf } from '../seams/resolve';
 import { readGame } from '../seats/seatStore';
+import { LANGUAGE_DEADLINE_MS, verdictOf } from './sendNeed';
 import type { LanguageCheck } from './sendNeed';
 
 /** What the teacher changes in the needs before the class picks. Later it would change what they chose. */
@@ -54,7 +55,8 @@ export async function editNeed(
 
 		return { ok: false, reason: empty ? NEEDS_REFUSAL.empty : NEEDS_REFUSAL.tooLong };
 	}
-	if ((await check(wording.text)) === 'offensive') {
+	const verdict = await verdictOf(check, wording.text, LANGUAGE_DEADLINE_MS);
+	if (verdict === 'offensive') {
 		return { ok: false, reason: NEEDS_REFUSAL.language };
 	}
 	const result = await changeGame(firestore, mainId, now, (game) => {
@@ -63,7 +65,8 @@ export async function editNeed(
 		if (!game.needs.some((need) => need.needId === needId)) throw noSuchNeed();
 		const edited = (need: ClassNeed): ClassNeed => {
 			const next = { ...need, text: wording.text, editedAt: now };
-			delete next.uncheckedAt;
+			if (verdict === 'unchecked') next.uncheckedAt = now;
+			else delete next.uncheckedAt;
 
 			return next;
 		};

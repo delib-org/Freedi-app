@@ -154,6 +154,7 @@ await play(async () => {
 
 	await teacher.getByTestId('needs-more').click();
 	await teacher.getByRole('button', { name: 'מה כתבו' }).click();
+	await teacher.getByRole('button', { name: 'להציג עם השמות' }).click();
 	const texts = teacher.getByTestId('needs-texts');
 	await sees(texts, 'זונה', '“what they wrote” shows what was refused');
 	await sees(texts, 'נועה', 'with the names');

@@ -46,6 +46,17 @@ function askToSeatAgain(mainId: string): void {
 	});
 }
 
+/** The page has names on it, and the class may be looking at this screen. */
+function askToShowTexts(mainId: string): void {
+	askConfirm({
+		title: t('console.texts'),
+		body: t('needs.texts.warning'),
+		yesLabel: t('needs.texts.show'),
+		destructive: false,
+		run: () => m.route.set(`/t/${mainId}`, { view: 'texts' }),
+	});
+}
+
 function askToMixAgain(mainId: string): void {
 	askConfirm({
 		title: t('needs.mix.confirm'),
@@ -91,7 +102,7 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 						? item(t('needs.more.seat_again'), () => askToSeatAgain(mainId), close)
 						: null,
 					canMixAgain ? item(t('needs.mix.again'), () => askToMixAgain(mainId), close) : null,
-					item(t('console.texts'), () => m.route.set(`/t/${mainId}`, { view: 'texts' }), close),
+					item(t('console.texts'), () => askToShowTexts(mainId), close),
 					fullscreenSupported()
 						? item(
 								t(isFullscreen() ? 'projector.fullscreen_exit' : 'projector.fullscreen'),

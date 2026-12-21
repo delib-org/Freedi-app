@@ -101,6 +101,7 @@ const words: Record<string, string> = {
 	'needs.review.split': 'إخراجها كحاجة منفصلة',
 	'needs.review.unchecked': 'لم يصل رد من فحص اللغة. اقرأوها قبل أن يراها الصف.',
 	'needs.texts.private': 'للمعلم فقط',
+	'needs.texts.show': 'عرض مع الأسماء',
 	'needs.texts.back': 'العودة إلى اللعبة',
 	'needs.texts.warning': 'إذا كانت الشاشة معروضة فالصف يرى هذه الصفحة مع الأسماء.',
 	'needs.texts.none': 'لم يكتبوا بعد',

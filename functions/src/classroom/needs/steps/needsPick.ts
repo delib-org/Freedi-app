@@ -1,6 +1,6 @@
 import { MIX_STATUS, NEEDS_PART, NEEDS_REFUSAL, NEEDS_STATE } from '@freedi/shared-types';
 import type { ClassNeed, ClassNeedsGame } from '@freedi/shared-types';
-import { changeGame } from '../engine/gameRef';
+import { changeGame, needsGameRef } from '../engine/gameRef';
 import type { GameChange } from '../engine/gameRef';
 import { isSameRun } from '../engine/sameRun';
 import { countPoints } from '../pick/needChoices';
@@ -25,6 +25,8 @@ async function makeNeeds({ firestore, mainId, game, now }: StepContext): Promise
 	if (game.needsState !== NEEDS_STATE.none) return;
 	const built = await needsSourceOf(game).build({ firestore, mainId, game, now });
 	const needsVersion = game.needsVersion + 1;
+	const current = (await needsGameRef(firestore, mainId).get()).data() as ClassNeedsGame;
+	if (!isSameRun(current.work, game.work)) return;
 	if (built.ok) await markJoined(firestore, built.joined, needsVersion);
 	const change: GameChange = built.ok
 		? {
@@ -34,8 +36,8 @@ async function makeNeeds({ firestore, mainId, game, now }: StepContext): Promise
 				mix: { ...built.mix, status: MIX_STATUS.done },
 			}
 		: { mix: { ...built.mix, status: MIX_STATUS.failed } };
-	await changeGame(firestore, mainId, now, (current) =>
-		isSameRun(current.work, game.work) ? { change } : { refusal: 'moved' },
+	await changeGame(firestore, mainId, now, (latest) =>
+		isSameRun(latest.work, game.work) ? { change } : { refusal: 'moved' },
 	);
 
 	return built.ok ? undefined : GAVE_UP;

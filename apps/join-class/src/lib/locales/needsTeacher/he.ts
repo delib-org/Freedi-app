@@ -100,6 +100,7 @@ const words: Record<string, string> = {
 	'needs.review.split': 'הוצאה לצורך נפרד',
 	'needs.review.unchecked': 'בדיקת השפה לא ענתה. כדאי לקרוא לפני שהכיתה רואה.',
 	'needs.texts.private': 'למורה בלבד',
+	'needs.texts.show': 'להציג עם השמות',
 	'needs.texts.back': 'חזרה למשחק',
 	'needs.texts.warning': 'אם המסך מוקרן, הכיתה רואה את הדף הזה עם השמות.',
 	'needs.texts.none': 'עוד לא כתבו',

@@ -18,7 +18,11 @@ export function readDraft(mainId: string): string | null {
 		const raw = localStorage.getItem(KEY);
 		const draft = raw ? (JSON.parse(raw) as { owner?: string; text?: string }) : null;
 
-		return draft?.owner === ownerOf(mainId) && draft.text ? draft.text : null;
+		if (draft?.owner === ownerOf(mainId)) return draft.text || null;
+		// Someone else's words do not stay on a phone that changed hands.
+		if (raw && getUserState().user) localStorage.removeItem(KEY);
+
+		return null;
 	} catch {
 		// Storage blocked or a broken entry: there is no draft.
 		return null;

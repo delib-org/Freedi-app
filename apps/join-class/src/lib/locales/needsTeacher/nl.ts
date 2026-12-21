@@ -110,6 +110,7 @@ const words: Record<string, string> = {
 	'needs.review.split': 'Als aparte behoefte eruit halen',
 	'needs.review.unchecked': 'De taalcontrole gaf geen antwoord. Lees dit voordat de klas het ziet.',
 	'needs.texts.private': 'Alleen voor de leerkracht',
+	'needs.texts.show': 'Met namen tonen',
 	'needs.texts.back': 'Terug naar het spel',
 	'needs.texts.warning':
 		'Als dit scherm geprojecteerd wordt, ziet de klas deze pagina met de namen.',

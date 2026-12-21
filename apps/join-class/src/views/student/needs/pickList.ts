@@ -78,7 +78,23 @@ export function pickHint(picked: number, max: number, count: number): string {
 	return count > max ? t('needs.pick.replace', { n: max }) : '';
 }
 
-export const PickList: m.Component<PickListAttrs> = {
+interface PickListState {
+	/** The button that had the focus before the rows moved. */
+	focused: HTMLElement | null;
+}
+
+export const PickList: m.Component<PickListAttrs, PickListState> = {
+	/** A row that moves up loses the focus in the browser, so it is given back. */
+	onbeforeupdate({ state }, { dom }) {
+		const active = document.activeElement;
+		state.focused = active instanceof HTMLElement && dom.contains(active) ? active : null;
+
+		return true;
+	},
+	onupdate({ dom, state: { focused } }) {
+		if (!focused || document.activeElement === focused) return;
+		if (dom.contains(focused)) focused.focus({ preventScroll: true });
+	},
 	view({ attrs }) {
 		const { needs, ranked } = attrs;
 

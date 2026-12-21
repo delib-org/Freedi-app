@@ -107,6 +107,7 @@ const words: Record<string, string> = {
 	'needs.review.split': 'Take out as its own need',
 	'needs.review.unchecked': 'The language check did not answer. Read it before the class sees it.',
 	'needs.texts.private': 'Teacher only',
+	'needs.texts.show': 'Show with the names',
 	'needs.texts.back': 'Back to the game',
 	'needs.texts.warning': 'If this screen is projected, the class sees this page with the names.',
 	'needs.texts.none': 'Nobody has written yet',

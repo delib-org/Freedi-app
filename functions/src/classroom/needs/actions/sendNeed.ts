@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
 	LATE_NEEDS_MS,
@@ -29,27 +30,28 @@ import { needsSourceOf } from '../seams/resolve';
 
 /** One student's need: checked, then kept in place of the one they sent before. */
 
-const LANGUAGE_DEADLINE_MS = 5_000;
-/** A draft that comes after the end must be stored before the mix reads: less time to check it. */
-const LATE_LANGUAGE_DEADLINE_MS = 2_500;
+export const LANGUAGE_DEADLINE_MS = 5_000;
+/** A draft that comes after the end is stored this long before the mix reads the sentences. */
+const STORE_MS = 500;
 
 export type LanguageCheck = (text: string) => Promise<LanguageVerdict>;
 
-/** 'late': the writing is over, and the phone sent what the student had written. */
-function writingNow(game: ClassNeedsGame, now: number): 'open' | 'late' | null {
+/**
+ * How long the language check of a sentence may take, or null when none is taken now. After the
+ * writing a phone still sends its draft, until the mix reads: the check has only what is left.
+ */
+function checkTimeOf(game: ClassNeedsGame, now: number): number | null {
 	if (!needsSourceOf(game).takesRawNeeds) return null;
 	const { step, part } = partAt(game);
-	if (step.type === 'needsInput') return 'open';
-	const waits =
-		part.key === NEEDS_PART.mixing &&
-		game.needsState === NEEDS_STATE.none &&
-		now <= (game.enteredAt ?? 0) + LATE_NEEDS_MS;
+	if (step.type === 'needsInput') return LANGUAGE_DEADLINE_MS;
+	if (part.key !== NEEDS_PART.mixing || game.needsState !== NEEDS_STATE.none) return null;
+	const left = (game.enteredAt ?? 0) + LATE_NEEDS_MS - STORE_MS - now;
 
-	return waits ? 'late' : null;
+	return left > 0 ? left : null;
 }
 
 /** No answer in time is `unchecked`: the teacher is asked to look, and nobody is accused. */
-async function verdictOf(
+export async function verdictOf(
 	check: LanguageCheck,
 	text: string,
 	deadlineMs: number,
@@ -86,14 +88,10 @@ export async function sendNeed(
 		throw new ClassroomError('permission-denied', 'Join the lesson first');
 	}
 	if (!isLive(game)) return { ok: false, reason: NEEDS_REFUSAL.notLive };
-	const writing = writingNow(game, now());
-	if (!writing) return { ok: false, reason: NEEDS_REFUSAL.notNow };
+	const checkMs = checkTimeOf(game, now());
+	if (checkMs === null) return { ok: false, reason: NEEDS_REFUSAL.notNow };
 
-	const verdict = await verdictOf(
-		check,
-		text.text,
-		writing === 'late' ? LATE_LANGUAGE_DEADLINE_MS : LANGUAGE_DEADLINE_MS,
-	);
+	const verdict = await verdictOf(check, text.text, checkMs);
 	const sentAt = now();
 	if (verdict === 'offensive') {
 		await writeLanguageFlag(firestore, {
@@ -107,15 +105,18 @@ export async function sendNeed(
 
 		return { ok: false, reason: NEEDS_REFUSAL.language };
 	}
-	const need: ClassRawNeed = {
+	const need: Omit<ClassRawNeed, 'uncheckedAt'> = {
 		mainId,
 		uid,
 		tableId: sub.tableId ?? '',
 		text: text.text,
 		sentAt,
-		...(verdict === 'unchecked' ? { uncheckedAt: sentAt } : {}),
 	};
-	await rawNeedRef(firestore, mainId, uid).set(need);
+	// Merged: a sentence rewritten after the mix stays with the class need it joined.
+	await rawNeedRef(firestore, mainId, uid).set(
+		{ ...need, uncheckedAt: verdict === 'unchecked' ? sentAt : FieldValue.delete() },
+		{ merge: true },
+	);
 
 	return { ok: true, seq: game.seq };
 }

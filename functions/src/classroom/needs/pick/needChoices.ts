@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { CLASS_NEED_CHOICES_COLLECTION, needPoints } from '@freedi/shared-types';
+import { CLASS_NEED_CHOICES_COLLECTION, NEEDS_STATE, needPoints } from '@freedi/shared-types';
 import type { ClassNeedChoice, ClassNeedsGame } from '@freedi/shared-types';
 import { changeGame } from '../engine/gameRef';
 
@@ -46,6 +46,8 @@ export async function countPoints({
 	const choices = await readChoices(firestore, mainId);
 	await changeGame(firestore, mainId, now, (game) => {
 		if (game.needs.length === 0) return { refusal: 'no-needs' };
+		// The teacher went back meanwhile: nobody sees points while the class picks.
+		if (game.needsState === NEEDS_STATE.open) return { refusal: 'open-again' };
 		const { points } = needPoints(
 			game.needs.map(({ needId }) => needId),
 			choices,

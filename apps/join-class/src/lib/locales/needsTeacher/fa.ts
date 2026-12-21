@@ -106,6 +106,7 @@ const words: Record<string, string> = {
 	'needs.review.split': 'جدا کردن به‌عنوان نیازی مستقل',
 	'needs.review.unchecked': 'بررسی زبان جوابی نداد. پیش از آنکه کلاس ببیند بخوانید.',
 	'needs.texts.private': 'فقط برای معلم',
+	'needs.texts.show': 'نمایش با نام‌ها',
 	'needs.texts.back': 'بازگشت به بازی',
 	'needs.texts.warning': 'اگر این صفحه روی پرده باشد، کلاس آن را با نام‌ها می‌بیند.',
 	'needs.texts.none': 'هنوز ننوشته‌اند',

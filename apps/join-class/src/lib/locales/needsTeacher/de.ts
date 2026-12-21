@@ -111,6 +111,7 @@ const words: Record<string, string> = {
 	'needs.review.unchecked':
 		'Die Sprachprüfung hat nicht geantwortet. Bitte lesen, bevor die Klasse es sieht.',
 	'needs.texts.private': 'Nur für die Lehrkraft',
+	'needs.texts.show': 'Mit Namen zeigen',
 	'needs.texts.back': 'Zurück zum Spiel',
 	'needs.texts.warning':
 		'Wird dieser Bildschirm projiziert, sieht die Klasse diese Seite mit den Namen.',

@@ -59,6 +59,16 @@ function statusOf(answer: Awaited<ReturnType<typeof sendNeed>>): Status {
 	return answer.reason === NEEDS_REFUSAL.language ? 'refused' : 'failed';
 }
 
+/** The network, or a server that is busy: the same text may pass in a moment. */
+const PASSING_ERRORS = ['unavailable', 'deadline-exceeded', 'internal', 'cancelled'];
+
+/** An error with no code never reached the server. */
+function mayPass(error: unknown): boolean {
+	const code = (error as { code?: unknown } | null)?.code;
+
+	return typeof code !== 'string' || PASSING_ERRORS.includes(code.replace('functions/', ''));
+}
+
 /** Sends what is in the box, again and again while the network is gone. */
 async function send(state: WriteState): Promise<void> {
 	clearTimeout(state.timer);
@@ -74,8 +84,10 @@ async function send(state: WriteState): Promise<void> {
 	} catch (error) {
 		if (state.closed) return;
 		if (!retried) captureException(error, { operation: 'needs.sendNeed', mainId: state.mainId });
-		state.status = 'retrying';
-		state.timer = setTimeout(() => void send(state), RETRY_MS);
+		state.status = mayPass(error) ? 'retrying' : 'failed';
+		if (state.status === 'retrying') {
+			state.timer = setTimeout(() => void send(state), RETRY_MS);
+		}
 	}
 	m.redraw();
 }

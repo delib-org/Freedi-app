@@ -155,6 +155,31 @@ describe('writing a need', () => {
 		expect(find('needs-write-state')?.textContent).toBe(t('needs.write.sent'));
 	});
 
+	it('does not ask again and again when the server says no', async () => {
+		world.student.mockRejectedValue(
+			Object.assign(new Error('no'), { code: 'functions/permission-denied' }),
+		);
+		open();
+		type('to rest');
+		find('need-send')?.click();
+		await settle();
+		await vi.advanceTimersByTimeAsync(10_000);
+		mounted.redraw();
+		expect(world.student).toHaveBeenCalledOnce();
+		expect(mounted.root.textContent).toContain(t('needs.write.failed'));
+		expect(find<HTMLButtonElement>('need-send')?.disabled).toBe(false);
+	});
+
+	it('takes the draft of another student off the phone', () => {
+		localStorage.setItem(
+			'joinClass.needDraft',
+			JSON.stringify({ owner: 'main1--x', text: 'mine' }),
+		);
+		open();
+		expect(box().value).toBe('');
+		expect(localStorage.getItem('joinClass.needDraft')).toBeNull();
+	});
+
 	it('is locked when the time is over, and the next step sends what was typed', async () => {
 		open();
 		type('half a sentence');
@@ -205,7 +230,10 @@ describe('picking three needs', () => {
 		open();
 		expect(rows()[4].textContent).toContain(t('needs.pick.mine'));
 		tap('Need 4');
+		const second = rows().find((row) => row.textContent?.includes('Need 2'));
+		second?.focus();
 		tap('Need 2');
+		expect(document.activeElement).toBe(second);
 		expect(names().slice(0, 3)).toEqual(['Need 4', 'Need 2', 'Need 1']);
 		expect(mounted.root.textContent).toContain(t('needs.pick.left', { n: 1 }));
 		expect(find<HTMLButtonElement>('pick-confirm')?.disabled).toBe(true);

@@ -1,4 +1,8 @@
-import type { ClassNeedsGame, ClassNeedsTeacherRequest } from '@freedi/shared-types';
+import type {
+	ClassNeedsGame,
+	ClassNeedsResponse,
+	ClassNeedsTeacherRequest,
+} from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { classNeedsTeacher } from '@/lib/needs/api';
 import { needsStore, whenClassMoves } from '@/lib/needs/gameListeners';
@@ -25,9 +29,19 @@ export const isChangingGroups = (): boolean => isBusy(GROUPS_KEY);
 export const isPressingClock = (): boolean => isBusy(CLOCK_KEY);
 
 /**
- * One press. A move answers only when the server has done the work of the new step, which may
- * take most of a minute at the mix; the press is over as soon as the class is seen to move.
+ * A move answers only when the server has done the work of the new step, which may take most of
+ * a minute at the mix; the press is over as soon as the class is seen to move.
  */
+async function answerOrMove(
+	req: ClassNeedsTeacherRequest,
+	seq: number,
+): Promise<ClassNeedsResponse> {
+	const moved = whenClassMoves(seq);
+
+	return Promise.race([classNeedsTeacher(req), moved.promise]).finally(moved.stop);
+}
+
+/** One press on any of the teacher's buttons. */
 export async function press(
 	key: string,
 	label: string,
@@ -37,8 +51,7 @@ export async function press(
 	const seq = needsStore.game?.seq ?? 0;
 	let allowed = false;
 	const reached = await act(key, label, async () => {
-		const moved = whenClassMoves(seq);
-		const answer = await Promise.race([classNeedsTeacher(req), moved.promise]).finally(moved.stop);
+		const answer = await (key === MOVE_KEY ? answerOrMove(req, seq) : classNeedsTeacher(req));
 		allowed = answer.ok;
 		if (!answer.ok) refusal = { seq, text: t(refusalKey(answer.reason)) };
 	});

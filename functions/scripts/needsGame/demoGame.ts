@@ -37,10 +37,7 @@ async function demoGame(mainId: string, ownerUid: string): Promise<void> {
 	await db.doc(`classNeedsGames/${mainId}`).set(game);
 
 	const main = (await lesson.get()).data();
-	const subs = await db
-		.collection('statementsSubscribe')
-		.where('statementId', '==', mainId)
-		.get();
+	const subs = await db.collection('statementsSubscribe').where('statementId', '==', mainId).get();
 	let student = 0;
 	for (const sub of subs.docs) {
 		const data = sub.data();

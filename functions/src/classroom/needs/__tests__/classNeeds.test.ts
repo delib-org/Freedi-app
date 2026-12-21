@@ -14,6 +14,7 @@ import { pause } from '../engine/pause';
 import { needsStage } from '../fn_classNeedsStage';
 import { needsStudent } from '../fn_classNeedsStudent';
 import { needsTeacher } from '../fn_classNeedsTeacher';
+import { countPoints } from '../pick/needChoices';
 import { needTextOf } from '../rawNeeds/needText';
 import { MAIN, NeedsWorld, STUDENT, T0, TEACHER } from './needsWorld';
 
@@ -197,10 +198,28 @@ describe('a student sends a need', () => {
 	it('takes a draft that comes a moment after the end, and none after that', async () => {
 		const world = writing();
 		world.enter('needsPick', 0, T0);
-		expect(await send(world, 'a draft', T0 + 4_900)).toMatchObject({ ok: true });
-		expect(await send(world, 'too late', T0 + 5_100)).toEqual({ ok: false, reason: 'not-now' });
+		expect(await send(world, 'a draft', T0 + 4_400)).toMatchObject({ ok: true });
+		expect(await send(world, 'too late', T0 + 4_600)).toEqual({ ok: false, reason: 'not-now' });
 		world.setGame({ needsState: 'proposed' });
 		expect(await send(world, 'mixed already', T0)).toEqual({ ok: false, reason: 'not-now' });
+	});
+
+	it('leaves a sentence rewritten after the mix with the need it joined', async () => {
+		const world = await inReview();
+		world.join(STUDENT);
+		world.fake.seed(`classRawNeeds/${MAIN}--${STUDENT}`, {
+			...world.raw('u1'),
+			uid: STUDENT,
+			uncheckedAt: 3,
+		});
+		world.enter('needs', 1, T0);
+		expect(await send(world, 'to rest more', T0 + 5)).toMatchObject({ ok: true });
+		expect(world.raw(STUDENT)).toMatchObject({
+			text: 'to rest more',
+			classNeedId: 'n1',
+			needsVersion: 1,
+		});
+		expect(world.raw(STUDENT)).not.toHaveProperty('uncheckedAt');
 	});
 
 	it('takes nothing from an outsider, or while the lesson stands', async () => {
@@ -348,6 +367,9 @@ describe('the teacher looks at the needs', () => {
 		expect(await edit('')).toEqual({ ok: false, reason: 'empty' });
 		expect(await edit('word '.repeat(13))).toEqual({ ok: false, reason: 'too-long' });
 		await expect(edit('fine', 'n9')).rejects.toMatchObject({ code: 'not-found' });
+		jest.mocked(checkLanguage).mockRejectedValueOnce(new Error('down'));
+		expect(await edit('Quiet')).toMatchObject({ ok: true });
+		expect(world.game().needs[1]).toMatchObject({ text: 'Quiet', uncheckedAt: T0 + 9 });
 		speaks('offensive');
 		expect(await edit('bad')).toEqual({ ok: false, reason: 'language' });
 	});
@@ -420,6 +442,13 @@ describe('the pick', () => {
 		expect(world.at()).toBe('groupProposal.round');
 		expect(world.game().needsState).toBe('frozen');
 		expect(pointsOf(world.game())).toEqual([2, 3.5, 1]);
+	});
+
+	it('writes no points when she came back to the pick meanwhile', async () => {
+		const world = await inReview();
+		world.setGame({ needsState: 'open' });
+		await countPoints({ firestore: world.firestore, mainId: MAIN, now: T0 });
+		expect(world.game().needs.some((need) => need.points !== undefined)).toBe(false);
 	});
 
 	it('gives every need one point when nobody picked', async () => {
