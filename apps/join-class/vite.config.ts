@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 import { localePreload } from './vite-plugin-locale-preload';
+import { preconnectHosts } from './vite-plugin-preconnect';
 import { studentPrecache, withoutTeacherChunks } from './vite-plugin-student-precache';
 
 export default defineConfig({
@@ -29,6 +30,7 @@ export default defineConfig({
 
   plugins: [
     localePreload(),
+    preconnectHosts(),
     studentPrecache(),
     VitePWA({
       registerType: 'autoUpdate',

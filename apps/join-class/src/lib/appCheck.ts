@@ -3,6 +3,7 @@ import type { AppCheck } from 'firebase/app-check';
 import type { FirebaseApp } from 'firebase/app';
 import { logError } from '@freedi/shared-utils';
 import { markAppCheckOutcome } from './entryTrace';
+import { PRODUCTION_HOSTS } from './appCheckHosts';
 
 /**
  * Firebase App Check for Class, after apps/tables/src/lib/appCheck.ts. Every request then
@@ -13,13 +14,6 @@ import { markAppCheckOutcome } from './entryTrace';
  */
 const RECAPTCHA_SITE_KEY: string =
 	import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY || '6LdJdS0sAAAAAG-UGQ9QEzNAcHgYKS7QzTKkqJMn';
-
-const PRODUCTION_HOSTS: readonly string[] = [
-	'join-class.wizcol.com',
-	'class.wizcol.com',
-	'jc-wizcol.web.app',
-	'jc-wizcol.firebaseapp.com',
-];
 
 export type AppCheckMode = 'production' | 'off';
 
