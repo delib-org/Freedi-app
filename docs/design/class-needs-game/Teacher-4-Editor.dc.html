@@ -130,6 +130,7 @@ p{margin:0}
             </sc-for>
           </div>
           <div class="row" style="gap:12px;flex-wrap:wrap"><span class="lbl">כללים, אפשר להשאיר כך:</span><span class="chip">{{rule1}}</span><span class="chip">{{rule2}}</span><span class="chip">יעד הכיתה: 80%</span><button type="button" class="bt">שינוי</button></div>
+          <div class="row" style="padding:14px 18px;border-radius:18px;background:#FFF1C9;color:#6B4A00;gap:12px"><span style="flex:1"><b>כמעט מוכן.</b> כדי לשחק עם כיתה חסר עוד סרטון פתיחה, בצעד 3.</span><button type="button" class="bs" onClick="{{toVideo}}" style="height:44px;font-size:17px">מוסיפים סרטון</button></div>
         </sc-if>
 
         <div class="row" style="margin-top:auto;padding-top:10px">
@@ -210,10 +211,10 @@ class Component extends DCLogic {
     ] : [{ ...W, title: "נשארו", len: fmt(full[s.sel]), sub: "" }];
     const tabNames = ["השאלה", A ? "הצדדים" : "התפקידים", "סרטון", "זמנים"];
     const done = [true, true, false, true];
-    const tabs = tabNames.map((name, i) => ({ name, cur: i === tab ? "step" : "false", go: () => this.setState({ tab: i }),
+    const tabs = tabNames.map((name, i) => ({ cur: i === tab ? "step" : "false", go: () => this.setState({ tab: i }),
       bg: i === tab ? "#7B2D6E" : "#FFFFFF", ink: i === tab ? "#FFFFFF" : "#2A1F3D", sh: i === tab ? "0 4px 0 #4F1B45" : "0 2px 0 #EADFEA",
       dot: i === tab ? "#FFD23F" : (done[i] ? "#DDF5E6" : "#F4EAF2"), dotInk: i === tab ? "#4A1A00" : (done[i] ? "#17603A" : "#7B2D6E"),
-      mark: String(i + 1) }));
+      mark: String(i + 1), name: done[i] ? name : name + " · חסר" }));
     const ideas = ["איך מחלקים את המגרש בהפסקה?", "מה עושים עם הטלפונים בזמן שיעור?", "לאן נוסעים בטיול השנתי?"].map((text) => ({ text, use: () => this.setState({ q: text }) }));
     const RB = ["#E6F7FF", "#FFE9E4", "#EAF7E6", "#FFF3D6"];
     const roles = [["משרד הבריאות", "לקצר תורים ולהוסיף מיטות", 40], ["משרד הביטחון", "לשמור על כוח אדם וציוד", 100], ["משרד החינוך", "להקטין כיתות", 80], ["משק בית שמשלם מיסים", "לשלם פחות מס ולסגור את החודש", 30]]
@@ -239,7 +240,7 @@ class Component extends DCLogic {
       isFirst: tab === 0, prevOp: tab === 0 ? "0.4" : "1", prev: () => this.setState({ tab: Math.max(0, tab - 1) }),
       next: () => this.setState({ tab: Math.min(3, tab + 1) }),
       nextLabel: tab === 3 ? "משחק עם כיתה" : "הבא",
-      hint: tab === 3 ? "נשאר להוסיף סרטון" : "צעד " + (tab + 1) + " מתוך 4"
+      hint: "צעד " + (tab + 1) + " מתוך 4", toVideo: () => this.setState({ tab: 2 })
     };
   }
 }
