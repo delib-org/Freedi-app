@@ -1,0 +1,40 @@
+// =============================================================================
+// Mulberry: the `.door` screens of the teacher surface ("not your lesson", the
+// access request). Imported by those two lazy screens, so it is not in the entry
+// CSS. The front door (/) and teacher sign-in (/login) are not here: they stand
+// on the student surface and have their own lazy stylesheet (styles/doors).
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+// ---- every door: the ground, Fredoka title, mulberry controls ------------------
+#{$mulberry} .door {
+  background: var(--mul-ground);
+  color: var(--mul-ink);
+}
+
+#{$mulberry} .door__title {
+  @include display(2.5rem, 700, 1.1);
+}
+
+#{$mulberry} .door__line {
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .door__error-body {
+  color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .door__alt {
+  padding-block-start: 24px;
+  border-block-start: 1px solid var(--mul-line);
+  color: var(--mul-ink-soft);
+  font-size: 1rem;
+}
+
+#{$mulberry} .door__account {
+  color: var(--mul-ink-soft);
+}

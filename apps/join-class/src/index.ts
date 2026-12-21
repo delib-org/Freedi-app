@@ -17,9 +17,8 @@ import { applySurfaceOf } from '@/lib/surface';
 import { withSurface } from '@/lib/surfaceRoutes';
 import { mountAccessibilityWidget } from '@/components/AccessibilityWidget';
 import { MainHub } from '@/views/MainHub';
-import { Login } from '@/views/Login';
 import { ClassCode } from '@/views/ClassCode';
-import { FrontDoor } from '@/views/FrontDoor';
+import { frontDoorRoute, loginRoute, startDoorScreens } from '@/views/doorRoutes';
 import { SeatExchange } from '@/views/seat/SeatExchange';
 
 // The surface of the URL being opened, before anything renders: the page ground
@@ -40,6 +39,9 @@ initSentry({ holdForEntry: arrivalKind !== null });
 // chunk are in flight together rather than one after the other.
 initAuth();
 const i18nReady = initI18n();
+// The front door is a chunk of its own (views/doorRoutes.ts). On `/` it is asked for now, beside
+// the language and auth, so a student who types the code waits no round trip more than before.
+if (window.location.pathname === '/') startDoorScreens();
 
 // Service worker: never during a student's entry (lib/serviceWorker.ts). A student route registers
 // it when the entry ends; the front door registers it after a quiet while or when a typed entry ends.
@@ -54,23 +56,6 @@ waitForAuthReady().then(() => {
 	setSentryUser(getUserState().user?.uid ?? null);
 });
 m.route.prefix = '';
-
-/** The front door: a Google-signed-in teacher never sees it (`/` -> `/t`);
- *  everyone else, students (anonymous) included, gets the code box. */
-const frontDoor: m.RouteResolver = {
-	onmatch() {
-		return waitForAuthReady().then(() => {
-			if (isGoogleSignedIn()) {
-				requestServiceWorker();
-				m.route.set('/t', undefined, { replace: true });
-
-				return { view: () => null };
-			}
-
-			return FrontDoor;
-		});
-	},
-};
 
 /** Teacher routes: Google-signed-in only (anonymous goes to /login, which comes
  *  back to the requested path), and the screen's code is fetched only when a
@@ -129,8 +114,9 @@ i18nReady.then(() => {
 		// The personal link from Tables' "My table": exchanged for the seat, then replaced by /m/:mid.
 		'/seat/:seatCode': SeatExchange,
 		// Unknown paths (the old /q/*, /m/:mid/q/*, /invite) fall to this default route.
-		'/': frontDoor,
-		'/login': Login,
+		// The two doors: lazy, so a student who scans the QR downloads neither.
+		'/': frontDoorRoute,
+		'/login': loginRoute,
 		// Keyed by the lesson id: a route change from one lesson to another remounts the hub (re-inits).
 		'/m/:mid': { render: () => m(MainHub, { key: m.route.param('mid') }) },
 		// Teacher routes (classroom). Lazy, so students never download them.

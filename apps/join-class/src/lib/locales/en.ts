@@ -10,7 +10,6 @@ import look from './look/en';
 import challenge from './challenge/en';
 import actFor from './actFor/en';
 import bridge from './bridge/en';
-import frontDoor from './frontDoor/en';
 import access from './access/en';
 
 const en: Record<string, string> = {
@@ -21,7 +20,6 @@ const en: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Waiting for the teacher',
 	'step.opening': 'Opening',
@@ -59,13 +57,6 @@ const en: Record<string, string> = {
 	'evaluation.neutral': 'Neutral',
 	'evaluation.half_dislike': 'Somewhat dislike',
 	'evaluation.dislike': 'Dislike',
-	'login.title': 'Teacher sign-in',
-	'login.tagline':
-		'Sign in with Google to prepare games for your class and find them on any computer.',
-	'login.google': 'Continue with Google',
-	'login.signing_in': 'Signing in…',
-	'login.hint': "Students don't need to sign in.",
-	'login.error.failed': 'Sign-in failed. Please try again.',
 	'a11y.trigger': 'Accessibility and language',
 	'a11y.panel_label': 'Accessibility settings',
 	'a11y.font_size': 'Font size',
@@ -260,9 +251,6 @@ const en: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': "This link doesn't lead to a game",
 	'login.have_code': 'I have a code',
-	'door.code.title': 'Type the code',
-	'door.code.enter': 'Enter',
-	'door.teacher': "I'm a teacher",
 	'lesson.code.offline': 'No connection. Try again in a moment.',
 	'lesson.code.tooMany': 'Too many tries. Wait a few minutes and try again.',
 	'lesson.paused.title': 'The game is paused',

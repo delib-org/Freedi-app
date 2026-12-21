@@ -1,0 +1,191 @@
+// -----------------------------------------------------------------------------
+// The scene both doors share: the voices drifting in the sky and the lit sign
+// that carries the logo. The voices are six glossy orbs in the logo's colours.
+// Motion is transform and opacity only, slow, and off under reduced motion.
+// -----------------------------------------------------------------------------
+@use '../night/mixins' as *;
+
+// ---- the sign ---------------------------------------------------------------------
+.door-sign {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--doors-sign-ground);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-xl);
+}
+
+// The intrinsic size on the <img> gives the ratio, so the box is held before the file lands.
+.door-sign__logo {
+  display: block;
+  inline-size: var(--doors-sign-width);
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+#{$night} .door-sign {
+  padding: 14px 22px 12px;
+  border: 0;
+  box-shadow:
+    0 var(--night-lip) 0 var(--night-card-lip),
+    0 0 0 4px var(--night-panel-ring),
+    0 0 44px var(--night-panel-glow),
+    var(--night-drop-card);
+}
+
+// ---- the voices -------------------------------------------------------------------
+.door-sky {
+  display: none;
+}
+
+#{$night} .door-sky {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#{$night} .door-sky__orb {
+  position: absolute;
+  inline-size: var(--orb-size);
+  block-size: var(--orb-size);
+  border-radius: 50%;
+  animation:
+    door-appear 1.4s var(--ease-out) both,
+    door-drift var(--orb-time, 11s) ease-in-out infinite alternate;
+  animation-delay: var(--orb-wait, 0s);
+}
+
+// Places are physical on purpose: the scene is a picture, and like the logo it
+// does not mirror with the language. Every orb keeps clear of the screen's
+// content and of the two floating tabs at the edges (accessibility, feedback).
+#{$night} .door-sky__orb--1 {
+  --orb-size: 72px;
+  --orb-time: 13s;
+  top: 5%;
+  left: -22px;
+  @include orb(var(--night-orb-red), var(--night-orb-red-glow), var(--night-orb-red-shade), 18px);
+}
+
+#{$night} .door-sky__orb--2 {
+  --orb-size: 28px;
+  --orb-time: 9s;
+  --orb-wait: 0.15s;
+  top: 3.5%;
+  right: 13%;
+  @include orb(var(--night-orb-orange), var(--night-orb-orange-glow), var(--night-orb-orange-shade));
+}
+
+#{$night} .door-sky__orb--3 {
+  --orb-size: 40px;
+  --orb-time: 12s;
+  --orb-wait: 0.3s;
+  top: 19%;
+  left: 4%;
+  @include orb(var(--night-orb-gold), var(--night-orb-gold-glow), var(--night-orb-gold-shade), 14px);
+}
+
+#{$night} .door-sky__orb--4 {
+  --orb-size: 20px;
+  --orb-time: 8s;
+  --orb-wait: 0.45s;
+  top: 14%;
+  right: 7%;
+  @include orb(var(--night-orb-green), var(--night-orb-green-glow), var(--night-orb-green-shade));
+}
+
+#{$night} .door-sky__orb--5 {
+  --orb-size: 56px;
+  --orb-time: 14s;
+  --orb-wait: 0.6s;
+  top: 70%;
+  left: 9%;
+  @include orb(var(--night-orb-cyan), var(--night-orb-cyan-glow), var(--night-orb-cyan-shade), 16px);
+}
+
+#{$night} .door-sky__orb--6 {
+  --orb-size: 36px;
+  --orb-time: 10s;
+  --orb-wait: 0.75s;
+  top: 76%;
+  right: 12%;
+  @include orb(var(--night-orb-violet), var(--night-orb-violet-glow), var(--night-orb-violet-shade));
+}
+
+@keyframes door-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes door-drift {
+  to {
+    transform: translate3d(0, calc(-1 * var(--doors-drift)), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$night} .door-sky__orb {
+    animation: none;
+  }
+}
+
+// A wide screen has more sky: the voices grow and keep to its edges.
+@media (min-width: 900px) {
+  #{$night} .door-sky__orb {
+    inline-size: calc(var(--orb-size) * 1.5);
+    block-size: calc(var(--orb-size) * 1.5);
+  }
+
+  #{$night} .door-sky__orb--1 {
+    top: 17%;
+    left: 6%;
+  }
+
+  #{$night} .door-sky__orb--2 {
+    top: 6%;
+    right: 26%;
+  }
+
+  #{$night} .door-sky__orb--3 {
+    top: 46%;
+    right: 3%;
+    left: auto;
+  }
+
+  #{$night} .door-sky__orb--4 {
+    top: 21%;
+    right: auto;
+    left: 29%;
+  }
+
+  #{$night} .door-sky__orb--5 {
+    top: 72%;
+    left: 8%;
+  }
+
+  #{$night} .door-sky__orb--6 {
+    top: 78%;
+    right: 14%;
+  }
+}
+
+// A low screen (a phone on its side) is nearly all content: only the top voices stay.
+@media (max-height: 520px) {
+  #{$night} :is(.door-sky__orb--2, .door-sky__orb--3, .door-sky__orb--5, .door-sky__orb--6) {
+    display: none;
+  }
+
+  // Out of the top corner, where the teacher's door stands on such a screen.
+  #{$night} .door-sky__orb--1 {
+    top: 74%;
+  }
+}
+
+@media (forced-colors: active) {
+  #{$night} .door-sky {
+    display: none;
+  }
+}

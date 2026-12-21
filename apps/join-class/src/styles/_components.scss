@@ -1402,8 +1402,10 @@ $facilitator-panel-width: 300px;
 }
 
 // -----------------------------------------------------------------------------
-// Door — the front door (/), teacher sign-in (/login), "not your lesson" and
-// "not a lesson". One column, one job per screen (IA section 13, UX 13.B/C/G).
+// Door — the one-column screens: "not a lesson", "not your lesson", a seat link
+// that did not open. One job per screen (IA section 13, UX 13.B/C/G). The front
+// door (/) and teacher sign-in (/login) build on it from their own lazy
+// stylesheet (styles/doors).
 // -----------------------------------------------------------------------------
 .door {
   display: grid;
@@ -1441,40 +1443,6 @@ $facilitator-panel-width: 300px;
   outline: none;
 }
 
-.door__form {
-  display: grid;
-  row-gap: var(--space-md);
-}
-
-.door__code {
-  inline-size: 100%;
-  block-size: 64px;
-  padding: 0 var(--space-md);
-  font-family: var(--font-body);
-  font-size: 2rem;
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.3em;
-  text-align: center;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-md);
-
-  &::placeholder {
-    color: var(--ink-faint);
-  }
-
-  &[aria-invalid='true'] {
-    border: 2px solid var(--danger);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-ring-color);
-    outline-offset: 3px;
-  }
-}
-
 .door__error {
   display: grid;
   row-gap: var(--space-xs);
@@ -1495,47 +1463,9 @@ $facilitator-panel-width: 300px;
   color: var(--ink-muted);
 }
 
-.door__enter,
-.door__google {
+.door__enter {
   inline-size: 100%;
   min-block-size: 56px;
-}
-
-.door__google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  font-family: var(--font-body);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--paper);
-  background: var(--ink);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-full);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-ring-color);
-    outline-offset: 3px;
-  }
-}
-
-.door__google-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 24px;
-  block-size: 24px;
-  font-weight: var(--font-weight-bold);
-  color: var(--ink);
-  background: var(--paper);
-  border-radius: 50%;
 }
 
 .door__line {

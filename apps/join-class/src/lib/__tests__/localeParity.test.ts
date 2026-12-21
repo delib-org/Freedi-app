@@ -21,6 +21,14 @@ import needsEs from '@/lib/locales/needs/es';
 import needsFa from '@/lib/locales/needs/fa';
 import needsNl from '@/lib/locales/needs/nl';
 
+import doorsEn from '@/lib/locales/doors/doors-en';
+import doorsHe from '@/lib/locales/doors/doors-he';
+import doorsAr from '@/lib/locales/doors/doors-ar';
+import doorsDe from '@/lib/locales/doors/doors-de';
+import doorsEs from '@/lib/locales/doors/doors-es';
+import doorsFa from '@/lib/locales/doors/doors-fa';
+import doorsNl from '@/lib/locales/doors/doors-nl';
+
 function missingFrom(
 	dictionary: Record<string, string>,
 	source: Record<string, string> = en,
@@ -53,5 +61,21 @@ describe('locale parity', () => {
 		for (const [lang, dictionary] of Object.entries(teacher)) {
 			expect({ lang, missing: missingFrom(dictionary, teacherEn) }).toEqual({ lang, missing: [] });
 		}
+	});
+
+	it('the two doors have the same words in every language, none of them empty', () => {
+		const doors = { doorsHe, doorsAr, doorsDe, doorsEs, doorsFa, doorsNl };
+		for (const [lang, dictionary] of Object.entries(doors)) {
+			expect({ lang, keys: Object.keys(dictionary) }).toEqual({ lang, keys: Object.keys(doorsEn) });
+			expect(Object.values(dictionary).every((word) => word.trim())).toBe(true);
+		}
+	});
+
+	it('keeps the doors out of the base dictionary: a student who scans the QR never reads them', () => {
+		expect(Object.keys(doorsEn).filter((key) => key in en)).toEqual([]);
+	});
+
+	it('one name for the teacher’s door: the Hebrew button and the sign-in title are the same words', () => {
+		expect(doorsHe['login.title']).toBe('כניסת מורים');
 	});
 });

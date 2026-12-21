@@ -46,6 +46,18 @@ const teacherLoaders: WordLoaders = {
 	nl: () => import('@/lib/locales/teacher/teacher-nl'),
 };
 
+/** Words of the two doors (`/` and `/login`), in chunks of their own: a student who
+ *  scans the QR never downloads them. Literal specifiers, for the same reason as above. */
+const doorLoaders: WordLoaders = {
+	en: () => import('@/lib/locales/doors/doors-en'),
+	ar: () => import('@/lib/locales/doors/doors-ar'),
+	de: () => import('@/lib/locales/doors/doors-de'),
+	es: () => import('@/lib/locales/doors/doors-es'),
+	fa: () => import('@/lib/locales/doors/doors-fa'),
+	he: () => import('@/lib/locales/doors/doors-he'),
+	nl: () => import('@/lib/locales/doors/doors-nl'),
+};
+
 /** Dictionaries available right now. Grows as locale chunks land. */
 const translations: Record<string, Record<string, string>> = {};
 
@@ -120,14 +132,22 @@ function loadLayerLocale(loaders: WordLoaders, lang: string): Promise<void> {
 export async function loadWordLayer(loaders: WordLoaders): Promise<void> {
 	const layer: WordLayer = layers.get(loaders) ?? { words: {}, requests: new Map() };
 	layers.set(loaders, layer);
-	await loadLayerLocale(loaders, currentLang);
-	if (!layer.words[currentLang]) await loadLocale(FALLBACK_LANG);
-	else if (currentLang !== FALLBACK_LANG) afterLoad(() => void loadLocale(FALLBACK_LANG));
+	// During boot the language is known before it is applied: a layer asked for then
+	// (the front door's) is fetched beside the base dictionary, not a round trip after it.
+	const lang = bootLang ?? currentLang;
+	await loadLayerLocale(loaders, lang);
+	if (!layer.words[lang]) await loadLocale(FALLBACK_LANG);
+	else if (lang !== FALLBACK_LANG) afterLoad(() => void loadLocale(FALLBACK_LANG));
 }
 
 /** Called by every teacher route. */
 export function loadTeacherWords(): Promise<void> {
 	return loadWordLayer(teacherLoaders);
+}
+
+/** Called with the front door and teacher sign-in (views/doorRoutes.ts). */
+export function loadDoorWords(): Promise<void> {
+	return loadWordLayer(doorLoaders);
 }
 
 function loadBaseLocale(lang: string): Promise<void> {
@@ -175,6 +195,9 @@ const LOCALE_BOOT_TIMEOUT_MS = 8000;
 const FALLBACK_BOOT_TIMEOUT_MS = 3000;
 
 let currentLang: LangCode = 'en';
+
+/** The visitor's language from the first line of `initI18n` until it is applied. */
+let bootLang: LangCode | null = null;
 
 // Did the user make an explicit language choice (via ?lang= or prior setLang)?
 // If not, the statement's defaultLanguage is allowed to override the browser
@@ -303,6 +326,7 @@ function applyLang(lang: LangCode): void {
 export function initI18n(): Promise<void> {
 	const { lang, explicit } = detectLanguage();
 	userExplicitLang = explicit;
+	bootLang = lang;
 	applyDocumentLocale(lang);
 
 	// English is the fallback dictionary: fetch it once the page is idle.
@@ -323,6 +347,7 @@ export function initI18n(): Promise<void> {
 			return Promise.race([loadLocale(FALLBACK_LANG), fallbackTimeout]);
 		})
 		.then(() => {
+			bootLang = null;
 			applyLang(lang);
 		});
 }

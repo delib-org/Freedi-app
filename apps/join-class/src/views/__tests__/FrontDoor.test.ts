@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key, isRTL: () => true }));
-vi.mock('@/styles/front-door.scss', () => ({}));
 
 import { FrontDoor } from '../FrontDoor';
 import { mountSmoke, type Mounted } from './mountSmoke';
@@ -54,35 +53,83 @@ describe('FrontDoor', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('says what Class is for: one logo, one headline, one line, three steps', () => {
+	it('shows the logo once, with its name, and never mirrored', () => {
 		const root = open();
+		const logos = root.querySelectorAll<HTMLImageElement>('img[alt="WizCol"]');
 
-		expect(root.querySelectorAll('img[alt="WizCol"]')).toHaveLength(1);
-		expect(root.querySelectorAll('h1')).toHaveLength(1);
-		expect(root.querySelector('h1')?.textContent).toBe('front.title');
-		expect(root.querySelector('.front-door__lead')?.textContent).toBe('front.lead');
-		const steps = Array.from(root.querySelectorAll('ol.front-door__steps > li'));
-		expect(steps.map((step) => step.firstElementChild?.textContent)).toEqual([
-			'front.how.1.title',
-			'front.how.2.title',
-			'front.how.3.title',
-		]);
+		expect(logos).toHaveLength(1);
+		expect(logos[0].getAttribute('src')).toBe('/wizcol-lockup-360.webp');
+		// The box is reserved before the file lands: nothing jumps.
+		expect(logos[0].getAttribute('width')).toBe('360');
+		expect(logos[0].getAttribute('height')).toBe('230');
 	});
 
-	it('leads with "Start a lesson" to the teacher entry, and keeps the code box after it', () => {
+	it("leads with the student's door: the page's one headline labels the code box", () => {
 		const root = open();
-		const start = root.querySelector<HTMLAnchorElement>('a.front-door__start');
-		const form = root.querySelector('form.front-door__join');
+		const form = root.querySelector('form.front-door__student');
 
-		expect(start?.textContent).toBe('front.start');
-		expect(start?.getAttribute('href')).toBe('/t');
-		expect(start?.classList.contains('btn--primary')).toBe(true);
-		expect(form).not.toBeNull();
-		expect(
-			start && form && start.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-		expect(root.querySelector('label[for="door-code"]')?.textContent).toBe('front.join.label');
+		expect(root.querySelectorAll('h1')).toHaveLength(1);
+		expect(root.querySelector('h1 > label[for="door-code"]')?.textContent).toBe('front.code.label');
 		expect(form?.querySelector('button[type="submit"]')?.textContent).toBe('door.code.enter');
+		expect(form?.querySelectorAll('.code-box__tile')).toHaveLength(6);
+		expect(form?.querySelector('.code-box__tiles')?.getAttribute('aria-hidden')).toBe('true');
+	});
+
+	it("keeps the teacher's door on the same screen, after the code, named as the sign-in screen is", () => {
+		const root = open();
+		const teacher = root.querySelector<HTMLAnchorElement>('a.front-door__start');
+		const form = root.querySelector('form.front-door__student');
+
+		expect(teacher?.textContent).toBe('login.title');
+		expect(teacher?.getAttribute('href')).toBe('/t');
+		expect(
+			teacher && form && form.compareDocumentPosition(teacher) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it('hides the scenery from screen readers', () => {
+		const root = open();
+
+		expect(root.querySelector('.door-sky')?.getAttribute('aria-hidden')).toBe('true');
+		expect(root.querySelector('.front-door__teacher-mark')?.getAttribute('aria-hidden')).toBe(
+			'true',
+		);
+	});
+
+	it('draws each digit on its own tile', () => {
+		const root = open();
+		const drawn = (): string[] =>
+			Array.from(root.querySelectorAll('.code-box__tile')).map((tile) => tile.textContent ?? '');
+
+		type(root, '482');
+
+		expect(drawn()).toEqual(['4', '8', '2', '', '', '']);
+		expect(codeBox(root).value).toBe('482');
+	});
+
+	it('keeps the hidden caret after the last digit when the box is tapped', () => {
+		const root = open();
+		type(root, '482');
+		const input = codeBox(root);
+		input.setSelectionRange(1, 1);
+
+		input.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+		expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
+	});
+
+	it('marks the next tile to fill, and none once the code is whole', () => {
+		const root = open();
+		const next = (): number =>
+			Array.from(root.querySelectorAll('.code-box__tile')).findIndex((tile) =>
+				tile.classList.contains('code-box__tile--next'),
+			);
+
+		expect(next()).toBe(0);
+		type(root, '48');
+		expect(next()).toBe(2);
+		type(root, '482913');
+		expect(next()).toBe(-1);
 	});
 
 	it('does not take focus on a plain arrival (no keyboard over the headline)', () => {
@@ -119,6 +166,7 @@ describe('FrontDoor', () => {
 
 		expect(routeSet).not.toHaveBeenCalled();
 		expect(codeBox(root).getAttribute('aria-invalid')).toBe('true');
+		expect(root.querySelector('.code-box')?.classList.contains('code-box--invalid')).toBe(true);
 		expect(document.activeElement).toBe(codeBox(root));
 	});
 

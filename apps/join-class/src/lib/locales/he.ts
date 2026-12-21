@@ -10,7 +10,6 @@ import look from './look/he';
 import challenge from './challenge/he';
 import actFor from './actFor/he';
 import bridge from './bridge/he';
-import frontDoor from './frontDoor/he';
 import access from './access/he';
 
 const he: Record<string, string> = {
@@ -21,7 +20,6 @@ const he: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'ממתינים למורה',
 	'step.opening': 'פתיחה',
@@ -59,12 +57,6 @@ const he: Record<string, string> = {
 	'evaluation.neutral': 'נייטרלי',
 	'evaluation.half_dislike': 'די לא אהבתי',
 	'evaluation.dislike': 'לא אהבתי',
-	'login.title': 'כניסת מורים',
-	'login.tagline': 'התחברו עם Google כדי להכין משחקים לכיתה ולמצוא אותם בכל מחשב.',
-	'login.google': 'המשך עם Google',
-	'login.signing_in': 'מתחבר…',
-	'login.hint': 'תלמידים לא צריכים להתחבר.',
-	'login.error.failed': 'ההתחברות נכשלה. נסו שוב.',
 	'a11y.trigger': 'נגישות ושפה',
 	'a11y.panel_label': 'הגדרות נגישות',
 	'a11y.font_size': 'גודל גופן',
@@ -258,9 +250,6 @@ const he: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'הקישור הזה לא מוביל למשחק',
 	'login.have_code': 'יש לי קוד',
-	'door.code.title': 'הקלידו את הקוד',
-	'door.code.enter': 'כניסה',
-	'door.teacher': 'אני מורה',
 	'lesson.code.offline': 'אין חיבור. נסו שוב בעוד רגע.',
 	'lesson.code.tooMany': 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.',
 	'lesson.paused.title': 'המשחק בהפסקה',

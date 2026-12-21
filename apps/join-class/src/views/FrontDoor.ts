@@ -1,31 +1,29 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
 import { CLASS_CODE_LENGTH, toCodeDigits } from '@/lib/lessonCore';
-import { BrandLogo } from '@/components/BrandLogo';
-import '@/styles/front-door.scss';
+import { doorSign, doorSky } from '@/views/doorScene';
 
 /**
- * `/` - the front door (IA 13.2, UX 13.B). Teacher first: one sentence that
- * says what Class is for, one big "Start a lesson" (to `/t`, which asks for
- * sign-in), and three steps of how a lesson goes. The students' door, the six
- * digits of the class code, sits right under the big button as the smaller
- * second action; most students never see this page (the QR opens `/c/:code`).
+ * `/` - the front door (IA 13.2). Two doors on one screen, nothing to scroll:
+ * the student's, the six digits of the class code, is the page's main action;
+ * the teacher's, "כניסת מורים", leads to `/t`, which asks for sign-in.
+ * Most students never see this page (the QR opens `/c/:code`), so it is a lazy
+ * chunk (views/doorRoutes.ts).
  *
- * One input, not six boxes (paste, autofill and screen readers all work).
+ * One input, not six boxes (paste, autofill and screen readers all work). It lies
+ * over six drawn tiles and shows no text of its own: each tile shows its digit.
  * No `maxlength`: a pasted "482 913" or a whole join link must not be cut off;
  * every input event keeps the digits and slices to six. Six digits submit by
  * themselves. A code the resolver sent back (`?code=` + `?error=`) is shown
  * filled in and selected, and is never re-sent until the student changes it.
  * The box takes focus only then: on a plain arrival it would open the phone
- * keyboard over the sentence the page is there to say.
+ * keyboard over the page.
  */
 
 export type DoorError = 'unknown' | 'offline' | 'tooMany';
 
-const PLACEHOLDER = '·'.repeat(CLASS_CODE_LENGTH);
-const STEPS = [1, 2, 3] as const;
-/** Matches `--space-3xl`, the logo's height in front-door.scss. */
-const LOGO_SIZE = 72;
+const TILES = Array.from({ length: CLASS_CODE_LENGTH }, (_, index) => index);
+const TEACHER_ROUTE = '/t';
 
 let value = '';
 let error: DoorError | null = null;
@@ -60,78 +58,110 @@ function onSubmit(event: Event): void {
 
 		return;
 	}
-	// Fewer than six digits: stay here, mark the field, say nothing (the six dots already count).
+	// Fewer than six digits: stay here, mark the field, say nothing (the six tiles already count).
 	invalidNoMessage = true;
 	(document.getElementById('door-code') as HTMLInputElement | null)?.focus();
+}
+
+function errorTitleKey(kind: DoorError): string {
+	if (kind === 'offline') return 'lesson.code.offline';
+	if (kind === 'tooMany') return 'lesson.code.tooMany';
+
+	return 'lesson.code.unknown.title';
 }
 
 function errorBlock(): m.Children {
 	if (!error) return null;
 
 	return m('.door__error#door-error', { role: 'alert' }, [
-		m(
-			'p.door__error-title',
-			t(
-				error === 'offline'
-					? 'lesson.code.offline'
-					: error === 'tooMany'
-						? 'lesson.code.tooMany'
-						: 'lesson.code.unknown.title',
-			),
-		),
+		m('p.door__error-title', t(errorTitleKey(error))),
 		error === 'unknown' ? m('p.door__error-body', t('lesson.code.unknown.body')) : null,
 	]);
 }
 
-function howItWorks(): m.Children {
-	return m('section.front-door__how', { 'aria-labelledby': 'front-how-title' }, [
-		m('h2.front-door__how-title#front-how-title', t('front.how.title')),
-		m(
-			'ol.front-door__steps',
-			STEPS.map((n) =>
-				m('li.front-door__step', { key: n }, [
-					m('span.front-door__step-title', t(`front.how.${n}.title`)),
-					m('span.front-door__step-text', t(`front.how.${n}.text`)),
-				]),
+/** The six tiles, each with its digit; the next one to fill is marked while the box has focus. */
+function tiles(): m.Vnode {
+	return m(
+		'.code-box__tiles',
+		{ 'aria-hidden': 'true' },
+		TILES.map((tile) =>
+			m(
+				'span.code-box__tile',
+				{ key: tile, class: tile === value.length ? 'code-box__tile--next' : undefined },
+				value.charAt(tile),
 			),
 		),
+	);
+}
+
+/**
+ * The input's own caret is not drawn, so it must be where the tiles say it is: after the
+ * last digit. A tap in the middle of the box would otherwise put the next digit there.
+ */
+function caretToEnd(event: Event): void {
+	const input = event.target as HTMLInputElement;
+	input.setSelectionRange(input.value.length, input.value.length);
+}
+
+function selectReturnedCode(vnode: m.VnodeDOM): void {
+	if (!value) return;
+	const input = vnode.dom as HTMLInputElement;
+	input.focus();
+	input.select();
+}
+
+function codeBox(): m.Vnode {
+	const invalid = error !== null || invalidNoMessage;
+
+	return m('.code-box', { class: invalid ? 'code-box--invalid' : undefined }, [
+		tiles(),
+		m('input.code-box__input#door-code', {
+			type: 'text',
+			inputmode: 'numeric',
+			pattern: '[0-9]*',
+			autocomplete: 'one-time-code',
+			autocapitalize: 'off',
+			spellcheck: false,
+			dir: 'ltr',
+			value,
+			'aria-describedby': error ? 'door-error' : undefined,
+			'aria-invalid': invalid ? 'true' : undefined,
+			oninput: onInput,
+			onclick: caretToEnd,
+			oncreate: selectReturnedCode,
+		}),
 	]);
 }
 
-function codeForm(): m.Children {
-	const invalid = error !== null || invalidNoMessage;
-
-	return m('form.front-door__join', { novalidate: true, onsubmit: onSubmit }, [
-		m('label.front-door__join-label', { for: 'door-code' }, t('front.join.label')),
-		m('.front-door__join-row', [
-			m('input.door__code.front-door__code#door-code', {
-				type: 'text',
-				inputmode: 'numeric',
-				pattern: '[0-9]*',
-				autocomplete: 'one-time-code',
-				autocapitalize: 'off',
-				spellcheck: false,
-				dir: 'ltr',
-				placeholder: PLACEHOLDER,
-				value,
-				'aria-describedby': error ? 'door-error' : undefined,
-				'aria-invalid': invalid ? 'true' : undefined,
-				oninput: onInput,
-				oncreate: (vnode: m.VnodeDOM) => {
-					if (!value) return;
-					const input = vnode.dom as HTMLInputElement;
-					input.focus();
-					input.select();
-				},
-			}),
-			m(
-				'button.btn.btn--secondary.door__enter.front-door__enter',
-				{ type: 'submit' },
-				t('door.code.enter'),
-			),
-		]),
+function studentDoor(): m.Vnode {
+	return m('form.front-door__student', { novalidate: true, onsubmit: onSubmit }, [
+		m('h1.front-door__ask', m('label', { for: 'door-code' }, t('front.code.label'))),
+		codeBox(),
 		errorBlock(),
+		m('button.btn.btn--primary.door__enter', { type: 'submit' }, t('door.code.enter')),
 	]);
+}
+
+function teacherMark(): m.Vnode {
+	return m(
+		'svg.front-door__teacher-mark',
+		{ viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
+		[
+			m('path', { d: 'M12 4 1.5 9.2 12 14.4l8.5-4.2v5.3h2V9.2z' }),
+			m('path', { d: 'M6 13.6v3.1c0 1.6 2.7 2.9 6 2.9s6-1.3 6-2.9v-3.1l-6 3z' }),
+		],
+	);
+}
+
+/** The teacher's door: the same words as the sign-in screen's title, one name for one place. */
+function teacherDoor(): m.Vnode {
+	return m(
+		'nav.front-door__teacher',
+		m(m.route.Link, { class: 'btn btn--secondary front-door__start', href: TEACHER_ROUTE }, [
+			teacherMark(),
+			m('span', t('login.title')),
+		]),
+	);
 }
 
 export const FrontDoor: m.Component = {
@@ -146,22 +176,6 @@ export const FrontDoor: m.Component = {
 	},
 
 	view() {
-		return m('main.door.front-door', [
-			m(
-				'header.door__header',
-				m(BrandLogo, { size: LOGO_SIZE, className: 'door__logo.front-door__logo' }),
-			),
-			m('.front-door__hero', [
-				m('h1.front-door__title', t('front.title')),
-				m('p.front-door__lead', t('front.lead')),
-			]),
-			m(
-				m.route.Link,
-				{ class: 'btn btn--primary front-door__start', href: '/t' },
-				t('front.start'),
-			),
-			codeForm(),
-			howItWorks(),
-		]);
+		return m('main.door.front-door', [doorSky(), doorSign(), studentDoor(), teacherDoor()]);
 	},
 };

@@ -1,4 +1,5 @@
 import m from 'mithril';
+import '@/styles/mulberry/door.scss';
 import { getUserState, signOut } from '@/lib/user';
 import { t } from '@/lib/i18n';
 import { BrandLogo } from '@/components/BrandLogo';

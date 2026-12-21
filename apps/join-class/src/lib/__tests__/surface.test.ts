@@ -24,8 +24,9 @@ describe('surfaceOf', () => {
 		['/c/482913', 'student'],
 		['/seat/abc123', 'student'],
 		['/m/lesson1', 'student'],
-		['/', 'teacher'],
-		['/login', 'teacher'],
+		// The two doors are the entrance to the students' game.
+		['/', 'student'],
+		['/login', 'student'],
 		['/t', 'teacher'],
 		['/t/plans/plan1', 'teacher'],
 		['/t/plans/plan1/games/game1', 'teacher'],
@@ -53,7 +54,7 @@ describe('surfaceOf', () => {
 		expect(surfaceOf('/t/lesson1/screen?mode=window')).toBe('projector');
 		expect(surfaceOf('/t/lesson1/screen/')).toBe('projector');
 		expect(surfaceOf('/m/lesson1?lang=ar#top')).toBe('student');
-		expect(surfaceOf('/login?next=%2Ft%2Flesson1%2Fscreen')).toBe('teacher');
+		expect(surfaceOf('/login?next=%2Ft%2Flesson1%2Fscreen')).toBe('student');
 	});
 
 	it('keeps the plan screens on the teacher surface, whatever the plan is called', () => {
@@ -64,10 +65,17 @@ describe('surfaceOf', () => {
 		expect(surfaceOf('/t/lesson1/screen/extra')).toBe('teacher');
 	});
 
-	it('puts unknown paths on the teacher surface: they fall to the front door', () => {
+	it('puts unknown paths on the teacher surface until they are redirected to the front door', () => {
 		expect(surfaceOf('/q/old-link')).toBe('teacher');
 		expect(surfaceOf('/invite')).toBe('teacher');
-		expect(surfaceOf('')).toBe('teacher');
+	});
+
+	it('puts the two doors on the student surface: the entrance to the game', () => {
+		expect(surfaceOf('')).toBe('student');
+		expect(surfaceOf('/?code=482913&error=unknown')).toBe('student');
+		expect(surfaceOf('/login')).toBe('student');
+		// Only the sign-in screen itself: a lesson that happens to be called "login" is a lesson.
+		expect(surfaceOf('/t/login')).toBe('teacher');
 	});
 });
 
