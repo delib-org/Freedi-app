@@ -177,10 +177,20 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 	return { mark, markAppCheck, begin, finish, fail, cancel, isActive };
 }
 
+/**
+ * Where a finished trace goes: Sentry, and the page's own `<html>` as `data-entry` (ready or failed) and
+ * `data-entry-trace` (the report as JSON), so a test or a person with the dev tools can read it too.
+ */
+function sendReport(report: EntryTraceReport): void {
+	document.documentElement.dataset.entry = report.outcome === 'ok' ? 'ready' : 'failed';
+	document.documentElement.dataset.entryTrace = JSON.stringify(report);
+	captureEntryTrace(report);
+}
+
 const tracer = createEntryTracer({
 	now: () => performance.now(),
 	connection: readConnection,
-	send: captureEntryTrace,
+	send: sendReport,
 });
 
 export const markEntryStage = tracer.mark;
@@ -189,10 +199,4 @@ export const beginEntry = tracer.begin;
 export const failEntry = tracer.fail;
 export const cancelEntry = tracer.cancel;
 export const isEntryActive = tracer.isActive;
-
-/** The first screen of the game is on screen: send the trace and tell tests and tools. */
-export function finishEntry(): void {
-	if (!tracer.isActive()) return;
-	tracer.finish();
-	document.documentElement.dataset.entry = 'ready';
-}
+export const finishEntry = tracer.finish;

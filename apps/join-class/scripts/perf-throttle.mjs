@@ -1,19 +1,30 @@
-// Slow-4G + 4x CPU throttled load of the student entry (/c/:code), IA section 9b.
+// Slow-4G + 4x CPU throttled load of the student entry, IA section 9b.
 //
-//   # build against your emulators, into a scratch dir, then measure:
+// What it measures: from the first request to the FIRST SCREEN OF THE GAME, the moment a student
+// can act (the name form or the step), not to "the code resolved". That needs a real lesson, so
+// seed one first and give its code.
+//
+//   # 1. your own emulators (never the default suite another lane may be using), then seed a lesson:
+//   FIRESTORE_EMULATOR_HOST=localhost:8135 FIREBASE_AUTH_EMULATOR_HOST=localhost:9135 GCLOUD_PROJECT=freedi-test \
+//     npx tsx scripts/seed-classroom.ts --step=0 --students=2     # prints classCode and mainId
+//   # 2. build the app against those emulators, into a scratch dir:
 //   VITE_EMULATOR_AUTH_PORT=9135 VITE_EMULATOR_FIRESTORE_PORT=8135 \
 //     VITE_EMULATOR_DATABASE_PORT=9035 VITE_EMULATOR_FUNCTIONS_PORT=5035 \
 //     npx vite build --outDir /tmp/join-class-perf
-//   node scripts/perf-throttle.mjs --dist=/tmp/join-class-perf [--runs=5] [--code=000000]
+//   # 3. measure:
+//   node scripts/perf-throttle.mjs --dist=/tmp/join-class-perf --code=<classCode> [--runs=5]
+//   node scripts/perf-throttle.mjs --dist=... --mid=<mainId>     # a link / QR entry instead of a code
 //
-// Serves the dist over localhost WITH gzip (like Firebase Hosting; vite preview
-// does not compress, which would triple the bytes), throttles through the Chrome
-// DevTools Protocol (Lighthouse's "slow 4G": 1.6 Mbps down, 750 kbps up, 150 ms
-// RTT, CPU x4) and prints the median of N cold-cache runs:
+// Serves the dist over localhost WITH gzip (like Firebase Hosting; vite preview does not compress,
+// which would triple the bytes), throttles through the Chrome DevTools Protocol (Lighthouse's
+// "slow 4G": 1.6 Mbps down, 750 kbps up, 150 ms RTT, CPU x4) and prints the median of N cold-cache
+// runs:
 //   FCP, LCP         PerformanceObserver paint / largest-contentful-paint
-//   contentReady     the code screen has resolved (route replaced / card shown):
-//                    the "TTI-ish" moment a student can act
-//   transferred      encoded bytes over the wire up to contentReady
+//   firstScreen      `<html data-entry="ready">`: the app's own entry trace says a screen of the game
+//                    is on the page (lib/entryTrace.ts). The per-stage times come from the same trace.
+//   transferred      encoded bytes over the wire up to the first screen
+// The emulators are NOT throttled (only the page is), so a function cold start and a real round
+// trip to me-west1 are not in these numbers: see "not yet measured" in docs/performance/join-class.md.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -24,7 +35,8 @@ const arg = (name, fallback) =>
 	process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
 const DIST = resolve(arg('dist', 'dist'));
 const RUNS = Number(arg('runs', '5'));
-const CODE = arg('code', '000000');
+const CODE = arg('code', '');
+const MID = arg('mid', '');
 const PORT = Number(arg('port', '3036'));
 const KBIT = 1024;
 const BITS_PER_BYTE = 8;
@@ -35,7 +47,8 @@ const SLOW_4G = {
 	uploadThroughput: (750 * KBIT) / BITS_PER_BYTE,
 };
 const CPU_SLOWDOWN = 4;
-const CONTENT_TIMEOUT = 120000;
+const FIRST_SCREEN_TIMEOUT = 180000;
+const STAGE_ORDER = ['scriptStart', 'languageReady', 'appCheck', 'signedIn', 'codeResolved', 'lessonRead', 'firstStepScreen'];
 const MIME = {
 	'.html': 'text/html; charset=utf-8',
 	'.js': 'text/javascript',
@@ -47,6 +60,11 @@ const MIME = {
 	'.json': 'application/json',
 	'.webmanifest': 'application/manifest+json',
 };
+
+if (!CODE && !MID) {
+	console.error('[perf-throttle] give --code=<six digits of a seeded lesson> or --mid=<lesson id>; see the top of this file');
+	process.exit(1);
+}
 
 if (!existsSync(join(DIST, 'index.html'))) {
 	console.error(`[perf-throttle] ${DIST}/index.html not found`);
@@ -99,20 +117,24 @@ async function oneRun(browser) {
 		}).observe({ type: 'largest-contentful-paint', buffered: true });
 	});
 	const start = Date.now();
-	await page.goto(`http://localhost:${PORT}/c/${CODE}`, { waitUntil: 'commit' });
-	// ready = the splash is gone and either the lesson or the "unknown code" card shows
-	await page.waitForFunction(
-		() =>
-			document.querySelector('.login__card, .frame, .hub') !== null &&
-			document.querySelector('.boot-splash') === null,
-		null,
-		{ timeout: CONTENT_TIMEOUT },
-	);
-	const contentReady = Date.now() - start;
-	const perf = await page.evaluate(() => window.__perf);
+	await page.goto(`http://localhost:${PORT}${MID ? `/m/${MID}` : `/c/${CODE}`}`, { waitUntil: 'commit' });
+	// ready = the app says a screen of the game is on the page; a failed entry is an error, not a number
+	await page.waitForFunction(() => document.documentElement.dataset.entry !== undefined, null, {
+		timeout: FIRST_SCREEN_TIMEOUT,
+	});
+	const firstScreen = Date.now() - start;
+	const kb = bytes / 1000;
+	const perf = await page.evaluate(() => ({
+		...window.__perf,
+		entry: document.documentElement.dataset.entry,
+		trace: JSON.parse(document.documentElement.dataset.entryTrace ?? '{}'),
+	}));
 	await context.close();
+	if (perf.entry !== 'ready') {
+		throw new Error(`the entry did not reach a screen: ${JSON.stringify(perf.trace)}`);
+	}
 
-	return { fcp: perf.fcp, lcp: perf.lcp, contentReady, kb: bytes / 1000 };
+	return { fcp: perf.fcp, lcp: perf.lcp, firstScreen, kb, stages: perf.trace.stages ?? {}, appCheck: perf.trace.appCheck };
 }
 
 const browser = await chromium.launch();
@@ -122,7 +144,7 @@ try {
 		const run = await oneRun(browser);
 		runs.push(run);
 		console.info(
-			`[perf-throttle] run ${i + 1}: FCP ${run.fcp.toFixed(0)} ms, LCP ${run.lcp.toFixed(0)} ms, contentReady ${run.contentReady} ms, ${run.kb.toFixed(0)} kB`,
+			`[perf-throttle] run ${i + 1}: FCP ${run.fcp.toFixed(0)} ms, LCP ${run.lcp.toFixed(0)} ms, firstScreen ${run.firstScreen} ms, ${run.kb.toFixed(0)} kB`,
 		);
 	}
 } finally {
@@ -132,5 +154,11 @@ try {
 console.info(
 	`[perf-throttle] MEDIAN of ${RUNS} (slow 4G, CPU x${CPU_SLOWDOWN}, cold cache): ` +
 		`FCP ${median(runs.map((r) => r.fcp)).toFixed(0)} ms, LCP ${median(runs.map((r) => r.lcp)).toFixed(0)} ms, ` +
-		`contentReady ${median(runs.map((r) => r.contentReady))} ms, transferred ${median(runs.map((r) => r.kb)).toFixed(0)} kB`,
+		`firstScreen ${median(runs.map((r) => r.firstScreen))} ms, transferred ${median(runs.map((r) => r.kb)).toFixed(0)} kB`,
 );
+console.info('[perf-throttle] median per stage, ms since the page started:');
+for (const stage of STAGE_ORDER) {
+	const values = runs.map((r) => r.stages[stage]).filter((v) => typeof v === 'number');
+	if (values.length > 0) console.info(`  ${stage.padEnd(16)} ${median(values)}  (${values.length}/${RUNS} runs)`);
+}
+console.info(`[perf-throttle] App Check outcomes: ${runs.map((r) => r.appCheck ?? 'none').join(', ')}`);
