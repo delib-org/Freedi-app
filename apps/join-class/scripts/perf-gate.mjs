@@ -20,14 +20,15 @@ const BYTES_PER_KB = 1000;
 /** The product target (IA section 9b): first screen <= 300 kB gzipped. */
 export const TARGET_GZIP_BYTES = 300 * BYTES_PER_KB;
 /**
- * RATCHET, not the target. Measured 2026-10-22 after deleting Join's leftover
- * screens (Main, Invite, Solutions, Chat, FacilitatorPanel and their libs) and
- * adding the front door, teacher home and lesson status: 270.8 kB gzipped
- * (329.4 kB before; firebase chunk 172.7 kB is the bulk, the entry went from
- * 124.3 to 83.9 kB). Set to the measured value + 2 % so any growth fails. Lower
- * it again whenever the entry shrinks.
+ * RATCHET, not the target. Measured 2026-12-21 after the front door (`/`) and
+ * teacher sign-in (`/login`) became one lazy chunk with their own styles and
+ * words (views/doorRoutes.ts): 270.9 kB gzipped, down from 273.7 kB (firebase
+ * 173.2 kB is the bulk; the entry JS went from 67.4 to 66.8 kB, the entry CSS
+ * from 23.5 to 21.7 kB, the Hebrew words from 9.6 to 9.2 kB). A student who
+ * scans the QR downloads nothing of the two doors. Set to the measured value
+ * + 1 % so any growth fails. Lower it again whenever the entry shrinks.
  */
-export const BUDGET_GZIP_BYTES = 276200;
+export const BUDGET_GZIP_BYTES = 273600;
 /** Locale whose chunk counts as "the default locale chunk" (Hebrew first). */
 const DEFAULT_LOCALE = process.env.PERF_GATE_LOCALE ?? 'he';
 /**
