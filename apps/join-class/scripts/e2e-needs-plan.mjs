@@ -41,7 +41,12 @@ const browser = await chromium.launch(channel ? { channel } : {});
 const errors = [];
 
 async function openPage(viewport, mobile) {
-	const context = await browser.newContext({ viewport, locale: 'he-IL', isMobile: mobile, hasTouch: mobile });
+	const context = await browser.newContext({
+		viewport,
+		locale: 'he-IL',
+		isMobile: mobile,
+		hasTouch: mobile,
+	});
 	const page = await context.newPage();
 	page.setDefaultTimeout(TIMEOUT);
 	page.on('pageerror', (error) => errors.push(error.message));
@@ -53,7 +58,8 @@ async function openPage(viewport, mobile) {
 const shot = async (page, name, fullPage = true) => {
 	if (shots) await page.screenshot({ path: join(shots, `${name}.png`), fullPage });
 };
-const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 0);
+const noOverflow = (page) =>
+	page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 0);
 const gameOf = async (planId) => {
 	const snap = await db.collection(`classPlans/${planId}/games`).get();
 
@@ -74,7 +80,11 @@ async function plan(viewport, mobile, tag) {
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.locator('.teacher-doors').waitFor();
 	const doors = await page.locator('.teacher-doors__link').allInnerTexts();
-	check(`${tag}: home has two doors, games and planning`, doors.length === 2 && doors.some((d) => d.includes('תכנון משחק')), doors.join(' | '));
+	check(
+		`${tag}: home has two doors, games and planning`,
+		doors.length === 2 && doors.some((d) => d.includes('תכנון משחק')),
+		doors.join(' | '),
+	);
 	await shot(page, `${tag}-1-home`);
 	await page.locator('.teacher-doors__link', { hasText: 'תכנון משחק' }).click();
 	await page.waitForURL(/\/t\/plans$/);
@@ -90,27 +100,51 @@ async function plan(viewport, mobile, tag) {
 
 	// 2. kind choice and name
 	const kinds = await page.locator('.plan-kind').allInnerTexts();
-	check(`${tag}: two kinds, the needs game first and chosen`, kinds.length === 2 && kinds[0].includes('צרכים מהתלמידים') && (await page.locator('.plan-kind--chosen').count()) === 1);
+	check(
+		`${tag}: two kinds, the needs game first and chosen`,
+		kinds.length === 2 &&
+			kinds[0].includes('צרכים מהתלמידים') &&
+			(await page.locator('.plan-kind--chosen').count()) === 1,
+	);
 	await page.fill('#teacher-new-title', title);
 	await page.getByRole('button', { name: 'יאללה, מתכננים' }).click();
 	await page.waitForURL(/\/t\/plans\/[^/]+\/games\/[^/]+$/);
 	const [, , , planId, , gameId] = new URL(page.url()).pathname.split('/');
 	const created = await gameOf(planId);
-	check(`${tag}: the game is a needs game with nine step rows`, created?.snapshot?.settings?.classGameKind === 'needs' && created.snapshot.steps?.length === 9);
+	check(
+		`${tag}: the game is a needs game with nine step rows`,
+		created?.snapshot?.settings?.classGameKind === 'needs' && created.snapshot.steps?.length === 9,
+	);
 
 	// 3. the editor and the state line
 	await page.locator('.plan-state').waitFor();
 	const state = await text(page, '.plan-state');
-	check(`${tag}: state line counts what is missing`, state.includes('נשארו 5 צעדים'), state.replace(/\n/g, ' / '));
+	check(
+		`${tag}: state line counts what is missing`,
+		state.includes('נשארו 5 צעדים'),
+		state.replace(/\n/g, ' / '),
+	);
 	const parts = await page.locator('.plan-part__title').allInnerTexts();
-	check(`${tag}: parts are numbered and the needs ones are there`, parts.some((p) => p.includes('כללי המשחק')) && parts.some((p) => p.includes('השלבים והזמן')) && !parts.some((p) => p.includes('שולחנות')), parts.join(' | '));
+	check(
+		`${tag}: parts are numbered and the needs ones are there`,
+		parts.some((p) => p.includes('כללי המשחק')) &&
+			parts.some((p) => p.includes('השלבים והזמן')) &&
+			!parts.some((p) => p.includes('שולחנות')),
+		parts.join(' | '),
+	);
 	await shot(page, `${tag}-3-editor-missing`);
 
 	// 4. start refused
 	await page.locator('[data-action="new-lesson"]').click();
 	await page.locator('[data-testid="start-refused"]').waitFor();
-	const refusedLinks = await page.locator('[data-testid="start-refused"] .plan-state__link').allInnerTexts();
-	check(`${tag}: the start form refuses and names what is missing`, refusedLinks.length === 5, refusedLinks.join(' | '));
+	const refusedLinks = await page
+		.locator('[data-testid="start-refused"] .plan-state__link')
+		.allInnerTexts();
+	check(
+		`${tag}: the start form refuses and names what is missing`,
+		refusedLinks.length === 5,
+		refusedLinks.join(' | '),
+	);
 	await shot(page, `${tag}-4-start-refused`);
 	await page.locator('[data-testid="start-refused"] .plan-state__link').first().click();
 
@@ -124,8 +158,13 @@ async function plan(viewport, mobile, tag) {
 	await fillField(page, page.getByLabel('השאלה מעל הבחירה בצד'), 'מה חשוב יותר במגרש?');
 	await fillField(page, page.locator('.plan-details__claim').nth(0), 'כדורגל לכולם');
 	await fillField(page, page.locator('.plan-details__claim').nth(1), 'פינות שקטות');
-	await page.waitForFunction(() => document.querySelector('.plan-state')?.getAttribute('data-ready') === 'true');
-	check(`${tag}: all filled: the plan says it is ready to play`, (await text(page, '.plan-state')).includes('מוכן לשחק'));
+	await page.waitForFunction(
+		() => document.querySelector('.plan-state')?.getAttribute('data-ready') === 'true',
+	);
+	check(
+		`${tag}: all filled: the plan says it is ready to play`,
+		(await text(page, '.plan-state')).includes('מוכן לשחק'),
+	);
 	await shot(page, `${tag}-5-editor-ready`);
 
 	// 6. rules and steps
@@ -135,12 +174,24 @@ async function plan(viewport, mobile, tag) {
 	await shot(page, `${tag}-6-steps-open`);
 	const lengthSelect = page.locator('#step-length-opening');
 	await lengthSelect.selectOption('480');
-	await page.waitForFunction((was) => document.querySelector('[data-testid="plan-total"]')?.textContent !== was, before);
+	await page.waitForFunction(
+		(was) => document.querySelector('[data-testid="plan-total"]')?.textContent !== was,
+		before,
+	);
 	const after = await text(page, '[data-testid="plan-total"]');
-	check(`${tag}: a longer step moves the total and the fit line`, after !== before && /דקות/.test(after), `${before.replace(/\n/g, ' ')} -> ${after.replace(/\n/g, ' ')}`);
+	check(
+		`${tag}: a longer step moves the total and the fit line`,
+		after !== before && /דקות/.test(after),
+		`${before.replace(/\n/g, ' ')} -> ${after.replace(/\n/g, ' ')}`,
+	);
 	await page.waitForTimeout(1500);
 	const saved = await gameOf(planId);
-	check(`${tag}: the doc keeps the group size, the step and the claims`, saved.snapshot.settings.tableSize === 4 && saved.snapshot.steps.find((s) => s.key === 'opening')?.seconds === 480 && saved.snapshot.sideClaims?.a === 'כדורגל לכולם');
+	check(
+		`${tag}: the doc keeps the group size, the step and the claims`,
+		saved.snapshot.settings.tableSize === 4 &&
+			saved.snapshot.steps.find((s) => s.key === 'opening')?.seconds === 480 &&
+			saved.snapshot.sideClaims?.a === 'כדורגל לכולם',
+	);
 	await lengthSelect.selectOption('240');
 	check(`${tag}: no horizontal overflow`, await noOverflow(page));
 
@@ -150,8 +201,20 @@ async function plan(viewport, mobile, tag) {
 	await page.waitForURL(/\/t\/plans$/);
 	const row = page.locator('[data-plan]').filter({ hasText: title }).first();
 	await row.waitFor();
-	await page.waitForFunction((name) => [...document.querySelectorAll('[data-plan]')].find((r) => r.textContent.includes(name))?.textContent.includes('מוכן לשחק'), title).catch(() => undefined);
-	check(`${tag}: the plan row says "מוכן לשחק" with its minutes`, (await row.innerText()).includes('מוכן לשחק') && /דקות/.test(await row.innerText()), (await row.innerText()).replace(/\n/g, ' / '));
+	await page
+		.waitForFunction(
+			(name) =>
+				[...document.querySelectorAll('[data-plan]')]
+					.find((r) => r.textContent.includes(name))
+					?.textContent.includes('מוכן לשחק'),
+			title,
+		)
+		.catch(() => undefined);
+	check(
+		`${tag}: the plan row says "מוכן לשחק" with its minutes`,
+		(await row.innerText()).includes('מוכן לשחק') && /דקות/.test(await row.innerText()),
+		(await row.innerText()).replace(/\n/g, ' / '),
+	);
 	await shot(page, `${tag}-7-plans-home`);
 
 	return { page, planId, gameId, title };
@@ -163,10 +226,17 @@ async function startAndReach({ page, planId, gameId, title }, tag) {
 	await page.locator('#class-form-class').fill('ט׳3');
 	await shot(page, `${tag}-8-start-form`);
 	await page.locator('.class-form [data-action="start-lesson"]').click();
-	await page.waitForURL((u) => /^\/t\/[^/]+$/.test(u.pathname) && !u.pathname.startsWith('/t/plans'), { timeout: TIMEOUT * 2 });
+	await page.waitForURL(
+		(u) => /^\/t\/[^/]+$/.test(u.pathname) && !u.pathname.startsWith('/t/plans'),
+		{ timeout: TIMEOUT * 2 },
+	);
 	const lessonId = new URL(page.url()).pathname.split('/')[2];
 	const lesson = (await db.doc(`statements/${lessonId}`).get()).data();
-	check(`${tag}: the started game is a needs game of this plan`, lesson?.statementSettings?.classGameKind === 'needs' && lesson.statementSettings.classLesson?.planId === planId);
+	check(
+		`${tag}: the started game is a needs game of this plan`,
+		lesson?.statementSettings?.classGameKind === 'needs' &&
+			lesson.statementSettings.classLesson?.planId === planId,
+	);
 	await page.locator('[data-testid="needs-bar"]').waitFor({ timeout: TIMEOUT * 2 });
 	check(`${tag}: the teacher's game screen opened`, true);
 	await shot(page, `${tag}-9-game`);
