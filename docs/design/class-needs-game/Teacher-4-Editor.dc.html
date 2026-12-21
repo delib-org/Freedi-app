@@ -62,7 +62,7 @@ p{margin:0}
           <button type="button" onClick="{{tb.go}}" aria-current="{{tb.cur}}" class="f" style="height:52px;padding:0 20px 0 8px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:18px;font-weight:600;background:{{tb.bg}};color:{{tb.ink}};box-shadow:{{tb.sh}}"><span style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:{{tb.dot}};color:{{tb.dotInk}};font-weight:700">{{tb.mark}}</span>{{tb.name}}</button>
         </sc-for>
       </div>
-      <span class="chip ok">נשמר לבד</span>
+      <button type="button" class="bs" aria-label="שמירה וחזרה לתכנון משחק">שמירה וחזרה</button>
     </div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:stretch">
       <section class="card col" style="gap:20px;padding:34px 38px;min-height:600px">
@@ -135,6 +135,7 @@ p{margin:0}
 
         <div class="row" style="margin-top:auto;padding-top:10px">
           <button type="button" class="bs" onClick="{{prev}}" disabled="{{isFirst}}" style="opacity:{{prevOp}}">הקודם</button>
+          <button type="button" class="bs" aria-label="שמירה וחזרה לתכנון משחק">שמירה וחזרה</button>
           <span class="mut" style="margin-inline:auto">{{hint}}</span>
           <button type="button" class="bg" onClick="{{next}}" style="height:60px;font-size:21px;padding:0 36px">{{nextLabel}}</button>
         </div>
