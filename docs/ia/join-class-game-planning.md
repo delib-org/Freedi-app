@@ -251,6 +251,7 @@ Sized for 30 plans and 100 past games.
 - Ready-made examples: "משחקי WizCol" (was "דוגמאות מוכנות"). They come first on the planning page.
 - The editor is four steps, one question per screen, with a live phone preview beside it: השאלה, הצדדים (kind B: התפקידים), סרטון, זמנים. The rules (students in a group, word limit, class goal) sit in the last step as defaults that can be left alone. This replaces the five numbered parts of section 7.1; the fields and where they are stored do not change.
 - Kind choice heading: "איזה משחק בא לכם?".
+- Timing step, round steps (5 צרכים, 7 הצעת הקבוצה): the teacher sees and sets two times separately, "זמן דיבור לכל תלמיד" (one setting for both steps, shown with the round total for the group size) and the writing time of that step ("זמן לכתוב את הצורך" / "זמן לכתוב את ההצעה יחד"). The phone preview shows both parts. Tal, 2026-12-21: the teacher must know how much time each student has, and students need time to enter their needs.
 - Row actions: "עריכה" (was "תכנון"), "הצצה" (was "תצוגה מקדימה").
 
 Settled by Tal on 2026-12-21 after this spec was written (brief D19 to D23): the terms are "משחק" and "תכנון משחק"; kind A says "יעד הכיתה"; a proposal may be up to 45 words; "בלי מכשיר" is ignored for now in kind A.

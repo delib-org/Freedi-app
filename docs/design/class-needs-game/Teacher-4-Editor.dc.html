@@ -119,11 +119,16 @@ p{margin:0}
               <button type="button" onClick="{{st.pick}}" aria-label="{{st.aria}}" aria-pressed="{{st.on}}" class="f" style="flex:{{st.flex}};min-width:34px;height:{{st.h}};border:0;border-radius:14px;cursor:pointer;background:{{st.bg}};color:#fff;font-size:20px;font-weight:700;box-shadow:{{st.sh}}">{{st.no}}</button>
             </sc-for>
           </div>
-          <div class="row" style="padding:18px 22px;border-radius:22px;background:#F7F0F6;gap:18px">
-            <div style="flex:1"><div class="f" style="font-size:24px;font-weight:700">שלב {{selNo}}: {{selName}}</div><div class="mut">{{selNote}}</div></div>
-            <button type="button" class="sq" onClick="{{selLess}}" aria-label="חצי דקה פחות">−</button>
-            <span class="f" dir="ltr" style="width:84px;text-align:center;font-size:32px;font-weight:700">{{selLen}}</span>
-            <button type="button" class="sq" onClick="{{selMore}}" aria-label="חצי דקה יותר">+</button>
+          <div class="col" style="padding:18px 22px;border-radius:22px;background:#F7F0F6;gap:12px">
+            <div class="row"><div style="flex:1"><div class="f" style="font-size:24px;font-weight:700">שלב {{selNo}}: {{selName}}</div><div class="mut">{{selNote}}</div></div><span class="f" dir="ltr" style="font-size:32px;font-weight:700">{{selLen}}</span></div>
+            <sc-for list="{{parts}}" as="pt" hint-placeholder-count="2">
+              <div class="row" style="background:#fff;border-radius:18px;padding:12px 16px;gap:14px">
+                <div style="flex:1"><div style="font-weight:700;font-size:19px">{{pt.name}}</div><div class="mut">{{pt.note}}</div></div>
+                <button type="button" class="sq" onClick="{{pt.less}}" aria-label="{{pt.lessAria}}">−</button>
+                <span class="f" dir="ltr" style="width:74px;text-align:center;font-size:28px;font-weight:700">{{pt.len}}</span>
+                <button type="button" class="sq" onClick="{{pt.more}}" aria-label="{{pt.moreAria}}">+</button>
+              </div>
+            </sc-for>
           </div>
           <div class="row" style="gap:12px;flex-wrap:wrap"><span class="lbl">כללים, אפשר להשאיר כך:</span><span class="chip">{{rule1}}</span><span class="chip">{{rule2}}</span><span class="chip">יעד הכיתה: 80%</span><button type="button" class="bt">שינוי</button></div>
         </sc-if>
@@ -160,8 +165,10 @@ p{margin:0}
           </sc-if>
           <sc-if value="{{pv3}}" hint-placeholder-val="{{ false }}">
             <div style="font-size:21px;font-weight:700;text-align:center;margin-top:10px">{{selName}}</div>
-            <div style="background:linear-gradient(180deg,#fff,#E6E3FF);color:#1E1560;border-radius:24px;padding:22px;box-shadow:0 5px 0 #6F66D9;text-align:center"><div style="font-size:16px;color:#4B4580">נשארו</div><div dir="ltr" style="font-size:64px;font-weight:700;line-height:1.1">{{selLen}}</div><div style="height:14px;border-radius:999px;background:#D5D0F5;margin-top:8px"><div style="height:14px;width:100%;border-radius:999px;background:#5FE0FF"></div></div></div>
-            <div style="text-align:center;font-size:16px;color:#DDE6FF">השעון מופיע בכל טלפון ועל המסך. בסוף הזמן עוברים לבד לשלב הבא.</div>
+            <sc-for list="{{pvParts}}" as="pp" hint-placeholder-count="2">
+              <div style="background:{{pp.bg}};color:{{pp.ink}};border-radius:24px;padding:16px 20px;box-shadow:{{pp.sh}};text-align:center"><div style="font-size:17px;font-weight:600">{{pp.title}}</div><div dir="ltr" style="font-size:52px;font-weight:700;line-height:1.1">{{pp.len}}</div><div style="font-size:15px">{{pp.sub}}</div></div>
+            </sc-for>
+            <div style="text-align:center;font-size:16px;color:#DDE6FF">{{pvNote}}</div>
           </sc-if>
         </div>
       </aside>
@@ -171,7 +178,7 @@ p{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
 class Component extends DCLogic {
-  state = { kind: "A", tab: 0, sel: 6, secs: [120, 240, 90, 120, 90, 150, 480, 300, 300],
+  state = { kind: "A", tab: 0, sel: 4, speak: 60, secs: [120, 240, 90, 120, 90, 150, 480, 300, 300],
     q: "איך מחלקים את המגרש בהפסקה כך שגם שכבת ז׳ וגם שכבת ח׳ ייהנו ממנו?",
     sideQ: "מי צריך לקבל את המגרש בהפסקה?", sideA: "מי שמגיע ראשון, משחק", sideB: "תורנות קבועה לכל שכבה" };
   renderVals() {
@@ -180,7 +187,7 @@ class Component extends DCLogic {
     const mins = (x) => String(Math.round(x / 6) / 10);
     const namesA = ["מצטרפים", "סרטון פתיחה", "בוחרים צד", "מתיישבים בקבוצות", "צרכים", "בוחרים 3 צרכים מתוך 10", "הצעת הקבוצה", "משווים הצעות", "תוצאות ושיחה"];
     const namesB = ["מצטרפים", "סרטון פתיחה", "מקבלים תפקיד", "מתיישבים בקבוצות", "צרכי התפקידים", "בוחרים 3 צרכים", "מחלקים את התקציב", "משווים הצעות", "תוצאות ושיחה"];
-    const names = A ? namesA : namesB, talk = 180;
+    const names = A ? namesA : namesB, size = A ? 3 : 4, talk = size * s.speak;
     const full = s.secs.map((x, i) => (i === 4 || i === 6) ? x + talk : x);
     const sum = full.reduce((a, b) => a + b, 0), m = sum / 60, fit = m >= 35 && m <= 40;
     const COL = ["#8E7CC3", "#5B7BFF", "#2FA8E0", "#17A27C", "#E8830C", "#D9569A", "#7B2D6E", "#3B2CC4", "#C2700F"];
@@ -189,6 +196,18 @@ class Component extends DCLogic {
       h: i === s.sel ? "64px" : "50px", sh: i === s.sel ? "0 0 0 4px #FFD23F" : "none",
       aria: "שלב " + (i + 1) + ": " + names[i] + ", " + fmt(x), pick: () => this.setState({ sel: i }) }));
     const round = s.sel === 4 || s.sel === 6;
+    const writeName = s.sel === 4 ? "זמן לכתוב את הצורך" : (A ? "זמן לכתוב את ההצעה יחד" : "זמן לחלק את התקציב יחד");
+    const part = (name, note, len, less, more) => ({ name, note, len: fmt(len), less, more, lessAria: "פחות: " + name, moreAria: "יותר: " + name });
+    const speakSet = (d) => () => this.setState({ speak: Math.max(30, Math.min(180, s.speak + d)) });
+    const parts = round ? [
+      part("זמן דיבור לכל תלמיד", size + " תלמידים בקבוצה, אז הסבב כולו " + fmt(talk) + ". אותו זמן גם בשלב " + (s.sel === 4 ? 7 : 5) + ".", s.speak, speakSet(-15), speakSet(15)),
+      part(writeName, s.sel === 4 ? "כל תלמיד כותב לבד, בטלפון שלו." : "כותב אחד, כולם רואים ומציעים.", s.secs[s.sel], bump(s.sel, -30), bump(s.sel, 30))
+    ] : [part("אורך השלב", s.sel === 1 ? "כדאי שיתאים לאורך הסרטון." : "לוחצים על שלב אחר בפס כדי לשנות אותו.", s.secs[s.sel], bump(s.sel, -30), bump(s.sel, 30))];
+    const W = { bg: "linear-gradient(180deg,#fff,#E6E3FF)", ink: "#1E1560", sh: "0 5px 0 #6F66D9" }, G = { bg: "linear-gradient(180deg,#FFE066,#FFB627)", ink: "#4A1A00", sh: "0 5px 0 #C25E00" };
+    const pvParts = round ? [
+      { ...G, title: "התור שלך לדבר", len: fmt(s.speak), sub: "שעון אישי. אף אחד לא קוטע." },
+      { ...W, title: s.sel === 4 ? "ואז כותבים צורך" : "ואז כותבים יחד", len: fmt(s.secs[s.sel]), sub: s.sel === 4 ? "כל אחד בטלפון שלו" : "הצעה אחת לקבוצה" }
+    ] : [{ ...W, title: "נשארו", len: fmt(full[s.sel]), sub: "" }];
     const tabNames = ["השאלה", A ? "הצדדים" : "התפקידים", "סרטון", "זמנים"];
     const done = [true, true, false, true];
     const tabs = tabNames.map((name, i) => ({ name, cur: i === tab ? "step" : "false", go: () => this.setState({ tab: i }),
@@ -214,8 +233,8 @@ class Component extends DCLogic {
       total: mins(sum) + " דקות", fitInk: fit ? "#17603A" : "#8A4A12",
       fitText: fit ? "נכנס בדיוק לשיעור" : (m > 40 ? "קצת ארוך לשיעור של 40 דקות" : "קצר משיעור, יש מקום להוסיף"),
       selNo: s.sel + 1, selName: names[s.sel], selLen: fmt(full[s.sel]),
-      selNote: round ? "סבב דיבור של 3:00 (דקה לכל תלמיד) ועוד " + fmt(s.secs[s.sel]) + " לכתיבה" : (s.sel === 1 ? "כדאי שיתאים לאורך הסרטון" : "לוחצים על שלב אחר כדי לשנות אותו"),
-      selLess: bump(s.sel, -30), selMore: bump(s.sel, 30),
+      selNote: round ? "קודם כל אחד מדבר, ואז כותבים. סך הכול:" : "סך הכול:",
+      parts, pvParts, pvNote: round ? "השעון עובר לבד מתלמיד לתלמיד, ואז לכתיבה." : "השעון מופיע בכל טלפון ועל המסך. בסוף הזמן עוברים לבד לשלב הבא.",
       rule1: A ? "3 תלמידים בקבוצה" : "4 תלמידים בקבוצה", rule2: A ? "עד 45 מילים להצעה" : "תקציב: 220 מיליארד",
       isFirst: tab === 0, prevOp: tab === 0 ? "0.4" : "1", prev: () => this.setState({ tab: Math.max(0, tab - 1) }),
       next: () => this.setState({ tab: Math.min(3, tab + 1) }),
