@@ -159,7 +159,7 @@ describe('classNeedsTeacher', () => {
 		await expect(press(world, { action: 'start' }, T0, STUDENT)).rejects.toMatchObject({
 			code: 'permission-denied',
 		});
-		await expect(press(world, { action: 'mixAgain' }, T0)).rejects.toMatchObject({
+		await expect(press(world, { action: 'showVideo', videoIndex: 1 }, T0)).rejects.toMatchObject({
 			code: 'invalid-argument',
 		});
 		world.fake.docs.delete(`classNeedsGames/${MAIN}`);

@@ -1,9 +1,21 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_REFUSAL, Role, seatsLatecomers } from '@freedi/shared-types';
-import type { ClassNeedsResponse, Rng, StatementSubscription } from '@freedi/shared-types';
+import {
+	CLASS_NEED_CHOICES_COLLECTION,
+	NEEDS_REFUSAL,
+	Role,
+	needsStudentDocId,
+	seatsLatecomers,
+} from '@freedi/shared-types';
+import type {
+	ClassNeedChoice,
+	ClassNeedsResponse,
+	Rng,
+	StatementSubscription,
+} from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { isLive } from '../engine/live';
+import { cleanRanked } from '../pick/needChoices';
 import { mixKeyOf } from '../seams/resolve';
 import type { LateInput } from '../seams/types';
 import { seatOne } from '../seats/seatPlan';
@@ -11,7 +23,7 @@ import { readSeats, readStudents, writeSeats } from '../seats/seatStore';
 
 /**
  * A student who comes after the class was divided: keeps their answer to what the groups are
- * mixed by, and seats them, in one write. Asking twice finds them seated and changes nothing.
+ * mixed by and the needs they picked, and seats them, in one write. Asking twice finds them seated and changes nothing.
  */
 export async function lateJoin(
 	firestore: Firestore,
@@ -53,6 +65,22 @@ export async function lateJoin(
 			now,
 			rng,
 		});
+		const ranked = cleanRanked(game, Array.isArray(input.ranked) ? input.ranked : []);
+		if (ranked.length > 0) {
+			const choice: ClassNeedChoice = {
+				mainId,
+				uid,
+				ranked,
+				needsVersion: game.needsVersion,
+				confirmedAt: now,
+				late: true,
+				updatedAt: now,
+			};
+			tx.set(
+				firestore.collection(CLASS_NEED_CHOICES_COLLECTION).doc(needsStudentDocId(mainId, uid)),
+				choice,
+			);
+		}
 		if (answer) mixKey.storeLate(tx, firestore, { mainId, uid, now }, answer);
 		writeSeats(tx, firestore, seats, next.tables, now);
 		tx.update(subRef, {

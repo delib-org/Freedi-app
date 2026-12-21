@@ -18,5 +18,5 @@ export const seating: StepHandler = {
 };
 
 /** Every step after the seating is played in groups. */
-export const needsGroups: StepHandler['refusal'] = async ({ game }) =>
+export const needsGroups: NonNullable<StepHandler['refusal']> = async ({ game }) =>
 	game.groups.length > 0 ? null : NEEDS_REFUSAL.noGroups;

@@ -136,6 +136,8 @@ export const RATE_BUDGETS = {
 	// The needs game: the teacher's presses, and one nudge per part that ends.
 	classNeedsTeacher: classBudget('classNeedsTeacher', 600),
 	classNeedsStudent: classBudget('classNeedsStudent', 600),
+	// The teacher's screen asks every few seconds while the class picks.
+	classNeedsStage: classBudget('classNeedsStage', 1200),
 } as const;
 
 /** Addressees across every admin send in a day. One Gmail account carries them all. */

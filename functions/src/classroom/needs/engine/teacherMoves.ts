@@ -13,7 +13,8 @@ import type { HandlerOf } from '../steps';
 import { changeGame, needsGameRef } from './gameRef';
 import type { Decision } from './gameRef';
 import { isLive } from './live';
-import { advanced, entryOf, movedTo, partAt, waitsForTeacher } from './position';
+import { partAt } from './partAt';
+import { advanced, entryOf, movedTo, waitsForTeacher } from './position';
 
 /**
  * What the teacher may do to the clock and the step (architecture 3.3). Every change
@@ -27,9 +28,10 @@ export type MoveResult =
 	| { ok: false; reason: NeedsRefusal | 'no-game' };
 
 /** Not a refusal the teacher sees: the game already stands where she asked. */
-const ALREADY = 'already';
+export const ALREADY = 'already';
 
-async function move(
+/** One conditional change of a live game, as every press of the teacher. */
+export async function move(
 	firestore: Firestore,
 	mainId: string,
 	now: number,

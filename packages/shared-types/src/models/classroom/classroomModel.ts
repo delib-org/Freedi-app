@@ -326,8 +326,8 @@ export const CLASS_LANGUAGE_FLAGS_KEPT = 3;
 /** IA 24.4: how long a flag (and the attempted text in it) lives, in days (Firestore TTL on `expireAt`). */
 export const CLASS_LANGUAGE_FLAG_TTL_DAYS = 30;
 
-/** What a refused attempt was: a proposal (new or edited) or a reply. */
-export const ClassLanguageFlagKindSchema = picklist(['proposal', 'reply']);
+/** What a refused attempt was: a proposal (new or edited), a reply, or a need. */
+export const ClassLanguageFlagKindSchema = picklist(['proposal', 'reply', 'need']);
 export type ClassLanguageFlagKind = InferOutput<typeof ClassLanguageFlagKindSchema>;
 
 /**

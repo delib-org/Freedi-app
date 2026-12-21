@@ -1,6 +1,7 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import type { StatementSubscription } from '@freedi/shared-types';
+import type { ClassNeed, GameMix, StatementSubscription } from '@freedi/shared-types';
 import type { GetAll } from '../../classSides';
+import type { StepContext } from '../steps/stepHandler';
 
 /**
  * The seams of a needs game (architecture 1.3): where one kind of game differs from another.
@@ -39,4 +40,27 @@ export interface MixKeySeam {
 /** What a latecomer's phone sends, whatever the kind of game asks. */
 export interface LateInput {
 	side?: unknown;
+	/** The needs that matter most to them, when the class already has its needs. */
+	ranked?: unknown;
+}
+
+/** What the source made, and what the stage may tell about it. */
+export type BuiltNeeds = { mix: Omit<GameMix, 'status'> } & (
+	| {
+			ok: true;
+			needs: ClassNeed[];
+			/** Every student sentence that was read: the need it joined, or null. */
+			joined: Map<string, string | null>;
+	  }
+	| { ok: false }
+);
+
+/** Where the class's needs come from. */
+export interface NeedsSourceSeam {
+	/** Each student writes a sentence at the needs step. */
+	takesRawNeeds: boolean;
+	/** The teacher may change a need before the class picks. */
+	teacherMayEdit: boolean;
+	/** The needs of the class. Changes no game doc: the step decides what becomes of them. */
+	build(ctx: StepContext): Promise<BuiltNeeds>;
 }

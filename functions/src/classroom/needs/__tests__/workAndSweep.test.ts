@@ -10,6 +10,15 @@ jest.mock('../../../utils/errorHandling', () => ({
 	logError: jest.fn(),
 }));
 
+jest.mock('../engine/pause', () => ({ pause: jest.fn() }));
+
+/** The class has its needs, so no step asks the AI for new ones. */
+const WITH_NEEDS = {
+	needs: [{ needId: 'n1', text: 'Need', sourceCount: 1 }],
+	needsState: 'proposed',
+	needsVersion: 1,
+};
+
 /** The real handlers, with some step types replaced. */
 const withHandlers =
 	(replaced: Record<string, StepHandler>) =>
@@ -50,7 +59,10 @@ describe('runOwedWork', () => {
 	it('keeps a close that is still owed when the teacher moves on, unless that step is entered again', async () => {
 		const world = new NeedsWorld();
 		world.enter('needs', 1, T0);
-		world.setGame({ groups: [{ tableId: 'm1--1', n: 1, nameIndex: 0, size: 3 }] });
+		world.setGame({
+			...WITH_NEEDS,
+			groups: [{ tableId: 'm1--1', n: 1, nameIndex: 0, size: 3 }],
+		});
 		const handlers = withHandlers({
 			needsInput: { close: async () => undefined },
 			needsPick: { close: async () => undefined },
@@ -109,7 +121,7 @@ describe('runOwedWork', () => {
 	it('holds the clock of a part that opens while the lesson is paused', async () => {
 		const world = new NeedsWorld();
 		world.enter('needsPick', 0, T0);
-		world.setGame({ status: 'paused' });
+		world.setGame({ ...WITH_NEEDS, status: 'paused' });
 		await runOwedWork(world.firestore, world.game());
 		expect(world.at()).toBe('needsPick.review');
 		expect(world.game()).toMatchObject({ clock: { state: 'stopped' }, clockHeld: true });
@@ -120,6 +132,7 @@ describe('sweepNeedsGames', () => {
 	it('plays a whole game with no device awake, and rests at Results', async () => {
 		const world = new NeedsWorld();
 		world.enter('waiting', 1, T0);
+		world.setGame(WITH_NEEDS);
 		const seen = [world.at()];
 		let now = T0;
 		for (let minute = 0; minute < 60; minute++) {
@@ -158,6 +171,7 @@ describe('sweepNeedsGames', () => {
 	it('runs again the work of a server that died, but not work that may still be running', async () => {
 		const world = new NeedsWorld();
 		world.enter('needsPick', 0, T0);
+		world.setGame(WITH_NEEDS);
 		expect(await sweepNeedsGames(world.firestore, T0 + WORK_STALE_MS - 1)).toMatchObject({
 			resumed: 0,
 		});

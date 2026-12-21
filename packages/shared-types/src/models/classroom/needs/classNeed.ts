@@ -6,7 +6,7 @@ import { InferOutput, number, object, optional, string } from 'valibot';
  * reads them: it works on "this proposal answers this need to this degree".
  */
 export const ClassNeedSchema = object({
-	/** 'n1'..'n10': also the number shown everywhere. */
+	/** 'n1'..'n12': also the number shown everywhere. */
 	needId: string(),
 	text: string(),
 	/** How many raw needs joined it. Not who. */
@@ -15,6 +15,8 @@ export const ClassNeedSchema = object({
 	points: optional(number()),
 	/** The teacher changed the text. */
 	editedAt: optional(number()),
+	/** The language check of the text could not answer: the teacher is asked to look. */
+	uncheckedAt: optional(number()),
 	// Kind B. Kind A leaves all of them absent.
 	amount: optional(number()),
 	unit: optional(string()),
@@ -27,3 +29,6 @@ export type ClassNeed = InferOutput<typeof ClassNeedSchema>;
 export function classNeedId(n: number): string {
 	return `n${n}`;
 }
+
+/** The mix aims at ten; a sentence the teacher takes out may make it up to this many. */
+export const CLASS_NEEDS_MAX = 12;
