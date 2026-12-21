@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>בדיקת גרירה</title>
+<!-- Throwaway risk test (Phase 0d of the needs game). Not app code. Serve it with drag-test-server.mjs. -->
+<style>
+	* { box-sizing: border-box; }
+	body { margin: 0; font: 17px/1.45 system-ui, sans-serif; background: #1e1560; color: #fff; }
+	main { max-width: 480px; margin: 0 auto; padding: 12px 14px 120px; }
+	button { font: inherit; color: inherit; }
+	.task { position: sticky; top: 0; z-index: 5; background: #1e1560; padding: 10px 0; font-weight: 700; font-size: 19px; }
+	.task small { display: block; font-weight: 400; font-size: 14px; opacity: .8; }
+	.card { display: flex; gap: 10px; align-items: flex-start; background: #fff; color: #1e1560; border-radius: 16px; padding: 10px; margin-bottom: 10px; width: 100%; border: 3px solid transparent; text-align: start; }
+	.handle { flex: none; width: 52px; height: 52px; border-radius: 14px; border: 0; background: #ffb627; color: #4a1a00; font-weight: 800; font-size: 24px; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+	.held { border-color: #ffb627; outline: 3px solid #fff; }
+	.slot { width: 100%; min-height: 76px; border: 3px dashed #a8a0f0; background: transparent; border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; text-align: start; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+	.slot.over { border-color: #ffe066; background: #3a2f96; }
+	.slot b.in { flex: none; background: #ffb627; color: #4a1a00; border-radius: 10px; padding: 4px 14px; font-size: 22px; }
+	.tray { position: fixed; inset: auto 0 0; background: #120b45; padding: 12px; display: flex; justify-content: center; gap: 22px; z-index: 6; }
+	.tray .handle { width: 66px; height: 66px; font-size: 30px; }
+	.ghost { position: fixed; z-index: 20; pointer-events: none; width: 66px; height: 66px; margin: -76px 0 0 -33px; border-radius: 16px; background: #ffb627; color: #4a1a00; display: grid; place-items: center; font-size: 30px; font-weight: 800; box-shadow: 0 10px 24px #0008; }
+	.big { display: block; width: 100%; min-height: 60px; border: 0; border-radius: 18px; background: #ffb627; color: #4a1a00; font-weight: 800; font-size: 20px; margin: 14px 0; }
+	h1 { font-size: 26px; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* Three ways to place a proposal under a need, three tasks each, in an order that changes per phone. */
+const LETTERS = ['א', 'ב', 'ג'];
+const PROPOSALS = [
+	'נעשה תורנות של שלושה תלמידים בכל יום, שיסדרו את החצר בסוף ההפסקה. מי שהיה תורן יכול לבחור את המשחק של מחר, ומי ששכח יקבל תזכורת מהמחנכת ולא עונש. בסוף כל חודש נבדוק ביחד בכיתה אם זה עובד ומה צריך לשנות.',
+	'נחלק את החצר לשני אזורים, אחד לכדור ואחד לשקט, ונחליף ביניהם בכל שבוע. ועד הכיתה יצייר מפה ויתלה אותה ליד הדלת. אם יש ריב, שני תלמידים מגשרים יעזרו לפתור לפני שהולכים למורה, ורק אם זה לא נפתר פונים אליה.',
+	'נבקש מהמנהלת עוד עשר דקות הפסקה ביום שלישי, ובתמורה נתחייב להיכנס לכיתה בזמן בכל שאר הימים. נשים שעון גדול בחצר כדי שכולם יראו כמה זמן נשאר, ונמנה בכל שבוע שני אחראים שיספרו לכולם שההפסקה עומדת להיגמר.',
+];
+const NEEDS = ['לדעת שיש לי מקום שקט בהפסקה', 'להרגיש שכולם נחשבים כשמחליטים', 'לקבל מספיק זמן לשחק עם חברים'];
+const MODES = { cards: 'גוררים את האות מהכרטיס', tray: 'גוררים את האות מהפס למטה', tap: 'נוגעים בהצעה, ואז בצורך' };
+const TASKS = { cards: [[0, 1], [2, 0], [1, 2]], tray: [[1, 0], [0, 2], [2, 1]], tap: [[2, 2], [1, 1], [0, 0]] };
+const EDGE_PX = 80, EDGE_STEP = 9, MOVE_PX = 6;
+
+const app = document.getElementById('app');
+const names = Object.keys(MODES);
+const turn = Math.floor(Math.random() * names.length);
+const order = [...names.slice(turn), ...names.slice(0, turn)];
+const run = { id: Math.random().toString(36).slice(2, 10), startedAt: Date.now(), ua: navigator.userAgent, width: innerWidth, height: innerHeight, dpr: devicePixelRatio, order, attempts: [] };
+let modeIndex = -1, taskIndex = 0, placed = {}, held = null, taskStart = 0;
+
+const el = (tag, props = {}, ...kids) => {
+	const node = Object.assign(document.createElement(tag), props);
+	node.append(...kids);
+	return node;
+};
+const mode = () => order[modeIndex];
+const task = () => TASKS[mode()][taskIndex];
+
+function log(result, extra = {}) {
+	const [want, need] = task();
+	run.attempts.push({ mode: mode(), task: taskIndex, want, need, result, ms: Math.round(performance.now() - taskStart), ...extra });
+}
+
+function drop(letter, need, extra) {
+	const [want, wantNeed] = task();
+	const right = letter === want && need === wantNeed;
+	log(need === null ? 'missed' : right ? 'right' : 'wrong', { letter, onNeed: need, ...extra });
+	if (!right) return render();
+	placed[need] = letter;
+	render();
+	setTimeout(nextTask, 450);
+}
+
+function nextTask() {
+	taskIndex += 1;
+	placed = {}; held = null;
+	if (taskIndex >= TASKS[mode()].length) return nextMode();
+	taskStart = performance.now();
+	scrollTo(0, 0);
+	render();
+}
+
+function nextMode() {
+	modeIndex += 1; taskIndex = 0; placed = {}; held = null;
+	if (modeIndex >= order.length) return askWhich();
+	taskStart = performance.now();
+	scrollTo(0, 0);
+	render();
+}
+
+function startDrag(event, letter) {
+	event.preventDefault();
+	const grip = event.currentTarget;
+	const from = { x: event.clientX, y: event.clientY, scroll: scrollY, t: performance.now() };
+	const ghost = el('div', { className: 'ghost', textContent: LETTERS[letter] });
+	let at = { x: from.x, y: from.y }, moved = false, live = true;
+	document.body.append(ghost);
+	grip.setPointerCapture(event.pointerId);
+	const slotAt = () => document.elementFromPoint(at.x, at.y)?.closest('.slot') ?? null;
+	const paint = () => {
+		if (!live) return;
+		ghost.style.left = at.x + 'px'; ghost.style.top = at.y + 'px';
+		if (moved && at.y < EDGE_PX) scrollBy(0, -EDGE_STEP);
+		if (moved && at.y > innerHeight - EDGE_PX && mode() === 'cards') scrollBy(0, EDGE_STEP);
+		const over = slotAt();
+		document.querySelectorAll('.slot').forEach((s) => s.classList.toggle('over', s === over));
+		requestAnimationFrame(paint);
+	};
+	const end = (kind) => {
+		live = false; ghost.remove();
+		grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', cancel);
+		const extra = { dragMs: Math.round(performance.now() - from.t), scrolled: Math.round(scrollY - from.scroll), pointer: event.pointerType };
+		if (kind === 'cancel') { log('cancelled', { letter, ...extra }); return render(); }
+		if (!moved) { log('tapInsteadOfDrag', { letter, ...extra }); return render(); }
+		const slot = slotAt();
+		drop(letter, slot ? Number(slot.dataset.need) : null, extra);
+	};
+	const move = (e) => { at = { x: e.clientX, y: e.clientY }; if (Math.hypot(at.x - from.x, at.y - from.y) > MOVE_PX) moved = true; };
+	const up = () => end('up');
+	const cancel = () => end('cancel');
+	grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cancel);
+	paint();
+}
+
+function handle(letter) {
+	const grip = el('span', { className: 'handle', textContent: LETTERS[letter] });
+	if (mode() !== 'tap') grip.addEventListener('pointerdown', (e) => startDrag(e, letter));
+	return grip;
+}
+
+function render() {
+	const [want, need] = task();
+	const cards = PROPOSALS.map((text, i) => {
+		const card = el(mode() === 'tap' ? 'button' : 'div', { className: 'card' + (held === i ? ' held' : '') });
+		card.append(mode() === 'tray' ? el('b', { textContent: LETTERS[i] }) : handle(i), el('span', { textContent: text }));
+		if (mode() === 'tap') card.onclick = () => { held = i; render(); };
+		return card;
+	});
+	const slots = NEEDS.map((text, i) => {
+		const slot = el('button', { className: 'slot' });
+		slot.dataset.need = String(i);
+		slot.append(el('span', { textContent: `צורך ${i + 1}: ${text}` }));
+		if (placed[i] !== undefined) slot.append(el('b', { className: 'in', textContent: LETTERS[placed[i]] }));
+		if (mode() === 'tap') slot.onclick = () => { if (held !== null) drop(held, i, {}); };
+		return slot;
+	});
+	app.replaceChildren(
+		el('div', { className: 'task' }, `שימו את ${LETTERS[want]} בצורך ${need + 1}`, el('small', { textContent: `${MODES[mode()]} · ${modeIndex * 3 + taskIndex + 1} מתוך 9` })),
+		...cards, ...slots,
+	);
+	if (mode() === 'tray') app.append(el('div', { className: 'tray' }, ...LETTERS.map((_, i) => handle(i))));
+	const stuck = run.attempts.filter((a) => a.mode === mode() && a.task === taskIndex).length;
+	if (stuck >= 3) app.append(el('button', { className: 'big', textContent: 'לא הולך, ממשיכים', onclick: () => { log('gaveUp'); nextTask(); } }));
+}
+
+function askWhich() {
+	app.replaceChildren(el('h1', { textContent: 'מה היה הכי קל?' }), ...names.map((name) => el('button', { className: 'big', textContent: MODES[name], onclick: () => send(name) })));
+}
+
+async function send(easiest) {
+	Object.assign(run, { easiest, finishedAt: Date.now() });
+	app.replaceChildren(el('h1', { textContent: 'שולחים…' }));
+	try {
+		const answer = await fetch('/result', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(run) });
+		if (!answer.ok) throw new Error(String(answer.status));
+		app.replaceChildren(el('h1', { textContent: 'תודה! סיימתם.' }));
+	} catch {
+		app.replaceChildren(el('h1', { textContent: 'לא נשלח.' }), el('button', { className: 'big', textContent: 'לנסות שוב', onclick: () => send(easiest) }));
+	}
+}
+
+app.append(el('h1', { textContent: 'עוזרים לנו לבדוק?' }), el('p', { textContent: 'תשע משימות קצרות, בערך דקה. בלי שם ובלי ציון.' }), el('button', { className: 'big', textContent: 'מתחילים', onclick: nextMode }));
+</script>
+</body>
+</html>
