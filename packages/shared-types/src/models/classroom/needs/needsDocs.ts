@@ -55,18 +55,24 @@ export type SentProposal = InferOutput<typeof SentProposalSchema>;
 
 export const ProposalCheckResultSchema = object({
 	hash: string(),
+	/** What was checked, so that a phone sees whether the text changed since. */
+	body: ProposalBodySchema,
 	coverage: CoverageSchema,
 	checkedAt: number(),
 	needsVersion: number(),
 });
 export type ProposalCheckResult = InferOutput<typeof ProposalCheckResultSchema>;
 
-/** `classGroupProposals/{tableId}`, one per group, created by the server at seating. */
+/** A pen whose holder saved nothing for this long may be taken by another member. */
+export const NEEDS_PEN_IDLE_MS = 30_000;
+
+/** `classGroupProposals/{tableId}`, one per group, created by the server when a member first takes the pen. */
 export const ClassGroupProposalSchema = object({
 	mainId: string(),
 	tableId: string(),
 	/** What is being written now. Written by the pen holder. */
 	draft: optional(ProposalBodySchema),
+	/** The last save, or when the holder took the pen. */
 	draftAt: optional(number()),
 	draftBy: optional(string()),
 	sent: optional(SentProposalSchema),
@@ -89,7 +95,7 @@ export const ClassComparisonSchema = object({
 	tableIdAtDeal: string(),
 	/** The need ids this student judges. */
 	rows: array(string()),
-	/** 2 or 3 proposals; the letter א / ב / ג is the index. */
+	/** 2 or 3 proposals (fewer once the teacher hid one); the letter א / ב / ג is the index. */
 	dealt: array(DealtProposalSchema),
 	needsVersion: number(),
 	dealtAt: number(),
@@ -111,12 +117,20 @@ export const ClassProposalCheckSchema = object({
 });
 export type ClassProposalCheck = InferOutput<typeof ClassProposalCheckSchema>;
 
-/** One entry of `classNeedsGames/{mainId}/server/finals`: the final proposal behind an opaque key. */
+/** One dealt proposal behind its opaque key. */
 export const FinalProposalSchema = object({
 	key: string(),
 	tableId: string(),
+	/** The sent version that was dealt. */
+	version: number(),
 	body: ProposalBodySchema,
-	coverage: CoverageSchema,
-	sentAt: number(),
 });
 export type FinalProposal = InferOutput<typeof FinalProposalSchema>;
+
+/** `classNeedsGames/{mainId}/server/finals`: which group is behind each dealt key. Server only. */
+export const ClassNeedsFinalsSchema = object({
+	needsVersion: number(),
+	dealtAt: number(),
+	proposals: array(FinalProposalSchema),
+});
+export type ClassNeedsFinals = InferOutput<typeof ClassNeedsFinalsSchema>;

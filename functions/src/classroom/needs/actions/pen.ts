@@ -1,19 +1,16 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_REFUSAL } from '@freedi/shared-types';
-import type {
-	ClassNeedsGame,
-	ClassNeedsResponse,
-	ClassTable,
-	NeedsRefusal,
-} from '@freedi/shared-types';
+import { NEEDS_PEN_IDLE_MS, NEEDS_REFUSAL } from '@freedi/shared-types';
+import type { ClassGroupProposal, ClassNeedsResponse, ClassTable } from '@freedi/shared-types';
 import { tableRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
-import { isLive } from '../engine/live';
+import { proposalRef } from '../proposals/proposalStore';
 import { readGame } from '../seats/seatStore';
+import { assertMember, whyNotWriting } from './groupAtWork';
 
 /**
  * The one pen of a group: who holds it writes the group's proposal, the others read. The first
- * who asks gets it; the holder gives it back, and the teacher can free it.
+ * who asks gets it; the holder gives it back, the teacher can free it, and a member may take it
+ * from a holder who stopped.
  */
 
 export interface PenPress {
@@ -22,8 +19,8 @@ export interface PenPress {
 	now: number;
 }
 
-/** The table after the press, or why not. The same table = nothing to change. */
-type PenChange = (table: ClassTable, game: ClassNeedsGame) => ClassTable | NeedsRefusal;
+/** The table after the press. The same table = nothing to change. */
+type PenChange = (table: ClassTable) => ClassTable;
 
 async function changePen(
 	firestore: Firestore,
@@ -38,8 +35,7 @@ async function changePen(
 		if (!table || table.mainId !== mainId) {
 			throw new ClassroomError('not-found', 'This group does not exist');
 		}
-		const next = change(table, game);
-		if (typeof next === 'string') return { ok: false, reason: next };
+		const next = change(table);
 		if (next !== table) tx.set(ref, { ...next, updatedAt: now });
 
 		return { ok: true, seq: game.seq };
@@ -53,25 +49,48 @@ function withoutPen(table: ClassTable): ClassTable {
 	return freed;
 }
 
-function assertMember(table: ClassTable, uid: string): void {
-	if (!table.memberUids.includes(uid)) {
-		throw new ClassroomError('permission-denied', 'You are not in this group');
-	}
+/** The holder saved nothing for a while: another member may go on writing. */
+function isIdle(
+	{ writerUid }: ClassTable,
+	proposal: ClassGroupProposal | undefined,
+	now: number,
+): boolean {
+	const { draftAt = 0, draftBy } = proposal ?? {};
+
+	// The phone writes the time of a save; one from the future must not hold the pen for ever.
+	return draftBy !== writerUid || Math.abs(now - draftAt) >= NEEDS_PEN_IDLE_MS;
 }
 
-/** Takes the pen, at the step where groups write. */
+/**
+ * Takes the pen, at the step where groups write. The first to take it opens the group's
+ * proposal doc, which the rules then let the holder write.
+ */
 export function claimPen(
 	firestore: Firestore,
 	uid: string,
-	press: PenPress,
+	{ mainId, tableId, now }: PenPress,
 ): Promise<ClassNeedsResponse> {
-	return changePen(firestore, press, (table, game) => {
-		assertMember(table, uid);
-		if (!isLive(game)) return NEEDS_REFUSAL.notLive;
-		if (game.plan.steps[game.stepIndex]?.type !== 'groupProposal') return NEEDS_REFUSAL.notNow;
-		if (table.writerUid === uid) return table;
+	const [penRef, bodyRef] = [tableRef(firestore, tableId), proposalRef(firestore, tableId)];
 
-		return table.writerUid ? NEEDS_REFUSAL.penTaken : { ...table, writerUid: uid };
+	return firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
+		const [game, tableSnap, bodySnap] = await Promise.all([
+			readGame(tx, firestore, mainId),
+			tx.get(penRef),
+			tx.get(bodyRef),
+		]);
+		const table = tableSnap.data() as ClassTable | undefined;
+		assertMember(table, mainId, uid);
+		const refusal = whyNotWriting(game);
+		if (refusal) return { ok: false, reason: refusal };
+		if (table.writerUid === uid && bodySnap.exists) return { ok: true, seq: game.seq };
+		const isTaken = table.writerUid && table.writerUid !== uid;
+		if (isTaken && !isIdle(table, bodySnap.data() as ClassGroupProposal | undefined, now)) {
+			return { ok: false, reason: NEEDS_REFUSAL.penTaken };
+		}
+		tx.set(penRef, { ...table, writerUid: uid, updatedAt: now });
+		tx.set(bodyRef, { mainId, tableId, draftAt: now, draftBy: uid }, { merge: true });
+
+		return { ok: true, seq: game.seq };
 	});
 }
 
@@ -82,7 +101,7 @@ export function releasePen(
 	press: PenPress,
 ): Promise<ClassNeedsResponse> {
 	return changePen(firestore, press, (table) => {
-		assertMember(table, uid);
+		assertMember(table, press.mainId, uid);
 
 		return table.writerUid === uid ? withoutPen(table) : table;
 	});

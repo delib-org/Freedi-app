@@ -4,6 +4,7 @@ import type { ClassNeedsResponse, ClassTable, StatementSubscription } from '@fre
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { removeMember } from '../../tableMembership';
+import { dealToNewcomer } from '../compare/deal';
 import { seatAt } from '../seats/seatPlan';
 import { readSeats, writeSeats } from '../seats/seatStore';
 
@@ -27,7 +28,7 @@ export async function moveStudent(
 ): Promise<ClassNeedsResponse> {
 	const subRef = subscriptionRef(firestore, mainId, uid);
 
-	return firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
+	const response = await firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
 		const [seats, subSnap] = await Promise.all([readSeats(tx, firestore, mainId), tx.get(subRef)]);
 		const { game, tables } = seats;
 		if (game.status === NEEDS_GAME_STATUS.ended) {
@@ -50,4 +51,8 @@ export async function moveStudent(
 
 		return { ok: true, seq: game.seq };
 	});
+	// Also when they were seated before: the deal may be what failed.
+	if (response.ok) await dealToNewcomer(firestore, mainId, uid, now);
+
+	return response;
 }

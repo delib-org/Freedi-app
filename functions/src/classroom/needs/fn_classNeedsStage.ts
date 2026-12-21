@@ -2,6 +2,7 @@ import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
 import { functionConfig } from '@freedi/shared-types';
 import type {
+	ClassComparison,
 	ClassNeedsGame,
 	ClassNeedsStageRequest,
 	ClassNeedsStageResponse,
@@ -11,12 +12,28 @@ import { RATE_BUDGETS } from '../../config/rateBudgets';
 import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
+import { readComparisons } from './compare/dealStore';
 import { needsGameRef } from './engine/gameRef';
+import { partAt } from './engine/partAt';
 import { cleanRanked, picksOf, readChoices } from './pick/needChoices';
+
+/** How many students have proposals to compare, and how many filled every need. */
+async function comparing(
+	firestore: Firestore,
+	{ mainId, needsVersion }: ClassNeedsGame,
+): Promise<{ dealt: number; done: number }> {
+	const sets = (await readComparisons(firestore, mainId)).filter(
+		(set) => set.needsVersion === needsVersion,
+	);
+	const isDone = ({ rows, placements = {} }: ClassComparison): boolean =>
+		rows.every((needId) => needId in placements);
+
+	return { dealt: sets.length, done: sets.filter(isDone).length };
+}
 
 /**
  * `classNeedsStage`: the numbers of the step on the teacher's screen that she may not read
- * herself. Totals only: who picked what never leaves the server.
+ * herself. Totals only: who picked or placed what never leaves the server.
  */
 export async function needsStage(
 	firestore: Firestore,
@@ -25,13 +42,12 @@ export async function needsStage(
 ): Promise<ClassNeedsStageResponse> {
 	const mainId = requireId(req?.mainId, 'mainId');
 	await assertWorkspaceAdmin(firestore, mainId, uid);
-	const [snap, choices] = await Promise.all([
-		needsGameRef(firestore, mainId).get(),
-		readChoices(firestore, mainId),
-	]);
-	const game = snap.data() as ClassNeedsGame | undefined;
+	const game = (await needsGameRef(firestore, mainId).get()).data() as ClassNeedsGame | undefined;
 	if (!game) throw new ClassroomError('not-found', 'Game not found');
-	const counts = choices
+	if (partAt(game).step.type === 'compare') {
+		return { seq: game.seq, picking: 0, picked: 0, comparing: await comparing(firestore, game) };
+	}
+	const counts = (await readChoices(firestore, mainId))
 		.filter(({ needsVersion }) => needsVersion === game.needsVersion)
 		.map(({ ranked }) => cleanRanked(game, ranked).length)
 		.filter((count) => count > 0);

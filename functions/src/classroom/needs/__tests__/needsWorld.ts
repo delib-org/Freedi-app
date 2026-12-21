@@ -59,6 +59,23 @@ export class NeedsWorld {
 		this.setGame(movedTo(this.game(), { stepIndex, partIndex }, now));
 	}
 
+	/** Enough groups sent a proposal for the class to compare. */
+	proposalsSent(count = 3): void {
+		for (let n = 1; n <= count; n++) {
+			this.fake.seed(`classGroupProposals/${MAIN}--sent${n}`, {
+				mainId: MAIN,
+				tableId: `${MAIN}--sent${n}`,
+				sent: {
+					body: { form: 'text', text: `Plan ${n}` },
+					version: 1,
+					sentAt: T0,
+					sentBy: 'x',
+					hash: `h${n}`,
+				},
+			});
+		}
+	}
+
 	stepOf(key: string): number {
 		return this.game().plan.steps.findIndex((s) => s.key === key);
 	}

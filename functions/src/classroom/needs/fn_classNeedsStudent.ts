@@ -1,16 +1,24 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
 import { functionConfig } from '@freedi/shared-types';
-import type { ClassNeedsResponse, ClassNeedsStudentRequest } from '@freedi/shared-types';
+import type {
+	ClassNeedsCheckResponse,
+	ClassNeedsResponse,
+	ClassNeedsStudentRequest,
+} from '@freedi/shared-types';
 import { db } from '../../db';
 import { RATE_BUDGETS } from '../../config/rateBudgets';
 import { requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { lateJoin } from './actions/lateJoin';
+import { checkGroupProposal } from './actions/checkProposal';
 import { claimPen, releasePen } from './actions/pen';
 import { sendNeed } from './actions/sendNeed';
+import { sendProposal } from './actions/sendProposal';
 import { nudge } from './nudge';
+
+type StudentResponse = ClassNeedsResponse | ClassNeedsCheckResponse;
 
 /**
  * `classNeedsStudent`: what a phone asks of a needs game. The nudge needs no membership
@@ -22,7 +30,7 @@ export async function needsStudent(
 	uid: string,
 	req: ClassNeedsStudentRequest,
 	now: () => number = Date.now,
-): Promise<ClassNeedsResponse> {
+): Promise<StudentResponse> {
 	const mainId = requireId(req?.mainId, 'mainId');
 	switch (req.action) {
 		case 'nudge':
@@ -31,6 +39,16 @@ export async function needsStudent(
 			return lateJoin(firestore, { mainId, uid, now: now() }, req);
 		case 'sendNeed':
 			return sendNeed(firestore, { mainId, uid, now }, req.text);
+		case 'check':
+		case 'send': {
+			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), uid, now };
+
+			return (req.action === 'check' ? checkGroupProposal : sendProposal)(
+				firestore,
+				press,
+				req.body,
+			);
+		}
 		case 'claimPen':
 		case 'releasePen': {
 			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), now: now() };
@@ -44,7 +62,7 @@ export async function needsStudent(
 
 export const classNeedsStudent = onCall(
 	{ region: functionConfig.region },
-	async (request: CallableRequest<ClassNeedsStudentRequest>): Promise<ClassNeedsResponse> => {
+	async (request: CallableRequest<ClassNeedsStudentRequest>): Promise<StudentResponse> => {
 		let uid: string | undefined;
 		try {
 			uid = requireUid(request);

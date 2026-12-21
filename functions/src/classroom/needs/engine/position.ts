@@ -85,6 +85,8 @@ export function movedTo(
 		(handlers(step).worksDuring ?? []).includes(part.key);
 
 	return {
+		// Results are of the visit that counted them: gone when the class leaves or counts again.
+		...(to.stepIndex !== game.stepIndex || to.partIndex === 0 ? { results: undefined } : {}),
 		...handlers(step).opens?.(game, part.key),
 		stepIndex: to.stepIndex,
 		partIndex: to.partIndex,

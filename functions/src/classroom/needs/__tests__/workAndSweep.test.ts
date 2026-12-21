@@ -5,6 +5,8 @@ import type { StepHandler } from '../steps/stepHandler';
 import { handlerOf } from '../steps';
 import { MAIN, NeedsWorld, T0 } from './needsWorld';
 
+jest.mock('../../../config/openai-chat', () => ({ callLLM: jest.fn() }));
+
 jest.mock('../../../utils/errorHandling', () => ({
 	...jest.requireActual('../../../utils/errorHandling'),
 	logError: jest.fn(),
@@ -133,6 +135,7 @@ describe('sweepNeedsGames', () => {
 		const world = new NeedsWorld();
 		world.enter('waiting', 1, T0);
 		world.setGame(WITH_NEEDS);
+		world.proposalsSent();
 		const seen = [world.at()];
 		let now = T0;
 		for (let minute = 0; minute < 60; minute++) {

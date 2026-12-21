@@ -1,5 +1,13 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import type { ClassNeed, GameMix, StatementSubscription } from '@freedi/shared-types';
+import type {
+	ClassNeed,
+	ClassNeedsGame,
+	Coverage,
+	GameMix,
+	GameRules,
+	ProposalBody,
+	StatementSubscription,
+} from '@freedi/shared-types';
 import type { GetAll } from '../../classSides';
 import type { StepContext } from '../steps/stepHandler';
 
@@ -63,4 +71,29 @@ export interface NeedsSourceSeam {
 	teacherMayEdit: boolean;
 	/** The needs of the class. Changes no game doc: the step decides what becomes of them. */
 	build(ctx: StepContext): Promise<BuiltNeeds>;
+}
+
+export type ProposalParse =
+	| { ok: true; body: ProposalBody }
+	| { ok: false; problem: 'empty' | 'too-long' };
+
+/** What a group writes. */
+export interface ProposalFormSeam {
+	/** The most characters a refused proposal may bring to the teacher's flag. */
+	maxChars: number;
+	/** Checks and limits what a phone sent; its shape is never trusted. */
+	parse(raw: unknown, rules: GameRules): ProposalParse;
+	/** The same for two bodies that say the same. */
+	hashOf(body: ProposalBody): string;
+	/** The words a language check must read. */
+	textToModerate(body: ProposalBody): string;
+}
+
+/** How a proposal is held against the class's needs. */
+export interface ProposalCheckSeam {
+	/** Which needs it answers, or null when no answer came. */
+	check(
+		ctx: { firestore: Firestore; game: ClassNeedsGame; now: number },
+		body: ProposalBody,
+	): Promise<Coverage | null>;
 }

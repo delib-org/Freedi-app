@@ -1144,10 +1144,10 @@ service cloud.firestore {
 
     // What a student compares. The server deals; the owner places, while the class compares.
     match /classComparisons/{docId} {
-      // Two or three proposals are dealt; a placement names one of them.
+      // Up to three proposals are dealt (one may be hidden later); a placement names one of them.
       function dealtKeys() {
         let dealt = resource.data.dealt;
-        return [dealt[0].key, dealt[1].key, dealt[dealt.size() - 1].key];
+        return [dealt[0].key, dealt[dealt.size() > 1 ? 1 : 0].key, dealt[dealt.size() - 1].key];
       }
       function classCompares(game) {
         return game.plan.steps[game.stepIndex].type == 'compare';
