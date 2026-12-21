@@ -62,7 +62,6 @@ p{margin:0}
           <button type="button" onClick="{{tb.go}}" aria-current="{{tb.cur}}" class="f" style="height:52px;padding:0 20px 0 8px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:18px;font-weight:600;background:{{tb.bg}};color:{{tb.ink}};box-shadow:{{tb.sh}}"><span style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:{{tb.dot}};color:{{tb.dotInk}};font-weight:700">{{tb.mark}}</span>{{tb.name}}</button>
         </sc-for>
       </div>
-      <button type="button" class="bs" aria-label="שמירה וחזרה לתכנון משחק">שמירה וחזרה</button>
     </div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:stretch">
       <section class="card col" style="gap:20px;padding:34px 38px;min-height:600px">
@@ -136,8 +135,8 @@ p{margin:0}
         <div class="row" style="margin-top:auto;padding-top:10px">
           <button type="button" class="bs" onClick="{{prev}}" disabled="{{isFirst}}" style="opacity:{{prevOp}}">הקודם</button>
           <button type="button" class="bs" aria-label="שמירה וחזרה לתכנון משחק">שמירה וחזרה</button>
-          <span class="mut" style="margin-inline:auto">{{hint}}</span>
-          <button type="button" class="bg" onClick="{{next}}" style="height:60px;font-size:21px;padding:0 36px">{{nextLabel}}</button>
+          <span class="mut" style="margin-inline:auto;white-space:nowrap;font-size:15px">{{hint}}</span>
+          <button type="button" class="bg" onClick="{{next}}" style="height:60px;font-size:21px;padding:0 28px">{{nextLabel}}</button>
         </div>
       </section>
 
@@ -239,8 +238,8 @@ class Component extends DCLogic {
       rule1: A ? "3 תלמידים בקבוצה" : "4 תלמידים בקבוצה", rule2: A ? "עד 45 מילים להצעה" : "תקציב: 220 מיליארד",
       isFirst: tab === 0, prevOp: tab === 0 ? "0.4" : "1", prev: () => this.setState({ tab: Math.max(0, tab - 1) }),
       next: () => this.setState({ tab: Math.min(3, tab + 1) }),
-      nextLabel: tab === 3 ? "המשחק מוכן: משחק עם כיתה" : "הבא",
-      hint: tab === 3 ? "נשאר רק להוסיף סרטון" : "צעד " + (tab + 1) + " מתוך 4"
+      nextLabel: tab === 3 ? "משחק עם כיתה" : "הבא",
+      hint: tab === 3 ? "נשאר להוסיף סרטון" : "צעד " + (tab + 1) + " מתוך 4"
     };
   }
 }
