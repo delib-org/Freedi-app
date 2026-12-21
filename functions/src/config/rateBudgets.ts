@@ -103,7 +103,11 @@ export const RATE_BUDGETS = {
 	classWalkIn: budget('classWalkIn', 5, 50000, WALK_IN_IP_HOUR),
 	// Fail closed (class pentest M-3): this budget is what slows walking the code space,
 	// so a limiter error must not let the lookup through. A miss is charged twice.
-	classResolveCode: { ...budget('classResolveCode', 30, 100000, SCHOOL_IP_HOUR), failClosed: true },
+	// No per-address counter (entry speed, T3): a whole class types its code in the same few
+	// seconds from one school address, and one shared document for all of them is the one place
+	// they queue behind each other. The walk is still bounded per uid and by the global ceiling;
+	// a script that mints a fresh anonymous uid per call spends the global ceiling, as it did before.
+	classResolveCode: { ...budget('classResolveCode', 30, 100000), failClosed: true },
 	classStartLesson: budget('classStartLesson', 30, 20000, START_LESSON_IP_HOUR),
 	// Old-client copy of a lesson; every clone takes a class code (class pentest M-2).
 	classCloneLesson: budget('classCloneLesson', 20, 5000, START_LESSON_IP_HOUR),
