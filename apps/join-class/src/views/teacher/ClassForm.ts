@@ -19,6 +19,9 @@ import type { Unsubscribe } from '@/lib/firebase';
 import { loadTeacherClasses, type TeacherClass } from '@/lib/teacherClasses';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { startFailureOf, type StartFailure } from './startFailure';
+import { loadGameWithTitle } from '@/lib/classPlans';
+import { planStateOf, type PlanState } from './planReadinessView';
+import { PlanStateLine } from './PlanStateLine';
 import { captureException } from '@/lib/sentry';
 import {
 	chosenOptionId,
@@ -62,6 +65,9 @@ let openGameTitle = '';
 let studentsText = '';
 let busy = false;
 let failure: StartFailure | null = null;
+/** What the game on the form still lacks (a needs game); null until read, or when it cannot be read. */
+let gate: PlanState | null = null;
+let gateLoad: 'loading' | 'ready' | 'error' = 'loading';
 /**
  * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): in the field already
  * when the form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
@@ -120,9 +126,35 @@ function watchLessons(): void {
 	});
 }
 
-export function openClassForm(gameId: string, gameTitle: string): void {
+/** Whether the form must refuse: a needs game that is not ready cannot start (planning IA 6). */
+export function refusesStart(state: PlanState | null): boolean {
+	return state !== null && state.applies && !state.ready;
+}
+
+async function loadGate(planId: string, gameId: string): Promise<void> {
+	gate = null;
+	gateLoad = 'loading';
+	try {
+		const found = await loadGameWithTitle(planId, gameId);
+		if (openGameId !== gameId) return;
+		gate = found ? planStateOf(found.title, found.snapshot) : null;
+		gateLoad = 'ready';
+	} catch (err) {
+		captureException(err, { operation: 'classForm.loadGate', planId, gameId });
+		if (openGameId === gameId) gateLoad = 'error';
+	} finally {
+		m.redraw();
+	}
+}
+
+export function openClassForm(gameId: string, gameTitle: string, planId?: string): void {
 	if (openGameId === gameId) return;
 	openGameId = gameId;
+	if (planId) void loadGate(planId, gameId);
+	else {
+		gate = null;
+		gateLoad = 'ready';
+	}
 	openGameTitle = gameTitle;
 	classText = '';
 	classSettled = false;
@@ -143,6 +175,7 @@ export function openClassForm(gameId: string, gameTitle: string): void {
 
 export function closeClassForm(): void {
 	openGameId = null;
+	gate = null;
 	busy = false;
 	failure = null;
 	stopLibrary?.();
@@ -329,8 +362,35 @@ function studentsField(): m.Vnode {
 
 function failureText(kind: StartFailure): string {
 	if (kind === 'not_approved') return t('teacher.lesson.not_approved');
+	if (kind === 'not_ready') return t('classPlan.start_not_ready');
 
 	return kind === 'not_yours' ? t('teacher.copy.not_yours') : t('teacher.copy.failed');
+}
+
+/** The plan lacks something: the form says what, with a way to each, instead of a start that cannot work. */
+function renderRefusal(
+	planId: string,
+	gameId: string,
+	state: PlanState | null,
+	onBack?: () => void,
+): m.Vnode {
+	return m('.class-form.class-form--refused', { 'data-testid': 'start-refused' }, [
+		m('p.class-form__lead', t('classPlan.start_refused')),
+		state ? m(PlanStateLine, { state, planId, gameId }) : null,
+		m('.class-form__actions', [
+			m(
+				'button.btn.btn--tertiary',
+				{
+					type: 'button',
+					onclick: () => {
+						closeClassForm();
+						onBack?.();
+					},
+				},
+				t('teacher.new.cancel'),
+			),
+		]),
+	]);
 }
 
 export interface ClassFormAttrs {
@@ -344,8 +404,12 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 	view({ attrs }) {
 		const { planId, gameId, onBack } = attrs;
 		if (openGameId !== gameId) return null;
-		const loading = classesLoad === 'loading' || (classesLoad === 'ready' && !library.ready);
-		const ready = classesLoad === 'ready' && library.ready;
+		if (refusesStart(gate)) return renderRefusal(planId, gameId, gate, onBack);
+		const loading =
+			gateLoad === 'loading' ||
+			classesLoad === 'loading' ||
+			(classesLoad === 'ready' && !library.ready);
+		const ready = gateLoad !== 'loading' && classesLoad === 'ready' && library.ready;
 
 		return m(
 			'form.class-form',
