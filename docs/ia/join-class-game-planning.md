@@ -202,7 +202,7 @@ Required fields are marked ●. They are the gaps of §6.
 | | סרטון פתיחה 2 (לא חובה) | — | `introVideos[1]` |
 | 2 שני הצדדים | ● מה צד א׳ אומר | — | `sideClaims.a` |
 | | ● מה צד ב׳ אומר | — | `sideClaims.b` |
-| | עוד אפשרויות: השאלה מעל הבחירה בצד | "לאיזה צד אתם קרובים?" | `settings.sideQuestion` |
+| | ● השאלה שבוחרים בה צד: first field of the part, always visible, required (Tal, canvas comment 2026-12-21: "כאן צריך להוסיף את השאלה") | — | `settings.sideQuestion` |
 | 3 כללי המשחק | תלמידים בקבוצה | 3 | `settings.tableSize` |
 | | הגבלת מילים להצעה | 45 | `settings.proposalMaxWords` |
 | | יעד הכיתה | 80% | `settings.goalShare` |
