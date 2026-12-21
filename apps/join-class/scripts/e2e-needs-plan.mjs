@@ -11,11 +11,12 @@
 //   1. the home has two doors; "תכנון משחק" opens /t/plans
 //   2. "משחק חדש": the kind choice (needs preselected), a name, "יאללה, מתכננים"
 //   3. the editor: four steps, the preview beside them, what is missing named on its step
-//   4. the start form on the plan's page refuses, and links back to the missing field
+//   4. the plan's address is its editor; "משחקים" refuses to start it and links to the missing field
 //   5. fill the question, the sides and the video step by step; the preview follows the typing
 //   6. times: the speaking time is one setting for steps 5 and 7, the total follows; the doc keeps it
-//   7. "שמירה וסיום" returns to /t/plans, where the card says "מוכן לשחק"
-//   8. start with a class: the teacher's game screen opens
+//   7. "שמירה וסיום" returns to /t/plans, where the card says "מוכן לשחק" and opens the editor
+//   8. the end of the editor leads to "משחקים" with the class form open; the game screen opens
+//   9. planning never leads to that game; "משחקים" and "כל המשחקים" do, and its plan's name edits
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -144,8 +145,18 @@ async function plan(viewport, mobile, tag) {
 	);
 	await shot(page, `${tag}-3-editor-missing`);
 
-	// 4. start refused, on the plan's own page
+	// 4. no page between a plan and its editor; "משחקים" refuses to start what is not ready
 	await page.goto(`${BASE}/t/plans/${planId}`, { waitUntil: 'domcontentloaded' });
+	await page.waitForURL(new RegExp(`/t/plans/${planId}/games/${gameId}$`));
+	await page.locator('[data-step-card]').waitFor();
+	check(`${tag}: the plan's address is its editor`, true);
+	await page.locator('[data-step-tab="times"]').click();
+	check(
+		`${tag}: a plan that is not ready ends in more planning, not in a game`,
+		(await page.locator('[data-action="continue-plan"]').count()) === 1 &&
+			(await page.locator('[data-action="play-plan"]').count()) === 0,
+	);
+	await page.goto(`${BASE}/t?start=${planId}&game=${gameId}`, { waitUntil: 'domcontentloaded' });
 	await page.locator('[data-testid="start-refused"]').waitFor();
 	const gaps = page.locator('[data-testid="start-refused"] .plan-state__link');
 	const refusedLinks = await gaps.allInnerTexts();
@@ -248,9 +259,17 @@ async function plan(viewport, mobile, tag) {
 }
 
 async function startAndReach({ page, planId, gameId, title }, tag) {
-	await page.goto(`${BASE}/t/plans`, { waitUntil: 'domcontentloaded' });
-	await page.locator(`[data-plan="${planId}"] [data-action="play-plan"]`).click();
-	await page.waitForURL(new RegExp(`/t/plans/${planId}\\?start=${gameId}`));
+	await page.locator(`[data-plan="${planId}"] [data-action="plan-open"]`).click();
+	await page.waitForURL(new RegExp(`/t/plans/${planId}/games/${gameId}$`));
+	check(`${tag}: the card opens the editor`, true);
+	await page.locator('[data-step-tab="times"]').click();
+	await page.locator('[data-action="play-plan"]').click();
+	await page.locator(`[data-start-plan="${planId}"]`).waitFor();
+	check(
+		`${tag}: the end of planning leads to "משחקים", with this plan's class form open`,
+		new URL(page.url()).pathname === '/t' &&
+			(await text(page, `[data-start-plan="${planId}"]`)).includes(title),
+	);
 	await page.locator('#class-form-class').fill('ט׳3');
 	await shot(page, `${tag}-8-start-form`);
 	await page.locator('.class-form [data-action="start-lesson"]').click();
@@ -271,6 +290,36 @@ async function startAndReach({ page, planId, gameId, title }, tag) {
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.locator('.teacher-doors').waitFor();
 	await shot(page, `${tag}-10-home-with-game`);
+
+	// 9. planning is for planning
+	const gameLinks = () =>
+		page
+			.locator('a[href*="/t/"]')
+			.evaluateAll(
+				(all, id) => all.filter((a) => a.getAttribute('href').includes(id)).length,
+				lessonId,
+			);
+	await page.goto(`${BASE}/t/plans`, { waitUntil: 'domcontentloaded' });
+	const row = page.locator(`[data-plan="${planId}"]`);
+	await row.filter({ hasText: 'שוחק פעם אחת' }).waitFor();
+	const inPlanning = await gameLinks();
+	await page.goto(`${BASE}/t?all=1`, { waitUntil: 'domcontentloaded' });
+	await page.locator(`[data-lesson="${lessonId}"]`).waitFor();
+	check(
+		`${tag}: planning has no way into the game, "כל המשחקים" has`,
+		inPlanning === 0 && (await gameLinks()) > 0,
+	);
+	await page.locator('[data-state-filter="ended"]').click();
+	await page.locator('[data-action="clear-filters"]').waitFor();
+	check(
+		`${tag}: the filter is kept in the address`,
+		new URL(page.url()).searchParams.get('state') === 'ended',
+	);
+	await page.locator('[data-action="clear-filters"]').click();
+	await shot(page, `${tag}-11-all-games`);
+	await page.locator(`[data-lesson="${lessonId}"] [data-action="plan-of"]`).click();
+	await page.waitForURL(new RegExp(`/t/plans/${planId}/games/${gameId}$`));
+	check(`${tag}: the plan's name on the game opens its editor`, true);
 }
 
 try {

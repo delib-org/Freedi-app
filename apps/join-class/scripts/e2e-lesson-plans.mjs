@@ -222,11 +222,11 @@ try {
 	await page.click('.back-bar__link');
 	await page.waitForSelector(`[data-lesson="${lessonB}"]`, { timeout: TIMEOUT });
 	check('plan screen lists both lessons of the game', (await page.locator(`[data-game="${gameId}"] [data-lesson]`).count()) === 2);
-	check('class filter appears at two classes', (await page.locator('.plan-overview__filter [data-class-filter]').count()) >= 3);
-	await page.click(`.plan-overview__filter [data-class-filter="${classId}"]`);
+	check('class filter appears at two classes', (await page.locator('.filter-pills [data-class-filter]').count()) >= 3);
+	await page.click(`.filter-pills [data-class-filter="${classId}"]`);
 	await page.waitForFunction(() => document.querySelectorAll('[data-lesson]').length === 1, null, { timeout: TIMEOUT });
 	check('filtering to the class leaves lesson A', (await page.locator('[data-lesson]').count()) === 1 && (await page.locator(`[data-lesson="${lessonA}"]`).count()) === 1);
-	await page.click('.plan-overview__filter [data-class-filter="all"]');
+	await page.click('.filter-pills [data-class-filter="all"]');
 	await shot(page, '4-plan');
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.waitForSelector('[data-open-now]', { timeout: TIMEOUT });
