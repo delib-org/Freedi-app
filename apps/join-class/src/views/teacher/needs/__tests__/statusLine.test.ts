@@ -19,13 +19,14 @@ describe('countClass', () => {
 			sub('b', { needsReadyAt: 1, tableId: 'main1--1' }),
 			sub('c'),
 		];
-		expect(countClass(roster, { sent: 2, picked: null })).toEqual({
+		expect(countClass(roster, { sent: 2, picked: null, comparing: null })).toEqual({
 			joined: 3,
 			ready: 2,
 			chosen: 1,
 			seated: 1,
 			sent: 2,
 			picked: null,
+			comparing: null,
 		});
 	});
 
@@ -34,7 +35,15 @@ describe('countClass', () => {
 	});
 
 	it('tells how steps 5 and 6 go, and never a name', () => {
-		const counts = { joined: 28, ready: 0, chosen: 0, seated: 0, sent: 12, picked: null };
+		const counts = {
+			joined: 28,
+			ready: 0,
+			chosen: 0,
+			seated: 0,
+			sent: 12,
+			picked: null,
+			comparing: null,
+		};
 		expect(statusText(gameAt(4, 1), counts)).toBe(t('needs.status.sent', { n: 28, k: 12 }));
 		expect(statusText(gameAt(5, 0), counts)).toBe(t('needs.mix.running'));
 		const failed = (rawCount: number) =>

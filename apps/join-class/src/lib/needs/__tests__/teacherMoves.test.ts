@@ -21,6 +21,15 @@ describe('primaryOf: the one big button', () => {
 		expect(primaryOf(gameAt(5, 2)).move).toBe('next');
 	});
 
+	it('goes on from a round to the writing, not to the next step', () => {
+		for (const step of [4, 6]) {
+			expect(primaryOf(gameAt(step, 0))).toEqual({
+				move: 'openPart',
+				labelKey: 'needs.bar.open_write',
+			});
+		}
+	});
+
 	it('ends the game at the last step', () => {
 		expect(primaryOf(gameAt(8, 1)).move).toBe('end');
 	});

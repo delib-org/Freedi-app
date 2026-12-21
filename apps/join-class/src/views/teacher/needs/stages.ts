@@ -12,8 +12,11 @@ import {
 import { t } from '@/lib/i18n';
 import { isBeforeStart, partAt } from '@/lib/needs/gameState';
 import { ProjectorQr, QR_WAITING_SIZE } from '../projector/ProjectorBand';
+import { CompareStage } from './CompareStage';
 import { GroupsStage } from './GroupsStage';
 import { NeedsPickStage, WriteStage } from './NeedsStages';
+import { ProposalStage } from './ProposalStage';
+import { ResultsStage } from './ResultsStage';
 import type { ClassCounts } from './statusLine';
 
 /** What the class sees on the stage at each step type. Class totals only, never one student. */
@@ -172,7 +175,7 @@ const SideStage: m.Component<StageAttrs> = {
 	},
 };
 
-/** The question alone: while the class stands, and at a step whose own stage is still to be built. */
+/** The question alone: while the class stands, and at a step this version does not know. */
 export const QuestionStage: m.Component<StageAttrs> = {
 	view({ attrs: { game } }) {
 		return m('p.needs-question', { dir: 'auto' }, game.question);
@@ -187,6 +190,9 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	if (type === 'opening') return OpeningStage;
 	if (type === 'needsInput' && partAt(game)?.key === NEEDS_PART.write) return WriteStage;
 	if (type === 'needsPick') return NeedsPickStage;
+	if (type === 'groupProposal' && partAt(game)?.key === NEEDS_PART.write) return ProposalStage;
+	if (type === 'compare') return CompareStage;
+	if (type === 'results') return ResultsStage;
 	if (type === 'seating' || type === 'needsInput' || type === 'groupProposal') return GroupsStage;
 	if (type === 'mixKeyInput') return MIX_KEY_STAGES[game.plan.seams.mixKey] ?? QuestionStage;
 

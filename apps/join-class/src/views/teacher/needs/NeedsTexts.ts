@@ -1,11 +1,16 @@
 import m from 'mithril';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
+import '@/styles/needs/class-results.scss';
 import { classState } from '@/lib/classroom/classState';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { flagState } from '@/lib/classroom/languageFlags';
 import { t } from '@/lib/i18n';
+import { groupName } from '@/lib/needs/groups';
+import { proposalOf } from '@/lib/needs/groupProposals';
+import { sentText } from '@/lib/needs/proposalView';
 import { rawNeeds, sentencesOf } from '@/lib/needs/rawNeeds';
+import { hideButton } from './GroupSheet';
 
 /**
  * "What they wrote" (`?view=texts`): every sentence with who wrote it, under the class need it
@@ -35,6 +40,31 @@ function section(title: string, lines: readonly Line[], names: Map<string, strin
 	]);
 }
 
+/** Each group's proposal as it was sent; the teacher may take one out of the game. */
+function proposals(game: ClassNeedsGame): m.Children {
+	const sent = game.groups.filter(({ tableId }) => proposalOf(tableId)?.sent);
+	if (sent.length === 0) return null;
+
+	return m('section.needs-texts__need', { 'data-testid': 'texts-proposals' }, [
+		m('h2.needs-texts__heading', t('needs.texts.proposals')),
+		m(
+			'ul.needs-texts__lines',
+			sent.map((group) => {
+				const proposal = proposalOf(group.tableId);
+
+				return m('li', { key: group.tableId }, [
+					m('strong', groupName(group.nameIndex)),
+					m('span.needs-texts__proposal', [
+						m('bdi', sentText(proposal)),
+						proposal?.uncheckedAt ? m('strong', t('needs.review.look')) : null,
+						hideButton(game, group),
+					]),
+				]);
+			}),
+		),
+	]);
+}
+
 export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 	view({ attrs: { game } }) {
 		const names = new Map(rosterStudents(classState.roster).map(({ uid, name }) => [uid, name]));
@@ -45,7 +75,7 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 				text: need.text,
 			}));
 		const refused = flagState.flags
-			.filter(({ kind }) => kind === 'need')
+			.filter(({ kind }) => kind === 'need' || kind === 'proposal')
 			.map(({ flagId, uid, text }) => ({ key: flagId, uid, text }));
 		const empty = rawNeeds.all?.length === 0 && refused.length === 0;
 
@@ -66,6 +96,7 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 			m('p.needs-line', t('needs.texts.warning')),
 			rawNeeds.all === null ? m('p.needs-line', { role: 'status' }, t('plan.loading')) : null,
 			empty ? m('p.needs-line', t('needs.texts.none')) : null,
+			proposals(game),
 			game.needs.map(({ needId, text }) =>
 				section(`${needId.slice(1)}. ${text}`, linesOf(needId), names),
 			),

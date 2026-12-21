@@ -6,7 +6,7 @@ import type {
 import { t } from '@/lib/i18n';
 import { classNeedsTeacher } from '@/lib/needs/api';
 import { needsStore, whenClassMoves } from '@/lib/needs/gameListeners';
-import { refusalKey } from '@/lib/needs/teacherMoves';
+import { primaryOf, refusalKey } from '@/lib/needs/teacherMoves';
 import type { PrimaryMove } from '@/lib/needs/teacherMoves';
 import { act, isBusy } from '../consoleState';
 
@@ -76,7 +76,7 @@ export function pressPrimary(
 	if (move === 'next') return goToStep(game, game.stepIndex + 1);
 	if (move === 'start') return press(MOVE_KEY, t('needs.bar.start'), { action: 'start', mainId });
 
-	return press(MOVE_KEY, t('needs.bar.open_pick'), { action: 'openPart', mainId, expectedSeq });
+	return press(MOVE_KEY, t(primaryOf(game).labelKey), { action: 'openPart', mainId, expectedSeq });
 }
 
 const CLOCK_LABEL_KEY = {
@@ -102,6 +102,20 @@ export function moveToGroup(mainId: string, uid: string, toTableId: string): Pro
 export function freePen(mainId: string, tableId: string): Promise<boolean> {
 	return press(GROUPS_KEY, t('needs.sheet.free_pen'), { action: 'freePen', mainId, tableId });
 }
+
+/** Takes a proposal out of the comparison and the results, or brings it back. */
+export function hideProposal(mainId: string, tableId: string, hidden: boolean): Promise<boolean> {
+	return press(GROUPS_KEY, t(hideLabelKey(!hidden)), {
+		action: 'hideProposal',
+		mainId,
+		tableId,
+		hidden,
+	});
+}
+
+/** What the button beside a proposal does to it. */
+export const hideLabelKey = (isHidden: boolean): string =>
+	isHidden ? 'needs.sheet.show_proposal' : 'needs.sheet.hide_proposal';
 
 /** New groups for the whole class. */
 export function seatAgain(mainId: string): Promise<boolean> {

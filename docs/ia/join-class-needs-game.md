@@ -83,6 +83,7 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Stop / run the clock | Stop the clock / Run the clock | עצירת השעון / הפעלת השעון (?) | NEW `needs.clock.stop`, `.run` | — | — | השהיה, עצירה: those mean `console.pause` "השהיית המשחק" (C5) |
 | Add a minute | + minute | + דקה | NEW `needs.clock.add` | — | — | — |
 | Back one step | Step back | שלב אחורה | NEW `needs.bar.back` | — | — | — |
+| Forward from a round (steps 5, 7) | Go on to writing | מעבר לכתיבה | NEW `needs.bar.open_write` | — | — | opening the next step from a round: it would skip the writing |
 | Forward one step | Open the next step: {{name}} | פתיחת השלב הבא: {{name}} | existing next-action keys | — | — | the mock's per-step verbs (מקרינים סרטון, מושיבים בשולחנות…) |
 | Step popup button | Go to this step · The class is already at this step | מעבר לשלב הזה (?) · הכיתה כבר בשלב הזה | NEW `needs.peek.go`, `.here` | — | — | "עבור לשלב זה" (gendered singular; Class copy does not gender the teacher) |
 | Step popup text (P9) | About this step | על השלב (?) | NEW `needs.peek.<step>.body` | — | — | — |

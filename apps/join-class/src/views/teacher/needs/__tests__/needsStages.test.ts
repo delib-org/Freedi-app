@@ -14,7 +14,7 @@ import { flagState } from '@/lib/classroom/languageFlags';
 import { t } from '@/lib/i18n';
 import { gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
-import { pickCount } from '@/lib/needs/pickCount';
+import { stageCounts } from '@/lib/needs/stageCounts';
 import { rawNeeds } from '@/lib/needs/rawNeeds';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -167,7 +167,7 @@ describe('the needs on the teacher’s screen', () => {
 	it('shows the needs while the class picks, and asks how many did', async () => {
 		stage(5, 2, { needs, needsState: 'open', needsVersion: 1 });
 		expect(text()).toContain('Quiet');
-		await vi.waitFor(() => expect(pickCount.picked).toBe(4));
+		await vi.waitFor(() => expect(stageCounts.picked).toBe(4));
 		expect(text()).toContain(t('needs.stage.points', { a: 2, b: 1.5, c: 1 }));
 	});
 
@@ -177,7 +177,7 @@ describe('the needs on the teacher’s screen', () => {
 		);
 		const flag = (kind: 'need' | 'proposal', words: string) =>
 			({ flagId: words, uid: 'noa', kind, text: words }) as ClassLanguageFlag;
-		flagState.flags = [flag('need', 'refused words'), flag('proposal', 'another game')];
+		flagState.flags = [flag('need', 'refused words'), flag('proposal', 'refused plan')];
 		game = gameAt(5, 1, { needs, needsState: 'proposed', needsVersion: 1 });
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		const sections = [...mounted.root.querySelectorAll('section')].map((el) => el.textContent);
@@ -185,6 +185,6 @@ describe('the needs on the teacher’s screen', () => {
 		expect(sections[2]).toContain('pizza');
 		expect(sections[3]).toContain('refused words');
 		expect(text()).toContain(t('needs.texts.warning'));
-		expect(text()).not.toContain('another game');
+		expect(sections[3]).toContain('refused plan');
 	});
 });

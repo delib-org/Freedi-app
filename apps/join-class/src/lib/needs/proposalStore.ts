@@ -1,0 +1,43 @@
+import { CLASS_GROUP_PROPOSALS_COLLECTION, textBody } from '@freedi/shared-types';
+import type { ClassNeedsResponse } from '@freedi/shared-types';
+import { serverNow } from '../classroom/serverClock';
+import { db, doc, updateDoc } from '../firebase';
+import { captureException } from '../sentry';
+import { getUserState } from '../user';
+import { classNeedsStudent } from './api';
+
+/** What a group does to its proposal. The holder of the pen writes the draft; the rest is the server's. */
+
+export interface GroupKey {
+	mainId: string;
+	tableId: string;
+}
+
+/** Saves what is being written, for the whole group to see. The rules take it from the holder only. */
+export async function saveDraft({ mainId, tableId }: GroupKey, text: string): Promise<void> {
+	const uid = getUserState().user?.uid;
+	if (!uid) throw new Error('No signed-in student');
+	try {
+		await updateDoc(doc(db, CLASS_GROUP_PROPOSALS_COLLECTION, tableId), {
+			draft: textBody(text),
+			draftAt: serverNow(),
+			draftBy: uid,
+		});
+	} catch (error) {
+		captureException(error, { operation: 'needs.saveDraft', mainId });
+		throw error;
+	}
+}
+
+export const claimPen = (group: GroupKey): Promise<ClassNeedsResponse> =>
+	classNeedsStudent({ action: 'claimPen', ...group });
+
+export const releasePen = (group: GroupKey): Promise<ClassNeedsResponse> =>
+	classNeedsStudent({ action: 'releasePen', ...group });
+
+/** Which needs the text answers. The answer reaches the whole group on the proposal's doc. */
+export const checkProposal = (group: GroupKey, text: string): Promise<ClassNeedsResponse> =>
+	classNeedsStudent({ action: 'check', ...group, body: textBody(text) });
+
+export const sendProposal = (group: GroupKey, text: string): Promise<ClassNeedsResponse> =>
+	classNeedsStudent({ action: 'send', ...group, body: textBody(text) });

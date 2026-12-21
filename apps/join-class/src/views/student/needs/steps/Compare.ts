@@ -1,0 +1,246 @@
+import m from 'mithril';
+import { textToModerate } from '@freedi/shared-types';
+import type {
+	ClassComparison,
+	ClassNeed,
+	ClassNeedsGame,
+	DealtProposal,
+} from '@freedi/shared-types';
+import '@/styles/needs/compare.scss';
+import { serverNow } from '@/lib/classroom/serverClock';
+import { t } from '@/lib/i18n';
+import { clockView } from '@/lib/needs/clockView';
+import {
+	isAllPlaced,
+	isCompareOpen,
+	letterOf,
+	placedOf,
+	savePlacements,
+} from '@/lib/needs/comparison';
+import type { Placements } from '@/lib/needs/comparison';
+import { hasFailedWork } from '@/lib/needs/gameState';
+import { createLatestSaver } from '@/lib/needs/latestSaver';
+import type { LatestSaver, SaveStatus } from '@/lib/needs/latestSaver';
+import { watchMyComparison } from '@/lib/needs/myDocs';
+import type { Mine } from '@/lib/needs/myDocs';
+import { startPlaceDrag } from '@/lib/needs/placeDrag';
+import { NeedsFrame } from '../NeedsFrame';
+import { needNumber } from '../pickList';
+import type { NeedsStepAttrs } from '../stepScreen';
+
+/**
+ * Step 8 (S8): the student puts under each of their needs the proposal that answers it best.
+ * By dragging a proposal's letter, or by a tap on the proposal and then on the need. Nobody
+ * is told which group wrote what.
+ */
+
+const SAVE_PAUSE_MS = 300;
+
+interface CompareState {
+	/** What the student placed on this screen, or null while it shows what is saved. */
+	placements: Placements | null;
+	/** The proposal they tapped, waiting for a need. */
+	heldKey: string | null;
+	/** The need under a dragging finger. */
+	overNeed: string | null;
+	status: SaveStatus;
+	mine: Mine<ClassComparison>;
+	saver: LatestSaver<Placements>;
+	stopDrag: () => void;
+}
+
+/** This student's set, once it is dealt for the needs the class has now. */
+function setOf({ mine }: CompareState, game: ClassNeedsGame): ClassComparison | null {
+	return isCompareOpen(game) && mine.value?.needsVersion === game.needsVersion ? mine.value : null;
+}
+
+function placedNow(state: CompareState, set: ClassComparison): Placements {
+	return placedOf(set, state.placements ?? set.placements);
+}
+
+function place(state: CompareState, set: ClassComparison, needId: string, key: string): void {
+	state.placements = { ...placedNow(state, set), [needId]: key };
+	state.saver.change(state.placements);
+}
+
+function offer(
+	state: CompareState,
+	set: ClassComparison,
+	{ key, body }: DealtProposal,
+	index: number,
+	open: boolean,
+): m.Vnode {
+	const letter = letterOf(index);
+	const held = state.heldKey === key;
+	const hold = (): void => void (state.heldKey = held ? null : key);
+	const drag = (event: PointerEvent): void => {
+		state.stopDrag();
+		state.stopDrag = startPlaceDrag(event, event.currentTarget as HTMLElement, {
+			letter,
+			onOver: (needId) => {
+				state.overNeed = needId;
+				m.redraw();
+			},
+			onDrop: (needId) => {
+				state.heldKey = null;
+				place(state, set, needId, key);
+				m.redraw();
+			},
+			onTap: () => {
+				hold();
+				m.redraw();
+			},
+		});
+	};
+
+	return m('li.needs-offer', { key, class: held ? 'needs-offer--held' : '' }, [
+		// For fingers and mice; the button beside it does the same by a tap or a key.
+		m(
+			'span.needs-offer__grip',
+			{
+				'aria-hidden': 'true',
+				'data-testid': 'offer-grip',
+				onpointerdown: open ? drag : undefined,
+			},
+			m('span.needs-offer__letter', letter),
+		),
+		m(
+			'button.needs-offer__text',
+			{
+				type: 'button',
+				'aria-pressed': String(held),
+				'aria-label': `${t('needs.compare.offer', { letter })}: ${textToModerate(body)}`,
+				'data-testid': 'offer',
+				disabled: !open,
+				onclick: hold,
+			},
+			m('span', { dir: 'auto' }, textToModerate(body)),
+		),
+	]);
+}
+
+function slot(
+	state: CompareState,
+	set: ClassComparison,
+	need: ClassNeed,
+	placed: Placements,
+	open: boolean,
+): m.Vnode {
+	const letterFor = (key: string | null): string | null => {
+		const index = set.dealt.findIndex((one) => one.key === key);
+
+		return index < 0 ? null : letterOf(index);
+	};
+	const inside = letterFor(placed[need.needId] ?? null);
+	const held = letterFor(state.heldKey);
+	const words = inside
+		? t('needs.compare.placed', { letter: inside })
+		: t(held ? 'needs.compare.put' : 'needs.compare.empty', { letter: held ?? '' });
+
+	return m(
+		'li',
+		{ key: need.needId },
+		m(
+			'button.needs-slot',
+			{
+				type: 'button',
+				class: [
+					inside ? 'needs-slot--full' : '',
+					state.overNeed === need.needId ? 'needs-slot--over' : '',
+					held ? 'needs-slot--waits' : '',
+				].join(' '),
+				'data-need': need.needId,
+				'data-testid': 'need-slot',
+				disabled: !open,
+				onclick: () => {
+					if (state.heldKey) place(state, set, need.needId, state.heldKey);
+				},
+			},
+			[
+				m('span.needs-slot__number', { 'aria-hidden': 'true' }, needNumber(need.needId)),
+				m('span.needs-slot__need', { dir: 'auto' }, need.text),
+				m('span.needs-slot__inside', words),
+			],
+		),
+	);
+}
+
+function footer(
+	state: CompareState,
+	set: ClassComparison,
+	placed: Placements,
+	over: boolean,
+): m.Vnode {
+	const left = set.rows.filter((needId) => !(needId in placed)).length;
+	const line = (): string => {
+		if (state.status === 'retrying') return t('needs.side.retrying');
+		if (isAllPlaced(set, placed)) return t(over ? 'needs.compare.done' : 'needs.compare.done_open');
+
+		return over ? t('needs.clock.over') : t('needs.compare.left', { n: left });
+	};
+
+	return m('p.needs-done', { role: 'status', 'data-testid': 'compare-state' }, line());
+}
+
+/** Nothing to place: the server deals, or there are too few proposals in the class. */
+function waiting(game: ClassNeedsGame): m.Children {
+	return m(
+		NeedsFrame,
+		{ game },
+		m(
+			'.needs-card',
+			{ role: 'status', 'data-testid': 'compare-wait' },
+			m(
+				'p.needs-card__title',
+				t(hasFailedWork(game) ? 'needs.compare.too_few' : 'needs.compare.dealing'),
+			),
+		),
+	);
+}
+
+export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
+	oninit({ attrs: { game }, state }) {
+		Object.assign(state, {
+			placements: null,
+			heldKey: null,
+			overNeed: null,
+			status: 'idle',
+			mine: watchMyComparison(game.mainId),
+			stopDrag: () => undefined,
+			saver: createLatestSaver<Placements>({
+				save: async (placements) => {
+					if (state.mine.value) await savePlacements(state.mine.value, placements);
+				},
+				pauseMs: SAVE_PAUSE_MS,
+				onStatus: (status) => {
+					state.status = status;
+					m.redraw();
+				},
+			}),
+		});
+	},
+	onremove({ state }) {
+		state.stopDrag();
+		state.saver.close();
+		state.mine.stop();
+	},
+	view({ attrs: { game }, state }) {
+		const set = setOf(state, game);
+		if (!set) return waiting(game);
+		const over = clockView(game.clock, serverNow()).mode === 'over';
+		const placed = placedNow(state, set);
+		const rows = set.rows.flatMap((id) => game.needs.find(({ needId }) => needId === id) ?? []);
+
+		return m(NeedsFrame, { game, action: footer(state, set, placed, over) }, [
+			m('p.needs-lead', t('needs.compare.lead')),
+			m(
+				'ul.needs-offers',
+				set.dealt.map((one, index) => offer(state, set, one, index, !over)),
+			),
+			m(
+				'ul.needs-slots',
+				rows.map((need) => slot(state, set, need, placed, !over)),
+			),
+		]);
+	},
+};

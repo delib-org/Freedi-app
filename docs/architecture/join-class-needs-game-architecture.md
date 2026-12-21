@@ -522,7 +522,7 @@ All through `classNeedsTeacher` (lesson admins only: `assertWorkspaceAdmin`, `fu
 | `runClock` | `shift = now − stoppedAt`; `partStartedAt += shift`; `endsAt += shift`; `state = 'running'` |
 | `addMinute` | `endsAt += 60,000`; `addedMs += 60,000`. Works while stopped |
 | `goTo { stepIndex }` | Back, forward one, or a jump from a step circle (D17). Runs `refusal()` of the target (no groups, no class needs, fewer than 3 sent proposals, no comparison: IA §5) and returns the reason for the popup. On success: `close()` of the current step when moving forward, then the target's first part with its full time, running (A5). Moving back deletes nothing (IA §6.5); what restarts is decided by the target handler's `work` (for example Compare deals again only if a proposal's `sent.version` changed) |
-| `openPart` | Ends an untimed or reviewable part early: "פתיחת הבחירה לכיתה" at step 6 |
+| `openPart` | Ends an untimed or reviewable part early: "פתיחת הבחירה לכיתה" at step 6, and a round at steps 5 and 7: "מעבר לכתיבה" |
 | `mixAgain`, `pickNeedsByHand`, `editNeed`, `showVideo`, `hideProposal`, `freePen`, `moveStudent` | Step-menu actions. `mixAgain` bumps `needsVersion`; choices, checks and comparisons of older versions stop counting; proposal texts stay |
 
 ### 3.4 Personal speaking timers, without writes

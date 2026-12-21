@@ -122,7 +122,8 @@ export async function openNeedsE2e({ seconds, students = 0 }) {
 					error instanceof Error ? error.message : `${error}`,
 				);
 			} finally {
-				await browser.close();
+				// Chrome sometimes does not answer; the run has said what it had to say.
+				await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5_000))]);
 			}
 			console.info(failures === 0 ? '\nAll passed' : `\n${failures} failed`);
 			process.exit(failures === 0 ? 0 : 1);

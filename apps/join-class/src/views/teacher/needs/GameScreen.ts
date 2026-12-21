@@ -7,7 +7,8 @@ import { t } from '@/lib/i18n';
 import { lessonStatusOfMain } from '@/lib/lessonCore';
 import { SLOW_AFTER_MS, needsStore, watchNeedsGame } from '@/lib/needs/gameListeners';
 import { stepAt, stepNameKey } from '@/lib/needs/gameState';
-import { pickCount } from '@/lib/needs/pickCount';
+import { watchGroupProposals } from '@/lib/needs/groupProposals';
+import { stageCounts } from '@/lib/needs/stageCounts';
 import { rawNeeds, watchRawNeeds } from '@/lib/needs/rawNeeds';
 import { applySurface, applySurfaceOf, overrideSurface } from '@/lib/surface';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -79,6 +80,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		state.stops = [
 			watchNeedsGame(attrs.main.statementId, 'teacher'),
 			watchRawNeeds(attrs.main.statementId),
+			watchGroupProposals(attrs.main.statementId),
 			onFullscreenChange(() => m.redraw()),
 		];
 	},
@@ -100,7 +102,8 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		const counts = classState.rosterLoaded
 			? countClass(classState.roster, {
 					sent: rawNeeds.all?.length ?? null,
-					picked: pickCount.picked,
+					picked: stageCounts.picked,
+					comparing: stageCounts.comparing,
 				})
 			: null;
 		const stage = { main, game, counts, joinUrl, code, onGroup: (n: number) => (state.groupN = n) };

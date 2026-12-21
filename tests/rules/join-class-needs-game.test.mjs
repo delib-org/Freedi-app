@@ -212,6 +212,17 @@ describe('join-class needs game rules', () => {
 		await denied(updateDoc(mine, { placements: { n1: 'k2' } }));
 	});
 
+	it('a comparison with one or three proposals takes a placement of each of them only', async () => {
+		const mine = doc(as(S1), 'classComparisons', ownId(S1));
+		for (const keys of [['k1'], ['k1', 'k2', 'k3']]) {
+			await env.withSecurityRulesDisabled((ctx) =>
+				updateDoc(doc(ctx.firestore(), 'classComparisons', ownId(S1)), { dealt: keys.map((key) => ({ key })) }),
+			);
+			for (const key of keys) await assertSucceeds(updateDoc(mine, { placements: { n1: key } }));
+			await denied(updateDoc(mine, { placements: { n1: 'k9' } }));
+		}
+	});
+
 	it('"my phone is ready": only the student, on their own subscription, and only a time', async () => {
 		const mine = (uid) => doc(as(uid), 'statementsSubscribe', `${S1}--${MAIN}`);
 		await denied(updateDoc(mine(S1), { needsReadyAt: 'now' }));

@@ -139,6 +139,20 @@ describe('classNeedsTeacher', () => {
 		).toEqual({ ok: false, reason: 'not-now' });
 	});
 
+	it.each(['needs', 'groupProposal'])(
+		'goes on from the round of %s to the writing, once',
+		async (step) => {
+			const world = new NeedsWorld();
+			world.enter(step, 0, T0);
+			const { seq } = world.game();
+			await press(world, { action: 'openPart', expectedSeq: seq }, T0 + 5_000);
+			expect(world.at()).toBe(`${step}.write`);
+			expect(
+				await press(world, { action: 'openPart', expectedSeq: world.game().seq }, T0 + 6_000),
+			).toEqual({ ok: false, reason: 'not-now' });
+		},
+	);
+
 	it('changes nothing while the lesson is paused', async () => {
 		const world = new NeedsWorld();
 		world.enter('side', 0, T0);
