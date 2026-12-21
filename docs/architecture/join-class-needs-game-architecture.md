@@ -475,9 +475,11 @@ A phone computes `serverNow` as today: `Date.now() + getServerOffset()` (`apps/j
 
 **Chosen: C as the mover, B as the backstop.** Both call the same function, so there is one writer and one set of tests.
 
+**Changed by Phase 0e (2026-12-21):** not a transaction but a read followed by a write conditional on the doc's `lastUpdateTime`, retried when only another field changed. The transaction version stalled under thirty nudges; see `docs/design/class-needs-game/clock-test-2026-12-21.md`. Every other writer of step, part or clock must still bump `seq`.
+
 ```
 advanceIfDue(firestore, mainId, expectedSeq, now):
-	transaction:
+	read, then write only if the doc is unchanged since:
 		game = get(classNeedsGames/mainId)
 		if game.seq != expectedSeq                 → return game   (someone already moved it)
 		if game.status != 'live'                   → return game
@@ -502,7 +504,7 @@ Failure behaviour, by case:
 
 | Case | What happens |
 |---|---|
-| Two nudges at once | Firestore serialises the transactions; the second sees a different `seq` and returns |
+| Two nudges at once | The conditional write lets one through; the other reads again, sees a different `seq` and returns |
 | A nudge arrives early (phone clock ahead) | Refused by `EARLY_MS`; the phone retries at its next tick |
 | The callable fails for one phone | Others call; the sweep is behind them |
 | Server work dies mid-way (mix, dealing, results) | `work.status` stays `running`; the sweep reruns it; every work function is idempotent (deterministic ids, `create` semantics) |
