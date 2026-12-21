@@ -13,8 +13,8 @@ import { failureBanner } from '../ConsoleBar';
 import { readClassCode, studentJoinUrl } from '../planHelpers';
 import { NavBar } from './NavBar';
 import { StageFrame } from './StageFrame';
-import { closePeek, peekedStep } from './StepPeek';
-import { JoinPanel, stageOf } from './stages';
+import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
+import { JoinPanel, QuestionStage, stageOf } from './stages';
 import { countClass } from './statusLine';
 
 /**
@@ -56,7 +56,7 @@ function followStep(state: GameScreenState, game: ClassNeedsGame | null): void {
 	if (!game || game.seq === state.seq) return;
 	state.seq = game.seq;
 	state.largeQr = false;
-	closePeek();
+	closePeekOnMove();
 }
 
 export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
@@ -95,7 +95,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				state.largeQr
 					? m(JoinPanel, { joinUrl, code })
 					: held
-						? null
+						? m(QuestionStage, { key: status, ...stage })
 						: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
 			),
 			failureBanner(),

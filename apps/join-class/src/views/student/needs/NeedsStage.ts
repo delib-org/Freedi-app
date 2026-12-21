@@ -8,7 +8,7 @@ import { markPhoneReady } from '@/lib/needs/readiness';
 import { loadNeedsWords } from '@/lib/needs/words';
 import { setStudentOffStage } from '@/lib/studentStage';
 import { NeedsFrame } from './NeedsFrame';
-import { fetchStepScreen, prefetchGame } from './prefetch';
+import { fetchStepScreen, isGameLoaded, prefetchGame } from './prefetch';
 import { screenOf } from './registry';
 
 /**
@@ -45,9 +45,22 @@ function endEntryWhenDrawn(): void {
 	if (needsStore.game) finishEntry();
 }
 
-export const NeedsStage: m.Component<NeedsStageAttrs> = {
-	oninit({ attrs }) {
-		void prepare(attrs.main.statementId);
+interface NeedsStageState {
+	onOnline: () => void;
+}
+
+export const NeedsStage: m.Component<NeedsStageAttrs, NeedsStageState> = {
+	oninit({ attrs, state }) {
+		const { statementId } = attrs.main;
+		void prepare(statementId);
+		// A phone that gave up while it had no network goes on where it stopped.
+		state.onOnline = () => {
+			if (!isGameLoaded()) void prepare(statementId);
+		};
+		window.addEventListener('online', state.onOnline);
+	},
+	onremove({ state }) {
+		window.removeEventListener('online', state.onOnline);
 	},
 	oncreate: endEntryWhenDrawn,
 	onupdate: endEntryWhenDrawn,

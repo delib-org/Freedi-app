@@ -29,6 +29,11 @@ export function closePeek(returnFocus = false): void {
 	if (returnFocus && index !== null) document.getElementById(circleId(index))?.focus();
 }
 
+/** The class moved: the card goes. Focus that was in it, or on the press that moved the class, returns. */
+export function closePeekOnMove(): void {
+	closePeek(isMoving() || Boolean(document.activeElement?.closest('.needs-peek')));
+}
+
 export function togglePeek(index: number): void {
 	openIndex = openIndex === index ? null : index;
 }

@@ -26,6 +26,8 @@ export async function loadStepScreen(type: GameStepType): Promise<void> {
 	if (load && !loaded[type]) loaded[type] = await load();
 }
 
+export const isStepLoaded = (type: GameStepType): boolean => Boolean(loaded[type]);
+
 /** The screen of a step, `TitledStep` for a step that has none, or null while its code is on the way. */
 export function screenOf(type: string): Screen | null {
 	if (!isGameStepType(type)) return TitledStep;

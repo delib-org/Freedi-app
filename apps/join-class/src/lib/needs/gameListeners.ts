@@ -55,7 +55,12 @@ export function watchNeedsGame(
 		CLASS_LISTENER_KINDS.needsGame,
 		doc(db, CLASS_NEEDS_GAMES_COLLECTION, mainId),
 		(snap) => {
-			if (!snap.exists()) return;
+			if (!snap.exists()) {
+				// Not created yet, or deleted: there is no class to move.
+				nudger.watch(null);
+
+				return;
+			}
 			const first = !needsStore.live;
 			const game = snap.data() as ClassNeedsGame;
 			needsStore.game = game;

@@ -222,6 +222,7 @@ try {
 	await shot(teacher, '4-teacher-more');
 	await teacher.getByRole('button', { name: 'השהיית המשחק' }).click();
 	await sees(noa.locator('.lesson-state'), 'המשחק בהפסקה', 'a paused game reaches the phones');
+	await sees(teacher.locator('.needs-stage'), 'המגרש', 'the stage keeps the question in a pause');
 	await shot(teacher, '4-teacher-paused');
 	await teacher.getByTestId('needs-primary').click();
 	await sees(stepOnPhone(noa), 'חלוקה לקבוצות', 'and goes on from the same step');

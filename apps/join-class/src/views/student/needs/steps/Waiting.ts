@@ -23,8 +23,8 @@ export const Waiting: m.Component<NeedsStepAttrs> = {
 				isGameLoaded()
 					? null
 					: m('progress.needs-card__progress', {
-							value: loadProgress.done,
-							max: loadProgress.total,
+							value: loadProgress().done,
+							max: loadProgress().total,
 							'aria-label': t('needs.wait.preparing'),
 						}),
 			]),

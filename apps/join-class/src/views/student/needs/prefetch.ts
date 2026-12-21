@@ -2,7 +2,7 @@ import m from 'mithril';
 import { isGameStepType } from '@freedi/shared-types';
 import type { GameStepType } from '@freedi/shared-types';
 import { captureException } from '@/lib/sentry';
-import { LAZY_STEP_TYPES, loadStepScreen } from './registry';
+import { LAZY_STEP_TYPES, isStepLoaded, loadStepScreen } from './registry';
 
 /**
  * Brings the code of every later step while the student waits, one after the other. Not held
@@ -17,10 +17,13 @@ interface Progress {
 	total: number;
 }
 
-export const loadProgress: Progress = { done: 0, total: LAZY_STEP_TYPES.length };
+/** Counted from what is really here, so a second try never counts a step twice. */
+export function loadProgress(): Progress {
+	return { done: LAZY_STEP_TYPES.filter(isStepLoaded).length, total: LAZY_STEP_TYPES.length };
+}
 
 export function isGameLoaded(): boolean {
-	return loadProgress.done >= loadProgress.total;
+	return LAZY_STEP_TYPES.every(isStepLoaded);
 }
 
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -44,7 +47,6 @@ export function prefetchGame(): Promise<boolean> {
 		for (const type of LAZY_STEP_TYPES) {
 			try {
 				await loadWithRetry(type);
-				loadProgress.done += 1;
 				m.redraw();
 			} catch (error) {
 				captureException(error, { operation: 'needs.prefetchGame', step: type });

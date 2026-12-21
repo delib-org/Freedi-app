@@ -168,8 +168,8 @@ const SideStage: m.Component<StageAttrs> = {
 	},
 };
 
-/** A step whose stage is still to be built: the question the class is working on. */
-const TitledStage: m.Component<StageAttrs> = {
+/** The question alone: while the class stands, and at a step whose own stage is still to be built. */
+export const QuestionStage: m.Component<StageAttrs> = {
 	view({ attrs: { game } }) {
 		return m('p.needs-question', { dir: 'auto' }, game.question);
 	},
@@ -181,7 +181,7 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	const type = game.plan.steps[game.stepIndex]?.type;
 	if (type === 'waiting') return WaitingStage;
 	if (type === 'opening') return OpeningStage;
-	if (type === 'mixKeyInput') return MIX_KEY_STAGES[game.plan.seams.mixKey] ?? TitledStage;
+	if (type === 'mixKeyInput') return MIX_KEY_STAGES[game.plan.seams.mixKey] ?? QuestionStage;
 
-	return TitledStage;
+	return QuestionStage;
 }

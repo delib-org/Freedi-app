@@ -25,6 +25,7 @@ describe('a phone in a needs game', () => {
 	const find = (selector: string): HTMLElement | null => mounted.root.querySelector(selector);
 
 	beforeEach(() => {
+		vi.mocked(markPhoneReady).mockClear();
 		setMySide.mockReset().mockResolvedValue();
 		Object.assign(needsStore, {
 			mainId: 'main1',
@@ -39,7 +40,7 @@ describe('a phone in a needs game', () => {
 	it('loads the later screens while it waits, then says it is ready, once', async () => {
 		needsStore.game = gameAt(0);
 		await vi.waitFor(() => expect(text()).toContain(t('needs.wait.ready')));
-		expect(markPhoneReady).toHaveBeenCalledWith('main1');
+		expect(markPhoneReady).toHaveBeenCalledExactlyOnceWith('main1');
 	});
 
 	it('says that the network is slow, and goes on drawing the last known step', () => {

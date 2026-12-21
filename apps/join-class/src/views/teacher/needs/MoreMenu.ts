@@ -76,7 +76,7 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 								close,
 							),
 					ended ? null : item(t('needs.bar.finish'), () => askToEnd(mainId), close),
-					m('a.needs-button.needs-more__item', { href: '/t', oncreate: undefined }, [
+					m(m.route.Link, { href: '/t', class: 'needs-button needs-more__item' }, [
 						icon('home'),
 						m('span', t('needs.more.home')),
 					]),

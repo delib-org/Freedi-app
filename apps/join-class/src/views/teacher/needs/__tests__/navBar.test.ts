@@ -21,7 +21,7 @@ import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
 import { NavBar } from '../NavBar';
-import { closePeek, peekedStep } from '../StepPeek';
+import { closePeek, closePeekOnMove, peekedStep } from '../StepPeek';
 
 const counts = { joined: 28, ready: 25, chosen: 20 };
 
@@ -103,6 +103,18 @@ describe('the teacher’s bar', () => {
 		game = gameAt(3, 0, { seq: 2 });
 		mounted.redraw();
 		expect(textOf('needs-status')).toBe(t('needs.status.joined', { n: 28 }));
+	});
+
+	it('gives the focus back to the circle when the class moves before the server answers', async () => {
+		let answer: (value: ClassNeedsResponse) => void = () => undefined;
+		send.mockReturnValue(new Promise((done) => (answer = done)));
+		show(gameAt(2, 0, { seq: 60 }));
+		await press('needs-step-4');
+		await press('needs-peek-go');
+		closePeekOnMove();
+		expect(document.activeElement?.id).toBe('needs-step-4');
+		answer({ ok: true, seq: 61 });
+		await vi.advanceTimersByTimeAsync(0);
 	});
 
 	it('back one step asks first, through the card of that step', async () => {
