@@ -62,6 +62,14 @@ export function statusChange(game: ClassNeedsGame, status: string, now: number):
 	return change;
 }
 
+/** Steps still owed a close after a move: the one left forward, and any owed before it that is not entered again. */
+function closesAfter(game: ClassNeedsGame, to: PlanPosition, handlers: HandlerOf): number[] {
+	const owed = game.work?.status === WORK_STATUS.running ? (game.work.closesSteps ?? []) : [];
+	const left = handlers(game.plan.steps[game.stepIndex]).close ? [game.stepIndex] : [];
+
+	return [...new Set([...owed, ...left])].filter((stepIndex) => stepIndex < to.stepIndex);
+}
+
 /** The class at another part, with its full time. Leaving a step forward owes that step its close. */
 export function movedTo(
 	game: ClassNeedsGame,
@@ -71,8 +79,8 @@ export function movedTo(
 ): GameChange {
 	const { step, part } = partAt({ plan: game.plan, ...to });
 	const clock = clockForPart(part, now);
-	const closes =
-		to.stepIndex > game.stepIndex && handlers(game.plan.steps[game.stepIndex]).close !== undefined;
+	const closesSteps = closesAfter(game, to, handlers);
+	const closes = closesSteps.length > 0;
 	const works =
 		(part.until === PART_UNTIL.work && part.seconds === 0) ||
 		(handlers(step).worksDuring ?? []).includes(part.key);
@@ -89,7 +97,7 @@ export function movedTo(
 						status: WORK_STATUS.running,
 						startedAt: now,
 						attempt: 1,
-						...(closes ? { closesStep: game.stepIndex } : {}),
+						...(closes ? { closesSteps } : {}),
 					}
 				: undefined,
 	};
@@ -105,7 +113,7 @@ export function advanced(
 
 	return next
 		? movedTo(game, next, now, handlers)
-		: { clock: overClock(game.clock, now), seq: game.seq + 1 };
+		: { clock: overClock(game.clock, now), seq: game.seq + 1, work: undefined };
 }
 
 /** Where a teacher's move to a step lands: her press is also the press an opening wait asks for. */

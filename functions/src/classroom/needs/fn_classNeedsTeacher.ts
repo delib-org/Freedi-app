@@ -32,7 +32,13 @@ async function perform(
 		case 'addMinute':
 			return pressClock(firestore, mainId, req.action, now);
 		case 'goTo':
-			return goToStep(firestore, mainId, requireIndex(req.stepIndex, 'stepIndex'), now);
+			return goToStep(
+				firestore,
+				mainId,
+				requireIndex(req.stepIndex, 'stepIndex'),
+				requireIndex(req.expectedSeq, 'expectedSeq'),
+				now,
+			);
 		case 'openPart':
 			return openPart(firestore, mainId, requireIndex(req.expectedSeq, 'expectedSeq'), now);
 		default:
@@ -52,7 +58,7 @@ export async function needsTeacher(
 
 	const result = await perform(firestore, mainId, req, now());
 	if (result.ok) {
-		await runOwedWork(firestore, result.game);
+		if (result.entered) await runOwedWork(firestore, result.game);
 
 		return { ok: true, seq: result.game.seq };
 	}

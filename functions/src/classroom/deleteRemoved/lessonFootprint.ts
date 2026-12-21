@@ -11,7 +11,6 @@ import {
 	CLASS_SIDE_LOCKS_COLLECTION,
 	CLASS_TABLES_COLLECTION,
 	Collections,
-	NEEDS_GAME_COLLECTIONS,
 	classRegistrationOf,
 	isClassHome,
 	isHomeId,
@@ -23,14 +22,8 @@ import { assertDeletableLesson, assertForceDeletableLesson } from './lessonGate'
 import { CLASS_CODES_COLLECTION } from '../startLesson';
 import { registrationSeatsQuery } from '../registration/registrationAccess';
 import { FieldValue } from 'firebase-admin/firestore';
-import { needsGameRef } from '../needs/engine/gameRef';
-import {
-	IN_QUERY_LIMIT,
-	deleteQuery,
-	deleteRefs,
-	deleteSubcollections,
-	queryInChunks,
-} from './deleteDocs';
+import { deleteNeedsGame } from './needsGameDelete';
+import { IN_QUERY_LIMIT, deleteQuery, deleteRefs, queryInChunks } from './deleteDocs';
 
 /**
  * Everything one lesson owns, and the order it goes in (docs/ia/join-class-remove-lessons.md 11).
@@ -279,8 +272,7 @@ async function deleteLessonDocuments(firestore: Firestore, main: Statement): Pro
 	await deleteQuery(firestore, byMain(CLASS_SEAT_CLAIMS_COLLECTION));
 	await deleteQuery(firestore, byMain(CLASS_LANGUAGE_FLAGS_COLLECTION));
 	await deleteQuery(firestore, byMain(CLASS_CODES_COLLECTION));
-	await deleteSubcollections(firestore, needsGameRef(firestore, mainId));
-	for (const collection of NEEDS_GAME_COLLECTIONS) await deleteQuery(firestore, byMain(collection));
+	await deleteNeedsGame(firestore, mainId);
 	await deleteQuery(firestore, registrationSeatsQuery(firestore, mainId));
 	const refs: DocumentReference[] = [firestore.collection(CLASS_SIDE_LOCKS_COLLECTION).doc(mainId)];
 	const code = main.statementSettings?.classCode;
@@ -326,4 +318,6 @@ export async function deleteLesson(
 	for (let sweep = 0; sweep < MAX_PASSES; sweep++) {
 		if ((await purgePass(firestore, mainId, null)) === 0) break;
 	}
+	// And what a server still working for the game wrote.
+	if (main.statementSettings?.classGameKind) await deleteNeedsGame(firestore, mainId);
 }

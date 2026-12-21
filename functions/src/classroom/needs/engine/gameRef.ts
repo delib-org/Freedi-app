@@ -25,7 +25,7 @@ export type GameChange = Partial<ClassNeedsGame>;
 export type Decision<R> = { change: GameChange } | { refusal: R };
 
 export type ChangeResult<R> =
-	| { changed: true; game: ClassNeedsGame }
+	| { changed: true; change: GameChange; game: ClassNeedsGame }
 	| { changed: false; refusal: R; game: ClassNeedsGame }
 	| { changed: false; refusal: 'no-game'; game?: undefined };
 
@@ -69,7 +69,7 @@ export async function changeGame<R extends string>(
 		try {
 			await ref.update(toUpdate(change), { lastUpdateTime: snap.updateTime });
 
-			return { changed: true, game: { ...game, ...change } };
+			return { changed: true, change, game: { ...game, ...change } };
 		} catch (error) {
 			if (!lostTheRace(error) || look >= MAX_LOOKS) throw error;
 		}

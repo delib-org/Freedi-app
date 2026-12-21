@@ -38,7 +38,8 @@ export type ClassNeedsTeacherRequest =
 	| { action: 'stopClock'; mainId: string }
 	| { action: 'runClock'; mainId: string }
 	| { action: 'addMinute'; mainId: string }
-	| { action: 'goTo'; mainId: string; stepIndex: number }
+	/** `expectedSeq` is what she saw: a second tap on a step she already reached does not restart it. */
+	| { action: 'goTo'; mainId: string; stepIndex: number; expectedSeq: number }
 	| { action: 'openPart'; mainId: string; expectedSeq: number }
 	| { action: 'mixAgain'; mainId: string }
 	| { action: 'pickNeedsByHand'; mainId: string; rawNeedIds: string[] }

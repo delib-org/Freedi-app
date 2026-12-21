@@ -41,17 +41,38 @@ describe('runOwedWork', () => {
 			needsInput: { close: async () => void order.push('close needs') },
 			needsPick: { work: async () => void order.push('mix') },
 		});
-		const moved = await goToStep(world.firestore, MAIN, world.stepOf('needsPick'), T0, handlers);
+		const moved = await goToStep(world.firestore, MAIN, world.stepOf('needsPick'), 0, T0, handlers);
 		if (!moved.ok) throw new Error('the move was refused');
 		await runOwedWork(world.firestore, moved.game, { now: () => T0, handlers });
 		expect(order).toEqual(['close needs', 'mix']);
+	});
+
+	it('keeps a close that is still owed when the teacher moves on, unless that step is entered again', async () => {
+		const world = new NeedsWorld();
+		world.enter('needs', 1, T0);
+		const handlers = withHandlers({
+			needsInput: { close: async () => undefined },
+			needsPick: { close: async () => undefined },
+		});
+		const [needs, pick] = [world.stepOf('needs'), world.stepOf('needsPick')];
+		const go = (step: number) =>
+			goToStep(world.firestore, MAIN, step, world.game().seq, T0, handlers);
+		await go(pick);
+		await go(pick);
+		expect(world.game().work?.closesSteps).toEqual([needs]);
+		await go(pick + 1);
+		expect(world.game().work?.closesSteps).toEqual([needs, pick]);
+		await go(pick);
+		expect(world.game().work?.closesSteps).toEqual([needs]);
+		await go(needs);
+		expect(world.game().work).toBeUndefined();
 	});
 
 	it('closes nothing when the teacher goes back', async () => {
 		const world = new NeedsWorld();
 		world.enter('needsPick', 2, T0);
 		const handlers = withHandlers({ needsPick: { close: async () => undefined } });
-		await goToStep(world.firestore, MAIN, world.stepOf('side'), T0, handlers);
+		await goToStep(world.firestore, MAIN, world.stepOf('side'), 0, T0, handlers);
 		expect(world.game().work).toBeUndefined();
 	});
 
@@ -77,7 +98,7 @@ describe('runOwedWork', () => {
 			now: () => T0,
 			handlers: withHandlers({
 				needsPick: {
-					work: async () => void (await goToStep(world.firestore, MAIN, 2, T0 + 1)),
+					work: async () => void (await goToStep(world.firestore, MAIN, 2, 0, T0 + 1)),
 				},
 			}),
 		});
@@ -143,6 +164,15 @@ describe('sweepNeedsGames', () => {
 			resumed: 1,
 		});
 		expect(world.at()).toBe('needsPick.review');
+	});
+
+	it('leaves the work of a paused game until the game goes on', async () => {
+		const world = new NeedsWorld();
+		world.enter('needsPick', 0, T0);
+		world.setGame({ status: 'paused' });
+		expect(await sweepNeedsGames(world.firestore, T0 + WORK_STALE_MS)).toMatchObject({
+			resumed: 0,
+		});
 	});
 
 	it('gives up on work that died twice', async () => {

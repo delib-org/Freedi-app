@@ -4,6 +4,7 @@ import { setLessonRemoved } from '../../fn_classSetLessonRemoved';
 import { startLesson } from '../../fn_classStartLesson';
 import type { StartLessonCallDeps } from '../../fn_classStartLesson';
 import { deleteRemoved } from '../../deleteRemoved/deleteRemoved';
+import { beginLessonDelete } from '../../deleteRemoved/lessonGate';
 import { FakeFirestore } from '../../__tests__/fakeFirestore';
 import { newGame } from '../engine/newGame';
 import { MAIN, NEEDS_SNAPSHOT, NeedsWorld, STUDENT, T0, TEACHER } from './needsWorld';
@@ -68,6 +69,13 @@ describe('removing a lesson with a needs game', () => {
 		await expect(
 			deleteRemoved(world.firestore, TEACHER, { kind: 'lesson', mainId: MAIN } as never),
 		).rejects.toMatchObject({ reason: 'lesson-running' });
+	});
+
+	it('stands still from the moment a forced delete begins', async () => {
+		const world = new NeedsWorld();
+		world.enter('side', 0, T0);
+		await beginLessonDelete(world.firestore, TEACHER, MAIN, true, () => T0 + 1_000);
+		expect(world.game()).toMatchObject({ status: 'ended', clock: { state: 'stopped' } });
 	});
 
 	it('takes every document of the game with it, and none of another game', async () => {

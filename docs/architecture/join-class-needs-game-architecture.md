@@ -920,10 +920,13 @@ Demonstrable: the smoke script's log; a paused game does not move.
 
 - Every change of the game doc goes through `engine/gameRef.ts` `changeGame()`: read, decide, write only if the doc is still the one that was read. Not a transaction (Phase 0e). Only the lesson's own transactions (start, pause / end, remove, delete) touch the game inside a transaction.
 - `engine/position.ts` holds the pure moves, `engine/teacherMoves.ts` the teacher's actions (in place of `goTo` + `clockControl`), `engine/newGame.ts` the doc at the start. The phone's action is called `nudge`, as in the Phase 2 types.
-- Two fields were added to the game doc. `clockHeld`: the lesson's pause stopped the clock, so resuming runs it again; a clock the teacher stopped herself stays stopped. `work.closesStep`: the step the class just left still has to be closed, so a server that dies between the move and the close is made good by the sweep.
+- Two fields were added to the game doc. `clockHeld`: the lesson's pause stopped the clock, so resuming runs it again; a clock the teacher stopped herself stays stopped. `work.closesSteps`: the steps the class left forward that still have to be closed, so a server that dies between the move and the close is made good by the sweep.
 - `StepHandler.worksDuring` names timed parts that also have server work (seating, for one). Parts that last until the work ends need no mention.
-- The sweep needs a second index: `classNeedsGames(work.status, work.startedAt)`.
-- A needs lesson always reads "not started" in `lessonPlan`, so removing and permanently deleting it also look at the game doc (`engine/underWay.ts`) and refuse while the class plays.
+- The sweep needs a second index: `classNeedsGames(status, work.status, work.startedAt)`.
+- A needs lesson always reads "not started" in `lessonPlan`, so removing and permanently deleting it also look at the game doc (`engine/gameOfLesson.ts`) and refuse while the class plays.
+- Pausing while the server prepares something (mix, dealing, results) does not throw that work away: when it is done the next part opens with its clock held at its full length, behind the pause screen, and runs on resume. The clock never runs while paused.
+- `goTo` carries `expectedSeq`: a second tap on the step already reached does not restart it. Only the press that moved the class runs the work of the new part.
+- The draft of a group can be written only at the group proposal step.
 - The seam interfaces (`seams/`) are **not** here: nothing uses them before Phase 5, which adds each one with its first implementation.
 - The smoke test is `functions/scripts/needsGame/engineSmoke.ts`, next to the clock test, because it calls the server's own sweep.
 

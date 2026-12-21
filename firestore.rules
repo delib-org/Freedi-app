@@ -1109,11 +1109,14 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
-    // A group's proposal, id = table id. The pen holder writes the draft; the server
+    // A group's proposal, id = table id. The pen holder writes the draft while groups write; the server
     // creates the doc and writes what was sent and checked.
     match /classGroupProposals/{tableId} {
       function needsTable() {
         return get(/databases/$(database)/documents/classTables/$(tableId)).data;
+      }
+      function groupsWrite(game) {
+        return game.plan.steps[game.stepIndex].type == 'groupProposal';
       }
       function needsDraftOk(d) {
         return d.draft is map &&
@@ -1134,12 +1137,18 @@ service cloud.firestore {
                        needsDraftOk(request.resource.data) &&
                        needsTable().get('writerUid', '') == request.auth.uid &&
                        needsLessonMember(resource.data.mainId) &&
-                       classLessonWritable(resource.data.mainId);
+                       classLessonWritable(resource.data.mainId) &&
+                       groupsWrite(needsGameOf(resource.data.mainId));
       allow create, delete: if false;
     }
 
     // What a student compares. The server deals; the owner places, while the class compares.
     match /classComparisons/{docId} {
+      // Two or three proposals are dealt; a placement names one of them.
+      function dealtKeys() {
+        let dealt = resource.data.dealt;
+        return [dealt[0].key, dealt[1].key, dealt[dealt.size() - 1].key];
+      }
       function classCompares(game) {
         return game.plan.steps[game.stepIndex].type == 'compare';
       }
@@ -1150,7 +1159,8 @@ service cloud.firestore {
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['placements', 'doneAt']) &&
                        (!('placements' in request.resource.data) ||
                         (request.resource.data.placements is map &&
-                         request.resource.data.placements.keys().hasOnly(resource.data.rows))) &&
+                         request.resource.data.placements.keys().hasOnly(resource.data.rows) &&
+                         request.resource.data.placements.values().hasOnly(dealtKeys()))) &&
                        (!('doneAt' in request.resource.data) || request.resource.data.doneAt is number) &&
                        needsLessonMember(resource.data.mainId) &&
                        classLessonWritable(resource.data.mainId) &&

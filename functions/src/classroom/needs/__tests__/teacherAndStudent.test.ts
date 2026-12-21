@@ -56,7 +56,11 @@ describe('classNeedsTeacher', () => {
 		world.enter('groupProposal', 1, T0);
 		const needs = [{ id: 'n1', text: 'Safety', n: 1 }];
 		world.setGame({ needs: needs as never, needsState: 'frozen', needsVersion: 1 });
-		await press(world, { action: 'goTo', stepIndex: world.stepOf('side') }, T0 + 9_000);
+		await press(
+			world,
+			{ action: 'goTo', stepIndex: world.stepOf('side'), expectedSeq: 1 },
+			T0 + 9_000,
+		);
 		expect(world.at()).toBe('side.choose');
 		expect(world.game()).toMatchObject({
 			clock: { state: 'running', endsAt: T0 + 99_000 },
@@ -68,22 +72,58 @@ describe('classNeedsTeacher', () => {
 	it('going back to the first step runs its countdown, without a second start', async () => {
 		const world = new NeedsWorld();
 		world.enter('side', 0, T0);
-		await press(world, { action: 'goTo', stepIndex: 0 }, T0);
+		await press(world, { action: 'goTo', stepIndex: 0, expectedSeq: 1 }, T0);
 		expect(world.at()).toBe('waiting.countdown');
 	});
 
 	it('does not go where a step refuses, or to a step that is not there', async () => {
 		const world = new NeedsWorld();
 		const refusing = () => ({ refusal: async () => 'no-groups' });
-		expect(await goToStep(world.firestore, MAIN, 4, T0, refusing)).toEqual({
+		expect(await goToStep(world.firestore, MAIN, 4, 0, T0, refusing)).toEqual({
 			ok: false,
 			reason: 'no-groups',
 		});
-		expect(await press(world, { action: 'goTo', stepIndex: 40 }, T0)).toMatchObject({ ok: false });
-		await expect(press(world, { action: 'goTo', stepIndex: -1 }, T0)).rejects.toMatchObject({
+		expect(await press(world, { action: 'goTo', stepIndex: 40, expectedSeq: 0 }, T0)).toMatchObject(
+			{ ok: false },
+		);
+		await expect(
+			press(world, { action: 'goTo', stepIndex: -1, expectedSeq: 0 }, T0),
+		).rejects.toMatchObject({
 			code: 'invalid-argument',
 		});
 		expect(world.game().seq).toBe(0);
+	});
+
+	it('does not restart a step on a second tap, but goes there when the class moved meanwhile', async () => {
+		const world = new NeedsWorld();
+		world.enter('side', 0, T0);
+		const seen = world.game().seq;
+		const goTo = (stepIndex: number, expectedSeq: number, now: number) =>
+			press(world, { action: 'goTo', stepIndex, expectedSeq }, now);
+		await goTo(world.stepOf('opening'), seen, T0 + 1_000);
+		const { endsAt } = world.game().clock;
+		expect(await goTo(world.stepOf('opening'), seen, T0 + 2_000)).toMatchObject({ ok: true });
+		expect(world.game().clock.endsAt).toBe(endsAt);
+		await goTo(world.stepOf('tables'), seen, T0 + 3_000);
+		expect(world.at()).toBe('tables.seat');
+		await goTo(world.stepOf('tables'), world.game().seq, T0 + 9_000);
+		expect(world.game().clock.partStartedAt).toBe(T0 + 9_000);
+	});
+
+	it('leaves work that another server is doing to that server', async () => {
+		const world = new NeedsWorld();
+		world.enter('needsPick', 0, T0);
+		const { seq, stepIndex, work } = world.game();
+		for (const request of [
+			{ action: 'start' },
+			{ action: 'addMinute' },
+			{ action: 'openPart', expectedSeq: seq - 1 },
+			{ action: 'goTo', stepIndex, expectedSeq: seq - 1 },
+		] as const) {
+			await press(world, request, T0 + 1);
+		}
+		expect(world.at()).toBe('needsPick.mixing');
+		expect(world.game().work).toEqual(work);
 	});
 
 	it('opens the pick early from the review, once', async () => {
@@ -107,7 +147,7 @@ describe('classNeedsTeacher', () => {
 		for (const request of [
 			{ action: 'stopClock' },
 			{ action: 'addMinute' },
-			{ action: 'goTo', stepIndex: 1 },
+			{ action: 'goTo', stepIndex: 1, expectedSeq: 1 },
 		] as const) {
 			expect(await press(world, request, T0 + 1)).toEqual({ ok: false, reason: 'not-live' });
 		}

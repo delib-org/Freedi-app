@@ -87,6 +87,7 @@ export async function sweepNeedsGames(firestore: Firestore, now: number): Promis
 		),
 		gamesOf(
 			games
+				.where('status', '==', NEEDS_GAME_STATUS.live)
 				.where('work.status', '==', WORK_STATUS.running)
 				.where('work.startedAt', '<=', now - WORK_STALE_MS),
 		),

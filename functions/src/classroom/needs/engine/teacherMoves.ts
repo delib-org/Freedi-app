@@ -21,7 +21,8 @@ import { advanced, entryOf, isLive, movedTo, partAt, waitsForTeacher } from './p
  */
 
 export type MoveResult =
-	| { ok: true; game: ClassNeedsGame }
+	/** `entered`: this press moved the class, so this caller runs the work the new part owes. */
+	| { ok: true; entered: boolean; game: ClassNeedsGame }
 	| { ok: false; reason: NeedsRefusal | 'no-game' };
 
 /** Not a refusal the teacher sees: the game already stands where she asked. */
@@ -36,10 +37,12 @@ async function move(
 	const result = await changeGame(firestore, mainId, now, (game) =>
 		isLive(game) ? decide(game) : { refusal: NEEDS_REFUSAL.notLive },
 	);
-	if (result.changed) return { ok: true, game: result.game };
+	if (result.changed) {
+		return { ok: true, entered: result.change.stepIndex !== undefined, game: result.game };
+	}
 
 	return result.refusal === ALREADY && result.game
-		? { ok: true, game: result.game }
+		? { ok: true, entered: false, game: result.game }
 		: { ok: false, reason: result.refusal };
 }
 
@@ -93,11 +96,15 @@ export function openPart(
 	});
 }
 
-/** Any step, back or forward, with its full time. Moving back deletes nothing. */
+/**
+ * Any step, back or forward, with its full time. Moving back deletes nothing. A repeated
+ * tap or a retry finds the class already there and leaves its clock alone.
+ */
 export async function goToStep(
 	firestore: Firestore,
 	mainId: string,
 	stepIndex: number,
+	expectedSeq: number,
 	now: number,
 	handlers: HandlerOf = handlerOf,
 ): Promise<MoveResult> {
@@ -113,7 +120,9 @@ export async function goToStep(
 	});
 	if (reason) return { ok: false, reason };
 
-	return move(firestore, mainId, now, (current) => ({
-		change: movedTo(current, entry, now, handlers),
-	}));
+	return move(firestore, mainId, now, (current) =>
+		current.stepIndex === stepIndex && current.seq !== expectedSeq
+			? { refusal: ALREADY }
+			: { change: movedTo(current, entry, now, handlers) },
+	);
 }

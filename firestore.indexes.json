@@ -23,6 +23,10 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "work.status",
           "order": "ASCENDING"
         },

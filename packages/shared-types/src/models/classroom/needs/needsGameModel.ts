@@ -73,8 +73,8 @@ export const GameWorkSchema = object({
 	status: string(),
 	startedAt: number(),
 	attempt: number(),
-	/** The step the class just left forward and the server still has to close (take drafts, freeze). */
-	closesStep: optional(number()),
+	/** Steps the class left forward and the server still has to close (take drafts, freeze). */
+	closesSteps: optional(array(number())),
 });
 export type GameWork = InferOutput<typeof GameWorkSchema>;
 

@@ -8,7 +8,6 @@ import {
 	planLessonStatus,
 } from '@freedi/shared-types';
 import type {
-	ClassNeedsGame,
 	ClassSetLessonStatusRequest,
 	ClassSetLessonStatusResponse,
 	ClassTable,
@@ -19,8 +18,7 @@ import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
-import { needsGameRef, toUpdate } from './needs/engine/gameRef';
-import { statusChange } from './needs/engine/position';
+import { readGameOf, writeGameStatus } from './needs/engine/gameOfLesson';
 
 /**
  * `classSetLessonStatus` (admin): pause / resume / end / keep open / reopen
@@ -84,10 +82,7 @@ export async function setLessonStatus(
 
 		// All reads before any write: the tables only matter when timers shift.
 		const tables = change.shiftMs > 0 ? (await tx.get(tablesQuery)).docs : [];
-		const gameRef = needsGameRef(firestore, mainId);
-		const game = main.statementSettings?.classGameKind
-			? ((await tx.get(gameRef)).data() as ClassNeedsGame | undefined)
-			: undefined;
+		const game = await readGameOf(firestore, tx, main);
 
 		const patch: Record<string, unknown> = {
 			'statementSettings.lessonPlan.status': change.status,
@@ -104,9 +99,7 @@ export async function setLessonStatus(
 			patch['statementSettings.lessonRemovedAt'] = FieldValue.delete();
 		}
 		tx.update(mainRef, patch);
-		if (game) {
-			tx.update(gameRef, toUpdate({ ...statusChange(game, change.status, at), updatedAt: at }));
-		}
+		if (game) writeGameStatus(firestore, tx, game, change.status, at);
 
 		for (const doc of tables) {
 			const table = doc.data() as ClassTable;

@@ -11,7 +11,7 @@ import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
-import { assertGameNotUnderWay } from './needs/engine/underWay';
+import { assertGameNotUnderWay } from './needs/engine/gameOfLesson';
 
 /**
  * `classSetLessonRemoved` (admin): takes a lesson off the teacher's lists, or

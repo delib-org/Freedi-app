@@ -68,7 +68,7 @@ describe('join-class needs game rules', () => {
 				mainId: MAIN,
 				needsState: 'open',
 				stepIndex: 1,
-				plan: { steps: [{ type: 'needsPick' }, { type: 'compare' }, { type: 'results' }] },
+				plan: { steps: [{ type: 'needsPick' }, { type: 'compare' }, { type: 'results' }, { type: 'groupProposal' }] },
 			});
 			await setDoc(doc(db, 'classNeedsGames', MAIN, 'server', 'finals'), { finals: [] });
 			for (const uid of [S1, S2, S3]) {
@@ -77,7 +77,7 @@ describe('join-class needs game rules', () => {
 					mainId: MAIN,
 					uid,
 					rows: ['n1', 'n2'],
-					dealt: [],
+					dealt: [{ key: 'k1' }, { key: 'k2' }],
 					needsVersion: 1,
 					dealtAt: T0,
 				});
@@ -148,11 +148,15 @@ describe('join-class needs game rules', () => {
 		const late = doc(as(S2), 'classNeedChoices', ownId(S2));
 		await assertSucceeds(updateDoc(late, { ranked: ['n2'] }));
 		await denied(updateDoc(late, { late: false }));
+		await denied(updateDoc(late, { mainId: 'other' }));
+		await denied(updateDoc(late, { uid: S1 }));
 	});
 
 	it('picks: only members, only while the needs are open and the lesson runs', async () => {
 		const pick = (uid) => setDoc(doc(as(uid), 'classNeedChoices', ownId(uid)), choice(uid));
 		await denied(pick(OUTSIDER));
+		await denied(pick(BANNED));
+		await seed(env, (db) => setDoc(doc(db, 'classNeedChoices', ownId(BANNED)), choice(BANNED)));
 		await denied(pick(BANNED));
 		await setGame({ needsState: 'proposed' });
 		await denied(pick(S1));
@@ -179,7 +183,9 @@ describe('join-class needs game rules', () => {
 		await denied(all(S1));
 	});
 
-	it('a draft: only the pen holder, only the draft, only while the lesson runs', async () => {
+	it('a draft: only the pen holder, only the draft, only while groups write', async () => {
+		await denied(updateDoc(proposal(S1), draft(S1)));
+		await setGame({ stepIndex: 3 });
 		await assertSucceeds(updateDoc(proposal(S1), draft(S1)));
 		for (const uid of [S2, S3, TEACHER]) await denied(updateDoc(proposal(uid), draft(uid)));
 		await denied(updateDoc(proposal(S1), draft(S2)));
@@ -196,6 +202,8 @@ describe('join-class needs game rules', () => {
 		const mine = doc(as(S1), 'classComparisons', ownId(S1));
 		await assertSucceeds(updateDoc(mine, { placements: { n1: 'k1' }, doneAt: T0 }));
 		await denied(updateDoc(mine, { placements: { other: 'k1' } }));
+		await denied(updateDoc(mine, { placements: { n1: 'k9' } }));
+		await denied(updateDoc(mine, { placements: { n1: { long: 'x'.repeat(5000) } } }));
 		await denied(updateDoc(mine, { rows: ['n9'] }));
 		await denied(updateDoc(doc(as(S2), 'classComparisons', ownId(S1)), { doneAt: T0 }));
 		for (const uid of [S2, TEACHER]) await denied(getDoc(doc(as(uid), 'classComparisons', ownId(S1))));

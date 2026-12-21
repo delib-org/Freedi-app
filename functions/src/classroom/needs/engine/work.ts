@@ -39,8 +39,8 @@ async function runOnce(
 ): Promise<void> {
 	const ctx = { firestore, mainId: game.mainId, game, now: now() };
 	const { step, part } = partAt(game);
-	if (work.closesStep !== undefined) {
-		await handlers(game.plan.steps[work.closesStep]).close?.(ctx);
+	for (const stepIndex of work.closesSteps ?? []) {
+		await handlers(game.plan.steps[stepIndex]).close?.(ctx);
 	}
 	await handlers(step).work?.(ctx, part.key);
 }
@@ -55,12 +55,13 @@ async function finish(
 	const at = now();
 	const result = await changeGame(firestore, mainId, at, (game) => {
 		if (!isSameRun(game.work, run)) return { refusal: 'moved' };
+		const done: GameWork = { ...run, status: WORK_STATUS.done };
 		const { part } = partAt(game);
 		if (part.until === PART_UNTIL.work && part.seconds === 0) {
-			return { change: advanced(game, at, handlers) };
+			return { change: advanced({ ...game, work: done }, at, handlers) };
 		}
 
-		return { change: { work: { ...run, status: WORK_STATUS.done } } };
+		return { change: { work: done } };
 	});
 
 	return result.changed ? result.game : null;
@@ -102,7 +103,7 @@ export async function runOwedWork(
 			logError(error, {
 				operation: 'classroom.needs.work',
 				statementId: mainId,
-				metadata: { key: run.key, attempt: run.attempt, closesStep: run.closesStep },
+				metadata: { key: run.key, attempt: run.attempt, closesSteps: run.closesSteps },
 			});
 			game = await failWork(firestore, mainId, run, deps.now());
 			continue;
