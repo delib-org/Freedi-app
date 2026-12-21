@@ -251,7 +251,7 @@ Sized for 30 plans and 100 past games.
 - Ready-made examples: "משחקי WizCol" (was "דוגמאות מוכנות"). They come first on the planning page.
 - The editor is four steps, one question per screen, with a live phone preview beside it: השאלה, הצדדים (kind B: התפקידים), סרטון, זמנים. The rules (students in a group, word limit, class goal) sit in the last step as defaults that can be left alone. This replaces the five numbered parts of section 7.1; the fields and where they are stored do not change.
 - Kind choice heading: "איזה משחק בא לכם?".
-- Every planning step has a "שמירה וחזרה" button, beside "הקודם" at the bottom of the step. It saves and returns to "תכנון משחק", where the game shows as "מוכן לשחק" or "נשארו n צעדים". Work is still saved as the teacher types; the button is the visible way out (Tal, 2026-12-21).
+- Every planning step has a "שמירה וסיום" button, beside "הקודם" at the bottom of the step. It saves and returns to "תכנון משחק", where the game shows as "מוכן לשחק" or "נשארו n צעדים". Work is still saved as the teacher types; the button is the visible way out (Tal, 2026-12-21).
 - Timing step, round steps (5 צרכים, 7 הצעת הקבוצה): the teacher sees and sets two times separately, "זמן דיבור לכל תלמיד" (one setting for both steps, shown with the round total for the group size) and the writing time of that step ("זמן לכתוב את הצורך" / "זמן לכתוב את ההצעה יחד"). The phone preview shows both parts. Tal, 2026-12-21: the teacher must know how much time each student has, and students need time to enter their needs.
 - Row actions: "עריכה" (was "תכנון"), "הצצה" (was "תצוגה מקדימה").
 
