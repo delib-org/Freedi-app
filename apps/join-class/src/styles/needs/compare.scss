@@ -152,7 +152,7 @@
 	pointer-events: none;
 	@include letter;
 	font-size: 30px;
-	box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
+	box-shadow: var(--shadow-lg);
 }
 
 #{$night} .needs-offer {

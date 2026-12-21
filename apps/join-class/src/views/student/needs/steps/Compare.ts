@@ -153,7 +153,8 @@ function slot(
 				'data-testid': 'need-slot',
 				disabled: !open,
 				onclick: () => {
-					if (state.heldKey) place(state, set, need.needId, state.heldKey);
+					// A held proposal may have been hidden by the teacher meanwhile.
+					if (state.heldKey && held) place(state, set, need.needId, state.heldKey);
 				},
 			},
 			[

@@ -38,8 +38,9 @@ export function getGame(): ClassGame | null {
 /** Point the screen at a game (called by the controller whenever the game doc changes). */
 export function setGame(next: ClassGame | null): void {
 	if (next?.gameId !== saved?.gameId) pending = [];
-	game = next;
 	saved = next;
+	// The doc is read back after each write; what still waits to be written stays on the screen.
+	if (pending.length === 0) game = next;
 }
 
 function build(source: ClassGame): void {
@@ -103,6 +104,7 @@ export async function editGame(edit: Edit): Promise<void> {
 		const snapshot = await write;
 		if (saved?.gameId === gameId) saved = { ...saved, snapshot };
 		pending = pending.filter((one) => one !== edit);
+		if (pending.length === 0 && saved?.gameId === gameId) game = saved;
 	} catch (err) {
 		pending = pending.filter((one) => one !== edit);
 		if (saved && saved.gameId === gameId) {

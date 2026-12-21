@@ -77,6 +77,8 @@ await play(async () => {
 	const phones = await Promise.all(
 		Array.from({ length: HEADLESS }, (_, i) => openPhone(mainId, `תלמיד ${i + 1}`)),
 	);
+	await arrive(phones, 'waiting.wait');
+	await everyone(phones, (p) => p.wake());
 	const began = Date.now();
 	await teacher.getByTestId('needs-primary').click();
 

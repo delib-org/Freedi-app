@@ -131,6 +131,33 @@ describe('dealing', () => {
 		expect(keysOf(world, 'late')).not.toContain(world.keyOf(seat));
 	});
 
+	it('gives a student who changes groups another proposal in place of their new group’s', async () => {
+		const world = await comparing(5);
+		const uid = 'g1a';
+		const before = world.set(uid);
+		const own = before?.dealt[0].key ?? '';
+		const other = before?.dealt[1].key ?? '';
+		const target = [2, 3, 4, 5].find((n) => world.keyOf(n) === own) ?? 0;
+		world.places(uid, { n1: own, n2: other });
+		await world.teacher({ action: 'moveStudent', uid, toTableId: tableOf(target) });
+		const after = world.set(uid);
+		expect(after?.tableIdAtDeal).toBe(tableOf(target));
+		expect(keysOf(world, uid)).toHaveLength(before?.dealt.length ?? 0);
+		expect(keysOf(world, uid)).not.toContain(own);
+		expect(after?.placements).toEqual({ n2: other });
+	});
+
+	it('does the same for one who changed groups while the class was at another step', async () => {
+		const world = await comparing(5);
+		const uid = 'g1a';
+		const own = keysOf(world, uid)[0];
+		const target = [2, 3, 4, 5].find((n) => world.keyOf(n) === own) ?? 0;
+		await world.go('groupProposal', T0 + 1);
+		await world.teacher({ action: 'moveStudent', uid, toTableId: tableOf(target) });
+		await world.go('compare', T0 + 2);
+		expect(keysOf(world, uid)).not.toContain(own);
+	});
+
 	it('hides a proposal in the middle: another takes its place and nothing placed on it counts', async () => {
 		const world = await comparing(5);
 		const key = world.keyOf(2);

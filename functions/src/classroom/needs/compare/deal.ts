@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
 	MIN_PROPOSALS_TO_COMPARE,
@@ -96,6 +97,56 @@ function withRows(set: ClassComparison, rows: string[]): ClassComparison {
 	return next;
 }
 
+/**
+ * The set without one proposal, and without what was placed of it. Another one takes its place,
+ * and its letter, while there is one the student has not seen. `counts` follows along.
+ */
+function withoutProposal(
+	set: ClassComparison,
+	goneKey: string,
+	left: readonly FinalProposal[],
+	counts: Record<string, number>,
+): ClassComparison {
+	const [instead] = left
+		.filter(
+			({ key, tableId }) =>
+				tableId !== set.tableIdAtDeal && !set.dealt.some((one) => one.key === key),
+		)
+		.sort((a, b) => (counts[a.key] ?? 0) - (counts[b.key] ?? 0));
+	if (instead) counts[instead.key] = (counts[instead.key] ?? 0) + 1;
+	const next: ClassComparison = {
+		...set,
+		dealt: set.dealt.flatMap((one) => {
+			if (one.key !== goneKey) return [one];
+
+			return instead ? [{ key: instead.key, body: instead.body }] : [];
+		}),
+	};
+	const placed = Object.entries(set.placements ?? {});
+	const stays = placed.filter(([, key]) => key !== goneKey);
+	if (stays.length < placed.length) {
+		next.placements = Object.fromEntries(stays);
+		delete next.doneAt;
+	}
+
+	return next;
+}
+
+/** The set of a student who sits elsewhere since the deal: nobody judges their own group. */
+function withSeat(
+	set: ClassComparison,
+	tableId: string | undefined,
+	proposals: readonly FinalProposal[],
+	counts: Record<string, number>,
+): ClassComparison {
+	if (!tableId || tableId === set.tableIdAtDeal) return set;
+	const moved = { ...set, tableIdAtDeal: tableId };
+	const own = proposals.find((final) => final.tableId === tableId);
+	if (!own || !set.dealt.some(({ key }) => key === own.key)) return moved;
+
+	return withoutProposal(moved, own.key, proposals, counts);
+}
+
 interface Deal {
 	game: ClassNeedsGame;
 	proposals: FinalProposal[];
@@ -166,9 +217,15 @@ export async function dealClassSets(
 					body,
 				})),
 			};
-	const kept = goesOn ? comparisons.map((set) => withRows(set, rowsOf(set.uid))) : [];
 	const proposals = visible(finals, inPlay);
 	const students = seatedAt(tables);
+	const tableOf = new Map(students.map(({ uid, tableId }) => [uid, tableId]));
+	const counts = appearancesOf(comparisons);
+	const kept = goesOn
+		? comparisons.map((set) =>
+				withRows(withSeat(set, tableOf.get(set.uid), proposals, counts), rowsOf(set.uid)),
+			)
+		: [];
 	const sets = [...kept, ...newSets({ game, proposals, students, kept, now, rng }, rowsOf)];
 
 	// One write: a deal is there as a whole, or is dealt again by the next run.
@@ -176,11 +233,28 @@ export async function dealClassSets(
 	batch.set(finalsRef(firestore, mainId), finals);
 	for (const set of sets) batch.set(comparisonRef(firestore, mainId, set.uid), set);
 	await batch.commit();
+	await withdrawHiddenMeanwhile(firestore, game, inPlay);
 
 	return true;
 }
 
-/** A student who got a group while the class compares gets a set too. */
+/** The teacher may hide a proposal while it is being dealt; her press found no deal to take it from. */
+async function withdrawHiddenMeanwhile(
+	firestore: Firestore,
+	game: ClassNeedsGame,
+	dealt: readonly SentGroupProposal[],
+): Promise<void> {
+	const now = (await readProposals(firestore, game.mainId)).filter(isInPlay);
+	for (const { tableId } of dealt) {
+		if (now.some((one) => one.tableId === tableId)) continue;
+		await withdrawFromDeal(firestore, game, tableId);
+	}
+}
+
+/**
+ * A student who got a group while the class compares gets a set too; one who changed groups
+ * keeps theirs, without the proposal of the group they came to.
+ */
 export async function dealToNewcomer(
 	firestore: Firestore,
 	mainId: string,
@@ -203,15 +277,48 @@ export async function dealToNewcomer(
 	if (!isDealCurrent(stored, needsVersion, inPlay)) return;
 	const students = seatedAt(tables).filter((student) => student.uid === uid);
 	const proposals = visible(stored, inPlay);
+	const mine = kept.find((set) => set.uid === uid);
+	if (mine) {
+		const next = withSeat(mine, students[0]?.tableId, proposals, appearancesOf(kept));
+		if (next !== mine) await changeSet(firestore, mine, next);
+
+		return;
+	}
 	for (const set of newSets({ game, proposals, students, kept, now, rng }, rowsOf)) {
-		await comparisonRef(firestore, mainId, uid).set(set);
+		await createSet(firestore, set);
 	}
 }
 
-/**
- * A proposal the teacher hid leaves the sets it was dealt in, and with it what was placed.
- * Another one takes its place, and its letter, while there is one the student has not seen.
- */
+/** A second press, or the class's own deal, may have been first: then its set stands. */
+async function createSet(firestore: Firestore, set: ClassComparison): Promise<void> {
+	const ref = comparisonRef(firestore, set.mainId, set.uid);
+	await firestore.runTransaction(async (tx) => {
+		if (!(await tx.get(ref)).exists) tx.set(ref, set);
+	});
+}
+
+/** Only what left is taken out: the student may be placing another one at this moment. */
+function changeOf(set: ClassComparison, next: ClassComparison): Record<string, unknown> {
+	const dropped = Object.keys(set.placements ?? {}).filter(
+		(needId) => !(needId in (next.placements ?? {})),
+	);
+
+	return {
+		dealt: next.dealt,
+		tableIdAtDeal: next.tableIdAtDeal,
+		...Object.fromEntries(dropped.map((needId) => [`placements.${needId}`, FieldValue.delete()])),
+		...(dropped.length > 0 ? { doneAt: FieldValue.delete() } : {}),
+	};
+}
+
+const changeSet = async (
+	firestore: Firestore,
+	set: ClassComparison,
+	next: ClassComparison,
+): Promise<void> =>
+	void (await comparisonRef(firestore, set.mainId, set.uid).update(changeOf(set, next)));
+
+/** A proposal the teacher hid leaves the sets it was dealt in, and with it what was placed. */
 export async function withdrawFromDeal(
 	firestore: Firestore,
 	{ mainId }: ClassNeedsGame,
@@ -227,25 +334,10 @@ export async function withdrawFromDeal(
 	const left = visible(stored, all.filter(isInPlay));
 	const counts = appearancesOf(comparisons);
 	const batch = firestore.batch();
-	for (const { uid, dealt, tableIdAtDeal, placements = {} } of comparisons) {
-		if (!dealt.some(({ key }) => key === gone.key)) continue;
-		const [instead] = left
-			.filter(
-				(final) => final.tableId !== tableIdAtDeal && !dealt.some(({ key }) => key === final.key),
-			)
-			.sort((a, b) => (counts[a.key] ?? 0) - (counts[b.key] ?? 0));
-		if (instead) counts[instead.key] = (counts[instead.key] ?? 0) + 1;
-		const next: Partial<ClassComparison> = {
-			dealt: dealt.flatMap((one) => {
-				if (one.key !== gone.key) return [one];
-
-				return instead ? [{ key: instead.key, body: instead.body }] : [];
-			}),
-			placements: Object.fromEntries(
-				Object.entries(placements).filter(([, key]) => key !== gone.key),
-			),
-		};
-		batch.update(comparisonRef(firestore, mainId, uid), next);
+	for (const set of comparisons) {
+		if (!set.dealt.some(({ key }) => key === gone.key)) continue;
+		const next = withoutProposal(set, gone.key, left, counts);
+		batch.update(comparisonRef(firestore, mainId, set.uid), changeOf(set, next));
 	}
 	await batch.commit();
 }

@@ -42,6 +42,7 @@ export class GroupsWorld extends NeedsWorld {
 				n,
 				nameIndex: n - 1,
 				memberUids: membersOf(n),
+				spokenUids: [],
 				seatedAt: {},
 				createdAt: T0,
 				updatedAt: T0,

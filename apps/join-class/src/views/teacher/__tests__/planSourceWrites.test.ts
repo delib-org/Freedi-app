@@ -49,6 +49,21 @@ describe('two edits of a game, one right after the other', () => {
 		await second;
 	});
 
+	it('stay on the screen when the doc is read back between them', async () => {
+		update.mockImplementation(async (_p: string, _g: string, edit: ReturnType<typeof claims>) => {
+			stored = edit(stored);
+			setGame({ gameId: 'g', planId: 'p', snapshot: stored } as ClassGame);
+
+			return stored;
+		});
+		const first = editGame(claims('A', ''));
+		const second = editGame(claims('A', 'B'));
+		await first;
+		expect(getGame()?.snapshot.sideClaims).toEqual({ a: 'A', b: 'B' });
+		await second;
+		expect(getGame()?.snapshot).toEqual(stored);
+	});
+
 	it('do not stop each other when one fails', async () => {
 		update.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
 		const first = editGame(claims('A', ''));

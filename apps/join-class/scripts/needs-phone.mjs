@@ -144,6 +144,8 @@ export async function openPhone(mainId, name) {
 			return write(batch.commit());
 		},
 
+		/** The emulator starts a process for each call at once: they start before the clock does. */
+		wake: () => call({ action: 'nudge', expectedSeq: seen.game.seq }),
 		sendNeed: (text) => call({ action: 'sendNeed', text }),
 
 		/** One write for each tap, as the app does. */
