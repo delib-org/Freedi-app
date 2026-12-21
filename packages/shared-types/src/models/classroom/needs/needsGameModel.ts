@@ -1,0 +1,137 @@
+import { InferOutput, array, boolean, number, object, optional, record, string } from 'valibot';
+import { GameClockSchema } from './clock';
+import { ClassNeedSchema } from './classNeed';
+import { GamePlanSchema } from './gamePlan';
+
+/**
+ * Needs game: the server-written game doc `classNeedsGames/{mainId}` (architecture 2.1)
+ * and the names of the five collections the game adds. It holds the step, the clock
+ * and the class numbers a phone needs to paint any screen. It never holds a uid, a
+ * name or a side (brief D20): `groups` carry table ids and a name INDEX only.
+ */
+
+export const CLASS_NEEDS_GAMES_COLLECTION = 'classNeedsGames';
+export const CLASS_RAW_NEEDS_COLLECTION = 'classRawNeeds';
+export const CLASS_NEED_CHOICES_COLLECTION = 'classNeedChoices';
+export const CLASS_GROUP_PROPOSALS_COLLECTION = 'classGroupProposals';
+export const CLASS_COMPARISONS_COLLECTION = 'classComparisons';
+export const CLASS_PROPOSAL_CHECKS_COLLECTION = 'classProposalChecks';
+/** Server-only companion of a game doc: `classNeedsGames/{mainId}/server/finals`. No client read at all. */
+export const CLASS_NEEDS_SERVER_SUBCOLLECTION = 'server';
+export const CLASS_NEEDS_FINALS_DOC = 'finals';
+
+/** Every collection the needs game adds: permanent delete must learn them (lessonFootprint). */
+export const NEEDS_GAME_COLLECTIONS = [
+	CLASS_NEEDS_GAMES_COLLECTION,
+	CLASS_RAW_NEEDS_COLLECTION,
+	CLASS_NEED_CHOICES_COLLECTION,
+	CLASS_GROUP_PROPOSALS_COLLECTION,
+	CLASS_COMPARISONS_COLLECTION,
+] as const;
+
+/** `${mainId}--${uid}`: raw need, choice and comparison of one student. */
+export function needsStudentDocId(mainId: string, uid: string): string {
+	return `${mainId}--${uid}`;
+}
+
+/** `${mainId}--${hash}`: the check cache; the hash covers body, version, model and prompt. */
+export function classProposalCheckId(mainId: string, hash: string): string {
+	return `${mainId}--${hash}`;
+}
+
+/** Where the class's class-needs stand. Plain strings on the wire. */
+export const NEEDS_STATE = {
+	none: 'none',
+	proposed: 'proposed',
+	open: 'open',
+	frozen: 'frozen',
+} as const;
+export const WORK_STATUS = { running: 'running', done: 'done', failed: 'failed' } as const;
+export const MIX_STATUS = {
+	running: 'running',
+	done: 'done',
+	failed: 'failed',
+	manual: 'manual',
+} as const;
+/** Mirror of lessonPlan.status. */
+export const NEEDS_GAME_STATUS = { live: 'live', paused: 'paused', ended: 'ended' } as const;
+/** How the results were reached. */
+export const RESULTS_BASIS = { comparison: 'comparison', none: 'none' } as const;
+
+export const GameGroupSchema = object({
+	tableId: string(),
+	n: number(),
+	/** Index into the group-name list of the locale files: each device reads it in its own language. */
+	nameIndex: number(),
+	size: number(),
+});
+export type GameGroup = InferOutput<typeof GameGroupSchema>;
+
+export const GameWorkSchema = object({
+	key: string(),
+	status: string(),
+	startedAt: number(),
+	attempt: number(),
+});
+export type GameWork = InferOutput<typeof GameWorkSchema>;
+
+export const GameMixSchema = object({
+	status: string(),
+	rawCount: number(),
+	attempt: number(),
+	model: optional(string()),
+	ms: optional(number()),
+});
+export type GameMix = InferOutput<typeof GameMixSchema>;
+
+/** Step 7 and later: when each group sent, never what. */
+export const GameSentSchema = object({ sentAt: number(), version: number() });
+
+export const NeedsResultOrderSchema = object({
+	tableId: string(),
+	place: number(),
+	score: number(),
+	cover: number(),
+});
+
+export const NeedsResultsSchema = object({
+	basis: string(),
+	order: array(NeedsResultOrderSchema),
+	/** Table ids; more than one on a shared win; empty when basis is 'none'. */
+	winnerIds: array(string()),
+	/** needId -> table ids. */
+	champions: record(string(), array(string())),
+	goal: object({ share: number(), best: number(), reached: boolean() }),
+	talkNeedId: optional(string()),
+	computedAt: number(),
+	needsVersion: number(),
+});
+export type NeedsResults = InferOutput<typeof NeedsResultsSchema>;
+
+export const ClassNeedsGameSchema = object({
+	mainId: string(),
+	kind: string(),
+	plan: GamePlanSchema,
+	/** Copy of "השאלה לפתרון", so a phone needs no sub-question query. */
+	question: string(),
+	stepIndex: number(),
+	partIndex: number(),
+	/** +1 on every write that changes step, part or clock. The nudge's guard. */
+	seq: number(),
+	clock: GameClockSchema,
+	work: optional(GameWorkSchema),
+	status: string(),
+	groups: array(GameGroupSchema),
+	needs: array(ClassNeedSchema),
+	needsState: string(),
+	/** +1 whenever the set of needs is replaced. Choices, checks and comparisons carry the version they were made against. */
+	needsVersion: number(),
+	mix: optional(GameMixSchema),
+	/** tableId -> when and which version was sent. No text. */
+	sent: optional(record(string(), GameSentSchema)),
+	/** Present only while the class is at Results. */
+	results: optional(NeedsResultsSchema),
+	startedAt: number(),
+	updatedAt: number(),
+});
+export type ClassNeedsGame = InferOutput<typeof ClassNeedsGameSchema>;
