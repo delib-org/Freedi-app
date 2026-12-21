@@ -1,0 +1,66 @@
+import type { ClassNeedsGame, ClassNeedsTeacherRequest } from '@freedi/shared-types';
+import { t } from '@/lib/i18n';
+import { classNeedsTeacher } from '@/lib/needs/api';
+import { needsStore } from '@/lib/needs/gameListeners';
+import { refusalKey } from '@/lib/needs/teacherMoves';
+import type { PrimaryMove } from '@/lib/needs/teacherMoves';
+import { act, isBusy } from '../consoleState';
+
+/** The teacher's presses on a needs game. A refusal stays on the bar until the next press or step. */
+
+/** All moves share one key: a second press while the first is on its way does nothing. */
+const MOVE_KEY = 'needs:move';
+const CLOCK_KEY = 'needs:clock';
+
+let refusal: { seq: number; text: string } | null = null;
+
+/** Why the last move did not happen, while the class still stands where it stood. */
+export function moveRefusal(game: ClassNeedsGame): string | null {
+	return refusal && refusal.seq === game.seq ? refusal.text : null;
+}
+
+export const isMoving = (): boolean => isBusy(MOVE_KEY);
+export const isPressingClock = (): boolean => isBusy(CLOCK_KEY);
+
+async function press(key: string, label: string, req: ClassNeedsTeacherRequest): Promise<boolean> {
+	refusal = null;
+	const seq = needsStore.game?.seq ?? 0;
+	let allowed = false;
+	const reached = await act(key, label, async () => {
+		const answer = await classNeedsTeacher(req);
+		allowed = answer.ok;
+		if (!answer.ok) refusal = { seq, text: t(refusalKey(answer.reason)) };
+	});
+
+	return reached && allowed;
+}
+
+export function goToStep(game: ClassNeedsGame, stepIndex: number): Promise<boolean> {
+	return press(MOVE_KEY, t('needs.peek.go'), {
+		action: 'goTo',
+		mainId: game.mainId,
+		stepIndex,
+		expectedSeq: game.seq,
+	});
+}
+
+export function pressPrimary(
+	game: ClassNeedsGame,
+	move: Exclude<PrimaryMove, 'end'>,
+): Promise<boolean> {
+	const { mainId, seq: expectedSeq } = game;
+	if (move === 'next') return goToStep(game, game.stepIndex + 1);
+	if (move === 'start') return press(MOVE_KEY, t('needs.bar.start'), { action: 'start', mainId });
+
+	return press(MOVE_KEY, t('needs.bar.open_pick'), { action: 'openPart', mainId, expectedSeq });
+}
+
+const CLOCK_LABEL_KEY = {
+	stopClock: 'needs.clock.stop',
+	runClock: 'needs.clock.run',
+	addMinute: 'needs.clock.add',
+} as const;
+
+export function pressClock(mainId: string, action: keyof typeof CLOCK_LABEL_KEY): Promise<boolean> {
+	return press(CLOCK_KEY, t(CLOCK_LABEL_KEY[action]), { action, mainId });
+}

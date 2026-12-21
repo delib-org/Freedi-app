@@ -24,6 +24,9 @@ import { VoteStep } from './steps/VoteStep';
 import { WaitingStep } from './steps/WaitingStep';
 import { prefetchStepChunks } from './prefetchSteps';
 import { finishEntry } from '@/lib/entryTrace';
+import { isNeedsGame } from '@/lib/needs/kind';
+import { SplashLoader } from '@/views/Splash';
+import { needsStage, openNeedsStage } from './needsEntry';
 import type { StepAttrs } from './steps/stepSlot';
 import type { LessonStateAttrs } from './LessonStateScreen';
 
@@ -81,6 +84,7 @@ interface StageState {
 	drewScreen?: boolean;
 	stop?: () => void;
 	stopReplies?: () => void;
+	stopNeeds?: () => void;
 	removed?: boolean;
 }
 
@@ -91,10 +95,17 @@ export interface StudentStageAttrs {
 export const StudentStage: m.Component<StudentStageAttrs> = {
 	oninit(vnode) {
 		const state = vnode.state as StageState;
+		const needs = isNeedsGame(vnode.attrs.main);
 		// In a connected lesson nobody joins on their own: the name gate calls `classArriveByName`.
 		state.stop = watchClass(vnode.attrs.main.statementId, 'student', {
 			autoJoin: !isConnectedLesson(vnode.attrs.main),
+			sideLock: !needs,
 		});
+		if (needs) {
+			state.stopNeeds = openNeedsStage(vnode.attrs.main.statementId);
+
+			return;
+		}
 		// The later steps' code downloads now, not when the teacher presses the button.
 		prefetchStepChunks();
 		// The replies layer (IA 22) is its own chunk: it is not on the first paint.
@@ -123,6 +134,7 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		state.removed = true;
 		state.stop?.();
 		state.stopReplies?.();
+		state.stopNeeds?.();
 		// The shared options listener belongs to the student stage: it ends with it.
 		stopClassOptions();
 	},
@@ -166,6 +178,13 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			state.drewScreen = true;
 
 			return m(NameGate, { mainId: attrs.main.statementId, key: 'name-gate' });
+		}
+		if (isNeedsGame(attrs.main)) {
+			// It ends the entry itself, once the class's step is on the screen.
+			state.drewScreen = false;
+			const NeedsStage = needsStage();
+
+			return NeedsStage ? m(NeedsStage, { main: attrs.main, key: 'needs' }) : m(SplashLoader);
 		}
 		const plan = attrs.main.statementSettings?.lessonPlan;
 		const step = lessonStepOf(plan);

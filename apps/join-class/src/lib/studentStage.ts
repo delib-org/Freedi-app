@@ -26,7 +26,9 @@ export type StudentOffStage =
 	| 'registeredGate'
 	| 'seatMoved'
 	| 'paused'
-	| 'ended';
+	| 'ended'
+	/** A step of a needs game: that screen has its own frame and names itself. */
+	| `needs:${string}`;
 
 let offStage: StudentOffStage = 'loading';
 

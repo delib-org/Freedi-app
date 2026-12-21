@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import m from 'mithril';
+import { NEEDS_REFUSAL } from '@freedi/shared-types';
+import type {
+	ClassNeedsGame,
+	ClassNeedsResponse,
+	ClassNeedsTeacherRequest,
+} from '@freedi/shared-types';
+
+vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
+const send = vi.hoisted(() =>
+	vi.fn<(req: ClassNeedsTeacherRequest) => Promise<ClassNeedsResponse>>(),
+);
+vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher: send, classNeedsStudent: vi.fn() }));
+
+import { t } from '@/lib/i18n';
+import { FIXTURE_NOW, gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { needsStore } from '@/lib/needs/gameListeners';
+import { mountSmoke } from '@/views/__tests__/mountSmoke';
+import type { Mounted } from '@/views/__tests__/mountSmoke';
+import { NavBar } from '../NavBar';
+import { closePeek, closePeekOnMove, peekedStep } from '../StepPeek';
+
+const counts = { joined: 28, ready: 25, chosen: 20 };
+
+describe('the teacher’s bar', () => {
+	let mounted: Mounted;
+	let game: ClassNeedsGame;
+
+	const press = async (id: string): Promise<void> => {
+		mounted.root.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.click();
+		await vi.advanceTimersByTimeAsync(0);
+		mounted.redraw();
+	};
+	const textOf = (id: string): string =>
+		mounted.root.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+	const show = (at: ClassNeedsGame): void => {
+		game = at;
+		needsStore.game = at;
+		mounted = mountSmoke(() =>
+			m(NavBar, { game, status: 'live', counts, peeked: peekedStep(), onShowQr: () => undefined }),
+		);
+	};
+
+	beforeEach(() => {
+		vi.useFakeTimers({ now: FIXTURE_NOW, toFake: ['setTimeout', 'setInterval', 'Date'] });
+		send.mockReset().mockResolvedValue({ ok: true, seq: 2 });
+	});
+	afterEach(() => {
+		closePeek();
+		mounted.unmount();
+		vi.useRealTimers();
+	});
+
+	it('starts the game with its one big button', async () => {
+		show(gameAt(0));
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledExactlyOnceWith({ action: 'start', mainId: 'main1' });
+	});
+
+	it('opens the next step for the class it sees, so two presses move one step', async () => {
+		show(gameAt(2, 0, { seq: 7 }));
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledExactlyOnceWith({
+			action: 'goTo',
+			mainId: 'main1',
+			stepIndex: 3,
+			expectedSeq: 7,
+		});
+	});
+
+	it('a circle opens the card and moves nobody; its button moves the class and closes it', async () => {
+		show(gameAt(2));
+		await press('needs-step-1');
+		expect(send).not.toHaveBeenCalled();
+		expect(textOf('needs-peek')).toContain(t('needs.peek.back.other'));
+		await press('needs-peek-go');
+		expect(send).toHaveBeenCalledWith(expect.objectContaining({ action: 'goTo', stepIndex: 1 }));
+		expect(peekedStep()).toBeNull();
+	});
+
+	it('the class’s own step has nothing to press', async () => {
+		show(gameAt(2));
+		await press('needs-step-2');
+		expect(textOf('needs-peek')).toContain(t('needs.peek.here'));
+		expect(mounted.root.querySelector('[data-testid="needs-peek-go"]')).toBeNull();
+	});
+
+	it.each([
+		[NEEDS_REFUSAL.noGroups, 'needs.refusal.no_groups'],
+		[NEEDS_REFUSAL.noClassNeeds, 'needs.refusal.no_class_needs'],
+		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_proposals'],
+		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_comparison'],
+	])('a step refused with %s says why, until the class moves', async (reason, key) => {
+		send.mockResolvedValue({ ok: false, reason });
+		show(gameAt(2));
+		await press('needs-step-8');
+		await press('needs-peek-go');
+		expect(textOf('needs-status')).toBe(t(key));
+		expect(peekedStep()).toBe(8);
+		game = gameAt(3, 0, { seq: 2 });
+		mounted.redraw();
+		expect(textOf('needs-status')).toBe(t('needs.status.joined', { n: 28 }));
+	});
+
+	it('gives the focus back to the circle when the class moves before the server answers', async () => {
+		let answer: (value: ClassNeedsResponse) => void = () => undefined;
+		send.mockReturnValue(new Promise((done) => (answer = done)));
+		show(gameAt(2, 0, { seq: 60 }));
+		await press('needs-step-4');
+		await press('needs-peek-go');
+		closePeekOnMove();
+		expect(document.activeElement?.id).toBe('needs-step-4');
+		answer({ ok: true, seq: 61 });
+		await vi.advanceTimersByTimeAsync(0);
+	});
+
+	it('back one step asks first, through the card of that step', async () => {
+		show(gameAt(4));
+		await press('needs-back');
+		expect(peekedStep()).toBe(3);
+		expect(send).not.toHaveBeenCalled();
+	});
+
+	it('says when the server could not make a step', () => {
+		const work = { key: 'needsPick.mixing', status: 'failed', startedAt: 0, attempt: 3 };
+		show(gameAt(5, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
+		expect(textOf('needs-status')).toBe(t('needs.bar.failed'));
+	});
+});

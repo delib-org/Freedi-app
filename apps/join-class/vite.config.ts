@@ -214,6 +214,11 @@ export default defineConfig({
     cssTarget: ['chrome80', 'safari13', 'firefox72'],
     outDir: 'dist',
     rollupOptions: {
+      treeshake: {
+        // shared-types only declares (types, schemas, enums, pure functions): a file nobody uses
+        // here is left out whole, where Rollup alone keeps its enums in the student entry.
+        moduleSideEffects: (id) => !id.includes('/packages/shared-types/'),
+      },
       output: {
         manualChunks: {
           firebase: ['firebase/app', 'firebase/firestore', 'firebase/auth'],

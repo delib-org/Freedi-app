@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
-import { SURFACE_ATTRIBUTE } from '../surface';
+import { SURFACE_ATTRIBUTE, overrideSurface } from '../surface';
 import type { SurfaceTarget } from '../surface';
 import { withSurface } from '../surfaceRoutes';
 
@@ -111,5 +111,17 @@ describe('withSurface', () => {
 		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('student');
 		draw(routes, '/t/:mid/screen');
 		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('projector');
+	});
+
+	it('a screen that is also the class’s stage keeps the projector look through every redraw', () => {
+		const root = fakeRoot();
+		const routes = withSurface({ '/t/:mid': Screen }, root);
+		overrideSurface('projector');
+		draw(routes, '/t/:mid');
+		draw(routes, '/t/:mid');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('projector');
+		overrideSurface(null);
+		draw(routes, '/t/:mid');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
 	});
 });

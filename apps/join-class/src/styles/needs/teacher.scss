@@ -1,0 +1,615 @@
+// =============================================================================
+// Needs game — the teacher's one screen: the class's stage and the bar under it.
+//
+// The words and the bar are one set of rules; what they are painted with is the
+// --ng-* set, plain by default (solid look, high contrast) and night on the
+// projector surface. --u is one pixel of the approved 1130-wide drawing, so the
+// stage keeps its proportions on any projector; every size has a readable floor.
+// =============================================================================
+
+@use '../look-scope' as *;
+
+.needs-game {
+	--u: min(100vw / 1130, 100vh / 740);
+	--ng-ink: var(--ink);
+	--ng-card: var(--paper);
+	--ng-card-ink: var(--ink);
+	--ng-panel: var(--paper);
+	--ng-line: var(--ink);
+	--ng-bar: var(--paper);
+	--ng-primary: var(--ink);
+	--ng-primary-ink: var(--paper);
+	--ng-shadow: none;
+
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	min-height: 100dvh;
+	color: var(--ng-ink);
+}
+
+#{$night-projector} .needs-game {
+	--ng-ink: var(--night-on-sky);
+	--ng-card: var(--night-card);
+	--ng-card-ink: var(--night-card-ink);
+	--ng-panel: var(--night-panel);
+	--ng-line: var(--night-panel-frame);
+	--ng-bar: var(--night-sky-top);
+	--ng-primary: var(--night-primary);
+	--ng-primary-ink: var(--night-primary-ink);
+	--ng-shadow: var(--night-text-shadow-strong);
+}
+
+// ---- the stage ---------------------------------------------------------------
+.needs-stage {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-block-size: 0;
+	padding: max(16px, calc(28 * var(--u))) max(16px, calc(44 * var(--u)));
+
+	&__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: max(12px, calc(20 * var(--u)));
+	}
+
+	&__title {
+		flex: 1;
+		margin: 0;
+		color: inherit;
+		font-size: max(28px, calc(46 * var(--u)));
+		font-weight: 700;
+		line-height: 1.15;
+		text-shadow: var(--ng-shadow);
+	}
+
+	&__header > .needs-clock {
+		--clock-size: max(24px, calc(36 * var(--u)));
+		padding: max(6px, calc(10 * var(--u))) max(14px, calc(22 * var(--u)));
+		border: 2px solid var(--ng-line);
+		border-radius: 999px;
+		background: var(--ng-panel);
+	}
+
+	&__content {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: max(16px, calc(26 * var(--u)));
+		padding-block: max(16px, calc(20 * var(--u)));
+		text-align: center;
+	}
+}
+
+.needs-late {
+	display: flex;
+	align-items: center;
+	gap: max(8px, calc(12 * var(--u)));
+	padding: max(6px, calc(8 * var(--u)));
+	padding-inline-end: max(12px, calc(16 * var(--u)));
+	border-radius: max(12px, calc(16 * var(--u)));
+	background: var(--ng-card);
+	color: var(--ng-card-ink);
+
+	&__text {
+		max-inline-size: 8em;
+		font-size: max(14px, calc(17 * var(--u)));
+		font-weight: 600;
+		line-height: 1.2;
+		text-align: start;
+	}
+
+	.projector-qr {
+		inline-size: max(56px, calc(74 * var(--u)));
+		block-size: max(56px, calc(74 * var(--u)));
+	}
+}
+
+.needs-game .projector-qr {
+	overflow: hidden;
+	flex: none;
+	padding: 0;
+	border-radius: 8px;
+	background: var(--qr-quiet, white);
+
+	svg {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+}
+
+.needs-join {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: max(20px, calc(40 * var(--u)));
+	padding: max(16px, calc(28 * var(--u))) max(16px, calc(40 * var(--u)));
+	border: max(2px, calc(3 * var(--u))) solid var(--ng-line);
+	border-radius: max(20px, calc(32 * var(--u)));
+	background: var(--ng-panel);
+
+	.projector-qr {
+		inline-size: max(180px, calc(230 * var(--u)));
+		block-size: max(180px, calc(230 * var(--u)));
+	}
+
+	&__code {
+		display: grid;
+		gap: max(12px, calc(20 * var(--u)));
+	}
+
+	&__how {
+		margin: 0;
+		font-size: max(18px, calc(26 * var(--u)));
+		font-weight: 600;
+	}
+}
+
+.needs-code {
+	display: flex;
+	gap: max(12px, calc(22 * var(--u)));
+
+	&__group {
+		display: flex;
+		gap: max(4px, calc(8 * var(--u)));
+
+		span {
+			display: grid;
+			place-items: center;
+			inline-size: max(38px, calc(70 * var(--u)));
+			block-size: max(50px, calc(92 * var(--u)));
+			border-radius: max(10px, calc(16 * var(--u)));
+			background: var(--ng-card);
+			color: var(--ng-card-ink);
+			font-size: max(32px, calc(60 * var(--u)));
+			font-weight: 700;
+			line-height: 1;
+		}
+	}
+}
+
+.needs-big {
+	margin: 0;
+	font-size: max(24px, calc(44 * var(--u)));
+	font-weight: 700;
+	text-shadow: var(--ng-shadow);
+}
+
+.needs-line {
+	margin: 0;
+	font-size: max(18px, calc(26 * var(--u)));
+	font-weight: 600;
+}
+
+.needs-question {
+	max-inline-size: 26em;
+	margin: 0;
+	font-size: max(22px, calc(36 * var(--u)));
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+
+// ---- step 2: the video -------------------------------------------------------
+.needs-video {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: max(16px, calc(32 * var(--u)));
+	inline-size: 100%;
+
+	&__screen {
+		flex: none;
+		overflow: hidden;
+		inline-size: min(100%, max(300px, calc(700 * var(--u))));
+		aspect-ratio: 16 / 9;
+		border: max(3px, calc(5 * var(--u))) solid var(--ng-line);
+		border-radius: max(14px, calc(22 * var(--u)));
+		background: black;
+	}
+
+	&__player {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		border: 0;
+	}
+
+	&__side {
+		flex: 1 1 220px;
+		display: grid;
+		justify-items: start;
+		gap: max(12px, calc(20 * var(--u)));
+		text-align: start;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: max(22px, calc(34 * var(--u)));
+		font-weight: 700;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	&__picks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+}
+
+// ---- step 3: the two sides ---------------------------------------------------
+.needs-sides {
+	// Side A is the left end in every language, as on the students' slider.
+	direction: ltr;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: max(14px, calc(24 * var(--u)));
+	inline-size: min(100%, max(300px, calc(900 * var(--u))));
+}
+
+[dir='rtl'] .needs-side {
+	direction: rtl;
+}
+
+.needs-side {
+	display: flex;
+	align-items: center;
+	gap: max(14px, calc(20 * var(--u)));
+	padding: max(18px, calc(28 * var(--u)));
+	border: 1px solid var(--ng-line);
+	border-radius: max(20px, calc(28 * var(--u)));
+	background: var(--ng-card);
+	color: var(--ng-card-ink);
+	text-align: start;
+
+	&__mark {
+		flex: none;
+		inline-size: max(36px, calc(56 * var(--u)));
+		block-size: max(36px, calc(56 * var(--u)));
+		border: 3px solid currentColor;
+		border-radius: 50%;
+	}
+
+	&--b &__mark {
+		border-radius: 24%;
+	}
+
+	&__words {
+		display: grid;
+		gap: 4px;
+		font-size: max(20px, calc(30 * var(--u)));
+		overflow-wrap: anywhere;
+	}
+
+	&__claim {
+		font-size: max(16px, calc(22 * var(--u)));
+		line-height: 1.35;
+	}
+}
+
+#{$night-projector} .needs-side__mark {
+	border: 0;
+	background: var(--night-side-a);
+}
+
+#{$night-projector} .needs-side--b .needs-side__mark {
+	background: var(--night-side-b);
+}
+
+// ---- buttons -----------------------------------------------------------------
+.needs-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-block-size: 44px;
+	padding: 6px 16px;
+	border: 0;
+	border-radius: 14px;
+	background: var(--ng-card);
+	color: var(--ng-card-ink);
+	font: inherit;
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+
+	svg {
+		flex: none;
+		inline-size: 20px;
+		block-size: 20px;
+	}
+
+	&:hover:not(:disabled) {
+		filter: brightness(1.06);
+	}
+
+	&:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--ng-line);
+		outline-offset: 3px;
+	}
+
+	&[aria-pressed='true'] {
+		background: var(--ng-line);
+	}
+
+	&--primary {
+		background: var(--ng-primary);
+		color: var(--ng-primary-ink);
+		font-weight: 700;
+	}
+}
+
+:root[data-high-contrast] .needs-button,
+:root[data-look='solid'] .needs-button {
+	border: 2px solid currentColor;
+}
+
+// ---- the bar -----------------------------------------------------------------
+.needs-bar {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: 12px max(16px, calc(24 * var(--u)));
+	padding-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+	border-block-start: 2px solid var(--ng-line);
+	background: var(--ng-bar);
+
+	&__group {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 14px;
+
+		&--where {
+			flex: 1 1 auto;
+		}
+
+		// Alone on its row it still ends where the row ends.
+		&--do {
+			flex: 0 1 auto;
+			margin-inline-start: auto;
+		}
+	}
+
+	&__status {
+		flex: 1 1 9em;
+		margin: 0;
+		font-size: 18px;
+		font-weight: 600;
+		line-height: 1.25;
+
+		&--alert {
+			text-decoration: underline;
+			text-underline-offset: 0.2em;
+		}
+	}
+
+	&__clock {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+
+		.needs-clock {
+			position: relative;
+			min-inline-size: 8.5em;
+			text-align: end;
+		}
+	}
+
+	&__primary {
+		min-block-size: 50px;
+		padding-inline: 22px;
+		font-size: 19px;
+	}
+}
+
+.needs-steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__circle {
+		display: grid;
+		place-items: center;
+		inline-size: 44px;
+		block-size: 44px;
+		padding: 0;
+		border: 2px solid var(--ng-line);
+		border-radius: 50%;
+		background: transparent;
+		color: var(--ng-ink);
+		font: inherit;
+		font-size: 18px;
+		font-weight: 700;
+		cursor: pointer;
+
+		&--done {
+			background: var(--ng-line);
+			color: var(--ng-bar);
+		}
+
+		&--current {
+			border-color: transparent;
+			background: var(--ng-primary);
+			color: var(--ng-primary-ink);
+		}
+
+		&:hover,
+		&[aria-expanded='true'] {
+			box-shadow:
+				0 0 0 3px var(--ng-bar),
+				0 0 0 6px var(--ng-ink);
+		}
+
+		&:focus-visible {
+			outline: 3px solid var(--ng-ink);
+			outline-offset: 3px;
+		}
+	}
+}
+
+.needs-more {
+	.disclosure {
+		position: relative;
+	}
+
+	.disclosure__toggle {
+		min-block-size: 44px;
+		color: var(--ng-ink);
+		font-size: 17px;
+	}
+
+	.disclosure__panel:not([hidden]) {
+		position: absolute;
+		inset-block: auto calc(100% + 16px);
+		inset-inline: auto 0;
+		display: grid;
+		gap: 8px;
+		inline-size: max-content;
+		min-inline-size: 200px;
+		max-inline-size: calc(100vw - 32px);
+		padding: 12px;
+		border: 2px solid var(--ng-line);
+		border-radius: 18px;
+		background: var(--ng-bar);
+	}
+
+	&__item {
+		justify-content: flex-start;
+	}
+}
+
+// ---- the step card -----------------------------------------------------------
+.needs-peek {
+	position: absolute;
+	bottom: calc(100% + 16px);
+	left: max(16px, calc(24 * var(--u)));
+	z-index: 3;
+	inline-size: min(470px, calc(100vw - 32px));
+	max-block-size: calc(100vh - 220px);
+	overflow-y: auto;
+	box-sizing: border-box;
+	padding: 22px 24px;
+	border: 2px solid var(--ng-line);
+	border-radius: 24px;
+	background: var(--ng-card);
+	color: var(--ng-card-ink);
+	animation: needs-peek-in 0.32s ease-in-out;
+
+	&__meta,
+	&__body,
+	&__here {
+		margin: 0;
+	}
+
+	&__meta {
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	&__title {
+		margin: 4px 0 10px;
+		color: inherit;
+		font-size: 26px;
+		font-weight: 700;
+		line-height: 1.2;
+
+		&:focus {
+			outline: none;
+		}
+	}
+
+	&__body,
+	&__note {
+		font-size: 18px;
+		line-height: 1.45;
+	}
+
+	&__note {
+		margin: 10px 0 0;
+		font-weight: 700;
+	}
+
+	&__here {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 700;
+
+		svg {
+			inline-size: 20px;
+			block-size: 20px;
+		}
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+		margin-block-start: 18px;
+	}
+
+	.needs-button:not(.needs-button--primary) {
+		box-shadow: inset 0 0 0 2px currentColor;
+	}
+}
+
+[dir='rtl'] .needs-peek {
+	right: max(16px, calc(24 * var(--u)));
+	left: auto;
+}
+
+@keyframes needs-peek-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-peek {
+		animation: none;
+	}
+}
+
+// A phone or a narrow window: the primary takes its own full row.
+@media (max-width: 700px) {
+	.needs-bar__primary {
+		flex: 1 1 100%;
+	}
+
+	.needs-steps__circle {
+		inline-size: 40px;
+		block-size: 40px;
+	}
+
+	.needs-bar__group {
+		flex: 1 1 100%;
+	}
+}

@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { applySurface, surfaceOf } from './surface';
+import { applySurface, overriddenSurface, surfaceOf } from './surface';
 import type { SurfaceTarget } from './surface';
 
 /**
@@ -30,7 +30,7 @@ function onSurface(pattern: string, entry: RouteEntry, target: SurfaceTarget): m
 	if (isComponent(entry)) {
 		return {
 			render(vnode) {
-				applySurface(target, surface);
+				applySurface(target, overriddenSurface() ?? surface);
 
 				return [m(entry, vnode.attrs)];
 			},
@@ -39,7 +39,7 @@ function onSurface(pattern: string, entry: RouteEntry, target: SurfaceTarget): m
 
 	const resolver: m.RouteResolver = {
 		render(vnode) {
-			applySurface(target, surface);
+			applySurface(target, overriddenSurface() ?? surface);
 
 			return entry.render ? entry.render(vnode) : [vnode];
 		},

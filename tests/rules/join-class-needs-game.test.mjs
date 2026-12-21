@@ -211,4 +211,11 @@ describe('join-class needs game rules', () => {
 		await setGame({ stepIndex: 2 });
 		await denied(updateDoc(mine, { placements: { n1: 'k2' } }));
 	});
+
+	it('"my phone is ready": only the student, on their own subscription, and only a time', async () => {
+		const mine = (uid) => doc(as(uid), 'statementsSubscribe', `${S1}--${MAIN}`);
+		await denied(updateDoc(mine(S1), { needsReadyAt: 'now' }));
+		await denied(updateDoc(mine(S2), { needsReadyAt: T0 }));
+		await assertSucceeds(updateDoc(mine(S1), { needsReadyAt: T0 }));
+	});
 });

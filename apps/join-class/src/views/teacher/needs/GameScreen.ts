@@ -1,0 +1,112 @@
+import m from 'mithril';
+import type { ClassNeedsGame, LessonStatus, Statement } from '@freedi/shared-types';
+import '@/styles/needs/teacher.scss';
+import { classState } from '@/lib/classroom/classState';
+import { onFullscreenChange } from '@/lib/fullscreen';
+import { t } from '@/lib/i18n';
+import { lessonStatusOfMain } from '@/lib/lessonCore';
+import { SLOW_AFTER_MS, needsStore, watchNeedsGame } from '@/lib/needs/gameListeners';
+import { stepAt, stepNameKey } from '@/lib/needs/gameState';
+import { applySurface, applySurfaceOf, overrideSurface } from '@/lib/surface';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { failureBanner } from '../ConsoleBar';
+import { readClassCode, studentJoinUrl } from '../planHelpers';
+import { NavBar } from './NavBar';
+import { StageFrame } from './StageFrame';
+import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
+import { JoinPanel, QuestionStage, stageOf } from './stages';
+import { countClass } from './statusLine';
+
+/**
+ * The teacher's one screen for a needs game: the class's stage on top, the teacher's bar under
+ * it. It is what the class sees on the big screen, so nothing private is ever drawn on it.
+ */
+
+export interface GameScreenAttrs {
+	main: Statement;
+}
+
+interface GameScreenState {
+	stops: Array<() => void>;
+	seq: number | null;
+	largeQr: boolean;
+}
+
+function waitingForGame(): m.Children {
+	const slow = Date.now() - needsStore.waitingSince >= SLOW_AFTER_MS;
+
+	return m(
+		StageFrame,
+		{ title: t('needs.kind_name') },
+		m('p.needs-line', { role: 'status' }, t(slow ? 'needs.net.slow' : 'needs.loading')),
+	);
+}
+
+/** The step's name for the teacher; the class standing still says so instead. */
+function stageTitle(game: ClassNeedsGame, status: LessonStatus): string {
+	if (status === 'paused') return t('lesson.paused.title');
+	if (status === 'ended') return t('lesson.ended.title');
+	const key = stepAt(game)?.key ?? '';
+
+	return key === 'waiting' ? t('console.step.waiting') : t(stepNameKey(key));
+}
+
+/** A new step closes the card and the large code: they belonged to the step before. */
+function followStep(state: GameScreenState, game: ClassNeedsGame | null): void {
+	if (!game || game.seq === state.seq) return;
+	state.seq = game.seq;
+	state.largeQr = false;
+	closePeekOnMove();
+}
+
+export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
+	oninit({ attrs, state }) {
+		overrideSurface('projector');
+		applySurface(document.documentElement, 'projector');
+		state.seq = null;
+		state.largeQr = false;
+		state.stops = [
+			watchNeedsGame(attrs.main.statementId, 'teacher'),
+			onFullscreenChange(() => m.redraw()),
+		];
+	},
+	onremove({ state }) {
+		for (const stop of state.stops) stop();
+		closePeek();
+		overrideSurface(null);
+		applySurfaceOf(document.documentElement, m.route.get());
+	},
+	view({ attrs: { main }, state }) {
+		const { game } = needsStore;
+		if (!game) return m('.needs-game', waitingForGame());
+		followStep(state, game);
+		const status = lessonStatusOfMain(main);
+		const held = status === 'paused' || status === 'ended';
+		const code = readClassCode(main);
+		const joinUrl = studentJoinUrl(window.location.origin, main.statementId);
+		const counts = classState.rosterLoaded ? countClass(classState.roster) : null;
+		const stage = { main, game, counts, joinUrl, code };
+		const lateUrl = game.stepIndex > 0 && status !== 'ended' ? joinUrl : undefined;
+
+		return m('.needs-game', { 'data-step': stepAt(game)?.key, 'data-status': status }, [
+			m(
+				StageFrame,
+				{ title: stageTitle(game, status), game: held ? undefined : game, lateUrl },
+				state.largeQr
+					? m(JoinPanel, { joinUrl, code })
+					: held
+						? m(QuestionStage, { key: status, ...stage })
+						: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
+			),
+			failureBanner(),
+			m(NavBar, {
+				game,
+				status,
+				counts,
+				peeked: peekedStep(),
+				onShowQr: () => (state.largeQr = !state.largeQr),
+			}),
+			m(ConfirmDialog),
+		]);
+	},
+};

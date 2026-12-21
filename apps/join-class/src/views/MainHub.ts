@@ -12,6 +12,7 @@ import {
 import { checkAdminStatus, isAdmin, probeAdminSubscription } from '@/lib/admin';
 import { initServerClock } from '@/lib/classroom/serverClock';
 import { prefetchFirstStepChunk } from '@/views/student/prefetchSteps';
+import { isNeedsGame } from '@/lib/needs/kind';
 import { t } from '@/lib/i18n';
 import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
 import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/lib/entryProgress';
@@ -159,7 +160,8 @@ async function startHub(): Promise<void> {
 			cancelEntry();
 			m.redraw();
 		});
-		subUnsub = subscribeSubQuestions(mainId);
+		// A needs game keeps its question on its own doc.
+		if (!isNeedsGame(main)) subUnsub = subscribeSubQuestions(mainId);
 	} catch (err) {
 		if (stale()) return;
 		console.error('[MainHub] Failed to load:', err);

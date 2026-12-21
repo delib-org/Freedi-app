@@ -2784,6 +2784,7 @@ service cloud.firestore {
       function classFieldValuesOk() {
         let d = request.resource.data;
         return (!('proposalRepliesReadAt' in d) || d.proposalRepliesReadAt is number) &&
+               (!('needsReadyAt' in d) || d.needsReadyAt is number) &&
                (!('side' in d) || (d.side is number && d.side >= 0 && d.side <= 100)) &&
                (!('camp' in d) || d.camp in ['a', 'center', 'b']) &&
                (!('decisionSupport' in d) ||
