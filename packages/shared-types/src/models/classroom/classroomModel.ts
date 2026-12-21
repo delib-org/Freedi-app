@@ -225,6 +225,8 @@ export const ClassSubscriptionFieldsSchema = {
 	tableId: optional(string()),
 	/** Needs game: the step key the class was at when this student was seated late. Server-written. */
 	joinedStepKey: optional(string()),
+	/** Needs game: when this phone had the whole game loaded (ms). Student-written, once. */
+	needsReadyAt: optional(number()),
 	/** IA 22: when the student last opened the replies on their own proposal (ms). Student-written. */
 	proposalRepliesReadAt: optional(number()),
 	/**

@@ -23,6 +23,7 @@ export const ENTRY_STAGES = [
 	'signedIn',
 	'codeResolved',
 	'lessonRead',
+	'gameRead',
 	'firstStepScreen',
 ] as const;
 
@@ -33,6 +34,9 @@ const PAGE_STAGES: readonly EntryStage[] = ['scriptStart', 'languageReady', 'app
 
 /** `codeResolved` exists only when the student typed or scanned a six-digit code. */
 const CODE_ONLY_STAGES: readonly EntryStage[] = ['codeResolved'];
+
+/** `gameRead` exists only in a needs game, whose step is on a doc of its own. */
+const GAME_ONLY_STAGES: readonly EntryStage[] = ['gameRead'];
 
 /** How the student came: a link (`/m/`), a typed or scanned code (`/c/`), or the code box and then a code. */
 export type EntryKind = 'link' | 'code' | 'typedCode';
@@ -96,9 +100,11 @@ export function readConnection(): ConnectionInfo {
 export function stuckStageOf(
 	stages: Partial<Record<EntryStage, number>>,
 	kind: EntryKind,
+	readsGame = false,
 ): EntryStage | null {
 	for (const stage of ENTRY_STAGES) {
 		if (kind === 'link' && CODE_ONLY_STAGES.includes(stage)) continue;
+		if (!readsGame && GAME_ONLY_STAGES.includes(stage)) continue;
 		if (stages[stage] === undefined) return stage;
 	}
 
@@ -111,6 +117,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 	let kind: EntryKind | null = null;
 	let startedAt = 0;
 	let sent = false;
+	let readsGame = false;
 	const endListeners = new Set<() => void>();
 
 	function notifyEnd(): void {
@@ -145,6 +152,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 			if (value !== undefined) kept[stage] = value;
 		}
 		marks = kept;
+		readsGame = false;
 		kind = entryKind;
 		sent = false;
 		startedAt = entryKind === 'typedCode' ? Math.round(deps.now()) : 0;
@@ -156,13 +164,18 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 		deps.send({
 			kind,
 			outcome,
-			stuckAt: outcome === 'ok' ? null : stuckStageOf(marks, kind),
+			stuckAt: outcome === 'ok' ? null : stuckStageOf(marks, kind, readsGame),
 			stages: { ...marks },
 			appCheck,
 			totalMs: Math.max(0, Math.round(deps.now()) - startedAt),
 			connection: deps.connection(),
 		});
 		notifyEnd();
+	}
+
+	/** The lesson is a needs game: its game doc is one more thing this entry waits for. */
+	function expectGame(): void {
+		readsGame = true;
 	}
 
 	/** The student sees the first screen of the game. */
@@ -192,7 +205,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 		return kind !== null && !sent;
 	}
 
-	return { mark, markAppCheck, begin, finish, fail, cancel, isActive, onEnd, reached };
+	return { mark, markAppCheck, begin, expectGame, finish, fail, cancel, isActive, onEnd, reached };
 }
 
 /**
@@ -214,6 +227,7 @@ const tracer = createEntryTracer({
 export const markEntryStage = tracer.mark;
 export const markAppCheckOutcome = tracer.markAppCheck;
 export const beginEntry = tracer.begin;
+export const expectGameRead = tracer.expectGame;
 export const failEntry = tracer.fail;
 export const cancelEntry = tracer.cancel;
 export const isEntryActive = tracer.isActive;

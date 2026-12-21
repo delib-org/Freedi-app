@@ -1,0 +1,90 @@
+// =============================================================================
+// Needs game — the step clock: a pill of words and digits, and on phones a bar
+// of the time that is left. The host screen sets --clock-size (the digits).
+// Readable without the night look (solid look, high contrast).
+// =============================================================================
+
+@use '../look-scope' as *;
+
+.needs-clock {
+	--clock-size: 22px;
+	color: var(--ink);
+
+	&__line {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4em;
+		font-size: calc(var(--clock-size) * 0.72);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	&__digits {
+		font-size: var(--clock-size);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+
+	&__bar {
+		overflow: hidden;
+		block-size: 10px;
+		margin-block-start: 6px;
+		border-radius: 999px;
+		background: var(--paper-line);
+	}
+
+	// The fill only shrinks (transform), so nothing on the page moves with it.
+	&__fill {
+		display: block;
+		block-size: 100%;
+		border-radius: inherit;
+		background: currentColor;
+		transform: scaleX(var(--share, 0));
+		transform-origin: left center;
+		transition: transform 0.25s linear;
+	}
+
+	&__spoken {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	&--ending &__digits,
+	&--over &__label {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+}
+
+[dir='rtl'] .needs-clock__fill {
+	transform-origin: right center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-clock__fill {
+		transition: none;
+	}
+}
+
+#{$night} .needs-clock,
+#{$night-projector} .needs-clock {
+	color: var(--night-on-sky);
+}
+
+#{$night} .needs-clock__bar {
+	background: var(--night-well);
+	box-shadow: var(--night-well-inset);
+}
+
+#{$night} .needs-clock__fill {
+	background: var(--night-panel-frame);
+}
+
+#{$night} .needs-clock--ending .needs-clock__fill {
+	background: var(--night-primary-mid);
+}

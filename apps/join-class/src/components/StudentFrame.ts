@@ -48,7 +48,7 @@ function segmentState(index: number, current: number): SegmentState {
  * look (_game.scss); the solid look hides it. The stage name is the heading, so
  * the meter is decoration (aria-hidden) and the words say the same thing.
  */
-function stepProgress(progress: StageProgress): m.Vnode {
+export function stepProgress(progress: StageProgress): m.Vnode {
 	const segments = Array.from({ length: progress.total }, (_, i) =>
 		m('span.frame__meter-segment', {
 			class: `frame__meter-segment--${segmentState(i + 1, progress.n)}`,

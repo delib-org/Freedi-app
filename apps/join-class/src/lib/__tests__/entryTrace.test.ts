@@ -173,3 +173,29 @@ describe('entry trace', () => {
 		);
 	});
 });
+
+describe('the game read', () => {
+	it('is waited for only in a needs game', () => {
+		const before = { scriptStart: 1, languageReady: 1, appCheck: 1, signedIn: 1, lessonRead: 1 };
+		const marks = Object.fromEntries(
+			ENTRY_STAGES.filter((stage) => stage !== 'gameRead' && stage !== 'firstStepScreen').map(
+				(stage) => [stage, 1],
+			),
+		);
+		expect(stuckStageOf({ ...marks, ...before }, 'link')).toBe('firstStepScreen');
+		expect(stuckStageOf({ ...marks, ...before }, 'link', true)).toBe('gameRead');
+	});
+
+	it('names it as the stage a needs game got stuck at', () => {
+		const { tracer, sent } = setup();
+		tracer.begin('link');
+		for (const stage of ENTRY_STAGES) {
+			if (stage === 'gameRead') break;
+			if (stage === 'appCheck') tracer.markAppCheck('token');
+			else tracer.mark(stage);
+		}
+		tracer.expectGame();
+		tracer.fail('timeout');
+		expect(sent[0].stuckAt).toBe('gameRead');
+	});
+});

@@ -268,6 +268,7 @@ export const CLASS_LISTENER_KINDS = {
 	roster: 'classRoster',
 	registration: 'classRegistration',
 	registrationCounter: 'classRegistrationCounter',
+	needsGame: 'classNeedsGame',
 } as const;
 
 /** Test-only: number of live listeners in the registry. */

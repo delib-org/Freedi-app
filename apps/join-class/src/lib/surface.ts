@@ -66,6 +66,20 @@ export function applySurface(target: SurfaceTarget, surface: Surface | null): vo
 	}
 }
 
+let override: Surface | null = null;
+
+/**
+ * A screen that is not on its route's surface: the teacher's needs-game screen is the class's
+ * stage too, so it wears the projector's look on the console's route. Null gives the route back.
+ */
+export function overrideSurface(surface: Surface | null): void {
+	override = surface;
+}
+
+export function overriddenSurface(): Surface | null {
+	return override;
+}
+
 /** Apply the surface of a path or route pattern. */
 export function applySurfaceOf(target: SurfaceTarget, path: string): void {
 	applySurface(target, surfaceOf(path));

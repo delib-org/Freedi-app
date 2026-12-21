@@ -56,6 +56,8 @@ export interface ClassState {
 	sideLock: ClassSideLock | null;
 	/** Every subscription of the workspace (teacher / projector), without any side. */
 	roster: RosterSubscription[];
+	/** Teacher: the roster has been read at least once (before that an empty list means nothing). */
+	rosterLoaded: boolean;
 }
 
 export const classState: ClassState = {
@@ -67,6 +69,7 @@ export const classState: ClassState = {
 	mySide: null,
 	sideLock: null,
 	roster: [],
+	rosterLoaded: false,
 };
 
 /**
@@ -128,6 +131,7 @@ export function resetClassState(mainId: string | null = null): void {
 	classState.mySide = null;
 	classState.sideLock = null;
 	classState.roster = [];
+	classState.rosterLoaded = false;
 }
 
 /** What the phone sees now, for its one-time lines (IA 18.2); null before the lesson loads. */
@@ -171,6 +175,8 @@ export interface ClassWatchOptions {
 	 * connected lesson, where everyone comes in through the name gate (`classArriveByName`).
 	 */
 	autoJoin?: boolean;
+	/** Student role: follow the lesson's side lock. False in a needs game, which has none. */
+	sideLock?: boolean;
 }
 
 /**
@@ -253,12 +259,25 @@ function startWatching(
 				mainId,
 				(subs) => {
 					classState.roster = subs;
+					classState.rosterLoaded = true;
 					m.redraw();
 				},
 				onError,
 			),
 		);
 	} else {
+		if (options.sideLock !== false) {
+			stops.push(
+				listenSideLock(
+					mainId,
+					(lock) => {
+						classState.sideLock = lock;
+						m.redraw();
+					},
+					onError,
+				),
+			);
+		}
 		if (options.autoJoin !== false) void ensureMemberSubscription(mainId).catch(() => undefined);
 		stops.push(
 			startStudentNotices(readNoticeSnapshot),
@@ -266,14 +285,6 @@ function startWatching(
 				mainId,
 				(side) => {
 					classState.mySide = side;
-					m.redraw();
-				},
-				onError,
-			),
-			listenSideLock(
-				mainId,
-				(lock) => {
-					classState.sideLock = lock;
 					m.redraw();
 				},
 				onError,

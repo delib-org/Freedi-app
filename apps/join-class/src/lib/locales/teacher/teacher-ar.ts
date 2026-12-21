@@ -7,6 +7,7 @@ import planSettings from '../planSettings/ar';
 import classBar from '../classBar/ar';
 import permanentDelete from '../permanentDelete/ar';
 import teacherHome from '../teacherHome/ar';
+import needsTeacher from '../needsTeacher/ar';
 
 const teacherAr: Record<string, string> = {
 	...consoleUi,
@@ -15,6 +16,7 @@ const teacherAr: Record<string, string> = {
 	...classBar,
 	...permanentDelete,
 	...teacherHome,
+	...needsTeacher,
 };
 
 export default teacherAr;
