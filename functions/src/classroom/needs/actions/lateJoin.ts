@@ -1,0 +1,66 @@
+import type { Firestore } from 'firebase-admin/firestore';
+import { NEEDS_REFUSAL, Role, seatsLatecomers } from '@freedi/shared-types';
+import type { ClassNeedsResponse, Rng, StatementSubscription } from '@freedi/shared-types';
+import { subscriptionRef } from '../../classroomAccess';
+import { ClassroomError } from '../../classroomErrors';
+import { isLive } from '../engine/live';
+import { mixKeyOf } from '../seams/resolve';
+import type { LateInput } from '../seams/types';
+import { seatOne } from '../seats/seatPlan';
+import { readSeats, readStudents, writeSeats } from '../seats/seatStore';
+
+/**
+ * A student who comes after the class was divided: keeps their answer to what the groups are
+ * mixed by, and seats them, in one write. Asking twice finds them seated and changes nothing.
+ */
+export async function lateJoin(
+	firestore: Firestore,
+	{ mainId, uid, now }: { mainId: string; uid: string; now: number },
+	input: LateInput,
+	rng: Rng = Math.random,
+): Promise<ClassNeedsResponse> {
+	const subRef = subscriptionRef(firestore, mainId, uid);
+
+	return firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
+		const [seats, students, subSnap] = await Promise.all([
+			readSeats(tx, firestore, mainId),
+			readStudents(tx, firestore, mainId),
+			tx.get(subRef),
+		]);
+		const { game, tables } = seats;
+		const sub = subSnap.data() as StatementSubscription | undefined;
+		if (sub?.role !== Role.member) {
+			throw new ClassroomError('permission-denied', 'Join the lesson first');
+		}
+		const mine = tables.find(({ memberUids }) => memberUids.includes(uid));
+		if (mine) {
+			if (sub.tableId !== mine.tableId) tx.update(subRef, { tableId: mine.tableId });
+
+			return { ok: true, seq: game.seq };
+		}
+		if (!isLive(game)) return { ok: false, reason: NEEDS_REFUSAL.notLive };
+		if (!seatsLatecomers(game)) return { ok: false, reason: NEEDS_REFUSAL.notNow };
+
+		const mixKey = mixKeyOf(game);
+		const answer = mixKey.readLate(input);
+		const buckets = new Map(
+			await mixKey.bucketsOf(firestore, mainId, students, (...refs) => tx.getAll(...refs)),
+		);
+		if (answer) buckets.set(uid, answer);
+		const next = seatOne(tables, uid, buckets, mixKey.bucketOrder, {
+			mainId,
+			size: game.plan.rules.tableSize,
+			now,
+			rng,
+		});
+		if (answer) mixKey.storeLate(tx, firestore, { mainId, uid, now }, answer);
+		writeSeats(tx, firestore, seats, next.tables, now);
+		tx.update(subRef, {
+			tableId: next.tableId,
+			joinedStepKey: game.plan.steps[game.stepIndex].key,
+			lastUpdate: now,
+		});
+
+		return { ok: true, seq: game.seq };
+	});
+}

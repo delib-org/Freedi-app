@@ -6,6 +6,7 @@ import {
 	speakerFromClock,
 	startClock,
 	stopClock,
+	lateCountOf,
 } from '../models/classroom/needs';
 
 const START = 5_000_000;
@@ -175,5 +176,21 @@ describe('needs speaking', () => {
 			expect(speakerFromClock(clock, START + 3 * MIN + 1_000, MIN, three).openTalk).toBe(true);
 			expect(speakerFromClock(clock, START + MIN, MIN, three).speakerUid).toBe('u2');
 		});
+	});
+});
+
+describe('lateCountOf', () => {
+	const members = ['a', 'b', 'late'];
+
+	it('counts the last members seated after the class entered the part', () => {
+		expect(lateCountOf(members, { late: 200 }, 100)).toBe(1);
+		expect(lateCountOf(members, { late: 200 }, 200)).toBe(0);
+		expect(lateCountOf(members, { b: 150, late: 200 }, 100)).toBe(2);
+	});
+
+	it('counts nobody when nobody was late, or when the game is older than the field', () => {
+		expect(lateCountOf(members, undefined, 100)).toBe(0);
+		expect(lateCountOf(members, { a: 200 }, 100)).toBe(0);
+		expect(lateCountOf(members, { late: 200 }, undefined)).toBe(0);
 	});
 });

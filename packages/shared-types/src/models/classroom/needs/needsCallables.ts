@@ -21,6 +21,10 @@ export const NEEDS_REFUSAL = {
 	empty: 'empty',
 	language: 'language',
 	unplanned: 'plan-not-ready',
+	/** A group already writes its proposal, so the class is not divided again. */
+	groupsWrite: 'groups-write',
+	/** Another member holds the pen. */
+	penTaken: 'pen-taken',
 } as const;
 
 export type NeedsRefusal = string;
@@ -46,6 +50,7 @@ export type ClassNeedsTeacherRequest =
 	| { action: 'editNeed'; mainId: string; needId: string; text: string }
 	| { action: 'showVideo'; mainId: string; videoIndex: number }
 	| { action: 'hideProposal'; mainId: string; tableId: string; hidden: boolean }
+	| { action: 'seatAgain'; mainId: string }
 	| { action: 'freePen'; mainId: string; tableId: string }
 	| { action: 'moveStudent'; mainId: string; uid: string; toTableId: string };
 
@@ -54,6 +59,8 @@ export type ClassNeedsStudentRequest =
 	| { action: 'sendNeed'; mainId: string; text: string }
 	| { action: 'check'; mainId: string; tableId: string; body: ProposalBody }
 	| { action: 'send'; mainId: string; tableId: string; body: ProposalBody }
+	| { action: 'claimPen'; mainId: string; tableId: string }
+	| { action: 'releasePen'; mainId: string; tableId: string }
 	/** A latecomer: the mix key through the seam (a side, 0..100), and the three needs when the board exists. */
 	| { action: 'lateJoin'; mainId: string; side?: number; ranked?: string[] };
 

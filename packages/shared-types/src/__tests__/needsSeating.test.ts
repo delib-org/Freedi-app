@@ -1,4 +1,10 @@
-import { dealByBucket, seatLate, shuffled, tableCountFor } from '../models/classroom/needs';
+import {
+	dealByBucket,
+	seatLate,
+	seatsLatecomers,
+	shuffled,
+	tableCountFor,
+} from '../models/classroom/needs';
 import type { BucketStudent, DealtTable } from '../models/classroom/needs';
 import { randInt, seededRng } from './helpers/seededRng';
 
@@ -244,5 +250,36 @@ describe('needs seating', () => {
 		it('no tables: null', () => {
 			expect(seatLate([], 'a')).toBeNull();
 		});
+	});
+});
+
+describe('seatsLatecomers', () => {
+	const steps = ['waiting', 'opening', 'mixKeyInput', 'seating', 'needsInput', 'results'].map(
+		(type) => ({ type }),
+	);
+	const at = (stepIndex: number, groups: number): boolean =>
+		seatsLatecomers({
+			plan: { steps },
+			stepIndex,
+			groups: Array.from({ length: groups }),
+		} as unknown as Parameters<typeof seatsLatecomers>[0]);
+
+	it('seats once the groups are set, or the class is past the step that sets them', () => {
+		expect([0, 1, 2, 3, 4, 5].map((step) => at(step, 0))).toEqual([
+			false,
+			false,
+			false,
+			false,
+			true,
+			false,
+		]);
+		expect([0, 1, 2, 3, 4, 5].map((step) => at(step, 2))).toEqual([
+			false,
+			false,
+			true,
+			true,
+			true,
+			false,
+		]);
 	});
 });

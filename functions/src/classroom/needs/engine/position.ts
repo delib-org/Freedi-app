@@ -1,6 +1,5 @@
 import {
 	CLOCK_STATE,
-	NEEDS_GAME_STATUS,
 	PART_UNTIL,
 	WORK_STATUS,
 	clockForPart,
@@ -21,11 +20,9 @@ import type {
 import { handlerOf } from '../steps';
 import type { HandlerOf } from '../steps';
 import type { GameChange } from './gameRef';
+import { isLive } from './live';
 
 /** Pure: what the game doc becomes when the class moves, pauses or goes on. */
-
-export const isLive = (game: Pick<ClassNeedsGame, 'status'>): boolean =>
-	game.status === NEEDS_GAME_STATUS.live;
 
 /** An untimed part that only the teacher's press ends: the wait before the game. */
 export const waitsForTeacher = (part: GamePlanPart): boolean =>
@@ -89,6 +86,7 @@ export function movedTo(
 		stepIndex: to.stepIndex,
 		partIndex: to.partIndex,
 		seq: game.seq + 1,
+		enteredAt: now,
 		...(isLive(game) ? { clock, clockHeld: undefined } : heldClock(clock, now)),
 		work:
 			closes || works

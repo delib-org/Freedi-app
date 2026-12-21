@@ -59,6 +59,9 @@ export const NEEDS_GAME_STATUS = { live: 'live', paused: 'paused', ended: 'ended
 /** How the results were reached. */
 export const RESULTS_BASIS = { comparison: 'comparison', none: 'none' } as const;
 
+/** How many group names the locale files hold, in one order in every language. */
+export const GROUP_NAME_COUNT = 24;
+
 export const GameGroupSchema = object({
 	tableId: string(),
 	n: number(),
@@ -122,6 +125,8 @@ export const ClassNeedsGameSchema = object({
 	/** +1 on every write that changes step, part or clock. The nudge's guard. */
 	seq: number(),
 	clock: GameClockSchema,
+	/** When the class entered this part (ms). Stopping the clock never shifts it, unlike `clock.partStartedAt`. */
+	enteredAt: optional(number()),
 	/** The lesson's pause or end stopped the clock, not the teacher's button: resuming runs it again. */
 	clockHeld: optional(boolean()),
 	/** Present while, and after, the server works for this position; absent when it owes nothing. */
