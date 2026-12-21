@@ -1,15 +1,8 @@
 import { afterLoad } from '@/lib/deferWork';
 import type { EntryTraceReport } from '@/lib/entryTrace';
-import {
-	isFirestoreInternalCrash,
-	isLocalRuntime,
-	isTransientAuthNetworkError,
-} from '@freedi/shared-utils';
-
-/** Substring identifying join's Firebase bundle — see manualChunks in
- *  vite.config.ts. Note it is `firebase-`, not the main app's
- *  `vendor-firebase`, which is why this check cannot be copy-pasted. */
-const FIREBASE_CHUNK_NAMES = ['firebase-'] as const;
+import { isLocalRuntime } from '@freedi/shared-utils';
+import { isNoise } from '@/lib/sentryNoise';
+import { scrubBreadcrumb, scrubEvent } from '@/lib/sentryScrub';
 
 /** Error reporting, kept off the first-paint critical path.
  *
@@ -95,73 +88,10 @@ function sentryOptions(dsn: string): SentryOptions {
 			tags: { app: 'join-class' },
 		},
 		beforeSend(event, hint) {
-			const error = hint.originalException;
-
-			if (error instanceof Error && error.message?.includes('cancelled')) {
-				return null;
-			}
-
-			const firebaseErr = error as { name?: string; code?: string } | undefined;
-			if (firebaseErr?.name === 'FirebaseError' && firebaseErr?.code === 'unavailable') {
-				return null;
-			}
-
-			if (error instanceof Error) {
-				const msg = error.message;
-				if (
-					msg.includes('IndexedDB') ||
-					msg.includes('indexedDB') ||
-					msg.includes('backing store for indexedDB') ||
-					error.name === 'IndexedDbTransactionError' ||
-					error.name === 'UnknownError' ||
-					error.name === 'QuotaExceededError'
-				) {
-					return null;
-				}
-			}
-
-			const exceptionValues = event.exception?.values;
-			if (
-				exceptionValues?.some((exc) => {
-					const val = `${exc.type ?? ''}: ${exc.value ?? ''}`;
-
-					return (
-						val.includes('IndexedDB') ||
-						val.includes('indexedDB') ||
-						val.includes('backing store') ||
-						val.includes('QuotaExceededError') ||
-						exc.type === 'UnknownError' ||
-						exc.type === 'IndexedDbTransactionError'
-					);
-				})
-			) {
-				return null;
-			}
-
-			// The Firestore SDK's internal persistence crashes ("INTERNAL
-			// ASSERTION FAILED (ID: b815)" and friends). Raised from inside the
-			// minified bundle when its local target/persistence layer gets into a
-			// bad state; not fixable from app code and repeats dozens of times in
-			// a bad session.
-			if (
-				isFirestoreInternalCrash(event, error, {
-					firebaseChunkNames: FIREBASE_CHUNK_NAMES,
-				})
-			) {
-				return null;
-			}
-
-			// Offline / flaky network / ad-blocked identitytoolkit.
-			if (isTransientAuthNetworkError(event, error)) {
-				return null;
-			}
-
-			if (!event.exception && !event.message) {
-				return null;
-			}
-
-			return event;
+			return isNoise(event, hint) ? null : scrubEvent(event);
 		},
+		beforeSendTransaction: scrubEvent,
+		beforeBreadcrumb: scrubBreadcrumb,
 		ignoreErrors: [
 			'top.GLOBALS',
 			'ResizeObserver loop limit exceeded',
