@@ -59,6 +59,8 @@ Approved by Tal on 2026-12-21 (he answered "1. מקובל 2. כן 3. כן 4. כ�
 | T3 | **Take the per-IP rate limit off `classResolveCode`**, or count per lesson code instead | A whole class shares one IP address, so this limit hits exactly the classroom. Abuse protection on this function becomes weaker; the per-user and global limits stay |
 | T4 | **Resolve the lesson code without a cloud function** (one direct read of a public code document), if security review allows | Fastest option, removes the cold start entirely. It was a direct read once and was moved to a function; the reason needs checking before going back |
 
+**T4 checked the same day and dropped.** The comments in `functions/src/classroom/fn_classResolveCode.ts` say the lookup was moved into a function on purpose (security audit S9, pen test M-3), so the direct read does not come back. The QR already skips the function: `studentJoinUrl` returns `/m/{mainId}`. Keep it that way; only students who type the six digits pay for the function. Not traced: whether the projector's QR uses the same helper.
+
 ## Order of work
 
 S1 and S2 first (small, and they tell us the truth). Then S3 to S6 together. T1 to T4 are approved and follow; T4 starts with a check of why the code lookup was moved into a function. S7 closes the work. S8 belongs to the new game's build.
