@@ -50,6 +50,7 @@ describe('runOwedWork', () => {
 	it('keeps a close that is still owed when the teacher moves on, unless that step is entered again', async () => {
 		const world = new NeedsWorld();
 		world.enter('needs', 1, T0);
+		world.setGame({ groups: [{ tableId: 'm1--1', n: 1, nameIndex: 0, size: 3 }] });
 		const handlers = withHandlers({
 			needsInput: { close: async () => undefined },
 			needsPick: { close: async () => undefined },

@@ -7,22 +7,36 @@ import { RATE_BUDGETS } from '../../config/rateBudgets';
 import { requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
+import { lateJoin } from './actions/lateJoin';
+import { claimPen, releasePen } from './actions/pen';
 import { nudge } from './nudge';
 
 /**
- * `classNeedsStudent`: what a phone asks of a needs game. Today only the nudge, which
- * needs no membership check: it can move the class only when the server's own clock is
- * over, so an outsider gains nothing by sending it.
+ * `classNeedsStudent`: what a phone asks of a needs game. The nudge needs no membership
+ * check: it can move the class only when the server's own clock is over, so an outsider
+ * gains nothing by sending it. Every other action checks who asks.
  */
 export async function needsStudent(
 	firestore: Firestore,
+	uid: string,
 	req: ClassNeedsStudentRequest,
 	now: () => number = Date.now,
 ): Promise<ClassNeedsResponse> {
 	const mainId = requireId(req?.mainId, 'mainId');
-	if (req.action !== 'nudge') throw new ClassroomError('invalid-argument', 'Unknown game action');
+	switch (req.action) {
+		case 'nudge':
+			return nudge(firestore, mainId, req.expectedSeq, now());
+		case 'lateJoin':
+			return lateJoin(firestore, { mainId, uid, now: now() }, { side: req.side });
+		case 'claimPen':
+		case 'releasePen': {
+			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), now: now() };
 
-	return nudge(firestore, mainId, req.expectedSeq, now());
+			return (req.action === 'claimPen' ? claimPen : releasePen)(firestore, uid, press);
+		}
+		default:
+			throw new ClassroomError('invalid-argument', 'Unknown game action');
+	}
 }
 
 export const classNeedsStudent = onCall(
@@ -39,7 +53,7 @@ export const classNeedsStudent = onCall(
 				'mainId',
 			);
 
-			return await needsStudent(db, request.data);
+			return await needsStudent(db, uid, request.data);
 		} catch (error) {
 			throw toHttpsError(error, {
 				operation: 'classroom.classNeedsStudent',

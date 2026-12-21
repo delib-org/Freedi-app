@@ -173,6 +173,7 @@ describe('classNeedsStudent', () => {
 	const nudge = (world: NeedsWorld, now: number, expectedSeq: unknown = world.game().seq) =>
 		needsStudent(
 			world.firestore,
+			STUDENT,
 			{ action: 'nudge', mainId: MAIN, expectedSeq } as ClassNeedsStudentRequest,
 			() => now,
 		);
@@ -196,7 +197,7 @@ describe('classNeedsStudent', () => {
 		const world = new NeedsWorld();
 		await expect(nudge(world, T0, 'x')).rejects.toMatchObject({ code: 'invalid-argument' });
 		await expect(
-			needsStudent(world.firestore, {
+			needsStudent(world.firestore, STUDENT, {
 				action: 'start',
 				mainId: MAIN,
 			} as unknown as ClassNeedsStudentRequest),

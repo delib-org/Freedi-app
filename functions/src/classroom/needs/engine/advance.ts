@@ -2,7 +2,8 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { isDue } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import { changeGame } from './gameRef';
-import { advanced, isLive } from './position';
+import { isLive } from './live';
+import { advanced } from './position';
 
 /**
  * The one mover of a needs game when time runs out (architecture 3.2). The teacher's

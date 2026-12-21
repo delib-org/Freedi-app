@@ -58,6 +58,20 @@ const words: Record<string, string> = {
 	'needs.refusal.no_comparison': 'עוד לא הייתה השוואה, אז אין תוצאות להראות',
 	'needs.refusal.not_live': 'המשחק לא פעיל עכשיו',
 	'needs.refusal.other': 'אי אפשר לעבור עכשיו. הכיתה נשארה באותו שלב',
+	'needs.status.seated': '{{k}} מתוך {{n}} בקבוצות',
+	'needs.stage.groups_note':
+		'בכל קבוצה יושבים יחד תלמידים שבחרו צדדים שונים. מוצאים את השם ויושבים יחד.',
+	'needs.stage.talk_question': 'מה אתם צריכים מהפתרון?',
+	'needs.stage.ideas_question': 'איזה פתרון יענה על הצרכים?',
+	'needs.stage.speaking': 'השם המודגש מדבר עכשיו.',
+	'needs.sheet.move': 'העברה לקבוצה אחרת',
+	'needs.sheet.add': 'צירוף מי שבלי קבוצה',
+	'needs.sheet.free_pen': 'שחרור העט',
+	'needs.sheet.missing': 'הקבוצה הזאת כבר לא קיימת',
+	'needs.more.seat_again': 'חלוקה מחדש',
+	'needs.again.title': 'לחלק את הכיתה מחדש?',
+	'needs.again.body': 'כל התלמידים יעברו לקבוצות חדשות, עם שמות ושולחנות חדשים.',
+	'needs.refusal.groups_write': 'קבוצה כבר כותבת הצעה, אז אי אפשר לחלק מחדש',
 };
 
 export default words;

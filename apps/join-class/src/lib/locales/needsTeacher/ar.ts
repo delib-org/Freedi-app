@@ -58,6 +58,20 @@ const words: Record<string, string> = {
 	'needs.refusal.no_comparison': 'لم تُجرَ مقارنة بعد، فلا نتائج لعرضها',
 	'needs.refusal.not_live': 'اللعبة غير نشطة الآن',
 	'needs.refusal.other': 'لا يمكن الانتقال الآن. بقي الصف في الخطوة نفسها',
+	'needs.status.seated': '{{k}} من {{n}} في مجموعات',
+	'needs.stage.groups_note':
+		'في كل مجموعة طلاب اختاروا جوانب مختلفة. ابحثوا عن اسمكم واجلسوا معًا.',
+	'needs.stage.talk_question': 'ماذا تحتاجون من الحل؟',
+	'needs.stage.ideas_question': 'أي حل يلبّي الاحتياجات؟',
+	'needs.stage.speaking': 'الاسم المميّز يتحدث الآن.',
+	'needs.sheet.move': 'نقل إلى مجموعة أخرى',
+	'needs.sheet.add': 'إضافة من ليس في مجموعة',
+	'needs.sheet.free_pen': 'تحرير القلم',
+	'needs.sheet.missing': 'هذه المجموعة لم تعد موجودة',
+	'needs.more.seat_again': 'تقسيم من جديد',
+	'needs.again.title': 'تقسيم الصف من جديد؟',
+	'needs.again.body': 'سينتقل جميع الطلاب إلى مجموعات جديدة، بأسماء وطاولات جديدة.',
+	'needs.refusal.groups_write': 'هناك مجموعة تكتب اقتراحها، لذلك لا يمكن التقسيم من جديد',
 };
 
 export default words;

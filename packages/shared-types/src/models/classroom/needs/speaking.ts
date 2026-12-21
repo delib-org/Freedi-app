@@ -91,3 +91,25 @@ export function speakerFromClock(
 		endsAt: clock.endsAt,
 	});
 }
+
+/**
+ * How many members at the end of the group were seated after the class entered this part.
+ * Compared with the moment of entering, not with the clock's start, which moves when the
+ * teacher stops the clock.
+ */
+export function lateCountOf(
+	memberUids: readonly string[],
+	seatedAt: Readonly<Record<string, number>> | undefined,
+	enteredAt: number | undefined,
+): number {
+	if (!seatedAt || enteredAt === undefined) return 0;
+	let late = 0;
+	while (
+		late < memberUids.length &&
+		seatedAt[memberUids[memberUids.length - 1 - late]] > enteredAt
+	) {
+		late++;
+	}
+
+	return late;
+}

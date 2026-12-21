@@ -22,6 +22,42 @@ const words: Record<string, string> = {
 	'needs.side.saved': 'Gewählt. Ihr könnt es ändern, bis die Zeit um ist',
 	'needs.side.seated': 'Eure Wahl ist gespeichert. Die Gruppen stehen schon fest',
 	'needs.side.retrying': 'Eure Wahl ist auf dem Handy gespeichert. Wir senden erneut',
+	'needs.group.names':
+		'Drachen|Wölfe|Haie|Adler|Löwen|Tiger|Delfine|Blitze|Sterne|Füchse|Eulen|Bären|Panther|Wale|Stürme|Flammen|Raben|Schildkröten|Wellen|Felsen|Möwen|Steinböcke|Igel|Schwäne',
+	'needs.group.mine': 'Deine Gruppe',
+	'needs.group.mixed':
+		'In der Gruppe sitzen Schüler, die verschiedene Seiten gewählt haben. Wer was gewählt hat, bleibt privat.',
+	'needs.group.sit': 'Steht auf und setzt euch zusammen',
+	'needs.group.dealing': 'Wir teilen die Gruppen ein',
+	'needs.group.none': 'Noch keine Gruppe',
+	'needs.group.none_body': 'Die Lehrkraft sieht das. Gleich kommst du in eine Gruppe',
+	'needs.part.round': 'Sprechen',
+	'needs.part.write': 'Schreiben',
+	'needs.round.talk': 'Sprechrunde',
+	'needs.round.ideas': 'Ideenrunde',
+	'needs.round.talk_prompt':
+		'Erzähl der Gruppe, was du von der Lösung brauchst. Niemand unterbricht.',
+	'needs.round.ideas_prompt':
+		'Erzähl der Gruppe, welche Lösung du vorschlägst. Niemand unterbricht.',
+	'needs.round.each': 'Je {{time}}',
+	'needs.round.in': 'Zuhören. Du bist dran in {{time}}',
+	'needs.round.spoke': 'Zuhören. Du hast schon gesprochen',
+	'needs.round.after': 'Zuhören. Du bist nach der Runde dran',
+	'needs.round.all_spoke': 'Alle haben gesprochen',
+	'needs.round.open': 'Sprecht zusammen weiter, bis die Zeit um ist',
+	'needs.round.solo':
+		'Du bist allein in der Gruppe, deshalb gibt es keine Runde. Überleg schon, was du schreibst',
+	'needs.round.state.done': 'Fertig',
+	'needs.round.state.now': 'Jetzt',
+	'needs.round.state.next': 'In {{time}}',
+	'needs.round.state.after': 'Nach der Runde',
+	'needs.late.title': 'Du kommst später dazu.',
+	'needs.late.lead': 'Beantworte eine Frage und komm in eine Gruppe.',
+	'needs.late.joining': 'Du kommst in eine Gruppe',
+	'needs.late.retry': 'Einen Moment. Wir versuchen es weiter',
+	'needs.late.seated': 'Du bist jetzt in einer Gruppe',
+	'needs.late.sit': 'Setz dich zur Gruppe und mach bei dem mit, was sie gerade tut.',
+	'needs.late.go': 'Verstanden',
 };
 
 export default words;

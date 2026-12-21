@@ -65,6 +65,21 @@ const words: Record<string, string> = {
 	'needs.refusal.no_comparison': 'Es wurde noch nicht verglichen, also gibt es keine Ergebnisse',
 	'needs.refusal.not_live': 'Das Spiel läuft gerade nicht',
 	'needs.refusal.other': 'Gerade nicht möglich. Die Klasse bleibt beim selben Schritt',
+	'needs.status.seated': '{{k}} von {{n}} in Gruppen',
+	'needs.stage.groups_note':
+		'In jeder Gruppe sitzen Schüler, die verschiedene Seiten gewählt haben. Findet euren Namen und setzt euch zusammen.',
+	'needs.stage.talk_question': 'Was braucht ihr von der Lösung?',
+	'needs.stage.ideas_question': 'Welche Lösung erfüllt die Bedürfnisse?',
+	'needs.stage.speaking': 'Wer hervorgehoben ist, spricht gerade.',
+	'needs.sheet.move': 'In eine andere Gruppe',
+	'needs.sheet.add': 'Jemanden ohne Gruppe hinzufügen',
+	'needs.sheet.free_pen': 'Stift freigeben',
+	'needs.sheet.missing': 'Diese Gruppe gibt es nicht mehr',
+	'needs.more.seat_again': 'Neu einteilen',
+	'needs.again.title': 'Klasse neu einteilen?',
+	'needs.again.body': 'Alle kommen in neue Gruppen mit neuen Namen und Tischen.',
+	'needs.refusal.groups_write':
+		'Eine Gruppe schreibt schon ihren Vorschlag, deshalb geht das Neueinteilen nicht mehr',
 };
 
 export default words;

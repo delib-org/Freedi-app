@@ -8,6 +8,8 @@
  * doc or a subscription (brief D20).
  */
 
+import type { ClassNeedsGame } from './needsGameModel';
+
 /** Random source in [0, 1); injected so tests are deterministic. */
 export type Rng = () => number;
 
@@ -114,4 +116,21 @@ export function seatLate(tables: readonly LateSeatTable[], bucket: string): numb
 	const pool = lacking.length > 0 ? lacking : tables;
 
 	return [...pool].sort(bySize)[0].n;
+}
+
+/** Steps at which nobody is late: the groups are not needed there, or the game is over. */
+const NOT_LATE_AT: readonly string[] = ['waiting', 'opening', 'results'];
+
+/**
+ * True when a student without a group is a latecomer, seated on their own by the server:
+ * the groups are set, or the class is past the step that sets them.
+ */
+export function seatsLatecomers(
+	game: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'groups'>,
+): boolean {
+	const step = game.plan.steps[game.stepIndex];
+	if (!step || NOT_LATE_AT.includes(step.type)) return false;
+	const seating = game.plan.steps.findIndex(({ type }) => type === 'seating');
+
+	return game.groups.length > 0 || (seating >= 0 && game.stepIndex > seating);
 }

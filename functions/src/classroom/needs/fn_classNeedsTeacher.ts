@@ -8,15 +8,42 @@ import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess'
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { assertNotBeingDeleted } from '../deleteRemoved/lessonGate';
+import { moveStudent } from './actions/moveStudent';
+import { freePen } from './actions/pen';
 import { goToStep, openPart, pressClock, startGame } from './engine/teacherMoves';
 import type { MoveResult } from './engine/teacherMoves';
 import { runOwedWork } from './engine/work';
 import { nudge, requireIndex } from './nudge';
+import { seatAgain } from './seats/seatClass';
 
 /**
  * `classNeedsTeacher`: everything the teacher does to a needs game (architecture 3.3).
  * Lesson admins only. A thin router: one engine function per action.
  */
+
+/** What the teacher does to the groups: the class stays where it is. Null = another kind of action. */
+function performOnGroups(
+	firestore: Firestore,
+	mainId: string,
+	req: ClassNeedsTeacherRequest,
+	now: number,
+): Promise<ClassNeedsResponse> | null {
+	switch (req.action) {
+		case 'seatAgain':
+			return seatAgain(firestore, mainId, now);
+		case 'moveStudent':
+			return moveStudent(
+				firestore,
+				mainId,
+				{ uid: requireId(req.uid, 'uid'), toTableId: requireId(req.toTableId, 'toTableId') },
+				now,
+			);
+		case 'freePen':
+			return freePen(firestore, { mainId, tableId: requireId(req.tableId, 'tableId'), now });
+		default:
+			return null;
+	}
+}
 
 async function perform(
 	firestore: Firestore,
@@ -55,6 +82,9 @@ export async function needsTeacher(
 	const mainId = requireId(req?.mainId, 'mainId');
 	assertNotBeingDeleted(await assertWorkspaceAdmin(firestore, mainId, uid));
 	if (req.action === 'nudge') return nudge(firestore, mainId, req.expectedSeq, now());
+
+	const onGroups = performOnGroups(firestore, mainId, req, now());
+	if (onGroups) return onGroups;
 
 	const result = await perform(firestore, mainId, req, now());
 	if (result.ok) {

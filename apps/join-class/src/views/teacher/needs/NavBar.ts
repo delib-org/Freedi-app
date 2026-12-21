@@ -1,7 +1,7 @@
 import m from 'mithril';
 import type { ClassNeedsGame, LessonStatus } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
-import { hasFailedWork, stepNameKey } from '@/lib/needs/gameState';
+import { hasFailedWork, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { primaryOf } from '@/lib/needs/teacherMoves';
 import { changeLessonStatus } from '../consoleActions';
 import { planBack } from '../consoleBack';
@@ -143,7 +143,12 @@ export const NavBar: m.Component<NavBarAttrs> = {
 				ended
 					? m('p.needs-bar__status', { role: 'status' }, t('console.ended_banner'))
 					: statusLine(attrs),
-				m(MoreMenu, { mainId: game.mainId, status, onShowQr }),
+				m(MoreMenu, {
+					mainId: game.mainId,
+					status,
+					onShowQr,
+					canSeatAgain: !held && stepAt(game)?.type === 'seating' && game.groups.length > 0,
+				}),
 			]),
 			m('.needs-bar__group.needs-bar__group--do', ended ? wayBack(game) : controls(attrs)),
 		]);

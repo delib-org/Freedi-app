@@ -2,7 +2,8 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import type { ClassNeedsGame, Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../../classroomErrors';
 import { needsGameRef, toUpdate } from './gameRef';
-import { isLive, partAt, statusChange, waitsForTeacher } from './position';
+import { isLive } from './live';
+import { partAt, statusChange, waitsForTeacher } from './position';
 
 /** The needs game inside the transactions of its lesson: pause, end, remove, delete. */
 

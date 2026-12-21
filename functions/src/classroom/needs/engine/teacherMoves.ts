@@ -12,7 +12,8 @@ import { handlerOf } from '../steps';
 import type { HandlerOf } from '../steps';
 import { changeGame, needsGameRef } from './gameRef';
 import type { Decision } from './gameRef';
-import { advanced, entryOf, isLive, movedTo, partAt, waitsForTeacher } from './position';
+import { isLive } from './live';
+import { advanced, entryOf, movedTo, partAt, waitsForTeacher } from './position';
 
 /**
  * What the teacher may do to the clock and the step (architecture 3.3). Every change

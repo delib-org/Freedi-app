@@ -10,6 +10,7 @@ import {
 	optional,
 	picklist,
 	pipe,
+	record,
 	string,
 } from 'valibot';
 
@@ -131,6 +132,8 @@ export const ClassTableSchema = object({
 	n: number(),
 	/** Needs game: index into the group-name list of the locale files, so each device reads the name in its own language. Server-written. */
 	nameIndex: optional(number()),
+	/** Needs game: when a member was seated after the deal (ms), by uid. They speak after those who were there. Server-written. */
+	seatedAt: optional(record(string(), number())),
 	memberUids: array(string()),
 	noDeviceMembers: array(NoDeviceMemberSchema),
 	step: TableStepSchema,

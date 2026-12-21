@@ -63,6 +63,20 @@ const words: Record<string, string> = {
 	'needs.refusal.no_comparison': 'هنوز مقایسه‌ای نشده، پس نتیجه‌ای برای نمایش نیست',
 	'needs.refusal.not_live': 'بازی اکنون در جریان نیست',
 	'needs.refusal.other': 'اکنون نمی‌شود جابه‌جا شد. کلاس در همان مرحله ماند',
+	'needs.status.seated': '{{k}} از {{n}} در گروه‌ها',
+	'needs.stage.groups_note':
+		'در هر گروه دانش‌آموزانی هستند که سمت‌های متفاوتی انتخاب کرده‌اند. نام خود را پیدا کنید و کنار هم بنشینید.',
+	'needs.stage.talk_question': 'از راه‌حل چه نیازی دارید؟',
+	'needs.stage.ideas_question': 'کدام راه‌حل به نیازها پاسخ می‌دهد؟',
+	'needs.stage.speaking': 'نام پررنگ اکنون صحبت می‌کند.',
+	'needs.sheet.move': 'انتقال به گروه دیگر',
+	'needs.sheet.add': 'افزودن کسی که گروه ندارد',
+	'needs.sheet.free_pen': 'آزاد کردن قلم',
+	'needs.sheet.missing': 'این گروه دیگر وجود ندارد',
+	'needs.more.seat_again': 'گروه‌بندی دوباره',
+	'needs.again.title': 'کلاس دوباره گروه‌بندی شود؟',
+	'needs.again.body': 'همه به گروه‌های تازه با نام‌ها و میزهای تازه می‌روند.',
+	'needs.refusal.groups_write': 'گروهی در حال نوشتن پیشنهاد خود است، پس گروه‌بندی دوباره ممکن نیست',
 };
 
 export default words;

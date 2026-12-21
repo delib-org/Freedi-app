@@ -151,7 +151,7 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 			]);
 		}
 
-		if (isNeedsGame(main)) return needsGameScreen(main);
+		if (isNeedsGame(main)) return needsGameScreen(main, attrs.sheetN);
 
 		const step = getLessonStep();
 		// Step 1 has no "what they wrote" yet and no tabs to leave it by.

@@ -11,6 +11,7 @@ import { askConfirm } from '../ConfirmDialog';
 import { icon } from '../ConsoleIcon';
 import { changeLessonStatus } from '../consoleActions';
 import { Disclosure } from '../Disclosure';
+import { seatAgain } from './gameActions';
 
 /** What the teacher needs now and then: the large code, full screen, pausing and ending the game. */
 
@@ -18,6 +19,8 @@ export interface MoreMenuAttrs {
 	mainId: string;
 	status: LessonStatus;
 	onShowQr: () => void;
+	/** The class stands at the step that divides it, so it may be divided again. */
+	canSeatAgain: boolean;
 }
 
 export function askToEnd(mainId: string): void {
@@ -30,12 +33,22 @@ export function askToEnd(mainId: string): void {
 	});
 }
 
+function askToSeatAgain(mainId: string): void {
+	askConfirm({
+		title: t('needs.again.title'),
+		body: t('needs.again.body'),
+		yesLabel: t('needs.more.seat_again'),
+		destructive: false,
+		run: () => void seatAgain(mainId),
+	});
+}
+
 function toggleFullscreen(): void {
 	void (isFullscreen() ? exitFullscreen() : enterFullscreen());
 }
 
 export const MoreMenu: m.Component<MoreMenuAttrs> = {
-	view({ attrs: { mainId, status, onShowQr } }) {
+	view({ attrs: { mainId, status, onShowQr, canSeatAgain } }) {
 		const paused = status === 'paused';
 		const ended = status === 'ended';
 		const item = (label: string, run: () => void, close: () => void): m.Vnode =>
@@ -61,6 +74,9 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 				align: 'end',
 				content: (close) => [
 					ended ? null : item(t('needs.more.qr'), onShowQr, close),
+					canSeatAgain
+						? item(t('needs.more.seat_again'), () => askToSeatAgain(mainId), close)
+						: null,
 					fullscreenSupported()
 						? item(
 								t(isFullscreen() ? 'projector.fullscreen_exit' : 'projector.fullscreen'),

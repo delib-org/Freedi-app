@@ -12,6 +12,7 @@ import {
 import { t } from '@/lib/i18n';
 import { isBeforeStart } from '@/lib/needs/gameState';
 import { ProjectorQr, QR_WAITING_SIZE } from '../projector/ProjectorBand';
+import { GroupsStage } from './GroupsStage';
 import type { ClassCounts } from './statusLine';
 
 /** What the class sees on the stage at each step type. Class totals only, never one student. */
@@ -22,6 +23,8 @@ export interface StageAttrs {
 	counts: ClassCounts | null;
 	joinUrl: string;
 	code: string | undefined;
+	/** Opens one group's sheet. */
+	onGroup: (tableN: number) => void;
 }
 
 const CODE_GROUP = 3;
@@ -181,6 +184,7 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	const type = game.plan.steps[game.stepIndex]?.type;
 	if (type === 'waiting') return WaitingStage;
 	if (type === 'opening') return OpeningStage;
+	if (type === 'seating' || type === 'needsInput' || type === 'groupProposal') return GroupsStage;
 	if (type === 'mixKeyInput') return MIX_KEY_STAGES[game.plan.seams.mixKey] ?? QuestionStage;
 
 	return QuestionStage;

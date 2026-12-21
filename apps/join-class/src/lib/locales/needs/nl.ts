@@ -22,6 +22,41 @@ const words: Record<string, string> = {
 	'needs.side.saved': 'Gekozen. Je kunt het wijzigen tot de tijd om is',
 	'needs.side.seated': 'Je keuze is opgeslagen. De groepen zijn al ingedeeld',
 	'needs.side.retrying': 'Je keuze staat op de telefoon. We sturen opnieuw',
+	'needs.group.names':
+		'Draken|Wolven|Haaien|Adelaars|Leeuwen|Tijgers|Dolfijnen|Bliksems|Sterren|Vossen|Uilen|Beren|Panters|Walvissen|Stormen|Vlammen|Raven|Schildpadden|Golven|Rotsen|Meeuwen|Steenbokken|Egels|Zwanen',
+	'needs.group.mine': 'Jouw groep',
+	'needs.group.mixed':
+		'In de groep zitten leerlingen die verschillende kanten kozen. Wie wat koos blijft privé.',
+	'needs.group.sit': 'Sta op en ga bij elkaar zitten',
+	'needs.group.dealing': 'We maken de groepen',
+	'needs.group.none': 'Nog geen groep',
+	'needs.group.none_body': 'De docent ziet dit. Je komt zo in een groep',
+	'needs.part.round': 'Praten',
+	'needs.part.write': 'Schrijven',
+	'needs.round.talk': 'Spreekronde',
+	'needs.round.ideas': 'Ideeënronde',
+	'needs.round.talk_prompt':
+		'Vertel de groep wat jij van de oplossing nodig hebt. Niemand onderbreekt.',
+	'needs.round.ideas_prompt': 'Vertel de groep welke oplossing jij voorstelt. Niemand onderbreekt.',
+	'needs.round.each': 'Ieder {{time}}',
+	'needs.round.in': 'Luisteren. Jij bent over {{time}}',
+	'needs.round.spoke': 'Luisteren. Je hebt al gesproken',
+	'needs.round.after': 'Luisteren. Jij bent na de ronde',
+	'needs.round.all_spoke': 'Iedereen heeft gesproken',
+	'needs.round.open': 'Praat samen verder tot de tijd om is',
+	'needs.round.solo':
+		'Je bent alleen in de groep, dus er is geen ronde. Denk vast na over wat je schrijft',
+	'needs.round.state.done': 'Klaar',
+	'needs.round.state.now': 'Nu',
+	'needs.round.state.next': 'Over {{time}}',
+	'needs.round.state.after': 'Na de ronde',
+	'needs.late.title': 'Je komt later binnen.',
+	'needs.late.lead': 'Beantwoord één vraag en kom in een groep.',
+	'needs.late.joining': 'We zetten je in een groep',
+	'needs.late.retry': 'Een moment. We blijven proberen',
+	'needs.late.seated': 'Je zit nu in een groep',
+	'needs.late.sit': 'Ga bij de groep zitten en doe mee met wat ze nu doet.',
+	'needs.late.go': 'Begrepen',
 };
 
 export default words;

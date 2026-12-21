@@ -63,6 +63,21 @@ const words: Record<string, string> = {
 	'needs.refusal.no_comparison': 'There was no comparison yet, so there are no results to show',
 	'needs.refusal.not_live': 'The game is not running now',
 	'needs.refusal.other': "Can't move now. The class stayed at the same step",
+	'needs.status.seated': '{{k}} of {{n}} in groups',
+	'needs.stage.groups_note':
+		'Each group has students who chose different sides. Find your name and sit together.',
+	'needs.stage.talk_question': 'What do you need from the solution?',
+	'needs.stage.ideas_question': 'What solution would answer the needs?',
+	'needs.stage.speaking': 'The highlighted name is speaking now.',
+	'needs.sheet.move': 'Move to another group',
+	'needs.sheet.add': 'Add someone without a group',
+	'needs.sheet.free_pen': 'Free the pen',
+	'needs.sheet.missing': 'This group no longer exists',
+	'needs.more.seat_again': 'Divide again',
+	'needs.again.title': 'Divide the class again?',
+	'needs.again.body': 'All students will move to new groups, with new names and tables.',
+	'needs.refusal.groups_write':
+		'A group is already writing its proposal, so the class cannot be divided again',
 };
 
 export default words;

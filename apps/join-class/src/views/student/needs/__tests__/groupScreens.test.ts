@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import m from 'mithril';
+import type {
+	ClassNeedsGame,
+	ClassTable,
+	Statement,
+	StatementSubscription,
+} from '@freedi/shared-types';
+
+vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
+vi.mock('@/lib/needs/readiness', () => ({ markPhoneReady: vi.fn() }));
+vi.mock('@/lib/classroom/studentWrites', () => ({
+	setMySide: vi.fn(),
+	ensureMemberSubscription: vi.fn(),
+}));
+vi.mock('@/lib/user', async (original) => ({
+	...(await original<typeof import('@/lib/user')>()),
+	getUserState: () => ({ user: { uid: 'me' } }),
+}));
+vi.mock('../../c2/rosterWatch', () => ({
+	watchTableRoster: () => ({
+		subs: [
+			{ userId: 'me', user: { displayName: 'Maya' } },
+			{ userId: 'dana', user: { displayName: 'Dana' } },
+		],
+		ready: true,
+		sync: vi.fn(),
+		stop: vi.fn(),
+	}),
+}));
+const classNeedsStudent = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/needs/api', () => ({ classNeedsStudent, classNeedsTeacher: vi.fn() }));
+
+import { classState } from '@/lib/classroom/classState';
+import { t } from '@/lib/i18n';
+import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { needsStore } from '@/lib/needs/gameListeners';
+import { mountSmoke } from '@/views/__tests__/mountSmoke';
+import type { Mounted } from '@/views/__tests__/mountSmoke';
+import { NeedsStage } from '../NeedsStage';
+import { SEATED_CARD_MS, SEAT_GRACE_MS } from '../lateSeat';
+import { prefetchGame } from '../prefetch';
+import { NO_GROUP_AFTER_MS } from '../steps/Group';
+
+const main = { statementId: 'main1', statementSettings: {} } as unknown as Statement;
+const TABLE = 'main1--2';
+const groups = [{ tableId: TABLE, n: 2, nameIndex: 0, size: 2 }];
+const table = { tableId: TABLE, n: 2, nameIndex: 0, memberUids: ['me', 'dana'] } as ClassTable;
+
+describe('the phone of a student in a group', () => {
+	let mounted: Mounted;
+	const text = (): string => mounted.root.textContent ?? '';
+	const find = (id: string): HTMLElement | null =>
+		mounted.root.querySelector(`[data-testid="${id}"]`);
+	const show = (step: number, part = 0, change: Partial<ClassNeedsGame> = {}): void => {
+		const now = Date.now();
+		const game = gameAt(step, part, { groups, enteredAt: now, ...change });
+		needsStore.game = {
+			...game,
+			clock: {
+				...game.clock,
+				partStartedAt: now,
+				endsAt: now + game.clock.plannedMs,
+			},
+		};
+		mounted.redraw();
+	};
+	const seat = (tableId: string | undefined, change: Partial<StatementSubscription> = {}): void => {
+		classState.mySubscription = { userId: 'me', tableId, ...change } as StatementSubscription;
+		classState.table = tableId ? table : null;
+	};
+	const passes = async (ms: number): Promise<void> => {
+		await vi.advanceTimersByTimeAsync(ms);
+		mounted.redraw();
+	};
+
+	beforeEach(async () => {
+		await prefetchGame();
+		vi.useFakeTimers();
+		classNeedsStudent.mockReset().mockResolvedValue({ ok: true, seq: 1 });
+		classState.mySide = null;
+		Object.assign(needsStore, {
+			mainId: 'main1',
+			game: null,
+			live: true,
+			waitingSince: Date.now(),
+		});
+		mounted = mountSmoke(() => m(NeedsStage, { main }));
+	});
+	afterEach(() => {
+		mounted.unmount();
+		vi.useRealTimers();
+		seat(undefined);
+	});
+
+	it('shows the group, its table and its people, and keeps them on the badge', () => {
+		seat(TABLE);
+		show(3);
+		expect(find('needs-group')?.textContent).toContain('Dana');
+		expect(find('needs-badge')?.textContent).toContain(t('table.number', { n: 2 }));
+		show(4);
+		expect(find('needs-badge')?.textContent).toContain(t('table.number', { n: 2 }));
+	});
+
+	it('says that the class is being divided, and after a while that the teacher sees it', async () => {
+		seat(undefined);
+		show(3, 0, { groups: [] });
+		expect(find('needs-no-group')?.textContent).toBe(t('needs.group.dealing'));
+		await passes(NO_GROUP_AFTER_MS);
+		expect(find('needs-no-group')?.textContent).toContain(t('needs.group.none'));
+		expect(classNeedsStudent).not.toHaveBeenCalled();
+	});
+
+	it('tells whose minute it is, and sends nothing while the round runs', async () => {
+		seat(TABLE);
+		show(4);
+		expect(find('needs-speaker')?.textContent).toContain(t('turn.answer_mine'));
+		await passes(61_000);
+		expect(find('needs-speaker')?.textContent).toContain(
+			t('proposals.talk.speaking', { name: 'Dana' }),
+		);
+		await passes(60_000);
+		expect(find('needs-speaker')?.textContent).toContain(t('needs.round.all_spoke'));
+		expect(classNeedsStudent).not.toHaveBeenCalled();
+		show(4, 1);
+		expect(find('needs-speaker')).toBeNull();
+	});
+
+	it('a phone whose seat comes a moment after the groups never sees the late path', async () => {
+		seat(undefined, { sidePickedAt: 1 });
+		show(3);
+		await passes(SEAT_GRACE_MS - 500);
+		seat(TABLE);
+		await passes(1_000);
+		expect(find('needs-group')).not.toBeNull();
+		expect(classNeedsStudent).not.toHaveBeenCalled();
+	});
+
+	it('a latecomer answers one question, is asked again for until seated, and reads where', async () => {
+		seat(undefined);
+		show(4);
+		await passes(SEAT_GRACE_MS);
+		classNeedsStudent.mockResolvedValueOnce({ ok: false, reason: 'not-now' });
+		find('late-join')?.click();
+		await passes(0);
+		expect(classNeedsStudent).toHaveBeenCalledExactlyOnceWith({
+			action: 'lateJoin',
+			mainId: 'main1',
+			side: 50,
+		});
+		expect(text()).toContain(t('needs.late.retry'));
+		await passes(3_000);
+		expect(classNeedsStudent).toHaveBeenCalledTimes(2);
+		seat(TABLE);
+		await passes(0);
+		expect(find('needs-group')?.textContent).toContain(t('needs.late.seated'));
+		await passes(SEATED_CARD_MS);
+		expect(find('needs-speaker')).not.toBeNull();
+		await passes(30_000);
+		expect(classNeedsStudent).toHaveBeenCalledTimes(2);
+	});
+
+	it('a latecomer who already chose is not asked, and the card goes on a tap', async () => {
+		seat(undefined, { sidePickedAt: 1 });
+		show(6);
+		await passes(SEAT_GRACE_MS);
+		expect(classNeedsStudent).toHaveBeenCalledExactlyOnceWith({
+			action: 'lateJoin',
+			mainId: 'main1',
+		});
+		seat(TABLE);
+		mounted.redraw();
+		find('late-done')?.click();
+		mounted.redraw();
+		expect(find('needs-speaker')).not.toBeNull();
+	});
+});
