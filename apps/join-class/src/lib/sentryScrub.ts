@@ -37,13 +37,22 @@ function scrubPath(path: string): string {
 	return parts.join('/');
 }
 
+/** A stray `%` must not throw here: Sentry would drop the whole event. */
+function decodeSafely(text: string): string {
+	try {
+		return decodeURIComponent(text);
+	} catch {
+		return text;
+	}
+}
+
 function scrubQuery(query: string): string {
 	return query
 		.split('&')
 		.map((pair) => {
 			const eq = pair.indexOf('=');
 			if (eq < 0) return pair;
-			const key = decodeURIComponent(pair.slice(0, eq));
+			const key = decodeSafely(pair.slice(0, eq));
 
 			return REDACTED_QUERY_KEYS.includes(key) ? `${pair.slice(0, eq)}=:${key}` : pair;
 		})

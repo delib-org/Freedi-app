@@ -111,3 +111,9 @@ describe('scrubEvent', () => {
 		expect(out.transaction).toBe('/m/:mid');
 	});
 });
+
+describe('a malformed URL', () => {
+	it('does not throw on a stray percent sign, and still hides the code', () => {
+		expect(scrubUrl('/?a%=1&code=123456')).toBe('/?a%=1&code=:code');
+	});
+});
