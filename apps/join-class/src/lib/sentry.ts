@@ -1,4 +1,5 @@
 import { afterLoad } from '@/lib/deferWork';
+import type { EntryTraceReport } from '@/lib/entryTrace';
 import {
 	isFirestoreInternalCrash,
 	isLocalRuntime,
@@ -44,6 +45,9 @@ interface BufferedError {
 /** Bounded so a boot-time error loop can't grow this without limit. */
 const MAX_BUFFERED = 10;
 const buffered: BufferedError[] = [];
+/** Entry traces that finished before the SDK did. One per entry, so a handful is plenty. */
+const MAX_BUFFERED_TRACES = 5;
+const bufferedTraces: EntryTraceReport[] = [];
 let pendingUid: string | null = null;
 let hasPendingUid = false;
 
@@ -202,23 +206,96 @@ async function loadAndInit(dsn: string): Promise<void> {
 		for (const item of replay) {
 			captureException(item.error, item.context);
 		}
+		for (const trace of bufferedTraces.splice(0, bufferedTraces.length)) {
+			captureEntryTrace(trace);
+		}
 	} catch {
 		// The SDK chunk failed to load (offline, blocked by an extension, CDN
 		// hiccup). Reporting errors is best-effort — drop the buffer and leave
 		// the app running rather than surfacing a monitoring failure to users.
 		buffered.length = 0;
+		bufferedTraces.length = 0;
 	}
 }
 
-export function initSentry(): void {
+/** Latest a student entry may hold the SDK back: after this, error reporting loads anyway. */
+const ENTRY_SENTRY_MAX_WAIT_MS = 30_000;
+
+let loadStarted = false;
+let releaseLoad: (() => void) | null = null;
+
+function loadOnce(dsn: string): void {
+	if (loadStarted) return;
+	loadStarted = true;
+	void loadAndInit(dsn);
+}
+
+/**
+ * Start the early error catcher now and load the SDK later.
+ *
+ * `holdForEntry` is true on a student's entry routes: the 25 kB chunk would then compete with the
+ * lesson read, so it waits for `releaseSentry()` (the entry ended, well or badly) or for the
+ * latest-wait cap. Every other route loads it at the first idle moment after the page loaded.
+ */
+export function initSentry(options: { holdForEntry: boolean } = { holdForEntry: false }): void {
 	const dsn = resolveDsn();
 	if (!dsn) return;
 
 	window.addEventListener('error', onEarlyError);
 	window.addEventListener('unhandledrejection', onEarlyRejection);
 
-	afterLoad(() => {
-		void loadAndInit(dsn);
+	if (options.holdForEntry) {
+		releaseLoad = () => afterLoad(() => loadOnce(dsn));
+		window.setTimeout(() => releaseLoad?.(), ENTRY_SENTRY_MAX_WAIT_MS);
+
+		return;
+	}
+
+	afterLoad(() => loadOnce(dsn));
+}
+
+/** The student's entry ended: load error reporting now (a no-op when it was not held). */
+export function releaseSentry(): void {
+	releaseLoad?.();
+}
+
+/**
+ * One entry trace (lib/entryTrace.ts) as a Sentry event. Held until the SDK is in place, so a
+ * trace that ends before it still arrives. No class code, name or typed text is ever in it.
+ */
+export function captureEntryTrace(report: EntryTraceReport): void {
+	if (!resolveDsn()) {
+		if (import.meta.env.DEV) console.info('[entryTrace]', report);
+
+		return;
+	}
+
+	releaseSentry();
+
+	if (!sdk) {
+		if (bufferedTraces.length < MAX_BUFFERED_TRACES) bufferedTraces.push(report);
+
+		return;
+	}
+
+	const client = sdk;
+	client.withScope((scope) => {
+		scope.setLevel(report.outcome === 'ok' ? 'info' : 'warning');
+		scope.setTags({
+			'entry.outcome': report.outcome,
+			'entry.kind': report.kind,
+			'entry.stuckAt': report.stuckAt ?? 'none',
+			'entry.appCheck': report.appCheck ?? 'unknown',
+			'entry.connection': report.connection.effectiveType,
+		});
+		scope.setContext('entry', {
+			stages: report.stages,
+			totalMs: report.totalMs,
+			saveData: report.connection.saveData,
+			downlink: report.connection.downlink,
+		});
+		scope.setFingerprint(['class-entry', report.outcome, report.stuckAt ?? 'none']);
+		client.captureMessage(`class entry ${report.outcome}`);
 	});
 }
 

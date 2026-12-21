@@ -2,6 +2,7 @@ import m from 'mithril';
 import { registerSW } from 'virtual:pwa-register';
 import './styles/global.scss';
 import { captureException, initSentry, setSentryUser } from '@/lib/sentry';
+import { beginEntry, entryKindOfPath, markEntryStage } from '@/lib/entryTrace';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
 import { initI18n, loadTeacherWords } from '@/lib/i18n';
@@ -18,6 +19,11 @@ import { SeatExchange } from '@/views/seat/SeatExchange';
 // and the look's font are then already right under the boot splash. Every later
 // route change is handled by `withSurface` below.
 applySurfaceOf(document.documentElement, window.location.pathname);
+
+markEntryStage('scriptStart');
+// A link or a scanned code is an entry from the first byte; a typed code starts its own in ClassCode.
+const arrivalKind = entryKindOfPath(window.location.pathname);
+if (arrivalKind) beginEntry(arrivalKind);
 
 initSentry();
 // Kicked off before the i18n await below so the auth handshake and the locale
@@ -105,6 +111,7 @@ const root = document.getElementById('app');
 // splash in index.html is what's on screen meanwhile, and it is already showing
 // the correct direction.
 i18nReady.then(() => {
+	markEntryStage('languageReady');
 	// The accessibility widget lives outside Mithril's redraw loop and reads
 	// translated aria-labels at construction time.
 	mountAccessibilityWidget();

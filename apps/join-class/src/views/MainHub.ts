@@ -11,6 +11,7 @@ import {
 } from '@/lib/store';
 import { checkAdminStatus, isAdmin } from '@/lib/admin';
 import { t } from '@/lib/i18n';
+import { cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
 import { SplashLoader } from '@/views/Splash';
 import { StudentStage } from '@/views/student/StudentStage';
 import { useStudentStage } from '@/views/student/useStudentStage';
@@ -97,6 +98,7 @@ async function startHub(): Promise<void> {
 	if (isHomeId(mainId)) {
 		// the rules refuse a student the home anyway; say "not a lesson" without asking
 		homeId = true;
+		cancelEntry();
 		loading = false;
 		m.redraw();
 
@@ -111,11 +113,13 @@ async function startHub(): Promise<void> {
 		if (stale()) return;
 		if (loading) await loadMainStatement(mainId);
 		if (stale()) return;
+		markEntryStage('lessonRead');
 		const main = getMainStatement();
 		if (main) await checkAdminStatus(mainId, main.creatorId);
 		// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
 		if (stale()) return;
 		if (main && sendsToConsole(main)) {
+			cancelEntry();
 			m.route.set(`/t/${mainId}`, undefined, { replace: true });
 
 			return;
@@ -124,14 +128,20 @@ async function startHub(): Promise<void> {
 		mainUnsub = subscribeMainStatement(mainId, () => {
 			if (stale()) return;
 			unavailable = true;
+			cancelEntry();
 			m.redraw();
 		});
 		subUnsub = subscribeSubQuestions(mainId);
 	} catch (err) {
 		if (stale()) return;
 		console.error('[MainHub] Failed to load:', err);
-		if ((err as { code?: unknown } | null)?.code === 'permission-denied') unavailable = true;
-		else failed = true;
+		if ((err as { code?: unknown } | null)?.code === 'permission-denied') {
+			unavailable = true;
+			cancelEntry();
+		} else {
+			failed = true;
+			failEntry('error');
+		}
 	} finally {
 		if (!stale()) {
 			loading = false;
@@ -157,7 +167,11 @@ export const MainHub: m.Component = {
 		if (failed) return lessonScreen('lesson.load_failed', true);
 
 		const main = getMainStatement();
-		if (!main?.statementSettings?.lessonPlan || isClassHome(main)) return notALesson();
+		if (!main?.statementSettings?.lessonPlan || isClassHome(main)) {
+			cancelEntry();
+
+			return notALesson();
+		}
 
 		if (sendsToConsole(main)) return m(SplashLoader);
 		if (useStudentStage(main, isAdmin(), m.route.param('student'))) {

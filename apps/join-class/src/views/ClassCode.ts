@@ -3,6 +3,7 @@ import { ensureUser } from '@/lib/user';
 import { normalizeClassCode, resolveClassCode } from '@/lib/lesson';
 import { SplashLoader } from '@/views/Splash';
 import { isTooManyTries } from '@/lib/tooManyTries';
+import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
 import type { DoorError } from '@/views/FrontDoor';
 
 /**
@@ -20,7 +21,10 @@ function backToDoor(code: string | null, error: DoorError): void {
 async function resolve(): Promise<void> {
 	const raw = m.route.param('code');
 	const code = typeof raw === 'string' ? normalizeClassCode(raw) : null;
+	// A typed code starts an entry here; a scanned one started at script start and this is a no-op.
+	beginEntry('typedCode');
 	if (!code) {
+		cancelEntry();
 		backToDoor(null, 'unknown');
 
 		return;
@@ -28,13 +32,16 @@ async function resolve(): Promise<void> {
 	try {
 		await ensureUser();
 		const mainId = await resolveClassCode(code);
+		markEntryStage('codeResolved');
 		if (mainId) {
 			m.route.set(`/m/${mainId}`, undefined, { replace: true });
 
 			return;
 		}
+		cancelEntry();
 		backToDoor(code, 'unknown');
 	} catch (err) {
+		failEntry('error');
 		if (isTooManyTries(err)) {
 			backToDoor(code, 'tooMany');
 

@@ -23,6 +23,7 @@ import { TablesStep } from './steps/TablesStep';
 import { VoteStep } from './steps/VoteStep';
 import { WaitingStep } from './steps/WaitingStep';
 import { prefetchStepChunks } from './prefetchSteps';
+import { finishEntry } from '@/lib/entryTrace';
 import type { StepAttrs } from './steps/stepSlot';
 import type { LessonStateAttrs } from './LessonStateScreen';
 
@@ -76,6 +77,8 @@ function renderState(main: Statement, status: 'paused' | 'ended'): m.Children {
 }
 
 interface StageState {
+	/** The last view drew something the student can see (a gate, a step, the paused screen). */
+	drewScreen?: boolean;
 	stop?: () => void;
 	stopReplies?: () => void;
 	removed?: boolean;
@@ -106,6 +109,15 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			});
 	},
 
+	// The first time a screen of the game is really on the page, the entry is over (lib/entryTrace.ts).
+	oncreate(vnode) {
+		if ((vnode.state as StageState).drewScreen) finishEntry();
+	},
+
+	onupdate(vnode) {
+		if ((vnode.state as StageState).drewScreen) finishEntry();
+	},
+
 	onremove(vnode) {
 		const state = vnode.state as StageState;
 		state.removed = true;
@@ -115,12 +127,16 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		stopClassOptions();
 	},
 
-	view({ attrs }) {
+	view(vnode) {
+		const { attrs } = vnode;
+		const state = vnode.state as StageState;
 		const status = lessonStatusOfMain(attrs.main);
 		if (status === 'paused' || status === 'ended') {
 			setStudentOffStage(status);
+			const screen = renderState(attrs.main, status);
+			if (screen) state.drewScreen = true;
 
-			return renderState(attrs.main, status);
+			return screen;
 		}
 		// No student reaches any step without a name: the form comes before the step (Trello dZQmKXRY).
 		// A connected lesson asks the full name as registered, or says the seat moved to another device.
@@ -135,21 +151,25 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		if (gate !== 'none') {
 			if (gate === 'seat-moved') {
 				setStudentOffStage('seatMoved');
+				state.drewScreen = true;
 
 				return m(SeatMoved, { key: 'seat-moved' });
 			}
 			if (gate === 'registered') {
 				setStudentOffStage('registeredGate');
+				state.drewScreen = true;
 
 				return m(RegisteredNameGate, { mainId: attrs.main.statementId, key: 'registered-gate' });
 			}
 			setStudentOffStage('nameGate');
+			state.drewScreen = true;
 
 			return m(NameGate, { mainId: attrs.main.statementId, key: 'name-gate' });
 		}
 		const plan = attrs.main.statementSettings?.lessonPlan;
 		const step = lessonStepOf(plan);
 		setStudentStage(step.key, { index: step.index, total: planStepKeys(plan).length });
+		state.drewScreen = true;
 
 		return m(STEP_COMPONENTS[step.key], { main: attrs.main, key: step.key });
 	},

@@ -1,7 +1,8 @@
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import type { AppCheck } from 'firebase/app-check';
 import type { FirebaseApp } from 'firebase/app';
 import { logError } from '@freedi/shared-utils';
+import { markAppCheckOutcome } from './entryTrace';
 
 /**
  * Firebase App Check for Class, after apps/tables/src/lib/appCheck.ts. Every request then
@@ -33,15 +34,27 @@ export function initializeClassAppCheck(app: FirebaseApp): AppCheck | null {
 
 	const mode = appCheckModeFor(window.location.hostname);
 
-	if (mode === 'off') return null;
+	if (mode === 'off') {
+		markAppCheckOutcome('off');
+
+		return null;
+	}
 
 	try {
-		return initializeAppCheck(app, {
+		const appCheck = initializeAppCheck(app, {
 			provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
 			isTokenAutoRefreshEnabled: true,
 		});
+		// For the entry trace only: the SDK shares this request with the first call that needs a token.
+		void getToken(appCheck).then(
+			(result) => markAppCheckOutcome(result.token ? 'token' : 'failed'),
+			() => markAppCheckOutcome('failed'),
+		);
+
+		return appCheck;
 	} catch (error) {
 		logError(error, { operation: 'joinClass.appCheck.initialize', metadata: { mode } });
+		markAppCheckOutcome('failed');
 
 		return null;
 	}
