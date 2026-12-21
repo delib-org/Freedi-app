@@ -1,0 +1,235 @@
+import { MAX_TABLE_SIZE, STORED_MIN_TABLE_SIZE } from '../classroomModel';
+import type { ClassGameSnapshot } from '../classPlanModel';
+import {
+	CLASS_GAME_KIND,
+	NEEDS_DEFAULT_RULES,
+	NEEDS_PART,
+	NEEDS_STEP_KEY,
+	PART_UNTIL,
+	SEAM_MIX_KEY,
+	SEAM_NEEDS_SOURCE,
+	SEAM_PROPOSAL_CHECK,
+	SEAM_PROPOSAL_FORM,
+} from './gamePlan';
+import type { GamePlan, GamePlanPart, GamePlanStep, GameRules } from './gamePlan';
+
+/**
+ * Needs game: kind A's plan, built by one pure function from the activity's snapshot
+ * (architecture 1.1). Lengths come from `snapshot.steps` when present and from the
+ * defaults below when absent; the plan is then written once into the game doc.
+ */
+
+/** Seconds of the default plan. Step rows of the planning editor (planning IA 7.1). */
+export const NEEDS_DEFAULT_SECONDS = {
+	waiting: 120,
+	opening: 240,
+	side: 90,
+	tables: 120,
+	needsWrite: 90,
+	needsPick: 150,
+	groupWrite: 480,
+	compare: 300,
+	results: 300,
+} as const;
+/** The review part of step 6: the teacher reads the needs aloud; her press opens the pick sooner. */
+export const REVIEW_SECONDS = 30;
+/** Bounds of a typed length. Anything else falls back to the default. */
+export const MIN_PART_SECONDS = 10;
+export const MAX_PART_SECONDS = 3600;
+export const MIN_SPEAK_SECONDS = 10;
+export const MAX_SPEAK_SECONDS = 300;
+export const MIN_PROPOSAL_WORDS = 5;
+export const MAX_PROPOSAL_WORDS = 200;
+export const MIN_GOAL_SHARE = 0.1;
+
+type SnapshotStep = NonNullable<ClassGameSnapshot['steps']>[number];
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+	return typeof value === 'number' && Number.isFinite(value)
+		? Math.min(max, Math.max(min, value))
+		: fallback;
+}
+
+/** A typed length in whole seconds; a bad value falls back, never throws. */
+function secondsOr(value: unknown, fallback: number): number {
+	return typeof value === 'number' && Number.isFinite(value) && value >= MIN_PART_SECONDS
+		? Math.min(MAX_PART_SECONDS, Math.round(value))
+		: fallback;
+}
+
+/** Rules of kind A: the settings the teacher may change, clamped; the rest are fixed. */
+export function needsRulesOf(settings: ClassGameSnapshot['settings']): GameRules {
+	return {
+		...NEEDS_DEFAULT_RULES,
+		tableSize: Math.round(
+			clampNumber(
+				settings.tableSize,
+				STORED_MIN_TABLE_SIZE,
+				MAX_TABLE_SIZE,
+				NEEDS_DEFAULT_RULES.tableSize,
+			),
+		),
+		speakSeconds: Math.round(
+			clampNumber(
+				settings.speakSeconds,
+				MIN_SPEAK_SECONDS,
+				MAX_SPEAK_SECONDS,
+				NEEDS_DEFAULT_RULES.speakSeconds,
+			),
+		),
+		proposalMaxWords: Math.round(
+			clampNumber(
+				settings.proposalMaxWords,
+				MIN_PROPOSAL_WORDS,
+				MAX_PROPOSAL_WORDS,
+				NEEDS_DEFAULT_RULES.proposalMaxWords ?? MIN_PROPOSAL_WORDS,
+			),
+		),
+		goalShare: clampNumber(settings.goalShare, MIN_GOAL_SHARE, 1, NEEDS_DEFAULT_RULES.goalShare),
+	};
+}
+
+/** Length of a speaking round: students in a group x each one's time, apart from the writing time. */
+export function roundSeconds(rules: Pick<GameRules, 'tableSize' | 'speakSeconds'>): number {
+	return rules.tableSize * rules.speakSeconds;
+}
+
+function stepOverrides(snapshot: ClassGameSnapshot): Map<string, SnapshotStep> {
+	const byKey = new Map<string, SnapshotStep>();
+	for (const step of snapshot.steps ?? []) if (!byKey.has(step.key)) byKey.set(step.key, step);
+
+	return byKey;
+}
+
+const timed = (key: string, seconds: number, until?: string): GamePlanPart => ({
+	key,
+	seconds,
+	...(until ? { until } : {}),
+});
+const untimed = (key: string, until: string): GamePlanPart => timed(key, 0, until);
+
+/**
+ * Kind A's nine steps (architecture 1.1). `snapshot.steps[i].seconds` is the length of the
+ * step's main timed part; in the two round steps the round is group size x speaking time
+ * and `writeSeconds` is the writing time, so `seconds` of those rows is not read.
+ */
+export function buildNeedsPlan(snapshot: ClassGameSnapshot): GamePlan {
+	const rules = needsRulesOf(snapshot.settings);
+	const over = stepOverrides(snapshot);
+	const main = (key: string, fallback: number): number =>
+		secondsOr(over.get(key)?.seconds, fallback);
+	const write = (key: string, fallback: number): number =>
+		secondsOr(over.get(key)?.writeSeconds, fallback);
+	const round = timed(NEEDS_PART.round, roundSeconds(rules));
+	const defs: [string, string, GamePlanPart[]][] = [
+		[
+			NEEDS_STEP_KEY.waiting,
+			'waiting',
+			[
+				untimed(NEEDS_PART.wait, PART_UNTIL.teacher),
+				timed(NEEDS_PART.countdown, main('waiting', NEEDS_DEFAULT_SECONDS.waiting)),
+			],
+		],
+		[
+			NEEDS_STEP_KEY.opening,
+			'opening',
+			[timed(NEEDS_PART.watch, main('opening', NEEDS_DEFAULT_SECONDS.opening))],
+		],
+		[
+			NEEDS_STEP_KEY.side,
+			'mixKeyInput',
+			[timed(NEEDS_PART.choose, main('side', NEEDS_DEFAULT_SECONDS.side))],
+		],
+		[
+			NEEDS_STEP_KEY.tables,
+			'seating',
+			[timed(NEEDS_PART.seat, main('tables', NEEDS_DEFAULT_SECONDS.tables))],
+		],
+		[
+			NEEDS_STEP_KEY.needs,
+			'needsInput',
+			[round, timed(NEEDS_PART.write, write('needs', NEEDS_DEFAULT_SECONDS.needsWrite))],
+		],
+		[
+			NEEDS_STEP_KEY.needsPick,
+			'needsPick',
+			[
+				untimed(NEEDS_PART.mixing, PART_UNTIL.work),
+				timed(NEEDS_PART.review, REVIEW_SECONDS, PART_UNTIL.teacher),
+				timed(NEEDS_PART.pick, main('needsPick', NEEDS_DEFAULT_SECONDS.needsPick)),
+			],
+		],
+		[
+			NEEDS_STEP_KEY.groupProposal,
+			'groupProposal',
+			[round, timed(NEEDS_PART.write, write('groupProposal', NEEDS_DEFAULT_SECONDS.groupWrite))],
+		],
+		[
+			NEEDS_STEP_KEY.compare,
+			'compare',
+			[
+				untimed(NEEDS_PART.dealing, PART_UNTIL.work),
+				timed(NEEDS_PART.place, main('compare', NEEDS_DEFAULT_SECONDS.compare)),
+			],
+		],
+		[
+			NEEDS_STEP_KEY.results,
+			'results',
+			[
+				untimed(NEEDS_PART.computing, PART_UNTIL.work),
+				timed(NEEDS_PART.talk, main('results', NEEDS_DEFAULT_SECONDS.results)),
+			],
+		],
+	];
+	const steps: GamePlanStep[] = defs.map(([key, type, parts]) => {
+		const note = over.get(key)?.teacherNote?.trim();
+
+		return { key, type, parts, ...(note ? { teacherNote: note } : {}) };
+	});
+
+	return {
+		kind: CLASS_GAME_KIND.needs,
+		seams: {
+			mixKey: SEAM_MIX_KEY.side,
+			needsSource: SEAM_NEEDS_SOURCE.studentsWrite,
+			proposalForm: SEAM_PROPOSAL_FORM.text,
+			proposalCheck: SEAM_PROPOSAL_CHECK.aiCoverage,
+		},
+		rules,
+		steps,
+	};
+}
+
+/** The plan of a snapshot's kind. Null for today's game and for a kind that is not built (budget). */
+export function buildPlan(snapshot: ClassGameSnapshot): GamePlan | null {
+	return snapshot.settings.classGameKind === CLASS_GAME_KIND.needs
+		? buildNeedsPlan(snapshot)
+		: null;
+}
+
+/** The step rows the planning editor starts with (the defaults of the plan, as snapshot steps). */
+export function defaultNeedsSteps(
+	rules: Pick<GameRules, 'tableSize' | 'speakSeconds'> = NEEDS_DEFAULT_RULES,
+): SnapshotStep[] {
+	const roundTotal = roundSeconds(rules);
+
+	return [
+		{ key: NEEDS_STEP_KEY.waiting, seconds: NEEDS_DEFAULT_SECONDS.waiting },
+		{ key: NEEDS_STEP_KEY.opening, seconds: NEEDS_DEFAULT_SECONDS.opening },
+		{ key: NEEDS_STEP_KEY.side, seconds: NEEDS_DEFAULT_SECONDS.side },
+		{ key: NEEDS_STEP_KEY.tables, seconds: NEEDS_DEFAULT_SECONDS.tables },
+		{
+			key: NEEDS_STEP_KEY.needs,
+			seconds: roundTotal + NEEDS_DEFAULT_SECONDS.needsWrite,
+			writeSeconds: NEEDS_DEFAULT_SECONDS.needsWrite,
+		},
+		{ key: NEEDS_STEP_KEY.needsPick, seconds: NEEDS_DEFAULT_SECONDS.needsPick },
+		{
+			key: NEEDS_STEP_KEY.groupProposal,
+			seconds: roundTotal + NEEDS_DEFAULT_SECONDS.groupWrite,
+			writeSeconds: NEEDS_DEFAULT_SECONDS.groupWrite,
+		},
+		{ key: NEEDS_STEP_KEY.compare, seconds: NEEDS_DEFAULT_SECONDS.compare },
+		{ key: NEEDS_STEP_KEY.results, seconds: NEEDS_DEFAULT_SECONDS.results },
+	];
+}

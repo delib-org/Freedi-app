@@ -98,7 +98,29 @@ export const ClassGameSettingsSchema = object({
 	lessonLook: optional(string()),
 	/** @deprecated single video of old lessons; `introVideos` supersedes it. */
 	videoUrl: optional(string()),
+	/** Which game this activity is: absent = today's game, 'needs' = kind A. Plain string (strict-parse trap); see needs/gamePlan.ts. */
+	classGameKind: optional(string()),
+	/** Needs game: words a group proposal may hold (45 when absent). Named apart from `proposalLimit` (proposals per student). */
+	proposalMaxWords: optional(number()),
+	/** Needs game: "יעד הכיתה", 0..1 (0.8 when absent). */
+	goalShare: optional(number()),
 });
+
+/** Caps on a snapshot's step rows (the needs game has nine). */
+export const CLASS_GAME_MAX_STEPS = 20;
+
+/**
+ * One row of the needs game's step list (planning IA K9). Plain strings and numbers on
+ * purpose: never `LessonStepKeySchema`, and never copied into `lessonPlan.steps`.
+ */
+export const ClassGameStepSchema = object({
+	key: string(),
+	seconds: number(),
+	/** Round steps: the writing time, apart from the speaking round. */
+	writeSeconds: optional(number()),
+	teacherNote: optional(string()),
+});
+export type ClassGameStep = InferOutput<typeof ClassGameStepSchema>;
 
 /**
  * Exactly what a lesson copy takes from a source lesson, and no more: never class
@@ -112,6 +134,8 @@ export const ClassGameSnapshotSchema = object({
 	sideNames: optional(object({ a: string(), b: string() })),
 	sideClaims: optional(object({ a: string(), b: string() })),
 	settings: ClassGameSettingsSchema,
+	/** Needs game: lengths and notes per step. Absent = the defaults of the plan. */
+	steps: optional(array(ClassGameStepSchema)),
 	description: optional(string()),
 	defaultLanguage: optional(string()),
 	forceLanguage: optional(boolean()),

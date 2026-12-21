@@ -129,6 +129,8 @@ export const ClassTableSchema = object({
 	mainId: string(),
 	/** 1-based table number */
 	n: number(),
+	/** Needs game: index into the group-name list of the locale files, so each device reads the name in its own language. Server-written. */
+	nameIndex: optional(number()),
 	memberUids: array(string()),
 	noDeviceMembers: array(NoDeviceMemberSchema),
 	step: TableStepSchema,
@@ -221,6 +223,8 @@ export const ClassSubscriptionFieldsSchema = {
 	/** LEGACY, see `side`. */
 	decisionSupport: optional(DecisionSupportSchema),
 	tableId: optional(string()),
+	/** Needs game: the step key the class was at when this student was seated late. Server-written. */
+	joinedStepKey: optional(string()),
 	/** IA 22: when the student last opened the replies on their own proposal (ms). Student-written. */
 	proposalRepliesReadAt: optional(number()),
 	/**
