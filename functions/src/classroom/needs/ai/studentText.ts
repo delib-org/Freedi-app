@@ -32,10 +32,3 @@ export function comparableText(text: string): string {
 export function hashableText(text: string): string {
 	return cleanStudentText(text).replace(FINAL_PUNCTUATION, '');
 }
-
-/** Words split on whitespace; a pair joined by a maqaf is one word. */
-export function countWords(text: string): number {
-	const cleaned = cleanStudentText(text);
-
-	return cleaned === '' ? 0 : cleaned.split(' ').length;
-}

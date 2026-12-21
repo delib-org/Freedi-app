@@ -1,5 +1,5 @@
 import { DeadlineError, withDeadline } from '../deadline';
-import { cleanStudentText, comparableText, countWords, hashableText } from '../studentText';
+import { cleanStudentText, comparableText, hashableText } from '../studentText';
 
 describe('studentText', () => {
 	it('puts the text on one line and removes invisible characters', () => {
@@ -13,11 +13,6 @@ describe('studentText', () => {
 
 	it('hashes without final punctuation but keeps the inner one', () => {
 		expect(hashableText('כן, אולי...')).toBe('כן, אולי');
-	});
-
-	it('counts a maqaf pair as one word and an empty text as none', () => {
-		expect(countWords('בית־ספר גדול')).toBe(2);
-		expect(countWords('  ')).toBe(0);
 	});
 });
 

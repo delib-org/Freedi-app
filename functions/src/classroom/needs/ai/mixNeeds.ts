@@ -1,3 +1,4 @@
+import { NEEDS_RAW_NEED_MAX_CHARS } from '@freedi/shared-types';
 import { callLLM, type ReasoningEffort } from '../../../config/openai-chat';
 import { LLM_MODEL_HEAVY } from '../../../config/gemini';
 import { checkLanguage, type LanguageVerdict } from '../../../fn_profanityChecker';
@@ -16,7 +17,6 @@ import { cleanStudentText, comparableText } from './studentText';
 
 /** Merges what a class wrote into its needs. Reads and writes no database. */
 
-export const RAW_NEED_MAX_CHARS = 200;
 /** One deadline per attempt: the first try, then one retry. */
 export const MIX_ATTEMPT_DEADLINES_MS: readonly number[] = [20_000, 15_000];
 /** The teacher is offered the manual pick no later than this. */
@@ -112,7 +112,7 @@ export function prepareRawNeeds(rawNeeds: readonly RawNeed[]): PreparedNeeds {
 	const emptyRawIds: string[] = [];
 
 	for (const { rawId, text } of rawNeeds) {
-		const cleaned = [...cleanStudentText(text)].slice(0, RAW_NEED_MAX_CHARS).join('').trim();
+		const cleaned = [...cleanStudentText(text)].slice(0, NEEDS_RAW_NEED_MAX_CHARS).join('').trim();
 		const key = comparableText(cleaned);
 		const existing = bySentence.get(key);
 		if (key === '') emptyRawIds.push(rawId);

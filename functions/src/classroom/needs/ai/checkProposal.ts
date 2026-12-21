@@ -1,3 +1,4 @@
+import { checkProposalText, countWords } from '@freedi/shared-types';
 import { callLLM, type ReasoningEffort } from '../../../config/openai-chat';
 import { LLM_MODEL_FAST } from '../../../config/gemini';
 import { logError } from '../../../utils/errorHandling';
@@ -9,12 +10,10 @@ import {
 	type CheckPromptNeed,
 } from './checkPrompt';
 import { DeadlineError, withDeadline } from './deadline';
-import { cleanStudentText, countWords } from './studentText';
+import { cleanStudentText } from './studentText';
 
 /** Says which needs of the class one proposal answers. Reads and writes no database. */
 
-export const PROPOSAL_MAX_WORDS = 45;
-export const PROPOSAL_MAX_CHARS = 600;
 /** One deadline per attempt: the first try, then one retry. */
 export const CHECK_ATTEMPT_DEADLINES_MS: readonly number[] = [6_000, 4_000];
 const CHECK_MAX_OUTPUT_TOKENS = 300;
@@ -25,6 +24,8 @@ export interface CheckProposalInput {
 	proposalText: string;
 	needs: readonly { needId: string; text: string }[];
 	needsVersion: number;
+	/** The plan's word limit; absent: the game's default. */
+	maxWords?: number;
 }
 
 export interface CheckSettings {
@@ -110,7 +111,7 @@ export async function checkProposal(
 		},
 	});
 
-	const refusal = refusalOf(proposal);
+	const refusal = refusalOf(proposal, input.maxWords);
 	if (refusal) return { ok: false, reason: refusal, log: log(null) };
 
 	const cacheKey = buildCheckCacheKey({
@@ -138,12 +139,12 @@ export async function checkProposal(
 	return { ok: true, coverage, log: log(coverage, false, splitVoteCount) };
 }
 
-function refusalOf(proposal: string): 'empty' | 'too-long' | null {
-	if (proposal === '') return 'empty';
-	const isTooLong =
-		countWords(proposal) > PROPOSAL_MAX_WORDS || proposal.length > PROPOSAL_MAX_CHARS;
+/** The same rule the phone applies, so a text it accepted is never refused here. */
+function refusalOf(proposal: string, maxWords?: number): 'empty' | 'too-long' | null {
+	const check = checkProposalText(proposal, maxWords);
+	if (check.ok) return null;
 
-	return isTooLong ? 'too-long' : null;
+	return check.problem === 'empty' ? 'empty' : 'too-long';
 }
 
 interface VoteInput {

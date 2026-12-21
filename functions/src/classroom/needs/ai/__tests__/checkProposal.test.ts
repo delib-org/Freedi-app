@@ -77,6 +77,17 @@ describe('checkProposal', () => {
 		expect(callModel).not.toHaveBeenCalled();
 	});
 
+	it("counts words as the phone does and follows the plan's limit", async () => {
+		const callModel = jest.fn().mockResolvedValue('{"n1":true,"n2":false}');
+		const words = (count: number): string => Array(count).fill('מילה').join(' ');
+		const check = (proposalText: string, maxWords?: number): ReturnType<typeof checkProposal> =>
+			checkProposal({ ...input, proposalText, maxWords }, settings, depsWith(callModel));
+
+		expect(await check(`${words(20)} – ${words(25)}`)).toMatchObject({ ok: true });
+		expect(await check(words(60), 60)).toMatchObject({ ok: true });
+		expect(await check(words(31), 30)).toMatchObject({ reason: 'too-long' });
+	});
+
 	it('asks the model once for the same text', async () => {
 		const stored = new Map<string, Coverage>();
 		const cache = {

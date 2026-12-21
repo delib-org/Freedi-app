@@ -1,9 +1,9 @@
 import { array, object, safeParse, string } from 'valibot';
-import { comparableText, countWords } from './studentText';
+import { countWords, NEEDS_CLASS_NEED_MAX_CHARS } from '@freedi/shared-types';
+import { comparableText } from './studentText';
 
 /** Pure checks and repairs of the model's answer to "mix the needs". */
 
-export const NEED_MAX_CHARS = 80;
 export const NEED_MAX_WORDS = 12;
 const INFINITIVE_PREFIX = 'ל';
 const NEGATED_INFINITIVE_PREFIX = 'לא ל';
@@ -173,8 +173,8 @@ function textErrors(needs: readonly MixedNeed[]): string[] {
 		if (comparable === '') return [`Need ${position} has no text.`];
 
 		const errors: string[] = [];
-		if (need.text.length > NEED_MAX_CHARS) {
-			errors.push(`Need ${position} is longer than ${NEED_MAX_CHARS} characters.`);
+		if (need.text.length > NEEDS_CLASS_NEED_MAX_CHARS) {
+			errors.push(`Need ${position} is longer than ${NEEDS_CLASS_NEED_MAX_CHARS} characters.`);
 		}
 		if (countWords(need.text) > NEED_MAX_WORDS) {
 			errors.push(`Need ${position} is longer than ${NEED_MAX_WORDS} words.`);

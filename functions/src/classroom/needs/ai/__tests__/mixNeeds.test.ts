@@ -1,4 +1,5 @@
-import { mixNeeds, prepareRawNeeds, RAW_NEED_MAX_CHARS, type MixDeps } from '../mixNeeds';
+import { NEEDS_RAW_NEED_MAX_CHARS } from '@freedi/shared-types';
+import { mixNeeds, prepareRawNeeds, type MixDeps } from '../mixNeeds';
 import { DeadlineError } from '../deadline';
 
 jest.mock('../../../../utils/errorHandling', () => ({ logError: jest.fn() }));
@@ -49,7 +50,7 @@ describe('prepareRawNeeds', () => {
 
 	it('caps a long sentence', () => {
 		const { items } = prepareRawNeeds([{ rawId: 'a', text: 'א'.repeat(500) }]);
-		expect(items[0].text).toHaveLength(RAW_NEED_MAX_CHARS);
+		expect(items[0].text).toHaveLength(NEEDS_RAW_NEED_MAX_CHARS);
 	});
 });
 
