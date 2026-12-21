@@ -4,7 +4,7 @@ import type { FirebaseApp } from 'firebase/app';
 import { logError } from '@freedi/shared-utils';
 import { markAppCheckOutcome } from './entryTrace';
 import { PRODUCTION_HOSTS } from './appCheckHosts';
-import { APP_CHECK_CAP_MS, capTokenWait } from './appCheckCap';
+import { APP_CHECK_CAP_MS, TOKEN_EXPIRY_MARGIN_MS, capTokenWait } from './appCheckCap';
 
 /**
  * Firebase App Check for Class, after apps/tables/src/lib/appCheck.ts. Every request then
@@ -24,8 +24,13 @@ export function appCheckModeFor(hostname: string): AppCheckMode {
 }
 
 /** The SDK's own `getToken` of a provider: public in behaviour, but left out of its typings (`@internal`). */
+interface ProviderToken {
+	token: string;
+	expireTimeMillis?: number;
+}
+
 interface ProviderWithGetToken {
-	getToken: (isLimitedUse?: boolean) => Promise<unknown>;
+	getToken: (isLimitedUse?: boolean) => Promise<ProviderToken>;
 }
 
 /**
@@ -39,6 +44,9 @@ function cappedProvider(): ReCaptchaV3Provider {
 	inner.getToken = capTokenWait(real, {
 		capMs: APP_CHECK_CAP_MS,
 		onOutcome: markAppCheckOutcome,
+		isFresh: (token) =>
+			typeof token.expireTimeMillis !== 'number' ||
+			token.expireTimeMillis - Date.now() > TOKEN_EXPIRY_MARGIN_MS,
 	});
 
 	return provider;

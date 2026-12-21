@@ -26,13 +26,17 @@
  */
 
 export const APP_CHECK_CAP_MS = 3_000;
+/** A late token this close to its end is not worth handing on: the SDK would drop it on the next call. */
+export const TOKEN_EXPIRY_MARGIN_MS = 30_000;
 
 export type AppCheckWait = 'token' | 'timeout' | 'failed';
 
-export interface CapOptions {
+export interface CapOptions<T> {
 	capMs: number;
 	/** Told how the first wait ended; a later token after a timeout is not reported again. */
 	onOutcome?: (outcome: AppCheckWait) => void;
+	/** False for a token that has run out (or is about to): a late one is then dropped, not handed on. */
+	isFresh?: (token: T) => boolean;
 }
 
 export class AppCheckSkipped extends Error {
@@ -44,11 +48,20 @@ export class AppCheckSkipped extends Error {
 
 type Fetch<T> = (isLimitedUse?: boolean) => Promise<T>;
 
-/** `fetchToken` with the cap. Calls for a limited-use token go straight through. */
-export function capTokenWait<T>(fetchToken: Fetch<T>, options: CapOptions): Fetch<T> {
+/**
+ * `fetchToken` with the cap. Calls for a limited-use token go straight through.
+ *
+ * One exchange at a time. The cap is counted from when that exchange started, so a request that
+ * arrives 2 s into it waits 1 s, not another 3. Once the cap has run out, calls fail at once
+ * until the exchange ends. Only the exchange's own handler touches the state, so a call that gave
+ * up cannot wipe a token that arrives later.
+ */
+export function capTokenWait<T>(fetchToken: Fetch<T>, options: CapOptions<T>): Fetch<T> {
+	const isFresh = options.isFresh ?? ((): boolean => true);
 	let inflight: Promise<T> | null = null;
-	let ready: T | null = null;
+	let startedAt = 0;
 	let gaveUp = false;
+	let late: T | null = null;
 	let reported = false;
 
 	const report = (outcome: AppCheckWait): void => {
@@ -57,17 +70,22 @@ export function capTokenWait<T>(fetchToken: Fetch<T>, options: CapOptions): Fetc
 		options.onOutcome?.(outcome);
 	};
 
-	const start = (): Promise<T> => {
+	const startExchange = (): Promise<T> => {
 		const request = fetchToken();
 		inflight = request;
+		startedAt = Date.now();
+		gaveUp = false;
+		late = null;
 		request.then(
 			(token) => {
 				report('token');
-				if (inflight === request) ready = token;
+				if (gaveUp && isFresh(token)) late = token;
+				inflight = null;
+				gaveUp = false;
 			},
 			() => {
 				report('failed');
-				if (inflight === request) inflight = null;
+				inflight = null;
 				gaveUp = false;
 			},
 		);
@@ -78,32 +96,25 @@ export function capTokenWait<T>(fetchToken: Fetch<T>, options: CapOptions): Fetc
 	return (isLimitedUse?: boolean): Promise<T> => {
 		if (isLimitedUse === true) return fetchToken(true);
 
-		if (ready !== null) {
-			const token = ready;
-			ready = null;
-			inflight = null;
-			gaveUp = false;
-
-			return Promise.resolve(token);
+		if (late !== null) {
+			const token = late;
+			late = null;
+			if (isFresh(token)) return Promise.resolve(token);
 		}
 		if (inflight !== null && gaveUp) return Promise.reject(new AppCheckSkipped());
 
-		const request = inflight ?? start();
+		const request = inflight ?? startExchange();
+		const remaining = Math.max(0, options.capMs - (Date.now() - startedAt));
 
 		return new Promise<T>((resolve, reject) => {
 			const timer = setTimeout(() => {
-				gaveUp = true;
+				if (inflight === request) gaveUp = true;
 				report('timeout');
 				reject(new AppCheckSkipped());
-			}, options.capMs);
+			}, remaining);
 			request.then(
 				(token) => {
 					clearTimeout(timer);
-					// the SDK is about to store this one: it is not waiting in `ready` for another call
-					if (inflight === request) {
-						ready = null;
-						inflight = null;
-					}
 					resolve(token);
 				},
 				(error: unknown) => {

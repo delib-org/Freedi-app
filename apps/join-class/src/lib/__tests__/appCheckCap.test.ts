@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { AppCheckSkipped, capTokenWait } from '../appCheckCap';
 
 const CAP = 3000;
 
-function deferred<T>(): {
+interface Deferred<T> {
 	promise: Promise<T>;
 	resolve: (v: T) => void;
 	reject: (e: unknown) => void;
-} {
+}
+
+function deferred<T>(): Deferred<T> {
 	let resolve: (v: T) => void = () => undefined;
 	let reject: (e: unknown) => void = () => undefined;
 	const promise = new Promise<T>((ok, no) => {
@@ -73,25 +76,89 @@ describe('the App Check cap', () => {
 		expect(fetchToken).toHaveBeenCalledTimes(1);
 	});
 
-	it('a token that arrives after the timeout is not lost: the next request gets it', async () => {
-		const slow = deferred<string>();
-		const outcomes: string[] = [];
-		const get = capTokenWait(() => slow.promise, {
-			capMs: CAP,
-			onOutcome: (o) => outcomes.push(o),
+	/** Every exchange is a fresh promise, like the SDK's: the tests count them. */
+	function exchanges<T>(): {
+		fetchToken: Mock<(isLimitedUse?: boolean) => Promise<T>>;
+		all: Deferred<T>[];
+	} {
+		const all: Deferred<T>[] = [];
+		const fetchToken = vi.fn((): Promise<T> => {
+			const next = deferred<T>();
+			all.push(next);
+
+			return next.promise;
 		});
+
+		return { fetchToken, all };
+	}
+
+	it('a token that arrives after the timeout is kept and used by the next call, with no new exchange', async () => {
+		const { fetchToken, all } = exchanges<string>();
+		const outcomes: string[] = [];
+		const get = capTokenWait(fetchToken, { capMs: CAP, onOutcome: (o) => outcomes.push(o) });
 
 		const first = get();
 		const firstFailed = expect(first).rejects.toBeInstanceOf(AppCheckSkipped);
 		await vi.advanceTimersByTimeAsync(CAP);
 		await firstFailed;
 
-		slow.resolve('late');
+		all[0].resolve('late');
 		await vi.advanceTimersByTimeAsync(0);
 
 		await expect(get()).resolves.toBe('late');
+		expect(fetchToken).toHaveBeenCalledTimes(1);
 		// the entry already recorded the timeout; the late token does not rewrite it
 		expect(outcomes).toEqual(['timeout']);
+	});
+
+	it('a late token that has run out is dropped, and the next call asks again', async () => {
+		const { fetchToken, all } = exchanges<{ exp: number }>();
+		let now = 0;
+		const get = capTokenWait(fetchToken, { capMs: CAP, isFresh: (t) => t.exp > now });
+
+		const first = get();
+		const firstFailed = expect(first).rejects.toBeInstanceOf(AppCheckSkipped);
+		await vi.advanceTimersByTimeAsync(CAP);
+		await firstFailed;
+		all[0].resolve({ exp: 10 });
+		await vi.advanceTimersByTimeAsync(0);
+		now = 20;
+
+		const next = get();
+		all[1].resolve({ exp: 100 });
+
+		await expect(next).resolves.toEqual({ exp: 100 });
+		expect(fetchToken).toHaveBeenCalledTimes(2);
+	});
+
+	it('a call that arrives 2 s into an exchange waits only the 1 s that is left', async () => {
+		const { fetchToken } = exchanges<string>();
+		const get = capTokenWait(fetchToken, { capMs: CAP });
+
+		const first = get();
+		const firstFailed = expect(first).rejects.toBeInstanceOf(AppCheckSkipped);
+		await vi.advanceTimersByTimeAsync(2000);
+		const second = get();
+		const secondFailed = expect(second).rejects.toBeInstanceOf(AppCheckSkipped);
+		await vi.advanceTimersByTimeAsync(1000);
+
+		await firstFailed;
+		await secondFailed;
+		expect(fetchToken).toHaveBeenCalledTimes(1);
+	});
+
+	it('every call after the cap fails at once, with no timer and no new exchange', async () => {
+		const { fetchToken } = exchanges<string>();
+		const get = capTokenWait(fetchToken, { capMs: CAP });
+		const first = get();
+		const firstFailed = expect(first).rejects.toBeInstanceOf(AppCheckSkipped);
+		await vi.advanceTimersByTimeAsync(CAP);
+		await firstFailed;
+
+		for (let i = 0; i < 5; i++) await expect(get()).rejects.toBeInstanceOf(AppCheckSkipped);
+
+		expect(vi.getTimerCount()).toBe(0);
+		expect(fetchToken).toHaveBeenCalledTimes(1);
 	});
 
 	it('a failed exchange is tried again by the next call, not stuck', async () => {
