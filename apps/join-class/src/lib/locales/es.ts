@@ -10,7 +10,6 @@ import look from './look/es';
 import challenge from './challenge/es';
 import actFor from './actFor/es';
 import bridge from './bridge/es';
-import frontDoor from './frontDoor/es';
 import access from './access/es';
 
 const es: Record<string, string> = {
@@ -21,7 +20,6 @@ const es: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Esperando al docente',
 	'step.opening': 'Apertura',
@@ -53,13 +51,6 @@ const es: Record<string, string> = {
 	'evaluation.neutral': 'Neutral',
 	'evaluation.half_dislike': 'Algo no me gusta',
 	'evaluation.dislike': 'No me gusta',
-	'login.title': 'Acceso de docentes',
-	'login.tagline':
-		'Inicia sesión con Google para preparar juegos para tu grupo y encontrarlos en cualquier ordenador.',
-	'login.google': 'Continuar con Google',
-	'login.signing_in': 'Iniciando sesión…',
-	'login.hint': 'Los estudiantes no necesitan iniciar sesión.',
-	'login.error.failed': 'Error al iniciar sesión. Inténtalo de nuevo.',
 	'a11y.trigger': 'Accesibilidad e idioma',
 	'a11y.panel_label': 'Configuración de accesibilidad',
 	'a11y.font_size': 'Tamaño de fuente',
@@ -253,9 +244,6 @@ const es: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'Este enlace no lleva a ningún juego',
 	'login.have_code': 'Tengo un código',
-	'door.code.title': 'Escribe el código',
-	'door.code.enter': 'Entrar',
-	'door.teacher': 'Soy docente',
 	'lesson.code.offline': 'Sin conexión. Inténtalo de nuevo en un momento.',
 	'lesson.code.tooMany': 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
 	'lesson.paused.title': 'El juego está en pausa',

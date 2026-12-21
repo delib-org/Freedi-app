@@ -10,7 +10,6 @@ import look from './look/fa';
 import challenge from './challenge/fa';
 import actFor from './actFor/fa';
 import bridge from './bridge/fa';
-import frontDoor from './frontDoor/fa';
 import access from './access/fa';
 
 const fa: Record<string, string> = {
@@ -21,7 +20,6 @@ const fa: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'در انتظار معلم',
 	'step.opening': 'شروع',
@@ -47,13 +45,6 @@ const fa: Record<string, string> = {
 	'qrShare.close': 'بستن',
 	'qrShare.presenterAria': 'نمایشگر کد QR',
 	'qrShare.defaultTitle': 'به این اتاق بپیوندید',
-	'login.title': 'ورود معلمان',
-	'login.tagline':
-		'با Google وارد شوید تا برای کلاستان بازی آماده کنید و آن‌ها را روی هر رایانه‌ای بیابید.',
-	'login.google': 'ادامه با Google',
-	'login.signing_in': 'در حال ورود…',
-	'login.hint': 'دانش‌آموزان نیازی به ورود ندارند.',
-	'login.error.failed': 'ورود ناموفق بود. دوباره تلاش کنید.',
 	'a11y.trigger': 'دسترسی‌پذیری و زبان',
 	'a11y.panel_label': 'تنظیمات دسترسی‌پذیری',
 	'a11y.font_size': 'اندازه قلم',
@@ -247,9 +238,6 @@ const fa: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'این پیوند به هیچ بازی‌ای نمی‌رسد',
 	'login.have_code': 'من کد دارم',
-	'door.code.title': 'کد را بنویسید',
-	'door.code.enter': 'ورود',
-	'door.teacher': 'من معلم هستم',
 	'lesson.code.offline': 'اتصال برقرار نیست. چند لحظهٔ دیگر دوباره تلاش کنید.',
 	'lesson.code.tooMany': 'تلاش\u200cهای زیادی انجام شد. چند دقیقه صبر کنید و دوباره امتحان کنید.',
 	'lesson.paused.title': 'بازی در وقفه است',

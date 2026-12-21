@@ -14,8 +14,8 @@ build them into the app. This file is the contract for that port.
 
 | Surface | Routes | Look after the port |
 |---|---|---|
-| student | `/c/:code`, `/seat/:seatCode`, `/m/:mid` | **night** (dark starry sky, glossy "jelly" controls, Fredoka) |
-| teacher | `/`, `/login`, `/t`, `/t/plans/**`, `/t/:mid`, `/t/:mid/plan`, `/t/:mid/registration`, `/t/:mid/table/:n` | **mulberry** (porcelain ground, white cards, hairlines, mulberry primary, Fredoka headings, Assistant body) |
+| student | `/`, `/login` (the two doors, since 2026-12-21: the entrance to the game), `/c/:code`, `/seat/:seatCode`, `/m/:mid` | **night** (dark starry sky, glossy "jelly" controls, Fredoka) |
+| teacher | `/t`, `/t/plans/**`, `/t/:mid`, `/t/:mid/plan`, `/t/:mid/registration`, `/t/:mid/table/:n` | **mulberry** (porcelain ground, white cards, hairlines, mulberry primary, Fredoka headings, Assistant body) |
 | projector | `/t/:mid/screen` (also what "show here" opens) | **night at room scale** (added 2026-11-23, lane 4): the student look, sized for the back row. Mockups: `Projector-1-Join.dc.html`, `Projector-2-Vote.dc.html`. Until lane 4 lands it keeps today's look. |
 
 - The **solid** look (`<html data-look="solid">`, see `src/lib/lessonLook.ts`) keeps rendering the
@@ -38,7 +38,11 @@ build them into the app. This file is the contract for that port.
 - New files only: `src/styles/night/**` (student lane) and `src/styles/mulberry/**` (teacher lane).
   The existing partials are not edited, except by the foundation lane where this spec says so.
 - The teacher overlay must not ship in the student entry bundle: import it from the lazy teacher
-  route modules (the front page `/` and `/login` are in the entry, so their small part may be).
+  route modules. Since 2026-12-21 the front page `/` and `/login` are one lazy chunk of their own
+  (`views/doorRoutes.ts`, styles in `src/styles/doors/**`), so nothing of them is in the entry.
+  Their six orbs drift in a slow loop (transform only, stopped by `prefers-reduced-motion`): the
+  one place where the "nothing loops" rule below is relaxed, by the owner's ask for a
+  spectacular entrance.
 - The old game layer (`_game*.scss`, `game-*.scss`) still applies under both new looks. Override
   it where the mockup differs (for example the hard `edge` shadows become jelly lips in night and
   soft shadows in mulberry). Do not delete it: solid and the projector depend on the base files.

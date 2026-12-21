@@ -1,0 +1,53 @@
+// The doors' own tokens. Raw colours of the two doors live here only.
+:root {
+  // The logo file is opaque white, so the sign it sits on is exactly that white.
+  --doors-sign-ground: #ffffff;
+
+  // The six colours of the logo, in its order: the lip under each code tile.
+  --doors-voice-1: #f0343c;
+  --doors-voice-2: #ff8a1f;
+  --doors-voice-3: #ffc928;
+  --doors-voice-4: #22b83c;
+  --doors-voice-5: #1c8bff;
+  --doors-voice-6: #8b3df5;
+
+  // Google's mark, in Google's colours.
+  --doors-google-red: #ea4335;
+  --doors-google-blue: #4285f4;
+  --doors-google-yellow: #fbbc05;
+  --doors-google-green: #34a853;
+
+  // The ridge at the foot of a wide screen: the night ridge (night/_tokens.scss) drawn for
+  // a long horizon, so its peaks are not stretched. An image cannot read a custom property,
+  // so the night's ridge, ground and crystal colours are repeated in it.
+  --doors-ridge-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 150' preserveAspectRatio='none'%3E%3Cpath d='M0 150V90l120-60 100 70 130-90 150 100 140-70 160 90 150-110 170 100 140-60 160 80 150-90 150 80 100-50 100 40v30z' fill='%232a3bb5'/%3E%3Cpath d='M0 150v-40l220-36 200 40 260-50 300 56 240-40 260 44 240-36 200 30v32z' fill='%231a1670'/%3E%3Cpath d='M300 92l34-56 36 26-18 50z' fill='%233fd8ff'/%3E%3Cpath d='M300 92l34-56 12 44z' fill='%23a5f0ff'/%3E%3Cpath d='M980 104l22-38 24 16-12 36z' fill='%233fd8ff'/%3E%3Cpath d='M980 104l22-38 8 30z' fill='%23a5f0ff'/%3E%3Cpath d='M1500 96l40-64 40 30-20 54z' fill='%233fd8ff'/%3E%3Cpath d='M1500 96l40-64 14 50z' fill='%23a5f0ff'/%3E%3C/svg%3E");
+
+  // Sizes the two screens share.
+  --doors-column: 420px;
+  --doors-sign-width: 180px;
+  --doors-ridge-height: 52px;
+  --doors-drift: 10px;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --doors-sign-width: 220px;
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --doors-column: 480px;
+    --doors-sign-width: 280px;
+    --doors-ridge-height: 96px;
+  }
+}
+
+// A large monitor is read from further away: the doors grow with it.
+@media (min-width: 1600px) and (min-height: 900px) {
+  :root {
+    --doors-column: 560px;
+    --doors-sign-width: 340px;
+    --doors-ridge-height: 130px;
+  }
+}

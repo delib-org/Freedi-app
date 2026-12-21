@@ -66,31 +66,31 @@ try {
 	{
 		const { context, page } = await newPage(SMALL_PHONE, 'door');
 		await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-		await page.waitForSelector('.door__code', { timeout: TIMEOUT });
-		check('the front door leads with what Class is for', (await page.locator('h1.front-door__title').innerText()) === 'דיון כיתתי שמסתיים בהסכמה');
-		check('the code box does not take focus on a plain arrival', await page.evaluate(() => !document.activeElement?.classList.contains('door__code')));
-		const startBox = await page.locator('a.front-door__start').boundingBox();
+		await page.waitForSelector('#door-code', { timeout: TIMEOUT });
+		check('the front door leads with the class code', (await page.locator('h1 label[for="door-code"]').innerText()) === 'הקלידו את קוד הכיתה');
+		check('the code box does not take focus on a plain arrival', await page.evaluate(() => document.activeElement?.id !== 'door-code'));
+		const teacherBox = await page.locator('a.front-door__start').boundingBox();
 		const codeBox = await page.locator('.door__enter').boundingBox();
-		check('"התחלת שיעור" comes first and leads to the teacher door', !!startBox && !!codeBox && startBox.y < codeBox.y && (await page.locator('a.front-door__start').getAttribute('href')) === '/t');
+		check('"כניסת מורים" is on the same screen and leads to the teacher door', !!teacherBox && teacherBox.y + teacherBox.height <= SMALL_PHONE.height && (await page.locator('a.front-door__start').innerText()).trim() === 'כניסת מורים' && (await page.locator('a.front-door__start').getAttribute('href')) === '/t', JSON.stringify(teacherBox));
 		check('the code box is in view without scrolling at 360 x 640', !!codeBox && codeBox.y + codeBox.height <= SMALL_PHONE.height, JSON.stringify(codeBox));
-		check('the three steps of a lesson are listed', (await page.locator('.front-door__step').count()) === 3);
+		check('the code comes before the teacher door', !!teacherBox && !!codeBox && codeBox.y < teacherBox.y);
 
 		// digits only, never more than six, no navigation before the sixth
-		await page.locator('.door__code').pressSequentially('48a2 9');
-		check('only digits are kept', (await page.inputValue('.door__code')) === '4829');
+		await page.locator('#door-code').pressSequentially('48a2 9');
+		check('only digits are kept', (await page.inputValue('#door-code')) === '4829');
 		check('five digits do not navigate', new URL(page.url()).pathname === '/');
 		await page.locator('.door__enter').click();
-		await page.waitForSelector('.door__code[aria-invalid="true"]', { timeout: TIMEOUT });
+		await page.waitForSelector('#door-code[aria-invalid="true"]', { timeout: TIMEOUT });
 		check('Enter with fewer than six digits stays and marks the field', new URL(page.url()).pathname === '/');
-		await page.fill('.door__code', '');
+		await page.fill('#door-code', '');
 
 		// an unknown code comes back with the code kept and the reason in words
-		await page.locator('.door__code').pressSequentially(UNKNOWN_CODE);
+		await page.locator('#door-code').pressSequentially(UNKNOWN_CODE);
 		await page.waitForSelector('.door__error', { timeout: TIMEOUT });
-		check('an unknown code returns to the door with the code kept', (await page.inputValue('.door__code')) === UNKNOWN_CODE && new URL(page.url()).pathname === '/');
+		check('an unknown code returns to the door with the code kept', (await page.inputValue('#door-code')) === UNKNOWN_CODE && new URL(page.url()).pathname === '/');
 		check('the unknown-code line is in words', (await page.locator('.door__error-title').innerText()) === 'לא מצאנו שיעור עם הקוד הזה');
 		check('the help line is shown', (await page.locator('.door__error-body').count()) === 1);
-		check('focus is back in the input', await page.evaluate(() => document.activeElement?.classList.contains('door__code')));
+		check('focus is back in the input', await page.evaluate(() => document.activeElement?.id === 'door-code'));
 		check('the wrong code is not re-sent in a loop', await (async () => {
 			await new Promise((r) => setTimeout(r, 1200));
 
@@ -168,8 +168,8 @@ try {
 	const student = studentCtx.page;
 	{
 		await student.goto(BASE, { waitUntil: 'domcontentloaded' });
-		await student.waitForSelector('.door__code', { timeout: TIMEOUT });
-		await student.locator('.door__code').pressSequentially(toArabicIndic(code));
+		await student.waitForSelector('#door-code', { timeout: TIMEOUT });
+		await student.locator('#door-code').pressSequentially(toArabicIndic(code));
 		await student.waitForURL((u) => u.pathname === `/m/${mid}`, { timeout: TIMEOUT });
 		check('a correct code (typed in Arabic-Indic digits) opens the lesson', true);
 		check('the student sees the lesson, not an error', (await student.locator('.door__title, .login').count()) === 0);

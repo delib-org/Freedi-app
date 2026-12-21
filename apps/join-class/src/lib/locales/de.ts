@@ -10,7 +10,6 @@ import look from './look/de';
 import challenge from './challenge/de';
 import actFor from './actFor/de';
 import bridge from './bridge/de';
-import frontDoor from './frontDoor/de';
 import access from './access/de';
 
 const de: Record<string, string> = {
@@ -21,7 +20,6 @@ const de: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Warten auf die Lehrkraft',
 	'step.opening': 'Einstieg',
@@ -55,13 +53,6 @@ const de: Record<string, string> = {
 	'evaluation.neutral': 'Neutral',
 	'evaluation.half_dislike': 'Eher nein',
 	'evaluation.dislike': 'Gefällt mir nicht',
-	'login.title': 'Anmeldung für Lehrkräfte',
-	'login.tagline':
-		'Melde dich mit Google an, um Spiele für deine Klasse vorzubereiten und auf jedem Computer wiederzufinden.',
-	'login.google': 'Mit Google fortfahren',
-	'login.signing_in': 'Anmeldung läuft…',
-	'login.hint': 'Schülerinnen und Schüler müssen sich nicht anmelden.',
-	'login.error.failed': 'Anmeldung fehlgeschlagen. Bitte erneut versuchen.',
 	'a11y.trigger': 'Bedienungshilfen und Sprache',
 	'a11y.panel_label': 'Barrierefreiheitseinstellungen',
 	'a11y.font_size': 'Schriftgröße',
@@ -255,9 +246,6 @@ const de: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'Dieser Link führt zu keinem Spiel',
 	'login.have_code': 'Ich habe einen Code',
-	'door.code.title': 'Gib den Code ein',
-	'door.code.enter': 'Beitreten',
-	'door.teacher': 'Ich bin Lehrkraft',
 	'lesson.code.offline': 'Keine Verbindung. Versuche es gleich noch einmal.',
 	'lesson.code.tooMany': 'Zu viele Versuche. Warte ein paar Minuten und versuche es noch einmal.',
 	'lesson.paused.title': 'Das Spiel ist pausiert',

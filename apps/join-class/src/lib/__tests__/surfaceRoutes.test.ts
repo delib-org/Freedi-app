@@ -74,7 +74,7 @@ describe('withSurface', () => {
 		const routes = withSurface({ '/login': { render: () => own } }, root);
 
 		expect(draw(routes, '/login')).toBe(own);
-		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('student');
 	});
 
 	it('follows the projector’s "show here" mode in and back out', () => {
@@ -102,13 +102,13 @@ describe('withSurface', () => {
 
 	it('gives every route of the table a surface', () => {
 		const root = fakeRoot();
-		const routes = withSurface({ '/': Screen, '/c/:code': Screen, '/t/:mid/screen': Screen }, root);
+		const routes = withSurface({ '/': Screen, '/t/:mid': Screen, '/t/:mid/screen': Screen }, root);
 
-		expect(Object.keys(routes)).toEqual(['/', '/c/:code', '/t/:mid/screen']);
+		expect(Object.keys(routes)).toEqual(['/', '/t/:mid', '/t/:mid/screen']);
 		draw(routes, '/');
-		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
-		draw(routes, '/c/:code');
 		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('student');
+		draw(routes, '/t/:mid');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
 		draw(routes, '/t/:mid/screen');
 		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('projector');
 	});

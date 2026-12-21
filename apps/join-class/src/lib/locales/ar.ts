@@ -10,7 +10,6 @@ import look from './look/ar';
 import challenge from './challenge/ar';
 import actFor from './actFor/ar';
 import bridge from './bridge/ar';
-import frontDoor from './frontDoor/ar';
 import access from './access/ar';
 
 const ar: Record<string, string> = {
@@ -21,7 +20,6 @@ const ar: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'في انتظار المعلم',
 	'step.opening': 'البداية',
@@ -59,12 +57,6 @@ const ar: Record<string, string> = {
 	'evaluation.neutral': 'محايد',
 	'evaluation.half_dislike': 'عدم إعجاب جزئي',
 	'evaluation.dislike': 'عدم إعجاب',
-	'login.title': 'دخول المعلّمين',
-	'login.tagline': 'سجّل الدخول عبر Google لتجهيز ألعاب لصفّك والعثور عليها على أي حاسوب.',
-	'login.google': 'المتابعة باستخدام Google',
-	'login.signing_in': 'جارٍ تسجيل الدخول…',
-	'login.hint': 'لا يحتاج الطلاب إلى تسجيل الدخول.',
-	'login.error.failed': 'فشل تسجيل الدخول. حاول مرة أخرى.',
 	'a11y.trigger': 'إمكانية الوصول واللغة',
 	'a11y.panel_label': 'إعدادات إمكانية الوصول',
 	'a11y.font_size': 'حجم الخط',
@@ -258,9 +250,6 @@ const ar: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'هذا الرابط لا يؤدي إلى لعبة',
 	'login.have_code': 'لدي رمز',
-	'door.code.title': 'اكتب الرمز',
-	'door.code.enter': 'دخول',
-	'door.teacher': 'أنا معلّم',
 	'lesson.code.offline': 'لا يوجد اتصال. حاول مرة أخرى بعد قليل.',
 	'lesson.code.tooMany': 'محاولات كثيرة جدًا. انتظروا بضع دقائق وحاولوا مرة أخرى.',
 	'lesson.paused.title': 'اللعبة في استراحة',
