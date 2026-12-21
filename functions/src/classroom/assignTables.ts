@@ -92,8 +92,16 @@ export function assignStudents(
 	const buckets: SeatableStudent[][] = Array.from({ length: tableCount }, () => []);
 	deck.forEach((student, i) => buckets[i % tableCount].push(student));
 
+	// The deal goes side by side, so its order would tell the table who chose what:
+	// the order inside a table is drawn again, by lot.
 	// Nobody asks first by seating: the first student who taps "אני אשאל" does.
-	return buckets.map((members, k) => ({ n: k + 1, memberUids: members.map((s) => s.uid) }));
+	return buckets.map((members, k) => ({
+		n: k + 1,
+		memberUids: shuffled(
+			members.map((s) => s.uid),
+			rng,
+		),
+	}));
 }
 
 /**

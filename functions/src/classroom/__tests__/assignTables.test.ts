@@ -113,6 +113,16 @@ describe('assignStudents', () => {
 		}
 	});
 
+	it('the order inside a table does not tell the sides: every camp comes first at some table', () => {
+		const firsts = new Set<string>();
+		for (let seed = 1; seed <= 30; seed++) {
+			for (const table of assignStudents(makeClass(8, 8, 8), 4, seededRng(seed))) {
+				firsts.add(table.memberUids[0].charAt(0));
+			}
+		}
+		expect([...firsts].sort()).toEqual(['a', 'b', 'c']);
+	});
+
 	it('fills tables without an a with the b camp first when a is scarce', () => {
 		const students = makeClass(2, 6, 4);
 		const tables = assignStudents(students, 4, seededRng());
