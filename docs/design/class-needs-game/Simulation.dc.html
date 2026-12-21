@@ -27,7 +27,7 @@ button,textarea{font-family:inherit}
   <header style="height: 100px; display: flex; align-items: center; gap: 28px">
     <div style="width: 420px; flex-shrink: 0">
       <h1 style="margin: 0; font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 34px; font-weight: 700; color: #7B2D6E; line-height: 1.15">פיצוח הצרכים</h1>
-      <p style="margin: 4px 0 0; font-size: 16px; color: #5C4A58">סימולציה של שיעור שלם: 37.5 דקות, והכול רץ על שעון אוטומטי.</p>
+      <p style="margin: 4px 0 0; font-size: 16px; color: #5C4A58">סימולציה של משחק שלם: 37.5 דקות, והכול רץ על שעון אוטומטי.</p>
     </div>
     <div style="flex-grow: 1; background: #FFFFFF; border: 1px solid #E2D8E0; border-radius: 18px; padding: 14px 22px; display: flex; align-items: center; gap: 20px; height: 100px; box-sizing: border-box">
       <div style="flex-shrink: 0; background: #7B2D6E; color: #FFFFFF; border-radius: 14px; padding: 8px 16px; text-align: center">
@@ -78,7 +78,7 @@ button,textarea{font-family:inherit}
           <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">מצטרפים</h2>
           <div style="display: flex; gap: 36px; flex-grow: 1; align-items: center">
             <div class="panel" style="padding: 28px 34px; display: flex; flex-direction: column; gap: 14px; align-items: center">
-              <div style="font-size: 24px; color: #BFD4FF">קוד השיעור</div>
+              <div style="font-size: 24px; color: #BFD4FF">קוד המשחק</div>
               <div dir="ltr" style="display: flex; gap: 12px">
                 <span class="card" style="width: 78px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 700">4</span>
                 <span class="card" style="width: 78px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 700">7</span>
@@ -139,16 +139,12 @@ button,textarea{font-family:inherit}
               <div style="border-radius: 20px; padding: 14px 10px; text-align: center; background: {{tb.bg}}; color: {{tb.ink}}; box-shadow: {{tb.shadow}}">
                 <div style="font-size: 25px; font-weight: 700; line-height: 1.2">{{tb.name}}</div>
                 <div style="font-size: 17px; margin-top: 2px">שולחן {{tb.no}}</div>
-                <div style="display: flex; gap: 12px; justify-content: center; margin-top: 12px; height: 34px; align-items: center">
-                  <sc-for list="{{tb.seats}}" as="st" hint-placeholder-count="3">
-                    <span style="width: 28px; height: 28px; border-radius: {{st.rad}}; transform: {{st.rot}}; background: {{st.bg}}" aria-hidden="true"></span>
-                  </sc-for>
-                </div>
+                <div style="font-size: 17px; margin-top: 10px; opacity: .8">3 תלמידים</div>
               </div>
             </sc-for>
           </div>
           <div style="display: flex; gap: 28px; font-size: 21px; color: #DDE6FF; margin-top: auto">
-            <span>עיגול: מי שמגיע ראשון</span><span>ריבוע: תורנות קבועה</span><span>מעוין: באמצע</span>
+            <span>בכיתה: 13 קרובים לצד א׳</span><span>12 קרובים לצד ב׳</span><span>5 באמצע</span><span>מי בחר מה נשאר פרטי.</span>
           </div>
         </sc-if>
 
@@ -194,7 +190,7 @@ button,textarea{font-family:inherit}
               <div style="font-size: 25px">מנקודות הצרכים של הכיתה</div>
               <div class="well" style="height: 30px"><div style="height: 30px; width: {{classBestW}}; border-radius: 999px; background: repeating-linear-gradient(135deg,#FFD23F 0 16px,#FF9A1F 16px 32px)"></div></div>
               <div style="font-size: 25px; font-weight: 600">{{goalText}}</div>
-              <div style="margin-top: auto; font-size: 23px; color: #BFD4FF">6 מתוך 10 קבוצות שלחו. עד 40 מילים להצעה.</div>
+              <div style="margin-top: auto; font-size: 23px; color: #BFD4FF">6 מתוך 10 קבוצות שלחו. עד 45 מילים להצעה.</div>
             </div>
             <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px">
               <div style="font-size: 25px; color: #BFD4FF">כמה הצעות עונות על כל צורך</div>
@@ -264,7 +260,7 @@ button,textarea{font-family:inherit}
 
       <section aria-label="לוחית הניווט של המורה" style="height: 140px; margin-top: -8px; box-sizing: border-box; background: #170A45; border-top: 3px solid #5FE0FF; border-radius: 0 0 20px 20px; font-family: 'Fredoka', 'Rubik', sans-serif; padding: 12px 22px; display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; align-items: center; gap: 18px">
-          <div style="display: flex; gap: 6px; flex-shrink: 0" role="group" aria-label="שלבי השיעור">
+          <div style="display: flex; gap: 6px; flex-shrink: 0" role="group" aria-label="שלבי המשחק">
             <sc-for list="{{steps}}" as="st" hint-placeholder-count="9">
               <button type="button" aria-label="{{st.aria}}" aria-current="{{st.current}}" onClick="{{st.go}}" style="width: 44px; height: 44px; border-radius: 50%; border: {{st.ring}}; background: {{st.bg}}; color: {{st.ink}}; font-size: 18px; font-weight: 700; cursor: pointer">{{st.no}}</button>
             </sc-for>
@@ -363,14 +359,13 @@ button,textarea{font-family:inherit}
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px">
               <sc-for list="{{p.members}}" as="mb" hint-placeholder-count="3">
                 <div style="display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 600">
-                  <span style="width: 26px; height: 26px; flex-shrink: 0; border-radius: {{mb.rad}}; transform: {{mb.rot}}; background: {{mb.bg}}" aria-hidden="true"></span>
                   <span style="flex-grow: 1">{{mb.name}}</span>
                   <span style="font-size: 15px; color: #4B4580">{{mb.you}}</span>
                 </div>
               </sc-for>
             </div>
           </div>
-          <div class="panel" style="padding: 14px 18px; font-size: 17px; line-height: 1.4">בשולחן יושבים שלושה שבחרו אחרת. קומו ושבו יחד.</div>
+          <div class="panel" style="padding: 14px 18px; font-size: 17px; line-height: 1.4">בקבוצה יושבים תלמידים שבחרו צדדים שונים. מי בחר מה נשאר פרטי. קומו ושבו יחד.</div>
         </sc-if>
 
         <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
@@ -515,7 +510,7 @@ button,textarea{font-family:inherit}
             <div style="font-size: 18px; color: #4B4580">סרקת את ה-QR שעל המסך</div>
             <div style="font-size: 44px; font-weight: 700; line-height: 1.2">יובל</div>
           </div>
-          <div class="panel" style="padding: 16px 18px; font-size: 18px; line-height: 1.4">השיעור כבר התחיל. שתי שאלות קצרות, ואז מצרפים אותך לקבוצה.</div>
+          <div class="panel" style="padding: 16px 18px; font-size: 18px; line-height: 1.4">המשחק כבר התחיל. שתי שאלות קצרות, ואז מצרפים אותך לקבוצה.</div>
         </sc-if>
 
         <sc-if value="{{l1}}" hint-placeholder-val="{{ false }}">
@@ -594,7 +589,7 @@ class Component extends DCLogic {
     const speaker = Math.min(2, Math.floor(s.t / 60));
     const turnLeft = 60 - (s.t % 60);
     const meta = [
-      { t: "מצטרפים", time: "0–2", why: "כל תלמיד בטלפון שלו, עם קוד השיעור. כמו ב-Class היום.", next: "מקרינים סרטון", status: "28 מתוך 30 תלמידים נכנסו.", phone: "מצטרפים" },
+      { t: "מצטרפים", time: "0–2", why: "כל תלמיד בטלפון שלו, עם קוד המשחק. כמו ב-Class היום.", next: "מקרינים סרטון", status: "28 מתוך 30 תלמידים נכנסו.", phone: "מצטרפים" },
       { t: "סרטון פתיחה, אחד או שניים", time: "2–6", why: "המורה מקרינה סרטון אחד או שניים שמסבירים את האתגר, לפני שמישהו בוחר צד.", next: "מציגים את הדילמה", status: "", phone: "סרטון פתיחה" },
       { t: "הדילמה: איפה אני עומד", time: "6–8", why: "כל אחד מסמן לבד איפה הוא עומד. מהבחירה הזאת נבנים השולחנות.", next: "מושיבים בשולחנות", status: "27 מתוך 30 בחרו. המורה לא רואה מי בחר מה.", phone: "הדילמה" },
       { t: "שולחנות של דעות שונות", time: "8–10", why: "המערכת מושיבה יחד את מי שחושבים אחרת, כך שהוויכוח קורה בתוך השולחן.", next: "אוספים צרכים", status: "10 קבוצות של שלושה, לכל אחת שם. כולם יושבים.", phone: "הקבוצה שלך" },
@@ -630,7 +625,7 @@ class Component extends DCLogic {
     const covered = {};
     Object.keys(KEYS).forEach((n) => { if (KEYS[n].some((w) => s.checked.indexOf(w) >= 0)) covered[n] = true; });
     const words = s.draft.trim() ? s.draft.trim().split(/\s+/).length : 0;
-    const over = words > 40;
+    const over = words > 45;
     const stale = s.draft !== s.checked;
     const G = (a, b, c) => "radial-gradient(circle at 35% 28%," + a + " 0%," + b + " 50%," + c + " 100%)";
     const needDefs = [
@@ -808,8 +803,8 @@ class Component extends DCLogic {
       over, draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value, built: false }),
       dictate: () => { const i = (s.sample + 1) % SAMPLES.length; this.setState({ sample: i, draft: SAMPLES[i], built: false }); },
       check: () => this.setState({ checked: s.draft }),
-      checkLabel: over ? "קצרו ל-40 מילים" : (stale ? "בודקים עם ה-AI" : "נבדק"),
-      wordsLabel: words + " מתוך 40 מילים",
+      checkLabel: over ? "קצרו ל-45 מילים" : (stale ? "בודקים עם ה-AI" : "נבדק"),
+      wordsLabel: words + " מתוך 45 מילים",
       coverLabel: "ה-AI: עונים על " + cover + " מתוך 10 צרכים",
       missingLabel: stale ? "הטקסט השתנה. בדקו שוב כדי לעדכן." : (missing.length ? "עדיין בלי מענה: " + missing[0].text + (missing.length > 1 ? ", ועוד " + (missing.length - 1) + "." : ".") : "כל הצרכים מקבלים מענה."),
       buildLabel: s.built ? "נשלח. אפשר עוד לשפר" : "שולחים את ההצעה",

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מורה: משחק עם כיתה</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Fredoka:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+.pg{box-sizing:border-box;width:1440px;background:#FAF7FB;color:#2A1F3D;font-family:'Assistant','Arial Hebrew',Arial,sans-serif;font-size:17px;line-height:1.5}
+.in{box-sizing:border-box;max-width:1200px;margin:0 auto;padding:20px 48px 56px;display:flex;flex-direction:column;gap:32px}
+.f{font-family:'Fredoka','Rubik','Arial Hebrew',Arial,sans-serif}
+h1{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:46px;line-height:1.1}
+h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.04em;color:#7B2D6E}
+h3{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:24px;line-height:1.2}
+p{margin:0}
+.mut{color:#6B6079;font-size:15px}
+.card{box-sizing:border-box;background:#fff;border:1px solid #E7DEEA;border-radius:18px;box-shadow:0 1px 2px rgba(42,31,61,.05),0 8px 24px rgba(42,31,61,.06);padding:22px 24px}
+.row{display:flex;align-items:center;gap:16px}
+.col{display:flex;flex-direction:column;gap:12px}
+.bp,.bs,.bt{box-sizing:border-box;height:48px;padding:0 22px;border-radius:12px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.bp{border:0;background:#7B2D6E;color:#fff;box-shadow:0 1px 2px rgba(42,31,61,.12),0 6px 16px rgba(123,45,110,.22)}
+.bs{border:1.5px solid #9B8AA3;background:#fff;color:#2A1F3D;font-weight:600}
+.bt{border:0;background:transparent;color:#7B2D6E;padding:0 10px}
+.chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:#F4EAF2;color:#7B2D6E;font-size:14px;font-weight:700;white-space:nowrap}
+.ok{background:#E3F4EA;color:#17603A}.warn{background:#FDEBD8;color:#8A4A12}.gray{background:#EEEAF1;color:#5A5066}
+.tab{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:12px;font-size:18px;font-weight:700;color:#5A5066;border:0;background:transparent;font-family:inherit;cursor:pointer}
+.tab.on{background:#7B2D6E;color:#fff}
+.fld{box-sizing:border-box;width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #9B8AA3;border-radius:12px;background:#fff;font-family:inherit;font-size:17px;color:#2A1F3D}
+.lbl{font-size:15px;font-weight:700;color:#2A1F3D}
+.num{box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:#7B2D6E;color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.line{border:0;border-top:1px solid #E7DEEA;margin:0}
+.sq{box-sizing:border-box;width:44px;height:44px;border-radius:12px;border:1.5px solid #9B8AA3;background:#fff;color:#2A1F3D;font-size:22px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
+</style>
+</helmet>
+<main dir="rtl" lang="he" class="pg" style="min-height:820px">
+  <div class="in">
+<header class="row" style="padding-bottom:16px;border-bottom:1px solid #E7DEEA">
+      <span class="f" style="font-size:22px;font-weight:700;color:#7B2D6E">WizCol Class</span>
+      <nav class="row" style="gap:6px;margin-inline-start:24px" aria-label="ניווט ראשי"><button type="button" class="tab">משחקים</button><button type="button" class="tab on" aria-current="page">תכנון משחק</button></nav>
+      <span style="flex-grow:1"></span>
+      <span class="mut">מחוברים כ־[שם המורה]</span>
+      <button type="button" class="bt">התנתקות</button>
+    </header>
+    <div class="col" style="gap:8px"><a href="#plans" style="color:#7B2D6E;font-weight:700;text-decoration:none">חזרה לתכנון משחק</a>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="col" style="gap:8px"><h1>מגרש אחד, שתי שכבות</h1><div class="row" style="gap:8px"><span class="chip">צרכים מהתלמידים</span><span class="chip ok">מוכנה</span><span class="mut">37.5 דקות · נכנס לשיעור</span></div></div>
+      <div class="row"><button type="button" class="bs">תכנון</button><button type="button" class="bs">תצוגה מקדימה</button><button type="button" class="bs">שכפול</button></div></div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:24px;align-items:start">
+      <section class="col"><h2>המשחקים של התוכנית הזאת</h2>
+        <div class="card" style="padding:6px 24px">
+          <div class="row" style="padding:14px 0"><span class="f" style="font-size:22px;font-weight:700;width:70px">ח׳2</span><span class="chip warn" style="margin-inline-end:auto">השעון עצור · שלב 4 מתוך 9</span><span class="mut">היום</span><button type="button" class="bp" style="width:160px">המשך למשחק</button></div>
+          <div class="row" style="padding:14px 0;border-top:1px solid #E7DEEA"><span class="f" style="font-size:22px;font-weight:700;width:70px">ח׳3</span><span class="chip gray" style="margin-inline-end:auto">עוד לא התחיל</span><span class="mut">מחר</span><button type="button" class="bs" style="width:160px">למשחק</button></div>
+          <div class="row" style="padding:14px 0;border-top:1px solid #E7DEEA"><span class="f" style="font-size:22px;font-weight:700;width:70px">ט׳1</span><span class="chip ok" style="margin-inline-end:auto">הסתיים · יעד הכיתה הושג</span><span class="mut">18.12</span><button type="button" class="bs" style="width:160px">לתוצאות</button></div>
+        </div>
+        <p class="mut">שינוי בתכנון לא משנה משחקים שכבר התחילו או הסתיימו.</p>
+      </section>
+      <section class="card col" style="border:3px solid #7B2D6E;gap:16px" role="dialog" aria-label="משחק עם כיתה">
+        <h3>משחק עם כיתה</h3>
+        <div class="col" style="gap:8px"><span class="lbl">עם איזו כיתה?</span>
+          <div class="row" style="flex-wrap:wrap;gap:8px"><button type="button" class="bs" style="height:44px">ח׳2</button><button type="button" class="bp" style="height:44px" aria-pressed="true">ח׳3</button><button type="button" class="bs" style="height:44px">ט׳1</button></div>
+          <input class="fld" placeholder="כיתה אחרת, למשל ט׳3"></div>
+        <label class="col" style="gap:6px"><span class="lbl">כמה תלמידים בערך?</span><input class="fld" value="30" style="width:120px"><span class="mut">30 תלמידים בקבוצות של 3: עשר קבוצות.</span></label>
+        <hr class="line">
+        <p class="mut">בלחיצה נפתח מסך המשחק עם הקוד וה־QR. השעון מתחיל רק כשתלחצו "מתחילים".</p>
+        <button type="button" class="bp" style="height:56px;font-size:19px">פותחים את המשחק לכיתה ח׳3</button>
+      </section>
+    </div>
+  </div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

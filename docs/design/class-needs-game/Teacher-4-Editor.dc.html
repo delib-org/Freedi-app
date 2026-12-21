@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מורה: תכנון המשחק</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Fredoka:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+.pg{box-sizing:border-box;width:1440px;background:#FAF7FB;color:#2A1F3D;font-family:'Assistant','Arial Hebrew',Arial,sans-serif;font-size:17px;line-height:1.5}
+.in{box-sizing:border-box;max-width:1200px;margin:0 auto;padding:20px 48px 56px;display:flex;flex-direction:column;gap:32px}
+.f{font-family:'Fredoka','Rubik','Arial Hebrew',Arial,sans-serif}
+h1{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:46px;line-height:1.1}
+h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.04em;color:#7B2D6E}
+h3{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:24px;line-height:1.2}
+p{margin:0}
+.mut{color:#6B6079;font-size:15px}
+.card{box-sizing:border-box;background:#fff;border:1px solid #E7DEEA;border-radius:18px;box-shadow:0 1px 2px rgba(42,31,61,.05),0 8px 24px rgba(42,31,61,.06);padding:22px 24px}
+.row{display:flex;align-items:center;gap:16px}
+.col{display:flex;flex-direction:column;gap:12px}
+.bp,.bs,.bt{box-sizing:border-box;height:48px;padding:0 22px;border-radius:12px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.bp{border:0;background:#7B2D6E;color:#fff;box-shadow:0 1px 2px rgba(42,31,61,.12),0 6px 16px rgba(123,45,110,.22)}
+.bs{border:1.5px solid #9B8AA3;background:#fff;color:#2A1F3D;font-weight:600}
+.bt{border:0;background:transparent;color:#7B2D6E;padding:0 10px}
+.chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:#F4EAF2;color:#7B2D6E;font-size:14px;font-weight:700;white-space:nowrap}
+.ok{background:#E3F4EA;color:#17603A}.warn{background:#FDEBD8;color:#8A4A12}.gray{background:#EEEAF1;color:#5A5066}
+.tab{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:12px;font-size:18px;font-weight:700;color:#5A5066;border:0;background:transparent;font-family:inherit;cursor:pointer}
+.tab.on{background:#7B2D6E;color:#fff}
+.fld{box-sizing:border-box;width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #9B8AA3;border-radius:12px;background:#fff;font-family:inherit;font-size:17px;color:#2A1F3D}
+.lbl{font-size:15px;font-weight:700;color:#2A1F3D}
+.num{box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:#7B2D6E;color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.line{border:0;border-top:1px solid #E7DEEA;margin:0}
+.sq{box-sizing:border-box;width:44px;height:44px;border-radius:12px;border:1.5px solid #9B8AA3;background:#fff;color:#2A1F3D;font-size:22px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
+</style>
+</helmet>
+<main dir="rtl" lang="he" class="pg" style="min-height:1900px">
+  <div class="in">
+<header class="row" style="padding-bottom:16px;border-bottom:1px solid #E7DEEA">
+      <span class="f" style="font-size:22px;font-weight:700;color:#7B2D6E">WizCol Class</span>
+      <nav class="row" style="gap:6px;margin-inline-start:24px" aria-label="ניווט ראשי"><button type="button" class="tab">משחקים</button><button type="button" class="tab on" aria-current="page">תכנון משחק</button></nav>
+      <span style="flex-grow:1"></span>
+      <span class="mut">מחוברים כ־[שם המורה]</span>
+      <button type="button" class="bt">התנתקות</button>
+    </header>
+    <div class="row" style="background:#FFF6D6;border:1px dashed #C9A227;border-radius:12px;padding:10px 16px;font-size:15px" role="group" aria-label="מתג של הלוח, לא של האפליקציה">
+      <span style="font-weight:700">מתג של הלוח בלבד:</span><span>אותו מסך תכנון לשני סוגי המשחק.</span><span style="flex-grow:1"></span>
+      <button type="button" class="{{kA}}" aria-pressed="{{isA}}" onClick="{{setA}}" style="height:40px">צרכים מהתלמידים</button>
+      <button type="button" class="{{kB}}" aria-pressed="{{isB}}" onClick="{{setB}}" style="height:40px">תפקידים ותקציב (בהמשך)</button>
+    </div>
+    <div class="col" style="gap:8px"><a href="#plan" style="color:#7B2D6E;font-weight:700;text-decoration:none">חזרה לתוכנית המשחק</a>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="col" style="gap:8px"><h1>{{planName}}</h1><div class="row" style="gap:8px"><span class="chip">{{kindName}}</span><span class="chip {{stateCls}}">{{stateText}}</span><span class="mut">נשמר</span></div></div></div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start">
+      <div class="col" style="gap:20px">
+
+        <section class="card col" style="gap:16px"><div class="row"><span class="num">1</span><h3>השאלה</h3></div>
+          <label class="col" style="gap:6px"><span class="lbl">השאלה לפתרון</span><div class="fld" role="textbox" aria-multiline="true">{{question}}</div><span class="mut">זאת השאלה שהקבוצות עונות עליה בהצעה שלהן.</span></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <label class="col" style="gap:6px"><span class="lbl">סרטון פתיחה 1</span><input class="fld" placeholder="גוררים לכאן קובץ, או מדביקים קישור" style="border-color:#C2700F;background:#FFF8EF"><span style="font-size:15px;font-weight:700;color:#8A4A12">חסר. בלי סרטון אין שלב פתיחה.</span></label>
+            <label class="col" style="gap:6px"><span class="lbl">סרטון פתיחה 2 <span class="mut">(לא חובה)</span></span><input class="fld" placeholder="גוררים לכאן קובץ, או מדביקים קישור"><span class="mut">למשל: סרטון אחד לכל צד.</span></label>
+          </div>
+        </section>
+
+        <sc-if value="{{isA}}" hint-placeholder-val="{{ true }}">
+        <section class="card col" style="gap:16px"><div class="row"><span class="num">2</span><h3>שני הצדדים</h3><span class="mut" style="margin-inline-start:auto">לפי הצדדים מערבבים את הקבוצות</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <label class="col" style="gap:6px"><span class="lbl">מה צד א׳ אומר</span><textarea class="fld" rows="2">מי שמגיע ראשון למגרש, משחק</textarea></label>
+            <label class="col" style="gap:6px"><span class="lbl">מה צד ב׳ אומר</span><textarea class="fld" rows="2">תורנות קבועה לכל שכבה</textarea></label>
+          </div>
+          <button type="button" class="bt" style="align-self:flex-start">עוד אפשרויות</button>
+        </section>
+        </sc-if>
+
+        <sc-if value="{{isB}}" hint-placeholder-val="{{ false }}">
+        <section class="card col" style="gap:16px"><div class="row"><span class="num">2</span><h3>התפקידים</h3><span class="mut" style="margin-inline-start:auto">בכל קבוצה יושב נציג מכל תפקיד</span></div>
+          <div class="row" style="gap:16px"><label class="col" style="gap:6px"><span class="lbl">על כמה אנשים מדובר?</span><input class="fld" value="10 מיליון" style="width:160px"></label><label class="col" style="gap:6px"><span class="lbl">יחידת הסכום</span><input class="fld" value="מיליארד ש״ח בשנה" style="width:220px"></label><span class="mut" style="align-self:flex-end;padding-bottom:12px">לפי זה מחשבים כמה זה לאדם. המספרים כאן לדוגמה.</span></div>
+          <div class="col" style="gap:0">
+            <div class="row mut" style="font-weight:700;padding:8px 0"><span style="width:220px">תפקיד</span><span style="flex:1">מה התפקיד צריך</span><span style="width:110px">סכום</span><span style="width:150px">לאדם בשנה</span></div>
+            <sc-for list="{{roles}}" as="r" hint-placeholder-count="4">
+              <div class="row" style="padding:8px 0;border-top:1px solid #E7DEEA"><input class="fld" value="{{r.name}}" style="width:220px"><input class="fld" value="{{r.need}}" style="flex:1"><input class="fld" value="{{r.amount}}" style="width:110px"><span style="width:150px;font-weight:700">{{r.per}}</span></div>
+            </sc-for>
+          </div>
+          <div class="row"><button type="button" class="bs">תפקיד נוסף</button><span class="mut">הבקשות יחד: {{asked}} מיליארד. יש יותר בקשות מתקציב, וזה המשחק.</span></div>
+        </section>
+        </sc-if>
+
+        <section class="card col" style="gap:16px"><div class="row"><span class="num">3</span><h3>כללי המשחק</h3></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <label class="col" style="gap:6px"><span class="lbl">תלמידים בקבוצה</span><input class="fld" value="{{sizeLabel}}"><span class="mut">{{sizeHelp}}</span></label>
+            <label class="col" style="gap:6px"><span class="lbl">{{limitLabel}}</span><input class="fld" value="{{limitValue}}"><span class="mut">{{limitHelp}}</span></label>
+            <label class="col" style="gap:6px"><span class="lbl">יעד הכיתה</span><input class="fld" value="80%"><span class="mut">ההצעה הטובה ביותר מגיעה ל־80% מנקודות הצרכים.</span></label>
+          </div>
+        </section>
+
+        <section class="card col" style="gap:14px"><div class="row"><span class="num">4</span><h3>השלבים והזמן</h3><button type="button" class="bt" style="margin-inline-start:auto" onClick="{{reset}}">חזרה לזמנים המוצעים</button></div>
+          <label class="row" style="gap:12px"><span class="lbl">כמה זמן כל אחד מדבר בסבב</span><input class="fld" value="דקה" style="width:110px"><span class="mut">בשלבים 5 ו־7 כל תלמיד מקבל שעון אישי.</span></label>
+          <div class="col" style="gap:0">
+            <sc-for list="{{steps}}" as="st" hint-placeholder-count="9">
+              <div class="row" style="padding:10px 0;border-top:1px solid #E7DEEA">
+                <span class="num" style="width:36px;height:36px;font-size:17px;background:#F4EAF2;color:#7B2D6E">{{st.no}}</span>
+                <div style="flex:1;min-width:0"><div style="font-weight:700">{{st.name}}</div><div class="mut">{{st.note}}</div></div>
+                <button type="button" class="sq" aria-label="{{st.lessAria}}" onClick="{{st.less}}">−</button>
+                <span class="f" dir="ltr" style="width:64px;text-align:center;font-size:21px;font-weight:700">{{st.len}}</span>
+                <button type="button" class="sq" aria-label="{{st.moreAria}}" onClick="{{st.more}}">+</button>
+                <button type="button" class="bt" style="width:150px">{{st.noteBtn}}</button>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="card row"><span class="num" style="background:#EEEAF1;color:#5A5066">5</span><h3 style="color:#5A5066">שפה ומראה</h3><span class="mut" style="margin-inline-start:auto">עברית · סגור</span><button type="button" class="bt">פתיחה</button></section>
+      </div>
+
+      <aside class="card col" style="gap:14px;position:sticky;top:16px" aria-label="מצב התוכנית">
+        <h3 style="font-size:21px">מצב התוכנית</h3>
+        <div class="col" style="gap:6px;padding:12px 14px;border-radius:12px;background:#FDEBD8;color:#8A4A12"><div style="font-weight:700">חסר: 1</div><a href="#video" style="color:#8A4A12;font-weight:600">סרטון פתיחה 1</a></div>
+        <hr class="line">
+        <div class="col" style="gap:6px"><div class="row" style="justify-content:space-between"><span class="lbl">סך הכול</span><span class="f" style="font-size:30px;font-weight:700">{{total}}</span></div>
+          <div style="position:relative;height:18px;border-radius:999px;background:#EEEAF1;overflow:hidden" aria-hidden="true">
+            <div style="position:absolute;inset-block:0;inset-inline-start:70%;width:10%;background:#BFE5CD"></div>
+            <div style="position:absolute;inset-block:4px;inset-inline-start:0;width:{{barW}};border-radius:999px;background:{{barBg}}"></div>
+          </div>
+          <div class="row mut" style="justify-content:space-between;font-size:13px"><span>0</span><span>שיעור: 35 עד 40 דקות</span><span>50</span></div>
+          <div style="font-weight:700;color:{{fitInk}}">{{fitText}}</div>
+        </div>
+        <hr class="line">
+        <button type="button" class="bs">תצוגה מקדימה</button>
+        <button type="button" class="bp">משחק עם כיתה</button>
+        <p class="mut">כל עוד חסר משהו, הכפתור מראה מה חסר במקום לפתוח משחק.</p>
+      </aside>
+    </div>
+  </div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  state = { kind: "A", secs: [120, 240, 90, 120, 90, 150, 480, 300, 300] };
+  renderVals() {
+    const s = this.state, A = s.kind === "A", size = 3, speak = 60, BASE = [120, 240, 90, 120, 90, 150, 480, 300, 300];
+    const fmt = (x) => Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0");
+    const mins = (x) => String(Math.round(x / 6) / 10);
+    const namesA = ["מצטרפים", "סרטון פתיחה", "בוחרים צד", "מתיישבים בקבוצות", "צרכים", "בוחרים 3 צרכים מתוך 10", "הצעת הקבוצה", "משווים הצעות", "תוצאות ושיחה"];
+    const namesB = ["מצטרפים", "סרטון פתיחה", "מקבלים תפקיד", "מתיישבים בקבוצות", "צרכי התפקידים", "בוחרים 3 צרכים", "הקבוצה מחלקת את התקציב", "משווים הצעות", "תוצאות ושיחה"];
+    const talk = size * speak;
+    const full = s.secs.map((x, i) => (i === 4 || i === 6) ? x + talk : x);
+    const sum = full.reduce((a, b) => a + b, 0);
+    const set = (i, d) => () => this.setState({ secs: s.secs.map((x, j) => j === i ? Math.max(30, x + d) : x) });
+    const steps = full.map((x, i) => {
+      const nm = (A ? namesA : namesB)[i];
+      const round = (i === 4 || i === 6);
+      return { no: i + 1, name: nm, len: fmt(x),
+        note: round ? "סבב דיבור " + fmt(talk) + " (3 תלמידים, דקה לכל אחד) ועוד " + fmt(s.secs[i]) + " לכתיבה" : (i === 1 ? "כדאי שיתאים לאורך הסרטונים" : ""),
+        noteBtn: i === 2 ? "הערה שלי: 1" : "הערה שלי לשלב",
+        less: set(i, -30), more: set(i, 30), lessAria: "חצי דקה פחות: " + nm, moreAria: "חצי דקה יותר: " + nm };
+    });
+    const m = sum / 60, fit = m >= 35 && m <= 40;
+    const roles = [["משרד הבריאות", "לקצר תורים ולהוסיף מיטות", 40], ["משרד הביטחון", "לשמור על כוח אדם וציוד", 100], ["משרד החינוך", "להקטין כיתות", 80], ["משק בית שמשלם מיסים", "לשלם פחות מס ולסגור את החודש", 30]]
+      .map(([name, need, amount]) => ({ name, need, amount: String(amount), per: (amount * 100).toLocaleString("en-US") + " ש״ח" }));
+    return {
+      isA: A, isB: !A, kA: A ? "bp" : "bs", kB: A ? "bs" : "bp",
+      setA: () => this.setState({ kind: "A" }), setB: () => this.setState({ kind: "B" }),
+      planName: A ? "מגרש אחד, שתי שכבות" : "יוקר המחיה: מחלקים את התקציב",
+      kindName: A ? "צרכים מהתלמידים" : "תפקידים ותקציב",
+      question: A ? "איך מחלקים את המגרש בהפסקה כך שגם שכבת ז׳ וגם שכבת ח׳ ייהנו ממנו?" : "איך מחלקים תקציב של 220 מיליארד ש״ח כך שכולם יוכלו לחיות איתו?",
+      stateCls: "warn", stateText: "חסר: 1",
+      sizeLabel: A ? "3" : "4", sizeHelp: A ? "קבוצה קטנה: כולם מדברים." : "אחד מכל תפקיד: 4 תפקידים, 4 בקבוצה.",
+      limitLabel: A ? "הגבלת מילים להצעה" : "התקציב הכולל",
+      limitValue: A ? "45" : "220",
+      limitHelp: A ? "הצעה קצרה מכריחה לבחור." : "מיליארד ש״ח בשנה. 22,000 ש״ח לאדם.",
+      roles, asked: "250", steps, reset: () => this.setState({ secs: BASE }),
+      total: mins(sum) + " דקות", barW: Math.min(100, m * 2) + "%", barBg: fit ? "#17603A" : "#C2700F",
+      fitInk: fit ? "#17603A" : "#8A4A12",
+      fitText: fit ? "נכנס לשיעור של 35 עד 40 דקות" : (m > 40 ? "ארוך ב־" + mins(sum - 2400) + " דקות מ־40. אפשר להתחיל, אבל כדאי לקצר." : "קצר ב־" + mins(2100 - sum) + " דקות מ־35.")
+    };
+  }
+}
+</script>
+</body>
+</html>
