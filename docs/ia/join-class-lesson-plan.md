@@ -346,6 +346,8 @@ The bar is not a breadcrumb. It has two fixed items, home and parent, and no mid
 
 ### 14.2 Every teacher route
 
+> Changed 2026-12-21 (`join-class-game-planning.md` §5): a game goes back to `/t`; an editor to `/t/plans`, or to its plan's list of activities; that list to `/t/plans`.
+
 | Route | Screen | Bar | Home goes to | Back goes to | Back label |
 |---|---|---|---|---|---|
 | `/t` | `TeacherHome` | No, this is the destination | — | — | — |

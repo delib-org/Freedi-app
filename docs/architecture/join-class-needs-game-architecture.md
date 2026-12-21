@@ -1019,8 +1019,9 @@ Built (2026-12-21), where it differs from or adds to the text above:
 - The home reads `classNeedsGames/<id>` for the teacher's running needs games (`lib/needs/gamePlaces.ts`), because a needs game's step is not kept on the lesson. One listener per running needs game.
 - Covers are CSS only (`views/teacher/gameCover.ts`, `mulberry/_covers.scss`). The dark scheme is designed: a violet-blue night, in `mulberry/_tokens.scss` and `_look-tokens.scss`. In high contrast the screens fall back to the plain sheets (`teacher-*.scss`), with every action written out.
 - Edits are written one after another. A failed one leaves the screen; the later ones stay.
+- Planning and playing are apart (Tal, 2026-12-21): no planning screen lists or opens a game (`__tests__/planningHasNoGames.test.ts`). The start form is on `/t` (`LessonPicker.ts`), opened by the picker or by `/t?start=<planId>&game=<gameId>` from the end of the editor. `/t/plans/:planId` goes on to the editor, or lists several activities (`planPage.ts`). Every game is in `/t?all=1` (`AllGames.ts`, `lib/allGames.ts`).
 - The start form does not wait for the readiness reads. The server refuses an unready plan too.
-- Not built: ready-made examples (the "משחקי WizCol" row), "הצצה" and "שכפול" of a plan, how many students were inside a paused game, "עדכון מהתוכנית", the Tables registration. "פעילות חדשה" on a plan's page still makes a classic activity.
+- Not built: ready-made examples (the "משחקי WizCol" row), "הצצה" and "שכפול" of a plan, how many students were inside a paused game, "עדכון מהתוכנית", the Tables registration. "פעילות חדשה" of a plan still makes a classic activity.
 - `scripts/e2e-lesson-plans.mjs` was outdated before this work (since `562be055b`) and was left alone; `e2e-classic-plan.mjs` checks that planning a classic game still works.
 - Browser test: `apps/join-class/scripts/e2e-needs-plan.mjs`.
 
