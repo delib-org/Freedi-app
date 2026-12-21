@@ -17,6 +17,14 @@ export interface SpeakerInput {
 	/** What each student may speak (rules.speakSeconds in ms). */
 	speakMs: number;
 	memberUids: readonly string[];
+	/**
+	 * How many members at the END of `memberUids` were seated after this part started.
+	 * They do not change the slot length, so the current speaker never moves; they speak
+	 * after the others, with the same slot, only while the round is still running.
+	 */
+	lateCount?: number;
+	/** Server moment the round ends, with "+ דקה" added. Default: start + plannedMs (no room for latecomers). */
+	endsAt?: number;
 }
 
 export interface Speaker {
@@ -41,15 +49,22 @@ export function slotMsOf(plannedMs: number, speakMs: number, members: number): n
 /** Whose minute it is at `now`. Before the part starts the first member is next. */
 export function speakerAt(input: SpeakerInput): Speaker {
 	const members = input.memberUids.length;
-	const slotMs = slotMsOf(input.plannedMs, input.speakMs, members);
+	// At least one member is on time; a count above the group is read as "all but one".
+	const late =
+		members > 0 ? Math.min(Math.max(0, Math.floor(input.lateCount ?? 0)), members - 1) : 0;
+	const slotMs = slotMsOf(input.plannedMs, input.speakMs, members - late);
 	if (members === 0) return { speakerUid: null, endsAt: 0, index: 0, slotMs, openTalk: false };
 	const elapsed = Math.max(0, input.now - input.partStartedAt);
 	const index = Math.floor(elapsed / slotMs);
-	if (index >= members) return { speakerUid: null, endsAt: 0, index, slotMs, openTalk: true };
+	const slotEnd = input.partStartedAt + (index + 1) * slotMs;
+	const roundEnd = input.endsAt ?? input.partStartedAt + input.plannedMs;
+	const isLate = index >= members - late;
+	const over = index >= members || (isLate && input.now >= roundEnd);
+	if (over) return { speakerUid: null, endsAt: 0, index, slotMs, openTalk: true };
 
 	return {
 		speakerUid: input.memberUids[index],
-		endsAt: input.partStartedAt + (index + 1) * slotMs,
+		endsAt: isLate ? Math.min(slotEnd, roundEnd) : slotEnd,
 		index,
 		slotMs,
 		openTalk: false,
@@ -62,6 +77,7 @@ export function speakerFromClock(
 	now: number,
 	speakMs: number,
 	memberUids: readonly string[],
+	lateCount: number = 0,
 ): Speaker {
 	const idle = clock.state === CLOCK_STATE.idle;
 
@@ -71,5 +87,7 @@ export function speakerFromClock(
 		plannedMs: clock.plannedMs,
 		speakMs,
 		memberUids,
+		lateCount,
+		endsAt: clock.endsAt,
 	});
 }

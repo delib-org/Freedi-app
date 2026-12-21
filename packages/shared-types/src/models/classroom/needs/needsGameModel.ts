@@ -5,7 +5,7 @@ import { GamePlanSchema } from './gamePlan';
 
 /**
  * Needs game: the server-written game doc `classNeedsGames/{mainId}` (architecture 2.1)
- * and the names of the five collections the game adds. It holds the step, the clock
+ * and the names of the six collections the game adds. It holds the step, the clock
  * and the class numbers a phone needs to paint any screen. It never holds a uid, a
  * name or a side (brief D20): `groups` carry table ids and a name INDEX only.
  */
@@ -20,13 +20,14 @@ export const CLASS_PROPOSAL_CHECKS_COLLECTION = 'classProposalChecks';
 export const CLASS_NEEDS_SERVER_SUBCOLLECTION = 'server';
 export const CLASS_NEEDS_FINALS_DOC = 'finals';
 
-/** Every collection the needs game adds: permanent delete must learn them (lessonFootprint). */
+/** Every collection the needs game adds (six): permanent delete must learn them all (lessonFootprint). */
 export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_NEEDS_GAMES_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
 	CLASS_NEED_CHOICES_COLLECTION,
 	CLASS_GROUP_PROPOSALS_COLLECTION,
 	CLASS_COMPARISONS_COLLECTION,
+	CLASS_PROPOSAL_CHECKS_COLLECTION,
 ] as const;
 
 /** `${mainId}--${uid}`: raw need, choice and comparison of one student. */

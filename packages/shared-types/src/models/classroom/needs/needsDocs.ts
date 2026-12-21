@@ -101,6 +101,8 @@ export type ClassComparison = InferOutput<typeof ClassComparisonSchema>;
 
 /** `classProposalChecks/{mainId}--{hash}`: the server-only cache of one check. */
 export const ClassProposalCheckSchema = object({
+	/** So permanent delete can find the cache of a game by query. */
+	mainId: string(),
 	coverage: CoverageSchema,
 	model: string(),
 	promptVersion: string(),

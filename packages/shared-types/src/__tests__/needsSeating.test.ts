@@ -143,7 +143,7 @@ describe('needs seating', () => {
 	});
 
 	it('no students, no tables; one student, one table; no buckets, one shuffled deal', () => {
-		expect(dealByBucket([], 3, ORDER)).toEqual([]);
+		expect(dealByBucket([], 3, ORDER, seededRng(1))).toEqual([]);
 		expect(dealByBucket([{ uid: 'only' }], 3, ORDER, seededRng(1))).toEqual([
 			{ n: 1, memberUids: ['only'] },
 		]);
