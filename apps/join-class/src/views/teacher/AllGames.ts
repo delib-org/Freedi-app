@@ -115,17 +115,20 @@ export const AllGames: m.Component<AllGamesAttrs> = {
 					t('teacher.home.only_recent'),
 				),
 			]),
-			m('.all-games__filters', [
-				renderSearch(),
-				renderStates(),
-				renderClassFilter(every, classId, (next) => setFilter({ classId: next })),
-			]),
+			every.length > 0
+				? m('.all-games__filters', [
+						renderSearch(),
+						renderStates(),
+						renderClassFilter(every, classId, (next) => setFilter({ classId: next })),
+					])
+				: null,
 			m(
 				'.visually-hidden',
 				{ role: 'status', 'aria-live': 'polite' },
 				t('teacher.home.games', { n: shown.length }),
 			),
-			shown.length > 0 ? byMonth(shown).map((month) => renderMonth(month, plans)) : renderNothing(),
+			byMonth(shown).map((month) => renderMonth(month, plans)),
+			every.length > 0 && shown.length === 0 ? renderNothing() : null,
 		]);
 	},
 };
