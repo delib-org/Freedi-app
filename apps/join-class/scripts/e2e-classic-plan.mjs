@@ -63,7 +63,9 @@ async function play() {
 	await page.locator('.plan__save--saved').waitFor();
 	check(
 		'nothing of the needs game is on the screen',
-		(await page.locator('.plan-state, .plan-steps, .plan-rules, .plan-total').count()) === 0,
+		(await page
+			.locator('.plan-state, .step-tabs, .needs-rules, .time-bar, .phone-preview')
+			.count()) === 0,
 	);
 	const { snapshot } = await readGame();
 	const roles = snapshot.questions.map(({ classRole }) => classRole).sort();
