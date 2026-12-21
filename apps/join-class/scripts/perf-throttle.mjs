@@ -6,7 +6,7 @@
 //
 //   # 1. your own emulators (never the default suite another lane may be using), then seed a lesson:
 //   FIRESTORE_EMULATOR_HOST=localhost:8135 FIREBASE_AUTH_EMULATOR_HOST=localhost:9135 GCLOUD_PROJECT=freedi-test \
-//     npx tsx scripts/seed-classroom.ts --step=0 --students=2     # prints classCode and mainId
+//     npx tsx apps/join-class/scripts/seed-classroom.ts --step=0 --students=2   # from the repo root; prints classCode and mainId
 //   # 2. build the app against those emulators, into a scratch dir:
 //   VITE_EMULATOR_AUTH_PORT=9135 VITE_EMULATOR_FIRESTORE_PORT=8135 \
 //     VITE_EMULATOR_DATABASE_PORT=9035 VITE_EMULATOR_FUNCTIONS_PORT=5035 \
@@ -137,7 +137,9 @@ async function oneRun(browser) {
 	return { fcp: perf.fcp, lcp: perf.lcp, firstScreen, kb, stages: perf.trace.stages ?? {}, appCheck: perf.trace.appCheck };
 }
 
-const browser = await chromium.launch();
+// --channel=chrome uses the installed Google Chrome when Playwright's own Chromium is not downloaded
+const CHANNEL = arg('channel', '');
+const browser = await chromium.launch(CHANNEL ? { channel: CHANNEL } : {});
 const runs = [];
 try {
 	for (let i = 0; i < RUNS; i += 1) {

@@ -77,7 +77,7 @@ interface NetworkInformationLike {
 /** The entry a first path opens, or null when it is not a student entry (the front door, a teacher route). */
 export function entryKindOfPath(pathname: string): EntryKind | null {
 	if (pathname.startsWith('/c/')) return 'code';
-	if (pathname.startsWith('/m/')) return 'link';
+	if (pathname.startsWith('/m/') || pathname.startsWith('/seat/')) return 'link';
 
 	return null;
 }
@@ -111,6 +111,17 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 	let kind: EntryKind | null = null;
 	let startedAt = 0;
 	let sent = false;
+	const endListeners = new Set<() => void>();
+
+	function notifyEnd(): void {
+		for (const listener of [...endListeners]) listener();
+	}
+
+	/** Run `listener` when the entry ends, whichever way. It runs at once when no entry is on. */
+	function onEnd(listener: () => void): void {
+		if (kind === null || sent) listener();
+		else endListeners.add(listener);
+	}
 
 	/** Stamp a stage, once; the first time wins. */
 	function mark(stage: EntryStage): void {
@@ -151,6 +162,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 			totalMs: Math.max(0, Math.round(deps.now()) - startedAt),
 			connection: deps.connection(),
 		});
+		notifyEnd();
 	}
 
 	/** The student sees the first screen of the game. */
@@ -167,14 +179,16 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 
 	/** Not an entry after all (a teacher opened the link, an unknown code, a link that is no lesson): send nothing. */
 	function cancel(): void {
-		if (kind !== null && !sent) sent = true;
+		if (kind === null || sent) return;
+		sent = true;
+		notifyEnd();
 	}
 
 	function isActive(): boolean {
 		return kind !== null && !sent;
 	}
 
-	return { mark, markAppCheck, begin, finish, fail, cancel, isActive };
+	return { mark, markAppCheck, begin, finish, fail, cancel, isActive, onEnd };
 }
 
 /**
@@ -199,4 +213,5 @@ export const beginEntry = tracer.begin;
 export const failEntry = tracer.fail;
 export const cancelEntry = tracer.cancel;
 export const isEntryActive = tracer.isActive;
+export const onEntryEnd = tracer.onEnd;
 export const finishEntry = tracer.finish;

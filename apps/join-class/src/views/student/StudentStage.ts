@@ -129,7 +129,8 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 
 	view(vnode) {
 		const { attrs } = vnode;
-		const state = vnode.state as StageState;
+		// (a view called on its own, as the tests do, has no state to write to)
+		const state = (vnode.state ?? {}) as StageState;
 		const status = lessonStatusOfMain(attrs.main);
 		if (status === 'paused' || status === 'ended') {
 			setStudentOffStage(status);

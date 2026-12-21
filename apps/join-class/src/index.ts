@@ -1,8 +1,9 @@
 import m from 'mithril';
-import { registerSW } from 'virtual:pwa-register';
 import './styles/global.scss';
 import { captureException, initSentry, setSentryUser } from '@/lib/sentry';
-import { beginEntry, entryKindOfPath, markEntryStage } from '@/lib/entryTrace';
+import { beginEntry, entryKindOfPath, markEntryStage, onEntryEnd } from '@/lib/entryTrace';
+import { requestServiceWorker } from '@/lib/serviceWorker';
+import { warmGooglePopup } from '@/lib/firebase';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
 import { initI18n, loadTeacherWords } from '@/lib/i18n';
@@ -25,31 +26,19 @@ markEntryStage('scriptStart');
 const arrivalKind = entryKindOfPath(window.location.pathname);
 if (arrivalKind) beginEntry(arrivalKind);
 
-initSentry();
+initSentry({ holdForEntry: arrivalKind !== null });
 // Kicked off before the i18n await below so the auth handshake and the locale
 // chunk are in flight together rather than one after the other.
 initAuth();
 const i18nReady = initI18n();
 
-// Service worker registration. We register manually (instead of letting the
-// plugin auto-inject) so the rejection has a handler. Crawlers (e.g.
-// Google-Read-Aloud), private-mode browsers, and sandboxed contexts reject
-// `register()` — without a catch, that becomes an unhandled promise rejection.
-//
-// Held until after load + idle. Installing the worker kicks off the whole
-// precache in one burst; doing that during boot meant a first-time visitor on
-// a slow link was downloading the entire app shell a second time while still
-// waiting for their question to arrive.
-afterLoad(() => {
-	registerSW({
-		immediate: true,
-		onRegisterError(error: unknown) {
-			if (import.meta.env.DEV) {
-				console.info('Service worker registration skipped:', error);
-			}
-		},
-	});
-});
+// Service worker: never during a student's entry (lib/serviceWorker.ts). A student route registers
+// it when the entry ends; the front door waits for the student's entry or for a teacher's route.
+// Everything else registers it as soon as the page is idle, as before.
+if (arrivalKind) onEntryEnd(requestServiceWorker);
+else if (window.location.pathname !== '/') requestServiceWorker();
+// The Google sign-in popup is warmed on teacher and login routes only (see `teacherRoute`, Login).
+if (arrivalKind === null && window.location.pathname !== '/') warmGooglePopup();
 
 waitForAuthReady().then(() => {
 	setSentryUser(getUserState().user?.uid ?? null);
@@ -62,6 +51,7 @@ const frontDoor: m.RouteResolver = {
 	onmatch() {
 		return waitForAuthReady().then(() => {
 			if (isGoogleSignedIn()) {
+				requestServiceWorker();
 				m.route.set('/t', undefined, { replace: true });
 
 				return { view: () => null };
@@ -78,6 +68,10 @@ const frontDoor: m.RouteResolver = {
 function teacherRoute(load: () => Promise<m.ComponentTypes>): m.RouteResolver {
 	return {
 		onmatch(_args, requestedPath: string) {
+			// A teacher: the worker and the popup warm-up are wanted from here on, and a link from the front door arrives with no reload.
+			requestServiceWorker();
+			warmGooglePopup();
+
 			return waitForAuthReady().then(() => {
 				if (!isGoogleSignedIn()) {
 					m.route.set('/login', { next: requestedPath }, { replace: true });

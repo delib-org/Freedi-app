@@ -136,6 +136,33 @@ describe('entry trace', () => {
 		expect(sent).toHaveLength(0);
 	});
 
+	it('tells whoever waits for the end, whichever way the entry ends', () => {
+		for (const end of ['finish', 'fail', 'cancel'] as const) {
+			const { tracer } = setup();
+			let ended = 0;
+			tracer.begin('link');
+			tracer.onEnd(() => {
+				ended += 1;
+			});
+			expect(ended).toBe(0);
+			if (end === 'fail') tracer.fail('timeout');
+			else tracer[end]();
+			tracer.finish();
+
+			expect(ended).toBe(1);
+		}
+	});
+
+	it('runs a listener at once when no entry is on', () => {
+		const { tracer } = setup();
+		let ran = false;
+		tracer.onEnd(() => {
+			ran = true;
+		});
+
+		expect(ran).toBe(true);
+	});
+
 	it('carries no free text: a report holds only known keys', () => {
 		const { tracer, sent } = setup();
 		tracer.begin('code');
