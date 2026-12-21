@@ -36,16 +36,26 @@ let unsub: Unsubscribe | null = null;
 let filterText = '';
 let creating = false;
 
+/** The pressed button leaves the screen: the keyboard goes on from what came in its place. */
+function focusSoon(selector: string): void {
+	window.setTimeout(() => {
+		m.redraw.sync();
+		document.querySelector<HTMLElement>(selector)?.focus();
+	}, 0);
+}
+
 function openCreate(): void {
 	resetPlanCreate();
 	creating = true;
 	window.history.replaceState(window.history.state, '', '/t/plans?new=1');
+	focusSoon('.plan-kind__radio:checked');
 }
 
 function closeCreate(): void {
 	creating = false;
 	resetPlanCreate();
 	window.history.replaceState(window.history.state, '', '/t/plans');
+	focusSoon('[data-action="new-plan"]');
 }
 
 function renderFilter(shown: number): m.Children {

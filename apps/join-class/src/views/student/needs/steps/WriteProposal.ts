@@ -71,6 +71,8 @@ interface WriteState {
 	problem: string | null;
 	proposal: Mine<ClassGroupProposal>;
 	saver: LatestSaver<string>;
+	/** The last save failed and is tried again: the group reads an older text meanwhile. */
+	unsaved: boolean;
 	sender: TextSender;
 	roster: TableRosterWatch;
 	stopTicking: () => void;
@@ -204,9 +206,9 @@ function problemOf({ sender, problem }: WriteState): string | null {
 	return sender.status === 'failed' ? 'needs.write.failed' : problem;
 }
 
-/** Who writes now, for the ones who read. */
+/** Who writes now, for the ones who read; for the writer, that the text did not go through yet. */
 function penLine(state: WriteState, table: ClassTable, pen: Pen): string | null {
-	if (pen === 'mine') return null;
+	if (pen === 'mine') return state.unsaved ? t('needs.ours.retrying') : null;
 	if (pen !== 'held') {
 		return t(savedText(state.proposal.value) ? 'needs.ours.pen_free' : 'needs.ours.who_first');
 	}
@@ -223,13 +225,21 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 			text: null,
 			pressed: null,
 			problem: null,
+			unsaved: false,
 			proposal: watchGroupProposal(group.tableId),
 			roster: watchTableRoster(group.mainId),
 			saver: createLatestSaver<string>({
 				save: (text) => save(state, text),
 				pauseMs: SAVE_PAUSE_MS,
 				maxWaitMs: SAVE_MAX_WAIT_MS,
-				onStatus: () => undefined,
+				onStatus: (status) => {
+					// What is typed meanwhile is not saved either.
+					if (status === 'idle' || status === 'saving') return;
+					const unsaved = status === 'retrying';
+					if (state.unsaved === unsaved) return;
+					state.unsaved = unsaved;
+					m.redraw();
+				},
 			}),
 			sender: createTextSender({
 				textOf: () => textOf(state),

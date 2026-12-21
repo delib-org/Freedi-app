@@ -26,10 +26,12 @@ export function fitText(snapshot: ClassGameSnapshot): string {
 
 export function renderTotalLine(snapshot: ClassGameSnapshot, className = ''): m.Vnode {
 	const fit = fitOf(totalSecondsOf(snapshot));
+	// Two of these are on the screen; the one that is always in view speaks.
+	const spoken = className === 'plan-total--bar' ? { role: 'status', 'aria-live': 'polite' } : {};
 
 	return m(
 		`p.plan-total${className ? `.${className}` : ''}`,
-		{ role: 'status', 'aria-live': 'polite', 'data-testid': 'plan-total' },
+		{ ...spoken, 'data-testid': 'plan-total' },
 		[
 			m('strong.plan-total__time', totalText(snapshot)),
 			m(`span.plan-total__fit.plan-total__fit--${fit.kind}`, fitText(snapshot)),

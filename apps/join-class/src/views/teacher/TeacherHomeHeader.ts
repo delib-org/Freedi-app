@@ -1,6 +1,7 @@
 import m from 'mithril';
 import { BrandLogo } from '@/components/BrandLogo';
 import { t } from '@/lib/i18n';
+import { captureException } from '@/lib/sentry';
 import { getUserState, signOut } from '@/lib/user';
 
 /** The top of the teacher's two doors: the logo, who is signed in, and the way out. */
@@ -15,7 +16,7 @@ async function handleSignOut(): Promise<void> {
 	try {
 		await signOut();
 	} catch (err) {
-		console.error('[TeacherHomeHeader] sign-out failed:', err);
+		captureException(err, { operation: 'teacherHome.signOut' });
 	}
 	m.route.set('/');
 }

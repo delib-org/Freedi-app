@@ -6,7 +6,7 @@ vi.mock('@/lib/store', () => ({ getMainStatement: () => null, getSubQuestions: (
 vi.mock('@/lib/classPlans', () => ({ updateGameSnapshot: update }));
 
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
-import { editGame, setGame } from '../planSource';
+import { editGame, getGame, setGame } from '../planSource';
 
 const claims =
 	(a: string, b: string) =>
@@ -26,9 +26,27 @@ describe('two edits of a game, one right after the other', () => {
 		update.mockImplementation(async (_p: string, _g: string, edit: ReturnType<typeof claims>) => {
 			await new Promise((done) => setTimeout(done, waits.shift()));
 			stored = edit(stored);
+
+			return stored;
 		});
 		await Promise.all([editGame(claims('A', '')), editGame(claims('A', 'B'))]);
 		expect(stored.sideClaims).toEqual({ a: 'A', b: 'B' });
+	});
+
+	it('leave the screen on what the server has when both fail', async () => {
+		update.mockRejectedValue(new Error('offline'));
+		await Promise.allSettled([editGame(claims('A', '')), editGame(claims('A', 'B'))]);
+		expect(getGame()?.snapshot).toEqual(stored);
+	});
+
+	it('keep the later one on the screen when only the first fails', async () => {
+		update.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(stored);
+		const first = editGame(claims('A', '')).catch(() => undefined);
+		const second = editGame((snapshot) => ({ ...snapshot, sideNames: { a: 'X', b: 'Y' } }));
+		await first;
+		expect(getGame()?.snapshot.sideNames).toEqual({ a: 'X', b: 'Y' });
+		expect(getGame()?.snapshot.sideClaims).toEqual(stored.sideClaims);
+		await second;
 	});
 
 	it('do not stop each other when one fails', async () => {

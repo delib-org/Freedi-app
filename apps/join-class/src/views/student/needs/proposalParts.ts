@@ -159,6 +159,7 @@ export function proposalCheck(attrs: ProposalCheckAttrs): m.Children {
 					t(checking ? 'needs.ours.checking' : 'needs.ours.check'),
 				)
 			: null,
-		view ? checked(view, attrs) : null,
+		// Made anew by each check, so each answer comes into view.
+		view && !checking ? checked(view, attrs) : null,
 	]);
 }

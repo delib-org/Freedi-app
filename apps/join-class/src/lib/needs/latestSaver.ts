@@ -72,6 +72,12 @@ export function createLatestSaver<T>(deps: LatestSaverDeps<T>): LatestSaver<T> {
 		else if (timer === null) void write();
 	}
 
+	/** A phone that is put away may stop its timers, or never come back. */
+	const onHidden = (): void => {
+		if (document.visibilityState === 'hidden') void write();
+	};
+	if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHidden);
+
 	return {
 		change(value) {
 			waiting = { value };
@@ -86,6 +92,9 @@ export function createLatestSaver<T>(deps: LatestSaverDeps<T>): LatestSaver<T> {
 		},
 		close() {
 			closed = true;
+			if (typeof document !== 'undefined') {
+				document.removeEventListener('visibilitychange', onHidden);
+			}
 			void write();
 		},
 	};

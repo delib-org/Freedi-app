@@ -209,7 +209,8 @@ export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
 			stopDrag: () => undefined,
 			saver: createLatestSaver<Placements>({
 				save: async (placements) => {
-					if (state.mine.value) await savePlacements(state.mine.value, placements);
+					if (!state.mine.value) throw new Error('The dealt set is not here yet');
+					await savePlacements(state.mine.value, placements);
 				},
 				pauseMs: SAVE_PAUSE_MS,
 				onStatus: (status) => {

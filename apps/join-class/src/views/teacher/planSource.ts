@@ -17,6 +17,10 @@ import { orderedQuestions } from '@/lib/classroom/gameSnapshotEdit';
  */
 
 let game: ClassGame | null = null;
+type Edit = (snapshot: ClassGameSnapshot) => ClassGameSnapshot;
+/** The game as the server has it, and the edits it does not have yet: a failed one leaves by itself. */
+let saved: ClassGame | null = null;
+let pending: Edit[] = [];
 let virtualFor: ClassGame | null = null;
 let virtualMain: Statement | undefined;
 let virtualQuestions: Statement[] = [];
@@ -33,7 +37,9 @@ export function getGame(): ClassGame | null {
 
 /** Point the screen at a game (called by the controller whenever the game doc changes). */
 export function setGame(next: ClassGame | null): void {
+	if (next?.gameId !== saved?.gameId) pending = [];
 	game = next;
+	saved = next;
 }
 
 function build(source: ClassGame): void {
@@ -84,21 +90,24 @@ let writes: Promise<unknown> = Promise.resolve();
  * hand (the next call to `getPlanMain` rebuilds); the doc is then edited in a transaction that
  * applies the same edit to the CURRENT doc (`updateGameSnapshot`), so another tab's changes to
  * other questions are kept. An edit the cap refuses throws before anything is shown. A failed
- * write takes the optimistic copy back out and throws.
+ * write takes its own edit back off the screen, leaves the later ones on it, and throws.
  */
-export async function editGame(
-	edit: (snapshot: ClassGameSnapshot) => ClassGameSnapshot,
-): Promise<void> {
+export async function editGame(edit: Edit): Promise<void> {
 	if (!game) throw new Error('no game is open');
-	const current = game;
-	const shown: ClassGame = { ...current, snapshot: edit(current.snapshot), lastUpdate: Date.now() };
-	game = shown;
+	const { planId, gameId } = game;
+	game = { ...game, snapshot: edit(game.snapshot), lastUpdate: Date.now() };
+	pending.push(edit);
+	const write = writes.then(() => updateGameSnapshot(planId, gameId, edit));
+	writes = write.catch(() => undefined);
 	try {
-		const write = writes.then(() => updateGameSnapshot(current.planId, current.gameId, edit));
-		writes = write.catch(() => undefined);
-		await write;
+		const snapshot = await write;
+		if (saved?.gameId === gameId) saved = { ...saved, snapshot };
+		pending = pending.filter((one) => one !== edit);
 	} catch (err) {
-		if (game === shown) game = current;
+		pending = pending.filter((one) => one !== edit);
+		if (saved && saved.gameId === gameId) {
+			game = { ...saved, snapshot: pending.reduce((now, next) => next(now), saved.snapshot) };
+		}
 		throw err;
 	}
 }

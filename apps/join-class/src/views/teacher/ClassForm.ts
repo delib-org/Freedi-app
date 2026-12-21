@@ -21,6 +21,7 @@ import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { startFailureOf, type StartFailure } from './startFailure';
 import { loadGameWithTitle } from '@/lib/classPlans';
 import { planStateOf, type PlanState } from './planReadinessView';
+import { goToPart } from './planParts';
 import { getGame } from './planSource';
 import { PlanStateLine } from './PlanStateLine';
 import { captureException } from '@/lib/sentry';
@@ -68,7 +69,6 @@ let busy = false;
 let failure: StartFailure | null = null;
 /** What the game on the form still lacks (a needs game); null until read, or when it cannot be read. */
 let gate: PlanState | null = null;
-let gateLoad: 'loading' | 'ready' | 'error' = 'loading';
 /**
  * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): in the field already
  * when the form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
@@ -139,17 +139,15 @@ function gateNow(gameId: string): PlanState | null {
 	return game?.gameId === gameId ? planStateOf(game.title, game.snapshot) : gate;
 }
 
+/** Nobody waits for this: the form is there at once, and a refusal takes its place. The server refuses too. */
 async function loadGate(planId: string, gameId: string): Promise<void> {
 	gate = null;
-	gateLoad = 'loading';
 	try {
 		const found = await loadGameWithTitle(planId, gameId);
 		if (openGameId !== gameId) return;
 		gate = found ? planStateOf(found.title, found.snapshot) : null;
-		gateLoad = 'ready';
 	} catch (err) {
 		captureException(err, { operation: 'classForm.loadGate', planId, gameId });
-		if (openGameId === gameId) gateLoad = 'error';
 	} finally {
 		m.redraw();
 	}
@@ -159,10 +157,7 @@ export function openClassForm(gameId: string, gameTitle: string, planId?: string
 	if (openGameId === gameId) return;
 	openGameId = gameId;
 	if (planId) void loadGate(planId, gameId);
-	else {
-		gate = null;
-		gateLoad = 'ready';
-	}
+	else gate = null;
 	openGameTitle = gameTitle;
 	classText = '';
 	classSettled = false;
@@ -384,7 +379,13 @@ function renderRefusal(
 ): m.Vnode {
 	return m('.class-form.class-form--refused', { 'data-testid': 'start-refused' }, [
 		m('p.class-form__lead', t('classPlan.start_refused')),
-		state ? m(PlanStateLine, { state, planId, gameId }) : null,
+		// In the editor a gap opens its part each time; from the plan page it leads into the editor.
+		state
+			? m(
+					PlanStateLine,
+					getGame()?.gameId === gameId ? { state, onPart: goToPart } : { state, planId, gameId },
+				)
+			: null,
 		m('.class-form__actions', [
 			m(
 				'button.btn.btn--tertiary',
@@ -414,11 +415,8 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 		if (openGameId !== gameId) return null;
 		const state = gateNow(gameId);
 		if (refusesStart(state)) return renderRefusal(planId, gameId, state, onBack);
-		const loading =
-			gateLoad === 'loading' ||
-			classesLoad === 'loading' ||
-			(classesLoad === 'ready' && !library.ready);
-		const ready = gateLoad !== 'loading' && classesLoad === 'ready' && library.ready;
+		const loading = classesLoad === 'loading' || (classesLoad === 'ready' && !library.ready);
+		const ready = classesLoad === 'ready' && library.ready;
 
 		return m(
 			'form.class-form',

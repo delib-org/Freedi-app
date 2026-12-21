@@ -7,6 +7,11 @@
 @use '../night/mixins' as night;
 
 .needs-frame {
+	// A new step takes the reader here; it is a place to read from, not a control.
+	:is(.frame__stage, .frame__instruction):focus {
+		outline: none;
+	}
+
 	&__status {
 		display: flex;
 		align-items: center;
