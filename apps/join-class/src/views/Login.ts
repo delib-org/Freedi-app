@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n';
 import { SplashLoader } from '@/views/Splash';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ACCESS_REQUEST_PATH } from '@/lib/accessRequestPath';
+import { warmGooglePopup } from '@/lib/firebase';
 
 /**
  * `/login` - teacher sign-in. Google only (IA 13.4): a lesson belongs to the
@@ -49,6 +50,7 @@ async function handleGoogle(): Promise<void> {
 
 export const Login: m.Component = {
 	async oninit() {
+		warmGooglePopup();
 		booting = true;
 		error = null;
 		busy = false;

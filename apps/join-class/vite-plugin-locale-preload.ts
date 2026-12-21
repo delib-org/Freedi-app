@@ -1,5 +1,6 @@
 import type { Plugin, IndexHtmlTransformResult } from 'vite';
 import type { OutputBundle, OutputChunk } from 'rollup';
+import { BOOT_WORDS } from './src/lib/locales/bootWords';
 
 /**
  * Emits an inline boot script that preloads the visitor's locale chunk.
@@ -71,6 +72,16 @@ p('/fonts/assistant-hebrew.woff2','font','font/woff2')
 }catch(e){}})();`;
 }
 
+/**
+ * The first words of the splash, in the visitor's language, written as soon as the splash is parsed
+ * (the head script above has already set `<html lang>`): the stage word "connecting" and the
+ * tagline. The app takes over these same elements later (src/views/Splash.ts), so the words
+ * never change under the student's eyes.
+ */
+export function bootWordsScript(): string {
+	return `(function(){try{var W=${JSON.stringify(BOOT_WORDS)};var w=W[document.documentElement.lang];if(!w)return;document.getElementById("boot-text").textContent=w.connecting;document.querySelector(".boot-splash__tagline").textContent=w.tagline}catch(e){}})();`;
+}
+
 export function localePreload(): Plugin {
 	return {
 		name: 'join-locale-preload',
@@ -99,6 +110,12 @@ export function localePreload(): Plugin {
 						attrs: { type: 'text/javascript' },
 						children: bootScript(chunks),
 						injectTo: 'head',
+					},
+					{
+						tag: 'script',
+						attrs: { type: 'text/javascript' },
+						children: bootWordsScript(),
+						injectTo: 'body',
 					},
 				];
 			},

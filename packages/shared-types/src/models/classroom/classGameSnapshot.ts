@@ -7,10 +7,17 @@ import type { Statement } from '../statement/StatementTypes';
 import type { StatementSettings } from '../statement/StatementSettings';
 import { createParagraphChildStatement, createStatementObject } from '../statement/StatementUtils';
 import type { User } from '../user/User';
-import { lessonLookOf, proposalLimitOf, proposalsTurnsOf, speakSecondsOf, tableSizeOf } from './classroomLogic';
+import {
+	lessonLookOf,
+	proposalLimitOf,
+	proposalsTurnsOf,
+	speakSecondsOf,
+	tableSizeOf,
+} from './classroomLogic';
 import {
 	CLASS_GAME_MAX_PARAGRAPHS,
 	CLASS_GAME_MAX_QUESTIONS,
+	CLASS_GAME_MAX_STEPS,
 	CLASS_GAME_MAX_TEXT_LENGTH,
 	CLASS_GAME_MAX_VIDEOS,
 	ClassGameSnapshotSchema,
@@ -42,6 +49,11 @@ export const LESSON_STEPS = [
 	'vote',
 	'summary',
 ] as const;
+
+/** `settings.classGameKind` of a needs game (needs/gamePlan.ts CLASS_GAME_KIND.needs). */
+const NEEDS_GAME_KIND = 'needs';
+/** What `lessonPlan.steps` holds for a needs game: never the nine of its plan (K9). */
+export const NEEDS_LESSON_STEPS = ['waiting'] as const;
 
 /** The default flags `createSimpleQuestion` / `createSubQuestion` give a lesson's statements. */
 const DEFAULT_FLAGS: Pick<
@@ -175,6 +187,7 @@ export function snapshotFromLesson(
 		...(nonEmpty(s?.sideQuestion) ? { sideQuestion: s.sideQuestion } : {}),
 		...(s?.lessonLook !== undefined ? { lessonLook: lessonLookOf({ statementSettings: s }) } : {}),
 		...(nonEmpty(s?.videoUrl) ? { videoUrl: s.videoUrl } : {}),
+		...(nonEmpty(s?.classGameKind) ? { classGameKind: s.classGameKind } : {}),
 	};
 
 	return {
@@ -204,6 +217,7 @@ function textsOf(snapshot: ClassGameSnapshot): string[] {
 		snapshot.sideClaims?.b ?? '',
 		snapshot.settings.sideQuestion ?? '',
 		snapshot.settings.videoUrl ?? '',
+		...(snapshot.steps ?? []).flatMap((step) => [step.key, step.teacherNote ?? '']),
 		snapshot.description ?? '',
 	];
 }
@@ -223,6 +237,7 @@ export function checkSnapshot(
 		snapshot.questions.length > CLASS_GAME_MAX_QUESTIONS ||
 		snapshot.paragraphs.length > CLASS_GAME_MAX_PARAGRAPHS ||
 		snapshot.introVideos.length > CLASS_GAME_MAX_VIDEOS ||
+		(snapshot.steps?.length ?? 0) > CLASS_GAME_MAX_STEPS ||
 		textsOf(snapshot).some((t) => t.length > CLASS_GAME_MAX_TEXT_LENGTH)
 	) {
 		return { ok: false, problem: 'too-big' };
@@ -243,7 +258,14 @@ function lessonSettings(
 	return {
 		...DEFAULT_FLAGS,
 		classCode,
-		lessonPlan: { steps: [...LESSON_STEPS], stepIndex: 0, status: 'live', statusAt: now },
+		// A needs game keeps its steps in the game doc: the lesson holds one, plain, valid for every old reader.
+		lessonPlan: {
+			steps: g.classGameKind === NEEDS_GAME_KIND ? [...NEEDS_LESSON_STEPS] : [...LESSON_STEPS],
+			stepIndex: 0,
+			status: 'live',
+			statusAt: now,
+		},
+		...(nonEmpty(g.classGameKind) ? { classGameKind: g.classGameKind } : {}),
 		...(classLesson
 			? {
 					classLesson: {

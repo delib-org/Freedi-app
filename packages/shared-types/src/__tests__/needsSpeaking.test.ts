@@ -1,0 +1,179 @@
+import {
+	addMinute,
+	runClock,
+	slotMsOf,
+	speakerAt,
+	speakerFromClock,
+	startClock,
+	stopClock,
+} from '../models/classroom/needs';
+
+const START = 5_000_000;
+const MIN = 60_000;
+const three = ['u1', 'u2', 'u3'];
+
+describe('needs speaking', () => {
+	const at = (now: number, members: readonly string[] = three, planned = 3 * MIN, speak = MIN) =>
+		speakerAt({
+			partStartedAt: START,
+			now,
+			plannedMs: planned,
+			speakMs: speak,
+			memberUids: members,
+		});
+
+	it('gives a group of three a full minute each in a 180 s round', () => {
+		expect(at(START)).toMatchObject({
+			speakerUid: 'u1',
+			endsAt: START + MIN,
+			index: 0,
+			slotMs: MIN,
+		});
+		expect(at(START + MIN - 1).speakerUid).toBe('u1');
+		expect(at(START + MIN)).toMatchObject({ speakerUid: 'u2', endsAt: START + 2 * MIN });
+		expect(at(START + 2 * MIN + 5)).toMatchObject({ speakerUid: 'u3', endsAt: START + 3 * MIN });
+	});
+
+	it('hands over to open talk when everyone has spoken', () => {
+		expect(at(START + 3 * MIN)).toMatchObject({
+			speakerUid: null,
+			openTalk: true,
+			endsAt: 0,
+			index: 3,
+		});
+		expect(at(START + 99 * MIN).openTalk).toBe(true);
+	});
+
+	it('before the part starts the first member is next', () => {
+		expect(at(START - 5_000).speakerUid).toBe('u1');
+	});
+
+	it('a group of four in 180 s gets 45 s each', () => {
+		const four = ['a', 'b', 'c', 'd'];
+		expect(slotMsOf(3 * MIN, MIN, 4)).toBe(45_000);
+		expect(at(START + 45_000, four).speakerUid).toBe('b');
+		expect(at(START + 179_999, four).speakerUid).toBe('d');
+	});
+
+	it('a group of two gets a minute each and the rest is open talk', () => {
+		const two = ['a', 'b'];
+		expect(at(START + MIN, two).speakerUid).toBe('b');
+		expect(at(START + 2 * MIN, two).openTalk).toBe(true);
+	});
+
+	it('a group of one speaks one slot, then talks', () => {
+		expect(at(START, ['solo']).speakerUid).toBe('solo');
+		expect(at(START + MIN, ['solo']).openTalk).toBe(true);
+	});
+
+	it('no members: nobody speaks and it is not open talk', () => {
+		expect(at(START, [])).toMatchObject({ speakerUid: null, openTalk: false });
+		expect(slotMsOf(MIN, MIN, 0)).toBe(MIN);
+	});
+
+	it('a latecomer appended at the end speaks last', () => {
+		const four = [...three, 'late'];
+		expect(at(START + 2 * MIN - 1, three).speakerUid).toBe('u2');
+		expect(at(START + 3 * MIN - 1, [...three, 'late'], 4 * MIN).speakerUid).toBe('u3');
+		expect(at(START + 3 * MIN, four, 4 * MIN).speakerUid).toBe('late');
+	});
+
+	describe('a latecomer appended mid-round (lateCount)', () => {
+		const four = [...three, 'late'];
+		const late = (now: number, endsAt?: number, lateCount = 1) =>
+			speakerAt({
+				partStartedAt: START,
+				now,
+				plannedMs: 3 * MIN,
+				speakMs: MIN,
+				memberUids: four,
+				lateCount,
+				endsAt,
+			});
+
+		it('does not move the current speaker or the slot end, at 50 s and at 100 s', () => {
+			for (const t of [50_000, 100_000]) {
+				const before = at(START + t);
+				const after = late(START + t);
+				expect(after.speakerUid).toBe(before.speakerUid);
+				expect(after.endsAt).toBe(before.endsAt);
+				expect(after.slotMs).toBe(MIN);
+			}
+		});
+
+		it('with no added time the latecomer gets open talk, not a slot', () => {
+			expect(late(START + 3 * MIN).openTalk).toBe(true);
+		});
+
+		it('with an added minute the latecomer speaks after the others, same slot', () => {
+			const end = START + 4 * MIN;
+			expect(late(START + 3 * MIN, end)).toMatchObject({
+				speakerUid: 'late',
+				endsAt: end,
+				slotMs: MIN,
+			});
+			expect(late(START + 4 * MIN, end).openTalk).toBe(true);
+		});
+
+		it('a slot cut short by the end of the round ends there', () => {
+			const end = START + 3 * MIN + 20_000;
+			expect(late(START + 3 * MIN, end).endsAt).toBe(end);
+		});
+
+		it('handles a count at or above the group, or below zero, safely', () => {
+			expect(late(START, undefined, 4).speakerUid).toBe('u1');
+			expect(late(START, undefined, 99).speakerUid).toBe('u1');
+			expect(late(START + MIN, undefined, -3).speakerUid).toBe('u2');
+			expect(
+				speakerAt({
+					partStartedAt: START,
+					now: START,
+					plannedMs: MIN,
+					speakMs: MIN,
+					memberUids: [],
+					lateCount: 2,
+				}).speakerUid,
+			).toBeNull();
+		});
+
+		it("is carried through speakerFromClock, with the clock's end", () => {
+			const clock = addMinute(startClock(3 * MIN, START));
+			expect(speakerFromClock(clock, START + 3 * MIN + 5_000, MIN, four, 1).speakerUid).toBe(
+				'late',
+			);
+			expect(
+				speakerFromClock(startClock(3 * MIN, START), START + 3 * MIN + 5_000, MIN, four, 1)
+					.openTalk,
+			).toBe(true);
+			expect(speakerFromClock(clock, START + 70_000, MIN, four, 1).speakerUid).toBe('u2');
+		});
+	});
+
+	it('never gives a zero-length slot', () => {
+		expect(slotMsOf(0, MIN, 3)).toBe(1);
+	});
+
+	describe('from the game clock', () => {
+		it('a stopped clock freezes the speaker and the time left in the minute', () => {
+			const clock = stopClock(startClock(3 * MIN, START), START + MIN + 10_000);
+			const during = speakerFromClock(clock, START + 99 * MIN, MIN, three);
+			expect(during.speakerUid).toBe('u2');
+			expect(speakerFromClock(clock, START + 5 * MIN, MIN, three)).toEqual(during);
+		});
+
+		it('run again resumes the same speaker with the time that was left', () => {
+			const stopped = stopClock(startClock(3 * MIN, START), START + MIN + 10_000);
+			const resumedAt = START + 30 * MIN;
+			const clock = runClock(stopped, resumedAt);
+			const speaker = speakerFromClock(clock, resumedAt, MIN, three);
+			expect(speaker.speakerUid).toBe('u2');
+			expect(speaker.endsAt - resumedAt).toBe(50_000);
+		});
+
+		it('"+ דקה" never moves the slots: the added minute is open talk at the end', () => {
+			const clock = addMinute(startClock(3 * MIN, START));
+			expect(speakerFromClock(clock, START + 3 * MIN + 1_000, MIN, three).openTalk).toBe(true);
+			expect(speakerFromClock(clock, START + MIN, MIN, three).speakerUid).toBe('u2');
+		});
+	});
+});

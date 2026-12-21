@@ -1,14 +1,8 @@
 import { afterLoad } from '@/lib/deferWork';
-import {
-	isFirestoreInternalCrash,
-	isLocalRuntime,
-	isTransientAuthNetworkError,
-} from '@freedi/shared-utils';
-
-/** Substring identifying join's Firebase bundle — see manualChunks in
- *  vite.config.ts. Note it is `firebase-`, not the main app's
- *  `vendor-firebase`, which is why this check cannot be copy-pasted. */
-const FIREBASE_CHUNK_NAMES = ['firebase-'] as const;
+import type { EntryTraceReport } from '@/lib/entryTrace';
+import { isLocalRuntime } from '@freedi/shared-utils';
+import { isNoise } from '@/lib/sentryNoise';
+import { scrubBreadcrumb, scrubEvent } from '@/lib/sentryScrub';
 
 /** Error reporting, kept off the first-paint critical path.
  *
@@ -44,6 +38,9 @@ interface BufferedError {
 /** Bounded so a boot-time error loop can't grow this without limit. */
 const MAX_BUFFERED = 10;
 const buffered: BufferedError[] = [];
+/** Entry traces that finished before the SDK did. One per entry, so a handful is plenty. */
+const MAX_BUFFERED_TRACES = 5;
+const bufferedTraces: EntryTraceReport[] = [];
 let pendingUid: string | null = null;
 let hasPendingUid = false;
 
@@ -91,73 +88,10 @@ function sentryOptions(dsn: string): SentryOptions {
 			tags: { app: 'join-class' },
 		},
 		beforeSend(event, hint) {
-			const error = hint.originalException;
-
-			if (error instanceof Error && error.message?.includes('cancelled')) {
-				return null;
-			}
-
-			const firebaseErr = error as { name?: string; code?: string } | undefined;
-			if (firebaseErr?.name === 'FirebaseError' && firebaseErr?.code === 'unavailable') {
-				return null;
-			}
-
-			if (error instanceof Error) {
-				const msg = error.message;
-				if (
-					msg.includes('IndexedDB') ||
-					msg.includes('indexedDB') ||
-					msg.includes('backing store for indexedDB') ||
-					error.name === 'IndexedDbTransactionError' ||
-					error.name === 'UnknownError' ||
-					error.name === 'QuotaExceededError'
-				) {
-					return null;
-				}
-			}
-
-			const exceptionValues = event.exception?.values;
-			if (
-				exceptionValues?.some((exc) => {
-					const val = `${exc.type ?? ''}: ${exc.value ?? ''}`;
-
-					return (
-						val.includes('IndexedDB') ||
-						val.includes('indexedDB') ||
-						val.includes('backing store') ||
-						val.includes('QuotaExceededError') ||
-						exc.type === 'UnknownError' ||
-						exc.type === 'IndexedDbTransactionError'
-					);
-				})
-			) {
-				return null;
-			}
-
-			// The Firestore SDK's internal persistence crashes ("INTERNAL
-			// ASSERTION FAILED (ID: b815)" and friends). Raised from inside the
-			// minified bundle when its local target/persistence layer gets into a
-			// bad state; not fixable from app code and repeats dozens of times in
-			// a bad session.
-			if (
-				isFirestoreInternalCrash(event, error, {
-					firebaseChunkNames: FIREBASE_CHUNK_NAMES,
-				})
-			) {
-				return null;
-			}
-
-			// Offline / flaky network / ad-blocked identitytoolkit.
-			if (isTransientAuthNetworkError(event, error)) {
-				return null;
-			}
-
-			if (!event.exception && !event.message) {
-				return null;
-			}
-
-			return event;
+			return isNoise(event, hint) ? null : scrubEvent(event);
 		},
+		beforeSendTransaction: scrubEvent,
+		beforeBreadcrumb: scrubBreadcrumb,
 		ignoreErrors: [
 			'top.GLOBALS',
 			'ResizeObserver loop limit exceeded',
@@ -202,23 +136,96 @@ async function loadAndInit(dsn: string): Promise<void> {
 		for (const item of replay) {
 			captureException(item.error, item.context);
 		}
+		for (const trace of bufferedTraces.splice(0, bufferedTraces.length)) {
+			captureEntryTrace(trace);
+		}
 	} catch {
 		// The SDK chunk failed to load (offline, blocked by an extension, CDN
 		// hiccup). Reporting errors is best-effort — drop the buffer and leave
 		// the app running rather than surfacing a monitoring failure to users.
 		buffered.length = 0;
+		bufferedTraces.length = 0;
 	}
 }
 
-export function initSentry(): void {
+/** Latest a student entry may hold the SDK back: after this, error reporting loads anyway. */
+const ENTRY_SENTRY_MAX_WAIT_MS = 30_000;
+
+let loadStarted = false;
+let releaseLoad: (() => void) | null = null;
+
+function loadOnce(dsn: string): void {
+	if (loadStarted) return;
+	loadStarted = true;
+	void loadAndInit(dsn);
+}
+
+/**
+ * Start the early error catcher now and load the SDK later.
+ *
+ * `holdForEntry` is true on a student's entry routes: the 25 kB chunk would then compete with the
+ * lesson read, so it waits for `releaseSentry()` (the entry ended, well or badly) or for the
+ * latest-wait cap. Every other route loads it at the first idle moment after the page loaded.
+ */
+export function initSentry(options: { holdForEntry: boolean } = { holdForEntry: false }): void {
 	const dsn = resolveDsn();
 	if (!dsn) return;
 
 	window.addEventListener('error', onEarlyError);
 	window.addEventListener('unhandledrejection', onEarlyRejection);
 
-	afterLoad(() => {
-		void loadAndInit(dsn);
+	if (options.holdForEntry) {
+		releaseLoad = () => afterLoad(() => loadOnce(dsn));
+		window.setTimeout(() => releaseLoad?.(), ENTRY_SENTRY_MAX_WAIT_MS);
+
+		return;
+	}
+
+	afterLoad(() => loadOnce(dsn));
+}
+
+/** The student's entry ended: load error reporting now (a no-op when it was not held). */
+export function releaseSentry(): void {
+	releaseLoad?.();
+}
+
+/**
+ * One entry trace (lib/entryTrace.ts) as a Sentry event. Held until the SDK is in place, so a
+ * trace that ends before it still arrives. No class code, name or typed text is ever in it.
+ */
+export function captureEntryTrace(report: EntryTraceReport): void {
+	if (!resolveDsn()) {
+		if (import.meta.env.DEV) console.info('[entryTrace]', report);
+
+		return;
+	}
+
+	releaseSentry();
+
+	if (!sdk) {
+		if (bufferedTraces.length < MAX_BUFFERED_TRACES) bufferedTraces.push(report);
+
+		return;
+	}
+
+	const client = sdk;
+	client.withScope((scope) => {
+		scope.setLevel(report.outcome === 'ok' ? 'info' : 'warning');
+		scope.setTags({
+			'entry.outcome': report.outcome,
+			'entry.kind': report.kind,
+			'entry.stuckAt': report.stuckAt ?? 'none',
+			'entry.appCheck': report.appCheck ?? 'unknown',
+			'entry.connection': report.connection.effectiveType,
+		});
+		scope.setContext('entry', {
+			stages: report.stages,
+			totalMs: report.totalMs,
+			saveData: report.connection.saveData,
+			downlink: report.connection.downlink,
+		});
+		scope.setFingerprint(['class-entry', report.outcome, report.stuckAt ?? 'none']);
+		client.captureMessage(`class entry ${report.outcome}`);
 	});
 }
 

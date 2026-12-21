@@ -67,4 +67,4 @@ S1 and S2 first (small, and they tell us the truth). Then S3 to S6 together. T1 
 
 ## The old doc
 
-`docs/performance/join-class.md` says entry is one `getDoc` (it is now a function call), lists a budget of 341,100 bytes (it is 276,200) and reports a 2.95 s median measured on emulators. Update it when S7 is done.
+`docs/performance/join-class.md` says entry is one `getDoc` (it is now a function call), lists a budget of 341,100 bytes (it is 276,200) and reports a 2.95 s median measured on emulators. It was rewritten on 2026-12-21 with the entry-speed work (before/after table, current budget, the S7 steps); the S7 phone test itself is still to do.
