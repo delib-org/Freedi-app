@@ -255,6 +255,14 @@ Sized for 30 plans and 100 past games.
 - Timing step, round steps (5 צרכים, 7 הצעת הקבוצה): the teacher sees and sets two times separately, "זמן דיבור לכל תלמיד" (one setting for both steps, shown with the round total for the group size) and the writing time of that step ("זמן לכתוב את הצורך" / "זמן לכתוב את ההצעה יחד"). The phone preview shows both parts. Tal, 2026-12-21: the teacher must know how much time each student has, and students need time to enter their needs.
 - Row actions: "עריכה" (was "תכנון"), "הצצה" (was "תצוגה מקדימה").
 
+**As built (2026-12-21), beyond the list above:**
+- `/t`: one gold "משחק עם כיתה"; the banner "ממשיכים מכאן" holds the first running or paused game; other running games and the recent ones are cards; "כל המשחקים (n)" opens the rest in place, not on `?all=1`.
+- `/t/plans`: a plan with one activity has "משחק עם כיתה" (or "ממשיכים לתכנן") and "עריכה" on its card; a plan with several activities has "לדף המשחק".
+- The page of a plan with one activity shows the start form open. `?start=<gameId>` opens it for a chosen activity. When something is missing, the form is replaced by the list of what is missing, each a link to its step and field.
+- "כיתה אחרת" opens the typed class; the teacher's own classes are buttons.
+- The logo leads to `/t`.
+- Not built: "משחקי WizCol", "הצצה", "שכפול".
+
 Settled by Tal on 2026-12-21 after this spec was written (brief D19 to D23): the terms are "משחק" and "תכנון משחק"; kind A says "יעד הכיתה"; a proposal may be up to 45 words; "בלי מכשיר" is ignored for now in kind A.
 
 Assumptions taken (what changes if wrong):
