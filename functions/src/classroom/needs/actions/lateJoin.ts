@@ -14,6 +14,7 @@ import type {
 } from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { dealToNewcomer } from '../compare/deal';
 import { isLive } from '../engine/live';
 import { cleanRanked } from '../pick/needChoices';
 import { mixKeyOf } from '../seams/resolve';
@@ -33,7 +34,7 @@ export async function lateJoin(
 ): Promise<ClassNeedsResponse> {
 	const subRef = subscriptionRef(firestore, mainId, uid);
 
-	return firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
+	const response = await firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
 		const [seats, students, subSnap] = await Promise.all([
 			readSeats(tx, firestore, mainId),
 			readStudents(tx, firestore, mainId),
@@ -91,4 +92,8 @@ export async function lateJoin(
 
 		return { ok: true, seq: game.seq };
 	});
+	// Also when they were seated before: the deal may be what failed.
+	if (response.ok) await dealToNewcomer(firestore, mainId, uid, now);
+
+	return response;
 }

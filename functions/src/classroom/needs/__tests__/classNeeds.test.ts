@@ -22,6 +22,7 @@ jest.mock('../../../utils/errorHandling', () => ({
 	...jest.requireActual('../../../utils/errorHandling'),
 	logError: jest.fn(),
 }));
+jest.mock('../../../config/openai-chat', () => ({ callLLM: jest.fn() }));
 jest.mock('../../../fn_profanityChecker', () => ({ checkLanguage: jest.fn() }));
 jest.mock('../engine/pause', () => ({ pause: jest.fn(async () => undefined) }));
 jest.mock('../ai/mixNeeds', () => ({ mixNeeds: jest.fn() }));
@@ -494,6 +495,7 @@ describe('the pick', () => {
 			late: true,
 		});
 		expect(pointsOf(world.game())).toEqual([2, 0, 0]);
+		world.proposalsSent();
 		await world.go('compare');
 		expect(pointsOf(world.game())).toEqual([3.5, 2, 0]);
 	});

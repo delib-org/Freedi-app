@@ -26,6 +26,8 @@ export function primaryOf(game: ClassNeedsGame): Primary {
 	if (isLastStep(game)) return { move: 'end', labelKey: 'needs.bar.finish' };
 	const step = stepAt(game)?.key;
 	const part = partAt(game);
+	// The class writes next: opening the next step from a round would skip what they came to do.
+	if (part?.key === NEEDS_PART.round) return { move: 'openPart', labelKey: 'needs.bar.open_write' };
 	if (step === NEEDS_STEP_KEY.needs) return { move: 'next', labelKey: 'needs.bar.mix' };
 	if (step === NEEDS_STEP_KEY.needsPick && part?.key === NEEDS_PART.mixing) {
 		return { move: 'openPart', labelKey: 'needs.bar.open_pick', waits: true };

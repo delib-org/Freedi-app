@@ -23,7 +23,15 @@ import type { Mounted } from '@/views/__tests__/mountSmoke';
 import { NavBar } from '../NavBar';
 import { closePeek, closePeekOnMove, peekedStep } from '../StepPeek';
 
-const counts = { joined: 28, ready: 25, chosen: 20, seated: 0, sent: 7, picked: null };
+const counts = {
+	joined: 28,
+	ready: 25,
+	chosen: 20,
+	seated: 0,
+	sent: 7,
+	picked: null,
+	comparing: null,
+};
 
 describe('the teacher’s bar', () => {
 	let mounted: Mounted;
@@ -127,6 +135,6 @@ describe('the teacher’s bar', () => {
 	it('says when the server could not make a step', () => {
 		const work = { key: 'compare.dealing', status: 'failed', startedAt: 0, attempt: 3 };
 		show(gameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
-		expect(textOf('needs-status')).toBe(t('needs.bar.failed'));
+		expect(textOf('needs-status')).toBe(t('needs.compare.too_few'));
 	});
 });

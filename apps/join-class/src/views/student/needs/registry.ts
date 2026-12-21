@@ -23,7 +23,9 @@ const LAZY: Partial<Record<ScreenKey, () => Promise<Screen>>> = {
 	seating: () => import('./steps/Group').then((mod) => mod.Group),
 	needsInput: () => import('./steps/MyNeed').then((mod) => mod.MyNeed),
 	needsPick: () => import('./steps/NeedsPick').then((mod) => mod.NeedsPick),
-	groupProposal: () => import('./steps/Round').then((mod) => mod.Round),
+	groupProposal: () => import('./steps/OurProposal').then((mod) => mod.OurProposal),
+	compare: () => import('./steps/Compare').then((mod) => mod.Compare),
+	results: () => import('./steps/Results').then((mod) => mod.Results),
 	late: () => import('./steps/LatePath').then((mod) => mod.LatePath),
 };
 

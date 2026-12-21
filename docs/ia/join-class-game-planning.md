@@ -78,7 +78,7 @@ All keys in the app's own locale files, 7 languages (`apps/join-class/src/lib/lo
 | School period | lesson (only in "fits a lesson of 35 to 40 minutes") | שיעור | NEW `plan.steps.fits` | — | — | "שיעור" for a run (brief, simulation) |
 | Game kind | Game kind | סוג המשחק | NEW `classPlan.kind_label` | — | `classGameKind` | סוג שיעור, type, מצב |
 | Kind: today's | Investigate and vote | חקירה והצבעה (?) | NEW `classPlan.kind.classic` | — | absent | "המשחק הרגיל" |
-| Kind A | Needs game | פיצוח הצרכים | `needs.kind_name` (sibling's key, reused) | — | `'needs'` | — |
+| Kind A | Needs from the students | צרכים מהתלמידים | `classPlan.kind.needs` (the same words as `needs.kind_name`) | — | `'needs'` | — |
 | Kind B | Roles and a budget | תפקידים ותקציב (?) | NEW `classPlan.kind.budget` | — | `'budget'` | — |
 | New plan | New game plan | תוכנית משחק חדשה | `teacher.new` (kept) | `/t/plans?new=1` | — | — |
 | Creation question | What game are you planning? | איזה משחק מתכננים? | NEW `classPlan.create.lead` | — | — | — |
@@ -157,7 +157,7 @@ Taps only; typing is not counted. "Door" = pressing "תכנון משחק" on `/t
 Role: teacher, task: plan a new kind-A game from nothing (4 taps to the editor, 2 more to a running game)
 1. `/t` — door.
 2. `/t/plans` — "תוכנית משחק חדשה".
-3. "איזה משחק מתכננים?" — choose "פיצוח הצרכים" (each kind shows one line of what the class does and how long it takes).
+3. "איזה משחק מתכננים?" — choose "צרכים מהתלמידים" (each kind shows one line of what the class does and how long it takes).
 4. Name field — "יצירה". The plan and its one activity are written with the kind's suggested step lengths and rules → editor.
 5. Editor — fill the five required fields (§7.1). Everything saves as she goes. The state line turns from "חסר: 4" to "מוכנה".
 6. Editor bar — "משחק עם כיתה" → start form → "יצירה" → game screen.

@@ -2,7 +2,7 @@
 // Spread LAST into ../fa.ts.
 
 const teacherHome: Record<string, string> = {
-	'teacher.home.title': 'بازی‌های من',
+	'teacher.home.title': 'بازی‌ها',
 	'teacher.home.current': 'از همین‌جا ادامه دهید',
 	'teacher.row.continue': 'ادامهٔ بازی',
 	'teacher.home.recent': 'بازی‌های اخیر',

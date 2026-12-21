@@ -49,6 +49,9 @@ export interface GameDetails {
 	sideClaims?: { a: string; b: string };
 	allowOwnQuestions?: boolean;
 	speakSeconds?: number;
+	tableSize?: number;
+	proposalMaxWords?: number;
+	goalShare?: number;
 	proposalsTurns?: number;
 	proposalLimit?: ClassProposalLimit;
 	lessonLook?: LessonLook;

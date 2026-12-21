@@ -1,13 +1,14 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import {
 	CLOCK_STATE,
+	NEEDS_PART,
 	NEEDS_REFUSAL,
 	PART_UNTIL,
 	addMinute,
 	runClock,
 	stopClock,
 } from '@freedi/shared-types';
-import type { ClassNeedsGame, GameClock, NeedsRefusal } from '@freedi/shared-types';
+import type { ClassNeedsGame, GameClock, GamePlanPart, NeedsRefusal } from '@freedi/shared-types';
 import { handlerOf } from '../steps';
 import type { HandlerOf } from '../steps';
 import { changeGame, needsGameRef } from './gameRef';
@@ -83,7 +84,11 @@ export function pressClock(
 	});
 }
 
-/** Ends early a part that waits for her, such as the review of the needs. */
+/** Parts she may end early: one that waits for her, and a round once everyone has spoken. */
+const endsByTeacher = ({ key, until }: GamePlanPart): boolean =>
+	until === PART_UNTIL.teacher || key === NEEDS_PART.round;
+
+/** Ends a part early and opens the next one of the same step. */
 export function openPart(
 	firestore: Firestore,
 	mainId: string,
@@ -93,7 +98,7 @@ export function openPart(
 	return move(firestore, mainId, now, (game) => {
 		if (game.seq !== expectedSeq) return { refusal: ALREADY };
 
-		return partAt(game).part.until === PART_UNTIL.teacher
+		return endsByTeacher(partAt(game).part)
 			? { change: advanced(game, now) }
 			: { refusal: NEEDS_REFUSAL.notNow };
 	});

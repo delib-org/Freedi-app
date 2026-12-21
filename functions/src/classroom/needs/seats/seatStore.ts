@@ -44,6 +44,16 @@ export async function readSeats(
 	};
 }
 
+/** The groups as they sit now, outside a transaction. */
+export async function tablesOf(firestore: Firestore, mainId: string): Promise<ClassTable[]> {
+	const { docs } = await firestore
+		.collection(CLASS_TABLES_COLLECTION)
+		.where('mainId', '==', mainId)
+		.get();
+
+	return docs.map((doc) => doc.data() as ClassTable);
+}
+
 /** The class's students: member subscriptions, as in every seating of Class. */
 export async function readStudents(
 	tx: Transaction,

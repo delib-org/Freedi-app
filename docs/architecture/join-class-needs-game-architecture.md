@@ -522,7 +522,7 @@ All through `classNeedsTeacher` (lesson admins only: `assertWorkspaceAdmin`, `fu
 | `runClock` | `shift = now − stoppedAt`; `partStartedAt += shift`; `endsAt += shift`; `state = 'running'` |
 | `addMinute` | `endsAt += 60,000`; `addedMs += 60,000`. Works while stopped |
 | `goTo { stepIndex }` | Back, forward one, or a jump from a step circle (D17). Runs `refusal()` of the target (no groups, no class needs, fewer than 3 sent proposals, no comparison: IA §5) and returns the reason for the popup. On success: `close()` of the current step when moving forward, then the target's first part with its full time, running (A5). Moving back deletes nothing (IA §6.5); what restarts is decided by the target handler's `work` (for example Compare deals again only if a proposal's `sent.version` changed) |
-| `openPart` | Ends an untimed or reviewable part early: "פתיחת הבחירה לכיתה" at step 6 |
+| `openPart` | Ends an untimed or reviewable part early: "פתיחת הבחירה לכיתה" at step 6, and a round at steps 5 and 7: "מעבר לכתיבה" |
 | `mixAgain`, `pickNeedsByHand`, `editNeed`, `showVideo`, `hideProposal`, `freePen`, `moveStudent` | Step-menu actions. `mixAgain` bumps `needsVersion`; choices, checks and comparisons of older versions stop counting; proposal texts stay |
 
 ### 3.4 Personal speaking timers, without writes
@@ -981,12 +981,27 @@ Files: `functions/src/classroom/needs/steps/groupProposal.ts`, `seams/proposalFo
 Tests: jest for parse (44, 45, 46 words; Hebrew maqaf; over the character cap), the cache (same text twice = one model call), finalise (sent, never sent with a valid draft, never sent with an empty draft); rules tests for the pen holder's write; vitest for the draft save policy.
 Demonstrable: three phones at a table write one text, check it, improve it, send it; the stage shows the class's best coverage against "יעד הכיתה".
 
+Built (2026-12-21), where it differs from or adds to the text above:
+- The first member who takes the pen opens the group's proposal doc; the rules then let only the pen's holder write the draft. A holder who saved nothing for a while loses the pen to the next who asks. The time of a save comes from the phone's clock corrected to the server's.
+- The time-end takes a draft that was never sent, after the same language check. A flagged draft is not taken.
+- "Sent" shows on the phone as soon as the server has written it; the AI check runs after that and only updates the stage.
+- A save that failed says so on the writer's phone, and a phone that is put away saves first.
+- Browser test: `apps/join-class/scripts/e2e-needs-proposals.mjs` (steps 7 to 9).
+
 ### Phase 8 — Compare and results (steps 8 and 9)
 
 Scope: dealing, the drag and tap placement (as decided in 0d), results on phone and stage, back-move behaviour.
 Files: `functions/src/classroom/needs/steps/{compare,results}.ts`, `stage/compareSummary.ts`; client `views/student/needs/steps/{Compare,Results}.ts`, `lib/needs/{placeDrag,placementStore}.ts`, `views/teacher/needs/{CompareStage,ResultsStage}.ts`.
 Tests: jest for dealing and results wiring (the maths is tested in Phase 2), `G = 2, 3, 4, 10`; rules tests for `classComparisons`; vitest for the placement reducer; e2e: a full game end to end with scripted phones, with asserted winner.
 Demonstrable: a complete game, start to results, on real phones.
+
+Built (2026-12-21), where it differs from or adds to the text above:
+- Server: `compare/{deal,dealStore}.ts`, `results/`. Which group is behind each key lives in a server-only doc (`server/finals`); a phone gets random keys and texts only.
+- Fewer than three proposals: the class cannot compare, and the teacher is told.
+- Going back and coming again keeps the placements while no group sent a new version; a new version deals everything anew.
+- A hidden proposal leaves the sets it was dealt in and another takes its place, also when it was hidden during the deal. One that is shown again during the comparison is not dealt until the class enters the step again.
+- A student who changes groups gets another proposal in place of the new group's own.
+- The deal is one batch, so a class is limited to about 500 students.
 Lane note: the drag component needs only fixtures; it can start right after 0d, in parallel with Phases 3–7.
 
 ### Phase 9 — Planning interface (lane P; needs only Phase 2)
@@ -997,10 +1012,23 @@ Tests: vitest for `planKinds` (which parts a kind shows), the time total and fit
 Demonstrable: a teacher plans a needs game from nothing and starts it with a class.
 Examples ("דוגמה מוכנה", K16) are not in this phase: no storage exists and the content is not written (§9, decision 9).
 
+Built (2026-12-21), where it differs from or adds to the text above:
+- It is the existing editor with new parts and a kind picker, not a separate four-step wizard, and it has no phone preview.
+- Edits are written one after another. A failed one leaves the screen; the later ones stay.
+- The start form does not wait for the readiness reads. The server refuses an unready plan too.
+- Not built: ready-made examples, the full list "כל המשחקים (n)", "עדכון מהתוכנית", the Tables registration. "פעילות חדשה" on a plan's page still makes a classic activity.
+- `scripts/e2e-lesson-plans.mjs` was outdated before this work (since `562be055b`) and was left alone; `e2e-classic-plan.mjs` checks that planning a classic game still works.
+- Browser test: `apps/join-class/scripts/e2e-needs-plan.mjs`.
+
 ### Phase 10 — Hardening and the pilot
 
 Scope: the back-move matrix of IA §6.5 as tests; pause and end; permanent delete of a needs game; the seven locales read by a native speaker for Hebrew and Arabic; accessibility pass (the clock's "מסיימים" not by colour alone, the tap path for Compare, focus on step change); `scripts/e2e-needs-30.mjs` with 30 scripted phones and the request log compared with §6; S7 on the real phone; a pilot checklist for the first class.
 Demonstrable: a rehearsal with 6 to 9 adults on phones, then one real class.
+
+Built (2026-12-21): `needs/__tests__/backMoves.test.ts` (the back-move matrix), `scripts/e2e-needs-30.mjs`, focus on a step change, and `docs/design/class-needs-game/pilot-checklist.md`.
+- Thirty phones against the emulators (28 without a screen, 2 real browser pages), a whole game in about 100 s: each phone made about 49 reads, 10 writes and 3 calls; the game doc changed 15 times. The times are of a local emulator, not of production.
+- When the AI is late, both attempts end within about 35 s and the teacher is offered to pick by hand. This happened once, under load.
+- Still open: real phones (the drag test, S7), native readers for Arabic and Farsi, the rehearsal, and the first class.
 
 ### Order and lanes
 

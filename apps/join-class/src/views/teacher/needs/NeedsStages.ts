@@ -4,7 +4,7 @@ import type { ClassNeed, ClassNeedsGame } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import { t } from '@/lib/i18n';
 import { partAt } from '@/lib/needs/gameState';
-import { watchPickCount } from '@/lib/needs/pickCount';
+import { watchStageCounts } from '@/lib/needs/stageCounts';
 import { rawNeeds, unassignedOf } from '@/lib/needs/rawNeeds';
 import { NeedSheet, UNASSIGNED } from './NeedSheet';
 import { isMoving } from './gameActions';
@@ -187,7 +187,7 @@ interface PickState {
 /** The needs while each student picks on their own phone. */
 const PickStage: m.Component<StageAttrs, PickState> = {
 	oninit({ attrs, state }) {
-		state.stop = watchPickCount(attrs.game.mainId);
+		state.stop = watchStageCounts(attrs.game.mainId);
 	},
 	onremove({ state }) {
 		state.stop();

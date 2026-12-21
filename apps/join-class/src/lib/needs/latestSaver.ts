@@ -13,6 +13,8 @@ export interface LatestSaverDeps<T> {
 	save: (value: T) => Promise<void>;
 	/** Pause after the last change before it is written. */
 	pauseMs: number;
+	/** Someone who never pauses is saved at least this often. */
+	maxWaitMs?: number;
 	onStatus: (status: SaveStatus) => void;
 }
 
@@ -30,6 +32,8 @@ export function createLatestSaver<T>(deps: LatestSaverDeps<T>): LatestSaver<T> {
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let writing = false;
 	let failures = 0;
+	/** When the oldest value that is not on its way yet was made. */
+	let since: number | null = null;
 	let closed = false;
 
 	function schedule(ms: number): void {
@@ -47,6 +51,7 @@ export function createLatestSaver<T>(deps: LatestSaverDeps<T>): LatestSaver<T> {
 		if (writing || !waiting) return;
 		const { value } = waiting;
 		waiting = null;
+		since = null;
 		writing = true;
 		report('saving');
 		try {
@@ -67,18 +72,29 @@ export function createLatestSaver<T>(deps: LatestSaverDeps<T>): LatestSaver<T> {
 		else if (timer === null) void write();
 	}
 
+	/** A phone that is put away may stop its timers, or never come back. */
+	const onHidden = (): void => {
+		if (document.visibilityState === 'hidden') void write();
+	};
+	if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHidden);
+
 	return {
 		change(value) {
 			waiting = { value };
 			failures = 0;
 			report('idle');
-			schedule(deps.pauseMs);
+			since ??= Date.now();
+			const latest = since + (deps.maxWaitMs ?? Number.POSITIVE_INFINITY) - Date.now();
+			schedule(Math.max(0, Math.min(deps.pauseMs, latest)));
 		},
 		flush() {
 			void write();
 		},
 		close() {
 			closed = true;
+			if (typeof document !== 'undefined') {
+				document.removeEventListener('visibilitychange', onHidden);
+			}
 			void write();
 		},
 	};

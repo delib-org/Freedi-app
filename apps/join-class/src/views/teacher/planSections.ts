@@ -6,6 +6,9 @@ import { renderArchive } from './ArchiveControl';
 import { ClassForm, isClassFormOpen, openClassForm } from './ClassForm';
 import { iconLabel } from './ConsoleIcon';
 import { renderLessonRow } from './LessonRow';
+import { kindOf, PLAN_KIND } from './planKinds';
+import { planStateOf } from './planReadinessView';
+import { PlanStateLine } from './PlanStateLine';
 
 /**
  * The games of the plan screen (docs/ia/join-class-teacher-home.md 14). A plan with one game
@@ -31,12 +34,25 @@ function lessonsOf(section: GameSection, filtered: PlanRow['lessons']): PlanRow[
 }
 
 /** "+ שיעור עם כיתה" (the one solid button) and "הכנת המשחק", then the form when it is open. */
-function renderGameActions(planId: string, section: GameSection): m.Children {
+/** A needs game says whether it is ready, and what is missing (planning IA 7.3). Today's game says nothing. */
+function renderGameState(planId: string, planTitle: string, section: GameSection): m.Children {
+	const game = section.game;
+	if (!game || kindOf(game.snapshot) !== PLAN_KIND.needs) return null;
+
+	return m(PlanStateLine, {
+		state: planStateOf(planTitle, game.snapshot),
+		planId,
+		gameId: section.gameId,
+	});
+}
+
+function renderGameActions(planId: string, planTitle: string, section: GameSection): m.Children {
 	const questionsPath = section.game
 		? gamePathOf(planId, section.gameId)
 		: `/t/${section.gameId}/plan`;
 
 	return [
+		renderGameState(planId, planTitle, section),
 		m('.plan-overview__game-actions', [
 			// a game that is only an old lesson has no game doc yet: no "+ lesson" until it has one
 			section.game
@@ -45,7 +61,7 @@ function renderGameActions(planId: string, section: GameSection): m.Children {
 						{
 							type: 'button',
 							'data-action': 'new-lesson',
-							onclick: () => openClassForm(section.gameId, section.title),
+							onclick: () => openClassForm(section.gameId, section.title, planId),
 						},
 						iconLabel('plus', t('teacher.lesson.new')),
 					)
@@ -78,6 +94,7 @@ function renderLessons(lessons: PlanRow['lessons']): m.Vnode {
 /** One game of several: a card with its name, its archive button, its actions and its lessons. */
 export function renderGameCard(
 	planId: string,
+	planTitle: string,
 	section: GameSection,
 	filtered: PlanRow['lessons'],
 ): m.Vnode {
@@ -88,7 +105,7 @@ export function renderGameCard(
 				? renderArchive({ kind: 'game', planId, gameId: section.gameId }, section.title)
 				: null,
 		]),
-		renderGameActions(planId, section),
+		renderGameActions(planId, planTitle, section),
 		renderLessons(lessonsOf(section, filtered)),
 	]);
 }
@@ -100,7 +117,7 @@ export function renderSoloActions(
 	section: GameSection,
 ): m.Vnode {
 	return m('.plan-overview__solo', { 'data-game': section.gameId }, [
-		renderGameActions(planId, section),
+		renderGameActions(planId, planTitle, section),
 		sameName(section.title, planTitle)
 			? null
 			: m(

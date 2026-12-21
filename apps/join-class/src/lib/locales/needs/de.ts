@@ -1,6 +1,6 @@
 // The needs game's words for every screen, in a chunk of their own (lib/needs/words.ts).
 const words: Record<string, string> = {
-	'needs.kind_name': 'Bedürfnisspiel',
+	'needs.kind_name': 'Bedürfnisse der Schüler',
 	'needs.loading': 'Das Spiel wird geladen',
 	'needs.step.tables': 'Aufteilung in Gruppen',
 	'step.needs': 'Bedürfnisse',
@@ -80,6 +80,48 @@ const words: Record<string, string> = {
 	'needs.late.lead_two': 'Beantwortet zwei Fragen und kommt in eine Gruppe.',
 	'needs.late.pick':
 		'Das sind die Bedürfnisse der Klasse. Wählt die {{n}}, die euch am wichtigsten sind, der Reihe nach.',
+	'needs.ours.title': 'Der Vorschlag von {{group}}',
+	'needs.ours.loading': 'Der Vorschlag wird geladen',
+	'needs.ours.who_first': 'Wer schreibt zuerst?',
+	'needs.ours.pen_free': 'Der Stift ist frei. Jemand kann weiterschreiben',
+	'needs.ours.pen_with': '{{name}} hat den Stift',
+	'needs.ours.take_pen': 'Ich möchte schreiben',
+	'needs.ours.give_pen': 'Stift weitergeben',
+	'needs.ours.pen_taken': 'Jemand anderes in der Gruppe schreibt schon',
+	'needs.ours.words': '{{n}} von {{max}} Wörtern',
+	'needs.ours.too_long': 'Kürzt auf {{max}} Wörter',
+	'needs.ours.check': 'Vorschlag prüfen',
+	'needs.ours.checking': 'Wird geprüft…',
+	'needs.ours.check_failed': 'Prüfen ging nicht. Ihr könnt ohne Prüfung senden',
+	'needs.ours.answers': 'Erfüllt {{n}} von {{total}} Bedürfnissen',
+	'needs.ours.missing': 'Noch nicht erfüllt:',
+	'needs.ours.stale': 'Der Text hat sich geändert. Prüft noch einmal',
+	'needs.ours.send': 'Unseren Vorschlag senden',
+	'needs.ours.sent_more': 'Gesendet. Ihr könnt ihn noch verbessern',
+	'needs.ours.sent': 'Der Vorschlag ist gesendet',
+	'needs.ours.retrying': 'Der Vorschlag ist auf dem Handy gespeichert. Wir senden erneut',
+	'needs.ours.refused':
+		'Nicht gesendet: Hier stehen Wörter, die verletzen können. Schreibt den Vorschlag mit anderen Worten.',
+	'needs.compare.letters': 'A|B|C',
+	'needs.compare.lead':
+		'Zieht einen Vorschlag zu dem Bedürfnis, das er am besten erfüllt. Ihr könnt auch erst den Vorschlag und dann das Bedürfnis antippen. Ein Vorschlag kann mehrere Bedürfnisse erfüllen.',
+	'needs.compare.offer': 'Vorschlag {{letter}}',
+	'needs.compare.placed': 'Vorschlag {{letter}} passt am besten',
+	'needs.compare.put': 'Vorschlag {{letter}} hierher',
+	'needs.compare.empty': 'Welcher Vorschlag passt am besten?',
+	'needs.compare.left': 'Noch offene Bedürfnisse: {{n}}',
+	'needs.compare.done': 'Fertig. Wir warten auf die Ergebnisse',
+	'needs.compare.done_open': 'Fertig. Ihr könnt bis zum Ende der Zeit ändern',
+	'needs.compare.dealing': 'Die Vorschläge werden verteilt',
+	'needs.compare.too_few': 'Nicht genug Vorschläge zum Vergleichen',
+	'needs.results.computing': 'Die Ergebnisse werden berechnet',
+	'needs.results.place': 'Platz {{n}} von {{total}}',
+	'needs.results.won': 'Euer Vorschlag hat gewonnen',
+	'needs.results.champion': 'Deine Gruppe ist Champion bei diesem Bedürfnis',
+	'needs.results.winner': 'Der Siegervorschlag',
+	'needs.results.no_winner': 'Es gab keinen Vergleich, also gibt es keinen Sieger',
+	'needs.results.talk':
+		'Jetzt spricht die Klasse über das Bedürfnis, das am schwersten zu erfüllen war:',
 };
 
 export default words;

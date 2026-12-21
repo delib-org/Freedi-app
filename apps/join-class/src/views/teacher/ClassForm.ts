@@ -19,6 +19,11 @@ import type { Unsubscribe } from '@/lib/firebase';
 import { loadTeacherClasses, type TeacherClass } from '@/lib/teacherClasses';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { startFailureOf, type StartFailure } from './startFailure';
+import { loadGameWithTitle } from '@/lib/classPlans';
+import { planStateOf, type PlanState } from './planReadinessView';
+import { goToPart } from './planParts';
+import { getGame } from './planSource';
+import { PlanStateLine } from './PlanStateLine';
 import { captureException } from '@/lib/sentry';
 import {
 	chosenOptionId,
@@ -62,6 +67,8 @@ let openGameTitle = '';
 let studentsText = '';
 let busy = false;
 let failure: StartFailure | null = null;
+/** What the game on the form still lacks (a needs game); null until read, or when it cannot be read. */
+let gate: PlanState | null = null;
 /**
  * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): in the field already
  * when the form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
@@ -120,9 +127,37 @@ function watchLessons(): void {
 	});
 }
 
-export function openClassForm(gameId: string, gameTitle: string): void {
+/** Whether the form must refuse: a needs game that is not ready cannot start (planning IA 6). */
+export function refusesStart(state: PlanState | null): boolean {
+	return state !== null && state.applies && !state.ready;
+}
+
+/** The game that is open in the editor is judged as it is now; any other, as it was read. */
+function gateNow(gameId: string): PlanState | null {
+	const game = getGame();
+
+	return game?.gameId === gameId ? planStateOf(game.title, game.snapshot) : gate;
+}
+
+/** Nobody waits for this: the form is there at once, and a refusal takes its place. The server refuses too. */
+async function loadGate(planId: string, gameId: string): Promise<void> {
+	gate = null;
+	try {
+		const found = await loadGameWithTitle(planId, gameId);
+		if (openGameId !== gameId) return;
+		gate = found ? planStateOf(found.title, found.snapshot) : null;
+	} catch (err) {
+		captureException(err, { operation: 'classForm.loadGate', planId, gameId });
+	} finally {
+		m.redraw();
+	}
+}
+
+export function openClassForm(gameId: string, gameTitle: string, planId?: string): void {
 	if (openGameId === gameId) return;
 	openGameId = gameId;
+	if (planId) void loadGate(planId, gameId);
+	else gate = null;
 	openGameTitle = gameTitle;
 	classText = '';
 	classSettled = false;
@@ -143,6 +178,7 @@ export function openClassForm(gameId: string, gameTitle: string): void {
 
 export function closeClassForm(): void {
 	openGameId = null;
+	gate = null;
 	busy = false;
 	failure = null;
 	stopLibrary?.();
@@ -329,8 +365,41 @@ function studentsField(): m.Vnode {
 
 function failureText(kind: StartFailure): string {
 	if (kind === 'not_approved') return t('teacher.lesson.not_approved');
+	if (kind === 'not_ready') return t('classPlan.start_not_ready');
 
 	return kind === 'not_yours' ? t('teacher.copy.not_yours') : t('teacher.copy.failed');
+}
+
+/** The plan lacks something: the form says what, with a way to each, instead of a start that cannot work. */
+function renderRefusal(
+	planId: string,
+	gameId: string,
+	state: PlanState | null,
+	onBack?: () => void,
+): m.Vnode {
+	return m('.class-form.class-form--refused', { 'data-testid': 'start-refused' }, [
+		m('p.class-form__lead', t('classPlan.start_refused')),
+		// In the editor a gap opens its part each time; from the plan page it leads into the editor.
+		state
+			? m(
+					PlanStateLine,
+					getGame()?.gameId === gameId ? { state, onPart: goToPart } : { state, planId, gameId },
+				)
+			: null,
+		m('.class-form__actions', [
+			m(
+				'button.btn.btn--tertiary',
+				{
+					type: 'button',
+					onclick: () => {
+						closeClassForm();
+						onBack?.();
+					},
+				},
+				t('teacher.new.cancel'),
+			),
+		]),
+	]);
 }
 
 export interface ClassFormAttrs {
@@ -344,6 +413,8 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 	view({ attrs }) {
 		const { planId, gameId, onBack } = attrs;
 		if (openGameId !== gameId) return null;
+		const state = gateNow(gameId);
+		if (refusesStart(state)) return renderRefusal(planId, gameId, state, onBack);
 		const loading = classesLoad === 'loading' || (classesLoad === 'ready' && !library.ready);
 		const ready = classesLoad === 'ready' && library.ready;
 

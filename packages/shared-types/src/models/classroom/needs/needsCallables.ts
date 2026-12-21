@@ -24,6 +24,8 @@ export const NEEDS_REFUSAL = {
 	groupsWrite: 'groups-write',
 	/** Another member holds the pen. */
 	penTaken: 'pen-taken',
+	/** The AI gave no answer: the group sends without a check. */
+	checkFailed: 'check-failed',
 	/** The class already has as many needs as fit. */
 	needsFull: 'needs-full',
 } as const;
@@ -83,6 +85,8 @@ export interface ClassNeedsStageResponse {
 	picked: number;
 	/** Students whose picks count, full or not. */
 	picking: number;
+	/** At the comparison: students who have proposals to compare, and those who filled every need. */
+	comparing?: { dealt: number; done: number };
 }
 
 export interface ClassNeedsOk {
@@ -95,12 +99,7 @@ export interface ClassNeedsRefused {
 }
 export type ClassNeedsResponse = ClassNeedsOk | ClassNeedsRefused;
 
-export interface ClassNeedsCheckResponse {
-	ok: boolean;
-	reason?: NeedsRefusal;
-	coverage?: Coverage;
-	/** Needs answered, out of the needs of this version. */
-	answered?: number;
-	total?: number;
-	hash?: string;
+export interface ClassNeedsCheckOk extends ClassNeedsOk {
+	coverage: Coverage;
 }
+export type ClassNeedsCheckResponse = ClassNeedsCheckOk | ClassNeedsRefused;

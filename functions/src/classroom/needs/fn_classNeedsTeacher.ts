@@ -8,6 +8,7 @@ import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess'
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { assertNotBeingDeleted } from '../deleteRemoved/lessonGate';
+import { hideProposal } from './actions/hideProposal';
 import { mixAgain, pickNeedsByHand, writeMore } from './actions/makeNeedsAnew';
 import { moveStudent } from './actions/moveStudent';
 import { freePen } from './actions/pen';
@@ -42,6 +43,12 @@ function performInPlace(
 			);
 		case 'freePen':
 			return freePen(firestore, { mainId, tableId: requireId(req.tableId, 'tableId'), now });
+		case 'hideProposal':
+			return hideProposal(
+				firestore,
+				{ mainId, tableId: requireId(req.tableId, 'tableId'), now },
+				req.hidden === true,
+			);
 		case 'editNeed': {
 			const change = { needId: requireId(req.needId, 'needId'), text: req.text };
 

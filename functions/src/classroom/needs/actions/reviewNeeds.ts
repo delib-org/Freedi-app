@@ -22,10 +22,10 @@ import { changeGame, needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
 import { needTextOf } from '../rawNeeds/needText';
 import { rawNeedRefById, rawNeedsQuery } from '../rawNeeds/rawNeedStore';
+import { LANGUAGE_DEADLINE_MS, verdictOf } from '../language';
+import type { LanguageCheck } from '../language';
 import { needsSourceOf } from '../seams/resolve';
 import { readGame } from '../seats/seatStore';
-import { LANGUAGE_DEADLINE_MS, verdictOf } from './sendNeed';
-import type { LanguageCheck } from './sendNeed';
 
 /** What the teacher changes in the needs before the class picks. Later it would change what they chose. */
 

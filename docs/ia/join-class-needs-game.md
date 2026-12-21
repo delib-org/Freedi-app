@@ -68,7 +68,7 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Concept | EN label | HE label | i18n key | Route segment | Code type | Synonyms to retire |
 |---|---|---|---|---|---|---|
 | The run | Game | משחק | `lesson.*`, `console.*` (kept) | `m`, `t` | `lessonPlan`, `classLesson` | שיעור (mock: "קוד השיעור", "השיעור כבר התחיל") |
-| This game kind | Needs game | פיצוח הצרכים | NEW `needs.kind_name` | — | `classGameKind: 'needs'` | — |
+| This game kind | Needs from the students | צרכים מהתלמידים | NEW `needs.kind_name` (planning: `classPlan.kind.needs`, the same words) | "פיצוח הצרכים" is the project's name only | `classGameKind: 'needs'` | — |
 | Step | Step {{n}} of 9 | שלב {{n}} מתוך 9 | `step.*` (kept) | — | `NeedsStepKey` | "סבב", "צעד" for a step |
 | Step 1 | Students are joining (teacher) / Waiting (student) | התלמידים נכנסים / ממתינים למורה | `console.step.waiting`, `step.waiting` (kept) | — | `waiting` | מצטרפים |
 | Step 2 | Opening | פתיחה | `step.opening` (kept) | — | `opening` | סרטון פתיחה as the step name |
@@ -83,6 +83,7 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Stop / run the clock | Stop the clock / Run the clock | עצירת השעון / הפעלת השעון (?) | NEW `needs.clock.stop`, `.run` | — | — | השהיה, עצירה: those mean `console.pause` "השהיית המשחק" (C5) |
 | Add a minute | + minute | + דקה | NEW `needs.clock.add` | — | — | — |
 | Back one step | Step back | שלב אחורה | NEW `needs.bar.back` | — | — | — |
+| Forward from a round (steps 5, 7) | Go on to writing | מעבר לכתיבה | NEW `needs.bar.open_write` | — | — | opening the next step from a round: it would skip the writing |
 | Forward one step | Open the next step: {{name}} | פתיחת השלב הבא: {{name}} | existing next-action keys | — | — | the mock's per-step verbs (מקרינים סרטון, מושיבים בשולחנות…) |
 | Step popup button | Go to this step · The class is already at this step | מעבר לשלב הזה (?) · הכיתה כבר בשלב הזה | NEW `needs.peek.go`, `.here` | — | — | "עבור לשלב זה" (gendered singular; Class copy does not gender the teacher) |
 | Step popup text (P9) | About this step | על השלב (?) | NEW `needs.peek.<step>.body` | — | — | — |

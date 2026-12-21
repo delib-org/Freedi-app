@@ -59,7 +59,29 @@ function badge(game: ClassNeedsGame | null): m.Children {
 	]);
 }
 
+/** What this phone last read out, so a drawing that changes nothing is silent. */
+let announced = '';
+
+/**
+ * The class moved this phone to other work: the reader and the keyboard go to what it says now.
+ * A student who is in the middle of something here keeps their place.
+ */
+function announce({ attrs, dom }: m.VnodeDOM<NeedsFrameAttrs>): void {
+	const { game, instruction = '' } = attrs;
+	const key = game ? `${game.mainId}|${stepAt(game)?.key}|${instruction}` : '';
+	if (!key || key === announced) return;
+	const isFirst = announced === '';
+	announced = key;
+	const isFree = document.activeElement === document.body;
+	if (isFirst || !isFree) return;
+	const heading = instruction ? '.frame__instruction' : '.frame__stage';
+	dom.querySelector<HTMLElement>(heading)?.focus({ preventScroll: true });
+}
+
 export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
+	oncreate: announce,
+	onupdate: announce,
+
 	view({ attrs, children }) {
 		const { game, instruction, action } = attrs;
 		const step = game ? stepAt(game) : null;
@@ -67,7 +89,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 
 		return m('section.frame.needs-frame', [
 			m('header.frame__header', { class: showLanguage ? 'frame__header--with-language' : '' }, [
-				m('h2.frame__stage', t(step ? stepNameKey(step.key) : 'needs.kind_name')),
+				m('h2.frame__stage', { tabindex: -1 }, t(step ? stepNameKey(step.key) : 'needs.kind_name')),
 				game ? stepProgress(progressOf(game)) : null,
 				showLanguage ? m('.frame__language', m(LanguageButton)) : null,
 			]),

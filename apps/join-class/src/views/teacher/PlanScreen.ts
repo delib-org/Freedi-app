@@ -1,6 +1,7 @@
 import m from 'mithril';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
+import type { Statement } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { getGame, getPlanMain } from './planSource';
@@ -29,7 +30,12 @@ import {
 import { PlanChallengeWarning } from './PlanChallengeWarning';
 import { renderPlanBar } from './planBar';
 import { renderPlanHeader } from './planHeader';
-import { renderIndex, resetPlanParts } from './planParts';
+import { goToPart, renderIndex, resetPlanParts, setShownParts } from './planParts';
+import { PART_IDS, PLAN_KIND, kindOf, partsOfKind, type PartId } from './planKinds';
+import { missingParts, planStateOf, type PlanState } from './planReadinessView';
+import { PlanStateLine } from './PlanStateLine';
+import { renderRulesPart } from './PlanPartRules';
+import { renderStepsPart } from './PlanPartSteps';
 import { renderQuestionPart } from './PlanPartQuestion';
 import { renderSidesPart } from './PlanSides';
 import { renderTalkPart } from './PlanPartTalk';
@@ -44,7 +50,11 @@ function renderSkeleton(): m.Vnode {
 	]);
 }
 
-function renderBody(mainId: string, game: { planId: string; gameId: string } | null): m.Children {
+function renderBody(
+	mainId: string,
+	game: { planId: string; gameId: string } | null,
+	plan: PlanState | null,
+): m.Children {
 	const state = getLoad();
 	if (state === 'loading') return renderSkeleton();
 	if (state === 'error') {
@@ -61,6 +71,7 @@ function renderBody(mainId: string, game: { planId: string; gameId: string } | n
 		]);
 	}
 	const { challenge, guiding } = getPlan();
+	if (plan) return renderNeedsBody(challenge, plan);
 
 	// A draft may be saved without it, but the lesson cannot start (the console refuses).
 	const missing = !challenge && getCreatingChallenge() === null;
@@ -74,6 +85,25 @@ function renderBody(mainId: string, game: { planId: string; gameId: string } | n
 		}),
 		renderSidesPart(),
 		renderTalkPart(guiding),
+		renderLookPart(),
+	];
+}
+
+/** The parts of a needs game: its question and videos, the sides, the rules, the steps and time, the language. */
+function renderNeedsBody(challenge: Statement | undefined, state: PlanState): m.Children {
+	const missing = missingParts(state.lines);
+
+	return [
+		renderQuestionPart({
+			needs: true,
+			extraMissing: missing.has('question'),
+			challenge,
+			hasTableQuestions: true,
+			addTableQuestion: () => undefined,
+		}),
+		renderSidesPart(true, missing.has('sides')),
+		renderRulesPart(),
+		renderStepsPart(),
 		renderLookPart(),
 	];
 }
@@ -113,9 +143,21 @@ const leaveGuard = createLeaveGuard({
 	navigate: (href) => m.route.set(href),
 });
 
+/** The last `?focus=<part>` this screen opened: a gap's link sets it, the part is brought into view once. */
+let openedFocus = '';
+
+function openPartFromRoute(): void {
+	const focus = m.route.param('focus') ?? '';
+	if (focus === openedFocus) return;
+	openedFocus = focus;
+	const part = (PART_IDS as readonly string[]).includes(focus) ? (focus as PartId) : null;
+	if (part) window.setTimeout(() => goToPart(part), 0);
+}
+
 export const PlanScreen: m.Component = {
 	oninit() {
 		leaveGuard.reset();
+		openedFocus = '';
 		resetArchiveState();
 		resetPlanParts();
 		setFollowLessonLanguage(false);
@@ -147,13 +189,25 @@ export const PlanScreen: m.Component = {
 		const ready = getLoad() === 'ready';
 		const planTitle = getGamePlanTitle();
 		const questionMissing = ready && !getPlan().challenge && getCreatingChallenge() === null;
+		const snapshot = getGame()?.snapshot;
+		const needs = snapshot !== undefined && kindOf(snapshot) === PLAN_KIND.needs;
+		const state = needs && snapshot ? planStateOf(planTitle, snapshot) : null;
+		setShownParts(partsOfKind(needs ? PLAN_KIND.needs : PLAN_KIND.classic));
+		const missing: ReadonlySet<PartId> = state
+			? missingParts(state.lines)
+			: new Set<PartId>(questionMissing ? ['question'] : []);
+		if (ready) openPartFromRoute();
 
 		return m('.plan', [
 			m(TeacherBackBar, {
 				...backTarget(game, mid, planTitle),
 				onLeave: (href) => void leaveGuard.leave(href),
 			}),
-			renderPlanHeader(ready, renderIndex(questionMissing)),
+			renderPlanHeader(
+				ready,
+				renderIndex(missing),
+				state ? m(PlanStateLine, { state, onPart: goToPart }) : null,
+			),
 			m('main.plan__body', [
 				game && ready && typeof getGame()?.removedAt === 'number'
 					? renderArchivedStrip(
@@ -165,7 +219,7 @@ export const PlanScreen: m.Component = {
 				game && ready && isClassFormOpen(game.gameId)
 					? m(ClassForm, { planId: game.planId, gameId: game.gameId })
 					: null,
-				renderBody(mid, game),
+				renderBody(mid, game, state),
 			]),
 			ready ? renderPlanBar(mid) : null,
 			m('.visually-hidden', { role: 'status', 'aria-live': 'polite' }, getAnnouncement()),

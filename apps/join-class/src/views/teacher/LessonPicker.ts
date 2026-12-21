@@ -75,7 +75,11 @@ function apply(move: PickerMove): void {
 	if (leaving.kind === 'name' && next.kind !== 'name') resetCreate();
 	if (next.kind === 'name' && leaving.kind !== 'name') startCreate(() => back());
 	if (next.kind === 'class') {
-		openClassForm(next.gameId, games.find((g) => g.gameId === next.gameId)?.title ?? '');
+		openClassForm(
+			next.gameId,
+			games.find((g) => g.gameId === next.gameId)?.title ?? '',
+			next.planId,
+		);
 	}
 	if (next.kind === 'idle') {
 		preferClass(undefined);

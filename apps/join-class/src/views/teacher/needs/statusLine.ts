@@ -5,6 +5,7 @@ import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt, stepAt } from '@/lib/needs/gameState';
+import type { StageCounts } from '@/lib/needs/stageCounts';
 
 /** The class in numbers. Class totals only: no name, and no side, ever reaches the stage. */
 export interface ClassCounts {
@@ -16,11 +17,12 @@ export interface ClassCounts {
 	sent: number | null;
 	/** Students who picked all they may pick; null until the server says. */
 	picked: number | null;
+	comparing: StageCounts['comparing'];
 }
 
 export function countClass(
 	roster: readonly RosterSubscription[],
-	{ sent, picked }: Pick<ClassCounts, 'sent' | 'picked'>,
+	{ sent, picked, comparing }: Pick<ClassCounts, 'sent' | 'picked' | 'comparing'>,
 ): ClassCounts {
 	const students = new Set(rosterStudents(roster).map((student) => student.uid));
 	const subs = roster.filter((sub) => students.has(sub.userId));
@@ -32,6 +34,7 @@ export function countClass(
 		seated: subs.filter((sub) => Boolean(sub.tableId)).length,
 		sent,
 		picked,
+		comparing,
 	};
 }
 
@@ -53,10 +56,33 @@ function needsText(game: ClassNeedsGame, counts: ClassCounts | null): string | n
 	return writing ? t('needs.status.sent', { n, k: counts?.sent ?? '…' }) : null;
 }
 
+/** Steps 7 to 9: the groups' proposals and what the class made of them. Null at every other moment. */
+function proposalsText(game: ClassNeedsGame, counts: ClassCounts | null): string | null {
+	const key = stepAt(game)?.key;
+	const part = partAt(game)?.key;
+	if (key === NEEDS_STEP_KEY.groupProposal && part === NEEDS_PART.write) {
+		const k = game.groups.filter(({ tableId }) => game.sent?.[tableId]).length;
+
+		return t('needs.status.proposals', { k, n: game.groups.length });
+	}
+	if (key === NEEDS_STEP_KEY.compare) {
+		if (part === NEEDS_PART.dealing) {
+			return t(hasFailedWork(game) ? 'needs.compare.too_few' : 'needs.compare.dealing');
+		}
+		const { dealt, done } = counts?.comparing ?? { dealt: '…', done: '…' };
+
+		return t('needs.status.compared', { k: done, n: dealt });
+	}
+
+	return key === NEEDS_STEP_KEY.results && !game.results && !hasFailedWork(game)
+		? t('needs.results.computing')
+		: null;
+}
+
 /** One line on the bar. `null` counts are not read yet and show as "…". */
 export function statusText(game: ClassNeedsGame, counts: ClassCounts | null): string {
-	const needs = needsText(game, counts);
-	if (needs) return needs;
+	const work = needsText(game, counts) ?? proposalsText(game, counts);
+	if (work) return work;
 	if (hasFailedWork(game)) return t('needs.bar.failed');
 	if (!counts) return '…';
 	const key = stepAt(game)?.key;

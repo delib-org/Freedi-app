@@ -2,7 +2,6 @@ import m from 'mithril';
 import {
 	NEEDS_PART,
 	NEEDS_RAW_NEED_MAX_CHARS,
-	NEEDS_REFUSAL,
 	checkRawNeedText,
 	flattenWhitespace,
 } from '@freedi/shared-types';
@@ -14,7 +13,8 @@ import { clockView } from '@/lib/needs/clockView';
 import { watchMyNeed } from '@/lib/needs/myDocs';
 import type { Mine } from '@/lib/needs/myDocs';
 import { keepDraft, readDraft, sendNeed } from '@/lib/needs/needDraft';
-import { captureException } from '@/lib/sentry';
+import { createTextSender } from '@/lib/needs/textSender';
+import type { SendStatus, TextSender } from '@/lib/needs/textSender';
 import { NeedsFrame } from '../NeedsFrame';
 import { partMarker } from '../partMarker';
 import type { NeedsStepAttrs } from '../stepScreen';
@@ -24,28 +24,21 @@ import type { NeedsStepAttrs } from '../stepScreen';
  * time ends. An unsent text is not lost: the next step sends it (needDraft.ts).
  */
 
-const RETRY_MS = 3_000;
 const PROMPT_ID = 'needs-write-prompt';
 const HINT_ID = 'needs-write-hint';
-
-type Status = 'idle' | 'sending' | 'retrying' | 'refused' | 'failed';
 
 interface WriteState {
 	mainId: string;
 	/** What the student typed on this screen, or null while it shows what they sent. */
 	text: string | null;
-	/** What the server took from this screen; the saved doc says the same a moment later. */
-	sent: string | null;
-	status: Status;
+	sender: TextSender;
 	mine: Mine<ClassRawNeed>;
-	timer?: ReturnType<typeof setTimeout>;
-	closed: boolean;
 }
 
 const textOf = (state: WriteState): string => state.text ?? state.mine.value?.text ?? '';
 
 function isSent(state: WriteState): boolean {
-	const sent = state.sent ?? state.mine.value?.text;
+	const sent = state.sender.sent ?? state.mine.value?.text;
 
 	return sent !== undefined && flattenWhitespace(textOf(state)) === sent;
 }
@@ -53,49 +46,9 @@ function isSent(state: WriteState): boolean {
 const isOver = ({ clock }: ClassNeedsGame): boolean =>
 	clockView(clock, serverNow()).mode === 'over';
 
-function statusOf(answer: Awaited<ReturnType<typeof sendNeed>>): Status {
-	if (answer.ok) return 'idle';
-
-	return answer.reason === NEEDS_REFUSAL.language ? 'refused' : 'failed';
-}
-
-/** The network, or a server that is busy: the same text may pass in a moment. */
-const PASSING_ERRORS = ['unavailable', 'deadline-exceeded', 'internal', 'cancelled'];
-
-/** An error with no code never reached the server. */
-function mayPass(error: unknown): boolean {
-	const code = (error as { code?: unknown } | null)?.code;
-
-	return typeof code !== 'string' || PASSING_ERRORS.includes(code.replace('functions/', ''));
-}
-
-/** Sends what is in the box, again and again while the network is gone. */
-async function send(state: WriteState): Promise<void> {
-	clearTimeout(state.timer);
-	const text = textOf(state);
-	const retried = state.status === 'retrying';
-	if (!retried) state.status = 'sending';
-	try {
-		const status = statusOf(await sendNeed(state.mainId, text));
-		if (state.closed) return;
-		if (status === 'idle') state.sent = flattenWhitespace(text);
-		// An answer about words that were changed meanwhile says nothing about the new ones.
-		state.status = textOf(state) === text ? status : 'idle';
-	} catch (error) {
-		if (state.closed) return;
-		if (!retried) captureException(error, { operation: 'needs.sendNeed', mainId: state.mainId });
-		state.status = mayPass(error) ? 'retrying' : 'failed';
-		if (state.status === 'retrying') {
-			state.timer = setTimeout(() => void send(state), RETRY_MS);
-		}
-	}
-	m.redraw();
-}
-
 function change(state: WriteState, text: string): void {
-	clearTimeout(state.timer);
 	state.text = text;
-	if (state.status !== 'sending') state.status = 'idle';
+	state.sender.changed();
 	keepDraft(state.mainId, text);
 }
 
@@ -105,8 +58,8 @@ const doneLine = (key: string): m.Vnode =>
 function action(state: WriteState, over: boolean): m.Children {
 	if (isSent(state)) return doneLine('needs.write.sent');
 	if (over) return doneLine('needs.clock.over');
-	if (state.status === 'retrying') return doneLine('needs.write.retrying');
-	const sending = state.status === 'sending';
+	if (state.sender.status === 'retrying') return doneLine('needs.write.retrying');
+	const sending = state.sender.status === 'sending';
 
 	return m(
 		'button.btn.btn--primary',
@@ -114,13 +67,13 @@ function action(state: WriteState, over: boolean): m.Children {
 			type: 'button',
 			'data-testid': 'need-send',
 			disabled: sending || !checkRawNeedText(textOf(state)).ok,
-			onclick: () => void send(state),
+			onclick: () => void state.sender.send(),
 		},
 		t(sending ? 'needs.write.sending' : 'needs.write.send'),
 	);
 }
 
-function problem(status: Status): m.Children {
+function problem(status: SendStatus): m.Children {
 	if (status !== 'refused' && status !== 'failed') return null;
 
 	return m(
@@ -136,15 +89,17 @@ export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
 		Object.assign(state, {
 			mainId,
 			text: readDraft(mainId),
-			sent: null,
-			status: 'idle',
+			sender: createTextSender({
+				textOf: () => textOf(state),
+				send: (text) => sendNeed(mainId, text),
+				operation: 'needs.sendNeed',
+				mainId,
+			}),
 			mine: watchMyNeed(mainId),
-			closed: false,
 		});
 	},
 	onremove({ state }) {
-		state.closed = true;
-		clearTimeout(state.timer);
+		state.sender.close();
 		state.mine.stop();
 	},
 	view({ attrs: { game }, state }) {
@@ -166,7 +121,7 @@ export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
 					oninput: (event: Event) => change(state, (event.target as HTMLTextAreaElement).value),
 				}),
 				m('p.needs-write__hint', { id: HINT_ID }, t('needs.write.hint')),
-				problem(state.status),
+				problem(state.sender.status),
 			]),
 		]);
 	},

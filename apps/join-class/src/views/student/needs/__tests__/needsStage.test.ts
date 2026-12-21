@@ -53,6 +53,23 @@ describe('a phone in a needs game', () => {
 		expect(text()).not.toContain(t('needs.net.slow'));
 	});
 
+	it('takes the reader to the new step, and leaves alone who is in the middle of something', async () => {
+		await vi.waitFor(() => expect(markPhoneReady).toHaveBeenCalled());
+		const show = (index: number): void => {
+			needsStore.game = gameAt(index, 0, { seq: index + 1 });
+			mounted.redraw();
+		};
+		show(1);
+		(document.activeElement as HTMLElement).blur();
+		show(2);
+		expect(document.activeElement).toBe(find('.frame__instruction'));
+		const button = document.body.appendChild(document.createElement('button'));
+		button.focus();
+		show(1);
+		expect(document.activeElement).toBe(button);
+		button.remove();
+	});
+
 	it('follows the class from step to step, to one it has no screen for yet', async () => {
 		await vi.waitFor(() => expect(markPhoneReady).toHaveBeenCalled());
 		for (const index of [0, 1, 2, 3, 4, 8, 2]) {

@@ -6,8 +6,9 @@ import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers
 import { t } from '@/lib/i18n';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
+import { proposalOf } from '@/lib/needs/groupProposals';
 import { Sheet, sheetClose, sheetTitle } from './Sheet';
-import { freePen, isChangingGroups, moveToGroup } from './gameActions';
+import { freePen, hideLabelKey, hideProposal, isChangingGroups, moveToGroup } from './gameActions';
 
 /**
  * One group for the teacher: who sits in it, a move to another group, a student who has none,
@@ -87,6 +88,24 @@ function memberRow(
 	]);
 }
 
+/** The text itself is on "what they wrote": the class may see this sheet. */
+export function hideButton({ mainId }: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
+	const proposal = proposalOf(tableId);
+	if (!proposal?.sent) return null;
+	const isHidden = proposal.hiddenAt !== undefined;
+
+	return m(
+		'button.needs-button',
+		{
+			type: 'button',
+			'data-testid': 'hide-proposal',
+			disabled: isChangingGroups(),
+			onclick: () => void hideProposal(mainId, tableId, !isHidden),
+		},
+		t(hideLabelKey(isHidden)),
+	);
+}
+
 function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefined): m.Children {
 	const ended = game.status === 'ended';
 	const students = rosterStudents(classState.roster);
@@ -114,6 +133,7 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 					(uid) => void moveToGroup(game.mainId, uid, table.tableId),
 				)
 			: null,
+		table && !ended ? hideButton(game, table) : null,
 		sheetClose(onClose),
 	];
 }

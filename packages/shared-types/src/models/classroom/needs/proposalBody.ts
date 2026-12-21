@@ -1,4 +1,5 @@
 import { InferOutput, literal, number, object, optional, record, string, variant } from 'valibot';
+import { normalizeForHash } from './words';
 
 /**
  * Needs game: what a group writes (architecture 2.4, seam 3). Both members of the
@@ -47,4 +48,9 @@ export function bodyKey(body: ProposalBody): string {
 		.map((needId) => `${needId}=${body.amounts[needId]}`);
 
 	return `allocation:${parts.join(',')}`;
+}
+
+/** The body without what changes no meaning (spaces, final punctuation): equal strings are one proposal. */
+export function comparableBody(body: ProposalBody): string {
+	return body.form === 'text' ? bodyKey(textBody(normalizeForHash(body.text))) : bodyKey(body);
 }
