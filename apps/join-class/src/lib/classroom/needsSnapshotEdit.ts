@@ -1,0 +1,124 @@
+import {
+	MAX_PROPOSAL_WORDS,
+	MIN_GOAL_SHARE,
+	MIN_PROPOSAL_WORDS,
+	NEEDS_DEFAULT_RULES,
+	defaultNeedsSteps,
+	needsRulesOf,
+} from '@freedi/shared-types';
+import type { ClassGameSnapshot } from '@freedi/shared-types';
+import { assertTextCap, cleaned } from './gameSnapshotEdit';
+
+/**
+ * Edits of a needs game's snapshot, as pure functions like `gameSnapshotEdit`: each takes a
+ * snapshot and returns a new one. The step list is written whole the first time it is touched
+ * (the defaults of the plan) so a later change of one row never moves another.
+ */
+
+export const NEEDS_KIND = 'needs';
+
+type Steps = NonNullable<ClassGameSnapshot['steps']>;
+
+/** A snapshot of a new needs game: the kind and the suggested rules and lengths, nothing typed yet. */
+export function needsSnapshot(language?: string): ClassGameSnapshot {
+	const rules = NEEDS_DEFAULT_RULES;
+
+	return cleaned({
+		questions: [],
+		paragraphs: [],
+		introVideos: [],
+		settings: {
+			classGameKind: NEEDS_KIND,
+			tableSize: rules.tableSize,
+			speakSeconds: rules.speakSeconds,
+			proposalMaxWords: rules.proposalMaxWords,
+			goalShare: rules.goalShare,
+		},
+		steps: defaultNeedsSteps(rules),
+		...(language ? { defaultLanguage: language, forceLanguage: true } : {}),
+	});
+}
+
+export interface NeedsRulesPatch {
+	tableSize?: number;
+	speakSeconds?: number;
+	proposalMaxWords?: number;
+	goalShare?: number;
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+	Math.min(max, Math.max(min, value));
+
+/** Group size, speaking time, word limit and class goal. A value outside its bounds is brought inside. */
+export function setNeedsRules(
+	snapshot: ClassGameSnapshot,
+	patch: NeedsRulesPatch,
+): ClassGameSnapshot {
+	const next = { ...snapshot.settings };
+	if (patch.tableSize !== undefined) next.tableSize = Math.round(patch.tableSize);
+	if (patch.speakSeconds !== undefined) next.speakSeconds = Math.round(patch.speakSeconds);
+	if (patch.proposalMaxWords !== undefined) {
+		next.proposalMaxWords = Math.round(
+			clamp(patch.proposalMaxWords, MIN_PROPOSAL_WORDS, MAX_PROPOSAL_WORDS),
+		);
+	}
+	if (patch.goalShare !== undefined) next.goalShare = clamp(patch.goalShare, MIN_GOAL_SHARE, 1);
+
+	// the clamps of the plan itself decide the rest: what is stored is what the game will run
+	const rules = needsRulesOf(next);
+	next.tableSize = rules.tableSize;
+	next.speakSeconds = rules.speakSeconds;
+
+	return cleaned({ ...snapshot, settings: next });
+}
+
+/** The saved rows, or the plan's defaults when none are saved yet. */
+function rowsOf(snapshot: ClassGameSnapshot): Steps {
+	return snapshot.steps && snapshot.steps.length > 0
+		? snapshot.steps
+		: defaultNeedsSteps(needsRulesOf(snapshot.settings));
+}
+
+export interface StepPatch {
+	/** The length of a step that is not a round step, in seconds. */
+	seconds?: number;
+	/** The writing time of a round step, in seconds. */
+	writeSeconds?: number;
+	/** The teacher's note ('' removes it). */
+	teacherNote?: string;
+}
+
+/** Changes one step's row. An unknown key changes nothing. */
+export function setStep(
+	snapshot: ClassGameSnapshot,
+	key: string,
+	patch: StepPatch,
+): ClassGameSnapshot {
+	assertTextCap(patch.teacherNote);
+	const steps = rowsOf(snapshot).map((row) => {
+		if (row.key !== key) return row;
+		const next = { ...row };
+		if (patch.seconds !== undefined) next.seconds = Math.round(patch.seconds);
+		if (patch.writeSeconds !== undefined) next.writeSeconds = Math.round(patch.writeSeconds);
+		if (patch.teacherNote !== undefined) {
+			if (patch.teacherNote.trim() === '') delete next.teacherNote;
+			else next.teacherNote = patch.teacherNote;
+		}
+
+		return next;
+	});
+
+	return cleaned({ ...snapshot, steps });
+}
+
+/** "חזרה לזמנים המוצעים": every length back to the plan's defaults; the notes stay. */
+export function resetStepLengths(snapshot: ClassGameSnapshot): ClassGameSnapshot {
+	const notes = new Map(rowsOf(snapshot).map((row) => [row.key, row.teacherNote]));
+	const steps = defaultNeedsSteps(needsRulesOf(snapshot.settings)).map((row) => {
+		const note = notes.get(row.key);
+
+		return note ? { ...row, teacherNote: note } : row;
+	});
+
+	return cleaned({ ...snapshot, steps });
+}
