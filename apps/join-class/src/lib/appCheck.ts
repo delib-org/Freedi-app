@@ -4,6 +4,7 @@ import type { FirebaseApp } from 'firebase/app';
 import { logError } from '@freedi/shared-utils';
 import { markAppCheckOutcome } from './entryTrace';
 import { PRODUCTION_HOSTS } from './appCheckHosts';
+import { APP_CHECK_CAP_MS, capTokenWait } from './appCheckCap';
 
 /**
  * Firebase App Check for Class, after apps/tables/src/lib/appCheck.ts. Every request then
@@ -22,6 +23,27 @@ export function appCheckModeFor(hostname: string): AppCheckMode {
 	return PRODUCTION_HOSTS.includes(hostname) ? 'production' : 'off';
 }
 
+/** The SDK's own `getToken` of a provider: public in behaviour, but left out of its typings (`@internal`). */
+interface ProviderWithGetToken {
+	getToken: (isLimitedUse?: boolean) => Promise<unknown>;
+}
+
+/**
+ * The reCAPTCHA provider, with entry waiting at most `APP_CHECK_CAP_MS` for a token (T1, see
+ * lib/appCheckCap.ts for how and why this is safe, and for the warning about server enforcement).
+ */
+function cappedProvider(): ReCaptchaV3Provider {
+	const provider = new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY);
+	const inner = provider as unknown as ProviderWithGetToken;
+	const real = inner.getToken.bind(provider);
+	inner.getToken = capTokenWait(real, {
+		capMs: APP_CHECK_CAP_MS,
+		onOutcome: markAppCheckOutcome,
+	});
+
+	return provider;
+}
+
 /** Call before any other Firebase service is created. Returns null when skipped or failed. */
 export function initializeClassAppCheck(app: FirebaseApp): AppCheck | null {
 	if (typeof window === 'undefined') return null;
@@ -36,7 +58,7 @@ export function initializeClassAppCheck(app: FirebaseApp): AppCheck | null {
 
 	try {
 		const appCheck = initializeAppCheck(app, {
-			provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
+			provider: cappedProvider(),
 			isTokenAutoRefreshEnabled: true,
 		});
 		// For the entry trace only: the SDK shares this request with the first call that needs a token.
