@@ -20,7 +20,7 @@ import { renderPlanCard } from './homeSections';
 import { resetLessonActions } from './LessonActions';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
 import { PlanCreate, resetPlanCreate } from './PlanCreate';
-import { gamesOfPlan, refreshCounts, removedGamesByPlan } from './planGamesCache';
+import { gamesOfPlan, invalidateGames, refreshCounts, removedGamesByPlan } from './planGamesCache';
 import { TeacherDoors } from './TeacherDoors';
 import { TeacherHomeHeader } from './TeacherHomeHeader';
 
@@ -115,6 +115,7 @@ export const PlansHome: m.Component = {
 		filterText = '';
 		creating = m.route.param('new') === '1';
 		resetPlanCreate();
+		invalidateGames();
 		resetArchiveState();
 		resetLessonActions();
 		resetDeleteState();

@@ -46,6 +46,14 @@ export function refreshCounts(rows: readonly PlanRow[]): void {
 	}
 }
 
+/**
+ * Editing a game does not move the plan doc's `lastUpdate`, so a screen that shows a game's
+ * state (ready or not) reads again each time it opens; what was read stays on show meanwhile.
+ */
+export function invalidateGames(): void {
+	for (const [planId, entry] of known) known.set(planId, { ...entry, stamp: FAILED_STAMP });
+}
+
 /** The games last read for a plan; undefined until the first read lands. */
 export function gamesOfPlan(planId: string): ClassGame[] | undefined {
 	return known.get(planId)?.games;
