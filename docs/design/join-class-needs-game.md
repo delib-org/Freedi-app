@@ -48,6 +48,19 @@ Added by Tal on 2026-12-21, after the IA spec listed its conflicts with Class to
 | D22 | The existing "בלי מכשיר" path is ignored for now in this game kind. |
 | D23 | A proposal may be up to **45 words** (replaces P1's 40). The existing 280-character limit must not cut it. |
 
+Added by Tal later on 2026-12-21, after the architecture plan and the friendlier teacher boards:
+
+| # | Decision |
+|---|---|
+| D24 | No real student sentences are available before the build ("נלמד תוך כדי תנועה"). Phase 0's AI tests run on sentences we write ourselves and are re-checked on the first real classes. The mix and the proposal check must therefore log enough (raw needs, the 10 needs, the mapping, check results) to judge quality after each real game. |
+| D25 | "יעד הכיתה" measures the AI coverage of the best final proposal: the share of need points that the best proposal answers. Default 80%. |
+| D26 | The winner's score from comparisons is smoothed (prior weight 2; a per-need champion needs at least 2 judgments), so a single tap cannot decide a game. |
+| D27 | The friendlier teacher look in the boards (game covers, round gold primary button, four-step planning with a live phone preview, warm wording) is "in a good direction" and is the direction for the teacher screens. It applies to the Class teacher screens in general, not only to this game. |
+| D28 | The side question stays its own field at the top of the sides step, separate from the question to solve (Tal's canvas comment, then "הכל טוב"). |
+| D29 | Ready-made games are called **"משחקי WizCol"** (Claude's reading of Tal's "משחקי WizCol זה אחלה": the name of the ready-made games, which also says who writes them). |
+
+Still open: a Hebrew name for today's game kind ("חקירה והצבעה" proposed); whether the teacher's step note shows on the projected screen (architecture recommends: only in the popup).
+
 Proposed by Claude, shown in the simulation, not yet confirmed by Tal:
 
 | # | Proposal |

@@ -245,6 +245,14 @@ Sized for 30 plans and 100 past games.
 
 ## 9. Open questions and assumptions
 
+**Wording and structure changed by Tal's approval of the friendlier boards (2026-12-21, brief D27 to D29). Where the tables above disagree, this list wins:**
+- Plan state on screen: "מוכן לשחק" (was "מוכנה") and "נשארו n צעדים" (was "חסר: n"). The gaps are still listed by name where the teacher can act on them. No orange warning style for an unfinished plan.
+- The action that begins a plan: "משחק חדש" (was "תוכנית משחק חדשה"). On screen the plan is spoken of as a game the teacher planned ("המשחקים שתכננתי"); the code object stays `ClassPlan`.
+- Ready-made examples: "משחקי WizCol" (was "דוגמאות מוכנות"). They come first on the planning page.
+- The editor is four steps, one question per screen, with a live phone preview beside it: השאלה, הצדדים (kind B: התפקידים), סרטון, זמנים. The rules (students in a group, word limit, class goal) sit in the last step as defaults that can be left alone. This replaces the five numbered parts of section 7.1; the fields and where they are stored do not change.
+- Kind choice heading: "איזה משחק בא לכם?".
+- Row actions: "עריכה" (was "תכנון"), "הצצה" (was "תצוגה מקדימה").
+
 Settled by Tal on 2026-12-21 after this spec was written (brief D19 to D23): the terms are "משחק" and "תכנון משחק"; kind A says "יעד הכיתה"; a proposal may be up to 45 words; "בלי מכשיר" is ignored for now in kind A.
 
 Assumptions taken (what changes if wrong):

@@ -1034,3 +1034,7 @@ Phases 6 and 7 touch different steps and could be two lanes after Phase 5; they 
 ### Not checked
 
 The condensation trigger's and the statement dispatcher's gates; the per-question gate inside `runSinglePipeline`; how the pen is freed on disconnect today; how the teacher client parses `classLanguageFlags`; which helper the projector's QR uses; the real monthly price of a warm instance; `apps/tables`' `TABLE_ASSIGNMENT_MAX_PREFERENCES` and whether the ranking helpers depend on anything outside their file; production latency of any kind (nothing here was measured).
+
+## Owner decisions received 2026-12-21 (after this plan was written)
+
+Brief D24 to D26: no real student sentences before the build, so Phase 0's AI evaluations use written-by-us sentences and both AI calls must log inputs and outputs for review after each real game; "יעד הכיתה" is the AI coverage of the best final proposal; the smoothing in the winner's score is accepted. T4 (resolving the code without a function) is dropped; T1 to T3 stand.
