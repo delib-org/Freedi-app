@@ -927,6 +927,7 @@ Demonstrable: the smoke script's log; a paused game does not move.
 - Pausing while the server prepares something (mix, dealing, results) does not throw that work away: when it is done the next part opens with its clock held at its full length, behind the pause screen, and runs on resume. The clock never runs while paused.
 - `goTo` carries `expectedSeq`: a second tap on the step already reached does not restart it. Only the press that moved the class runs the work of the new part.
 - The draft of a group can be written only at the group proposal step.
+- For the phases that give steps their work: a close that is still owed is dropped when the teacher goes back before that step, and a close that failed twice is not tried again. So a step's work must not count on the close of an earlier step having run. Phase 4 must show the teacher a `work.status` of `failed`: nothing else moves an untimed part then.
 - The seam interfaces (`seams/`) are **not** here: nothing uses them before Phase 5, which adds each one with its first implementation.
 - The smoke test is `functions/scripts/needsGame/engineSmoke.ts`, next to the clock test, because it calls the server's own sweep.
 
