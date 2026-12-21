@@ -71,7 +71,7 @@ export function dealByBucket(
 	students: readonly BucketStudent[],
 	size: number,
 	order: readonly string[],
-	rng: Rng = Math.random,
+	rng: Rng,
 ): DealtTable[] {
 	const unique = [...new Map(students.map((s) => [s.uid, s])).values()];
 	const tableCount = tableCountFor(unique.length, size);

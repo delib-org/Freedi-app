@@ -8,6 +8,8 @@ import {
 	CLASS_NEED_CHOICES_COLLECTION,
 	CLASS_GROUP_PROPOSALS_COLLECTION,
 	CLASS_COMPARISONS_COLLECTION,
+	CLASS_PROPOSAL_CHECKS_COLLECTION,
+	ClassProposalCheckSchema,
 	CLASS_RAW_NEEDS_COLLECTION,
 	ClassNeedSchema,
 	ClassNeedsGameSchema,
@@ -385,6 +387,7 @@ describe('needs plan on the wire', () => {
 			CLASS_NEED_CHOICES_COLLECTION,
 			CLASS_GROUP_PROPOSALS_COLLECTION,
 			CLASS_COMPARISONS_COLLECTION,
+			CLASS_PROPOSAL_CHECKS_COLLECTION,
 		]);
 		expect(NEEDS_GAME_COLLECTIONS).toEqual([
 			'classNeedsGames',
@@ -392,10 +395,14 @@ describe('needs plan on the wire', () => {
 			'classNeedChoices',
 			'classGroupProposals',
 			'classComparisons',
+			'classProposalChecks',
 		]);
 		expect(
 			new Set([...NEEDS_GAME_COLLECTIONS, CLASS_TABLES_COLLECTION, CLASS_SIDES_COLLECTION]).size,
-		).toBe(7);
+		).toBe(8);
+		const check = { coverage: {}, model: 'x', promptVersion: '1', needsVersion: 1, createdAt: 1 };
+		expect(safeParse(ClassProposalCheckSchema, { mainId: 'm', ...check }).success).toBe(true);
+		expect(safeParse(ClassProposalCheckSchema, check).success).toBe(false);
 		expect(needsStudentDocId('m1', 'u1')).toBe('m1--u1');
 		expect(classProposalCheckId('m1', 'abc')).toBe('m1--abc');
 	});
