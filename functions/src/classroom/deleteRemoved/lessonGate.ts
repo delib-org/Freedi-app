@@ -2,6 +2,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { Collections, isClassLesson, isHomeId, isLessonRemovable } from '@freedi/shared-types';
 import type { Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../classroomErrors';
+import { assertGameNotUnderWay } from '../needs/engine/underWay';
 
 /**
  * Who may delete a lesson for good, and the mark that says it is being deleted.
@@ -103,6 +104,7 @@ export async function beginLessonDelete(
 			return main;
 		}
 		assertDeletableLesson(main, actorUid);
+		await assertGameNotUnderWay(firestore, tx, main);
 		if (typeof main.statementSettings?.lessonDeletingAt !== 'number') {
 			tx.update(ref, { 'statementSettings.lessonDeletingAt': now() });
 		}

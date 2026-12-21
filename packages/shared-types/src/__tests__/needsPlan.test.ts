@@ -114,7 +114,7 @@ describe('needs plan (kind A, defaults)', () => {
 			],
 			[
 				['mixing', 0, 'work'],
-				['review', 30, 'teacher'],
+				['review', 60, 'teacher'],
 				['pick', 150, ''],
 			],
 			[
@@ -151,10 +151,10 @@ describe('needs plan (kind A, defaults)', () => {
 		});
 	});
 
-	it('totals 38.0 minutes by its parts: timed parts only, the 30 s review counted, untimed parts 0', () => {
-		// 120 + 240 + 90 + 120 + (180 + 90) + (30 + 150) + (180 + 480) + 300 + 300
-		expect(planTotalSeconds(plan)).toBe(2280);
-		expect(planTotalSeconds(plan) / 60).toBe(38);
+	it('totals 38.5 minutes by its parts: timed parts only, the 60 s review counted, untimed parts 0', () => {
+		// 120 + 240 + 90 + 120 + (180 + 90) + (60 + 150) + (180 + 480) + 300 + 300
+		expect(planTotalSeconds(plan)).toBe(2310);
+		expect(planTotalSeconds(plan) / 60).toBe(38.5);
 		expect(planFits(plan)).toBe(true);
 	});
 

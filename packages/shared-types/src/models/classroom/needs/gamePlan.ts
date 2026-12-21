@@ -144,7 +144,7 @@ export const PLAN_FIT_MAX_MINUTES = 40;
 /**
  * Seconds a plan takes, counting only TIMED parts (seconds > 0). Untimed parts (the
  * wait for the teacher, the mix, the dealing, the results computation) count 0: their
- * length is server work and nobody can promise it. The review part (30 s by default)
+ * length is server work and nobody can promise it. The review part (60 s)
  * is timed and is counted. One function for the teacher's total and the fit line.
  */
 export function planTotalSeconds(plan: Pick<GamePlan, 'steps'>): number {

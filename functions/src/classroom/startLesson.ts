@@ -4,6 +4,8 @@ import type { ClassGameSnapshot, ClassLessonLink, Statement, User } from '@freed
 import { logError } from '../utils/errorHandling';
 import { ClassroomError } from './classroomErrors';
 import { publicUser } from './creatorPublic';
+import { newGame } from './needs/engine/newGame';
+import { needsGameRef } from './needs/engine/gameRef';
 import { asTopLevelLesson, buildLessonFromSnapshot, generateClassCode } from './cloneLesson';
 import {
 	readHomeAdmins,
@@ -20,7 +22,8 @@ import type { HomeTarget, ResolveUsers } from './classHome';
  * transaction that ensures the home and re-syncs its admins, builds the lesson
  * and its questions and paragraphs from a snapshot under the home, and claims a
  * free class code. So there is never a lesson without a code or a home. A retry
- * with the same `newMainId` returns the lesson it made.
+ * with the same `newMainId` returns the lesson it made. A needs game gets its game
+ * doc in the same transaction, so there is never such a lesson without its clock.
  *
  * `target: null` makes an OLD-STYLE top-level lesson (classCloneLesson while
  * CLONE_UNDER_HOME is false): no home, no admins, parentId 'top'.
@@ -199,6 +202,8 @@ export async function startLessonUnderHome(
 		});
 		const lesson = target ? built : asTopLevelLesson(built);
 		tx.create(mainRef, lesson.main);
+		const game = newGame(newMainId, input.snapshot, at);
+		if (game) tx.create(needsGameRef(firestore, newMainId), game);
 		for (const child of [...lesson.questions, ...lesson.paragraphs]) {
 			tx.create(statements.doc(child.statementId), child);
 		}

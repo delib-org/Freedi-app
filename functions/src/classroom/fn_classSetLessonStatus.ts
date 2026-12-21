@@ -8,6 +8,7 @@ import {
 	planLessonStatus,
 } from '@freedi/shared-types';
 import type {
+	ClassNeedsGame,
 	ClassSetLessonStatusRequest,
 	ClassSetLessonStatusResponse,
 	ClassTable,
@@ -18,12 +19,15 @@ import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
+import { needsGameRef, toUpdate } from './needs/engine/gameRef';
+import { statusChange } from './needs/engine/position';
 
 /**
  * `classSetLessonStatus` (admin): pause / resume / end / keep open / reopen
  * (IA 13.6). One transaction moves the status on the main statement and, on
  * resume, shifts every table's `speakerEndsAt` by the pause length, so the
- * timers pick up where they stopped. The state machine itself is
+ * timers pick up where they stopped. A needs game's own clock stops and runs in the
+ * same transaction. The state machine itself is
  * `planLessonStatus` in shared-types (pure, shared with the client).
  */
 
@@ -80,6 +84,10 @@ export async function setLessonStatus(
 
 		// All reads before any write: the tables only matter when timers shift.
 		const tables = change.shiftMs > 0 ? (await tx.get(tablesQuery)).docs : [];
+		const gameRef = needsGameRef(firestore, mainId);
+		const game = main.statementSettings?.classGameKind
+			? ((await tx.get(gameRef)).data() as ClassNeedsGame | undefined)
+			: undefined;
 
 		const patch: Record<string, unknown> = {
 			'statementSettings.lessonPlan.status': change.status,
@@ -96,6 +104,9 @@ export async function setLessonStatus(
 			patch['statementSettings.lessonRemovedAt'] = FieldValue.delete();
 		}
 		tx.update(mainRef, patch);
+		if (game) {
+			tx.update(gameRef, toUpdate({ ...statusChange(game, change.status, at), updatedAt: at }));
+		}
 
 		for (const doc of tables) {
 			const table = doc.data() as ClassTable;

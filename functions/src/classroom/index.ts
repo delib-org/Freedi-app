@@ -43,3 +43,7 @@ export { classSeatByCode } from './registration/fn_classSeatByCode';
 export { classArriveByName } from './registration/fn_classArriveByName';
 export { classResolveSeatClaim } from './registration/fn_classResolveSeatClaim';
 export { classRegistrationSupport } from './registration/fn_classRegistrationSupport';
+// The needs game: a class on a server-owned clock (docs/architecture/join-class-needs-game-architecture.md).
+export { classNeedsTeacher } from './needs/fn_classNeedsTeacher';
+export { classNeedsStudent } from './needs/fn_classNeedsStudent';
+export { classNeedsSweep } from './needs/fn_classNeedsSweep';

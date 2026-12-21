@@ -1,6 +1,38 @@
 {
   "indexes": [
     {
+      "collectionGroup": "classNeedsGames",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "clock.state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "clock.endsAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "classNeedsGames",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "work.status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "work.startedAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "userFeed",
       "queryScope": "COLLECTION",
       "fields": [

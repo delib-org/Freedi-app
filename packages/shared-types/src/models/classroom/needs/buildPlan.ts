@@ -31,8 +31,8 @@ export const NEEDS_DEFAULT_SECONDS = {
 	compare: 300,
 	results: 300,
 } as const;
-/** The review part of step 6: the teacher reads the needs aloud; her press opens the pick sooner. */
-export const REVIEW_SECONDS = 30;
+/** The review part of step 6: the teacher reads the needs and checks the joins (brief D31); her press opens the pick sooner. */
+export const REVIEW_SECONDS = 60;
 /** Bounds of a typed length. Anything else falls back to the default. */
 export const MIN_PART_SECONDS = 10;
 export const MAX_PART_SECONDS = 3600;

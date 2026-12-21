@@ -916,6 +916,17 @@ Files (new, `functions/src/classroom/needs/`): `engine/{advance,goTo,clockContro
 Tests: jest for every engine function with a fake Firestore as the folder's tests do; rules tests for the five collections (owner, tablemate, other student, teacher, anonymous outsider); emulator smoke `apps/join-class/scripts/e2e-needs-engine.mjs`: a game with 5 s steps runs 1 → 9 with no client but the nudger, and again with only the sweep.
 Demonstrable: the smoke script's log; a paused game does not move.
 
+**Built 2026-12-21.** What came out different from the lines above, and why:
+
+- Every change of the game doc goes through `engine/gameRef.ts` `changeGame()`: read, decide, write only if the doc is still the one that was read. Not a transaction (Phase 0e). Only the lesson's own transactions (start, pause / end, remove, delete) touch the game inside a transaction.
+- `engine/position.ts` holds the pure moves, `engine/teacherMoves.ts` the teacher's actions (in place of `goTo` + `clockControl`), `engine/newGame.ts` the doc at the start. The phone's action is called `nudge`, as in the Phase 2 types.
+- Two fields were added to the game doc. `clockHeld`: the lesson's pause stopped the clock, so resuming runs it again; a clock the teacher stopped herself stays stopped. `work.closesStep`: the step the class just left still has to be closed, so a server that dies between the move and the close is made good by the sweep.
+- `StepHandler.worksDuring` names timed parts that also have server work (seating, for one). Parts that last until the work ends need no mention.
+- The sweep needs a second index: `classNeedsGames(work.status, work.startedAt)`.
+- A needs lesson always reads "not started" in `lessonPlan`, so removing and permanently deleting it also look at the game doc (`engine/underWay.ts`) and refuse while the class plays.
+- The seam interfaces (`seams/`) are **not** here: nothing uses them before Phase 5, which adds each one with its first implementation.
+- The smoke test is `functions/scripts/needsGame/engineSmoke.ts`, next to the clock test, because it calls the server's own sweep.
+
 ### Phase 4 — Client shell: the game on timers with placeholder steps
 
 Scope: student stage branch and frame; teacher game screen = stage + navigation bar (nine circles, popup, clock, stop / run, + דקה, back, the primary); late QR on the stage; look by kind; steps 1–3 for real (waiting with readiness, opening video, side through `MIX_KEY_SCREENS`), steps 4–9 as titled placeholders.
