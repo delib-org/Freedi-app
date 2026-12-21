@@ -125,7 +125,9 @@ async function openConsole(mainId: string): Promise<void> {
 	try {
 		await ensureUser();
 		if (mine !== generation) return;
-		if (getMainStatement()?.statementId !== mainId) await loadMainStatement(mainId);
+		// Always read again: a lesson deleted a moment ago can still be the one in memory, and
+		// every read and write on it would then be refused.
+		await loadMainStatement(mainId);
 		if (mine !== generation) return;
 		const main = getMainStatement();
 		if (!main || main.statementId !== mainId) {
@@ -162,6 +164,11 @@ async function openConsole(mainId: string): Promise<void> {
 		if (mine !== generation) return;
 		await loadMainStatement(mainId);
 		if (mine !== generation) return;
+		if (!getMainStatement()) {
+			session.status = 'failed';
+
+			return;
+		}
 		// A lesson without a class size counts as the default: store it once, so
 		// the server scores with the number the console shows. Never over a number
 		// the teacher typed that is still waiting for its retry.

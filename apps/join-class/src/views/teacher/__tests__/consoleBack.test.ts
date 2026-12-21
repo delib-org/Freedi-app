@@ -13,6 +13,8 @@ vi.mock('@/lib/store', () => ({ getMainStatement: () => store.main }));
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 
+import { getDoc } from '@/lib/firebase';
+import { captureException } from '@/lib/sentry';
 import { lessonClassOf, planBack } from '../consoleBack';
 
 function lesson(statementId: string, planId?: string): Statement {
@@ -54,6 +56,36 @@ describe('planBack', () => {
 
 	it('never uses the retired classPlan.back key', () => {
 		expect(planBack('x').label).not.toBe('classPlan.back');
+	});
+});
+
+describe('a plan title that cannot be read', () => {
+	beforeEach(() => {
+		vi.mocked(captureException).mockClear();
+	});
+
+	it("a co-teacher's refused read keeps the fallback name and is not reported", async () => {
+		const refusal = Object.assign(new Error('Missing or insufficient permissions.'), {
+			code: 'permission-denied',
+		});
+		vi.mocked(getDoc).mockRejectedValueOnce(refusal);
+		store.main = lesson('C', 'notMyPlan');
+		planBack('C');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(captureException).not.toHaveBeenCalled();
+		expect(planBack('C')).toEqual({ href: '/t/plans/notMyPlan', label: 'classPlan.parent' });
+	});
+
+	it('any other failure is still reported', async () => {
+		const failure = Object.assign(new Error('boom'), { code: 'internal' });
+		vi.mocked(getDoc).mockRejectedValueOnce(failure);
+		store.main = lesson('D', 'brokenPlan');
+		planBack('D');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(captureException).toHaveBeenCalledWith(failure, {
+			operation: 'consoleBack.readPlan',
+			planId: 'brokenPlan',
+		});
 	});
 });
 

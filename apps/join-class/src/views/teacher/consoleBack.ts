@@ -6,6 +6,7 @@ import { getMainStatement } from '@/lib/store';
 import { classNameOf, linkOf, planPathOf } from '@/lib/lessonLinks';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
+import { isPermissionDenied } from '@/lib/classroom/classState';
 
 /**
  * The console's way back (docs/ia/join-class-lesson-plan.md 5): up to the lesson's plan
@@ -30,6 +31,13 @@ function fetchTitle(planId: string): void {
 			}
 		})
 		.catch((err: unknown) => {
+			// Only the plan's owner may read it, and a deleted plan is refused alike: a co-teacher
+			// in the lesson sees the fallback name, so this is not an error to report.
+			if (isPermissionDenied(err)) {
+				console.info('[consoleBack] plan title not readable, using the fallback name:', planId);
+
+				return;
+			}
 			captureException(err, { operation: 'consoleBack.readPlan', planId });
 		});
 }
