@@ -104,7 +104,7 @@ export function videoRows(): VideoRow[] {
 	];
 }
 
-export const canAddVideo = (): boolean => videoRows().length < INTRO_VIDEOS_MAX;
+export const canAddVideo = (max: number = INTRO_VIDEOS_MAX): boolean => videoRows().length < max;
 
 // ---- text -----------------------------------------------------------------------
 
@@ -187,8 +187,8 @@ function persistVideos(id: string, extraId?: string): void {
 	);
 }
 
-export function addVideoRow(): void {
-	if (!canAddVideo()) return;
+export function addVideoRow(max: number = INTRO_VIDEOS_MAX): void {
+	if (!canAddVideo(max)) return;
 	const empty = draftRows.find((id) => (getDraft(urlKey(id)) ?? '').trim() === '');
 	if (empty) {
 		focusKey = urlKey(empty);

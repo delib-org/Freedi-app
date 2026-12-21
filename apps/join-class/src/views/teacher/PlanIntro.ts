@@ -198,7 +198,7 @@ function videoCard(row: VideoRow, index: number, ids: string[]): m.Vnode {
 	);
 }
 
-function videos(): m.Vnode {
+function videos(max: number = INTRO_VIDEOS_MAX): m.Vnode {
 	const rows = videoRows();
 	const ids = savedVideoIds();
 
@@ -211,13 +211,13 @@ function videos(): m.Vnode {
 					rows.map((row, i) => videoCard(row, i, ids)),
 				)
 			: null,
-		canAddVideo()
+		canAddVideo(max)
 			? m(
 					'button.plan__add',
-					{ type: 'button', onclick: addVideoRow },
+					{ type: 'button', onclick: () => addVideoRow(max) },
 					m('span.plan__add-label', t('plan.intro.video.add')),
 				)
-			: m('p.plan__help', t('plan.intro.video.max', { max: INTRO_VIDEOS_MAX })),
+			: m('p.plan__help', t('plan.intro.video.max', { max })),
 		fieldError('intro:order'),
 		m('.visually-hidden', { role: 'status', 'aria-live': 'polite' }, getIntroAnnouncement()),
 	]);
@@ -312,6 +312,35 @@ export const PlanIntro: m.Component = {
 				subHead('plan-intro-title', t('plan.intro.title'), t('plan.intro.help')),
 				m(IntroEditor),
 				videos(),
+			],
+		);
+	},
+};
+
+/** How many opening videos a needs game has: the first is required, the second is not. */
+export const NEEDS_VIDEOS_MAX = 2;
+
+/**
+ * The opening videos of a needs game (planning IA 7.1): no introduction text, two video slots,
+ * the first one required.
+ */
+export const PlanOpeningVideos: m.Component = {
+	oninit() {
+		void openIntro(getMainId());
+	},
+
+	onremove() {
+		teardownIntro();
+	},
+
+	view() {
+		return m(
+			'div.plan__intro.plan__intro--needs',
+			{ role: 'group', 'aria-labelledby': 'plan-videos-title' },
+			[
+				m('h3.plan__sub-title', { id: 'plan-videos-title' }, t('plan.gap.video1')),
+				m('p.plan__help', t('plan.intro.video.needs_help')),
+				videos(NEEDS_VIDEOS_MAX),
 			],
 		);
 	},

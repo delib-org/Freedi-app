@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { CLASS_GAME_KIND } from '@freedi/shared-types';
 import { t, getLang } from '@/lib/i18n';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { statusChipOf } from './homeHelpers';
@@ -19,6 +20,18 @@ import { renderLessonActionFailure, renderLessonActions } from './LessonActions'
  */
 
 const SENTINEL = '\u0001';
+
+/** The main button's words: "המשך למשחק" for a current game, "לתוצאות" for a finished needs game, else "למשחק". */
+export function goKeyOf(
+	entry: Pick<ClassLessonEntry, 'status' | 'gameKind'>,
+	current: boolean,
+): string {
+	if (current) return 'teacher.row.continue';
+
+	return entry.status === 'ended' && entry.gameKind === CLASS_GAME_KIND.needs
+		? 'teacher.row.results'
+		: 'teacher.row.open';
+}
 
 /** Day and month in the teacher's language ("28.10", "10/28"). */
 export function shortDate(ms: number): string {
@@ -107,7 +120,7 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 	const hasClass = entry.link.className.trim() !== '';
 	// With no class the lesson's own name leads; "בלי כיתה" moves down beside the date.
 	const whatLeads = !hasClass && showWhat && !options.withoutClass;
-	const goKey = options.current ? 'teacher.row.continue' : 'teacher.row.open';
+	const goKey = goKeyOf(entry, options.current === true);
 
 	return m('li.teacher-home__row.lesson-row', { ...attrs, class: rowClassOf(options) }, [
 		m('.lesson-row__main', [

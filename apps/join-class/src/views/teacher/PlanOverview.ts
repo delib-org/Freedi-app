@@ -56,6 +56,7 @@ import {
 	startCreate,
 } from './HomeCreate';
 import { captureException } from '@/lib/sentry';
+import { PLANNING_PATH } from './TeacherDoors';
 
 /**
  * The lesson plan screen, `/t/:planId` under `/t/plans` (docs/ia/join-class-lesson-plan.md 5, 7):
@@ -388,7 +389,7 @@ export const PlanOverview: m.Component = {
 		if (isPicking && sourcesLoad === 'idle') void loadSources();
 
 		return m('.teacher-home.plan-overview', { onkeydown: (e: KeyboardEvent) => onPageEscape(e) }, [
-			m(TeacherBackBar, {}),
+			m(TeacherBackBar, { href: PLANNING_PATH, label: t('teacher.nav.planning') }),
 			m('main.teacher-home__body', [
 				loaded && removedTarget
 					? renderArchivedStrip('classPlan.archived', removedTarget, title)
@@ -402,7 +403,7 @@ export const PlanOverview: m.Component = {
 				loaded && folded ? filter() : null,
 				loaded && !isPicking && folded ? renderSoloLessons(sections[0], filtered) : null,
 				loaded && !isPicking && !folded
-					? sections.map((s) => renderGameCard(planId, s, filtered))
+					? sections.map((s) => renderGameCard(planId, title, s, filtered))
 					: null,
 				loaded && isPicking
 					? renderPickList({ sources, load: sourcesLoad, onRetry: retrySources })

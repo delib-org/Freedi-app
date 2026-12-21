@@ -12,12 +12,12 @@ import {
 import { MAX_QUESTION_LENGTH } from './planHelpers';
 import { focusChallengeFromRoute } from './PlanChallengeWarning';
 import { field, fieldError } from './planFields';
-import { PlanIntro } from './PlanIntro';
+import { PlanIntro, PlanOpeningVideos } from './PlanIntro';
 import { renderPart } from './planParts';
 import { subHead } from './planSectionHead';
 
-/** "1. The question": the question to solve (the only required field), then the
- *  introduction, closed until the teacher wants it. */
+/** "The question": the question to solve (the only required field of today's game), then the
+ *  introduction, closed until the teacher wants it. A needs game has the opening videos instead. */
 
 const FIRST_TABLE_QUESTION = '.plan__tables .plan-card__text';
 
@@ -32,6 +32,10 @@ function moveToTableQuestions(hasQuestions: boolean, addFirst: () => void): void
 }
 
 export interface QuestionPartAttrs {
+	/** A needs game: no introduction text, the required opening video instead of the table questions' road. */
+	needs?: boolean;
+	/** A needs game: the opening video is still missing. */
+	extraMissing?: boolean;
 	challenge: Statement | undefined;
 	hasTableQuestions: boolean;
 	addTableQuestion: () => void;
@@ -84,7 +88,7 @@ function challengeField(a: QuestionPartAttrs): m.Vnode {
 }
 
 export function renderQuestionPart(a: QuestionPartAttrs): m.Vnode {
-	const missing = !a.challenge && getCreatingChallenge() === null;
+	const missing = (!a.challenge && getCreatingChallenge() === null) || a.extraMissing === true;
 
 	return renderPart('question', missing ? 'missing' : null, [
 		m(
@@ -98,6 +102,6 @@ export function renderQuestionPart(a: QuestionPartAttrs): m.Vnode {
 				m('.plan-card.plan-card--challenge', challengeField(a)),
 			],
 		),
-		m(PlanIntro),
+		a.needs ? m(PlanOpeningVideos) : m(PlanIntro),
 	]);
 }

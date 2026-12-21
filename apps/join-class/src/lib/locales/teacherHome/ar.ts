@@ -2,7 +2,7 @@
 // Spread LAST into ../ar.ts.
 
 const teacherHome: Record<string, string> = {
-	'teacher.home.title': 'ألعابي',
+	'teacher.home.title': 'الألعاب',
 	'teacher.home.current': 'نكمل من هنا',
 	'teacher.row.continue': 'متابعة اللعبة',
 	'teacher.home.recent': 'ألعاب حديثة',

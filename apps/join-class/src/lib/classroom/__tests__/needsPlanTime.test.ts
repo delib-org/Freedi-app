@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import { buildNeedsPlan, planTotalSeconds } from '@freedi/shared-types';
+import { needsSnapshot, setNeedsRules, setStep } from '../needsSnapshotEdit';
+import {
+	clockText,
+	fitOf,
+	lengthChoices,
+	minutesText,
+	speakChoices,
+	stepRowsOf,
+	totalSecondsOf,
+	writeChoices,
+} from '../needsPlanTime';
+
+describe('clockText', () => {
+	it('writes minutes and seconds', () => {
+		expect(clockText(120)).toBe('2:00');
+		expect(clockText(90)).toBe('1:30');
+		expect(clockText(30)).toBe('0:30');
+		expect(clockText(660)).toBe('11:00');
+		expect(clockText(-5)).toBe('0:00');
+	});
+});
+
+describe('the nine rows', () => {
+	const rows = stepRowsOf(needsSnapshot());
+
+	it('are the nine steps of the game in their fixed order', () => {
+		expect(rows.map((r) => r.key)).toEqual([
+			'waiting',
+			'opening',
+			'side',
+			'tables',
+			'needs',
+			'needsPick',
+			'groupProposal',
+			'compare',
+			'results',
+		]);
+		expect(rows.map((r) => r.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+	});
+
+	it('start with the suggested lengths', () => {
+		const byKey = Object.fromEntries(rows.map((r) => [r.key, r.seconds]));
+
+		expect(byKey.waiting).toBe(120);
+		expect(byKey.opening).toBe(240);
+		expect(byKey.side).toBe(90);
+		expect(byKey.tables).toBe(120);
+		expect(byKey.compare).toBe(300);
+	});
+
+	it('show the speaking round and the writing time apart in the two round steps', () => {
+		const needs = rows.find((r) => r.key === 'needs');
+		const proposal = rows.find((r) => r.key === 'groupProposal');
+
+		expect(needs).toMatchObject({ roundSeconds: 180, writeSeconds: 90, lengthEditable: false });
+		expect(proposal).toMatchObject({ roundSeconds: 180, writeSeconds: 480, lengthEditable: false });
+		expect(rows.filter((r) => r.lengthEditable)).toHaveLength(7);
+	});
+
+	it('carry the teacher note', () => {
+		const noted = setStep(needsSnapshot(), 'opening', { teacherNote: 'שואלים מי ראה' });
+
+		expect(stepRowsOf(noted).find((r) => r.key === 'opening')?.note).toBe('שואלים מי ראה');
+	});
+});
+
+describe('the total', () => {
+	it('is the total of the plan the server will build', () => {
+		const snapshot = needsSnapshot();
+
+		expect(totalSecondsOf(snapshot)).toBe(planTotalSeconds(buildNeedsPlan(snapshot)));
+		expect(stepRowsOf(snapshot).reduce((sum, r) => sum + r.seconds, 0)).toBe(
+			totalSecondsOf(snapshot),
+		);
+	});
+
+	it('follows a longer step', () => {
+		const before = totalSecondsOf(needsSnapshot());
+		const after = totalSecondsOf(setStep(needsSnapshot(), 'opening', { seconds: 360 }));
+
+		expect(after - before).toBe(120);
+	});
+
+	it('follows the group size and the speaking time in both round steps', () => {
+		const before = totalSecondsOf(needsSnapshot());
+		const bigger = totalSecondsOf(setNeedsRules(needsSnapshot(), { tableSize: 4 }));
+		const slower = totalSecondsOf(setNeedsRules(needsSnapshot(), { speakSeconds: 90 }));
+
+		expect(bigger - before).toBe(2 * 60);
+		expect(slower - before).toBe(2 * 3 * 30);
+	});
+
+	it('follows the writing time of a round step', () => {
+		const before = totalSecondsOf(needsSnapshot());
+		const after = totalSecondsOf(setStep(needsSnapshot(), 'needs', { writeSeconds: 150 }));
+
+		expect(after - before).toBe(60);
+	});
+});
+
+describe('the fit line', () => {
+	it('fits from 35 to 40 minutes, both ends included', () => {
+		expect(fitOf(35 * 60)).toEqual({ kind: 'fits', minutes: 0 });
+		expect(fitOf(38 * 60)).toEqual({ kind: 'fits', minutes: 0 });
+		expect(fitOf(40 * 60)).toEqual({ kind: 'fits', minutes: 0 });
+	});
+
+	it('says how many whole minutes it is over 40', () => {
+		expect(fitOf(40 * 60 + 1)).toEqual({ kind: 'long', minutes: 1 });
+		expect(fitOf(45 * 60)).toEqual({ kind: 'long', minutes: 5 });
+	});
+
+	it('says how many whole minutes it is under 35', () => {
+		expect(fitOf(35 * 60 - 1)).toEqual({ kind: 'short', minutes: 1 });
+		expect(fitOf(30 * 60)).toEqual({ kind: 'short', minutes: 5 });
+	});
+
+	it('is a verdict on the suggested plan: it fits', () => {
+		expect(fitOf(totalSecondsOf(needsSnapshot())).kind).toBe('fits');
+	});
+
+	it('goes long when a step is made long enough', () => {
+		const long = setStep(needsSnapshot(), 'opening', { seconds: 600 });
+
+		expect(fitOf(totalSecondsOf(long)).kind).toBe('long');
+	});
+});
+
+describe('minutesText', () => {
+	it('keeps a half minute and drops a whole one', () => {
+		expect(minutesText(38 * 60)).toBe('38');
+		expect(minutesText(38 * 60 + 30)).toBe('38.5');
+	});
+});
+
+describe('the choice lists', () => {
+	it('keep a length typed before in the list, in order', () => {
+		expect(lengthChoices(75)).toContain(75);
+		expect(lengthChoices(75)).toEqual([...lengthChoices(75)].sort((a, b) => a - b));
+		expect(writeChoices(100)).toContain(100);
+		expect(speakChoices(60)).toContain(60);
+	});
+});

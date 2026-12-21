@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { buildPlan, defaultNeedsSteps, needsRulesOf } from '@freedi/shared-types';
+import { needsSnapshot, resetStepLengths, setNeedsRules, setStep } from '../needsSnapshotEdit';
+import { emptySnapshot } from '../gameSnapshotEdit';
+
+describe('needsSnapshot', () => {
+	it('names the kind and carries the suggested rules and the nine step rows', () => {
+		const snapshot = needsSnapshot('he');
+
+		expect(snapshot.settings).toMatchObject({
+			classGameKind: 'needs',
+			tableSize: 3,
+			speakSeconds: 60,
+			proposalMaxWords: 45,
+			goalShare: 0.8,
+		});
+		expect(snapshot.steps).toEqual(defaultNeedsSteps());
+		expect(snapshot.defaultLanguage).toBe('he');
+		expect(snapshot.questions).toEqual([]);
+	});
+
+	it('builds a plan with nine steps', () => {
+		expect(buildPlan(needsSnapshot())?.steps).toHaveLength(9);
+	});
+
+	it("leaves today's game alone: no kind, no steps", () => {
+		const classic = emptySnapshot('he');
+
+		expect(classic.settings.classGameKind).toBeUndefined();
+		expect(classic.steps).toBeUndefined();
+	});
+});
+
+describe('setNeedsRules', () => {
+	it('stores a group size and speaking time', () => {
+		const next = setNeedsRules(needsSnapshot(), { tableSize: 4, speakSeconds: 90 });
+
+		expect(needsRulesOf(next.settings)).toMatchObject({ tableSize: 4, speakSeconds: 90 });
+	});
+
+	it('brings a word limit and a goal inside their bounds', () => {
+		const next = setNeedsRules(needsSnapshot(), { proposalMaxWords: 9999, goalShare: 7 });
+
+		expect(next.settings.proposalMaxWords).toBe(200);
+		expect(next.settings.goalShare).toBe(1);
+	});
+
+	it('does not touch the input', () => {
+		const before = needsSnapshot();
+		setNeedsRules(before, { tableSize: 5 });
+
+		expect(before.settings.tableSize).toBe(3);
+	});
+});
+
+describe('setStep', () => {
+	it('changes one row and no other', () => {
+		const next = setStep(needsSnapshot(), 'side', { seconds: 150 });
+		const rows = Object.fromEntries((next.steps ?? []).map((s) => [s.key, s.seconds]));
+
+		expect(rows.side).toBe(150);
+		expect(rows.opening).toBe(240);
+	});
+
+	it('writes the default rows first when none are saved yet', () => {
+		const bare = { ...needsSnapshot(), steps: undefined };
+		const next = setStep(bare, 'results', { seconds: 200 });
+
+		expect(next.steps).toHaveLength(9);
+	});
+
+	it('sets and clears a note', () => {
+		const noted = setStep(needsSnapshot(), 'tables', { teacherNote: 'מסדרים כיסאות' });
+		const cleared = setStep(noted, 'tables', { teacherNote: '  ' });
+
+		expect(noted.steps?.find((s) => s.key === 'tables')?.teacherNote).toBe('מסדרים כיסאות');
+		expect(cleared.steps?.find((s) => s.key === 'tables')?.teacherNote).toBeUndefined();
+	});
+
+	it('ignores a key that is not a step', () => {
+		expect(setStep(needsSnapshot(), 'nope', { seconds: 5 }).steps).toEqual(needsSnapshot().steps);
+	});
+});
+
+describe('resetStepLengths', () => {
+	it('puts the suggested lengths back and keeps the notes', () => {
+		const changed = setStep(
+			setStep(needsSnapshot(), 'opening', { seconds: 600, teacherNote: 'סרטון קצר' }),
+			'needs',
+			{ writeSeconds: 200 },
+		);
+		const back = resetStepLengths(changed);
+
+		expect(back.steps?.find((s) => s.key === 'opening')).toMatchObject({
+			seconds: 240,
+			teacherNote: 'סרטון קצר',
+		});
+		expect(back.steps?.find((s) => s.key === 'needs')?.writeSeconds).toBe(90);
+	});
+});

@@ -19,6 +19,13 @@ import {
 	setQuestionText,
 	type GameDetails,
 } from '@/lib/classroom/gameSnapshotEdit';
+import {
+	resetStepLengths,
+	setNeedsRules,
+	setStep,
+	type NeedsRulesPatch,
+	type StepPatch,
+} from '@/lib/classroom/needsSnapshotEdit';
 import type { ClassRole } from './planHelpers';
 import { editGame, isGameMode } from './planSource';
 
@@ -89,4 +96,19 @@ export async function deletePlanQuestion(statementId: string): Promise<void> {
 	if (!isAdmin()) throw new Error('not an admin');
 	if (isGameMode()) return editGame((s) => removeQuestion(s, statementId));
 	await deleteDoc(doc(db, Collections.statements, statementId));
+}
+
+/** A needs game's rules: group size, speaking time, word limit, class goal. */
+export async function saveNeedsRules(patch: NeedsRulesPatch): Promise<void> {
+	await editGame((s) => setNeedsRules(s, patch));
+}
+
+/** One step's length, writing time or note. */
+export async function saveNeedsStep(key: string, patch: StepPatch): Promise<void> {
+	await editGame((s) => setStep(s, key, patch));
+}
+
+/** "חזרה לזמנים המוצעים". */
+export async function resetNeedsSteps(): Promise<void> {
+	await editGame((s) => resetStepLengths(s));
 }

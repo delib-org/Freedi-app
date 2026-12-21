@@ -19,6 +19,10 @@ import { planTargetOf } from './planRemoval';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
 import { canOpenClasses, deskClasses, renderNewClassButton, renderNewClassForm } from './ClassDesk';
 import { classCardsOf } from './classDeskLogic';
+import { minutesText } from '@/lib/classroom/needsPlanTime';
+import { PLAN_KIND } from './planKinds';
+import { planFactsOf, type PlanFacts } from './planRowFacts';
+import { stateWords } from './PlanStateLine';
 
 /**
  * The lists of the teacher's home (docs/ia/join-class-teacher-home.md 4, 12): the current lessons
@@ -125,6 +129,28 @@ function renderArchivedPlanCard(row: PlanRow): m.Vnode | null {
 	);
 }
 
+/** Kind in words, then "מוכן לשחק" or "נשארו n צעדים", then the time: one line under the plan's name. */
+function renderFactsLine(facts: PlanFacts): m.Vnode {
+	const kindKey =
+		facts.kind === PLAN_KIND.needs ? 'classPlan.kind.needs' : 'classPlan.kind.classic';
+
+	return m('p.teacher-home__facts', { 'data-testid': 'plan-facts' }, [
+		m('span.teacher-home__kind', t(kindKey)),
+		facts.state
+			? m(
+					`span.teacher-home__state.teacher-home__state--${facts.state.ready ? 'ready' : 'missing'}`,
+					stateWords(facts.state),
+				)
+			: null,
+		facts.totalSeconds !== null
+			? m(
+					'span.teacher-home__time',
+					t('plan.steps.minutes', { n: minutesText(facts.totalSeconds) }),
+				)
+			: null,
+	]);
+}
+
 export function renderPlanCard(
 	row: PlanRow,
 	games: readonly ClassGame[] | undefined,
@@ -137,6 +163,7 @@ export function renderPlanCard(
 		row.title,
 	);
 	const lastAt = Math.max(0, ...row.lessons.map((l) => l.createdAt));
+	const facts = planFactsOf(row.title, games);
 
 	// the archive button sits on the title's row, as on the plan screen's game cards
 	return m('li.teacher-home__row', { key: row.planId, 'data-plan': row.planId }, [
@@ -156,6 +183,7 @@ export function renderPlanCard(
 			),
 			renderPlanArchive(row, entries),
 		]),
+		facts ? renderFactsLine(facts) : null,
 		m('p.teacher-home__counts', lessonsSummary(row.lessons.length, lastAt)),
 		titles.length > 0
 			? m(
