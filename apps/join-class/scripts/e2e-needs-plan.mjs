@@ -64,8 +64,6 @@ const text = (page, selector) => page.locator(selector).first().innerText();
 async function fillField(page, locator, value) {
 	await locator.fill(value);
 	await locator.blur();
-	// a person takes longer than this between two fields; the two side claims are saved as a pair
-	await page.waitForTimeout(1200);
 }
 
 async function plan(viewport, mobile, tag) {

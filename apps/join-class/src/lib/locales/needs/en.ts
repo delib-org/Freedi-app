@@ -1,6 +1,6 @@
 // The needs game's words for every screen, in a chunk of their own (lib/needs/words.ts).
 const words: Record<string, string> = {
-	'needs.kind_name': 'Needs game',
+	'needs.kind_name': 'Needs from the students',
 	'needs.loading': 'Loading the game',
 	'needs.step.tables': 'Dividing into groups',
 	'step.needs': 'Needs',

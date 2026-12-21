@@ -66,6 +66,8 @@ const planning: Record<string, string> = {
 	'plan.steps.fits': 'Past in een les van 35 tot 40 minuten',
 	'plan.steps.long': '{{n}} minuten boven de 40',
 	'plan.steps.short': '{{n}} minuten onder de 35',
+	'plan.steps.long_one': '1 minuut boven de 40',
+	'plan.steps.short_one': '1 minuut onder de 35',
 	'plan.steps.name.waiting': 'De leerlingen komen binnen',
 	'plan.steps.name.opening': 'Opening',
 	'plan.steps.name.side': 'Een kant kiezen',

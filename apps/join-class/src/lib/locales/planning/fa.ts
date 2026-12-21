@@ -64,6 +64,8 @@ const planning: Record<string, string> = {
 	'plan.steps.fits': 'برای یک درس ۳۵ تا ۴۰ دقیقه‌ای مناسب است',
 	'plan.steps.long': '{{n}} دقیقه بیش از ۴۰',
 	'plan.steps.short': '{{n}} دقیقه کمتر از ۳۵',
+	'plan.steps.long_one': 'یک دقیقه بیش از ۴۰',
+	'plan.steps.short_one': 'یک دقیقه کمتر از ۳۵',
 	'plan.steps.name.waiting': 'دانش‌آموزان وارد می‌شوند',
 	'plan.steps.name.opening': 'آغاز',
 	'plan.steps.name.side': 'انتخاب سمت',

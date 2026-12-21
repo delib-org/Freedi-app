@@ -443,6 +443,20 @@
   padding-block-end: 168px;
 }
 
+// The icon's own size comes with the console's styles, which this screen does not load.
+#{$mulberry} .plan__console {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  .console-icon {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}
+
 @media (max-width: 479px) {
   #{$mulberry} .plan__bar-inner {
     flex-wrap: wrap;

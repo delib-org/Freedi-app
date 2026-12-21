@@ -68,7 +68,7 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Concept | EN label | HE label | i18n key | Route segment | Code type | Synonyms to retire |
 |---|---|---|---|---|---|---|
 | The run | Game | משחק | `lesson.*`, `console.*` (kept) | `m`, `t` | `lessonPlan`, `classLesson` | שיעור (mock: "קוד השיעור", "השיעור כבר התחיל") |
-| This game kind | Needs game | פיצוח הצרכים | NEW `needs.kind_name` | — | `classGameKind: 'needs'` | — |
+| This game kind | Needs from the students | צרכים מהתלמידים | NEW `needs.kind_name` (planning: `classPlan.kind.needs`, the same words) | "פיצוח הצרכים" is the project's name only | `classGameKind: 'needs'` | — |
 | Step | Step {{n}} of 9 | שלב {{n}} מתוך 9 | `step.*` (kept) | — | `NeedsStepKey` | "סבב", "צעד" for a step |
 | Step 1 | Students are joining (teacher) / Waiting (student) | התלמידים נכנסים / ממתינים למורה | `console.step.waiting`, `step.waiting` (kept) | — | `waiting` | מצטרפים |
 | Step 2 | Opening | פתיחה | `step.opening` (kept) | — | `opening` | סרטון פתיחה as the step name |

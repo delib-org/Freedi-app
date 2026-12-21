@@ -28,6 +28,14 @@ describe('the planning words', () => {
 		}
 	});
 
+	it('call this kind of game what the game itself calls it', async () => {
+		for (const code of ['he', ...Object.keys(LANGUAGES)]) {
+			const { default: words } = await import(`../locales/needs/${code}.ts`);
+			const planning = code === 'he' ? he : LANGUAGES[code as keyof typeof LANGUAGES];
+			expect(words['needs.kind_name'], code).toBe(planning['classPlan.kind.needs']);
+		}
+	});
+
 	it('leave no key empty', () => {
 		for (const words of [he, ...Object.values(LANGUAGES)]) {
 			for (const text of Object.values(words)) expect(text.trim()).not.toBe('');

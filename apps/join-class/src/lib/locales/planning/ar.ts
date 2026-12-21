@@ -63,6 +63,8 @@ const planning: Record<string, string> = {
 	'plan.steps.fits': 'يناسب حصة من 35 إلى 40 دقيقة',
 	'plan.steps.long': '{{n}} دقيقة فوق الأربعين',
 	'plan.steps.short': '{{n}} دقيقة أقل من 35',
+	'plan.steps.long_one': 'دقيقة واحدة فوق الأربعين',
+	'plan.steps.short_one': 'دقيقة واحدة أقل من 35',
 	'plan.steps.name.waiting': 'دخول الطلاب',
 	'plan.steps.name.opening': 'افتتاح',
 	'plan.steps.name.side': 'اختيار جانب',

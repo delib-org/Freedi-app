@@ -21,6 +21,7 @@ import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { startFailureOf, type StartFailure } from './startFailure';
 import { loadGameWithTitle } from '@/lib/classPlans';
 import { planStateOf, type PlanState } from './planReadinessView';
+import { getGame } from './planSource';
 import { PlanStateLine } from './PlanStateLine';
 import { captureException } from '@/lib/sentry';
 import {
@@ -129,6 +130,13 @@ function watchLessons(): void {
 /** Whether the form must refuse: a needs game that is not ready cannot start (planning IA 6). */
 export function refusesStart(state: PlanState | null): boolean {
 	return state !== null && state.applies && !state.ready;
+}
+
+/** The game that is open in the editor is judged as it is now; any other, as it was read. */
+function gateNow(gameId: string): PlanState | null {
+	const game = getGame();
+
+	return game?.gameId === gameId ? planStateOf(game.title, game.snapshot) : gate;
 }
 
 async function loadGate(planId: string, gameId: string): Promise<void> {
@@ -404,7 +412,8 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 	view({ attrs }) {
 		const { planId, gameId, onBack } = attrs;
 		if (openGameId !== gameId) return null;
-		if (refusesStart(gate)) return renderRefusal(planId, gameId, gate, onBack);
+		const state = gateNow(gameId);
+		if (refusesStart(state)) return renderRefusal(planId, gameId, state, onBack);
 		const loading =
 			gateLoad === 'loading' ||
 			classesLoad === 'loading' ||

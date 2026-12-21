@@ -76,6 +76,9 @@ export function getPlanSubQuestions(): Statement[] {
 	return virtualQuestions;
 }
 
+/** The edits on their way: one after the other, so an older one never lands on a newer. */
+let writes: Promise<unknown> = Promise.resolve();
+
 /**
  * Applies an edit to the game's snapshot. The screen sees it at once, built from the copy in
  * hand (the next call to `getPlanMain` rebuilds); the doc is then edited in a transaction that
@@ -91,7 +94,9 @@ export async function editGame(
 	const shown: ClassGame = { ...current, snapshot: edit(current.snapshot), lastUpdate: Date.now() };
 	game = shown;
 	try {
-		await updateGameSnapshot(current.planId, current.gameId, edit);
+		const write = writes.then(() => updateGameSnapshot(current.planId, current.gameId, edit));
+		writes = write.catch(() => undefined);
+		await write;
 	} catch (err) {
 		if (game === shown) game = current;
 		throw err;

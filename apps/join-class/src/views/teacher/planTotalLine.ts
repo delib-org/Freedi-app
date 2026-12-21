@@ -19,7 +19,9 @@ export function fitText(snapshot: ClassGameSnapshot): string {
 	const fit = fitOf(totalSecondsOf(snapshot));
 	if (fit.kind === 'fits') return t('plan.steps.fits');
 
-	return t(fit.kind === 'long' ? 'plan.steps.long' : 'plan.steps.short', { n: fit.minutes });
+	const key = `plan.steps.${fit.kind}`;
+
+	return fit.minutes === 1 ? t(`${key}_one`) : t(key, { n: fit.minutes });
 }
 
 export function renderTotalLine(snapshot: ClassGameSnapshot, className = ''): m.Vnode {
