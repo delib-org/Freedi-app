@@ -59,8 +59,7 @@ Added by Tal later on 2026-12-21, after the architecture plan and the friendlier
 | D28 | The side question stays its own field at the top of the sides step, separate from the question to solve (Tal's canvas comment, then "הכל טוב"). |
 | D29 | Ready-made games are called **"משחקי WizCol"** (Claude's reading of Tal's "משחקי WizCol זה אחלה": the name of the ready-made games, which also says who writes them). |
 | D30 | After Phase 0: the AI keeps joining the needs, although it missed the 90% target for small needs, **and the teacher checks the joins**: she sees the students' sentences under each need before the pick opens ("Keep AI with check"). The manual pick stays the fallback when the mix fails. |
-
-Claude's proposals that follow from D30, **not confirmed by Tal**: (a) her screen is also the projector (D16), so the sentences carry no names and show only when she opens a need; (b) she can take a wrongly joined sentence out as its own need, up to 12 needs (today she can only reword; the 12 changes D7); (c) the review time, now 30 s and then the pick opens by itself, is probably too short to check 30 sentences: 60 s, with "+ דקה" and her press to open sooner.
+| D31 | How the teacher checks the joins (Tal: "מאשר"): (a) the sentences carry no names and show only when she opens a need, because her screen is also the projector (D16); (b) she can take a wrongly joined sentence out as its own need, up to **12 needs** (extends D7: the AI still aims at 10); (c) the review time is **60 s**, not 30, with "+ דקה" and her press to open sooner. |
 
 Still open: a Hebrew name for today's game kind ("חקירה והצבעה" proposed); whether the teacher's step note shows on the projected screen (architecture recommends: only in the popup).
 

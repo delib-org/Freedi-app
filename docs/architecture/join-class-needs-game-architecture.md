@@ -101,7 +101,7 @@ Kind A's plan, built by one pure function `buildNeedsPlan(snapshot)` in the same
 | 3 | side | mixKeyInput | choose (90) |
 | 4 | tables | seating | seat (120) |
 | 5 | needs | needsInput | round (tableSize × speakSeconds = 180), write (90) |
-| 6 | needsPick | needsPick | mixing (0, until work), review (30, or teacher press), pick (150) |
+| 6 | needsPick | needsPick | mixing (0, until work), review (60, or teacher press; brief D31), pick (150) |
 | 7 | groupProposal | groupProposal | round (180), write (480) |
 | 8 | compare | compare | dealing (0, until work), place (300) |
 | 9 | results | results | computing (0, until work), talk (300) |
@@ -932,7 +932,7 @@ Demonstrable: a class is seated in named groups, each phone shows whose minute i
 
 ### Phase 6 — Needs: write, mix, review, pick (steps 5 and 6)
 
-Scope: `sendNeed` with the language check; the mix as work with retry and the manual fallback; teacher review and edit, with the students' sentences under each need (brief D30, and its unconfirmed proposals a to c); the pick with the Tables interaction; the stage summary.
+Scope: `sendNeed` with the language check; the mix as work with retry and the manual fallback; teacher review and edit, with the students' sentences under each need (brief D30, D31: no names, opened per need; a new action takes a sentence out as its own need, up to 12); the pick with the Tables interaction; the stage summary.
 Files: `functions/src/classroom/needs/steps/{needsInput,needsPick}.ts`, `seams/needsSource/studentsWrite.ts`, `ai/{mixNeeds,mixValidate}.ts` (from Phase 0), `actions/{sendNeed,editNeed,mixAgain,pickNeedsByHand}.ts`, `fn_classNeedsStage.ts`, `stage/{needsSummary,pickSummary}.ts`; client `views/student/needs/steps/{WriteNeed,NeedsPreparing,PickThree}.ts`, `lib/needs/{pickRanking,choiceStore,needDraft}.ts`, `views/teacher/needs/{NeedsStage,NeedsReview,PickStage,NeedsTexts}.ts`.
 The ranking helpers are copied from `apps/tables/src/logic/ranking.ts` (`toggleRank`, `moveRank`, `orderTopics`) into `lib/needs/pickRanking.ts` with their tests. Moving them into a shared package is a separate, later refactor: two users do not justify a new package boundary yet.
 Tests: jest for the mix flow (valid, repaired, retried, failed, manual), tally with fewer than three and with stale versions; vitest for the pick; rules tests for `classNeedChoices`; e2e with fixture needs.
@@ -1012,7 +1012,7 @@ Phases 6 and 7 touch different steps and could be two lanes after Phase 5; they 
 | 8 | **Warm instances.** T2 keeps `classResolveCode` warm. `classNeedsStudent` (nudges, needs, checks) and `classNeedsTeacher` would also gain from `minInstances: 1` during school hours | Start with T2 only; decide from Phase 0e and the first rehearsal. Each warm instance is a small fixed monthly cost (not checked against the project's bill) |
 | 9 | **App Check enforcement** (T1) | Do not turn enforcement on for the student path before measuring how many phones get a token inside 3 s (S1 gives the number) |
 | 10 | **Raw needs: who sees authors, and for how long they are kept** | Teacher only, in "מה כתבו" (IA assumption). Keep them with the game and delete with permanent delete; if a shorter life is wanted, add a TTL field like `classLanguageFlags.expireAt` |
-| 11 | **The review part of step 6**: 30 s then the pick opens by itself, or only on the teacher's press | 30 s, with her press to open sooner and "+ דקה" to hold. A game on timers should not have a step that waits for a person |
+| 11 | **The review part of step 6**: 30 s then the pick opens by itself, or only on the teacher's press | **Decided, brief D31: 60 s**, with her press to open sooner and "+ דקה" to hold. A game on timers should not have a step that waits for a person |
 | 12 | **Drag or tap first in Compare** | Decide from Phase 0d. If drag fails on more than 1 phone in 10, tap is the main path and drag the extra |
 | 13 | **The teacher's step note on a projected screen** (planning Q4) | Show it only in the popup, which she opens on purpose; nothing else changes if she prefers it hidden |
 
