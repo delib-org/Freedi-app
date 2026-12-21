@@ -58,6 +58,28 @@ const words: Record<string, string> = {
 	'needs.late.seated': 'Du bist jetzt in einer Gruppe',
 	'needs.late.sit': 'Setz dich zur Gruppe und mach bei dem mit, was sie gerade tut.',
 	'needs.late.go': 'Verstanden',
+	'needs.write.prompt': 'Was muss erhalten bleiben, damit die Lösung für dich gut ist?',
+	'needs.write.hint': 'Ein kurzer Satz. Ein Bedürfnis, keine Lösung.',
+	'needs.write.send': 'Senden',
+	'needs.write.sending': 'Wird gesendet…',
+	'needs.write.sent': 'Gesendet. Wir warten auf die Bedürfnisse der Klasse',
+	'needs.write.retrying': 'Dein Satz ist auf dem Handy gespeichert. Wir senden ihn noch einmal',
+	'needs.write.refused':
+		'Nicht gesendet: Einige Wörter könnten verletzen. Schreib das Bedürfnis mit anderen Worten.',
+	'needs.write.failed': 'Nicht gesendet. Versuch es noch einmal',
+	'needs.preparing.title': 'Die Bedürfnisse der Klasse werden vorbereitet',
+	'needs.preparing.teacher': 'Die Bedürfnisse der Klasse werden mit der Lehrkraft geprüft',
+	'needs.pick.lead':
+		'Wählt die {{n}} Bedürfnisse, die euch am wichtigsten sind. Was ihr wählt, rückt der Reihe nach nach oben.',
+	'needs.pick.left': 'Noch zu wählen: {{n}}',
+	'needs.pick.replace': 'Eine weitere Wahl ersetzt Platz {{n}}',
+	'needs.pick.done': 'Gewählt. Ihr könnt es ändern, bis die Zeit um ist',
+	'needs.pick.mine': 'Von dir',
+	'needs.pick.up': 'Einen Platz nach oben',
+	'needs.pick.place': 'Platz {{n}}',
+	'needs.late.lead_two': 'Beantwortet zwei Fragen und kommt in eine Gruppe.',
+	'needs.late.pick':
+		'Das sind die Bedürfnisse der Klasse. Wählt die {{n}}, die euch am wichtigsten sind, der Reihe nach.',
 };
 
 export default words;

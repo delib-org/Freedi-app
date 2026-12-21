@@ -56,6 +56,27 @@ const words: Record<string, string> = {
 	'needs.late.seated': 'We added you to a group',
 	'needs.late.sit': 'Sit with your group and join what it is doing now.',
 	'needs.late.go': 'Got it',
+	'needs.write.prompt': 'What must be kept for the solution to be good for you?',
+	'needs.write.hint': 'One short sentence. A need, not a solution.',
+	'needs.write.send': 'Send',
+	'needs.write.sending': 'Sending…',
+	'needs.write.sent': "Sent. Waiting for the class's needs",
+	'needs.write.retrying': 'Your sentence is safe on this phone. Sending again',
+	'needs.write.refused': 'Not sent: some of these words may hurt. Write the need in other words.',
+	'needs.write.failed': 'Not sent. Try again',
+	'needs.preparing.title': "Preparing the class's needs",
+	'needs.preparing.teacher': "Checking the class's needs with the teacher",
+	'needs.pick.lead':
+		'Pick the {{n}} needs that matter most to you. What you pick rises to the top, in order.',
+	'needs.pick.left': 'Left to pick: {{n}}',
+	'needs.pick.replace': 'Another pick replaces number {{n}}',
+	'needs.pick.done': 'You picked. You can change it until the time is up',
+	'needs.pick.mine': 'You wrote it',
+	'needs.pick.up': 'Move up one place',
+	'needs.pick.place': 'Place {{n}}',
+	'needs.late.lead_two': 'Answer two questions and join a group.',
+	'needs.late.pick':
+		'These are the needs the class wrote. Pick the {{n}} that matter most to you, in order.',
 };
 
 export default words;

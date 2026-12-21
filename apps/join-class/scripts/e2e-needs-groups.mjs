@@ -63,6 +63,10 @@ await play(async () => {
 		const page = await joinPhone(name);
 		const from = Date.now();
 		await page.getByTestId('late-join').click();
+		if (step >= 7) {
+			for (const n of [0, 1, 2]) await page.getByTestId('need-row').nth(n).click();
+			await page.getByTestId('late-picks').click();
+		}
 		await sees(groupOn(page), name, `${name} comes at step ${step} and is seated`);
 		check('within seconds', Date.now() - from < TIMEOUT, `${Date.now() - from} ms`);
 
@@ -172,6 +176,12 @@ await play(async () => {
 	check('no phone scrolls sideways', (await noOverflow(avi)) && (await noOverflow(lior)));
 
 	// ---- step 7, and back to step 3
+	// Without class needs the server opens no proposal: e2e-needs-needs.mjs makes them for real.
+	await db.doc(`classNeedsGames/${mainId}`).update({
+		needs: [1, 2, 3].map((n) => ({ needId: `n${n}`, text: `צורך לדוגמה ${n}`, sourceCount: 1 })),
+		needsState: 'proposed',
+		needsVersion: 1,
+	});
 	await goTo(7);
 	await sees(stepOnPhone(avi), 'הצעת הקבוצה', 'the class is at the proposal');
 	await sees(avi.locator('.frame__instruction'), 'סבב רעיונות', 'which begins with a round');

@@ -3,7 +3,8 @@ import type { ClassNeedsGame, Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../../classroomErrors';
 import { needsGameRef, toUpdate } from './gameRef';
 import { isLive } from './live';
-import { partAt, statusChange, waitsForTeacher } from './position';
+import { partAt } from './partAt';
+import { statusChange, waitsForTeacher } from './position';
 
 /** The needs game inside the transactions of its lesson: pause, end, remove, delete. */
 

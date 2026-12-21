@@ -17,6 +17,7 @@ describe('primaryOf: the one big button', () => {
 			move: 'openPart',
 			labelKey: 'needs.bar.open_pick',
 		});
+		expect(primaryOf(gameAt(5, 0)).waits).toBe(true);
 		expect(primaryOf(gameAt(5, 2)).move).toBe('next');
 	});
 

@@ -46,4 +46,5 @@ export { classRegistrationSupport } from './registration/fn_classRegistrationSup
 // The needs game: a class on a server-owned clock (docs/architecture/join-class-needs-game-architecture.md).
 export { classNeedsTeacher } from './needs/fn_classNeedsTeacher';
 export { classNeedsStudent } from './needs/fn_classNeedsStudent';
+export { classNeedsStage } from './needs/fn_classNeedsStage';
 export { classNeedsSweep } from './needs/fn_classNeedsSweep';

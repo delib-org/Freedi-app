@@ -1,6 +1,6 @@
 import m from 'mithril';
 import { CLASS_NEEDS_GAMES_COLLECTION, nudgeDelayMs } from '@freedi/shared-types';
-import type { ClassNeedsGame } from '@freedi/shared-types';
+import type { ClassNeedsGame, ClassNeedsOk } from '@freedi/shared-types';
 import { db, doc } from '../firebase';
 import type { Unsubscribe } from '../firebase';
 import { CLASS_LISTENER_KINDS, resilientOnSnapshot } from '../resilientListeners';
@@ -26,6 +26,22 @@ export const needsStore: NeedsStore = {
 	live: false,
 	waitingSince: 0,
 };
+
+type SeqListener = (seq: number) => void;
+const seqListeners = new Set<SeqListener>();
+
+/** Resolves when this screen reads that the class left `seq`, whoever moved it. */
+export function whenClassMoves(seq: number): { promise: Promise<ClassNeedsOk>; stop: () => void } {
+	let listener: SeqListener = () => undefined;
+	const promise = new Promise<ClassNeedsOk>((resolve) => {
+		listener = (now) => {
+			if (now > seq) resolve({ ok: true, seq: now });
+		};
+	});
+	seqListeners.add(listener);
+
+	return { promise, stop: () => void seqListeners.delete(listener) };
+}
 
 /** No answer for this long: the screen says the network is slow. */
 export const SLOW_AFTER_MS = 4_000;
@@ -67,6 +83,7 @@ export function watchNeedsGame(
 			needsStore.live = true;
 			nudger.watch(game);
 			cacheGame(game);
+			for (const tell of seqListeners) tell(game.seq);
 			if (first) onFirstRead();
 			m.redraw();
 		},

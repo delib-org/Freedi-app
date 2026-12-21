@@ -8,7 +8,11 @@ import type {
 	StatementSubscription,
 } from '@freedi/shared-types';
 
-vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/firebase', () => ({ db: {}, doc: vi.fn() }));
+vi.mock('@/lib/resilientListeners', async (original) => ({
+	...(await original<typeof import('@/lib/resilientListeners')>()),
+	resilientOnSnapshot: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/needs/readiness', () => ({ markPhoneReady: vi.fn() }));
 vi.mock('@/lib/classroom/studentWrites', () => ({
@@ -175,5 +179,31 @@ describe('the phone of a student in a group', () => {
 		find('late-done')?.click();
 		mounted.redraw();
 		expect(find('needs-speaker')).not.toBeNull();
+	});
+
+	it('a latecomer after the pick answers for the side and for the needs, then gets a seat', async () => {
+		seat(undefined);
+		const needs = [1, 2].map((n) => ({ needId: `n${n}`, text: `Need ${n}`, sourceCount: 1 }));
+		show(6, 0, { needs, needsState: 'frozen', needsVersion: 1 });
+		await passes(SEAT_GRACE_MS);
+		expect(text()).toContain(t('needs.late.lead_two'));
+		find('late-join')?.click();
+		await passes(0);
+		expect(classNeedsStudent).not.toHaveBeenCalled();
+		const pick = (row: number): void => {
+			mounted.root.querySelectorAll<HTMLElement>('[data-testid="need-row"]')[row].click();
+			mounted.redraw();
+		};
+		pick(1);
+		expect(find('late-picks')?.hasAttribute('disabled')).toBe(true);
+		pick(1);
+		find('late-picks')?.click();
+		await passes(0);
+		expect(classNeedsStudent).toHaveBeenCalledExactlyOnceWith({
+			action: 'lateJoin',
+			mainId: 'main1',
+			side: 50,
+			ranked: ['n2', 'n1'],
+		});
 	});
 });

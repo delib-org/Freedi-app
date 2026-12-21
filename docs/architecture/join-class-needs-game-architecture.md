@@ -966,6 +966,14 @@ The ranking helpers are copied from `apps/tables/src/logic/ranking.ts` (`toggleR
 Tests: jest for the mix flow (valid, repaired, retried, failed, manual), tally with fewer than three and with stale versions; vitest for the pick; rules tests for `classNeedChoices`; e2e with fixture needs.
 Demonstrable: 30 fixture sentences become the class's needs on the stage; phones pick three; points appear.
 
+Built (2026-12-21), where it differs from or adds to the text above:
+- A phone sends its unsent draft when the writing ends. The server takes it for 4.5 s and the mix reads at 5 s (`LATE_NEEDS_MS`); the language check has only what is left, and "no answer" is `uncheckedAt`, never a refusal.
+- A failed mix leaves the class standing: the teacher mixes again, ticks up to ten sentences by hand, or gives more time to write. The main button waits while the server mixes. She may also reword a need or take a sentence out as its own (`splitNeed`, twelve needs at most), only before the class picks.
+- No points are written while the class picks. They are counted when it leaves the pick, and once more at the comparison and the results, for latecomers.
+- Steps 7 to 9 refuse to open without class needs.
+- "What they wrote" (`?view=texts`) has the names, so it asks before it shows.
+- Browser test: `apps/join-class/scripts/e2e-needs-needs.mjs` (a real mix).
+
 ### Phase 7 — Group proposal (step 7)
 
 Scope: pen, shared draft, word limit, check, send, finalise at time-end, the stage's best-proposal and coverage view, the teacher's hide.

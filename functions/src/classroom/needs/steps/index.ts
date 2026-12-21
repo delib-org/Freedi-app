@@ -1,6 +1,9 @@
 import { isGameStepType } from '@freedi/shared-types';
 import type { GamePlanStep, GameStepType } from '@freedi/shared-types';
-import { needsGroups, seating } from './seating';
+import { countPoints } from '../pick/needChoices';
+import { needsInput } from './needsInput';
+import { freezesNeeds, needsClassNeeds, needsPick } from './needsPick';
+import { seating } from './seating';
 import type { StepHandler } from './stepHandler';
 
 /**
@@ -12,11 +15,12 @@ export const STEP_HANDLERS: Record<GameStepType, StepHandler> = {
 	opening: {},
 	mixKeyInput: {},
 	seating,
-	needsInput: { refusal: needsGroups },
-	needsPick: { refusal: needsGroups },
-	groupProposal: { refusal: needsGroups },
-	compare: { refusal: needsGroups },
-	results: { refusal: needsGroups },
+	needsInput,
+	needsPick,
+	groupProposal: { refusal: needsClassNeeds, opens: freezesNeeds },
+	/** The points once more, here and at the results: a latecomer picked after the class did. */
+	compare: { refusal: needsClassNeeds, opens: freezesNeeds, work: countPoints },
+	results: { refusal: needsClassNeeds, opens: freezesNeeds, work: countPoints },
 };
 
 export type HandlerOf = (step: Pick<GamePlanStep, 'type'>) => StepHandler;

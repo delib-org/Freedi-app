@@ -17,6 +17,7 @@ import { getUserState } from '@/lib/user';
 import { watchTableRoster } from '../../c2/rosterWatch';
 import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { NeedsFrame } from '../NeedsFrame';
+import { partMarker } from '../partMarker';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
@@ -39,17 +40,6 @@ function readRound(): string {
 	const { table } = classState;
 
 	return game && table ? roundReading(roundView(game, table, serverNow(), myUid())) : '';
-}
-
-/** Where the step stands: the round, then writing. */
-function partMarker(partKey: string | undefined): m.Vnode {
-	const part = (key: string, label: string): m.Vnode =>
-		m('li.needs-parts__part', { 'aria-current': key === partKey ? 'step' : undefined }, t(label));
-
-	return m('ol.needs-parts', [
-		part(NEEDS_PART.round, 'needs.part.round'),
-		part(NEEDS_PART.write, 'needs.part.write'),
-	]);
 }
 
 function turnText({ state, inSeconds }: Turn): string {

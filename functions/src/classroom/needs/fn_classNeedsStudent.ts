@@ -9,6 +9,7 @@ import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { lateJoin } from './actions/lateJoin';
 import { claimPen, releasePen } from './actions/pen';
+import { sendNeed } from './actions/sendNeed';
 import { nudge } from './nudge';
 
 /**
@@ -27,7 +28,9 @@ export async function needsStudent(
 		case 'nudge':
 			return nudge(firestore, mainId, req.expectedSeq, now());
 		case 'lateJoin':
-			return lateJoin(firestore, { mainId, uid, now: now() }, { side: req.side });
+			return lateJoin(firestore, { mainId, uid, now: now() }, req);
+		case 'sendNeed':
+			return sendNeed(firestore, { mainId, uid, now }, req.text);
 		case 'claimPen':
 		case 'releasePen': {
 			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), now: now() };

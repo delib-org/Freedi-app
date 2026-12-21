@@ -270,6 +270,9 @@ export const CLASS_LISTENER_KINDS = {
 	registration: 'classRegistration',
 	registrationCounter: 'classRegistrationCounter',
 	needsGame: 'classNeedsGame',
+	myNeed: 'classMyNeed',
+	myNeedChoice: 'classMyNeedChoice',
+	rawNeeds: 'classRawNeeds',
 } as const;
 
 /** Test-only: number of live listeners in the registry. */

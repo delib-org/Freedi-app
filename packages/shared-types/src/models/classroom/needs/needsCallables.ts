@@ -1,4 +1,3 @@
-import type { ClassNeed } from './classNeed';
 import type { ProposalBody } from './proposalBody';
 import type { Coverage } from './needsDocs';
 
@@ -25,6 +24,8 @@ export const NEEDS_REFUSAL = {
 	groupsWrite: 'groups-write',
 	/** Another member holds the pen. */
 	penTaken: 'pen-taken',
+	/** The class already has as many needs as fit. */
+	needsFull: 'needs-full',
 } as const;
 
 export type NeedsRefusal = string;
@@ -48,6 +49,10 @@ export type ClassNeedsTeacherRequest =
 	| { action: 'mixAgain'; mainId: string }
 	| { action: 'pickNeedsByHand'; mainId: string; rawNeedIds: string[] }
 	| { action: 'editNeed'; mainId: string; needId: string; text: string }
+	/** Takes one student's sentence out of the need it joined, as a need of its own. */
+	| { action: 'splitNeed'; mainId: string; rawNeedId: string }
+	/** Nobody wrote, or the mix failed: the class writes for another round of the clock. */
+	| { action: 'writeMore'; mainId: string }
 	| { action: 'showVideo'; mainId: string; videoIndex: number }
 	| { action: 'hideProposal'; mainId: string; tableId: string; hidden: boolean }
 	| { action: 'seatAgain'; mainId: string }
@@ -68,20 +73,16 @@ export interface ClassNeedsStageRequest {
 	mainId: string;
 }
 
-/** Live class numbers for the teacher screen. Counts only: never a name, a uid or a side. */
+/**
+ * Live class numbers for the teacher screen that no document of hers holds. Counts only:
+ * never a name, a uid or a side.
+ */
 export interface ClassNeedsStageResponse {
 	seq: number;
-	joined: number;
-	ready: number;
-	sideChosen: number;
-	needsSent: number;
+	/** Students who picked all the needs they may pick. */
 	picked: number;
-	groupsSent: number;
-	comparisonsDone: number;
-	/** Class totals per side, shown only above the existing minimum (classSupportShown). */
-	sideTotals?: { a: number; b: number; center: number };
-	/** The best final proposal's coverage so far, 0..1. */
-	bestCover?: number;
+	/** Students whose picks count, full or not. */
+	picking: number;
 }
 
 export interface ClassNeedsOk {
@@ -102,8 +103,4 @@ export interface ClassNeedsCheckResponse {
 	answered?: number;
 	total?: number;
 	hash?: string;
-}
-
-export interface ClassNeedsEditNeedResponse extends ClassNeedsOk {
-	need: ClassNeed;
 }

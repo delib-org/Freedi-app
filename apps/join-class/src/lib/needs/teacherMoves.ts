@@ -1,6 +1,7 @@
 import {
 	CLOCK_STATE,
 	NEEDS_GAME_STATUS,
+	NEEDS_PART,
 	NEEDS_REFUSAL,
 	NEEDS_STEP_KEY,
 	PART_UNTIL,
@@ -16,6 +17,8 @@ export type PrimaryMove = 'start' | 'next' | 'openPart' | 'end';
 export interface Primary {
 	move: PrimaryMove;
 	labelKey: string;
+	/** The server is still making what the move needs, so there is nothing to press yet. */
+	waits?: boolean;
 }
 
 export function primaryOf(game: ClassNeedsGame): Primary {
@@ -24,6 +27,9 @@ export function primaryOf(game: ClassNeedsGame): Primary {
 	const step = stepAt(game)?.key;
 	const part = partAt(game);
 	if (step === NEEDS_STEP_KEY.needs) return { move: 'next', labelKey: 'needs.bar.mix' };
+	if (step === NEEDS_STEP_KEY.needsPick && part?.key === NEEDS_PART.mixing) {
+		return { move: 'openPart', labelKey: 'needs.bar.open_pick', waits: true };
+	}
 	if (step === NEEDS_STEP_KEY.needsPick && part?.until === PART_UNTIL.teacher) {
 		return { move: 'openPart', labelKey: 'needs.bar.open_pick' };
 	}
@@ -78,6 +84,9 @@ const REFUSAL_KEY: Record<string, string> = {
 	[NEEDS_REFUSAL.noComparison]: 'needs.refusal.no_comparison',
 	[NEEDS_REFUSAL.notLive]: 'needs.refusal.not_live',
 	[NEEDS_REFUSAL.groupsWrite]: 'needs.refusal.groups_write',
+	[NEEDS_REFUSAL.language]: 'needs.refusal.language',
+	[NEEDS_REFUSAL.tooLong]: 'needs.refusal.too_long',
+	[NEEDS_REFUSAL.needsFull]: 'needs.refusal.needs_full',
 };
 
 /** i18n key of the words for a refused move; an unknown reason gets the general line. */

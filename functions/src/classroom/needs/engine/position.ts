@@ -14,28 +14,19 @@ import type {
 	GameClock,
 	GamePlan,
 	GamePlanPart,
-	GamePlanStep,
 	PlanPosition,
 } from '@freedi/shared-types';
 import { handlerOf } from '../steps';
 import type { HandlerOf } from '../steps';
 import type { GameChange } from './gameRef';
 import { isLive } from './live';
+import { partAt } from './partAt';
 
 /** Pure: what the game doc becomes when the class moves, pauses or goes on. */
 
 /** An untimed part that only the teacher's press ends: the wait before the game. */
 export const waitsForTeacher = (part: GamePlanPart): boolean =>
 	part.seconds === 0 && part.until === PART_UNTIL.teacher;
-
-export function partAt(game: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'partIndex'>): {
-	step: GamePlanStep;
-	part: GamePlanPart;
-} {
-	const step = game.plan.steps[game.stepIndex];
-
-	return { step, part: step.parts[game.partIndex] };
-}
 
 type HeldClock = Pick<GameChange, 'clock' | 'clockHeld'>;
 
@@ -67,13 +58,24 @@ function closesAfter(game: ClassNeedsGame, to: PlanPosition, handlers: HandlerOf
 	return [...new Set([...owed, ...left])].filter((stepIndex) => stepIndex < to.stepIndex);
 }
 
+/** Coming from another step to the start of this one, the step may choose where the class lands. */
+function landing(game: ClassNeedsGame, to: PlanPosition, handlers: HandlerOf): PlanPosition {
+	if (to.stepIndex === game.stepIndex || to.partIndex !== 0) return to;
+	const step = game.plan.steps[to.stepIndex];
+	const key = handlers(step).landsOn?.(game);
+	const partIndex = key ? step.parts.findIndex((part) => part.key === key) : 0;
+
+	return partIndex > 0 ? { ...to, partIndex } : to;
+}
+
 /** The class at another part, with its full time. Leaving a step forward owes that step its close. */
 export function movedTo(
 	game: ClassNeedsGame,
-	to: PlanPosition,
+	asked: PlanPosition,
 	now: number,
 	handlers: HandlerOf = handlerOf,
 ): GameChange {
+	const to = landing(game, asked, handlers);
 	const { step, part } = partAt({ plan: game.plan, ...to });
 	const clock = clockForPart(part, now);
 	const closesSteps = closesAfter(game, to, handlers);
@@ -83,6 +85,7 @@ export function movedTo(
 		(handlers(step).worksDuring ?? []).includes(part.key);
 
 	return {
+		...handlers(step).opens?.(game, part.key),
 		stepIndex: to.stepIndex,
 		partIndex: to.partIndex,
 		seq: game.seq + 1,

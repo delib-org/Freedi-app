@@ -57,6 +57,28 @@ const words: Record<string, string> = {
 	'needs.late.seated': 'Je zit nu in een groep',
 	'needs.late.sit': 'Ga bij de groep zitten en doe mee met wat ze nu doet.',
 	'needs.late.go': 'Begrepen',
+	'needs.write.prompt': 'Wat moet blijven, zodat de oplossing goed is voor jou?',
+	'needs.write.hint': 'Eén korte zin. Een behoefte, geen oplossing.',
+	'needs.write.send': 'Versturen',
+	'needs.write.sending': 'Versturen…',
+	'needs.write.sent': 'Verstuurd. We wachten op de behoeften van de klas',
+	'needs.write.retrying': 'Je zin staat op je telefoon. We versturen hem opnieuw',
+	'needs.write.refused':
+		'Niet verstuurd: sommige woorden kunnen kwetsen. Schrijf de behoefte met andere woorden.',
+	'needs.write.failed': 'Niet verstuurd. Probeer het opnieuw',
+	'needs.preparing.title': 'We maken de behoeften van de klas klaar',
+	'needs.preparing.teacher': 'We bekijken de behoeften van de klas met de leerkracht',
+	'needs.pick.lead':
+		'Kies de {{n}} behoeften die voor jullie het belangrijkst zijn. Wat je kiest gaat naar boven, op volgorde.',
+	'needs.pick.left': 'Nog te kiezen: {{n}}',
+	'needs.pick.replace': 'Nog een keuze vervangt plaats {{n}}',
+	'needs.pick.done': 'Gekozen. Je kunt het veranderen tot de tijd om is',
+	'needs.pick.mine': 'Van jou',
+	'needs.pick.up': 'Eén plaats omhoog',
+	'needs.pick.place': 'Plaats {{n}}',
+	'needs.late.lead_two': 'Beantwoord twee vragen en kom bij een groep.',
+	'needs.late.pick':
+		'Dit zijn de behoeften die de klas schreef. Kies de {{n}} die voor jullie het belangrijkst zijn, op volgorde.',
 };
 
 export default words;

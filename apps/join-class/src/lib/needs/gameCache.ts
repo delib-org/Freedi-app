@@ -2,7 +2,7 @@ import type { ClassNeedsGame } from '@freedi/shared-types';
 
 /**
  * The last game doc this device saw, so a reload paints the frame before any network answer.
- * It holds no name, no side and nothing a student wrote. One game is kept.
+ * It holds no name, no side and no sentence of one student. One game is kept.
  */
 
 const CACHE_KEY = 'joinClass.needsGame';

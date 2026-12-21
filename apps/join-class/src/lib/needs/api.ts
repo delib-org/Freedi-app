@@ -1,5 +1,7 @@
 import type {
 	ClassNeedsResponse,
+	ClassNeedsStageRequest,
+	ClassNeedsStageResponse,
 	ClassNeedsStudentRequest,
 	ClassNeedsTeacherRequest,
 } from '@freedi/shared-types';
@@ -13,4 +15,8 @@ export function classNeedsTeacher(req: ClassNeedsTeacherRequest): Promise<ClassN
 
 export function classNeedsStudent(req: ClassNeedsStudentRequest): Promise<ClassNeedsResponse> {
 	return call('classNeedsStudent', req);
+}
+
+export function classNeedsStage(req: ClassNeedsStageRequest): Promise<ClassNeedsStageResponse> {
+	return call('classNeedsStage', req);
 }

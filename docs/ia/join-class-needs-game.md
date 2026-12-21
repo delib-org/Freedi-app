@@ -239,7 +239,7 @@ Loading rule for every screen (the last class waited over a minute): the frame (
 | S4 Your group | `/m/:mid` | Know the group and the table | "עוד בלי קבוצה": seated by itself within seconds | "מחלקים לקבוצות" | Still unseated after 10 s: says the teacher sees it | — | Name, table number, members' names (no side marks) |
 | S5a Speaking round | `/m/:mid` | Speak for my minute, listen otherwise | Group of one: skips to writing | Frame + "מי מדבר" pending | Speaker state lost: shows the step clock only | No group: the late path | "דיברתם" |
 | S5b My need | `/m/:mid` | Write one sentence | Empty box with the prompt | Box usable at once (local) | Refused by the language check: stays, says why. Send failed: queued | Time over: locked | "נשלח. מחכים לצרכי הכיתה" |
-| S6a Needs are being prepared | `/m/:mid` | Wait for the class's needs | — | "מכינים את צרכי הכיתה" | Mix failed: "המורה בוחרת את הצרכים" (?) | — | Turns into S6b |
+| S6a Needs are being prepared | `/m/:mid` | Wait for the class's needs | — | "מכינים את צרכי הכיתה" | Mix failed: "בודקים את צרכי הכיתה עם המורה" | — | Turns into S6b |
 | S6b My 3 needs | `/m/:mid` (also the late path) | Pick and order three | 0 picked: "נשארו לבחור 3" | Needs from the game doc; own picks pending | Save failed: retries, the picks stay on screen | Time over: read-only | "בחרתם. אפשר לשנות עד שהזמן נגמר" (?) |
 | S7a Ideas round | `/m/:mid` | As S5a | As S5a | As S5a | As S5a | As S5a | — |
 | S7b Our proposal | `/m/:mid` | Write, check and send one text | Empty draft, pen free: "מי כותב ראשון?" | Draft pending: box locked with "טוענים את ההצעה" | Check failed; send failed (queued); over the word limit | Not the pen holder: read-only live text | "נשלח. אפשר עוד לשפר"; after time: read-only |

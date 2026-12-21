@@ -20,6 +20,9 @@ export const CLASS_PROPOSAL_CHECKS_COLLECTION = 'classProposalChecks';
 export const CLASS_NEEDS_SERVER_SUBCOLLECTION = 'server';
 export const CLASS_NEEDS_FINALS_DOC = 'finals';
 
+/** After the writing ends, needs that phones send by themselves are still taken for this long. */
+export const LATE_NEEDS_MS = 5_000;
+
 /** Every collection the needs game adds (six): permanent delete must learn them all (lessonFootprint). */
 export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_NEEDS_GAMES_COLLECTION,

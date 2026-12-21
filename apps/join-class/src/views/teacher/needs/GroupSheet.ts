@@ -6,13 +6,16 @@ import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers
 import { t } from '@/lib/i18n';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
+import { Sheet, sheetClose, sheetTitle } from './Sheet';
 import { freePen, isChangingGroups, moveToGroup } from './gameActions';
 
 /**
  * One group for the teacher: who sits in it, a move to another group, a student who has none,
  * and a pen whose holder left. It opens over the stage, so it says nothing the class may not
- * read. A native <dialog>: the focus stays in it, Escape closes it and returns the focus.
+ * read.
  */
+
+const TITLE_ID = 'needs-sheet-title';
 
 export interface GroupSheetAttrs {
 	game: ClassNeedsGame;
@@ -91,14 +94,7 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 	const add = t('needs.sheet.add');
 
 	return [
-		m(
-			'h2.needs-sheet__title#needs-sheet-title',
-			{
-				tabindex: -1,
-				autofocus: true,
-			},
-			table ? titleOf(table) : t('needs.sheet.missing'),
-		),
+		sheetTitle(TITLE_ID, table ? titleOf(table) : t('needs.sheet.missing')),
 		table?.memberUids.length === 1
 			? m('p.needs-sheet__note', { role: 'status' }, t('console.table_alone'))
 			: null,
@@ -118,52 +114,22 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 					(uid) => void moveToGroup(game.mainId, uid, table.tableId),
 				)
 			: null,
-		m(
-			'button.needs-button.needs-button--primary',
-			{ type: 'button', 'data-testid': 'needs-sheet-close', onclick: onClose },
-			t('needs.peek.close'),
-		),
+		sheetClose(onClose),
 	];
 }
 
-function follow(dom: Element, open: boolean): void {
-	const dialog = dom as HTMLDialogElement;
-	if (open && !dialog.open) dialog.showModal();
-	else if (!open && dialog.open) dialog.close();
-}
-
 export const GroupSheet: m.Component<GroupSheetAttrs> = {
-	oncreate({ dom, attrs }) {
-		follow(dom, attrs.tableN !== null);
-	},
-	onupdate({ dom, attrs }) {
-		follow(dom, attrs.tableN !== null);
-	},
 	view({ attrs }) {
 		const { tableN, onClose } = attrs;
 
 		return m(
-			'dialog.needs-sheet',
-			{
-				'aria-labelledby': 'needs-sheet-title',
-				'data-testid': 'needs-sheet',
-				oncancel: (event: Event) => {
-					event.preventDefault();
-					onClose();
-				},
-				// A press on the dimmed stage around the sheet.
-				onclick: (event: Event) => {
-					if (event.target === event.currentTarget) onClose();
-				},
-			},
+			Sheet,
+			{ open: tableN !== null, titleId: TITLE_ID, testId: 'needs-sheet', onClose },
 			tableN === null
 				? null
-				: m(
-						'.needs-sheet__body',
-						contents(
-							attrs,
-							classState.tables.find(({ n }) => n === tableN),
-						),
+				: contents(
+						attrs,
+						classState.tables.find(({ n }) => n === tableN),
 					),
 		);
 	},

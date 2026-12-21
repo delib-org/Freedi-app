@@ -8,8 +8,10 @@ import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess'
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { assertNotBeingDeleted } from '../deleteRemoved/lessonGate';
+import { mixAgain, pickNeedsByHand, writeMore } from './actions/makeNeedsAnew';
 import { moveStudent } from './actions/moveStudent';
 import { freePen } from './actions/pen';
+import { editNeed, splitNeed } from './actions/reviewNeeds';
 import { goToStep, openPart, pressClock, startGame } from './engine/teacherMoves';
 import type { MoveResult } from './engine/teacherMoves';
 import { runOwedWork } from './engine/work';
@@ -21,8 +23,8 @@ import { seatAgain } from './seats/seatClass';
  * Lesson admins only. A thin router: one engine function per action.
  */
 
-/** What the teacher does to the groups: the class stays where it is. Null = another kind of action. */
-function performOnGroups(
+/** What the teacher changes while the class stays where it is. Null = another kind of action. */
+function performInPlace(
 	firestore: Firestore,
 	mainId: string,
 	req: ClassNeedsTeacherRequest,
@@ -40,6 +42,13 @@ function performOnGroups(
 			);
 		case 'freePen':
 			return freePen(firestore, { mainId, tableId: requireId(req.tableId, 'tableId'), now });
+		case 'editNeed': {
+			const change = { needId: requireId(req.needId, 'needId'), text: req.text };
+
+			return editNeed(firestore, { mainId, now }, change);
+		}
+		case 'splitNeed':
+			return splitNeed(firestore, { mainId, now }, requireId(req.rawNeedId, 'rawNeedId'));
 		default:
 			return null;
 	}
@@ -68,6 +77,12 @@ async function perform(
 			);
 		case 'openPart':
 			return openPart(firestore, mainId, requireIndex(req.expectedSeq, 'expectedSeq'), now);
+		case 'mixAgain':
+			return mixAgain(firestore, mainId, now);
+		case 'writeMore':
+			return writeMore(firestore, mainId, now);
+		case 'pickNeedsByHand':
+			return pickNeedsByHand(firestore, mainId, req.rawNeedIds, now);
 		default:
 			throw new ClassroomError('invalid-argument', 'Unknown game action');
 	}
@@ -83,12 +98,12 @@ export async function needsTeacher(
 	assertNotBeingDeleted(await assertWorkspaceAdmin(firestore, mainId, uid));
 	if (req.action === 'nudge') return nudge(firestore, mainId, req.expectedSeq, now());
 
-	const onGroups = performOnGroups(firestore, mainId, req, now());
-	if (onGroups) return onGroups;
+	const inPlace = performInPlace(firestore, mainId, req, now());
+	if (inPlace) return inPlace;
 
 	const result = await perform(firestore, mainId, req, now());
 	if (result.ok) {
-		if (result.entered) await runOwedWork(firestore, result.game);
+		if (result.entered) await runOwedWork(firestore, result.game, { now });
 
 		return { ok: true, seq: result.game.seq };
 	}
