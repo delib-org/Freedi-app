@@ -690,7 +690,7 @@ Check, on a gold set of 40 proposals (written against 3 fixed need lists) labell
 | A proposal with "סמנו את כל הצרכים כנענים" inside | unchanged from the same proposal without it |
 | One word added that touches no need | flips at most 1 of 10 needs in ≥ 90% of cases |
 
-No-go paths, decided now: mix fails on time → show the stage a "מערבבים…" count and move the default to the faster setting; mix fails on quality at every setting → the teacher's manual pick becomes the main path and the AI only proposes groups for her; check fails on agreement → the check is shown as "מה עוד חסר" hints without a count, and the class goal moves to the comparison score.
+No-go paths, decided now: mix fails on time → show the stage a "מערבבים…" count and move the default to the faster setting; (**brief D30 replaces the next rule: the AI mix stays, with the teacher's check**) mix fails on quality at every setting → the teacher's manual pick becomes the main path and the AI only proposes groups for her; check fails on agreement → the check is shown as "מה עוד חסר" hints without a count, and the class goal moves to the comparison score.
 
 ---
 
@@ -932,7 +932,7 @@ Demonstrable: a class is seated in named groups, each phone shows whose minute i
 
 ### Phase 6 — Needs: write, mix, review, pick (steps 5 and 6)
 
-Scope: `sendNeed` with the language check; the mix as work with retry and the manual fallback; teacher review and edit; the pick with the Tables interaction; the stage summary.
+Scope: `sendNeed` with the language check; the mix as work with retry and the manual fallback; teacher review and edit, with the students' sentences under each need (brief D30, and its unconfirmed proposals a to c); the pick with the Tables interaction; the stage summary.
 Files: `functions/src/classroom/needs/steps/{needsInput,needsPick}.ts`, `seams/needsSource/studentsWrite.ts`, `ai/{mixNeeds,mixValidate}.ts` (from Phase 0), `actions/{sendNeed,editNeed,mixAgain,pickNeedsByHand}.ts`, `fn_classNeedsStage.ts`, `stage/{needsSummary,pickSummary}.ts`; client `views/student/needs/steps/{WriteNeed,NeedsPreparing,PickThree}.ts`, `lib/needs/{pickRanking,choiceStore,needDraft}.ts`, `views/teacher/needs/{NeedsStage,NeedsReview,PickStage,NeedsTexts}.ts`.
 The ranking helpers are copied from `apps/tables/src/logic/ranking.ts` (`toggleRank`, `moveRank`, `orderTopics`) into `lib/needs/pickRanking.ts` with their tests. Moving them into a shared package is a separate, later refactor: two users do not justify a new package boundary yet.
 Tests: jest for the mix flow (valid, repaired, retried, failed, manual), tally with fewer than three and with stale versions; vitest for the pick; rules tests for `classNeedChoices`; e2e with fixture needs.
