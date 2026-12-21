@@ -9,6 +9,8 @@ import { addNewCard, getFieldError, takeFocus } from './planController';
 
 export interface FieldAttrs {
 	key: string;
+	/** The element's id, for a label outside it or a link to it. */
+	id?: string;
 	label: string;
 	value: string;
 	placeholder: string;
@@ -28,6 +30,7 @@ export function field(a: FieldAttrs): m.Vnode {
 	return m(a.rows ? 'textarea' : 'input', {
 		type: a.rows ? undefined : 'text',
 		rows: a.rows,
+		id: a.id,
 		class: a.className,
 		value: a.value,
 		maxlength: a.max,

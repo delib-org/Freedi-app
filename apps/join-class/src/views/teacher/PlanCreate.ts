@@ -7,6 +7,7 @@ import { getUserState } from '@/lib/user';
 import { captureException } from '@/lib/sentry';
 import { minutesText, totalSecondsOf } from '@/lib/classroom/needsPlanTime';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
+import { renderCover } from './gameCover';
 import { OFFERED_KINDS, PLAN_KIND, newSnapshotOf, type PlanKind } from './planKinds';
 
 /**
@@ -103,8 +104,11 @@ function renderKindCard(of: PlanKind): m.Vnode {
 					failed = false;
 				},
 			}),
-			m('span.plan-kind__title', t(`classPlan.kind.${of}`)),
-			chosen ? m('span.plan-kind__chosen', t('classPlan.kind.chosen')) : null,
+			renderCover(of, 'large'),
+			m('span.plan-kind__head', [
+				m('span.plan-kind__title', t(`classPlan.kind.${of}`)),
+				chosen ? m('span.chip.chip--ready', t('classPlan.kind.chosen')) : null,
+			]),
 			m('span.plan-kind__tagline', t(`classPlan.kind.${of}.tagline`)),
 			m(
 				'ul.plan-kind__lines',
@@ -118,6 +122,22 @@ function renderKindCard(of: PlanKind): m.Vnode {
 			),
 		],
 	);
+}
+
+/** "תפקידים ותקציב" is planned and not built: it is shown so teachers know, and cannot be chosen. */
+function renderComingKind(): m.Vnode {
+	return m('.plan-kind-soon', { key: 'budget', 'data-kind-soon': 'budget' }, [
+		renderCover('budget', 'large'),
+		m('span.plan-kind__head', [
+			m('span.plan-kind__title', t('classPlan.kind.budget')),
+			m('span.chip.chip--quiet', t('classPlan.kind.soon')),
+		]),
+		m('span.plan-kind__tagline', t('classPlan.kind.budget.tagline')),
+		m(
+			'ul.plan-kind__lines',
+			['line1', 'line2', 'line3'].map((line) => m('li', t(`classPlan.kind.budget.${line}`))),
+		),
+	]);
 }
 
 export interface PlanCreateAttrs {
@@ -138,12 +158,12 @@ export const PlanCreate: m.Component<PlanCreateAttrs> = {
 				},
 			},
 			[
-				m('h2.plan-create__lead', t('classPlan.create.lead')),
+				m('h1.plan-create__lead', t('classPlan.create.lead')),
 				m('p.plan-create__sub', t('classPlan.create.sub')),
 				m(
 					'fieldset.plan-create__kinds',
 					m('legend.visually-hidden', t('classPlan.create.lead')),
-					OFFERED_KINDS.map(renderKindCard),
+					m('.plan-create__cards', [...OFFERED_KINDS.map(renderKindCard), renderComingKind()]),
 				),
 				m('.plan-create__name', [
 					m('label.teacher-home__label', { for: NAME_INPUT_ID }, t('classPlan.create.name')),
@@ -177,7 +197,7 @@ export const PlanCreate: m.Component<PlanCreateAttrs> = {
 					: null,
 				m('.plan-create__actions', [
 					m(
-						'button.btn.btn--primary',
+						'button.btn.btn--gold.btn--big',
 						{
 							type: 'submit',
 							'data-action': 'create-plan',

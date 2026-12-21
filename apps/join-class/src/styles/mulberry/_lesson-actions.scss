@@ -104,6 +104,11 @@ $fold-below: 560px;
 	transform: none;
 }
 
+// The open menu says what the button was for.
+#{$mulberry} .lesson-actions__toggle[aria-expanded='true']::after {
+	content: none;
+}
+
 // ---- the row is its own measure ---------------------------------------------------------------
 #{$mulberry} .lesson-row {
 	container: lesson-row / inline-size;
@@ -219,7 +224,6 @@ $fold-below: 560px;
 	:is(
 		.lesson-row__class,
 		.lesson-row__when,
-		.teacher-home__class-name,
 		.teacher-home__section-title
 	) {
 	display: inline-flex;
@@ -228,7 +232,7 @@ $fold-below: 560px;
 }
 
 #{$mulberry}
-	:is(.lesson-row__class, .teacher-home__class-name, .teacher-home__section-title)
+	:is(.lesson-row__class, .teacher-home__section-title)
 	> .console-icon {
 	inline-size: 0.85em;
 	block-size: 0.85em;
@@ -253,30 +257,6 @@ $fold-below: 560px;
 	}
 }
 
-// "המשך לשיעור" says "play" with its icon: the chevron would be a second arrow.
-#{$mulberry} .lesson-row--current .lesson-row__go::after {
-	content: none;
-}
-
-// ---- plan screen: one game, no card -----------------------------------------------------------
-#{$mulberry} .plan-overview__solo {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-#{$mulberry} .plan-overview__solo-name {
-	margin: 0;
-	font-size: 1rem;
-	color: var(--mul-ink-mid);
-}
-
-#{$mulberry} .plan-overview__solo-lessons {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item),
 	#{$mulberry} :is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item)::after,
@@ -290,14 +270,6 @@ $fold-below: 560px;
 		:is(.icon-btn, .lesson-actions__toggle, .lesson-actions__item, .lesson-actions__list) {
 		border: 1px solid var(--mul-border-control);
 	}
-}
-
-// ---- the class desk: a new class on the home, rename and archive on the class's page -------------
-#{$mulberry} .class-desk__head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
 }
 
 #{$mulberry} .class-desk__new,
@@ -349,6 +321,11 @@ $fold-below: 560px;
 	}
 }
 
-#{$mulberry} .teacher-home__card-tools {
-	gap: 8px;
+@media (min-width: 900px) {
+	#{$mulberry}
+		.editor-plan
+		.lesson-actions:has(.lesson-actions__item + .lesson-actions__item)
+		.lesson-actions__list {
+		inset-inline: 0 auto;
+	}
 }

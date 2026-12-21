@@ -1,13 +1,11 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import m from 'mithril';
 import { t } from '@/lib/i18n';
-import { PLAN_KIND, partsOfKind } from '../planKinds';
 import {
 	MoreOptions,
 	type MoreOptionsAttrs,
 	type PartId,
-	getShownParts,
-	setShownParts,
+	PART_IDS,
 	isMoreOpen,
 	partDomId,
 	renderIndex,
@@ -71,8 +69,6 @@ describe('MoreOptions', () => {
 });
 
 describe('renderPart and renderIndex', () => {
-	beforeEach(() => setShownParts(partsOfKind(PLAN_KIND.classic)));
-
 	it('names each part by an h2 and marks it missing or optional in words', () => {
 		const part = renderPart('question', 'missing', null);
 		const markup = JSON.stringify(part);
@@ -86,14 +82,10 @@ describe('renderPart and renderIndex', () => {
 	});
 
 	it('lists the four parts in order, with "missing" only on the question', () => {
-		setShownParts(partsOfKind(PLAN_KIND.classic));
 		const withMissing = JSON.stringify(renderIndex(new Set<PartId>(['question'])));
 		const without = JSON.stringify(renderIndex(new Set<PartId>()));
 
-		expect(getShownParts()).toEqual(['question', 'sides', 'talk', 'look']);
-		getShownParts().forEach((id, i) =>
-			expect(withMissing).toContain(`${i + 1} ${t(`plan.part.${id}`)}`),
-		);
+		PART_IDS.forEach((id, i) => expect(withMissing).toContain(`${i + 1} ${t(`plan.part.${id}`)}`));
 		expect(withMissing.match(new RegExp(t('plan.part.missing'), 'g'))).toHaveLength(1);
 		expect(without).not.toContain(t('plan.part.missing'));
 		expect(partDomId('look')).toBe('plan-part-look');

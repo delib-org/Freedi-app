@@ -1,3 +1,4 @@
+import { kindOf, type PlanKind } from './planKinds';
 import type { ClassGame } from '@freedi/shared-types';
 import { isRemoved, type PlanRow } from '@/lib/planTree';
 
@@ -12,6 +13,7 @@ import { isRemoved, type PlanRow } from '@/lib/planTree';
  *               \-> class          (a plan with one game)
  *               \-> name -> (the game screen, via createPlan)
  *   idle -> name                  (no plan can be listed)
+ *   idle -> class                 (the end of planning named the plan)
  */
 
 /** The plan list shows a name filter above this many plans (IA 8). */
@@ -38,6 +40,7 @@ export interface PickerMove {
 export interface PickerGame {
 	gameId: string;
 	title: string;
+	kind: PlanKind;
 }
 
 export const IDLE_PICKER: PickerStep = { kind: 'idle' };
@@ -120,6 +123,16 @@ export function pickGame(step: PickerStep, gameId: string): PickerMove | null {
 	return { step: { kind: 'class', planId: step.planId, gameId, viaGames: true }, focus: 'lead' };
 }
 
+/** The end of planning names the plan (and its activity): straight to the class form. */
+export function openAt(planId: string, games: readonly PickerGame[], gameId?: string): PickerMove {
+	const at: PickerStep = { kind: 'plan' };
+	const picked = pickPlan(at, planId, games);
+	if (picked?.step.kind !== 'game' || !gameId) return picked ?? { step: at, focus: 'lead' };
+	if (!games.some((game) => game.gameId === gameId)) return picked;
+
+	return pickGame(picked.step, gameId) ?? picked;
+}
+
 /** "+ תוכנית משחק חדשה" at the end of the plan list. */
 export function chooseNewPlan(step: PickerStep): PickerMove | null {
 	if (step.kind !== 'plan') return null;
@@ -147,5 +160,7 @@ export function stepBack(step: PickerStep): PickerMove {
 
 /** The games a plan offers to start a lesson from: a removed game is neither shown nor startable. */
 export function pickerGames(list: readonly ClassGame[]): PickerGame[] {
-	return list.filter((g) => !isRemoved(g)).map((g) => ({ gameId: g.gameId, title: g.title }));
+	return list
+		.filter((g) => !isRemoved(g))
+		.map((g) => ({ gameId: g.gameId, title: g.title, kind: kindOf(g.snapshot) }));
 }

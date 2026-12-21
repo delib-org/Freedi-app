@@ -1,5 +1,4 @@
 import m from 'mithril';
-import { iconLabel } from './ConsoleIcon';
 import { resetLessonActions } from './LessonActions';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
@@ -14,17 +13,22 @@ import { ensurePlan, writeGame } from '@/lib/classPlans';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { gamePathOf } from '@/lib/lessonLinks';
 import { buildPlanRows, FILTER_NO_CLASS, type PlanRow } from '@/lib/planTree';
-import { currentLessons, listedLessons } from '@/lib/teacherHomeLists';
+import { everyGame } from '@/lib/allGames';
+import { homeGames } from '@/lib/teacherHomeLists';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
-import { buildRemoved } from '@/lib/removedItems';
+import { buildRemoved, removedPlayed } from '@/lib/removedItems';
+import { AllGames } from './AllGames';
 import { ConfirmDialog } from './ConfirmDialog';
 import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
-import { renderClasses, renderCurrent, renderRecent } from './homeSections';
-import { PLANNING_PATH, TeacherDoors } from './TeacherDoors';
+import { renderContinueBanner } from './ContinueBanner';
+import { renderCover } from './gameCover';
+import { renderClasses, renderGames } from './homeSections';
+import { PLANNING_PATH } from './TeacherDoors';
 import { TeacherHomeHeader } from './TeacherHomeHeader';
-import { countOfPlan, refreshCounts, removedGamesByPlan } from './planGamesCache';
+import { planFactsOf } from './planRowFacts';
+import { countOfPlan, gamesOfPlan, refreshCounts, removedGamesByPlan } from './planGamesCache';
 import { configureCreate, onPageEscape, resetCreate } from './HomeCreate';
 import {
 	closeLessonPicker,
@@ -33,8 +37,9 @@ import {
 	back as pickerBack,
 	openLessonPicker,
 	renderPicker,
+	type PlanToStart,
 } from './LessonPicker';
-import { preferClass } from './ClassForm';
+import { preferClass } from './classFormState';
 import { openClassDesk } from './ClassDesk';
 
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
@@ -46,6 +51,8 @@ let currentRows: PlanRow[] = [];
  * class chosen, once the library is read. `__none` stands for "בלי כיתה".
  */
 let startFor: string | null = null;
+/** `/t?start=<planId>&game=<gameId>` (the end of planning): open "עם איזו כיתה משחקים?" for it. */
+let startPlan: PlanToStart | null = null;
 /** Ids of the plan and first game being made; kept until it succeeds so a retry reuses them. */
 let pendingIds: { planId: string; gameId: string } | null = null;
 
@@ -69,49 +76,64 @@ async function createPlan(title: string): Promise<string> {
 	return gamePathOf(ids.planId, ids.gameId);
 }
 
-/** "+ שיעור עם כיתה": the picker under the toolbar; it drops the plan name form. */
-function openAddLesson(): void {
+/** "משחק עם כיתה": the picker at the top of the page; it drops the plan name form. */
+function openAddLesson(plan?: PlanToStart): void {
 	resetCreate();
-	openLessonPicker({ rows: currentRows, countOf: (id) => countOfPlan(id) });
+	openLessonPicker(
+		{
+			rows: currentRows,
+			countOf: (id) => countOfPlan(id),
+			kindOf: (id) => planFactsOf('', gamesOfPlan(id))?.kind,
+		},
+		plan,
+	);
+}
+
+/** Opens the picker the address asks for, once: Back or a reload must not open it again. */
+function startFromAddress(): void {
+	if (startFor === null && startPlan === null) return;
+	const shown = withArchivedHere(library.plans, library.lessons);
+	currentRows = buildPlanRows(shown.lessons, shown.plans);
+	if (startFor !== null) preferClass(startFor === FILTER_NO_CLASS ? null : startFor);
+	const plan = startPlan ?? undefined;
+	startFor = null;
+	startPlan = null;
+	window.history.replaceState(window.history.state, '', '/t');
+	if (currentRows.length > 0) openAddLesson(plan);
 }
 
 /**
- * The way to start. It hides while the picker's form is open (the form has its own buttons).
- * "A game with a class" is the page's main action only when there is no current game: with
- * one, the solid button is "המשך למשחק" on its card. Planning a new game lives on its own door,
- * "תכנון משחק" (`/t/plans`).
+ * The top of the page: what is asked here, and the gold "משחק עם כיתה". The button hides while the
+ * picker is open (it has its own buttons) and when there is nothing planned to start from.
  */
-function renderToolbar(hasCurrent: boolean): m.Children {
-	const formOpen = isPickerOpen();
-
-	return [
-		formOpen
-			? null
-			: m('.teacher-home__toolbar', [
-					m(
-						'button.btn.btn--icon.teacher-home__new-lesson',
-						{
-							type: 'button',
-							class: hasCurrent ? 'btn--secondary teacher-home__new-lesson--quiet' : 'btn--primary',
-							'data-action': 'add-lesson',
-							onclick: () => openAddLesson(),
-						},
-						iconLabel('plus', t('teacher.lesson.new')),
-					),
-				]),
-		isPickerOpen() ? m('.teacher-home__create', renderPicker()) : null,
-	];
+function renderHead(canStart: boolean): m.Vnode {
+	return m('header.page-head', [
+		m('.page-head__words', [
+			m('h1.teacher-home__title', t('teacher.home.heading')),
+			m('p.page-head__sub', t(canStart ? 'teacher.home.sub' : 'teacher.home.how')),
+		]),
+		canStart && !isPickerOpen()
+			? m(
+					'button.btn.btn--gold.teacher-home__new-lesson',
+					{ type: 'button', 'data-action': 'add-lesson', onclick: () => openAddLesson() },
+					t('teacher.lesson.new'),
+				)
+			: null,
+	]);
 }
 
 /** No game was planned yet: one line and a way to "תכנון משחק" (planning IA 7.2). */
 function renderNoPlans(): m.Vnode {
-	return m('section.teacher-home__no-plans', [
-		m('p.teacher-home__empty', t('teacher.home.no_plans')),
-		m(
-			m.route.Link,
-			{ class: 'btn btn--primary btn--icon', href: PLANNING_PATH, 'data-action': 'go-planning' },
-			iconLabel('plus', t('teacher.nav.planning')),
-		),
+	return m('section.first-game', [
+		renderCover('needs', 'large'),
+		m('.first-game__words', [
+			m('p.first-game__lead', t('teacher.home.no_plans')),
+			m(
+				m.route.Link,
+				{ class: 'btn btn--gold', href: `${PLANNING_PATH}?new=1`, 'data-action': 'go-planning' },
+				t('classPlan.new'),
+			),
+		]),
 	]);
 }
 
@@ -120,19 +142,20 @@ function renderLists(rows: PlanRow[]): m.Children {
 		return m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') });
 	}
 	const archive = renderArchiveSection(
-		buildRemoved(library.lessons, library.plans, removedGamesByPlan()),
-		library.lessons,
+		removedPlayed(buildRemoved(library.lessons, library.plans, removedGamesByPlan())),
+		{ entries: library.lessons, withClasses: true },
 	);
 	// No plans yet: nothing to start from; the way on is the planning door.
-	if (rows.length === 0) return [renderNoPlans(), archive];
+	if (rows.length === 0) return [renderNoPlans(), renderClasses([]), archive];
 	const shown = withArchivedHere(library.plans, library.lessons);
-	const listed = listedLessons(shown.lessons, shown.plans);
+	const listed = everyGame(shown.lessons);
 	const now = Date.now();
+	const games = homeGames(listed, now);
 
 	return [
-		renderCurrent(listed, now),
-		renderToolbar(currentLessons(listed, now).length > 0),
-		renderRecent(listed, now),
+		isPickerOpen() ? m('.teacher-home__create', renderPicker()) : null,
+		games.banner ? renderContinueBanner(games.banner) : null,
+		renderGames(games, now, listed.length),
 		renderClasses(listed),
 		archive,
 	];
@@ -164,6 +187,8 @@ export const TeacherHome: m.Component = {
 			createCopy: () => Promise.reject(new Error('a plan has no copy form')),
 		});
 		startFor = m.route.param('for') || null;
+		const startId = m.route.param('start');
+		startPlan = startId ? { planId: startId, gameId: m.route.param('game') } : null;
 		resetArchiveState();
 		resetLessonActions();
 		resetDeleteState();
@@ -176,15 +201,7 @@ export const TeacherHome: m.Component = {
 		unsub = watchLibrary(uid, (next) => {
 			library = next;
 			refreshCounts(buildPlanRows(next.lessons, next.plans));
-			if (startFor !== null && next.ready) {
-				const shown = withArchivedHere(next.plans, next.lessons);
-				currentRows = buildPlanRows(shown.lessons, shown.plans);
-				preferClass(startFor === FILTER_NO_CLASS ? null : startFor);
-				startFor = null;
-				// used once: Back or a reload must not open the picker again
-				window.history.replaceState(window.history.state, '', '/t');
-				if (currentRows.length > 0) openAddLesson();
-			}
+			if (next.ready) startFromAddress();
 			m.redraw();
 		});
 	},
@@ -205,12 +222,11 @@ export const TeacherHome: m.Component = {
 		const emptyState = library.ready && rows.length === 0;
 
 		return m('.teacher-home', { onkeydown: (e: KeyboardEvent) => onEscape(e) }, [
-			m(TeacherHomeHeader),
+			m(TeacherHomeHeader, { current: 'games' }),
 			m('main.teacher-home__body', [
-				m(TeacherDoors, { current: 'games' }),
-				m('h1.teacher-home__title', t('teacher.home.title')),
-				emptyState ? m('p.teacher-home__how', t('teacher.home.how')) : null,
-				renderLists(rows),
+				library.ready && m.route.param('all') === '1'
+					? m(AllGames, { lessons: shown.lessons, plans: library.plans })
+					: [renderHead(!emptyState), renderLists(rows)],
 				renderArchiveAnnouncer(),
 			]),
 			m(WizColFooter),

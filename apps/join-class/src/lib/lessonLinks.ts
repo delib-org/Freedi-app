@@ -80,3 +80,8 @@ export function gamePathOf(planId: string, gameId: string): string {
 export function classPathOf(classId: string): string {
 	return `/t/classes/${encodeURIComponent(classId)}`;
 }
+
+/** "משחקים" with "עם איזו כיתה משחקים?" open for this activity: the one way from planning to playing. */
+export function startPathOf(planId: string, gameId: string): string {
+	return `/t?start=${planId}&game=${gameId}`;
+}

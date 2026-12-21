@@ -11,7 +11,7 @@ import { lookSummary } from './planPartSummaries';
 /** "4. Language and look": both are rare for a Hebrew class, so the whole part is one
  *  closed group whose summary shows the current language and look. */
 
-function languageField(): m.Vnode {
+export function languageField(): m.Vnode {
 	const value = fieldValue(LANGUAGE_KEY, savedLessonLanguage());
 
 	return m('.plan-details__language', [

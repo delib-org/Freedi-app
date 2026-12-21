@@ -28,6 +28,17 @@ describe('the planning words', () => {
 		}
 	});
 
+	it('name the editor in all seven languages, with the same slots', async () => {
+		const { default: editorHe } = await import('../locales/needsEditor/he');
+		for (const code of Object.keys(LANGUAGES)) {
+			const { default: words } = await import(`../locales/needsEditor/${code}.ts`);
+			expect(Object.keys(words).sort(), code).toEqual(Object.keys(editorHe).sort());
+			for (const [key, text] of Object.entries(editorHe)) {
+				expect(slots(words[key]), `${code} ${key}`).toEqual(slots(text));
+			}
+		}
+	});
+
 	it('call this kind of game what the game itself calls it', async () => {
 		for (const code of ['he', ...Object.keys(LANGUAGES)]) {
 			const { default: words } = await import(`../locales/needs/${code}.ts`);
@@ -50,7 +61,7 @@ describe('the planning words', () => {
 
 	it('reach the teacher dictionary, and win over the older words of the same name', () => {
 		expect(teacherHe['classPlan.ready']).toBe(he['classPlan.ready']);
-		expect(teacherNl['plan.steps.total']).toBe(nl['plan.steps.total']);
+		expect(teacherNl['plan.steps.fits']).toBe(nl['plan.steps.fits']);
 		expect(teacherHe['teacher.home.title']).toBe('משחקים');
 	});
 

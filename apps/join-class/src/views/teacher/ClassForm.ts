@@ -3,269 +3,88 @@ import {
 	CLASS_NAME_MAX_LENGTH,
 	LESSON_EXTRA_TITLE_MAX_LENGTH,
 	cleanClassName,
-	cleanExtraTitle,
 	composeLessonName,
-	getRandomUID,
 	lessonNameBase,
+	needsRulesOf,
 } from '@freedi/shared-types';
 import { ACCESS_REQUEST_PATH } from '@/lib/accessRequestPath';
 import { t } from '@/lib/i18n';
-import { startLesson } from '@/lib/lesson';
-import { DEFAULT_CLASS_SIZE } from '@/lib/classroom/classSize';
-import { writeClassSizeOnNewLesson } from '@/lib/classroom/classSizeApi';
-import { rememberUnsavedClassSize } from './classSizeActions';
-import { getUserState } from '@/lib/user';
-import type { Unsubscribe } from '@/lib/firebase';
-import { loadTeacherClasses, type TeacherClass } from '@/lib/teacherClasses';
-import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
-import { startFailureOf, type StartFailure } from './startFailure';
-import { loadGameWithTitle } from '@/lib/classPlans';
-import { planStateOf, type PlanState } from './planReadinessView';
-import { goToPart } from './planParts';
-import { getGame } from './planSource';
-import { PlanStateLine } from './PlanStateLine';
-import { captureException } from '@/lib/sentry';
+import { gamePathOf } from '@/lib/lessonLinks';
+import { chosenOptionId, resolveClass } from './classChoice';
 import {
-	chosenOptionId,
-	classOptions,
-	defaultClassName,
-	resolveClass,
-	type ClassOption,
-} from './classChoice';
+	changeStudents,
+	closeClassForm,
+	focusClassField,
+	formOptions,
+	formState,
+	isFormReady,
+	isTypingClass,
+	loadFormClasses,
+	pickClass,
+	refusesStart,
+	setExtraText,
+	setStudentsText,
+	studentsCount,
+	submitClassForm,
+	typeClass,
+	type GameToStart,
+} from './classFormState';
+import { kindOf, PLAN_KIND } from './planKinds';
+import { gapHref, planStateOf, type PlanState } from './planReadinessView';
+import { PlanStateLine } from './PlanStateLine';
+import type { StartFailure } from './startFailure';
 
 /**
- * "+ שיעור עם כיתה" (docs/ia/join-class-teacher-home.md 13): "איזו כיתה?" is one typed name,
- * opened with the class of her most recent lesson, with her classes under it as pills. A name
- * that matches a school class of hers is that class; any other is a class of her own. Then an
- * optional extra title, and the lesson's name as the server will compose it:
- * "<plan> - <class> - <extra>". Then the teacher lands on the console at Waiting, with the code.
- *
- * One form is open at a time, keyed by the game it plays. `newMainId` is made when
- * the form opens and kept until it succeeds or closes, so a retry after a failure
- * returns the lesson the server already made instead of a second one.
+ * "עם איזו כיתה משחקים?" (docs/ia/join-class-teacher-home.md 13, board 5): her classes as pills
+ * with the class of her most recent game chosen, "כיתה אחרת" for a typed name (a name that matches
+ * a school class of hers is that class), how many students, an optional extra title that joins the
+ * game's name, and the gold start. Then the teacher lands on the console, with the code.
  */
 
-type ClassesLoad = 'loading' | 'ready' | 'error';
-
-const EMPTY_LIBRARY: TeacherLibrary = { plans: [], lessons: [], ready: false };
-
-let openGameId: string | null = null;
-let classes: TeacherClass[] = [];
-let classesLoad: ClassesLoad = 'loading';
-let library: TeacherLibrary = EMPTY_LIBRARY;
-let stopLibrary: Unsubscribe | null = null;
-/** What the teacher sees in "איזו כיתה?". */
-let classText = '';
-/** True once the field got its opening name, or she typed: it is not filled again. */
-let classSettled = false;
-/** She pressed "יצירה" with no class name. */
-let classMissing = false;
-let extraText = '';
-let newMainId = '';
-let openGameTitle = '';
-/** What the teacher typed for "how many students"; empty counts as the default. */
-let studentsText = '';
-let busy = false;
-let failure: StartFailure | null = null;
-/** What the game on the form still lacks (a needs game); null until read, or when it cannot be read. */
-let gate: PlanState | null = null;
-/**
- * The class the teacher came from ("+ שיעור עם כיתה" on a class screen): in the field already
- * when the form opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
- */
-let preferredClass: string | null | undefined;
-
-export function preferClass(classId: string | null | undefined): void {
-	preferredClass = classId;
-}
-
-export function isClassFormOpen(gameId: string): boolean {
-	return openGameId === gameId;
-}
-
-function options(): ClassOption[] {
-	return classOptions(classes, library.lessons);
-}
-
-/** Once her classes and her lessons are both read, the field opens with its name (once). */
-function settleClass(): void {
-	if (classSettled || classesLoad !== 'ready' || !library.ready) return;
-	classText = defaultClassName(options(), preferredClass);
-	classSettled = true;
-}
-
-async function loadClasses(): Promise<void> {
-	const uid = getUserState().user?.uid;
-	classesLoad = 'loading';
-	if (!uid) {
-		classesLoad = 'error';
-
-		return;
-	}
-	try {
-		classes = await loadTeacherClasses(uid);
-		classesLoad = 'ready';
-		settleClass();
-	} catch (err) {
-		captureException(err, { operation: 'classForm.loadClasses' });
-		// a typed name cannot be checked against her school classes: the form waits for a retry
-		classesLoad = 'error';
-	} finally {
-		m.redraw();
-	}
-}
-
-function watchLessons(): void {
-	stopLibrary?.();
-	stopLibrary = null;
-	const uid = getUserState().user?.uid;
-	if (!uid) return;
-	stopLibrary = watchLibrary(uid, (next) => {
-		library = next;
-		settleClass();
-		m.redraw();
-	});
-}
-
-/** Whether the form must refuse: a needs game that is not ready cannot start (planning IA 6). */
-export function refusesStart(state: PlanState | null): boolean {
-	return state !== null && state.applies && !state.ready;
-}
-
-/** The game that is open in the editor is judged as it is now; any other, as it was read. */
-function gateNow(gameId: string): PlanState | null {
-	const game = getGame();
-
-	return game?.gameId === gameId ? planStateOf(game.title, game.snapshot) : gate;
-}
-
-/** Nobody waits for this: the form is there at once, and a refusal takes its place. The server refuses too. */
-async function loadGate(planId: string, gameId: string): Promise<void> {
-	gate = null;
-	try {
-		const found = await loadGameWithTitle(planId, gameId);
-		if (openGameId !== gameId) return;
-		gate = found ? planStateOf(found.title, found.snapshot) : null;
-	} catch (err) {
-		captureException(err, { operation: 'classForm.loadGate', planId, gameId });
-	} finally {
-		m.redraw();
-	}
-}
-
-export function openClassForm(gameId: string, gameTitle: string, planId?: string): void {
-	if (openGameId === gameId) return;
-	openGameId = gameId;
-	if (planId) void loadGate(planId, gameId);
-	else gate = null;
-	openGameTitle = gameTitle;
-	classText = '';
-	classSettled = false;
-	classMissing = false;
-	extraText = '';
-	studentsText = '';
-	newMainId = getRandomUID();
-	busy = false;
-	failure = null;
-	classes = [];
-	// before the library answers (it may at once): the field waits for her classes of this opening
-	classesLoad = 'loading';
-	library = EMPTY_LIBRARY;
-	watchLessons();
-	void loadClasses();
-	m.redraw();
-}
-
-export function closeClassForm(): void {
-	openGameId = null;
-	gate = null;
-	busy = false;
-	failure = null;
-	stopLibrary?.();
-	stopLibrary = null;
-}
-
-function focusClassField(): void {
-	document.querySelector<HTMLInputElement>('#class-form-class')?.focus();
-}
-
-async function submit(planId: string, gameId: string): Promise<void> {
-	if (busy || classesLoad !== 'ready') return;
-	const choice = resolveClass(classText, classes);
-	if (!choice) {
-		classMissing = true;
-		m.redraw.sync();
-		focusClassField();
-
-		return;
-	}
-	busy = true;
-	failure = null;
-	m.redraw();
-	try {
-		const id = await startLesson({
-			planId,
-			gameId,
-			classId: choice.classId,
-			className: choice.className,
-			extraTitle: cleanExtraTitle(extraText),
-			newMainId,
-		});
-		// The lesson is open and has no ratings yet; if N cannot be written the
-		// lesson still opens and the console says so, with a retry.
-		try {
-			await writeClassSizeOnNewLesson(id, studentsText);
-		} catch (err) {
-			captureException(err, { operation: 'classForm.writeClassSize', planId, gameId });
-			rememberUnsavedClassSize(id, studentsText);
-		}
-		closeClassForm();
-		m.route.set(`/t/${id}`);
-	} catch (err) {
-		captureException(err, { operation: 'classForm.startLesson', planId, gameId });
-		failure = startFailureOf(err);
-	} finally {
-		busy = false;
-		m.redraw();
-	}
-}
-
-function setClassText(text: string): void {
-	classText = text;
-	classSettled = true;
-	classMissing = false;
-}
-
-/** Her classes as choice pills: a press puts the name in the field. */
 function classPills(): m.Children {
-	const list = options();
-	if (list.length === 0) return null;
-	const chosen = chosenOptionId(classText, list);
+	const { busy, classText } = formState();
+	const options = formOptions();
+	if (options.length === 0) return null;
+	const chosen = chosenOptionId(classText, options);
 
-	return m(
-		'.class-form__pills',
-		{ role: 'group', 'aria-label': t('teacher.lesson.class_yours') },
-		list.map((option) =>
+	return m('.class-form__pills', { role: 'group', 'aria-labelledby': 'class-form-title' }, [
+		options.map((option) =>
 			m(
 				'button.class-form__pill',
 				{
 					key: option.id,
 					type: 'button',
 					disabled: busy,
-					'aria-pressed': chosen === option.id ? 'true' : 'false',
+					'aria-pressed': !isTypingClass() && chosen === option.id ? 'true' : 'false',
 					'data-class': option.id,
-					onclick: () => setClassText(option.name),
+					onclick: () => pickClass(option.name),
 				},
 				m('bdi', { dir: 'auto' }, option.name),
 			),
 		),
-	);
+		m(
+			'button.class-form__pill.class-form__pill--other',
+			{
+				type: 'button',
+				disabled: busy,
+				'aria-pressed': isTypingClass() ? 'true' : 'false',
+				'data-action': 'other-class',
+				onclick: () => {
+					typeClass('');
+					focusClassField();
+				},
+			},
+			t('teacher.lesson.class_other'),
+		),
+	]);
 }
 
-/** "איזו כיתה?": one typed name, required; her classes under it. */
-function classField(): m.Vnode {
+function classNameField(): m.Children {
+	if (!isTypingClass()) return null;
+	const { busy, classMissing, classText } = formState();
+
 	return m('.class-form__field', [
-		m('label.teacher-home__label', { for: 'class-form-class' }, t('teacher.lesson.class_label')),
+		m('label.teacher-home__label', { for: 'class-form-class' }, t('teacher.classes.name_label')),
 		m('input.teacher-home__input.class-form__class-input', {
 			id: 'class-form-class',
 			type: 'text',
@@ -279,7 +98,7 @@ function classField(): m.Vnode {
 			'aria-invalid': classMissing ? 'true' : undefined,
 			'aria-describedby': classMissing ? 'class-form-class-error' : undefined,
 			'data-field': 'class-name',
-			oninput: (e: Event) => setClassText((e.target as HTMLInputElement).value),
+			oninput: (e: Event) => typeClass((e.target as HTMLInputElement).value),
 		}),
 		classMissing
 			? m(
@@ -288,14 +107,85 @@ function classField(): m.Vnode {
 					t('teacher.lesson.class_invalid'),
 				)
 			: null,
-		classPills(),
 	]);
 }
 
-/** "כותרת נוספת": optional, added to the end of the lesson's name. */
-function extraField(): m.Vnode {
-	return m('.class-form__field', [
-		m('label.teacher-home__label', { for: 'class-form-extra' }, t('teacher.lesson.extra_label')),
+function stepButton(by: 1 | -1): m.Vnode {
+	return m(
+		'button.stepper__button',
+		{
+			type: 'button',
+			disabled: formState().busy || (by < 0 && studentsCount() <= 1),
+			'aria-label': t(by > 0 ? 'teacher.lesson.students_more' : 'teacher.lesson.students_fewer'),
+			onclick: () => changeStudents(by),
+		},
+		by > 0 ? '+' : '−',
+	);
+}
+
+/** "10 קבוצות של 3": what the number means in a needs game, whose group size is a rule of the plan. */
+function groupsText(game: GameToStart | null): string {
+	if (!game || kindOf(game.snapshot) !== PLAN_KIND.needs) return '';
+	const size = needsRulesOf(game.snapshot.settings).tableSize;
+	const groups = Math.max(1, Math.floor(studentsCount() / size));
+
+	return groups === 1
+		? t('teacher.lesson.groups_one', { size })
+		: t('teacher.lesson.groups', { n: groups, size });
+}
+
+/** Asked after the class. The number is what the class's scores are counted out of. */
+function studentsField(game: GameToStart | null): m.Vnode {
+	return m('.class-form__students', [
+		m(
+			'label.class-form__question',
+			{ for: 'class-form-students' },
+			t('teacher.lesson.students_label'),
+		),
+		m('.class-form__students-row', [
+			m('.stepper', [
+				stepButton(-1),
+				m('input.stepper__value', {
+					id: 'class-form-students',
+					type: 'number',
+					inputmode: 'numeric',
+					min: '1',
+					step: '1',
+					value: formState().studentsText,
+					placeholder: String(studentsCount()),
+					disabled: formState().busy,
+					'data-field': 'class-size',
+					oninput: (e: Event) => setStudentsText((e.target as HTMLInputElement).value),
+				}),
+				stepButton(1),
+			]),
+			m('p.class-form__help', { role: 'status' }, groupsText(game)),
+		]),
+	]);
+}
+
+/** The name the game will carry, as the server composes it. Information, not a field. */
+function namePreview(planId: string): m.Vnode {
+	const { library, gameTitle, classText, classes, extraText } = formState();
+	const planTitle = library.plans.find((p) => p.planId === planId)?.title ?? '';
+	const name = composeLessonName(
+		lessonNameBase(planTitle, gameTitle),
+		resolveClass(classText, classes)?.className ?? cleanClassName(classText),
+		extraText,
+	);
+
+	return m('p.class-form__name', { 'data-field': 'lesson-name' }, [
+		m('span.class-form__name-label', `${t('teacher.lesson.name_label')}: `),
+		m('bdi.class-form__name-value', { dir: 'auto' }, name),
+	]);
+}
+
+/** "כותרת נוספת": optional and rare, so it waits behind its own name, with the full name under it. */
+function extraField(planId: string): m.Vnode {
+	const { busy, extraText } = formState();
+
+	return m('details.class-form__more', [
+		m('summary.class-form__more-toggle', t('teacher.lesson.extra_label')),
 		m('input.teacher-home__input', {
 			id: 'class-form-extra',
 			type: 'text',
@@ -303,103 +193,109 @@ function extraField(): m.Vnode {
 			value: extraText,
 			maxlength: LESSON_EXTRA_TITLE_MAX_LENGTH,
 			placeholder: t('teacher.lesson.extra_placeholder'),
+			'aria-label': t('teacher.lesson.extra_label'),
 			autocomplete: 'off',
 			disabled: busy,
 			'data-field': 'extra-title',
-			oninput: (e: Event) => {
-				extraText = (e.target as HTMLInputElement).value;
-			},
+			oninput: (e: Event) => setExtraText((e.target as HTMLInputElement).value),
 		}),
+		namePreview(planId),
 	]);
 }
 
-/** The name the lesson will carry, as the server composes it. Information, not a field. */
-function previewName(planTitle: string): string {
-	const choice = resolveClass(classText, classes);
+const FAILURE_KEY: Record<StartFailure, string> = {
+	not_approved: 'teacher.lesson.not_approved',
+	not_ready: 'classPlan.start_not_ready',
+	not_yours: 'teacher.copy.not_yours',
+	failed: 'teacher.copy.failed',
+};
 
-	return composeLessonName(
-		lessonNameBase(planTitle, openGameTitle),
-		choice?.className ?? cleanClassName(classText),
-		extraText,
+function renderFailure(failure: StartFailure | null): m.Children {
+	if (!failure) return null;
+
+	return m('.class-form__error', { role: 'alert' }, [
+		m('span', t(FAILURE_KEY[failure])),
+		failure === 'not_approved'
+			? m(
+					m.route.Link,
+					{ class: 'btn btn--tertiary btn--small', href: ACCESS_REQUEST_PATH },
+					t('access.title'),
+				)
+			: null,
+	]);
+}
+
+function renderClassesError(): m.Children {
+	if (formState().classesLoad !== 'error') return null;
+
+	return m('.class-form__error', { role: 'alert' }, [
+		m('span', t('teacher.copy.failed')),
+		m(
+			'button.btn.btn--tertiary.btn--small',
+			{ type: 'button', onclick: () => void loadFormClasses() },
+			t('plan.error.retry'),
+		),
+	]);
+}
+
+function cancelButton(onBack?: () => void): m.Vnode {
+	return m(
+		'button.btn.btn--tertiary',
+		{
+			type: 'button',
+			disabled: formState().busy,
+			onclick: () => {
+				closeClassForm();
+				onBack?.();
+			},
+		},
+		t('teacher.new.cancel'),
 	);
 }
 
-function namePreview(planId: string): m.Vnode {
-	const planTitle = library.plans.find((p) => p.planId === planId)?.title ?? '';
-
-	return m('p.class-form__name', { 'data-field': 'lesson-name' }, [
-		m('span.class-form__name-label', `${t('teacher.lesson.name_label')}: `),
-		m('bdi.class-form__name-value', { dir: 'auto' }, previewName(planTitle)),
-	]);
-}
-
-/** "כמה תלמידים בכיתה?": after the class choice; empty counts as the default. */
-function studentsField(): m.Vnode {
-	return m('.class-form__students', [
-		m(
-			'label.teacher-home__label',
-			{ for: 'class-form-students' },
-			t('teacher.lesson.students_label'),
-		),
-		m('input.teacher-home__input.class-form__students-input', {
-			id: 'class-form-students',
-			type: 'number',
-			inputmode: 'numeric',
-			min: '1',
-			step: '1',
-			value: studentsText,
-			placeholder: String(DEFAULT_CLASS_SIZE),
-			disabled: busy,
-			'data-field': 'class-size',
-			'aria-describedby': 'class-form-students-help',
-			oninput: (e: Event) => {
-				studentsText = (e.target as HTMLInputElement).value;
-			},
-		}),
-		m(
-			'p.class-form__help#class-form-students-help',
-			t('teacher.lesson.students_hint', { count: DEFAULT_CLASS_SIZE }),
-		),
-	]);
-}
-
-function failureText(kind: StartFailure): string {
-	if (kind === 'not_approved') return t('teacher.lesson.not_approved');
-	if (kind === 'not_ready') return t('classPlan.start_not_ready');
-
-	return kind === 'not_yours' ? t('teacher.copy.not_yours') : t('teacher.copy.failed');
-}
-
 /** The plan lacks something: the form says what, with a way to each, instead of a start that cannot work. */
-function renderRefusal(
-	planId: string,
-	gameId: string,
-	state: PlanState | null,
-	onBack?: () => void,
-): m.Vnode {
+function renderRefusal(attrs: ClassFormAttrs, state: PlanState): m.Vnode {
+	const { planId, gameId } = attrs;
+
 	return m('.class-form.class-form--refused', { 'data-testid': 'start-refused' }, [
 		m('p.class-form__lead', t('classPlan.start_refused')),
-		// In the editor a gap opens its part each time; from the plan page it leads into the editor.
-		state
-			? m(
-					PlanStateLine,
-					getGame()?.gameId === gameId ? { state, onPart: goToPart } : { state, planId, gameId },
-				)
-			: null,
+		m(PlanStateLine, { state, planId, gameId }),
 		m('.class-form__actions', [
 			m(
-				'button.btn.btn--tertiary',
+				m.route.Link,
 				{
-					type: 'button',
-					onclick: () => {
-						closeClassForm();
-						onBack?.();
-					},
+					class: 'btn btn--gold',
+					href: state.lines[0]
+						? gapHref(planId, gameId, state.lines[0])
+						: gamePathOf(planId, gameId),
+					'data-action': 'continue-plan',
 				},
-				t('teacher.new.cancel'),
+				t('classPlan.continue'),
 			),
+			cancelButton(attrs.onBack),
 		]),
 	]);
+}
+
+function startWords(): string {
+	const { busy, classText } = formState();
+	if (busy) return t('teacher.lesson.busy');
+	const name = cleanClassName(classText);
+
+	return name === '' ? t('teacher.lesson.open') : t('teacher.lesson.open_for', { class: name });
+}
+
+function startHint(game: GameToStart | null): string {
+	const code = t('teacher.lesson.code_hint');
+	if (!game || kindOf(game.snapshot) !== PLAN_KIND.needs) return code;
+
+	return `${code} ${t('teacher.lesson.clock_hint', { button: t('needs.bar.start') })}`;
+}
+
+/** Opened from a button far away: bring it into view. */
+function scrollToForm(dom: Element): void {
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	dom.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
 }
 
 export interface ClassFormAttrs {
@@ -411,80 +307,46 @@ export interface ClassFormAttrs {
 
 export const ClassForm: m.Component<ClassFormAttrs> = {
 	view({ attrs }) {
-		const { planId, gameId, onBack } = attrs;
+		const { planId, gameId } = attrs;
+		const { openGameId, busy, failure, classesLoad } = formState();
 		if (openGameId !== gameId) return null;
-		const state = gateNow(gameId);
-		if (refusesStart(state)) return renderRefusal(planId, gameId, state, onBack);
-		const loading = classesLoad === 'loading' || (classesLoad === 'ready' && !library.ready);
-		const ready = classesLoad === 'ready' && library.ready;
+		const game = formState().game;
+		const state = game ? planStateOf(game.title, game.snapshot) : null;
+		if (state && refusesStart(state)) return renderRefusal(attrs, state);
+		const ready = isFormReady();
 
 		return m(
 			'form.class-form',
 			{
 				novalidate: true,
+				'aria-labelledby': 'class-form-title',
 				'aria-busy': busy ? 'true' : undefined,
-				// opened from a button far away (the game screen's fixed bar): bring it into view
-				oncreate: (vn: m.VnodeDOM) => {
-					const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-					(vn.dom as HTMLElement).scrollIntoView({
-						block: 'center',
-						behavior: reduced ? 'auto' : 'smooth',
-					});
-				},
+				oncreate: (vn: m.VnodeDOM) => scrollToForm(vn.dom),
 				onsubmit: (e: Event) => {
 					e.preventDefault();
-					void submit(planId, gameId);
+					void submitClassForm(planId, gameId);
 				},
 			},
 			[
-				loading ? m('p.class-form__lead', t('plan.loading')) : null,
-				classesLoad === 'error'
-					? m('.class-form__error', { role: 'alert' }, [
-							m('span', t('teacher.copy.failed')),
-							m(
-								'button.btn.btn--tertiary.btn--small',
-								{ type: 'button', onclick: () => void loadClasses() },
-								t('plan.error.retry'),
-							),
-						])
-					: null,
-				ready ? [classField(), extraField(), namePreview(planId), studentsField()] : null,
+				m('h2.class-form__title', { id: 'class-form-title' }, t('teacher.lesson.class_label')),
+				!ready && classesLoad !== 'error' ? m('p.class-form__lead', t('plan.loading')) : null,
+				renderClassesError(),
+				ready ? [classPills(), classNameField(), studentsField(game), extraField(planId)] : null,
 				m('.class-form__actions', [
 					m(
-						'button.btn.btn--primary',
+						'button.btn.btn--gold.btn--big.class-form__start',
 						{
 							type: 'submit',
 							'data-action': 'start-lesson',
 							disabled: busy || !ready,
 							'aria-busy': busy ? 'true' : undefined,
 						},
-						busy ? t('teacher.lesson.busy') : t('teacher.new.create'),
+						startWords(),
 					),
-					m(
-						'button.btn.btn--tertiary',
-						{
-							type: 'button',
-							disabled: busy,
-							onclick: () => {
-								closeClassForm();
-								onBack?.();
-							},
-						},
-						t('teacher.new.cancel'),
-					),
+					cancelButton(attrs.onBack),
 				]),
-				failure
-					? m('.class-form__error', { role: 'alert' }, [
-							m('span', failureText(failure)),
-							failure === 'not_approved'
-								? m(
-										m.route.Link,
-										{ class: 'btn btn--tertiary btn--small', href: ACCESS_REQUEST_PATH },
-										t('access.title'),
-									)
-								: null,
-						])
-					: null,
+				m('p.class-form__help', startHint(game)),
+				renderFailure(failure),
 				busy ? m('.visually-hidden', { role: 'status' }, t('teacher.lesson.busy')) : null,
 			],
 		);

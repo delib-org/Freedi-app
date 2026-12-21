@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { hasFailedWork, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { primaryOf } from '@/lib/needs/teacherMoves';
 import { changeLessonStatus } from '../consoleActions';
-import { planBack } from '../consoleBack';
+import { gamesBack } from '../consoleBack';
 import { iconLabel } from '../ConsoleIcon';
 import { ClockControls } from './ClockControls';
 import { MoreMenu, askToEnd } from './MoreMenu';
@@ -91,8 +91,8 @@ function primary({ game, status }: NavBarAttrs): m.Vnode {
 	return primaryButton(label, go, waits);
 }
 
-function wayBack(game: ClassNeedsGame): m.Children {
-	const back = planBack(game.mainId);
+function wayBack(): m.Children {
+	const back = gamesBack();
 
 	return m(
 		m.route.Link,
@@ -101,7 +101,7 @@ function wayBack(game: ClassNeedsGame): m.Children {
 			class: 'needs-button needs-button--primary needs-bar__primary',
 			'data-testid': 'needs-primary',
 		},
-		t('needs.bar.back_to_plan', { plan: back.label }),
+		t('teacher.back.to', { name: back.label }),
 	);
 }
 
@@ -153,7 +153,7 @@ export const NavBar: m.Component<NavBarAttrs> = {
 					canMixAgain: !held && stepAt(game)?.type === 'needsPick' && game.needs.length > 0,
 				}),
 			]),
-			m('.needs-bar__group.needs-bar__group--do', ended ? wayBack(game) : controls(attrs)),
+			m('.needs-bar__group.needs-bar__group--do', ended ? wayBack() : controls(attrs)),
 		]);
 	},
 };

@@ -27,7 +27,7 @@ function lesson(over: Partial<ClassLessonEntry> = {}): ClassLessonEntry {
 		title: 'בריונות',
 		openedInClass: NOW,
 		status: 'live',
-		stepIndex: 0,
+		stepIndex: 3,
 		stepCount: 9,
 		createdAt: NOW,
 		link: {
@@ -50,14 +50,12 @@ const settle = async (): Promise<void> => {
 
 let root: HTMLElement;
 let shown: ClassLessonEntry;
-let current: boolean;
 
-async function mountHome(entry: ClassLessonEntry, asCurrent: boolean): Promise<void> {
+async function mountHome(entry: ClassLessonEntry): Promise<void> {
 	shown = entry;
-	current = asCurrent;
 	window.location.hash = '#!/t';
 	m.route(root, '/t', {
-		'/t': { view: () => m('ul', renderLessonRow(shown, { current })) },
+		'/t': { view: () => m('ul', renderLessonRow(shown)) },
 		'/t/:mid': { view: () => m('p', { 'data-console': m.route.param('mid') }) },
 	});
 	await settle();
@@ -74,20 +72,8 @@ afterEach(() => {
 });
 
 describe('the lesson row opens its lesson', () => {
-	it('a press on "המשך לשיעור" of a current lesson goes to the lesson console', async () => {
-		await mountHome(lesson(), true);
-		const go = root.querySelector<HTMLAnchorElement>('.lesson-row--current [data-action="go"]');
-
-		expect(go?.textContent).toBe('teacher.row.continue');
-		go?.click();
-		await settle();
-
-		expect(m.route.get()).toBe('/t/l1');
-		expect(root.querySelector('[data-console="l1"]')).not.toBeNull();
-	});
-
-	it('a press on "לשיעור" of an ordinary row goes there too', async () => {
-		await mountHome(lesson({ id: 'l2', status: 'ended' }), false);
+	it('a press on "לשיעור" of a row goes to the lesson console', async () => {
+		await mountHome(lesson({ id: 'l2', status: 'ended' }));
 		const go = root.querySelector<HTMLAnchorElement>('[data-action="go"]');
 
 		expect(go?.textContent).toBe('teacher.row.open');
@@ -98,7 +84,7 @@ describe('the lesson row opens its lesson', () => {
 	});
 
 	it('the pill is one stop less for the keyboard: only the named link takes focus', async () => {
-		await mountHome(lesson(), true);
+		await mountHome(lesson());
 		const go = root.querySelector<HTMLAnchorElement>('[data-action="go"]');
 		const named = root.querySelector<HTMLAnchorElement>('[data-action="open"]');
 
@@ -109,7 +95,7 @@ describe('the lesson row opens its lesson', () => {
 	});
 
 	it('a lesson with no class leads with its name; "no class" follows as plain text', async () => {
-		await mountHome(lesson(), true);
+		await mountHome(lesson());
 
 		expect(root.querySelector('.lesson-row__class')?.textContent).toBe('בריונות');
 		expect(root.querySelector('.lesson-row__meta')?.textContent).toContain(
@@ -119,7 +105,7 @@ describe('the lesson row opens its lesson', () => {
 
 	it('a lesson with a class leads with the class', async () => {
 		const withClass = lesson({ link: { ...lesson().link, classId: 'c1', className: 'ט׳2' } });
-		await mountHome(withClass, false);
+		await mountHome(withClass);
 
 		expect(root.querySelector('.lesson-row__class')?.textContent).toBe('ט׳2');
 		expect(root.querySelector('.lesson-row__what')?.textContent).toBe('בריונות');

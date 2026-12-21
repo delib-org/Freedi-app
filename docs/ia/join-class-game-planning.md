@@ -118,38 +118,47 @@ Naming collisions, each settled to one name:
 - **Part titles carry their number inside the string today** (`'plan.part.sides': '2. שני הצדדים'`). With parts that depend on the kind the number must be added by the screen: the four existing values lose their digit in all 7 locales.
 
 ## 4. Hierarchy (per role)
+
+> **Decision, 2026-12-21 (Tal, after using the first build): planning is for planning, playing is in "משחקים".** "Why, when I am in game planning, don't I see the planning screen, and why do I see an option to start playing?" Sections 4 to 7 say the following, and it wins over the boards:
+> 1. In "תכנון משחק" a plan's card opens its editor. No page stands between them.
+> 2. No game that was opened with a class appears in planning: no rows, no "למשחק", no pause, no results. The number of times a plan was played is a plain fact, not a link.
+> 3. Games live only in "משחקים": the home, the class page, and "כל המשחקים" (`/t?all=1`), which lists every one of them, old ones and ones without a class included.
+> 4. One bridge: "משחק עם כיתה" at the end of the editor, once the plan is ready. It leads to "משחקים" with the class form open for that plan. It is not on the planning cards.
+> 5. `/t/plans/:planId` is a page only for a plan with several activities: a list of activities to edit. An old game with no plan behind it does not appear in planning.
+
 Role: teacher. Home is `/t`. Two doors of equal rank; the second is the new one.
 ```
 0 /t                                משחקים (home)
 1    ממשיכים מכאן                    current games → /t/:mid                    (unchanged)
 1    [משחק עם כיתה]                  the one start action                       (unchanged; "תוכנית משחק חדשה" leaves this toolbar)
-1    משחקים אחרונים                  ended games of the last week → /t/:mid     (unchanged) + "כל המשחקים (n)" → /t?all=1
+1    משחקים אחרונים                  ended games of the last week → /t/:mid     (unchanged)
+1    כל המשחקים (n)                  → /t?all=1: every game, by month; filters: name, state, class
 1    כיתות                          cards → /t/classes/:classId                (unchanged)
 1    ארכיון (n)                      games and classes only
 0 /t/plans                          תכנון משחק                                  NEW
 1    [תוכנית משחק חדשה]              → "איזה משחק מתכננים?" (in place, /t/plans?new=1)
-1    תוכניות המשחק                   rows → /t/plans/:planId
+1    תוכניות המשחק                   cards → the editor (several activities: → /t/plans/:planId)
 1    דוגמאות מוכנות                  rows → the creation step with the example chosen
 1    ארכיון (n)                      game plans and activities only
-1 /t/plans/:planId                  one game plan: is it ready, start it, its games   (exists)
-2    /t/plans/:planId/games/:gameId             תכנון המשחק (editor)             (exists)
+1 /t/plans/:planId/games/:gameId     תכנון המשחק (editor); its end → /t?start=:planId&game=:gameId
+1 /t/plans/:planId                  several activities only: a list to edit; one activity → its editor
 2    /t/plans/:planId/games/:gameId?view=preview  תצוגה מקדימה (a view of the editor, not a level)
-2    /t/:mid                        the game screen; an ended game opens on its results   (exists)
-3      /t/:mid/plan                 תכנון המשחק הזה (this game only, before it starts)   (exists)
+1 /t/:mid                          the game screen; an ended game opens on its results   (exists)
+2    /t/:mid/plan                   תכנון המשחק הזה (this game only, before it starts)   (exists)
 1 /t/classes/:classId               one class: its games → /t/:mid              (exists)
 ```
-Depth: editor 2 from the planning door, game screen 1 from home (current, recent, class) or 2 through a plan. Nothing is deeper than 3.
+Depth: editor 1 from the planning door (2 for a plan with several activities), game screen 1 from home, 2 through "כל המשחקים" or a class. Nothing is deeper than 2.
 
 One scheme per level: `/t` is organised by **games** (by time, then by class); `/t/plans` by **plans** (hers, then examples). Today's `/t` mixes both; this is the only structural change to it.
 
 ## 5. Navigation model
 - **Global:** the two doors "משחקים" and "תכנון משחק", shown on `/t` and `/t/plans` with the current one marked. Every deeper teacher screen keeps the existing back bar: home icon (to `/t`) and one level up.
-- **Local (plan page):** state line (מוכנה, or the gaps), "משחק עם כיתה", "תכנון המשחק", "תצוגה מקדימה", more (שכפול, שינוי שם, העברה לארכיון), then the plan's games with the class filter (existing).
-- **Local (editor):** index of the parts with "חסר" marks (existing pattern), a switch "עריכה / תצוגה מקדימה", and a bar that always shows the save state, the total time and "משחק עם כיתה".
-- **Contextual:** a game row names its plan and links to it (owner only). A plan row shows how many games it had. An example row says its kind. The gaps line links each gap to its field (`?focus=<field>`, the existing `?focus=challenge` pattern).
-- **Back paths:** editor and preview → plan page; plan page → `/t/plans` (today: `/t`; `consoleBack.ts` and the back bar change target for the plan page only); game screen → its plan page for the owner, `/t` for a co-teacher (existing rule when the plan cannot be read); class page → `/t`; "כל המשחקים" closes back to `/t`.
-- **After actions:** create / use an example / duplicate → the editor of the new plan. "יצירה" in the start form → the game screen at step 1 with the code. "סיום המשחק" → stays on the results (sibling A4), not the plan page.
-- **Deep links and URL shape:** `/t`, `/t?all=1&class=<classId>&state=<state>&q=<text>`, `/t?for=<classId>` (exists), `/t/plans`, `/t/plans?new=1`, `/t/plans?new=1&example=<id>`, `/t/plans/:planId`, `/t/plans/:planId/games/:gameId[?view=preview][?focus=<field>]`, `/t/:mid`, `/t/:mid/plan`, `/t/classes/:classId`. `/t/plans` must be declared before `/t/:mid` (as the other `/t/plans/...` routes are).
+- **Local (plan):** more ("עוד פעולות"), on its card and beside its name in the editor: שינוי שם, פעילות חדשה (classic), העברה לארכיון, מחיקה לצמיתות.
+- **Local (editor):** the steps with what is missing on each, the live preview, and a bar with the save state. On the last step of a ready plan the bar has "משחק עם כיתה"; of a plan that lacks something, "ממשיכים לתכנן" to the first missing field; of an archived plan, neither.
+- **Contextual:** a game row names its plan; for the owner the name opens the editor. A plan's card says how many times it was played, as plain text. The gaps line links each gap to its field (`?focus=<field>`).
+- **Back paths:** editor → `/t/plans` (a plan with several activities: its list); that list → `/t/plans`; game screen → `/t`; class page → `/t`; "כל המשחקים" → `/t` ("רק האחרונים").
+- **After actions:** create → the editor of the new plan. "שמירה וסיום" → `/t/plans`. "משחק עם כיתה" at the end of the editor → `/t?start=<planId>&game=<gameId>`, the class form open. "פותחים את המשחק" → the game screen at step 1 with the code. "סיום המשחק" → stays on the results.
+- **Deep links and URL shape:** `/t`, `/t?all=1&class=<classId>&state=<state>&q=<text>`, `/t?for=<classId>` (exists), `/t?start=<planId>&game=<gameId>`, `/t/plans`, `/t/plans?new=1`, `/t/plans?new=1&example=<id>`, `/t/plans/:planId`, `/t/plans/:planId/games/:gameId[?view=preview][?focus=<field>]`, `/t/:mid`, `/t/:mid/plan`, `/t/classes/:classId`. `/t/plans` must be declared before `/t/:mid` (as the other `/t/plans/...` routes are).
 
 ## 6. Task flows
 Taps only; typing is not counted. "Door" = pressing "תכנון משחק" on `/t`.
@@ -172,19 +181,19 @@ Role: teacher, task: start a game from a plan for a chosen class (3 taps from ho
 1. `/t` — "משחק עם כיतה".
 2. "מאיזו תוכנית משחק?" — choose the plan (ready plans first; a plan with gaps is listed with "חסר: n" and choosing it shows the gaps, step 7 below).
 3. Start form — the class of last time is already written — "יצירה" → game screen, step 1, code on screen.
-From a plan page or the editor the same form is 2 taps.
+From the end of the editor the same form is 1 tap.
 
 Role: teacher, task: reopen a finished game's results (1 to 3 taps)
 1. `/t` — its row under "משחקים אחרונים" → "לתוצאות" (1). Older: "כל המשחקים" → class pill → row (3), or "כיתות" → class → row (3). Opening never reopens the game to students (existing rule: no list changes a game's state).
 
 Role: teacher, task: edit a plan that already has games (2 taps to the editor)
-1. Door → plan → "תכנון המשחק". The editor says, once, at the top: "שינויים כאן יחולו על משחקים חדשים. משחק שכבר פתחתם לא ישתנה." (`plan.game_note`, exists).
+1. Door → the plan's card → its editor. The editor says, once, at the top: "שינויים כאן יחולו על משחקים חדשים. משחק שכבר פתחתם לא ישתנה." (`plan.game_note`, exists).
 2. What happens to its games: **ended and running games do not change**; their results are read with the needs, rules and lengths they ran with. **A game made earlier and not started yet** also keeps its copy; its row says "התוכנית השתנתה אחרי שהמשחק נוצר" with "עדכון מהתוכנית" (takes a fresh copy; needs a server action, §9 Q6). Without that action the minimum is the line itself, so "I changed it and nothing happened" has a place.
 
 Role: teacher, task: a plan that cannot start yet (0 dead ends)
-1. Everywhere the plan appears (row, plan page, editor index, picker) it says "חסר: n".
-2. Plan page and editor show "כדי להתחיל משחק חסר:" followed by the gaps by name; each is a link to its field.
-3. "משחק עם כיתה" stays pressable; while gaps exist it opens that same list instead of the start form. `classStartLesson` refuses with the same list, so an old tab cannot start a broken game.
+1. Everywhere the plan appears (card, editor steps, picker, start form) it says "חסר: n".
+2. The start form and the editor show "כדי להתחיל משחק חסר:" followed by the gaps by name; each is a link to its field.
+3. In "משחקים" a plan with gaps can be chosen, and the start form is then that same list with "ממשיכים לתכנן". At the end of its editor there is no "משחק עם כיתה" yet. `classStartLesson` refuses with the same list, so an old tab cannot start a broken game.
 4. A total over 40 minutes is a warning on the plan, never a gap.
 
 ## 7. Screen inventory
@@ -218,20 +227,20 @@ Not in the kind-A editor: introduction text, investigation questions, "students 
 | Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
 |---|---|---|---|---|---|---|---|
 | Games (home) | `/t` | get back to a game; start one | no game yet: one line and "משחק עם כיתה"; no plan either: a link to "תכנון משחק" | skeleton | per row: `console.failed` + retry | `/login` | → game screen |
-| All games | `/t?all=1` | find any past game | "אין משחק שמתאים" + clear filters | skeleton | inline + retry | — | → game screen / results |
+| All games | `/t?all=1` | find any game | "אין משחק שמתאים" + clear filters | skeleton | inline + retry | — | → game screen / results |
 | Game planning | `/t/plans` | see her plans and whether each is ready; begin a new one | "עוד אין תוכניות משחק": the kinds and the examples are shown open, as the creation step | skeleton | inline + retry | `/login` | → editor |
 | Creation step | `/t/plans?new=1` (in place) | choose a kind or an example, name it | no examples: kinds only | "מכינים…" | "לא הצלחנו ליצור. נסו שוב." (same id on retry) | — | → editor |
-| Game plan | `/t/plans/:planId` | is it ready; start it; its games | no games: `game.no_lessons` | skeleton | inline + retry | not-your-plan (existing `NotYourLesson`) | → start form / editor / game |
+| A plan's activities | `/t/plans/:planId` (several activities) | choose the activity to edit; add one | one activity: its editor at once; no plan behind it: `/t` | skeleton | inline + retry | not-your-plan (existing `NotYourLesson`) | → editor |
 | Editor | `…/games/:gameId` | fill what the kind needs | each part shows "חסר" or "לא חובה" | skeleton | field keeps its text, "לא נשמר. נסו שוב." | not-your-plan; archived: strip + "החזרה" | "נשמר" + state "מוכנה" |
 | Preview | `…/games/:gameId?view=preview` | check the game as the class will meet it: the steps in order, each with its length, her texts and videos in place, what the projected screen and the phone show | a step whose content is missing says "חסר" with a link to the field | skeleton | a video that cannot play says so, with the link | as editor | "משחק עם כיתה" |
-| Start form | in place on `/t`, plan page, editor | choose the class | no class of hers: empty field with "למשל ט׳3" | "מכינים…" | existing start failure + retry with the same id | plan not hers: `teacher.copy.not_yours` | → game screen |
+| Start form | in place on `/t` (from the picker, or `?start=`) | choose the class | no class of hers: empty field with "למשל ט׳3" | "מכינים…" | existing start failure + retry with the same id | plan not hers: `teacher.copy.not_yours` | → game screen |
 | Game screen / results | `/t/:mid` | run the game; when ended, read the results | sibling spec | sibling | sibling | not-your-game | results stay |
 | This game's planning | `/t/:mid/plan` | adjust lengths and notes for this run before it starts | — | — | — | not-your-game | started or ended: read-only, with "השינויים כאן רק למשחק הזה" |
 
 ### 7.3 What a row shows
-- **Plan row** (`/t/plans`, picker): name · kind in words · state (מוכנה / חסר: n) · total time (kinds with steps) · "משחקים: n · אחרון: אתמול" (`teacher.summary.lessons`, exists). The row is one link to the plan page; more: שכפול, העברה לארכיון.
+- **Plan row** (`/t/plans`, picker): name · kind in words · state (מוכנה / חסר: n) · total time (kinds with steps) · "משחקים: n · אחרון: אתמול" (`teacher.summary.lessons`, exists). The card is one link to the editor, and "עריכה" is its one button; more: שינוי שם, פעילות חדשה, העברה לארכיון, מחיקה לצמיתות. Nothing on it starts or opens a game.
 - **Example row:** name · kind · total time · "דוגמה מוכנה". One action: use it.
-- **Game row** (home, all games, plan page, class page): class first (or the name, for a game with no class) · plan name and extra title · state in words (עוד לא התחיל, שלב 4 מתוך 9, בהפסקה · שלב 5, הסתיים) · date · one primary: "המשך למשחק" (running), "למשחק" (not started), "לתוצאות" (ended, kind A). On the plan page the row never repeats the plan's name; on a class page never the class (existing rules).
+- **Game row** (home, all games, class page): class first (or the name, for a game with no class) · plan name and extra title · state in words (עוד לא התחיל, שלב 4 מתוך 9, בהפסקה · שלב 5, הסתיים) · date · one primary: "המשך למשחק" (running), "למשחק" (not started), "לתוצאות" (ended, kind A). It says "מתוך: <plan>", a link to the editor, unless that repeats its name; on a class page it never says the class. Pause, start again, archive and delete are its own actions; an old game with no plan also has "תוכנית משחק מהמשחק הזה".
 - **Gap line:** the missing fields by their labels, in part order.
 
 ## 8. Findability
@@ -239,7 +248,7 @@ Sized for 30 plans and 100 past games.
 - **Plans (`/t/plans`):** sorted by last activity (edit or game). Search by name above 10 plans (exists: `teacher.home.filter`). Filter pills by kind once she has plans of two kinds, and "מוכנות / חסר" when both exist. Examples are a separate group under her plans, never mixed in.
 - **Games (`/t`):** current games first and uncut; then the last week, at most 6. "כל המשחקים (n)" lists everything else newest first, grouped by month, with search by plan or class name, class pills (most recent class first) and state pills (עוד לא התחיל, פעיל, הסתיים). Filters live in the URL, so a filtered list can be bookmarked and survives Back.
 - **By class:** `/t/classes/:classId` (exists) answers "what did ט׳2 do".
-- **By plan:** the plan page lists its games with the class filter (exists).
+- **By plan:** the search of "כל המשחקים" finds a plan's games by its name.
 - **Picker "מאיזו תוכנית משחק?":** ready plans first, then by last activity; search above 10.
 - **Archive:** two disclosures, each on the page of its objects; newest first, name filter above 10 (exists).
 
@@ -255,10 +264,20 @@ Sized for 30 plans and 100 past games.
 - Timing step, round steps (5 צרכים, 7 הצעת הקבוצה): the teacher sees and sets two times separately, "זמן דיבור לכל תלמיד" (one setting for both steps, shown with the round total for the group size) and the writing time of that step ("זמן לכתוב את הצורך" / "זמן לכתוב את ההצעה יחד"). The phone preview shows both parts. Tal, 2026-12-21: the teacher must know how much time each student has, and students need time to enter their needs.
 - Row actions: "עריכה" (was "תכנון"), "הצצה" (was "תצוגה מקדימה").
 
+**As built (2026-12-21), beyond the list above:**
+- `/t`: one gold "משחק עם כיתה"; the banner "ממשיכים מכאן" holds the first running or paused game; other running games and the recent ones are cards. "כל המשחקים (n)" opens `/t?all=1`; its filters are kept in the address.
+- A plan's card and its "עריכה" open the editor, at the first missing field when something is missing.
+- The start form opens on `/t`, beside the plan it is for. When something is missing, the form is replaced by the list of what is missing, each a link to its step and field.
+- Archiving a plan does not hide its games: every game that is not itself archived is listed in "משחקים".
+- The list of games holds the 200 games opened most recently (`CLASS_LESSONS_LIMIT`); older ones are not read.
+- "כיתה אחרת" opens the typed class; the teacher's own classes are buttons.
+- The logo leads to `/t`.
+- Not built: "משחקי WizCol", "הצצה", "שכפול".
+
 Settled by Tal on 2026-12-21 after this spec was written (brief D19 to D23): the terms are "משחק" and "תכנון משחק"; kind A says "יעד הכיתה"; a proposal may be up to 45 words; "בלי מכשיר" is ignored for now in kind A.
 
 Assumptions taken (what changes if wrong):
-- A1 A plan made here has one activity. If teachers want a needs game and today's game in one plan, "פעילות חדשה" on the plan page asks the kind too; nothing else changes.
+- A1 A plan made here has one activity. If teachers want a needs game and today's game in one plan, "פעילות חדשה" of a plan asks the kind too; nothing else changes.
 - A2 The kind cannot be changed after creation. If it must, the fields of the other kind are kept hidden, not deleted.
 - A3 The list and order of steps are fixed by the kind; she edits lengths and notes. If steps become removable (for example "no video"), the editor's step rows get a switch and the total follows.
 - A4 Required for kind A: name, question, both side texts, video 1. D2 says the game opens with a video; if a game may open with no video, video 1 leaves the list and step 2 is dropped from that plan.

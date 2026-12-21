@@ -63,7 +63,9 @@ async function play() {
 	await page.locator('.plan__save--saved').waitFor();
 	check(
 		'nothing of the needs game is on the screen',
-		(await page.locator('.plan-state, .plan-steps, .plan-rules, .plan-total').count()) === 0,
+		(await page
+			.locator('.plan-state, .step-tabs, .needs-rules, .time-bar, .phone-preview')
+			.count()) === 0,
 	);
 	const { snapshot } = await readGame();
 	const roles = snapshot.questions.map(({ classRole }) => classRole).sort();
@@ -78,14 +80,9 @@ async function play() {
 	await shot('1-editor');
 
 	// ---- started
-	await page.locator('[data-action="new-lesson"]').click();
-	check(
-		'the start form opens',
-		await page
-			.locator('#class-form-class')
-			.waitFor()
-			.then(() => true),
-	);
+	await page.locator('[data-action="play-plan"]').click();
+	await page.locator(`[data-start-plan="${planId}"] #class-form-class`).waitFor();
+	check('the start form opens in "משחקים"', new URL(page.url()).pathname === '/t');
 	await page.fill('#class-form-class', 'ט׳2');
 	await shot('2-start');
 	await page.locator('[data-action="start-lesson"]').click();
@@ -130,6 +127,30 @@ async function play() {
 	await page.locator(`[data-plan="${planId}"]`).waitFor();
 	check('and the planning door lists the plan', true);
 	await shot('4-plans');
+
+	// ---- a second activity: only then the plan has a page, a list to edit
+	await page.locator(`[data-plan="${planId}"] [data-actions-toggle]`).click();
+	await page.locator(`[data-plan="${planId}"] [data-action="new-game"]`).click();
+	await page.locator('[data-choice="new"]').click();
+	await page.fill('#teacher-new-title', 'פעילות שנייה');
+	await page.keyboard.press('Enter');
+	await page.waitForURL(
+		(url) => url.pathname.includes('/games/') && !url.pathname.includes(gameId),
+	);
+	await page.goto(`${BASE}/t/plans/${planId}`, { waitUntil: 'domcontentloaded' });
+	await page.locator('[data-game]').nth(1).waitFor();
+	const hrefs = await page
+		.locator('main a[href]')
+		.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+	check(
+		'a plan with two activities lists them to edit, with no way into a game',
+		hrefs.length === 4 && hrefs.every((href) => href.includes(`/t/plans/${planId}/games/`)),
+		`${hrefs.length} links`,
+	);
+	await page.locator(`[data-game="${gameId}"] [data-action="edit-plan"]`).click();
+	await page.waitForURL(new RegExp(`/games/${gameId}$`));
+	await page.locator('.back-bar__link', { hasText: title }).waitFor();
+	check('its editor goes back to that list', true);
 	check('no page errors', errors.length === 0, errors.join(' | '));
 }
 

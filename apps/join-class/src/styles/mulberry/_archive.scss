@@ -83,18 +83,9 @@
   transform: none;
 }
 
-#{$mulberry} .archive-control__reason {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 100%;
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--mul-ink-mid);
-}
-
-// A waiting button's reason, or a failure with "try again", opens on its own line under the
+// A failure with "try again", opens on its own line under the
 // row's content instead of squeezing it.
-#{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden]), .teacher-home__error) {
+#{$mulberry} .lesson-row:has(.teacher-home__error) {
   flex-wrap: wrap;
 }
 
@@ -104,17 +95,10 @@
   justify-content: flex-end;
 }
 
-#{$mulberry} .lesson-row:has(.archive-control__reason:not([hidden]), .teacher-home__error) .lesson-row__tools {
+#{$mulberry} .lesson-row:has(.teacher-home__error) .lesson-row__tools {
   flex: 1 1 100%;
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-
-#{$mulberry} .archive-control__reason {
-  order: 3;
-  min-inline-size: 0;
-  white-space: normal;
-  text-align: start;
 }
 
 // ---- done line and strips -----------------------------------------------------------------

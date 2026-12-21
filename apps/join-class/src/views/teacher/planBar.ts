@@ -1,20 +1,35 @@
 import m from 'mithril';
-import { iconLabel } from './ConsoleIcon';
+import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
-import { flushAll, getNewCards, getTitle, hasAnyError, isFlushing } from './planController';
+import { startPathOf } from '@/lib/lessonLinks';
+import { flushAll, getNewCards, getPlan, hasAnyError, isFlushing } from './planController';
 import { getGame, isGameMode } from './planSource';
-import { kindOf, PLAN_KIND } from './planKinds';
-import { renderTotalLine } from './planTotalLine';
-import { openClassForm } from './ClassForm';
+import { isPlanArchived } from './editorPlan';
+
+async function play(game: ClassGame): Promise<void> {
+	await flushAll();
+	if (!hasAnyError()) m.route.set(startPathOf(game.planId, game.gameId));
+}
+
+function renderPlay(): m.Children {
+	const game = getGame();
+	const archived = isPlanArchived() || typeof game?.removedAt === 'number';
+	if (!game || archived || !getPlan().challenge) return null;
+
+	return m(
+		'button.btn.btn--gold.plan__console',
+		{ type: 'button', 'data-action': 'play-plan', onclick: () => void play(game) },
+		t('teacher.lesson.new'),
+	);
+}
 
 /**
  * The bar at the bottom: "All saved" (fields save on their own; pressing it saves
- * what is still being typed) and "+ Lesson with a class" (a game) / "To the lesson"
- * (a lesson's own screen).
+ * what is still being typed) and "To the lesson" (a lesson's own screen). A game that
+ * has its question to solve ends in "משחק עם כיתה", which goes to "משחקים" with the class form open:
+ * the one way from planning to playing.
  */
 export function renderPlanBar(mainId: string): m.Vnode {
-	const game = getGame();
-	const needs = game !== null && kindOf(game.snapshot) === PLAN_KIND.needs;
 	const flushing = isFlushing();
 	const busy = getNewCards().some((c) => c.creating);
 	const failed = hasAnyError();
@@ -22,7 +37,6 @@ export function renderPlanBar(mainId: string): m.Vnode {
 	const label = flushing ? t('plan.saving') : failed ? t('plan.save') : t('plan.saved');
 
 	return m('.plan__bar', { role: 'group', 'aria-label': t('plan.bar.aria') }, [
-		needs && game ? renderTotalLine(game.snapshot, 'plan-total--bar') : null,
 		m('.plan__bar-inner', [
 			m(
 				'button.btn.plan__save',
@@ -38,34 +52,8 @@ export function renderPlanBar(mainId: string): m.Vnode {
 					label,
 				],
 			),
-			needs
-				? m(
-						'button.btn.btn--secondary.plan__finish',
-						{
-							type: 'button',
-							'data-action': 'finish-plan',
-							disabled: flushing,
-							onclick: async () => {
-								await flushAll();
-								if (!hasAnyError()) m.route.set('/t/plans');
-							},
-						},
-						t('plan.finish'),
-					)
-				: null,
 			isGameMode()
-				? m(
-						'button.btn.btn--secondary.plan__console',
-						{
-							type: 'button',
-							'data-action': 'new-lesson',
-							onclick: async () => {
-								await flushAll();
-								openClassForm(mainId, getTitle(), getGame()?.planId);
-							},
-						},
-						iconLabel('plus', t('teacher.lesson.new')),
-					)
+				? renderPlay()
 				: m(
 						'button.btn.btn--secondary.plan__console',
 						{

@@ -9,6 +9,7 @@ import permanentDelete from '../permanentDelete/fa';
 import teacherHome from '../teacherHome/fa';
 import needsTeacher from '../needsTeacher/fa';
 import planning from '../planning/fa';
+import needsEditor from '../needsEditor/fa';
 
 const teacherFa: Record<string, string> = {
 	...consoleUi,
@@ -19,6 +20,7 @@ const teacherFa: Record<string, string> = {
 	...teacherHome,
 	...needsTeacher,
 	...planning,
+	...needsEditor,
 };
 
 export default teacherFa;

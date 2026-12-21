@@ -13,7 +13,6 @@ const words: Record<string, string> = {
 	'needs.bar.open_write': 'Door naar schrijven',
 	'needs.bar.open_pick': 'Keuze openen voor de klas',
 	'needs.bar.finish': 'Spel beëindigen',
-	'needs.bar.back_to_plan': 'Terug naar {{plan}}',
 	'needs.bar.failed': 'Deze stap is niet geladen. Ga een stap terug of ga verder',
 	'needs.end.body': 'Leerlingen zien dat het spel klaar is. Alles wat ze schreven, blijft bewaard.',
 	'needs.more.qr': 'Grote toegangscode',

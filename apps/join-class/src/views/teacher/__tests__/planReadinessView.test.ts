@@ -3,7 +3,7 @@ import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
 import { t } from '@/lib/i18n';
 import teacherHe from '@/lib/locales/teacher/teacher-he';
-import { gapHref, gapLinesOf, missingParts, planStateOf } from '../planReadinessView';
+import { gapHref, gapLinesOf, planStateOf } from '../planReadinessView';
 import { stateWords } from '../PlanStateLine';
 import type { ClassGameSnapshot } from '@freedi/shared-types';
 
@@ -46,29 +46,16 @@ describe('a plan that lacks things', () => {
 		for (const line of state.lines) expect(teacherHe[line.labelKey]).toBeTruthy();
 	});
 
-	it('sends each gap to the part of the editor its field lives in', () => {
-		expect(state.lines.map((l) => l.part)).toEqual([
-			'question',
-			'sides',
-			'sides',
-			'sides',
-			'question',
-		]);
-		const [question, , claimA] = state.lines;
-
-		expect(gapHref('p1', 'g1', question)).toBe('/t/plans/p1/games/g1?focus=question');
-		expect(gapHref('p1', 'g1', claimA)).toBe('/t/plans/p1/games/g1?focus=sides');
+	it('sends each gap to its own field in the editor', () => {
+		for (const line of state.lines) {
+			expect(gapHref('p1', 'g1', line)).toBe(`/t/plans/p1/games/g1?focus=${line.key}`);
+		}
 	});
 
-	it('marks the parts that are missing something', () => {
-		expect([...missingParts(state.lines)].sort()).toEqual(['question', 'sides']);
-	});
-
-	it('sends a missing name to the plan page, where it is renamed', () => {
+	it('sends a missing name to the editor, where the plan is renamed', () => {
 		const [line] = gapLinesOf(['planName']);
 
-		expect(line.part).toBeNull();
-		expect(gapHref('p1', 'g1', line)).toBe('/t/plans/p1');
+		expect(gapHref('p1', 'g1', line)).toBe('/t/plans/p1/games/g1');
 	});
 
 	it('says how many steps are left', () => {

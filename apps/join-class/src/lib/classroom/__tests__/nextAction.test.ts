@@ -174,7 +174,7 @@ describe('nextActionFor: paused, open to students, ended', () => {
 	it.each(['open', 'ended'] as const)('%s: back to the plan', (status) => {
 		for (const key of STEPS) {
 			const spec = nextActionFor(at(key, { status }));
-			expect(spec.kind).toBe('backToPlan');
+			expect(spec.kind).toBe('backToGames');
 			expect(spec.labelKey).toBe('teacher.back.to');
 		}
 	});

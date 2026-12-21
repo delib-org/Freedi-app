@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
-import { refusesStart } from '../ClassForm';
+import { refusesStart } from '../classFormState';
 import { planStateOf } from '../planReadinessView';
 import { startFailureOf } from '../startFailure';
 

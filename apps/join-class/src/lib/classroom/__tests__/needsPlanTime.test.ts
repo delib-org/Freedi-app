@@ -4,12 +4,12 @@ import { needsSnapshot, setNeedsRules, setStep } from '../needsSnapshotEdit';
 import {
 	clockText,
 	fitOf,
-	lengthChoices,
+	LENGTH_RANGE,
+	SPEAK_RANGE,
 	minutesText,
-	speakChoices,
 	stepRowsOf,
+	timeAfter,
 	totalSecondsOf,
-	writeChoices,
 } from '../needsPlanTime';
 
 describe('clockText', () => {
@@ -135,11 +135,29 @@ describe('minutesText', () => {
 	});
 });
 
-describe('the choice lists', () => {
-	it('keep a length typed before in the list, in order', () => {
-		expect(lengthChoices(75)).toContain(75);
-		expect(lengthChoices(75)).toEqual([...lengthChoices(75)].sort((a, b) => a - b));
-		expect(writeChoices(100)).toContain(100);
-		expect(speakChoices(60)).toContain(60);
+describe('timeAfter', () => {
+	it('moves by the step of its range', () => {
+		expect(timeAfter(60, 1, SPEAK_RANGE)).toBe(75);
+		expect(timeAfter(60, -1, SPEAK_RANGE)).toBe(45);
+		expect(timeAfter(180, 1, LENGTH_RANGE)).toBe(210);
+	});
+
+	it('brings an odd length to the next round one', () => {
+		expect(timeAfter(100, 1, LENGTH_RANGE)).toBe(120);
+		expect(timeAfter(100, -1, LENGTH_RANGE)).toBe(90);
+	});
+
+	it('stops at both ends', () => {
+		expect(timeAfter(SPEAK_RANGE.min, -1, SPEAK_RANGE)).toBe(SPEAK_RANGE.min);
+		expect(timeAfter(SPEAK_RANGE.max, 1, SPEAK_RANGE)).toBe(SPEAK_RANGE.max);
+	});
+});
+
+describe('one speaking time for both rounds', () => {
+	it('changes the whole round of steps 5 and 7, by the group size', () => {
+		const rows = stepRowsOf(setNeedsRules(needsSnapshot(), { speakSeconds: 90, tableSize: 4 }));
+		const rounds = rows.flatMap((row) => row.roundSeconds ?? []);
+
+		expect(rounds).toEqual([360, 360]);
 	});
 });

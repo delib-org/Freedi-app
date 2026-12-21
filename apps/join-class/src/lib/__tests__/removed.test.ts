@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassGame, ClassPlan } from '@freedi/shared-types';
 import type { ClassLessonEntry } from '../joinSubscriptions';
-import {
-	buildAllPlanRows,
-	buildPlanRows,
-	copySources,
-	gameSections,
-	openNow,
-	visibleLessons,
-} from '../planTree';
+import { buildPlanRows, copySources, openNow } from '../planTree';
 import { buildRemoved, removedCount } from '../removedItems';
 import { lessonRemovable, removalKey } from '../removalTargets';
 
@@ -66,38 +59,16 @@ describe('buildPlanRows with removed items', () => {
 		old.link.legacy = true;
 		expect(buildPlanRows([old], [])).toEqual([]);
 	});
-
-	it('the full rows keep a removed plan and its removed lessons for the plan screen', () => {
-		const rows = buildAllPlanRows([lesson('a', { removedAt: 5 })], [plan('p1', 5)]);
-		expect(rows).toHaveLength(1);
-		expect(rows[0].doc?.removedAt).toBe(5);
-		expect(rows[0].lessons.map((l) => l.id)).toEqual(['a']);
-	});
 });
 
-describe('visibleLessons, openNow, gameSections, copySources', () => {
-	it('visibleLessons drops removed lessons except the ones kept on screen', () => {
-		const list = [lesson('a', { removedAt: 5 }), lesson('b', { removedAt: 6 }), lesson('c')];
-		expect(visibleLessons(list).map((l) => l.id)).toEqual(['c']);
-		expect(visibleLessons(list, new Set(['b'])).map((l) => l.id)).toEqual(['b', 'c']);
-	});
-
+describe('openNow, copySources', () => {
 	it('openNow leaves out a removed lesson', () => {
 		const list = [lesson('a', { removedAt: 5 }), lesson('b')];
 		expect(openNow(list, NOW).map((l) => l.id)).toEqual(['b']);
 	});
 
-	it('a removed game is left out; the lessons the class ran stay in an action-less section', () => {
-		const ran = lesson('ran', { status: 'ended' });
-		const sections = gameSections([game('g1', 'p1', 5), game('g2', 'p1')], [ran]);
-		expect(sections.map((s) => s.gameId)).toEqual(['g2', 'g1']);
-		const orphan = sections[1];
-		expect(orphan.game).toBeNull();
-		expect(orphan.lessons.map((l) => l.id)).toEqual(['ran']);
-	});
-
 	it('copySources leaves out removed games and removed old lessons', () => {
-		const rows = buildAllPlanRows([], [plan('p1')]);
+		const rows = buildPlanRows([], [plan('p1')]);
 		const sources = copySources(rows, new Map([['p1', [game('g1', 'p1', 5), game('g2', 'p1')]]]));
 		expect(sources.map((s) => s.id)).toEqual(['g2']);
 	});

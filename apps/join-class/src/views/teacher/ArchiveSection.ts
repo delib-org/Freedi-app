@@ -15,9 +15,10 @@ import { renderRestore } from './ArchiveControl';
 import { renderArchivedClassRows } from './ClassDesk';
 
 /**
- * "ארכיון (N)": the one home of everything the teacher archived (docs/ia/join-class-teacher-home.md
- * 3, 4; rules in join-class-remove-lessons.md). A collapsed disclosure at the bottom of the home,
- * shown only when something is archived. Four fixed groups (plans, games, lessons, classes), most
+ * "ארכיון (N)": what the teacher archived, each kind on the page of its own (planning IA 8): plans and
+ * activities on "תכנון משחק", games and classes on "משחקים". The rules are in
+ * join-class-remove-lessons.md. A collapsed disclosure at the bottom of the page,
+ * shown only when something is archived. Fixed groups, most
  * recently archived first (classes by name; a class has "החזרה" only). Each row has "החזרה" beside its name and, set apart at the row's end,
  * "מחיקה לצמיתות" (the one delete that cannot be undone, and it asks first).
  */
@@ -80,12 +81,18 @@ function renderRowActions(
 	];
 }
 
-/** `entries`: every lesson the teacher has, to tell a plan or game that still has lessons. */
+export interface ArchiveSectionOptions {
+	/** Every game the teacher has, to tell a plan or activity that still has games. */
+	entries: readonly ClassLessonEntry[];
+	/** The archived classes are listed too (on "משחקים"). */
+	withClasses?: boolean;
+}
+
 export function renderArchiveSection(
 	items: RemovedItems,
-	entries: readonly ClassLessonEntry[] = [],
+	{ entries, withClasses = false }: ArchiveSectionOptions,
 ): m.Children {
-	const classRows = renderArchivedClassRows();
+	const classRows = withClasses ? renderArchivedClassRows() : [];
 	const total = removedCount(items) + classRows.length;
 	if (total === 0) return null;
 	const filtering = total > PLAN_FILTER_FROM;

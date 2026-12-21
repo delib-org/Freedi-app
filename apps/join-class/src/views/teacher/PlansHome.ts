@@ -7,28 +7,27 @@ import { setFollowLessonLanguage } from '@/lib/store';
 import { claimInvitations } from '@/lib/teacherAccess';
 import { getUserState } from '@/lib/user';
 import type { Unsubscribe } from '@/lib/firebase';
-import { buildPlanRows } from '@/lib/planTree';
-import { buildRemoved } from '@/lib/removedItems';
+import { buildPlanRows, type PlanRow } from '@/lib/planTree';
+import { buildRemoved, removedPlanning } from '@/lib/removedItems';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { ConfirmDialog } from './ConfirmDialog';
 import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
-import { iconLabel } from './ConsoleIcon';
 import { filterLessons } from './homeHelpers';
-import { renderPlanCard } from './homeSections';
-import { resetLessonActions } from './LessonActions';
+import { closeMenu } from './foldedMenu';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
+import { renderPlanCard } from './PlanCard';
 import { PlanCreate, resetPlanCreate } from './PlanCreate';
+import { resetPlanRename } from './planRename';
 import { gamesOfPlan, invalidateGames, refreshCounts, removedGamesByPlan } from './planGamesCache';
-import { TeacherDoors } from './TeacherDoors';
 import { TeacherHomeHeader } from './TeacherHomeHeader';
 
 /**
  * "תכנון משחק", `/t/plans` (docs/ia/join-class-game-planning.md 4, 7.2): the games she planned,
  * each with its kind, whether it is ready to play, and how long it takes; and "משחק חדש", the
- * creation step ("איזה משחק בא לכם?"), in place on `/t/plans?new=1`. With no plan yet the
- * creation step is open from the start.
+ * creation step ("איזה משחק בא לכם?"), which takes the page on `/t/plans?new=1`. With no plan
+ * yet the creation step is what opens.
  */
 
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
@@ -77,44 +76,54 @@ function renderFilter(shown: number): m.Children {
 	];
 }
 
+function renderHead(): m.Vnode {
+	return m('header.page-head', [
+		m('.page-head__words', [
+			m('h1.teacher-home__title', t('classPlan.heading')),
+			m('p.page-head__sub', t('classPlan.sub')),
+		]),
+		m(
+			'button.btn.btn--gold',
+			{ type: 'button', 'data-action': 'new-plan', onclick: openCreate },
+			t('classPlan.new'),
+		),
+	]);
+}
+
+function renderList(rows: PlanRow[]): m.Vnode {
+	const filtering = rows.length > PLAN_FILTER_FROM;
+	const shown = filtering ? filterLessons(rows, filterText) : rows;
+
+	return m('section.teacher-home__plans', { 'aria-labelledby': 'plans-title' }, [
+		m('.teacher-home__section-head', [
+			m('h2.teacher-home__section-title', { id: 'plans-title' }, t('classPlan.list_title')),
+			filtering ? renderFilter(shown.length) : null,
+		]),
+		shown.length === 0 ? m('p.teacher-home__empty', t('teacher.home.filter_none')) : null,
+		m(
+			'ul.plan-rows',
+			shown.map((row) => renderPlanCard(row, gamesOfPlan(row.planId), library.lessons)),
+		),
+	]);
+}
+
 function renderPlans(): m.Children {
 	const kept = withoutDeleted(library.plans, library.lessons);
 	const shownItems = withArchivedHere(kept.plans, kept.lessons);
-	const rows = buildPlanRows(shownItems.lessons, shownItems.plans);
-	refreshCounts(rows);
-	const filtering = rows.length > PLAN_FILTER_FROM;
-	const shown = filtering ? filterLessons(rows, filterText) : rows;
-	const archive = renderArchiveSection(
-		buildRemoved(library.lessons, library.plans, removedGamesByPlan()),
-		library.lessons,
+	// an old game that no plan stands behind has nothing to plan: it is only in "משחקים"
+	const rows = buildPlanRows(shownItems.lessons, shownItems.plans).filter(
+		(row) => row.doc !== null,
 	);
+	refreshCounts(rows);
 	const empty = rows.length === 0;
+	if (creating) return m(PlanCreate, empty ? {} : { onCancel: closeCreate });
 
 	return [
-		creating || empty
-			? m('.plan-create-box', m(PlanCreate, empty ? {} : { onCancel: closeCreate }))
-			: m(
-					'button.btn.btn--primary.btn--icon.teacher-home__new-plan',
-					{ type: 'button', 'data-action': 'new-plan', onclick: openCreate },
-					iconLabel('plus', t('classPlan.new')),
-				),
-		empty
-			? null
-			: m('section.teacher-home__plans', { 'aria-labelledby': 'plans-title' }, [
-					m(
-						'.teacher-home__section-head',
-						m('h2.teacher-home__section-title', { id: 'plans-title' }, t('classPlan.list_title')),
-					),
-					filtering ? renderFilter(shown.length) : null,
-					filtering && shown.length === 0
-						? m('p.teacher-home__empty', t('teacher.home.filter_none'))
-						: null,
-					m(
-						'ul.teacher-home__list',
-						shown.map((row) => renderPlanCard(row, gamesOfPlan(row.planId), library.lessons)),
-					),
-				]),
-		archive,
+		empty ? m(PlanCreate) : [renderHead(), renderList(rows)],
+		renderArchiveSection(
+			removedPlanning(buildRemoved(library.lessons, library.plans, removedGamesByPlan())),
+			{ entries: library.lessons },
+		),
 	];
 }
 
@@ -127,7 +136,8 @@ export const PlansHome: m.Component = {
 		resetPlanCreate();
 		invalidateGames();
 		resetArchiveState();
-		resetLessonActions();
+		closeMenu();
+		resetPlanRename();
 		resetDeleteState();
 		resetArchiveSection();
 		const uid = getUserState().user?.uid;
@@ -148,10 +158,8 @@ export const PlansHome: m.Component = {
 
 	view() {
 		return m('.teacher-home.plans-home', [
-			m(TeacherHomeHeader),
+			m(TeacherHomeHeader, { current: 'planning' }),
 			m('main.teacher-home__body', [
-				m(TeacherDoors, { current: 'planning' }),
-				m('h1.teacher-home__title', t('teacher.nav.planning')),
 				library.ready
 					? renderPlans()
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),

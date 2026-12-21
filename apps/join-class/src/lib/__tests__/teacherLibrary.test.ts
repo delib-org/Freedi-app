@@ -10,6 +10,13 @@ vi.mock('../firebase', () => ({ auth: {} }));
 vi.mock('mithril', () => ({ default: { redraw: vi.fn() } }));
 vi.mock('../classPlans', () => ({ subscribeToClassPlans: plansListen }));
 vi.mock('../joinSubscriptions', () => ({ subscribeToClassLessons: lessonsListen }));
+vi.mock('../needs/gamePlaces', () => ({
+	createGamePlaces: () => ({
+		follow: vi.fn(),
+		placed: <T>(lessons: T): T => lessons,
+		stop: vi.fn(),
+	}),
+}));
 
 import { LIBRARY_LINGER_MS, watchLibrary } from '../teacherLibrary';
 import { signOut } from '../user';

@@ -10,12 +10,13 @@
 // Flow, as a teacher on a laptop and then a phone:
 //   1. the home has two doors; "תכנון משחק" opens /t/plans
 //   2. "משחק חדש": the kind choice (needs preselected), a name, "יאללה, מתכננים"
-//   3. the editor shows the needs parts; the state line says what is missing, with links
-//   4. the start form of the unready plan refuses, and links back to what is missing
-//   5. fill question, video, side question and both claims: "מוכן לשחק"
-//   6. rules and steps: change a step, the total and the fit line follow; the doc keeps it
-//   7. "שמירה וסיום" returns to /t/plans, where the row says "מוכן לשחק"
-//   8. start with a class: the teacher's game screen opens
+//   3. the editor: four steps, the preview beside them, what is missing named on its step
+//   4. the plan's address is its editor; "משחקים" refuses to start it and links to the missing field
+//   5. fill the question, the sides and the video step by step; the preview follows the typing
+//   6. times: the speaking time is one setting for steps 5 and 7, the total follows; the doc keeps it
+//   7. "שמירה וסיום" returns to /t/plans, where the card says "מוכן לשחק" and opens the editor
+//   8. the end of the editor leads to "משחקים" with the class form open; the game screen opens
+//   9. planning never leads to that game; "משחקים" and "כל המשחקים" do, and its plan's name edits
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -67,6 +68,23 @@ const gameOf = async (planId) => {
 };
 const text = (page, selector) => page.locator(selector).first().innerText();
 
+/** True when the element says all of it within half a second: what "changes as you type" means here. */
+const soonSays = (page, selector, words) =>
+	page
+		.waitForFunction(
+			([where, all]) => {
+				const said = document.querySelector(where)?.textContent ?? '';
+
+				return all.every((word) => said.includes(word));
+			},
+			[selector, words],
+			{ timeout: 500 },
+		)
+		.then(
+			() => true,
+			() => false,
+		);
+
 async function fillField(page, locator, value) {
 	await locator.fill(value);
 	await locator.blur();
@@ -103,6 +121,7 @@ async function plan(viewport, mobile, tag) {
 	check(
 		`${tag}: two kinds, the needs game first and chosen`,
 		kinds.length === 2 &&
+			(await page.locator('.plan-kind-soon input').count()) === 0 &&
 			kinds[0].includes('צרכים מהתלמידים') &&
 			(await page.locator('.plan-kind--chosen').count()) === 1,
 	);
@@ -116,83 +135,102 @@ async function plan(viewport, mobile, tag) {
 		created?.snapshot?.settings?.classGameKind === 'needs' && created.snapshot.steps?.length === 9,
 	);
 
-	// 3. the editor and the state line
-	await page.locator('.plan-state').waitFor();
-	const state = await text(page, '.plan-state');
+	// 3. the editor: four steps, one question at a time
+	await page.locator('[data-step-card="question"]').waitFor();
+	const tabs = await page.locator('.step-tabs__tab').allInnerTexts();
 	check(
-		`${tag}: state line counts what is missing`,
-		state.includes('נשארו 5 צעדים'),
-		state.replace(/\n/g, ' / '),
-	);
-	const parts = await page.locator('.plan-part__title').allInnerTexts();
-	check(
-		`${tag}: parts are numbered and the needs ones are there`,
-		parts.some((p) => p.includes('כללי המשחק')) &&
-			parts.some((p) => p.includes('השלבים והזמן')) &&
-			!parts.some((p) => p.includes('שולחנות')),
-		parts.join(' | '),
+		`${tag}: four steps, the first one open`,
+		tabs.length === 4 && (await page.locator('[data-step-card]').count()) === 1,
+		tabs.join(' | ').replace(/\n/g, ' '),
 	);
 	await shot(page, `${tag}-3-editor-missing`);
 
-	// 4. start refused
-	await page.locator('[data-action="new-lesson"]').click();
+	// 4. no page between a plan and its editor; "משחקים" refuses to start what is not ready
+	await page.goto(`${BASE}/t/plans/${planId}`, { waitUntil: 'domcontentloaded' });
+	await page.waitForURL(new RegExp(`/t/plans/${planId}/games/${gameId}$`));
+	await page.locator('[data-step-card]').waitFor();
+	check(`${tag}: the plan's address is its editor`, true);
+	await page.locator('[data-step-tab="times"]').click();
+	check(
+		`${tag}: a plan that is not ready ends in more planning, not in a game`,
+		(await page.locator('[data-action="continue-plan"]').count()) === 1 &&
+			(await page.locator('[data-action="play-plan"]').count()) === 0,
+	);
+	await page.goto(`${BASE}/t?start=${planId}&game=${gameId}`, { waitUntil: 'domcontentloaded' });
 	await page.locator('[data-testid="start-refused"]').waitFor();
-	const refusedLinks = await page
-		.locator('[data-testid="start-refused"] .plan-state__link')
-		.allInnerTexts();
+	const gaps = page.locator('[data-testid="start-refused"] .plan-state__link');
+	const refusedLinks = await gaps.allInnerTexts();
 	check(
 		`${tag}: the start form refuses and names what is missing`,
 		refusedLinks.length === 5,
 		refusedLinks.join(' | '),
 	);
 	await shot(page, `${tag}-4-start-refused`);
-	await page.locator('[data-testid="start-refused"] .plan-state__link').first().click();
+	await gaps.nth(2).click();
+	await page.locator('#needs-claim-a').waitFor();
+	check(
+		`${tag}: a missing claim leads to its step and field`,
+		(await page.evaluate(() => document.activeElement?.id)) === 'needs-claim-a',
+		refusedLinks[2],
+	);
 
-	// 5. fill what is missing
-	await page.locator('.plan-card__text--challenge').fill('איך נחלק את המגרש בהפסקות?');
-	await page.locator('.plan-card__text--challenge').blur();
-	await page.locator('.plan-videos .plan__add').click();
+	// 5. fill what is missing, step by step
+	await page.locator('[data-step-tab="question"]').click();
+	if (mobile) await page.locator('.needs-preview__toggle').click();
+	const question = page.locator('[data-step-card="question"] textarea');
+	await question.pressSequentially('איך נחלק את המגרש בהפסקות?');
+	check(
+		`${tag}: the preview shows the question while it is typed`,
+		await soonSays(page, '.wall-preview', ['איך נחלק את המגרש בהפסקות?']),
+	);
+	await page.locator('[data-action="step-next"]').click();
+	await fillField(page, page.locator('#needs-side-question'), 'מה חשוב יותר במגרש?');
+	await fillField(page, page.locator('#needs-claim-a'), 'כדורגל לכולם');
+	await fillField(page, page.locator('#needs-claim-b'), 'פינות שקטות');
+	check(
+		`${tag}: the phone shows both sides`,
+		await soonSays(page, '.phone-preview', ['כדורגל לכולם', 'פינות שקטות']),
+	);
+	await shot(page, `${tag}-5-sides`);
+	await page.locator('[data-action="step-next"]').click();
+	await page.locator('.needs-videos .plan__add').click();
 	const videoUrl = page.locator('.intro-video__url').first();
 	await videoUrl.waitFor();
 	await fillField(page, videoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-	await fillField(page, page.getByLabel('השאלה מעל הבחירה בצד'), 'מה חשוב יותר במגרש?');
-	await fillField(page, page.locator('.plan-details__claim').nth(0), 'כדורגל לכולם');
-	await fillField(page, page.locator('.plan-details__claim').nth(1), 'פינות שקטות');
-	await page.waitForFunction(
-		() => document.querySelector('.plan-state')?.getAttribute('data-ready') === 'true',
-	);
+	await page.locator('.step-tabs__tab--done').nth(2).waitFor();
+	await shot(page, `${tag}-5-video`);
+	await page.locator('[data-action="step-next"]').click();
+	await page.locator('[data-action="play-plan"]').waitFor();
 	check(
-		`${tag}: all filled: the plan says it is ready to play`,
-		(await text(page, '.plan-state')).includes('מוכן לשחק'),
+		`${tag}: all filled: nothing is left, and the last step offers a class`,
+		(await page.locator('[data-testid="plan-left"]').count()) === 0,
 	);
-	await shot(page, `${tag}-5-editor-ready`);
 
-	// 6. rules and steps
-	await page.selectOption('[data-testid="rules-group-size"]', '4');
-	const before = await text(page, '[data-testid="plan-total"]');
-	await page.locator('[data-step="opening"] summary').click();
-	await shot(page, `${tag}-6-steps-open`);
-	const lengthSelect = page.locator('#step-length-opening');
-	await lengthSelect.selectOption('480');
-	await page.waitForFunction(
-		(was) => document.querySelector('[data-testid="plan-total"]')?.textContent !== was,
-		before,
-	);
-	const after = await text(page, '[data-testid="plan-total"]');
+	// 6. times and rules
+	const total = () => text(page, '[data-testid="plan-total"]');
+	const press = (setting, by) =>
+		page.locator(`[data-time="${setting}"] .stepper__button[data-by="${by}"]`).click();
+	const before = await total();
+	await page.locator('[data-step="needs"]').click();
+	await press('speak', 1);
+	await soonSays(page, '[data-testid="plan-total"]', ['40']);
+	const after = await total();
 	check(
-		`${tag}: a longer step moves the total and the fit line`,
+		`${tag}: a longer speaking time moves the total`,
 		after !== before && /דקות/.test(after),
 		`${before.replace(/\n/g, ' ')} -> ${after.replace(/\n/g, ' ')}`,
 	);
+	await shot(page, `${tag}-6-times`);
+	await page.locator('[data-action="change-rules"]').click();
+	await page.selectOption('#rules-group-size', '4');
 	await page.waitForTimeout(1500);
-	const saved = await gameOf(planId);
+	const { settings, steps, sideClaims } = (await gameOf(planId)).snapshot;
 	check(
-		`${tag}: the doc keeps the group size, the step and the claims`,
-		saved.snapshot.settings.tableSize === 4 &&
-			saved.snapshot.steps.find((s) => s.key === 'opening')?.seconds === 480 &&
-			saved.snapshot.sideClaims?.a === 'כדורגל לכולם',
+		`${tag}: the doc keeps the group size, the speaking time and the claims`,
+		settings.tableSize === 4 && settings.speakSeconds > 60 && sideClaims?.a === 'כדורגל לכולם',
+		`${settings.tableSize}, ${settings.speakSeconds}s, ${steps.length} steps`,
 	);
-	await lengthSelect.selectOption('240');
+	await press('speak', -1);
 	check(`${tag}: no horizontal overflow`, await noOverflow(page));
 
 	// 7. save and finish
@@ -221,8 +259,17 @@ async function plan(viewport, mobile, tag) {
 }
 
 async function startAndReach({ page, planId, gameId, title }, tag) {
-	await page.goto(`${BASE}/t/plans/${planId}/games/${gameId}`, { waitUntil: 'domcontentloaded' });
-	await page.locator('[data-action="new-lesson"]').click();
+	await page.locator(`[data-plan="${planId}"] [data-action="plan-open"]`).click();
+	await page.waitForURL(new RegExp(`/t/plans/${planId}/games/${gameId}$`));
+	check(`${tag}: the card opens the editor`, true);
+	await page.locator('[data-step-tab="times"]').click();
+	await page.locator('[data-action="play-plan"]').click();
+	await page.locator(`[data-start-plan="${planId}"]`).waitFor();
+	check(
+		`${tag}: the end of planning leads to "משחקים", with this plan's class form open`,
+		new URL(page.url()).pathname === '/t' &&
+			(await text(page, `[data-start-plan="${planId}"]`)).includes(title),
+	);
 	await page.locator('#class-form-class').fill('ט׳3');
 	await shot(page, `${tag}-8-start-form`);
 	await page.locator('.class-form [data-action="start-lesson"]').click();
@@ -243,6 +290,36 @@ async function startAndReach({ page, planId, gameId, title }, tag) {
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.locator('.teacher-doors').waitFor();
 	await shot(page, `${tag}-10-home-with-game`);
+
+	// 9. planning is for planning
+	const gameLinks = () =>
+		page
+			.locator('a[href*="/t/"]')
+			.evaluateAll(
+				(all, id) => all.filter((a) => a.getAttribute('href').includes(id)).length,
+				lessonId,
+			);
+	await page.goto(`${BASE}/t/plans`, { waitUntil: 'domcontentloaded' });
+	const row = page.locator(`[data-plan="${planId}"]`);
+	await row.filter({ hasText: 'שוחק פעם אחת' }).waitFor();
+	const inPlanning = await gameLinks();
+	await page.goto(`${BASE}/t?all=1`, { waitUntil: 'domcontentloaded' });
+	await page.locator(`[data-lesson="${lessonId}"]`).waitFor();
+	check(
+		`${tag}: planning has no way into the game, "כל המשחקים" has`,
+		inPlanning === 0 && (await gameLinks()) > 0,
+	);
+	await page.locator('[data-state-filter="ended"]').click();
+	await page.locator('[data-action="clear-filters"]').waitFor();
+	check(
+		`${tag}: the filter is kept in the address`,
+		new URL(page.url()).searchParams.get('state') === 'ended',
+	);
+	await page.locator('[data-action="clear-filters"]').click();
+	await shot(page, `${tag}-11-all-games`);
+	await page.locator(`[data-lesson="${lessonId}"] [data-action="plan-of"]`).click();
+	await page.waitForURL(new RegExp(`/t/plans/${planId}/games/${gameId}$`));
+	check(`${tag}: the plan's name on the game opens its editor`, true);
 }
 
 try {

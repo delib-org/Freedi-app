@@ -1,36 +1,27 @@
 import m from 'mithril';
 import '@/styles/teacher-plan-parts.scss';
 import { getLang, t } from '@/lib/i18n';
-import { PART_IDS, PLAN_KIND, partsOfKind, type PartId } from './planKinds';
+import { PART_IDS, type PartId } from './planKinds';
 
 /**
  * The numbered parts of the plan screen (docs/ia/join-class-lesson-settings.md 4): the part
  * frame with its number, title and badge, the closed "more options" group with a summary
- * line, and the index at the top of the page. Which parts there are depends on the kind of
- * game (planKinds.ts); the number is the part's place among them, put on by this screen.
+ * line, and the index at the top of the page. The number is the part's place among them, put on
+ * by this screen.
  */
 
 export { PART_IDS };
 export type { PartId };
 export type PartBadge = 'missing' | 'optional';
 
-/** The parts on screen, in order. Set by the plan screen from the kind of the game. */
-let shown: readonly PartId[] = partsOfKind(PLAN_KIND.classic);
-
-export function setShownParts(parts: readonly PartId[]): void {
-	shown = parts;
-}
-
-export const getShownParts = (): readonly PartId[] => shown;
-
 /** Persian keeps its own digits, as its part titles did; the other languages use 1, 2, 3. */
 function numberText(n: number): string {
 	return n.toLocaleString(getLang() === 'fa' ? 'fa' : 'en');
 }
 
-/** "1. השאלה": the part's number is its place among the parts shown. */
+/** "1. השאלה": the part's number is its place among the parts. */
 export function partTitleText(id: PartId): string {
-	return `${numberText(shown.indexOf(id) + 1)}. ${t(`plan.part.${id}`)}`;
+	return `${numberText(PART_IDS.indexOf(id) + 1)}. ${t(`plan.part.${id}`)}`;
 }
 
 export const partDomId = (id: PartId): string => `plan-part-${id}`;
@@ -137,7 +128,7 @@ export function renderIndex(missing: ReadonlySet<PartId>): m.Vnode {
 		{ 'aria-label': t('plan.index.aria') },
 		m(
 			'ol.plan-index__list',
-			shown.map((id, i) =>
+			PART_IDS.map((id, i) =>
 				m('li.plan-index__item', { key: id }, [
 					m(
 						'button.plan-index__link',

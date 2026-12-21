@@ -10,6 +10,9 @@ import { planStateOf, type PlanState } from './planReadinessView';
  */
 
 export interface PlanFacts {
+	/** The activity the facts are taken from, and how many there are. */
+	gameId: string;
+	gameCount: number;
 	kind: PlanKind;
 	/** The state of a needs game; null for today's game, which has no required field. */
 	state: PlanState | null;
@@ -22,13 +25,15 @@ export function planFactsOf(
 	title: string,
 	games: readonly ClassGame[] | undefined,
 ): PlanFacts | null {
-	const first = games?.find((game) => typeof game.removedAt !== 'number');
+	const listed = (games ?? []).filter((game) => typeof game.removedAt !== 'number');
+	const [first] = listed;
 	if (!first) return null;
 	const kind = kindOf(first.snapshot);
-	if (kind !== PLAN_KIND.needs) return { kind, state: null, totalSeconds: null };
+	const which = { kind, gameId: first.gameId, gameCount: listed.length };
+	if (kind !== PLAN_KIND.needs) return { ...which, state: null, totalSeconds: null };
 
 	return {
-		kind,
+		...which,
 		state: planStateOf(title, first.snapshot),
 		totalSeconds: totalSecondsOf(first.snapshot),
 	};
