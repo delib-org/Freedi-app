@@ -14,7 +14,6 @@ const teacherHome: Record<string, string> = {
 	'teacher.class.not_found': 'لم نجد هذا الصف. ربما حُذف، أو أن الرابط خاطئ.',
 	'teacher.class.from': 'من: {{plan}}',
 	'teacher.archive.action': 'نقل إلى الأرشيف',
-	'teacher.archive.running': 'لا يمكن أرشفة لعبة ما زالت مفتوحة. أنهِها أولًا.',
 	'teacher.archive.done': 'نُقل «{{name}}» إلى الأرشيف',
 	'teacher.archive.restored': 'أُعيد «{{name}}» من الأرشيف',
 	'teacher.archive.title': 'الأرشيف ({{n}})',

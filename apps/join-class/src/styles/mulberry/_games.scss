@@ -96,21 +96,22 @@
 // nearest `lesson-row`, which here is the button itself).
 #{$mulberry} .folded-actions {
 	container: lesson-row / inline-size;
+	flex: none;
 	position: relative;
 	z-index: 2;
 	inline-size: 44px;
 	min-block-size: 44px;
 }
 
-#{$mulberry} .game-card > .folded-actions,
-#{$mulberry} .plan-row > .teacher-home__card-tools {
+#{$mulberry} :is(.game-card, .plan-row) > .folded-actions {
 	position: absolute;
 	inset-block-start: 22px;
 	inset-inline-end: 22px;
 }
 
-#{$mulberry} .plan-row .archive-control__button,
-#{$mulberry} .game-card .lesson-actions__toggle {
+// (an activity has one action only, so its menu is that one button)
+#{$mulberry} :is(.game-card, .plan-row) .lesson-actions__toggle,
+#{$mulberry} .plan-row .lesson-actions__item:only-child {
 	background: var(--cover-tool);
 	color: var(--mul-on-banner);
 }

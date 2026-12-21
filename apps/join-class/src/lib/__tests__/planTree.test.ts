@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ClassGame, ClassPlan } from '@freedi/shared-types';
 import type { ClassLessonEntry } from '../joinSubscriptions';
 import {
-	FILTER_ALL,
 	FILTER_NO_CLASS,
 	buildPlanRows,
 	classIdOf,
@@ -11,8 +10,6 @@ import {
 	isOwnClassId,
 	ownClassIdOf,
 	copySources,
-	gameSections,
-	lessonsOfClass,
 	openNow,
 	showsClassFilter,
 } from '../planTree';
@@ -131,21 +128,6 @@ describe('openNow', () => {
 	});
 });
 
-describe('gameSections', () => {
-	it('puts lessons under their game, newest first, and old lessons in a section of their own', () => {
-		const games = [game('g2', 'p1', 'Two', 1), game('g1', 'p1', 'One', 0)];
-		const lessons = [
-			lesson('a', { createdAt: 1, link: { gameId: 'g1' } }),
-			lesson('b', { createdAt: 5, link: { gameId: 'g1' } }),
-			lesson('L', { link: { planId: 'p1', gameId: 'L', legacy: true } }),
-		];
-		const sections = gameSections(games, lessons);
-		expect(sections.map((s) => s.gameId)).toEqual(['g2', 'g1', 'L']);
-		expect(sections[1].lessons.map((l) => l.id)).toEqual(['b', 'a']);
-		expect(sections[2].game).toBeNull();
-	});
-});
-
 describe('class filter', () => {
 	const list = [
 		lesson('a', { link: { classId: 'c1', className: 'A' } }),
@@ -161,12 +143,6 @@ describe('class filter', () => {
 				.map((c) => c.id)
 				.sort(),
 		).toEqual([FILTER_NO_CLASS, 'c1', 'c2'].sort());
-	});
-
-	it('narrows to one class or none', () => {
-		expect(lessonsOfClass(list, 'c2').map((l) => l.id)).toEqual(['b']);
-		expect(lessonsOfClass(list, FILTER_NO_CLASS).map((l) => l.id)).toEqual(['c']);
-		expect(lessonsOfClass(list, FILTER_ALL)).toHaveLength(3);
 	});
 });
 
@@ -210,10 +186,5 @@ describe('the class of a lesson', () => {
 				.map((c) => c.id)
 				.sort(),
 		).toEqual(['c1', 'own:ט3']);
-		expect(
-			lessonsOfClass(lessons, 'own:ט3')
-				.map((l) => l.id)
-				.sort(),
-		).toEqual(['a', 'b']);
 	});
 });

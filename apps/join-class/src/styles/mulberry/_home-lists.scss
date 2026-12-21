@@ -1,7 +1,6 @@
 // =============================================================================
 // Mulberry: the lists of the teacher's screens (docs/ia/join-class-teacher-home.md):
-// the class screen's toolbar, lesson rows (home, class screen, plan screen), class cards,
-// the plan card's tools, and the plan screen's head, class filter and game head.
+// the class screen's toolbar and head, lesson rows (class screen, "כל המשחקים"), filter pills.
 // Every row or card is one link stretched over it; its tools sit above the link.
 // =============================================================================
 
@@ -94,6 +93,11 @@
   @include display(1.25rem, 700, 1.25);
 }
 
+#{$mulberry} .lesson-row__meta .status-chip {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
 #{$mulberry} .lesson-row__meta {
   display: flex;
   flex-wrap: wrap;
@@ -107,6 +111,16 @@
   margin: 0;
   font-size: 0.9375rem;
   color: var(--mul-ink-soft);
+}
+
+// The plan it was played from: a way of its own into the plan's editor, above the row's link.
+#{$mulberry} .lesson-row__plan {
+  position: relative;
+  z-index: 1;
+  color: var(--mul-primary-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 // Above the row's stretched link: everything here is pressed or read on its own (archive, its
@@ -186,14 +200,7 @@
   }
 }
 
-#{$mulberry} .teacher-home__card-tools {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex: none;
-}
-
-// ---- plan screen ---------------------------------------------------------------------------------
+// ---- heads and filter pills ---------------------------------------------------------------------------------
 #{$mulberry} .plan-overview__head {
   align-items: center;
 }
@@ -204,13 +211,13 @@
   gap: 8px;
 }
 
-#{$mulberry} .plan-overview__filter {
+#{$mulberry} .filter-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-#{$mulberry} .plan-overview__filter-choice {
+#{$mulberry} .filter-pills__choice {
   min-block-size: 44px;
   padding-inline: 18px;
   border: 0;
@@ -224,40 +231,28 @@
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-#{$mulberry} .plan-overview__filter-choice:hover {
+#{$mulberry} .filter-pills__choice:hover {
   background: var(--mul-blush);
 }
 
-#{$mulberry} .plan-overview__filter-choice[aria-pressed='true'] {
+#{$mulberry} .filter-pills__choice[aria-pressed='true'] {
   background: var(--mul-primary);
   color: var(--mul-on-primary);
 }
 
-#{$mulberry} .plan-overview__game-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-#{$mulberry} .plan-overview__game .lesson-row {
-  background: var(--mul-panel);
-  box-shadow: none;
-}
-
-#{$mulberry} .plan-overview__filter-choice:focus-visible {
+#{$mulberry} .filter-pills__choice:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #{$mulberry} :is(.lesson-row, .plan-overview__filter-choice) {
+  #{$mulberry} :is(.lesson-row, .filter-pills__choice) {
     transition: none;
   }
 }
 
 @include more-contrast {
-  #{$mulberry} :is(.lesson-row__go, .plan-overview__prepare) {
+  #{$mulberry} .lesson-row__go {
     border: 1px solid var(--mul-border-control);
   }
 }

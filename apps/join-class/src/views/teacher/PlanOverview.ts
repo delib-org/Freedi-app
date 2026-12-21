@@ -1,63 +1,28 @@
 import m from 'mithril';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
-import { getRandomUID } from '@freedi/shared-types';
 import type { ClassGame, ClassPlan } from '@freedi/shared-types';
-import { getUserState } from '@/lib/user';
-import { getLang, t } from '@/lib/i18n';
-import { setFollowLessonLanguage } from '@/lib/store';
 import { WizColFooter } from '@/components/WizColFooter';
+import { activeGames, subscribeToGames } from '@/lib/classPlans';
 import type { Unsubscribe } from '@/lib/firebase';
-import { activeGames, loadGames, subscribeToGames, writeGame } from '@/lib/classPlans';
-import { classSnapshotGame } from '@/lib/classroom/api';
-import { cleaned, emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
-import { minutesText } from '@/lib/classroom/needsPlanTime';
+import { t } from '@/lib/i18n';
+import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { gamePathOf } from '@/lib/lessonLinks';
-import {
-	FILTER_ALL,
-	buildAllPlanRows,
-	buildPlanRows,
-	copySources,
-	gameSections,
-	lessonsOfClass,
-	visibleLessons,
-	type CopySource,
-	type GameSection,
-	type PlanRow,
-} from '@/lib/planTree';
+import { setFollowLessonLanguage } from '@/lib/store';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
-import type { RemovalTarget } from '@/lib/removalTargets';
-import { resetDeleteState, wasDeleted, withoutDeleted } from './DeleteControl';
-import { renderPlanDelete } from './planRowArchive';
-import { planIsRemovedOf, planRemovableOf, planTargetOf } from './planRemoval';
-import { NotYourLesson } from './NotYourLesson';
-import { renderPickList, type SourcesLoad } from './PlanPickList';
+import { getUserState } from '@/lib/user';
+import { renderActivityCard, renderArchivedActivity } from './ActivityCard';
 import {
-	renderArchive,
+	isRestoredHere,
 	renderArchiveAnnouncer,
 	renderArchivedStrip,
 	resetArchiveState,
-	isHeldHere,
-	isRestoredHere,
 	wasArchivedHere,
 } from './ArchiveControl';
-import { effectiveClassFilter, renderClassFilter } from './planClassFilter';
-import { TeacherBackBar } from './TeacherBackBar';
-import { closeClassForm, openClassForm } from './classFormState';
 import { ConfirmDialog } from './ConfirmDialog';
 import { iconLabel } from './ConsoleIcon';
-import { renderCover } from './gameCover';
-import { resetLessonActions } from './LessonActions';
-import { renderPlanChips } from './PlanCard';
-import { isRenaming, renderRenameButton, renderRenameForm, resetPlanRename } from './planRename';
-import { planFactsOf } from './planRowFacts';
-import {
-	isFolded,
-	renderGameCard,
-	renderSoloLessons,
-	renderSoloPrepare,
-	renderSoloStart,
-} from './planSections';
+import { resetDeleteState, wasDeleted } from './DeleteControl';
+import { closeMenu } from './foldedMenu';
 import {
 	configureCreate,
 	createIdle,
@@ -67,341 +32,183 @@ import {
 	resetCreate,
 	startCreate,
 } from './HomeCreate';
-import { captureException } from '@/lib/sentry';
+import { NotYourLesson } from './NotYourLesson';
+import {
+	copySourcesShown,
+	createBlankActivity,
+	createCopiedActivity,
+	loadCopySources,
+	resetPlanCopy,
+} from './planCopy';
+import { renderPlanMenu, renderPlanMenuFailure } from './PlanMenu';
+import { planPageOf, type PlanPage } from './planPage';
+import { renderPickList } from './PlanPickList';
+import { isRenaming, renderRenameForm, resetPlanRename } from './planRename';
+import { TeacherBackBar } from './TeacherBackBar';
 import { PLANNING_PATH } from './TeacherDoors';
 
 /**
- * The lesson plan screen, `/t/:planId` under `/t/plans` (docs/ia/join-class-lesson-plan.md 5, 7):
- * the plan's cover and name (renamed in place). A plan with one game (teacher-home.md 14, board 5)
- * has "עם איזו כיתה משחקים?" open beside it and the games already played under it; a plan with
- * several shows a card per game, each with its start, its preparation and the lessons played from
- * it. A class filter shows at two or more classes; "+ משחק חדש" is at the end.
- * An old lesson shows here as a plan of its own.
+ * `/t/plans/:planId` (docs/ia/join-class-game-planning.md 5): the activities of a plan that has
+ * several, each a card that opens its editor, and "פעילות חדשה". A plan with one activity has no
+ * page of its own: the address goes on to the editor. Nothing here starts or opens a game with a
+ * class; that is done in "משחקים".
  */
 
 let planId = '';
 let library: TeacherLibrary = { plans: [], lessons: [], ready: false };
-let plan: ClassPlan | null = null;
-let planLoaded = false;
 let games: ClassGame[] = [];
 let gamesLoaded = false;
-let gamesDenied = false;
 let stops: Unsubscribe[] = [];
-let classFilter = FILTER_ALL;
-/** Sources for "questions from another game", loaded when the pick step opens. */
-let sources: CopySource[] = [];
-let sourcesLoad: SourcesLoad = 'idle';
-/** The id of the game being made, kept until it succeeds so a retry reuses it. */
-let pendingGameId: string | null = null;
-/** The start form was opened with the page (once): her closing it is respected. */
-let startOpened = false;
+/** What the address turned out to be; decided once, so the page does not leave under a click. */
+let page: PlanPage | null = null;
 
-function uid(): string {
-	return getUserState().user?.uid ?? '';
-}
+const planShown = (): ClassPlan | null => library.plans.find((p) => p.planId === planId) ?? null;
 
-/** The plan as stored, removed lessons and a removed plan included (a removed plan opens from "הוסרו"). */
-function row(): PlanRow | undefined {
-	const kept = withoutDeleted(library.plans, library.lessons);
-
-	return buildAllPlanRows(kept.lessons, kept.plans).find((r) => r.planId === planId);
-}
-
-const targetOf = (): RemovalTarget | null => planTargetOf(plan, row(), planId);
-/** Deleted for good from this screen: the plan, or the old lesson that stood for it. */
-const planWasDeleted = (): boolean =>
-	wasDeleted({ kind: 'plan', planId }) || wasDeleted({ kind: 'lesson', mainId: planId });
-const planIsRemoved = (): boolean => planIsRemovedOf(plan, row(), planId);
-
-/** The plan exists as a doc of this teacher. An old lesson that is only a plan so far has none. */
-const hasPlanDoc = (): boolean => plan !== null;
-
-// ---- creating a game --------------------------------------------------------------
-
-function nextOrder(): number {
-	return games.reduce((max, g) => Math.max(max, g.order + 1), 0);
-}
-
-async function createBlankGame(title: string): Promise<string> {
-	const gameId = pendingGameId ?? getRandomUID();
-	pendingGameId = gameId;
-	await writeGame({
-		planId,
-		gameId,
-		title,
-		order: nextOrder(),
-		snapshot: emptySnapshot(getLang()),
-		ownerUid: uid(),
+function decide(): void {
+	if (page || !library.ready || !gamesLoaded) return;
+	page = planPageOf({
+		ownsPlan: planShown() !== null,
+		hasGames: library.lessons.some((entry) => entry.link.planId === planId),
+		activityIds: activeGames(games).map((game) => game.gameId),
+		addsActivity: m.route.param('new') === '1',
 	});
-	pendingGameId = null;
-
-	return gamePathOf(planId, gameId);
+	if (page.kind === 'editor') {
+		m.route.set(gamePathOf(planId, page.gameId), undefined, { replace: true });
+	} else if (page.kind === 'games') m.route.set('/t', undefined, { replace: true });
+	else if (page.kind === 'activities' && m.route.param('new') === '1') startCreate();
 }
 
-async function copyGame(sourceId: string, title: string, newId: string): Promise<string> {
-	const source = sources.find((s) => s.id === sourceId);
-	if (!source) throw new Error('the source is gone');
-	if (source.kind === 'lesson' || !source.game) {
-		const res = await classSnapshotGame({
-			sourceMainId: source.id,
-			planId,
-			newGameId: newId,
-			title,
-		});
+const timesPlayed = (gameId: string): number =>
+	library.lessons.filter((l: ClassLessonEntry) => l.link.gameId === gameId).length;
 
-		return gamePathOf(res.planId, res.gameId);
-	}
-	await writeGame({
-		planId,
-		gameId: newId,
-		title,
-		order: nextOrder(),
-		snapshot: cleaned(source.game.snapshot),
-		ownerUid: uid(),
-	});
-
-	return gamePathOf(planId, newId);
-}
-
-function retrySources(): void {
-	sourcesLoad = 'idle';
-	void loadSources();
-}
-
-/** Loads every plan's games once the pick step opens (the list groups them by plan). */
-async function loadSources(): Promise<void> {
-	if (sourcesLoad === 'loading' || sourcesLoad === 'ready') return;
-	sourcesLoad = 'loading';
-	m.redraw();
-	try {
-		const rows = buildPlanRows(library.lessons, library.plans);
-		// a plan with no doc of its own yet (an old lesson) can only add that lesson's questions
-		const eligible = hasPlanDoc() ? rows : rows.filter((r) => r.planId === planId);
-		const byPlan = new Map<string, ClassGame[]>();
-		for (const r of eligible) {
-			if (r.doc) byPlan.set(r.planId, await loadGames(r.planId, uid()));
-		}
-		const all = copySources(eligible, byPlan);
-		sources = hasPlanDoc() ? all : all.filter((s) => s.kind === 'lesson' && s.id === planId);
-		sourcesLoad = 'ready';
-	} catch (err) {
-		captureException(err, { operation: 'planOverview.loadSources', planId });
-		sourcesLoad = 'error';
-	} finally {
-		m.redraw();
-	}
-}
-
-// ---- the head ----------------------------------------------------------------------
-
-function renderTools(title: string): m.Children {
-	const target = targetOf();
-
-	return m('.plan-overview__tools', [
-		plan ? renderRenameButton(plan) : null,
-		target && !planIsRemoved()
-			? renderArchive(target, title, { allowed: planRemovableOf(plan, row(), planId) })
-			: null,
-		target && !wasArchivedHere(target) ? renderPlanDelete(target, title, library.lessons) : null,
-	]);
-}
-
-/** The top of the page: the plan's cover, its name with what can be done to it, and its facts. */
-function renderHead(title: string, sections: readonly GameSection[]): m.Vnode {
-	const facts = planFactsOf(title, activeGames(games));
-
-	return m('header.plan-head', [
-		renderCover(facts?.kind ?? 'classic', 'large'),
-		m('.plan-head__body', [
-			plan && isRenaming()
+function renderHead(plan: ClassPlan): m.Vnode {
+	return m('header.page-head', [
+		m('.page-head__words', [
+			isRenaming(planId)
 				? renderRenameForm(plan)
-				: m('.plan-overview__head', [
-						m('h1.plan-overview__title', { dir: 'auto' }, title),
-						renderTools(title),
-					]),
-			renderPlanChips(
-				facts,
-				facts?.totalSeconds ? t('plan.steps.minutes', { n: minutesText(facts.totalSeconds) }) : '',
-			),
-			sections.length === 1 ? renderSoloPrepare(planId, title, sections[0]) : null,
+				: m('h1.teacher-home__title', { dir: 'auto' }, plan.title),
+			m('p.page-head__sub', t('classPlan.activities_sub')),
+			renderPlanMenuFailure(plan),
 		]),
+		typeof plan.removedAt === 'number'
+			? null
+			: renderPlanMenu(plan, { addsActivity: false, entries: library.lessons }),
 	]);
 }
 
-// ---- sections ---------------------------------------------------------------------
+/** An activity on the lists, its done line once archived here, or nothing. */
+function renderActivity(plan: ClassPlan, game: ClassGame): m.Children {
+	const target = { kind: 'game', planId, gameId: game.gameId } as const;
+	if (wasArchivedHere(target)) return renderArchivedActivity(game);
+	const listed = typeof game.removedAt !== 'number' || isRestoredHere(target);
 
-/** A game removed on this screen: its done line stays (with "Restore") until the teacher leaves. */
-function removedHereGames(): ClassGame[] {
-	return games.filter(
-		(g) =>
-			typeof g.removedAt === 'number' &&
-			wasArchivedHere({ kind: 'game', planId, gameId: g.gameId }),
-	);
+	return listed ? renderActivityCard(plan.title, game, timesPlayed(game.gameId)) : null;
 }
 
-function renderRemovedGames(): m.Children {
-	return removedHereGames().map((g) =>
-		m(
-			'section.plan-overview__game',
-			{ key: `removed-${g.gameId}`, 'data-game-removed': g.gameId },
-			[renderArchive({ kind: 'game', planId, gameId: g.gameId }, g.title)],
-		),
-	);
+function renderSources(): m.Children {
+	const shown = copySourcesShown();
+	if (shown.load === 'idle') void loadCopySources(library);
+
+	return renderPickList({
+		...shown,
+		onRetry: () => {
+			resetPlanCopy();
+			void loadCopySources(library);
+		},
+	});
 }
 
-function sourceCount(): number {
-	const own = row();
+function renderPage(plan: ClassPlan): m.Children {
+	const none = activeGames(games).length === 0;
+	const cards = games.map((game) => renderActivity(plan, game)).filter((card) => card !== null);
 
-	return activeGames(games).length + (own?.lessons.filter((l) => l.link.legacy).length ?? 0);
+	return [
+		typeof plan.removedAt === 'number'
+			? renderArchivedStrip('classPlan.archived', { kind: 'plan', planId }, plan.title)
+			: null,
+		renderHead(plan),
+		picking() ? renderSources() : m('ul.plan-rows', cards),
+		createIdle(none)
+			? m(
+					'button.btn.btn--secondary.btn--icon.teacher-home__new',
+					{ type: 'button', 'data-action': 'new-game', onclick: () => startCreate() },
+					iconLabel('plus', t('game.new')),
+				)
+			: renderCreate(none),
+	];
 }
 
-/**
- * The page of a plan with one game opens on "which class?"; a plan with several opens the form of
- * the game named in `?start=` (the plan's card on "תכנון משחק").
- */
-function openStartOnce(sections: readonly GameSection[], folded: boolean): void {
-	if (startOpened) return;
-	startOpened = true;
-	const wanted = m.route.param('start');
-	const section = folded ? sections[0] : sections.find((s) => s.gameId === wanted);
-	if (section?.game) openClassForm(section.gameId, section.title, planId);
+function renderSkeleton(): m.Vnode {
+	return m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') });
+}
+
+function reset(): void {
+	planId = m.route.param('planId') ?? '';
+	library = { plans: [], lessons: [], ready: false };
+	games = [];
+	gamesLoaded = false;
+	page = null;
+	resetPlanCopy();
+	resetPlanRename();
+	resetArchiveState();
+	resetDeleteState();
+	closeMenu();
+	resetCreate();
 }
 
 export const PlanOverview: m.Component = {
 	oninit() {
 		setFollowLessonLanguage(false);
-		planId = m.route.param('planId') ?? '';
-		library = { plans: [], lessons: [], ready: false };
-		plan = null;
-		planLoaded = false;
-		games = [];
-		gamesLoaded = false;
-		gamesDenied = false;
-		classFilter = FILTER_ALL;
-		resetPlanRename();
-		startOpened = false;
-		resetArchiveState();
-		resetLessonActions();
-		resetDeleteState();
-		sources = [];
-		sourcesLoad = 'idle';
-		pendingGameId = null;
-		resetCreate();
-		closeClassForm();
+		reset();
 		configureCreate({
 			mode: 'game',
-			sourceCount,
-			blankAllowed: hasPlanDoc,
-			createNew: createBlankGame,
-			createCopy: copyGame,
+			sourceCount: () => activeGames(games).length,
+			blankAllowed: () => true,
+			createNew: (title) => createBlankActivity(planId, title, games),
+			createCopy: (sourceId, title, newId) =>
+				createCopiedActivity(planId, { sourceId, title, newId }, games),
 		});
-		const user = uid();
-		if (!planId || !user) return;
+		const uid = getUserState().user?.uid;
+		if (!planId || !uid) return;
+		const gamesRead = (list: ClassGame[]): void => {
+			games = list;
+			gamesLoaded = true;
+			decide();
+			m.redraw();
+		};
 		stops = [
-			watchLibrary(user, (next) => {
+			// the plan comes from the teacher's own list: one that is not theirs is simply not in it,
+			// with no denied read to retry
+			watchLibrary(uid, (next) => {
 				library = next;
-				// the plan doc comes from the teacher's own list: a plan that is not theirs (or only an
-				// old lesson) is simply not in it, with no denied read to retry
-				plan = next.plans.find((p) => p.planId === planId) ?? null;
-				planLoaded = next.ready;
+				decide();
 				m.redraw();
 			}),
-			subscribeToGames(
-				planId,
-				user,
-				(list) => {
-					games = list;
-					gamesLoaded = true;
-					m.redraw();
-				},
-				() => {
-					gamesDenied = true;
-					gamesLoaded = true;
-					m.redraw();
-				},
-			),
+			subscribeToGames(planId, uid, gamesRead, () => gamesRead([])),
 		];
 	},
 
 	onremove() {
 		for (const stop of stops) stop();
 		stops = [];
-		closeClassForm();
+		closeMenu();
 	},
 
 	view() {
-		const loaded = library.ready && planLoaded && gamesLoaded;
-		const own = row();
-		if (planWasDeleted()) {
-			m.route.set('/t');
+		if (wasDeleted({ kind: 'plan', planId })) {
+			m.route.set(PLANNING_PATH);
 
 			return null;
 		}
-		// not ours: no plan doc and no old lesson standing for it
-		if (loaded && ((!plan && !own) || (gamesDenied && !plan))) return m(NotYourLesson);
-		const title = plan?.title ?? own?.title ?? '';
-		const hereIds = new Set(
-			(own?.lessons ?? [])
-				.filter((l) => isHeldHere({ kind: 'lesson', mainId: l.id }))
-				.map((l) => l.id),
-		);
-		const lessons = visibleLessons(own?.lessons ?? [], hereIds);
-		const removedTarget = planIsRemoved() ? targetOf() : null;
-		classFilter = effectiveClassFilter(lessons, classFilter);
-		const filtered = lessonsOfClass(lessons, classFilter);
-		// a game restored here is listed before its snapshot says so
-		const shownGames = games.map((g) => {
-			if (!isRestoredHere({ kind: 'game', planId, gameId: g.gameId })) return g;
-			const held = { ...g };
-			delete held.removedAt;
-
-			return held;
-		});
-		const sections = gameSections(shownGames, lessons);
-		const emptyState = loaded && sections.length === 0 && removedHereGames().length === 0;
-		const isPicking = picking();
-		const folded = isFolded(sections, removedHereGames().length);
-		const filter = (): m.Children =>
-			renderClassFilter(lessons, classFilter, (next) => {
-				classFilter = next;
-			});
-		if (isPicking && sourcesLoad === 'idle') void loadSources();
-		if (loaded) openStartOnce(sections, folded);
+		const plan = planShown();
+		if (page?.kind === 'notYours') return m(NotYourLesson);
 
 		return m('.teacher-home.plan-overview', { onkeydown: (e: KeyboardEvent) => onPageEscape(e) }, [
 			m(TeacherBackBar, { href: PLANNING_PATH, label: t('teacher.nav.planning') }),
-			m('main.teacher-home__body', [
-				loaded && removedTarget
-					? renderArchivedStrip('classPlan.archived', removedTarget, title)
-					: null,
-				loaded
-					? null
-					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
-				loaded && folded
-					? m('.plan-overview__solo', { 'data-game': sections[0].gameId }, [
-							renderHead(title, sections),
-							isPicking ? null : renderSoloStart(planId, title, sections[0]),
-							isPicking ? null : renderSoloLessons(sections[0], filtered, filter()),
-						])
-					: null,
-				loaded && !folded ? [renderHead(title, sections), filter()] : null,
-				loaded && !isPicking ? renderRemovedGames() : null,
-				loaded && !isPicking && !folded
-					? sections.map((s) => renderGameCard(planId, title, s, filtered))
-					: null,
-				loaded && isPicking
-					? renderPickList({ sources, load: sourcesLoad, onRetry: retrySources })
-					: null,
-				loaded && !createIdle(emptyState)
-					? renderCreate(emptyState)
-					: loaded
-						? m(
-								'button.btn.btn--tertiary.btn--icon.teacher-home__new',
-								{ type: 'button', 'data-action': 'new-game', onclick: () => startCreate() },
-								iconLabel('plus', t('game.new')),
-							)
-						: null,
-			]),
+			m(
+				'main.teacher-home__body',
+				page?.kind === 'activities' && plan ? renderPage(plan) : renderSkeleton(),
+			),
 			renderArchiveAnnouncer(),
 			m(ConfirmDialog),
 			m(WizColFooter),

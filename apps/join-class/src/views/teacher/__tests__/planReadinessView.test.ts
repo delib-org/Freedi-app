@@ -52,10 +52,10 @@ describe('a plan that lacks things', () => {
 		}
 	});
 
-	it('sends a missing name to the plan page, where it is renamed', () => {
+	it('sends a missing name to the editor, where the plan is renamed', () => {
 		const [line] = gapLinesOf(['planName']);
 
-		expect(gapHref('p1', 'g1', line)).toBe('/t/plans/p1');
+		expect(gapHref('p1', 'g1', line)).toBe('/t/plans/p1/games/g1');
 	});
 
 	it('says how many steps are left', () => {

@@ -34,11 +34,11 @@ export function renderClassFilter(
 	];
 
 	return m(
-		'.plan-overview__filter',
+		'.filter-pills',
 		{ role: 'group', 'aria-label': t('teacher.home.classes') },
 		choices.map((choice) =>
 			m(
-				'button.plan-overview__filter-choice',
+				'button.filter-pills__choice',
 				{
 					key: choice.id || 'all',
 					type: 'button',

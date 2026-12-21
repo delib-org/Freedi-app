@@ -15,7 +15,6 @@ const teacherHome: Record<string, string> = {
 		'No encontramos este grupo. Puede que se haya borrado o que el enlace sea incorrecto.',
 	'teacher.class.from': 'De: {{plan}}',
 	'teacher.archive.action': 'Archivar',
-	'teacher.archive.running': 'Un juego que sigue abierto no se puede archivar. Termínalo primero.',
 	'teacher.archive.done': '«{{name}}» se archivó',
 	'teacher.archive.restored': '«{{name}}» se restauró',
 	'teacher.archive.title': 'Archivo ({{n}})',

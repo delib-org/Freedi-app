@@ -272,7 +272,7 @@ function renderRefusal(attrs: ClassFormAttrs, state: PlanState): m.Vnode {
 				},
 				t('classPlan.continue'),
 			),
-			attrs.pinned ? null : cancelButton(attrs.onBack),
+			cancelButton(attrs.onBack),
 		]),
 	]);
 }
@@ -292,7 +292,7 @@ function startHint(game: GameToStart | null): string {
 	return `${code} ${t('teacher.lesson.clock_hint', { button: t('needs.bar.start') })}`;
 }
 
-/** Opened from a button far away: bring it into view. A form that is part of the page stays put. */
+/** Opened from a button far away: bring it into view. */
 function scrollToForm(dom: Element): void {
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	dom.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
@@ -301,20 +301,16 @@ function scrollToForm(dom: Element): void {
 export interface ClassFormAttrs {
 	planId: string;
 	gameId: string;
-	/** The game as the page knows it now; without it the form uses what it read when it opened. */
-	game?: GameToStart;
-	/** The form is a part of the page: always open, so there is no "ביטול". */
-	pinned?: boolean;
 	/** Called after the form closes by "ביטול": the caller steps back to what it showed before. */
 	onBack?: () => void;
 }
 
 export const ClassForm: m.Component<ClassFormAttrs> = {
 	view({ attrs }) {
-		const { planId, gameId, pinned } = attrs;
+		const { planId, gameId } = attrs;
 		const { openGameId, busy, failure, classesLoad } = formState();
 		if (openGameId !== gameId) return null;
-		const game = attrs.game ?? formState().game;
+		const game = formState().game;
 		const state = game ? planStateOf(game.title, game.snapshot) : null;
 		if (state && refusesStart(state)) return renderRefusal(attrs, state);
 		const ready = isFormReady();
@@ -325,7 +321,7 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 				novalidate: true,
 				'aria-labelledby': 'class-form-title',
 				'aria-busy': busy ? 'true' : undefined,
-				oncreate: (vn: m.VnodeDOM) => (pinned ? undefined : scrollToForm(vn.dom)),
+				oncreate: (vn: m.VnodeDOM) => scrollToForm(vn.dom),
 				onsubmit: (e: Event) => {
 					e.preventDefault();
 					void submitClassForm(planId, gameId);
@@ -347,7 +343,7 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 						},
 						startWords(),
 					),
-					pinned ? null : cancelButton(attrs.onBack),
+					cancelButton(attrs.onBack),
 				]),
 				m('p.class-form__help', startHint(game)),
 				renderFailure(failure),

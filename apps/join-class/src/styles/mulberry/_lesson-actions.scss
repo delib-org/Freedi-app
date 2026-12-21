@@ -104,6 +104,11 @@ $fold-below: 560px;
 	transform: none;
 }
 
+// The open menu says what the button was for.
+#{$mulberry} .lesson-actions__toggle[aria-expanded='true']::after {
+	content: none;
+}
+
 // ---- the row is its own measure ---------------------------------------------------------------
 #{$mulberry} .lesson-row {
 	container: lesson-row / inline-size;
@@ -316,6 +321,11 @@ $fold-below: 560px;
 	}
 }
 
-#{$mulberry} .teacher-home__card-tools {
-	gap: 8px;
+@media (min-width: 900px) {
+	#{$mulberry}
+		.editor-plan
+		.lesson-actions:has(.lesson-actions__item + .lesson-actions__item)
+		.lesson-actions__list {
+		inset-inline: 0 auto;
+	}
 }

@@ -636,12 +636,21 @@
 		color: var(--text-secondary);
 	}
 
+	@media (max-width: 899px) {
+		&__place {
+			display: none;
+		}
+
+		> .btn:last-child {
+			margin-inline-start: auto;
+		}
+	}
+
 	@media (max-width: 599px) {
 		gap: 8px 6px;
 		padding: 10px;
 
-		&__saved:not(&__saved--failed),
-		&__place {
+		&__saved:not(&__saved--failed) {
 			display: none;
 		}
 

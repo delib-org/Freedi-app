@@ -1,6 +1,5 @@
 // =============================================================================
-// Mulberry: the lesson-plan screens. The plan overview (/t/plans/:planId: its
-// games and their lessons) and "plan the questions" (/t/plans/:planId/games/…
+// Mulberry: the lesson-plan screens. "plan the questions" (/t/plans/:planId/games/…
 // and /t/:mid/plan). The same cards, fields and marks as the home.
 // =============================================================================
 
@@ -13,24 +12,8 @@
   margin-block-end: 0;
 }
 
-#{$mulberry} .plan-overview__filter {
+#{$mulberry} .filter-pills {
   margin-block-end: 0;
-}
-
-#{$mulberry} .plan-overview__filter > select {
-  @include field;
-  inline-size: auto;
-  min-inline-size: min(280px, 100%);
-  font-weight: 600;
-}
-
-#{$mulberry} .plan-overview__game-title {
-  @include display(1.75rem);
-}
-
-#{$mulberry} .plan-overview__game-actions {
-  align-items: center;
-  gap: 8px;
 }
 
 // ---- plan the questions: the page -----------------------------------------------------
@@ -198,6 +181,14 @@
   color: var(--mul-ink-soft);
 }
 
+// The whole question shows, however narrow the screen (where the browser can do it).
+@supports (field-sizing: content) {
+  #{$mulberry} textarea.plan-card__text {
+    field-sizing: content;
+    resize: none;
+  }
+}
+
 #{$mulberry} .plan-card__text--challenge {
   @include display(1.375rem, 700, 1.3);
 }
@@ -362,7 +353,7 @@
 }
 
 @include more-contrast {
-  #{$mulberry} :is(.plan-card, .plan-overview__game, .plan-details__side) {
+  #{$mulberry} :is(.plan-card, .plan-details__side) {
     border-color: var(--mul-border-control);
   }
 }

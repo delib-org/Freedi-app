@@ -5,12 +5,23 @@ import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { getGame, getPlanMain } from './planSource';
-import { renderArchivedStrip, resetArchiveState } from './ArchiveControl';
+import { renderArchiveAnnouncer, renderArchivedStrip, resetArchiveState } from './ArchiveControl';
 import { TeacherBackBar, type TeacherBackBarAttrs } from './TeacherBackBar';
 import { createLeaveGuard } from './leaveGuard';
-import { classNameOf, lessonNameOf, planPathOf } from '@/lib/lessonLinks';
-import { ClassForm } from './ClassForm';
-import { closeClassForm, isClassFormOpen } from './classFormState';
+import { classNameOf, lessonNameOf } from '@/lib/lessonLinks';
+import { ConfirmDialog } from './ConfirmDialog';
+import { resetDeleteState } from './DeleteControl';
+import {
+	closeEditorPlan,
+	editorBack,
+	editorPlan,
+	openEditorPlan,
+	renderPlanArchivedStrip,
+	wasPlanDeleted,
+} from './editorPlan';
+import { closeMenu } from './foldedMenu';
+import { resetPlanRename } from './planRename';
+import { PLANNING_PATH } from './TeacherDoors';
 import { NotYourLesson } from './NotYourLesson';
 import { WizColFooter } from '@/components/WizColFooter';
 import {
@@ -84,7 +95,7 @@ function renderBody(mainId: string, game: { planId: string; gameId: string } | n
 
 /** A needs game is prepared in four steps of its own, a screen each. */
 function renderNeeds(game: ClassGame): m.Children {
-	const planTitle = getGamePlanTitle();
+	const planTitle = editorPlan()?.title ?? getGamePlanTitle();
 
 	return m(NeedsEditor, { game, planTitle, state: planStateOf(planTitle, game.snapshot) });
 }
@@ -97,9 +108,6 @@ function renderClassic(mid: string, game: { planId: string; gameId: string } | n
 
 	return [
 		renderPlanHeader(ready, renderIndex(new Set<PartId>(questionMissing ? ['question'] : []))),
-		game && ready && isClassFormOpen(game.gameId)
-			? m(ClassForm, { planId: game.planId, gameId: game.gameId })
-			: null,
 		renderBody(mid, game),
 		ready ? renderPlanBar(mid) : null,
 	];
@@ -125,15 +133,11 @@ function routeGame(): { planId: string; gameId: string } | null {
 }
 
 /**
- * One level up: a game goes to its plan (named after the plan); a lesson's own questions
- * go to the lesson's console (named after the lesson, as the teacher called it).
+ * One level up: a plan's editor goes to the planning it belongs to; a lesson's own questions go
+ * to the lesson's console (named after the lesson, as the teacher called it).
  */
-function backTarget(
-	game: { planId: string; gameId: string } | null,
-	mid: string,
-	planTitle: string,
-): TeacherBackBarAttrs {
-	if (game) return { href: planPathOf(game.planId), label: planTitle || t('classPlan.parent') };
+function backTarget(isGame: boolean, mid: string): TeacherBackBarAttrs {
+	if (isGame) return editorBack();
 	const main = getPlanMain();
 
 	return {
@@ -169,9 +173,12 @@ export const PlanScreen: m.Component = {
 		resetArchiveState();
 		resetPlanParts();
 		setFollowLessonLanguage(false);
-		closeClassForm();
+		resetDeleteState();
+		resetPlanRename();
+		closeMenu();
 		const game = routeGame();
 		if (game) {
+			openEditorPlan(game.planId);
 			void openGame(game.planId, game.gameId);
 
 			return;
@@ -187,26 +194,35 @@ export const PlanScreen: m.Component = {
 
 	onremove() {
 		teardownPlan();
-		closeClassForm();
+		closeEditorPlan();
+		closeMenu();
 	},
 
 	view() {
 		const game = routeGame();
 		const mid = game ? game.gameId : (m.route.param('mid') ?? getMainId());
+		if (game && wasPlanDeleted()) {
+			m.route.set(PLANNING_PATH);
+
+			return null;
+		}
 		if (getLoad() === 'denied') return m(NotYourLesson);
 		const loaded = getLoad() === 'ready' ? getGame() : null;
 		const needs = loaded !== null && kindOf(loaded.snapshot) === PLAN_KIND.needs;
 
 		return m('.plan', { class: needs ? 'plan--needs' : '' }, [
 			m(TeacherBackBar, {
-				...backTarget(game, mid, getGamePlanTitle()),
+				...backTarget(game !== null, mid),
 				onLeave: (href) => void leaveGuard.leave(href),
 			}),
 			m('main.plan__body', [
+				renderPlanArchivedStrip(),
 				renderArchivedGame(loaded),
 				needs && loaded ? renderNeeds(loaded) : renderClassic(mid, game),
 			]),
 			m('.visually-hidden', { role: 'status', 'aria-live': 'polite' }, getAnnouncement()),
+			renderArchiveAnnouncer(),
+			m(ConfirmDialog),
 			m(WizColFooter),
 		]);
 	},

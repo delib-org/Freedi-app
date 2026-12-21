@@ -13,6 +13,7 @@ import { isRemoved, type PlanRow } from '@/lib/planTree';
  *               \-> class          (a plan with one game)
  *               \-> name -> (the game screen, via createPlan)
  *   idle -> name                  (no plan can be listed)
+ *   idle -> class                 (the end of planning named the plan)
  */
 
 /** The plan list shows a name filter above this many plans (IA 8). */
@@ -120,6 +121,16 @@ export function pickGame(step: PickerStep, gameId: string): PickerMove | null {
 	if (step.kind !== 'game') return null;
 
 	return { step: { kind: 'class', planId: step.planId, gameId, viaGames: true }, focus: 'lead' };
+}
+
+/** The end of planning names the plan (and its activity): straight to the class form. */
+export function openAt(planId: string, games: readonly PickerGame[], gameId?: string): PickerMove {
+	const at: PickerStep = { kind: 'plan' };
+	const picked = pickPlan(at, planId, games);
+	if (picked?.step.kind !== 'game' || !gameId) return picked ?? { step: at, focus: 'lead' };
+	if (!games.some((game) => game.gameId === gameId)) return picked;
+
+	return pickGame(picked.step, gameId) ?? picked;
 }
 
 /** "+ תוכנית משחק חדשה" at the end of the plan list. */

@@ -5,7 +5,6 @@ import { deleteForGood, deleteRefusalOf, type DeleteRefusal } from '@/lib/perman
 import { removalKey, type RemovalTarget } from '@/lib/removalTargets';
 import { askConfirm } from './ConfirmDialog';
 import { announceArchive } from './ArchiveControl';
-import { icon } from './ConsoleIcon';
 
 /**
  * "Delete permanently" (docs/ia/join-class-remove-lessons.md 11, 12): on a lesson's actions, on a
@@ -139,33 +138,6 @@ export function renderDeleteFailure(target: RemovalTarget, name: string): m.Chil
 			t('console.retry'),
 		),
 	]);
-}
-
-/** The delete button of a plan, beside its archive button: an icon with a popup name. */
-export function renderPlanDeleteButton(
-	target: RemovalTarget,
-	name: string,
-	options: DeleteOptions,
-): m.Children {
-	const label = t('teacher.delete.action');
-	const isBusy = isDeleteBusy(target);
-
-	return [
-		m(
-			'button.archive-control__button.archive-control__button--danger',
-			{
-				type: 'button',
-				'data-action': 'delete-for-good',
-				'data-tip': label,
-				disabled: isBusy,
-				'aria-busy': isBusy ? 'true' : undefined,
-				'aria-label': t('teacher.row.for', { action: label, name }),
-				onclick: () => confirmDelete(target, name, options),
-			},
-			icon('trash'),
-		),
-		renderDeleteFailure(target, name),
-	];
 }
 
 /**

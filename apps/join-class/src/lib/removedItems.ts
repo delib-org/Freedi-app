@@ -94,6 +94,16 @@ export function buildRemoved(
 	};
 }
 
+/** What "תכנון משחק" keeps in its archive: plans and activities. */
+export function removedPlanning(items: RemovedItems): RemovedItems {
+	return { ...items, lessons: [] };
+}
+
+/** What "משחקים" keeps in its archive: games (the classes are added by the page). */
+export function removedPlayed(items: RemovedItems): RemovedItems {
+	return { ...items, plans: [], games: [] };
+}
+
 /** How many items "הוסרו" holds (its count, and whether it shows at all). */
 export function removedCount(items: RemovedItems): number {
 	return items.plans.length + items.games.length + items.lessons.length;

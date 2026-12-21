@@ -9,18 +9,15 @@ import { t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { WizColFooter } from '@/components/WizColFooter';
 import type { Unsubscribe } from '@/lib/firebase';
-import { FILTER_NO_CLASS } from '@/lib/planTree';
+import { FILTER_NO_CLASS, buildPlanRows } from '@/lib/planTree';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
-import {
-	classScreenOf,
-	lessonsWithClass,
-	listedLessons,
-	type KnownClasses,
-} from '@/lib/teacherHomeLists';
+import { everyGame } from '@/lib/allGames';
+import { classScreenOf, lessonsWithClass, type KnownClasses } from '@/lib/teacherHomeLists';
 import { activeClassesOf } from '@/lib/teacherClasses';
-import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { TeacherBackBar } from './TeacherBackBar';
 import { renderLessonRow } from './LessonRow';
+import { refreshCounts } from './planGamesCache';
+import { renderPlanOf } from './planLink';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import {
 	deskClasses,
@@ -58,13 +55,6 @@ function titleOf(name: string): string {
 	return name || t('teacher.home.classes');
 }
 
-/** "From: <plan>". */
-function contextOf(entry: ClassLessonEntry): string {
-	const plan = library.plans.find((p) => p.planId === entry.link.planId)?.title ?? entry.title;
-
-	return t('teacher.class.from', { plan });
-}
-
 export const ClassLessons: m.Component = {
 	oninit() {
 		setFollowLessonLanguage(false);
@@ -78,6 +68,7 @@ export const ClassLessons: m.Component = {
 		openClassDesk(uid);
 		stop = watchLibrary(uid, (next) => {
 			library = next;
+			refreshCounts(buildPlanRows(next.lessons, next.plans));
 			m.redraw();
 		});
 	},
@@ -90,7 +81,7 @@ export const ClassLessons: m.Component = {
 	view() {
 		const kept = withoutDeleted(library.plans, library.lessons);
 		const shown = withArchivedHere(kept.plans, kept.lessons);
-		const lessons = lessonsWithClass(listedLessons(shown.lessons, shown.plans), classId);
+		const lessons = lessonsWithClass(everyGame(shown.lessons), classId);
 		const classes = knownClasses();
 		const mine = deskClasses().find((c) => c.classId === classId);
 		const archived = mine?.archived === true;
@@ -139,7 +130,9 @@ export const ClassLessons: m.Component = {
 				ready && lessons.length > 0
 					? m(
 							'ul.teacher-home__list.lesson-list',
-							lessons.map((l) => renderLessonRow(l, { context: contextOf(l), withoutClass: true })),
+							lessons.map((l) =>
+								renderLessonRow(l, { context: renderPlanOf(l, library.plans), withoutClass: true }),
+							),
 						)
 					: null,
 			]),

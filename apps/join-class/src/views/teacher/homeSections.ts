@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { ALL_GAMES_PATH } from '@/lib/allGames';
 import { t } from '@/lib/i18n';
 import { classPathOf } from '@/lib/lessonLinks';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
@@ -20,28 +21,23 @@ import { renderGameCard } from './GameCard';
  * something to show; a card or a pill is one link, with the card's other actions above it.
  */
 
-/** The cards of the home's games, with the way to see all of them. */
+/** The cards of the home's games, with the way to all of them (`total`) when some are not here. */
 export function renderGames(
 	games: HomeGames<ClassLessonEntry>,
 	now: number,
-	toggle: { all: boolean; onToggle: () => void },
+	total: number,
 ): m.Children {
 	if (games.cards.length === 0 && games.banner === null) return null;
-	const hidden = games.total - games.cards.length - (games.banner ? 1 : 0);
+	const hidden = total - games.cards.length - (games.banner ? 1 : 0);
 
 	return m('section.teacher-home__games-list', { 'aria-labelledby': 'recent-title' }, [
 		m('.teacher-home__section-head', [
 			m('h2.teacher-home__section-title', { id: 'recent-title' }, t('teacher.home.recent')),
-			toggle.all || hidden > 0
+			hidden > 0
 				? m(
-						'button.btn.btn--tertiary',
-						{
-							type: 'button',
-							'data-action': 'all-games',
-							'aria-expanded': toggle.all ? 'true' : 'false',
-							onclick: toggle.onToggle,
-						},
-						toggle.all ? t('teacher.home.only_recent') : t('teacher.home.all', { n: games.total }),
+						m.route.Link,
+						{ class: 'btn btn--tertiary', href: ALL_GAMES_PATH, 'data-action': 'all-games' },
+						t('teacher.home.all', { n: total }),
 					)
 				: null,
 		]),

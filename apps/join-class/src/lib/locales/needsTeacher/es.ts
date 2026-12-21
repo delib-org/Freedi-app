@@ -13,7 +13,6 @@ const words: Record<string, string> = {
 	'needs.bar.open_write': 'Pasar a escribir',
 	'needs.bar.open_pick': 'Abrir la elección a la clase',
 	'needs.bar.finish': 'Terminar el juego',
-	'needs.bar.back_to_plan': 'Volver a {{plan}}',
 	'needs.bar.failed': 'Este paso no se cargó. Se puede volver un paso o seguir',
 	'needs.end.body':
 		'Los estudiantes verán que el juego terminó. Todo lo que escribieron se conserva.',

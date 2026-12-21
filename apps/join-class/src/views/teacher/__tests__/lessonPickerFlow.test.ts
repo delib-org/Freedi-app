@@ -10,6 +10,7 @@ import {
 	listablePlans,
 	pickerGames,
 	needsFilter,
+	openAt,
 	openPicker,
 	pickGame,
 	pickPlan,
@@ -148,6 +149,31 @@ describe('pickPlan and pickGame', () => {
 	it('ignores picks from the wrong step', () => {
 		expect(pickPlan(IDLE_PICKER, 'p', one)).toBeNull();
 		expect(pickGame(planStep, 'g1')).toBeNull();
+	});
+});
+
+describe('openAt', () => {
+	it('opens the class form of the plan just planned', () => {
+		expect(openAt('p', one, 'g1').step).toEqual({
+			kind: 'class',
+			planId: 'p',
+			gameId: 'g1',
+			viaGames: false,
+		});
+	});
+
+	it('of a plan with several activities, takes the one asked for; without one, asks which', () => {
+		expect(openAt('p', two, 'g2').step).toMatchObject({
+			kind: 'class',
+			gameId: 'g2',
+			viaGames: true,
+		});
+		expect(openAt('p', two).step).toEqual({ kind: 'game', planId: 'p' });
+		expect(openAt('p', two, 'gone').step).toEqual({ kind: 'game', planId: 'p' });
+	});
+
+	it('falls back to the list of plans when the plan has nothing to play', () => {
+		expect(openAt('p', []).step).toEqual(planStep);
 	});
 });
 

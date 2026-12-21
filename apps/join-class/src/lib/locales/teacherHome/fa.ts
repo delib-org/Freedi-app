@@ -14,7 +14,6 @@ const teacherHome: Record<string, string> = {
 	'teacher.class.not_found': 'این کلاس را پیدا نکردیم. شاید حذف شده یا پیوند اشتباه است.',
 	'teacher.class.from': 'از: {{plan}}',
 	'teacher.archive.action': 'بایگانی',
-	'teacher.archive.running': 'بازی‌ای که هنوز باز است بایگانی نمی‌شود. اول آن را تمام کنید.',
 	'teacher.archive.done': '«{{name}}» بایگانی شد',
 	'teacher.archive.restored': '«{{name}}» از بایگانی برگشت',
 	'teacher.archive.title': 'بایگانی ({{n}})',

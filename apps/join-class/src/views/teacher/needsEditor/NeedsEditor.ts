@@ -6,6 +6,7 @@ import '@/styles/needs-editor.scss';
 import { t } from '@/lib/i18n';
 import { loadNeedsWords } from '@/lib/needs/words';
 import { captureException } from '@/lib/sentry';
+import { isPlanArchived, renderPlanName } from '../editorPlan';
 import { fieldValue, getMainId, getPlan } from '../planController';
 import {
 	CLAIM_A_KEY,
@@ -98,7 +99,9 @@ function renderHead(planTitle: string, step: EditorStep, state: PlanState): m.Vn
 	return m('header.needs-editor__head', [
 		m('.needs-editor__name', [
 			m('p.needs-editor__kind', t('classPlan.kind.needs')),
-			m('h1.needs-editor__plan', { dir: 'auto' }, planTitle),
+			renderPlanName(m('h1.needs-editor__plan', { dir: 'auto' }, planTitle), {
+				addsActivity: false,
+			}),
 		]),
 		m(
 			'nav.step-tabs',
@@ -211,7 +214,13 @@ export const NeedsEditor: m.Component<NeedsEditorAttrs> = {
 				),
 				m('.needs-editor__side', { key: 'preview' }, renderPreviewColumn(step)),
 			]),
-			renderEditorBar(step, game.planId, game.gameId),
+			renderEditorBar({
+				step,
+				planId: game.planId,
+				gameId: game.gameId,
+				state,
+				archived: isPlanArchived() || typeof game.removedAt === 'number',
+			}),
 		]);
 	},
 };

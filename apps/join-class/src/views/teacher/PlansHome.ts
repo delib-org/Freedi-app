@@ -8,17 +8,18 @@ import { claimInvitations } from '@/lib/teacherAccess';
 import { getUserState } from '@/lib/user';
 import type { Unsubscribe } from '@/lib/firebase';
 import { buildPlanRows, type PlanRow } from '@/lib/planTree';
-import { buildRemoved } from '@/lib/removedItems';
+import { buildRemoved, removedPlanning } from '@/lib/removedItems';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { ConfirmDialog } from './ConfirmDialog';
 import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
 import { filterLessons } from './homeHelpers';
-import { resetLessonActions } from './LessonActions';
+import { closeMenu } from './foldedMenu';
 import { PLAN_FILTER_FROM } from './lessonPickerFlow';
 import { renderPlanCard } from './PlanCard';
 import { PlanCreate, resetPlanCreate } from './PlanCreate';
+import { resetPlanRename } from './planRename';
 import { gamesOfPlan, invalidateGames, refreshCounts, removedGamesByPlan } from './planGamesCache';
 import { TeacherHomeHeader } from './TeacherHomeHeader';
 
@@ -109,7 +110,10 @@ function renderList(rows: PlanRow[]): m.Vnode {
 function renderPlans(): m.Children {
 	const kept = withoutDeleted(library.plans, library.lessons);
 	const shownItems = withArchivedHere(kept.plans, kept.lessons);
-	const rows = buildPlanRows(shownItems.lessons, shownItems.plans);
+	// an old game that no plan stands behind has nothing to plan: it is only in "משחקים"
+	const rows = buildPlanRows(shownItems.lessons, shownItems.plans).filter(
+		(row) => row.doc !== null,
+	);
 	refreshCounts(rows);
 	const empty = rows.length === 0;
 	if (creating) return m(PlanCreate, empty ? {} : { onCancel: closeCreate });
@@ -117,8 +121,8 @@ function renderPlans(): m.Children {
 	return [
 		empty ? m(PlanCreate) : [renderHead(), renderList(rows)],
 		renderArchiveSection(
-			buildRemoved(library.lessons, library.plans, removedGamesByPlan()),
-			library.lessons,
+			removedPlanning(buildRemoved(library.lessons, library.plans, removedGamesByPlan())),
+			{ entries: library.lessons },
 		),
 	];
 }
@@ -132,7 +136,8 @@ export const PlansHome: m.Component = {
 		resetPlanCreate();
 		invalidateGames();
 		resetArchiveState();
-		resetLessonActions();
+		closeMenu();
+		resetPlanRename();
 		resetDeleteState();
 		resetArchiveSection();
 		const uid = getUserState().user?.uid;

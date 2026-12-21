@@ -13,7 +13,6 @@ const words: Record<string, string> = {
 	'needs.bar.open_write': 'Go on to writing',
 	'needs.bar.open_pick': 'Open the choice to the class',
 	'needs.bar.finish': 'End the game',
-	'needs.bar.back_to_plan': 'Back to {{plan}}',
 	'needs.bar.failed': 'This step did not load. Go back a step or go on',
 	'needs.end.body': 'Students will see that the game has ended. Everything they wrote is kept.',
 	'needs.more.qr': 'Large join code',

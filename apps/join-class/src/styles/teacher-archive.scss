@@ -6,7 +6,7 @@
 
 .teacher-home__toolbar,
 .plan-overview__tools,
-.plan-overview__filter,
+.filter-pills,
 .lesson-row__meta,
 .lesson-row__tools {
   display: flex;
@@ -78,20 +78,7 @@
   color: var(--ink-muted);
 }
 
-.teacher-home__card-tools {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.plan-overview__game-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.plan-overview__filter-choice {
+.filter-pills__choice {
   min-block-size: 44px;
   padding-inline: var(--space-md);
   border: 1px solid var(--border-medium);
@@ -122,14 +109,6 @@
     inline-size: 20px;
     block-size: 20px;
   }
-}
-
-.archive-control__reason {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 100%;
-  margin: 0;
-  font-size: var(--font-size-sm);
 }
 
 .archive-control__done,

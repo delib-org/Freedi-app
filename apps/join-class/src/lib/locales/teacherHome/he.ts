@@ -14,7 +14,6 @@ const teacherHome: Record<string, string> = {
 	'teacher.class.not_found': 'לא מצאנו את הכיתה הזאת. אולי היא נמחקה, או שהקישור שגוי.',
 	'teacher.class.from': 'מתוך: {{plan}}',
 	'teacher.archive.action': 'העברה לארכיון',
-	'teacher.archive.running': 'משחק שעדיין פתוח אי אפשר להעביר לארכיון. קודם מסיימים אותו.',
 	'teacher.archive.done': '„{{name}}” עבר לארכיון',
 	'teacher.archive.restored': '„{{name}}” חזר מהארכיון',
 	'teacher.archive.title': 'ארכיון ({{n}})',

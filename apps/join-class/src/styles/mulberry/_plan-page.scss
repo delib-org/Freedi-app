@@ -1,5 +1,5 @@
 // =============================================================================
-// Mulberry: a plan's page and "עם איזו כיתה משחקים?" (board 5), here and wherever the form opens.
+// Mulberry: the game about to be played and "עם איזו כיתה משחקים?" beside it (board 5).
 // Their layout is in ../teacher-plan-page.scss.
 // =============================================================================
 
@@ -13,25 +13,8 @@
 	box-shadow: var(--mul-card-shadow);
 }
 
-#{$mulberry} .plan-overview__title {
-	@include display(clamp(1.875rem, 3.4vw, 2.5rem), 700, 1.15);
-}
-
-#{$mulberry} .plan-overview__played-title {
-	@include display(1.5rem, 600);
-}
-
-// ---- several games: a card for each -------------------------------------------------------------------
-#{$mulberry} .plan-overview__game {
-	border: 0;
-	border-radius: var(--mul-radius-big);
-	box-shadow: var(--mul-card-shadow);
-}
-
-#{$mulberry} .plan-overview__prepare,
-#{$mulberry} .plan-overview__prepare:hover {
-	background: var(--mul-surface);
-	color: var(--mul-ink);
+#{$mulberry} .plan-head__title {
+	@include display(clamp(1.75rem, 3.4vw, 2.25rem), 700, 1.15);
 }
 
 // ---- "which class?": the gold ring says it is the one thing to do here ------------------------------------
@@ -122,7 +105,7 @@
 }
 
 @include more-contrast {
-	#{$mulberry} :is(.plan-head, .plan-overview__game, .class-form, .class-form__pill, .plan-state) {
+	#{$mulberry} :is(.plan-head, .class-form, .class-form__pill, .plan-state) {
 		border: 1px solid var(--mul-border-control);
 	}
 }

@@ -13,7 +13,6 @@ const words: Record<string, string> = {
 	'needs.bar.open_write': 'رفتن به نوشتن',
 	'needs.bar.open_pick': 'باز کردن انتخاب برای کلاس',
 	'needs.bar.finish': 'پایان بازی',
-	'needs.bar.back_to_plan': 'بازگشت به {{plan}}',
 	'needs.bar.failed': 'این مرحله بارگذاری نشد. یک مرحله به عقب برگردید یا ادامه دهید',
 	'needs.end.body': 'دانش‌آموزان می‌بینند که بازی تمام شده است. همهٔ نوشته‌هایشان می‌ماند.',
 	'needs.more.qr': 'کد ورود بزرگ',

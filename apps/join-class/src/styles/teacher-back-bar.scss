@@ -188,6 +188,11 @@ $back-bar-home-border: 2px;
 
 // Inside a screen that has its own page padding the bar spans edge to edge.
 .plan > .back-bar,
+// Without a look the bar starts at the edge, where the accessibility button floats.
+:root[data-high-contrast] .back-bar {
+  padding-inline-start: 60px;
+}
+
 .teacher-home > .back-bar {
   margin-inline: calc(-1 * var(--space-md));
   inline-size: calc(100% + 2 * var(--space-md));

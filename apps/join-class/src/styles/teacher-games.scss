@@ -65,6 +65,15 @@
 	justify-content: space-between;
 	gap: 18px 24px;
 
+	// "more" alone is small enough to stay beside the name on a phone.
+	&:has(> .folded-actions) {
+		align-items: flex-start;
+
+		:root:not([data-high-contrast]) & {
+			flex-wrap: nowrap;
+		}
+	}
+
 	&__words {
 		display: flex;
 		flex: 1 1 420px;
@@ -78,6 +87,13 @@
 		margin: 0;
 		color: var(--text-secondary);
 	}
+}
+
+// A name keeps its own reading direction, and stands on the page's side when it wraps.
+:is(.page-head, .plan-row, .plan-head, .game-card, .editor-plan) [dir='auto']:not(bdi),
+.needs-editor__plan {
+	text-align: -webkit-match-parent; // what Chrome and Safari read
+	text-align: match-parent;
 }
 
 // ---- covers: decoration, drawn only by the look ----------------------------------------------
@@ -254,20 +270,6 @@
 			flex: 1 1 auto;
 		}
 	}
-
-	> .teacher-home__card-tools {
-		position: absolute;
-		inset-block-start: 14px;
-		inset-inline-end: 14px;
-	}
-}
-
-// Without a look there is no cover to hold the tools, so they stand in the flow, before the name.
-:root[data-high-contrast] .plan-row > .teacher-home__card-tools {
-	position: relative;
-	inset: auto;
-	order: -1;
-	align-self: flex-end;
 }
 
 .game-card--done,

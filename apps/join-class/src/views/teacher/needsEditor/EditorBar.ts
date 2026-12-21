@@ -1,10 +1,11 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
-import { planPathOf } from '@/lib/lessonLinks';
+import { startPathOf } from '@/lib/lessonLinks';
 import { flushAll, hasAnyError, isFlushing } from '../planController';
 import { PLANNING_PATH } from '../TeacherDoors';
-import { goToStep } from './editorState';
-import { EDITOR_STEPS, stepBeside, type EditorStep } from './editorSteps';
+import type { PlanState } from '../planReadinessView';
+import { goToStep, goToTarget } from './editorState';
+import { EDITOR_STEPS, stepBeside, stepOfGap, type EditorStep } from './editorSteps';
 
 /**
  * The bottom of the editor: back, "שמירה וסיום", where we are, and the gold way on. The fields
@@ -37,9 +38,49 @@ function renderSaveState(): m.Vnode {
 	return m('p.needs-editor-bar__saved', { role: 'status' }, saveWords());
 }
 
-export function renderEditorBar(step: EditorStep, planId: string, gameId: string): m.Vnode {
-	const before = stepBeside(step, -1);
+export interface EditorBarAttrs {
+	step: EditorStep;
+	planId: string;
+	gameId: string;
+	state: PlanState;
+	/** An archived plan or activity is read and edited, but not played. */
+	archived: boolean;
+}
+
+function goldButton(action: string, label: string, onclick: () => void): m.Vnode {
+	return m(
+		'button.btn.btn--gold.btn--big',
+		{ type: 'button', 'data-action': action, disabled: isFlushing(), onclick },
+		label,
+	);
+}
+
+/**
+ * The gold way on: the next step; on the last one, the first field that is still missing, and once
+ * nothing is, the class. That is where planning ends and playing begins (planning IA 5).
+ */
+function renderWayOn({ step, planId, gameId, state, archived }: EditorBarAttrs): m.Children {
 	const after = stepBeside(step, 1);
+	if (after) return goldButton('step-next', t('needsEditor.next'), () => goToStep(after));
+	if (archived) return null;
+	const gap = state.lines.find((line) => stepOfGap(line.key) !== null);
+	const gapStep = gap ? stepOfGap(gap.key) : null;
+	if (gap && gapStep) {
+		return goldButton('continue-plan', t('classPlan.continue'), () =>
+			goToTarget({ step: gapStep, field: gap.key }),
+		);
+	}
+
+	return goldButton(
+		'play-plan',
+		t('teacher.lesson.new'),
+		() => void leaveTo(startPathOf(planId, gameId)),
+	);
+}
+
+export function renderEditorBar(attrs: EditorBarAttrs): m.Vnode {
+	const { step } = attrs;
+	const before = stepBeside(step, -1);
 
 	return m('.needs-editor-bar', { role: 'group', 'aria-label': t('plan.bar.aria') }, [
 		m(
@@ -67,16 +108,6 @@ export function renderEditorBar(step: EditorStep, planId: string, gameId: string
 			'span.needs-editor-bar__place',
 			t('needsEditor.place', { n: EDITOR_STEPS.indexOf(step) + 1, total: EDITOR_STEPS.length }),
 		),
-		m(
-			'button.btn.btn--gold.btn--big',
-			{
-				type: 'button',
-				'data-action': after ? 'step-next' : 'play-plan',
-				disabled: isFlushing(),
-				onclick: () =>
-					after ? goToStep(after) : void leaveTo(`${planPathOf(planId)}?start=${gameId}`),
-			},
-			after ? t('needsEditor.next') : t('teacher.lesson.new'),
-		),
+		renderWayOn(attrs),
 	]);
 }

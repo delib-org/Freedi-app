@@ -3,33 +3,33 @@ import type { ClassPlan } from '@freedi/shared-types';
 import { renamePlan } from '@/lib/classPlans';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
-import { icon } from './ConsoleIcon';
 
-/** Renaming a plan in place on its page: the pencil, then a field with "שמירה" and "ביטול". */
+/** Renaming a plan in place, on its card or in its editor: a field with "שמירה" and "ביטול". */
 
-let renaming = false;
+/** The plan being renamed (one at a time). */
+let renaming: string | null = null;
 let text = '';
 let failed = false;
 
 export function resetPlanRename(): void {
-	renaming = false;
+	renaming = null;
 	text = '';
 	failed = false;
 }
 
-export const isRenaming = (): boolean => renaming;
+export const isRenaming = (planId: string): boolean => renaming === planId;
 
 async function commit(plan: ClassPlan): Promise<void> {
 	const title = text.trim();
 	if (!title || title === plan.title) {
-		renaming = false;
+		renaming = null;
 
 		return;
 	}
 	failed = false;
 	try {
 		await renamePlan(plan.planId, title);
-		renaming = false;
+		renaming = null;
 	} catch (err) {
 		captureException(err, { operation: 'planRename.commit', planId: plan.planId });
 		failed = true;
@@ -38,26 +38,15 @@ async function commit(plan: ClassPlan): Promise<void> {
 	}
 }
 
-export function renderRenameButton(plan: ClassPlan): m.Vnode {
-	return m(
-		'button.icon-btn.plan-overview__rename-btn',
-		{
-			type: 'button',
-			'data-action': 'rename',
-			'data-tip': t('classPlan.rename'),
-			'aria-label': t('teacher.row.for', { action: t('classPlan.rename'), name: plan.title }),
-			onclick: () => {
-				text = plan.title;
-				renaming = true;
-			},
-		},
-		icon('pencil'),
-	);
+export function startRename(plan: ClassPlan): void {
+	text = plan.title;
+	failed = false;
+	renaming = plan.planId;
 }
 
 export function renderRenameForm(plan: ClassPlan): m.Vnode {
 	return m(
-		'form.plan-overview__rename',
+		'form.plan-rename',
 		{
 			onsubmit: (e: Event) => {
 				e.preventDefault();
@@ -78,7 +67,7 @@ export function renderRenameForm(plan: ClassPlan): m.Vnode {
 			m('button.btn.btn--primary.btn--small', { type: 'submit' }, t('plan.save')),
 			m(
 				'button.btn.btn--tertiary.btn--small',
-				{ type: 'button', onclick: () => (renaming = false) },
+				{ type: 'button', onclick: () => (renaming = null) },
 				t('teacher.new.cancel'),
 			),
 			failed ? m('p.teacher-home__error', { role: 'alert' }, t('plan.error.save')) : null,

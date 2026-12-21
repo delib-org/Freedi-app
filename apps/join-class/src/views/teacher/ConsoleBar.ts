@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { LessonMore } from './LessonMore';
 import { TeacherBackBar } from './TeacherBackBar';
 import { changeLessonStatus } from './consoleActions';
-import { lessonClassOf, planBack } from './consoleBack';
+import { gamesBack, lessonClassOf } from './consoleBack';
 import { consoleState, dismissFailure, isBusy } from './consoleState';
 
 /**
@@ -47,7 +47,7 @@ function pauseButton(
  * console: that sheet's own bar names it, and one screen never shows the class twice.
  */
 export function backBar(mid: string, showClass = true): m.Children {
-	const back = planBack(mid);
+	const back = gamesBack();
 
 	return m(TeacherBackBar, {
 		href: back.href,

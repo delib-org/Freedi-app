@@ -105,7 +105,10 @@ export function renderQuestionPart(a: QuestionPartAttrs): m.Vnode {
 			},
 			[
 				subHead('plan-challenge-title', t('plan.challenge.title'), t('plan.challenge.help')),
-				m('.plan-card.plan-card--challenge', challengeField({ challenge: a.challenge, onNext })),
+				m(
+					'.plan-card.plan-card--challenge',
+					challengeField({ challenge: a.challenge, onNext, rows: 2 }),
+				),
 			],
 		),
 		m(PlanIntro),

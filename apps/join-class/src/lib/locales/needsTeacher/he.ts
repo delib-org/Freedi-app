@@ -13,7 +13,6 @@ const words: Record<string, string> = {
 	'needs.bar.open_write': 'מעבר לכתיבה',
 	'needs.bar.open_pick': 'פתיחת הבחירה לכיתה',
 	'needs.bar.finish': 'סיום המשחק',
-	'needs.bar.back_to_plan': 'חזרה אל {{plan}}',
 	'needs.bar.failed': 'השלב לא הצליח להיטען. אפשר לחזור שלב או להמשיך',
 	'needs.end.body': 'התלמידים יראו שהמשחק הסתיים. כל מה שכתבו נשמר.',
 	'needs.more.qr': 'קוד כניסה גדול',

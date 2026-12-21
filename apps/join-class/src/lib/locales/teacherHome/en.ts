@@ -15,7 +15,6 @@ const teacherHome: Record<string, string> = {
 		"We couldn't find this class. It may have been deleted, or the link is wrong.",
 	'teacher.class.from': 'From: {{plan}}',
 	'teacher.archive.action': 'Archive',
-	'teacher.archive.running': "A game that is still open can't be archived. End it first.",
 	'teacher.archive.done': '"{{name}}" was archived',
 	'teacher.archive.restored': '"{{name}}" was restored',
 	'teacher.archive.title': 'Archive ({{n}})',

@@ -267,13 +267,11 @@ const fa: Record<string, string> = {
 	'proposal.send_mine': 'ارسال پیشنهاد من',
 	'opening.name_save': 'ذخیره',
 	'opening.name_saving_short': 'در حال ذخیره…',
-	'classPlan.parent': 'طرح بازی',
 	'classPlan.rename': 'تغییر نام',
 	'classPlan.filter_all': 'همه کلاس‌ها',
 	'game.new': 'فعالیت جدید',
 	'game.title_label': 'نام فعالیت (دوراهی)',
 	'game.placeholder': 'مثلاً: گزارش بدهیم یا ساکت بمانیم؟',
-	'game.no_lessons': 'هنوز بازی‌ای با یک کلاس نبوده است',
 	'proposals.talk.who_first': 'چه کسی اول صحبت می‌کند؟',
 	'proposals.talk.next_round':
 		'نوبت {{prev}} تمام شد. نوبت {{turn}} از {{max}}: چه کسی اول صحبت می‌کند؟',

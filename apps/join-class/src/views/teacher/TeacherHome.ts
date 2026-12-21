@@ -13,9 +13,11 @@ import { ensurePlan, writeGame } from '@/lib/classPlans';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { gamePathOf } from '@/lib/lessonLinks';
 import { buildPlanRows, FILTER_NO_CLASS, type PlanRow } from '@/lib/planTree';
-import { homeGames, listedLessons } from '@/lib/teacherHomeLists';
+import { everyGame } from '@/lib/allGames';
+import { homeGames } from '@/lib/teacherHomeLists';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
-import { buildRemoved } from '@/lib/removedItems';
+import { buildRemoved, removedPlayed } from '@/lib/removedItems';
+import { AllGames } from './AllGames';
 import { ConfirmDialog } from './ConfirmDialog';
 import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
@@ -35,6 +37,7 @@ import {
 	back as pickerBack,
 	openLessonPicker,
 	renderPicker,
+	type PlanToStart,
 } from './LessonPicker';
 import { preferClass } from './classFormState';
 import { openClassDesk } from './ClassDesk';
@@ -48,8 +51,8 @@ let currentRows: PlanRow[] = [];
  * class chosen, once the library is read. `__none` stands for "בלי כיתה".
  */
 let startFor: string | null = null;
-/** "כל המשחקים" is on: the older games are among the cards. */
-let showAll = false;
+/** `/t?start=<planId>&game=<gameId>` (the end of planning): open "עם איזו כיתה משחקים?" for it. */
+let startPlan: PlanToStart | null = null;
 /** Ids of the plan and first game being made; kept until it succeeds so a retry reuses them. */
 let pendingIds: { planId: string; gameId: string } | null = null;
 
@@ -73,14 +76,30 @@ async function createPlan(title: string): Promise<string> {
 	return gamePathOf(ids.planId, ids.gameId);
 }
 
-/** "+ שיעור עם כיתה": the picker at the top of the page; it drops the plan name form. */
-function openAddLesson(): void {
+/** "משחק עם כיתה": the picker at the top of the page; it drops the plan name form. */
+function openAddLesson(plan?: PlanToStart): void {
 	resetCreate();
-	openLessonPicker({
-		rows: currentRows,
-		countOf: (id) => countOfPlan(id),
-		kindOf: (id) => planFactsOf('', gamesOfPlan(id))?.kind,
-	});
+	openLessonPicker(
+		{
+			rows: currentRows,
+			countOf: (id) => countOfPlan(id),
+			kindOf: (id) => planFactsOf('', gamesOfPlan(id))?.kind,
+		},
+		plan,
+	);
+}
+
+/** Opens the picker the address asks for, once: Back or a reload must not open it again. */
+function startFromAddress(): void {
+	if (startFor === null && startPlan === null) return;
+	const shown = withArchivedHere(library.plans, library.lessons);
+	currentRows = buildPlanRows(shown.lessons, shown.plans);
+	if (startFor !== null) preferClass(startFor === FILTER_NO_CLASS ? null : startFor);
+	const plan = startPlan ?? undefined;
+	startFor = null;
+	startPlan = null;
+	window.history.replaceState(window.history.state, '', '/t');
+	if (currentRows.length > 0) openAddLesson(plan);
 }
 
 /**
@@ -123,25 +142,20 @@ function renderLists(rows: PlanRow[]): m.Children {
 		return m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') });
 	}
 	const archive = renderArchiveSection(
-		buildRemoved(library.lessons, library.plans, removedGamesByPlan()),
-		library.lessons,
+		removedPlayed(buildRemoved(library.lessons, library.plans, removedGamesByPlan())),
+		{ entries: library.lessons, withClasses: true },
 	);
 	// No plans yet: nothing to start from; the way on is the planning door.
 	if (rows.length === 0) return [renderNoPlans(), renderClasses([]), archive];
 	const shown = withArchivedHere(library.plans, library.lessons);
-	const listed = listedLessons(shown.lessons, shown.plans);
+	const listed = everyGame(shown.lessons);
 	const now = Date.now();
-	const games = homeGames(listed, now, showAll);
+	const games = homeGames(listed, now);
 
 	return [
 		isPickerOpen() ? m('.teacher-home__create', renderPicker()) : null,
 		games.banner ? renderContinueBanner(games.banner) : null,
-		renderGames(games, now, {
-			all: showAll,
-			onToggle: () => {
-				showAll = !showAll;
-			},
-		}),
+		renderGames(games, now, listed.length),
 		renderClasses(listed),
 		archive,
 	];
@@ -163,7 +177,6 @@ export const TeacherHome: m.Component = {
 		// The teacher's own screens keep the teacher's language, whatever the lesson's is.
 		setFollowLessonLanguage(false);
 		library = { plans: [], lessons: [], ready: false };
-		showAll = false;
 		closeLessonPicker();
 		resetCreate();
 		configureCreate({
@@ -174,6 +187,8 @@ export const TeacherHome: m.Component = {
 			createCopy: () => Promise.reject(new Error('a plan has no copy form')),
 		});
 		startFor = m.route.param('for') || null;
+		const startId = m.route.param('start');
+		startPlan = startId ? { planId: startId, gameId: m.route.param('game') } : null;
 		resetArchiveState();
 		resetLessonActions();
 		resetDeleteState();
@@ -186,15 +201,7 @@ export const TeacherHome: m.Component = {
 		unsub = watchLibrary(uid, (next) => {
 			library = next;
 			refreshCounts(buildPlanRows(next.lessons, next.plans));
-			if (startFor !== null && next.ready) {
-				const shown = withArchivedHere(next.plans, next.lessons);
-				currentRows = buildPlanRows(shown.lessons, shown.plans);
-				preferClass(startFor === FILTER_NO_CLASS ? null : startFor);
-				startFor = null;
-				// used once: Back or a reload must not open the picker again
-				window.history.replaceState(window.history.state, '', '/t');
-				if (currentRows.length > 0) openAddLesson();
-			}
+			if (next.ready) startFromAddress();
 			m.redraw();
 		});
 	},
@@ -217,8 +224,9 @@ export const TeacherHome: m.Component = {
 		return m('.teacher-home', { onkeydown: (e: KeyboardEvent) => onEscape(e) }, [
 			m(TeacherHomeHeader, { current: 'games' }),
 			m('main.teacher-home__body', [
-				renderHead(!emptyState),
-				renderLists(rows),
+				library.ready && m.route.param('all') === '1'
+					? m(AllGames, { lessons: shown.lessons, plans: library.plans })
+					: [renderHead(!emptyState), renderLists(rows)],
 				renderArchiveAnnouncer(),
 			]),
 			m(WizColFooter),

@@ -29,13 +29,7 @@
   margin-block-end: var(--space-md);
 }
 
-.plan-overview__title {
-  flex: 1 1 200px;
-  margin: 0;
-  font-size: var(--font-size-xl);
-}
-
-.plan-overview__rename {
+.plan-rename {
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
@@ -47,30 +41,8 @@
   }
 }
 
-.plan-overview__filter {
+.filter-pills {
   margin-block-end: var(--space-md);
-}
-
-.plan-overview__game {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  margin-block-end: var(--space-lg);
-  padding: var(--space-md);
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-}
-
-.plan-overview__game-title {
-  margin: 0;
-  font-size: var(--font-size-lg);
-}
-
-.plan-overview__game-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
 }
 
 // ---- inline class choice ----------------------------------------------------

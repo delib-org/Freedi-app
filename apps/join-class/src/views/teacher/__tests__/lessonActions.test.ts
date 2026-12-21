@@ -37,7 +37,6 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { resetLessonActions } from '../LessonActions';
 import { resetDeleteState, withoutDeleted } from '../DeleteControl';
 import { resetArchiveState } from '../ArchiveControl';
-import { lessonExtraOf } from '@/lib/teacherHomeLists';
 
 const NOW = Date.now();
 
@@ -66,10 +65,10 @@ function lesson(over: Partial<ClassLessonEntry> = {}): ClassLessonEntry {
 let root: HTMLElement;
 let entry: ClassLessonEntry;
 
-function mount(next: ClassLessonEntry, withoutWhat = false): void {
+function mount(next: ClassLessonEntry): void {
 	entry = next;
 	m.mount(root, {
-		view: () => [m('ul', renderLessonRow(entry, { withoutWhat })), m(ConfirmDialog)],
+		view: () => [m('ul', renderLessonRow(entry)), m(ConfirmDialog)],
 	});
 }
 
@@ -286,41 +285,5 @@ describe('the actions of a lesson row', () => {
 		toggle?.click();
 		m.redraw.sync();
 		expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-	});
-});
-
-describe('a row on the plan page', () => {
-	it('does not repeat the plan or the game', () => {
-		mount(lesson(), true);
-		expect(root.querySelector('.lesson-row__what')).toBeNull();
-		expect(root.querySelector('.lesson-row__class')?.textContent).toBe('ט3');
-	});
-
-	it('keeps the extra title the teacher typed', () => {
-		const base = lesson();
-		mount(lesson({ link: { ...base.link, extraTitle: 'שיעור 2' } }), true);
-		expect(root.querySelector('.lesson-row__what')?.textContent).toBe('שיעור 2');
-	});
-
-	it('elsewhere the game is still named', () => {
-		mount(lesson());
-		expect(root.querySelector('.lesson-row__what')?.textContent).toBe('בריונות');
-	});
-});
-
-describe('lessonExtraOf', () => {
-	const base = lesson();
-
-	it('is the extra title of a composed name', () => {
-		expect(lessonExtraOf({ ...base, link: { ...base.link, extraTitle: ' סבב ב ' } })).toBe('סבב ב');
-		expect(lessonExtraOf(base)).toBe('');
-	});
-
-	it('keeps an older free name, and drops the suggested one', () => {
-		const old = { ...base.link, extraTitle: null };
-		expect(lessonExtraOf({ ...base, link: { ...old, lessonName: 'מפגש הורים' } })).toBe(
-			'מפגש הורים',
-		);
-		expect(lessonExtraOf({ ...base, link: { ...old, lessonName: 'בריונות עם ט3' } })).toBe('');
 	});
 });

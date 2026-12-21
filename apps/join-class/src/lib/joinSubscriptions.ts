@@ -57,6 +57,8 @@ export interface ClassLessonEntry {
 	removedAt?: number;
 	/** Who made the lesson (`creatorId`); only that teacher may delete it for good. */
 	creatorId?: string;
+	/** An old game that belongs to no plan (`markPlanless`): a plan can be made of it. */
+	planless?: boolean;
 	/** The server began deleting it for good (ms) and did not finish: only "delete" is offered. */
 	deletingAt?: number;
 }

@@ -1,6 +1,8 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
-import { getTitle } from './planController';
+import { editorPlan, renderPlanName } from './editorPlan';
+import { sameName } from './homeHelpers';
+import { getGamePlanTitle, getTitle } from './planController';
 import { getPlanMain, isGameMode } from './planSource';
 
 /**
@@ -33,10 +35,25 @@ export function screenTitle(): string {
 	return t(isGameMode() ? 'plan.title_game' : 'plan.title_lesson');
 }
 
+/** A game's plan by name, with "more" beside it, and the activity's own name when it says something new. */
+function renderGameName(): m.Children {
+	const activity = getTitle();
+	const planTitle = editorPlan()?.title ?? getGamePlanTitle();
+	if (planTitle === '') return null;
+
+	return [
+		renderPlanName(m('p.plan__lesson', { dir: 'auto' }, planTitle), { addsActivity: true }),
+		activity === '' || sameName(activity, planTitle)
+			? null
+			: m('p.plan__help', { dir: 'auto' }, t('classPlan.single_game', { name: activity })),
+	];
+}
+
 export function renderPlanHeader(ready: boolean, index: m.Children): m.Vnode {
 	return m('header.plan__header', [
 		m('h1.plan__title', screenTitle()),
-		ready && getTitle() ? m('p.plan__lesson', getTitle()) : null,
+		ready && isGameMode() ? renderGameName() : null,
+		ready && !isGameMode() && getTitle() ? m('p.plan__lesson', getTitle()) : null,
 		m('p.plan__help', t('plan.help')),
 		ready
 			? isGameMode()

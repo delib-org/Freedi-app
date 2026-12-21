@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ClassPlan } from '@freedi/shared-types';
 import type { ClassLessonEntry } from '../joinSubscriptions';
 import { FILTER_NO_CLASS } from '../planTree';
 import {
@@ -13,7 +12,6 @@ import {
 	isRunning,
 	lessonWhatOf,
 	lessonsWithClass,
-	listedLessons,
 	recentLessons,
 	whenOf,
 } from '../teacherHomeLists';
@@ -43,9 +41,6 @@ function lesson(id: string, over: Partial<ClassLessonEntry> = {}): ClassLessonEn
 	};
 }
 
-const plan = (planId: string, removedAt?: number): ClassPlan =>
-	({ planId, title: planId, ownerUid: 'u', createdAt: 1, lastUpdate: 1, removedAt }) as ClassPlan;
-
 describe('isRunning', () => {
 	it('is true past step 1, paused, or open; false when not started or ended', () => {
 		expect(isRunning({ status: 'live', stepIndex: 3 })).toBe(true);
@@ -53,35 +48,6 @@ describe('isRunning', () => {
 		expect(isRunning({ status: 'open', stepIndex: 8 })).toBe(true);
 		expect(isRunning({ status: 'live', stepIndex: 0 })).toBe(false);
 		expect(isRunning({ status: 'ended', stepIndex: 8 })).toBe(false);
-	});
-});
-
-describe('listedLessons', () => {
-	it('leaves out archived lessons and the lessons of an archived plan', () => {
-		const entries = [
-			lesson('a'),
-			lesson('b', { removedAt: 5 }),
-			lesson('c', { link: { ...lesson('c').link, planId: 'gone' } }),
-		];
-		const listed = listedLessons(entries, [plan('p1'), plan('gone', 9)]);
-
-		expect(listed.map((l) => l.id)).toEqual(['a']);
-	});
-
-	it('keeps every lesson that is not over, even when its plan is archived', () => {
-		const inGone = (id: string, over: Partial<ClassLessonEntry>): ClassLessonEntry =>
-			lesson(id, { ...over, link: { ...lesson(id).link, planId: 'gone' } });
-		const entries = [
-			inGone('live', { status: 'live', stepIndex: 3 }),
-			inGone('paused', { status: 'paused', stepIndex: 2 }),
-			inGone('open', { status: 'open' }),
-			inGone('entry', { status: 'live', stepIndex: 0 }),
-			inGone('ended', { status: 'ended' }),
-		];
-		const listed = listedLessons(entries, [plan('gone', 9)]);
-
-		expect(listed.map((l) => l.id)).toEqual(['live', 'paused', 'open', 'entry']);
-		expect(classGroups(listed)[0]?.count).toBe(4);
 	});
 });
 
@@ -309,18 +275,13 @@ describe('homeGames', () => {
 	const all = [old, ended, waiting, running];
 
 	it('puts the game that is being played on the banner, and never twice', () => {
-		const games = homeGames(all, NOW, false);
+		const games = homeGames(all, NOW);
 
 		expect(games.banner?.id).toBe('running');
 		expect(games.cards.map((l) => l.id)).toEqual(['waiting', 'ended']);
-		expect(games.total).toBe(4);
 	});
 
 	it('has no banner while no game has begun', () => {
-		expect(homeGames([waiting, ended], NOW, false).banner).toBeNull();
-	});
-
-	it('adds the older games when all are asked for', () => {
-		expect(homeGames(all, NOW, true).cards.map((l) => l.id)).toEqual(['waiting', 'ended', 'old']);
+		expect(homeGames([waiting, ended], NOW).banner).toBeNull();
 	});
 });

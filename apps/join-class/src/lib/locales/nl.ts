@@ -274,13 +274,11 @@ const nl: Record<string, string> = {
 	'proposal.send_mine': 'Mijn voorstel versturen',
 	'opening.name_save': 'Opslaan',
 	'opening.name_saving_short': 'Opslaan…',
-	'classPlan.parent': 'Spelplan',
 	'classPlan.rename': 'Naam wijzigen',
 	'classPlan.filter_all': 'Alle klassen',
 	'game.new': 'Nieuwe activiteit',
 	'game.title_label': 'Naam van de activiteit (het dilemma)',
 	'game.placeholder': 'Bijvoorbeeld: Melden of zwijgen?',
-	'game.no_lessons': 'Nog geen spel met een klas',
 	'proposals.talk.who_first': 'Wie spreekt als eerste?',
 	'proposals.talk.next_round':
 		'Ronde {{prev}} is voorbij. Ronde {{turn}} van {{max}}: wie spreekt als eerste?',

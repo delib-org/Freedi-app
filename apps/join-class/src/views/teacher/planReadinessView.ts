@@ -1,6 +1,6 @@
 import { planReadiness } from '@freedi/shared-types';
 import type { ClassGameSnapshot, ReadinessGapKey } from '@freedi/shared-types';
-import { gamePathOf, planPathOf } from '@/lib/lessonLinks';
+import { gamePathOf } from '@/lib/lessonLinks';
 import { stepOfGap } from './needsEditor/editorSteps';
 
 /**
@@ -28,9 +28,11 @@ export function gapLinesOf(gaps: readonly ReadinessGapKey[]): GapLine[] {
 	return gaps.map((key) => ({ key, labelKey: GAP_LABEL[key] }));
 }
 
-/** Where a gap sends the teacher: its field in the editor, or the plan's page for the plan's name. */
+/** Where a gap sends the teacher: its field in the editor (the plan's name is at the editor's top). */
 export function gapHref(planId: string, gameId: string, { key }: GapLine): string {
-	return stepOfGap(key) ? `${gamePathOf(planId, gameId)}?focus=${key}` : planPathOf(planId);
+	const editor = gamePathOf(planId, gameId);
+
+	return stepOfGap(key) ? `${editor}?focus=${key}` : editor;
 }
 
 export interface PlanState {

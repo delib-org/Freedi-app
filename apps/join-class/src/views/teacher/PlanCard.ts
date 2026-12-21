@@ -5,25 +5,27 @@ import { minutesText } from '@/lib/classroom/needsPlanTime';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { gamePathOf, planPathOf } from '@/lib/lessonLinks';
 import type { PlanRow } from '@/lib/planTree';
+import type { RemovalTarget } from '@/lib/removalTargets';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
 import { renderCover } from './gameCover';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
 import { stateWords } from './PlanStateLine';
 import { gapHref, type PlanState } from './planReadinessView';
-import { planTargetOf } from './planRemoval';
 import { planFactsOf, type PlanFacts } from './planRowFacts';
-import { renderPlanArchive } from './planRowArchive';
+import { PLAN_KIND } from './planKinds';
+import { renderPlanMenu, renderPlanMenuFailure } from './PlanMenu';
+import { isRenaming, renderRenameForm } from './planRename';
 
 /**
- * A planned game, as a card on "תכנון משחק" (board 2): its cover, its name, its kind and whether
- * it is ready, then the one thing to do with it now: play it with a class, or go on planning at
- * the first thing that is missing.
+ * A planned game, as a card on "תכנון משחק" (board 2; Tal, 2026-12-21: planning is for planning):
+ * its cover, its name, its kind and whether it is ready. The card and its one button open the
+ * editor, at the first thing that is missing. How often it was played is a fact, not a way there.
  */
 
 /** A card archived on this screen: its done line (with "החזרה") stays until the teacher leaves. */
 function renderArchivedCard(row: PlanRow): m.Vnode | null {
-	const target = planTargetOf(row.doc, row, row.planId);
-	if (!target || !wasArchivedHere(target)) return null;
+	const target: RemovalTarget = { kind: 'plan', planId: row.planId };
+	if (!wasArchivedHere(target)) return null;
 
 	return m(
 		'li.plan-row.plan-row--done',
@@ -63,63 +65,37 @@ function detailText(row: PlanRow, facts: PlanFacts | null): string {
 	return `${t('plan.steps.minutes', { n: minutesText(facts.totalSeconds) })} · ${played}`;
 }
 
-function linkButton(
-	className: string,
-	href: string,
-	action: string,
-	words: string,
-	name: string,
-): m.Children {
+/** The editor of the plan's one activity; with several, the page that lists them to edit. */
+function editPathOf(row: PlanRow, facts: PlanFacts | null): string {
+	if (!facts || facts.gameCount !== 1) return planPathOf(row.planId);
+	const gap = facts.state?.lines[0];
+
+	return gap ? gapHref(row.planId, facts.gameId, gap) : gamePathOf(row.planId, facts.gameId);
+}
+
+function renderTitle(row: PlanRow, href: string): m.Vnode {
+	if (row.doc && isRenaming(row.planId)) return renderRenameForm(row.doc);
+
 	return m(
-		m.route.Link,
-		{
-			class: `btn ${className}`,
-			href,
-			'data-action': action,
-			'aria-label': t('teacher.row.for', { action: words, name }),
-		},
-		words,
+		'h3.plan-row__title',
+		{ dir: 'auto' },
+		m(m.route.Link, { class: 'plan-row__link', href, 'data-action': 'plan-open' }, row.title),
 	);
 }
 
-function renderActions(row: PlanRow, facts: PlanFacts | null): m.Children {
-	const name = row.title;
-	// Several activities, or an old game with none of its own: the plan's page has them one by one.
-	if (!facts || facts.gameCount !== 1) {
-		return linkButton(
-			'btn--secondary',
-			planPathOf(row.planId),
-			'plan-page',
-			t('classPlan.to_plan'),
-			name,
-		);
-	}
-	const gap = facts.state?.lines[0];
+function renderEdit(row: PlanRow, href: string): m.Children {
+	const action = t('classPlan.edit');
 
-	return [
-		gap
-			? linkButton(
-					'btn--gold',
-					gapHref(row.planId, facts.gameId, gap),
-					'continue-plan',
-					t('classPlan.continue'),
-					name,
-				)
-			: linkButton(
-					'btn--primary',
-					`${planPathOf(row.planId)}?start=${facts.gameId}`,
-					'play-plan',
-					t('teacher.lesson.new'),
-					name,
-				),
-		linkButton(
-			'btn--secondary',
-			gamePathOf(row.planId, facts.gameId),
-			'edit-plan',
-			t('classPlan.edit'),
-			name,
-		),
-	];
+	return m(
+		m.route.Link,
+		{
+			class: 'btn btn--primary',
+			href,
+			'data-action': 'edit-plan',
+			'aria-label': t('teacher.row.for', { action, name: row.title }),
+		},
+		action,
+	);
 }
 
 export function renderPlanCard(
@@ -130,6 +106,7 @@ export function renderPlanCard(
 	const done = renderArchivedCard(row);
 	if (done) return done;
 	const facts = planFactsOf(row.title, games);
+	const href = editPathOf(row, facts);
 	const titles = gamesWorthNaming(
 		gameChipsOf(games).map((g) => g.title),
 		row.title,
@@ -138,19 +115,7 @@ export function renderPlanCard(
 	return m('li.plan-row', { key: row.planId, 'data-plan': row.planId }, [
 		renderCover(facts?.kind ?? 'classic'),
 		m('.plan-row__body', [
-			m(
-				'h3.plan-row__title',
-				{ dir: 'auto' },
-				m(
-					m.route.Link,
-					{
-						class: 'plan-row__link',
-						href: planPathOf(row.planId),
-						'data-action': 'plan-open',
-					},
-					row.title,
-				),
-			),
+			renderTitle(row, href),
 			renderPlanChips(facts),
 			m('p.plan-row__detail', detailText(row, facts)),
 			titles.length > 0
@@ -160,8 +125,11 @@ export function renderPlanCard(
 						t('classPlan.games', { list: titles.join(' · ') }),
 					)
 				: null,
-			m('.plan-row__actions', renderActions(row, facts)),
+			row.doc ? renderPlanMenuFailure(row.doc) : null,
+			m('.plan-row__actions', renderEdit(row, href)),
 		]),
-		renderPlanArchive(row, entries),
+		row.doc
+			? renderPlanMenu(row.doc, { addsActivity: facts?.kind !== PLAN_KIND.needs, entries })
+			: null,
 	]);
 }

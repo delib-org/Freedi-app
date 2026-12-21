@@ -1,15 +1,19 @@
 import m from 'mithril';
+import type { ClassGame } from '@freedi/shared-types';
 import { iconLabel } from './ConsoleIcon';
 import { t } from '@/lib/i18n';
 import { getUserState } from '@/lib/user';
 import { loadGames } from '@/lib/classPlans';
 import type { PlanRow } from '@/lib/planTree';
 import { captureException } from '@/lib/sentry';
-import { filterLessons } from './homeHelpers';
+import { minutesText } from '@/lib/classroom/needsPlanTime';
+import { filterLessons, sameName } from './homeHelpers';
 import { ClassForm } from './ClassForm';
 import { closeClassForm, openClassForm, preferClass } from './classFormState';
 import { renderCover } from './gameCover';
+import { renderPlanChips } from './PlanCard';
 import type { PlanKind } from './planKinds';
+import { planFactsOf } from './planRowFacts';
 import { renderCreate, resetCreate, startCreate } from './HomeCreate';
 import {
 	IDLE_PICKER,
@@ -18,6 +22,7 @@ import {
 	countsKnown,
 	listablePlans,
 	needsFilter,
+	openAt,
 	openPicker,
 	pickGame,
 	pickPlan,
@@ -46,6 +51,8 @@ export interface PickerSource {
 
 let step: PickerStep = IDLE_PICKER;
 let games: PickerGame[] = [];
+/** The same activities as they were just read, for what the class step says about the one chosen. */
+let readGames: ClassGame[] = [];
 let filterText = '';
 /** The plan whose games are being read. */
 let loadingPlanId: string | null = null;
@@ -96,8 +103,41 @@ function apply(move: PickerMove): void {
 	focusTarget(move);
 }
 
-export function openLessonPicker(next: PickerSource): void {
+/** The plan, and which of its activities, that the teacher just finished planning. */
+export interface PlanToStart {
+	planId: string;
+	gameId?: string;
+}
+
+/** The plan is there; its activities are read, then "which class?" opens for the one asked for. */
+async function openForPlan({ planId, gameId }: PlanToStart, uid: string): Promise<void> {
+	loadingPlanId = planId;
+	const token = reads.begin();
+	try {
+		const list = await loadGames(planId, uid);
+		if (!reads.isCurrent(token)) return;
+		readGames = list;
+		games = pickerGames(list);
+		loadingPlanId = null;
+		apply(openAt(planId, games, gameId));
+	} catch (err) {
+		captureException(err, { operation: 'lessonPicker.openForPlan', planId });
+		if (!reads.isCurrent(token)) return;
+		loadingPlanId = null;
+		apply(openAt(planId, []));
+		loadFailed = true;
+		m.redraw();
+	}
+}
+
+export function openLessonPicker(next: PickerSource, plan?: PlanToStart): void {
 	source = next;
+	const uid = getUserState().user?.uid;
+	if (plan && uid && next.rows.some((row) => row.doc && row.planId === plan.planId)) {
+		void openForPlan(plan, uid);
+
+		return;
+	}
 	const listable = listablePlans(next.rows, next.countOf).length;
 	apply(openPicker(step, listable, countsKnown(next.rows, next.countOf)));
 }
@@ -131,6 +171,7 @@ async function choosePlan(row: PlanRow): Promise<void> {
 		const list = await loadGames(row.planId, uid);
 		// the teacher went back or closed while the read ran: the answer is not theirs any more
 		if (!reads.isCurrent(token)) return;
+		readGames = list;
 		games = pickerGames(list);
 		loadingPlanId = null;
 		const move = pickPlan(step, row.planId, games);
@@ -276,6 +317,31 @@ function renderGameStep(): m.Vnode {
 	]);
 }
 
+/** What is about to be played, with "עם איזו כיתה משחקים?" beside it (board 5). */
+function renderClassStep(planId: string, gameId: string): m.Vnode {
+	const planTitle = source.rows.find((row) => row.planId === planId)?.title ?? '';
+	const game = readGames.find((g) => g.gameId === gameId);
+	const facts = planFactsOf(planTitle, game ? [game] : undefined);
+	const activity = games.find((g) => g.gameId === gameId)?.title ?? '';
+	const minutes = facts?.totalSeconds
+		? t('plan.steps.minutes', { n: minutesText(facts.totalSeconds) })
+		: '';
+
+	return m('.start-game', { key: 'class', 'data-start-plan': planId }, [
+		m('.plan-head', [
+			renderCover(facts?.kind ?? source.kindOf(planId) ?? 'classic', 'large'),
+			m('.plan-head__body', [
+				m('h2.plan-head__title', { id: 'picker-lead', tabindex: -1, dir: 'auto' }, planTitle),
+				activity === '' || sameName(activity, planTitle)
+					? null
+					: m('p.plan-head__activity', t('classPlan.single_game', { name: activity })),
+				renderPlanChips(facts, minutes),
+			]),
+		]),
+		m('.start-game__form', m(ClassForm, { planId, gameId, onBack: () => back() })),
+	]);
+}
+
 /** The open step, drawn under "פתוחים עכשיו" (null when closed). */
 export function renderPicker(): m.Children {
 	switch (step.kind) {
@@ -286,7 +352,7 @@ export function renderPicker(): m.Children {
 		case 'name':
 			return renderCreate(false);
 		case 'class':
-			return m(ClassForm, { planId: step.planId, gameId: step.gameId, onBack: () => back() });
+			return renderClassStep(step.planId, step.gameId);
 		default:
 			return null;
 	}
