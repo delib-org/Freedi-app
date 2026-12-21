@@ -1,16 +1,14 @@
 import m from 'mithril';
 import { MAX_TABLE_SIZE, MIN_TABLE_SIZE } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
-import { fieldError } from './planFields';
-import { RULES_KEY, commitRules, rulesShown } from './planNeedsSettings';
-import { renderPart } from './planParts';
-import { settingsSelect, type SelectOption } from './TableSettingsControls';
+import { fieldError } from '../planFields';
+import { RULES_KEY, commitRules, rulesShown } from '../planNeedsSettings';
+import { settingsSelect, type SelectOption } from '../TableSettingsControls';
 import '@/styles/table-settings.scss';
 
 /**
- * "כללי המשחק" (planning IA 7.1): students in a group, the word limit of a proposal and the
- * class goal. All three have a suggested value, so the part is never missing; it is here to be
- * left alone or changed.
+ * The game's three rules (planning IA 7.1): students in a group, the word limit of a proposal and
+ * the class goal. All three have a suggested value, so none is ever missing.
  */
 
 const GROUP_SIZE_MAX_OFFERED = 10;
@@ -65,16 +63,13 @@ function goalSelect(share: number): m.Children {
 	});
 }
 
-export function renderRulesPart(): m.Vnode {
+export function renderRulesFields(): m.Vnode {
 	const rules = rulesShown();
 
-	return renderPart('rules', null, [
-		m('p.plan__help', t('plan.rules.help')),
-		m('.plan-rules', [
-			groupSizeSelect(rules.tableSize),
-			wordLimitSelect(rules.proposalMaxWords ?? 0),
-			goalSelect(rules.goalShare),
-			fieldError(RULES_KEY),
-		]),
+	return m('.plan-rules', [
+		groupSizeSelect(rules.tableSize),
+		wordLimitSelect(rules.proposalMaxWords ?? 0),
+		goalSelect(rules.goalShare),
+		fieldError(RULES_KEY),
 	]);
 }

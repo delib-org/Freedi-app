@@ -29,9 +29,10 @@
 
 @use 'sass:list';
 
-$night: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="student"]';
+// `!default`: needs/preview.scss draws the students' look inside the teacher's preview phone.
+$night: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="student"]' !default;
 $mulberry: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="teacher"]';
-$night-projector: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="projector"]';
+$night-projector: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="projector"]' !default;
 
 /// A glossy "jelly" surface: the fill, a highlight along its top, a solid lip
 /// under it and a soft drop shadow below the lip.

@@ -282,7 +282,6 @@ const en: Record<string, string> = {
 	'opening.name_saving_short': 'Saving…',
 	'classPlan.parent': 'Game plan',
 	'classPlan.rename': 'Rename',
-	'classPlan.list_title': 'Game plans',
 	'classPlan.filter_all': 'All classes',
 	'game.new': 'New activity',
 	'game.title_label': 'Activity name (the dilemma)',

@@ -7,6 +7,9 @@
 
 @use 'teacher-home-create';
 @use 'teacher-plans';
+@use 'teacher-actions';
+@use 'teacher-games';
+@use 'teacher-plan-page';
 @use 'teacher-archive';
 
 // ---- shared page frame ------------------------------------------------------
@@ -474,14 +477,9 @@
   white-space: nowrap;
 }
 
-.teacher-home__how,
 .teacher-home__lead {
   margin: 0;
   color: var(--ink-muted);
-}
-
-.teacher-home__how {
-  font-size: var(--font-size-sm);
 }
 
 .teacher-home__lead {
@@ -541,13 +539,6 @@
 
 .plan-details__select {
   min-block-size: var(--touch-target);
-}
-
-// ---- the side step's dilemma: question, then what each side says ---------------
-.plan-details__sides-title {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
 }
 
 .plan-details__sides {

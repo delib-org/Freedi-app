@@ -83,6 +83,37 @@ export function recentLessons<T extends Lesson>(listed: readonly T[], now: numbe
 		.slice(0, RECENT_MAX);
 }
 
+/** What the home shows of the games: the one to go back into, and the cards under it. */
+export interface HomeGames<T> {
+	/** The game being played now: the large banner. Null when none has begun. */
+	banner: T | null;
+	/** The other games that are being played or wait to start, then the recent ones. */
+	cards: T[];
+	/** Every game on the lists, the banner's included. */
+	total: number;
+}
+
+/**
+ * The home's games. `all` is "כל המשחקים": the older ones join the cards, newest first.
+ */
+export function homeGames<T extends Lesson>(
+	listed: readonly T[],
+	now: number,
+	all: boolean,
+): HomeGames<T> {
+	const current = currentLessons(listed, now);
+	const banner = current.find(isRunning) ?? null;
+	const rest = all
+		? listed.filter((e) => !isCurrent(e, now)).sort((a, b) => b.openedInClass - a.openedInClass)
+		: recentLessons(listed, now);
+
+	return {
+		banner,
+		cards: [...current.filter((e) => e !== banner), ...rest],
+		total: listed.length,
+	};
+}
+
 export interface ClassGroup {
 	/** The school class id, the id of a class of her own, or FILTER_NO_CLASS for no class. */
 	id: string;

@@ -281,7 +281,6 @@ const he: Record<string, string> = {
 	'opening.name_saving_short': 'שומרים…',
 	'classPlan.parent': 'תוכנית המשחק',
 	'classPlan.rename': 'שינוי שם',
-	'classPlan.list_title': 'תוכניות המשחק',
 	'classPlan.filter_all': 'כל הכיתות',
 	'game.new': 'פעילות חדשה',
 	'game.title_label': 'שם הפעילות (הדילמה)',

@@ -1,0 +1,118 @@
+// =============================================================================
+// The students' look inside the teacher's editor (views/teacher/needsEditor/PhonePreview.ts).
+// The partials the students' phone is drawn with, compiled once more with the preview phone as
+// their scope, so the preview can never drift from the real thing. Teacher chunk only.
+// In high contrast the scope is off, as on a real phone, and the plain frame shows.
+// =============================================================================
+
+$phone: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="teacher"] .phone-preview';
+
+@use '../look-scope' with ($night: $phone, $night-projector: '#{$phone}--none');
+@use '../night/tokens';
+@use '../night/shell';
+@use '../night/header';
+@use '../night/controls';
+@use '../night/c2-side';
+@use '../student-frame';
+@use '../student-c2';
+@use 'student';
+@use 'round';
+@use 'clock';
+
+.phone-preview {
+	flex: none;
+	inline-size: 316px;
+	block-size: 580px;
+	max-inline-size: 100%;
+	overflow: hidden;
+	border: 8px solid var(--border-strong);
+	border-radius: 44px;
+	background: var(--bg-card);
+
+	// A 375 px phone, drawn at four fifths of its size.
+	&__screen {
+		inline-size: 375px;
+		block-size: 705px;
+		overflow: hidden;
+		zoom: 0.8;
+		text-align: start;
+	}
+
+	.frame {
+		block-size: 100%;
+	}
+}
+
+// Under the big screen the phone is a small companion: both fit beside the question.
+.needs-preview__picture:has(.wall-preview) .phone-preview {
+	inline-size: 187px;
+	block-size: 330px;
+	border-width: 6px;
+	border-radius: 30px;
+
+	.phone-preview__screen {
+		block-size: 690px;
+		zoom: 0.467;
+	}
+}
+
+#{$phone} {
+	border-color: var(--mul-phone-frame);
+	box-shadow: var(--mul-shadow-raised);
+	font-family: var(--font-body);
+}
+
+#{$phone} .phone-preview__screen {
+	background-color: var(--night-sky-top);
+	background-image: var(--night-stars), var(--night-sky);
+	background-size: 100% 100%;
+}
+
+// ---- the big screen, when the step is about what is on it --------------------------------------
+.wall-preview {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 12px;
+	inline-size: 100%;
+	max-inline-size: 300px;
+	aspect-ratio: 16 / 9;
+	padding: 18px;
+	border: 6px solid var(--border-strong);
+	border-radius: 18px;
+	text-align: center;
+
+	&__text,
+	&__caption {
+		margin: 0;
+		font-weight: 700;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	&__text {
+		display: -webkit-box;
+		overflow: hidden;
+		font-size: 1.375rem;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 5;
+		line-clamp: 5;
+	}
+
+	&__play {
+		display: grid;
+		place-items: center;
+		inline-size: 52px;
+		block-size: 52px;
+		border: 2px solid currentColor;
+		border-radius: 50%;
+
+		&::before {
+			content: '';
+			margin-left: 4px;
+			border-top: 10px solid transparent;
+			border-bottom: 10px solid transparent;
+			border-left: 16px solid currentColor;
+		}
+	}
+}

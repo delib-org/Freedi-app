@@ -33,16 +33,11 @@ export function screenTitle(): string {
 	return t(isGameMode() ? 'plan.title_game' : 'plan.title_lesson');
 }
 
-export function renderPlanHeader(
-	ready: boolean,
-	index: m.Children,
-	status: m.Children = null,
-): m.Vnode {
+export function renderPlanHeader(ready: boolean, index: m.Children): m.Vnode {
 	return m('header.plan__header', [
 		m('h1.plan__title', screenTitle()),
 		ready && getTitle() ? m('p.plan__lesson', getTitle()) : null,
-		m('p.plan__help', t(status ? 'plan.help_needs' : 'plan.help')),
-		ready ? status : null,
+		m('p.plan__help', t('plan.help')),
 		ready
 			? isGameMode()
 				? m('p.plan__help.plan__game-note', t('plan.game_note'))

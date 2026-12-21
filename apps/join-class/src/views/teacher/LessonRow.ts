@@ -21,12 +21,19 @@ import { renderLessonActionFailure, renderLessonActions } from './LessonActions'
 
 const SENTINEL = '\u0001';
 
-/** The main button's words: "המשך למשחק" for a current game, "לתוצאות" for a finished needs game, else "למשחק". */
+/**
+ * The main button's words: "פותחים את המשחק" for a game that waits to start, "המשך למשחק" for one
+ * that is being played, "לתוצאות" for a finished needs game, else "למשחק".
+ */
 export function goKeyOf(
-	entry: Pick<ClassLessonEntry, 'status' | 'gameKind'>,
+	entry: Pick<ClassLessonEntry, 'status' | 'gameKind' | 'stepIndex'>,
 	current: boolean,
 ): string {
-	if (current) return 'teacher.row.continue';
+	if (current) {
+		const waits = entry.status === 'live' && entry.stepIndex === 0;
+
+		return waits ? 'teacher.row.start' : 'teacher.row.continue';
+	}
 
 	return entry.status === 'ended' && entry.gameKind === CLASS_GAME_KIND.needs
 		? 'teacher.row.results'
@@ -91,8 +98,6 @@ export interface LessonRowOptions {
 	withoutWhat?: boolean;
 	/** Leave the class out (on the class's own screen). */
 	withoutClass?: boolean;
-	/** A current lesson on the home: drawn large, "המשך לשיעור" in place of "לשיעור". */
-	current?: boolean;
 	/** The row's DOM marker, kept for the e2e scripts (`data-open-now`, `data-lesson`). */
 	marker?: string;
 }
@@ -102,10 +107,6 @@ export function renderLessonArchive(entry: ClassLessonEntry): m.Children {
 	return renderArchive({ kind: 'lesson', mainId: entry.id }, rowAriaName(entry), {
 		allowed: lessonRemovable(entry),
 	});
-}
-
-function rowClassOf(options: LessonRowOptions): string | undefined {
-	return options.current ? 'lesson-row--current' : undefined;
 }
 
 export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptions = {}): m.Vnode {
@@ -120,9 +121,9 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 	const hasClass = entry.link.className.trim() !== '';
 	// With no class the lesson's own name leads; "בלי כיתה" moves down beside the date.
 	const whatLeads = !hasClass && showWhat && !options.withoutClass;
-	const goKey = goKeyOf(entry, options.current === true);
+	const goKey = goKeyOf(entry, false);
 
-	return m('li.teacher-home__row.lesson-row', { ...attrs, class: rowClassOf(options) }, [
+	return m('li.teacher-home__row.lesson-row', attrs, [
 		m('.lesson-row__main', [
 			m('h3.teacher-home__row-title.lesson-row__title', [
 				m(
@@ -168,7 +169,7 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 					'aria-hidden': 'true',
 					tabindex: -1,
 				},
-				options.current ? [icon('play'), m('span', t(goKey))] : t(goKey),
+				t(goKey),
 			),
 			renderLessonActions(entry, name),
 			renderLessonActionFailure(entry, name),

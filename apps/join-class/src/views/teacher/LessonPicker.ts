@@ -6,7 +6,10 @@ import { loadGames } from '@/lib/classPlans';
 import type { PlanRow } from '@/lib/planTree';
 import { captureException } from '@/lib/sentry';
 import { filterLessons } from './homeHelpers';
-import { ClassForm, closeClassForm, openClassForm, preferClass } from './ClassForm';
+import { ClassForm } from './ClassForm';
+import { closeClassForm, openClassForm, preferClass } from './classFormState';
+import { renderCover } from './gameCover';
+import type { PlanKind } from './planKinds';
 import { renderCreate, resetCreate, startCreate } from './HomeCreate';
 import {
 	IDLE_PICKER,
@@ -37,6 +40,8 @@ import {
 export interface PickerSource {
 	rows: readonly PlanRow[];
 	countOf: GameCountOf;
+	/** The kind of game a plan holds, once its games are read. */
+	kindOf: (planId: string) => PlanKind | undefined;
 }
 
 let step: PickerStep = IDLE_PICKER;
@@ -47,7 +52,7 @@ let loadingPlanId: string | null = null;
 let loadFailed = false;
 /** A games read belongs to the round it started in; a step change or close makes it stale. */
 const reads = createReadGuard();
-let source: PickerSource = { rows: [], countOf: () => undefined };
+let source: PickerSource = { rows: [], countOf: () => undefined, kindOf: () => undefined };
 
 export function isPickerOpen(): boolean {
 	return step.kind !== 'idle';
@@ -180,17 +185,24 @@ function lead(key: string): m.Vnode {
 	return m('p.teacher-home__lead', { id: 'picker-lead', tabindex: -1 }, t(key));
 }
 
-function option(
-	label: string,
-	attrs: Record<string, string>,
-	onpick: () => void,
-	busy = false,
-): m.Vnode {
+interface Option {
+	label: string;
+	attrs: Record<string, string>;
+	kind: PlanKind | undefined;
+	onpick: () => void;
+	busy?: boolean;
+}
+
+/** One game to choose, with the same cover it has on its card. */
+function option({ label, attrs, kind, onpick, busy = false }: Option): m.Vnode {
 	return m('li', { key: attrs['data-id'] }, [
 		m(
-			'button.btn.btn--secondary.lesson-picker__option',
+			'button.lesson-picker__option',
 			{ type: 'button', ...attrs, disabled: busy, onclick: onpick },
-			m('bdi', { dir: 'auto' }, label),
+			[
+				kind ? renderCover(kind, 'small') : null,
+				m('bdi.lesson-picker__name', { dir: 'auto' }, label),
+			],
 		),
 	]);
 }
@@ -214,19 +226,20 @@ function renderPlanStep(): m.Vnode {
 		m(
 			'ul.lesson-picker__list',
 			shown.map((row) =>
-				option(
-					row.title,
-					{ 'data-action': 'pick-plan', 'data-id': row.planId },
-					() => void choosePlan(row),
-					loadingPlanId !== null,
-				),
+				option({
+					label: row.title,
+					attrs: { 'data-action': 'pick-plan', 'data-id': row.planId },
+					kind: source.kindOf(row.planId),
+					onpick: () => void choosePlan(row),
+					busy: loadingPlanId !== null,
+				}),
 			),
 		),
 		known ? null : m('p.teacher-home__help', { role: 'status' }, t('plan.loading')),
 		renderFailure(),
 		m('.lesson-picker__actions', [
 			m(
-				'button.btn.btn--secondary',
+				'button.btn.btn--secondary.btn--icon',
 				{ type: 'button', 'data-action': 'picker-new-plan', onclick: () => addPlan() },
 				iconLabel('plus', t('teacher.new')),
 			),
@@ -245,9 +258,12 @@ function renderGameStep(): m.Vnode {
 		m(
 			'ul.lesson-picker__list',
 			games.map((g) =>
-				option(g.title, { 'data-action': 'pick-game', 'data-id': g.gameId }, () =>
-					chooseGame(g.gameId),
-				),
+				option({
+					label: g.title,
+					attrs: { 'data-action': 'pick-game', 'data-id': g.gameId },
+					kind: g.kind,
+					onpick: () => chooseGame(g.gameId),
+				}),
 			),
 		),
 		m('.lesson-picker__actions', [

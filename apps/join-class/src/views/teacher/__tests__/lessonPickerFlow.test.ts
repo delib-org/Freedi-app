@@ -27,8 +27,8 @@ function row(planId: string, withDoc: boolean): PlanRow {
 	};
 }
 
-const one = [{ gameId: 'g1', title: 'one' }];
-const two = [...one, { gameId: 'g2', title: 'two' }];
+const one = [{ gameId: 'g1', title: 'one', kind: 'classic' as const }];
+const two = [...one, { gameId: 'g2', title: 'two', kind: 'classic' as const }];
 const planStep: PickerStep = { kind: 'plan' };
 
 describe('listablePlans', () => {
@@ -207,7 +207,9 @@ describe('pickerGames', () => {
 	});
 
 	it('leaves out a removed game, so it is neither shown nor startable', () => {
-		expect(pickerGames([game('a', 5), game('b')])).toEqual([{ gameId: 'b', title: 'game b' }]);
+		expect(pickerGames([game('a', 5), game('b')])).toEqual([
+			{ gameId: 'b', title: 'game b', kind: 'classic' as const },
+		]);
 	});
 
 	it('leaves a plan whose only game was removed with nothing to pick', () => {

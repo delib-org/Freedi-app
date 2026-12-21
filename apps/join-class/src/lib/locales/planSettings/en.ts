@@ -60,7 +60,6 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'Calm and simple',
 	'plan.save': 'Save',
 	'plan.saved': 'All saved',
-	'teacher.row.plan': 'Plan the game',
 	// The side question on the console, at "Choosing a side".
 	'console.side_question.write': 'Write a question',
 	'console.side_question.change': 'Change the question',

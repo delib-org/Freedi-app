@@ -62,7 +62,6 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'آرام و ساده',
 	'plan.save': 'ذخیره',
 	'plan.saved': 'همه‌چیز ذخیره شد',
-	'teacher.row.plan': 'برنامه‌ریزی بازی',
 	// The side question on the console, at "Choosing a side".
 	'console.side_question.write': 'نوشتن پرسش',
 	'console.side_question.change': 'تغییر پرسش',

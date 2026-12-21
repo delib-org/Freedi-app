@@ -3,8 +3,8 @@ import type { GameSection } from '@/lib/planTree';
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string): string => key, getLang: () => 'he' }));
 vi.mock('../ArchiveControl', () => ({ renderArchive: vi.fn() }));
-vi.mock('../ClassForm', () => ({
-	ClassForm: {},
+vi.mock('../ClassForm', () => ({ ClassForm: {} }));
+vi.mock('../classFormState', () => ({
 	isClassFormOpen: () => false,
 	openClassForm: vi.fn(),
 }));

@@ -1,0 +1,252 @@
+// =============================================================================
+// Mulberry: the cards, chips and banner of the teacher's games (boards 1 and 2). Their layout is in
+// ../teacher-games.scss.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+#{$mulberry} .page-head__sub {
+	color: var(--mul-ink-soft);
+	font-size: 1.125rem;
+}
+
+#{$mulberry} .chip,
+#{$mulberry} .teacher-home .status-chip {
+	min-block-size: 32px;
+	border: 0;
+	background: var(--mul-chip-bg);
+	color: var(--mul-chip-ink);
+}
+
+#{$mulberry} .chip--ready {
+	background: var(--mul-chip-ready-bg);
+	color: var(--mul-chip-ready-ink);
+}
+
+#{$mulberry} .chip--waiting,
+#{$mulberry} .teacher-home .status-chip:is(.status-chip--paused, .status-chip--not-started) {
+	background: var(--mul-chip-waiting-bg);
+	color: var(--mul-chip-waiting-ink);
+}
+
+#{$mulberry} .chip--quiet,
+#{$mulberry} .teacher-home .status-chip--ended {
+	background: var(--mul-chip-quiet-bg);
+	color: var(--mul-chip-quiet-ink);
+}
+
+// ---- cards -------------------------------------------------------------------------------------------
+#{$mulberry} :is(.game-card, .plan-row, .first-game) {
+	border: 0;
+	border-radius: var(--mul-radius-big);
+	background: var(--mul-surface);
+	box-shadow: var(--mul-card-shadow);
+	transition: box-shadow 0.25s ease;
+}
+
+@media (hover: hover) {
+	#{$mulberry} :is(.game-card, .plan-row):not(.game-card--done, .plan-row--done):hover {
+		box-shadow: var(--mul-card-shadow-hover);
+	}
+}
+
+// An open menu, or a popup name, lies over the cards after it.
+#{$mulberry} :is(.game-card, .plan-row):has(:is(.lesson-actions--open, [data-tip]:is(:hover, :focus-visible))) {
+	z-index: 2;
+}
+
+// The way in is the card: its focus ring goes round all of it.
+#{$mulberry} .game-card__go:focus-visible,
+#{$mulberry} .plan-row__link:focus-visible {
+	outline: none;
+}
+
+#{$mulberry} .game-card__go:focus-visible::after,
+#{$mulberry} .plan-row__link:focus-visible::after {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: 2px;
+	border-radius: var(--mul-radius-big);
+}
+
+#{$mulberry} .game-card__class {
+	@include display(1.75rem, 700, 1.2);
+}
+
+#{$mulberry} .game-card__head {
+	padding-inline-end: 0;
+}
+
+#{$mulberry} .game-card__when,
+#{$mulberry} .plan-row__detail {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .plan-row__title {
+	padding-inline-end: 0;
+	@include display(1.625rem, 700, 1.2);
+}
+
+#{$mulberry} .plan-row__link:hover {
+	text-decoration: none;
+}
+
+// On a cover, "more" and "archive" are white discs, whatever the scheme.
+// The card's other actions, folded behind "more" (_lesson-actions.scss folds by the width of the
+// nearest `lesson-row`, which here is the button itself).
+#{$mulberry} .folded-actions {
+	container: lesson-row / inline-size;
+	position: relative;
+	z-index: 2;
+	inline-size: 44px;
+	min-block-size: 44px;
+}
+
+#{$mulberry} .game-card > .folded-actions,
+#{$mulberry} .plan-row > .teacher-home__card-tools {
+	position: absolute;
+	inset-block-start: 22px;
+	inset-inline-end: 22px;
+}
+
+#{$mulberry} .plan-row .archive-control__button,
+#{$mulberry} .game-card .lesson-actions__toggle {
+	background: var(--cover-tool);
+	color: var(--mul-on-banner);
+}
+
+// ---- "ממשיכים מכאן": the students' night sky ---------------------------------------------------------
+#{$mulberry} .continue-banner {
+	padding: 26px 30px;
+	border: 0;
+	border-radius: 28px;
+	background:
+		radial-gradient(circle at 6% 20%, var(--cover-star) 0 1.5px, transparent 2.5px),
+		radial-gradient(circle at 38% 12%, var(--cover-star) 0 1px, transparent 2px),
+		radial-gradient(circle at 57% 82%, var(--cover-star) 0 1px, transparent 2px),
+		radial-gradient(circle at 94% 22%, var(--cover-star) 0 1.5px, transparent 2.5px),
+		radial-gradient(circle at 71% 16%, var(--cover-star) 0 1px, transparent 2px),
+		var(--mul-banner);
+	box-shadow: var(--mul-banner-lip);
+	color: var(--mul-on-banner);
+	--focus-ring-color: var(--mul-gold-ring);
+}
+
+#{$mulberry} .continue-banner__lead {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 32px;
+	padding: 2px 14px;
+	border-radius: var(--mul-radius-pill);
+	background: var(--mul-banner-chip);
+	color: var(--mul-on-banner);
+	font-size: 0.9375rem;
+}
+
+#{$mulberry} .continue-banner__title {
+	color: var(--mul-on-banner);
+	@include display(clamp(1.625rem, 3vw, 2.125rem), 700, 1.2);
+}
+
+#{$mulberry} .continue-banner__where {
+	color: var(--mul-on-banner-soft);
+	font-size: 1.125rem;
+}
+
+#{$mulberry} .continue-banner .lesson-actions__toggle {
+	background: var(--mul-banner-chip);
+	color: var(--mul-on-banner);
+}
+
+#{$mulberry} .step-dots__dot {
+	border: 0;
+	background: var(--mul-dot-rest);
+}
+
+#{$mulberry} .step-dots__dot--done {
+	inline-size: 16px;
+	block-size: 16px;
+	background: var(--mul-on-banner);
+}
+
+#{$mulberry} .step-dots__dot--now {
+	inline-size: 26px;
+	block-size: 26px;
+	background: var(--mul-gold);
+	box-shadow: 0 0 14px var(--mul-gold-ring);
+}
+
+// ---- classes, and the empty home ---------------------------------------------------------------------------
+#{$mulberry} .teacher-home__class-link {
+	border: 0;
+	background: var(--mul-surface);
+	box-shadow: 0 2px 0 var(--mul-line);
+	color: var(--mul-ink);
+	transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+	#{$mulberry} .teacher-home__class-link:hover {
+		background: var(--mul-blush);
+	}
+}
+
+#{$mulberry} .teacher-home__class-link:focus-visible {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: 2px;
+}
+
+#{$mulberry} .teacher-home__class-name {
+	@include display(1.1875rem, 600, 1.3);
+}
+
+#{$mulberry} .teacher-home__class-summary {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .first-game .game-cover {
+	--cover-size: 100%;
+	min-block-size: 200px;
+}
+
+#{$mulberry} .first-game__lead {
+	@include display(1.625rem, 600, 1.3);
+}
+
+// ---- − value + ------------------------------------------------------------------------------------------------
+#{$mulberry} .stepper__button {
+	border: 0;
+	background: var(--mul-chip-bg);
+	color: var(--mul-chip-ink);
+	transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+	#{$mulberry} .stepper__button:hover:not(:disabled, [aria-disabled='true']) {
+		background: var(--mul-primary-tint);
+	}
+}
+
+#{$mulberry} .stepper__value {
+	color: var(--mul-ink);
+	font-family: var(--mul-font-display);
+	font-weight: 600;
+}
+
+#{$mulberry} input.stepper__value {
+	border: 2px solid var(--mul-secondary-line);
+	border-radius: 14px;
+	background: var(--mul-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} :is(.game-card, .plan-row, .teacher-home__class-link, .stepper__button) {
+		transition: none;
+	}
+}
+
+@include more-contrast {
+	#{$mulberry} :is(.game-card, .plan-row, .chip, .teacher-home__class-link, .stepper__button) {
+		border: 1px solid var(--mul-border-control);
+	}
+}

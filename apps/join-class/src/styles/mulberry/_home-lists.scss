@@ -1,6 +1,6 @@
 // =============================================================================
 // Mulberry: the lists of the teacher's screens (docs/ia/join-class-teacher-home.md):
-// the home's toolbar, lesson rows (home, class screen, plan screen), class cards,
+// the class screen's toolbar, lesson rows (home, class screen, plan screen), class cards,
 // the plan card's tools, and the plan screen's head, class filter and game head.
 // Every row or card is one link stretched over it; its tools sit above the link.
 // =============================================================================
@@ -8,7 +8,7 @@
 @use '../look-scope' as *;
 @use 'mixins' as *;
 
-// ---- the toolbar: the two ways to start, together -------------------------------------
+// ---- the toolbar of the class screen: start a game -------------------------------------
 #{$mulberry} .teacher-home__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -20,12 +20,6 @@
   flex: 0 1 auto;
 }
 
-@media (max-width: 479px) {
-  #{$mulberry} .teacher-home__toolbar > .btn {
-    flex: 1 1 100%;
-  }
-}
-
 // ---- lesson rows ---------------------------------------------------------------------------
 #{$mulberry} .lesson-list {
   gap: 10px;
@@ -35,13 +29,12 @@
   position: relative;
   flex-wrap: nowrap;
   gap: 12px 16px;
-  padding: 14px 18px;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  padding: 14px 20px;
+  transition: box-shadow 0.25s ease;
 }
 
 #{$mulberry} .lesson-row:hover {
-  border-color: var(--mul-border-control);
-  box-shadow: var(--mul-shadow-raised);
+  box-shadow: var(--mul-card-shadow-hover);
 }
 
 #{$mulberry} .lesson-row__main {
@@ -94,6 +87,11 @@
   font-size: 1.0625rem;
   font-weight: 600;
   color: var(--mul-ink-mid);
+}
+
+// On the class's own page a row is named by the game alone.
+#{$mulberry} .class-lessons .lesson-row__what {
+  @include display(1.25rem, 700, 1.25);
 }
 
 #{$mulberry} .lesson-row__meta {
@@ -188,82 +186,11 @@
   }
 }
 
-// ---- class cards ------------------------------------------------------------------------------
-#{$mulberry} .teacher-home__class-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-#{$mulberry} .teacher-home__class-link {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-block-size: 44px;
-  padding-block: 14px;
-  padding-inline: 18px 40px;
-  @include hairline-card(var(--mul-shadow-xs));
-  border-radius: var(--mul-radius-control);
-  color: var(--mul-ink);
-  text-decoration: none;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-#{$mulberry} .teacher-home__class-link:hover {
-  border-color: var(--mul-border-control);
-  box-shadow: var(--mul-shadow-raised);
-}
-
-// The chevron that says "this opens", at the card's end; it points forward in both directions.
-#{$mulberry} .teacher-home__class-link::after {
-  @include chevron-shape(0, 9px);
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 20px;
-  margin-block-start: -5px;
-  color: var(--mul-ink-soft);
-}
-
-#{$mulberry}[dir='rtl'] .teacher-home__class-link::after {
-  transform: rotate(-45deg);
-}
-
-#{$mulberry} .teacher-home__class-name {
-  @include display(1.375rem, 700, 1.2);
-}
-
-#{$mulberry} .teacher-home__class-summary {
-  font-size: 0.9375rem;
-  color: var(--mul-ink-soft);
-}
-
-// ---- plan cards: the archive button on the title's row, above the stretched link ----------------
-#{$mulberry} .teacher-home__card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-#{$mulberry} .teacher-home__card-head > .teacher-home__row-title {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-
 #{$mulberry} .teacher-home__card-tools {
   position: relative;
   z-index: 1;
   display: flex;
   flex: none;
-}
-
-#{$mulberry} .teacher-home__plans .teacher-home__row--done {
-  min-block-size: 0;
-  justify-content: center;
 }
 
 // ---- plan screen ---------------------------------------------------------------------------------
@@ -277,17 +204,6 @@
   gap: 8px;
 }
 
-#{$mulberry} .plan-overview__prepare {
-  border-color: transparent;
-  background: var(--mul-blush);
-  color: var(--mul-primary-text);
-  font-weight: 700;
-}
-
-#{$mulberry} .plan-overview__prepare:hover {
-  background: var(--mul-primary-tint);
-}
-
 #{$mulberry} .plan-overview__filter {
   display: flex;
   flex-wrap: wrap;
@@ -297,9 +213,10 @@
 #{$mulberry} .plan-overview__filter-choice {
   min-block-size: 44px;
   padding-inline: 18px;
-  border: 1.5px solid var(--mul-border-control);
+  border: 0;
   border-radius: var(--mul-radius-pill);
   background: var(--mul-surface);
+  box-shadow: 0 2px 0 var(--mul-line);
   color: var(--mul-ink);
   font: inherit;
   font-weight: 600;
@@ -312,9 +229,8 @@
 }
 
 #{$mulberry} .plan-overview__filter-choice[aria-pressed='true'] {
-  border-color: var(--mul-ink);
-  background: var(--mul-ink);
-  color: var(--mul-surface);
+  background: var(--mul-primary);
+  color: var(--mul-on-primary);
 }
 
 #{$mulberry} .plan-overview__game-head {
@@ -325,16 +241,17 @@
 }
 
 #{$mulberry} .plan-overview__game .lesson-row {
-  background: var(--mul-ground);
+  background: var(--mul-panel);
+  box-shadow: none;
 }
 
-#{$mulberry} :is(.teacher-home__class-link, .plan-overview__filter-choice):focus-visible {
+#{$mulberry} .plan-overview__filter-choice:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #{$mulberry} :is(.lesson-row, .teacher-home__class-link, .plan-overview__filter-choice) {
+  #{$mulberry} :is(.lesson-row, .plan-overview__filter-choice) {
     transition: none;
   }
 }
@@ -342,5 +259,12 @@
 @include more-contrast {
   #{$mulberry} :is(.lesson-row__go, .plan-overview__prepare) {
     border: 1px solid var(--mul-border-control);
+  }
+}
+
+// On a phone the class's rows take the whole width: the button stands between the two edge tabs.
+@media (max-width: 599px) {
+  #{$mulberry} .class-lessons .teacher-home__toolbar {
+    justify-content: center;
   }
 }

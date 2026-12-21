@@ -14,14 +14,6 @@ import type { ClassGameSnapshot } from '@freedi/shared-types';
  */
 
 const SECONDS_PER_MINUTE = 60;
-/** The smallest step the length lists move by. */
-export const LENGTH_STEP_SECONDS = 30;
-export const MIN_LENGTH_SECONDS = 30;
-export const MAX_LENGTH_SECONDS = 15 * SECONDS_PER_MINUTE;
-export const MAX_WRITE_SECONDS = 15 * SECONDS_PER_MINUTE;
-const MAX_SPEAK_CHOICE_SECONDS = 180;
-const SPEAK_STEP_SECONDS = 15;
-const MIN_SPEAK_CHOICE_SECONDS = 30;
 
 /** The two steps made of a speaking round and a writing time. */
 export const ROUND_STEP_KEYS: readonly string[] = [
@@ -110,25 +102,22 @@ export function minutesText(seconds: number): string {
 	return Number.isInteger(halves) ? String(halves) : halves.toFixed(1);
 }
 
-function range(from: number, to: number, step: number, keep: number): number[] {
-	const values: number[] = [];
-	for (let v = from; v <= to; v += step) values.push(v);
-	if (!values.includes(keep)) values.push(keep);
-
-	return values.sort((a, b) => a - b);
+/** How a time moves when "−" or "+" is pressed, and how far. */
+export interface TimeRange {
+	min: number;
+	max: number;
+	by: number;
 }
 
-/** The lengths the step list offers (a length typed before stays in the list). */
-export function lengthChoices(current: number): number[] {
-	return range(MIN_LENGTH_SECONDS, MAX_LENGTH_SECONDS, LENGTH_STEP_SECONDS, current);
-}
+/** How long each student speaks, the same in the two round steps. */
+export const SPEAK_RANGE: TimeRange = { min: 30, max: 180, by: 15 };
+/** The length of a step, and the writing time of the two round steps. */
+export const LENGTH_RANGE: TimeRange = { min: 30, max: 15 * SECONDS_PER_MINUTE, by: 30 };
 
-/** The writing times of the two round steps. */
-export function writeChoices(current: number): number[] {
-	return range(MIN_LENGTH_SECONDS, MAX_WRITE_SECONDS, LENGTH_STEP_SECONDS, current);
-}
+/** The time after one press: the next round value in that direction, inside the range. */
+export function timeAfter(seconds: number, direction: 1 | -1, { min, max, by }: TimeRange): number {
+	const steps = seconds / by;
+	const next = direction > 0 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1;
 
-/** How long each student speaks. */
-export function speakChoices(current: number): number[] {
-	return range(MIN_SPEAK_CHOICE_SECONDS, MAX_SPEAK_CHOICE_SECONDS, SPEAK_STEP_SECONDS, current);
+	return Math.min(max, Math.max(min, next * by));
 }

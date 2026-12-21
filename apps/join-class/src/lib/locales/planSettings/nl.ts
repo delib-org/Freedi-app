@@ -61,7 +61,6 @@ const planSettings: Record<string, string> = {
 	'console.look.solid': 'Rustig en eenvoudig',
 	'plan.save': 'Opslaan',
 	'plan.saved': 'Alles opgeslagen',
-	'teacher.row.plan': 'Het spel plannen',
 	// The side question on the console, at "Choosing a side".
 	'console.side_question.write': 'Een vraag schrijven',
 	'console.side_question.change': 'De vraag wijzigen',

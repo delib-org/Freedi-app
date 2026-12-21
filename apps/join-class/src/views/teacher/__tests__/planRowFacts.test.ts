@@ -34,6 +34,8 @@ describe('what a plan row says', () => {
 	it("gives today's game its kind and nothing else", () => {
 		expect(planFactsOf('משחק', [game(emptySnapshot())])).toEqual({
 			kind: 'classic',
+			gameId: 'g',
+			gameCount: 1,
 			state: null,
 			totalSeconds: null,
 		});
@@ -46,19 +48,29 @@ describe('what a plan row says', () => {
 
 describe('the main button of a game row', () => {
 	it('says "לתוצאות" for a finished needs game', () => {
-		expect(goKeyOf({ status: 'ended', gameKind: 'needs' }, false)).toBe('teacher.row.results');
+		expect(goKeyOf({ stepIndex: 8, status: 'ended', gameKind: 'needs' }, false)).toBe(
+			'teacher.row.results',
+		);
 	});
 
 	it('keeps "למשחק" for a finished game of today\'s kind', () => {
-		expect(goKeyOf({ status: 'ended' }, false)).toBe('teacher.row.open');
+		expect(goKeyOf({ stepIndex: 8, status: 'ended' }, false)).toBe('teacher.row.open');
 	});
 
 	it('keeps "המשך למשחק" for a current game of any kind', () => {
-		expect(goKeyOf({ status: 'live', gameKind: 'needs' }, true)).toBe('teacher.row.continue');
-		expect(goKeyOf({ status: 'live' }, true)).toBe('teacher.row.continue');
+		expect(goKeyOf({ stepIndex: 3, status: 'live', gameKind: 'needs' }, true)).toBe(
+			'teacher.row.continue',
+		);
+		expect(goKeyOf({ stepIndex: 3, status: 'live' }, true)).toBe('teacher.row.continue');
+	});
+
+	it('says "פותחים את המשחק" for a game that waits to start', () => {
+		expect(goKeyOf({ stepIndex: 0, status: 'live' }, true)).toBe('teacher.row.start');
 	});
 
 	it('says "למשחק" for a needs game that has not ended', () => {
-		expect(goKeyOf({ status: 'live', gameKind: 'needs' }, false)).toBe('teacher.row.open');
+		expect(goKeyOf({ stepIndex: 3, status: 'live', gameKind: 'needs' }, false)).toBe(
+			'teacher.row.open',
+		);
 	});
 });

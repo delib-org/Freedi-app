@@ -276,7 +276,6 @@ const es: Record<string, string> = {
 	'opening.name_saving_short': 'Guardando…',
 	'classPlan.parent': 'Plan de juego',
 	'classPlan.rename': 'Cambiar nombre',
-	'classPlan.list_title': 'Planes de juego',
 	'classPlan.filter_all': 'Todos los grupos',
 	'game.new': 'Actividad nueva',
 	'game.title_label': 'Nombre de la actividad (el dilema)',

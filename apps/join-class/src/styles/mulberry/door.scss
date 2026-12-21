@@ -7,6 +7,8 @@
 
 @use '../look-scope' as *;
 @use 'mixins' as *;
+@use 'look-tokens';
+@use 'pills';
 
 // ---- every door: the ground, Fredoka title, mulberry controls ------------------
 #{$mulberry} .door {

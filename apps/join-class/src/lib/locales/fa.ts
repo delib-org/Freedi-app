@@ -269,7 +269,6 @@ const fa: Record<string, string> = {
 	'opening.name_saving_short': 'در حال ذخیره…',
 	'classPlan.parent': 'طرح بازی',
 	'classPlan.rename': 'تغییر نام',
-	'classPlan.list_title': 'طرح‌های بازی',
 	'classPlan.filter_all': 'همه کلاس‌ها',
 	'game.new': 'فعالیت جدید',
 	'game.title_label': 'نام فعالیت (دوراهی)',

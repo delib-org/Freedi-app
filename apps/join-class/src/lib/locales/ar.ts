@@ -281,7 +281,6 @@ const ar: Record<string, string> = {
 	'opening.name_saving_short': 'جارٍ الحفظ…',
 	'classPlan.parent': 'خطة اللعبة',
 	'classPlan.rename': 'تغيير الاسم',
-	'classPlan.list_title': 'خطط الألعاب',
 	'classPlan.filter_all': 'كل الصفوف',
 	'game.new': 'نشاط جديد',
 	'game.title_label': 'اسم النشاط (المعضلة)',

@@ -198,12 +198,20 @@ function videoCard(row: VideoRow, index: number, ids: string[]): m.Vnode {
 	);
 }
 
-function videos(max: number = INTRO_VIDEOS_MAX): m.Vnode {
+export interface VideosAttrs {
+	max: number;
+	heading: m.Children;
+	/** What the "add" button says, in place of "+ סרטון". */
+	addLabel?: m.Children;
+}
+
+/** The list of videos, each a link and a name, and the way to add one while there is room. */
+export function renderVideos({ max, heading, addLabel }: VideosAttrs): m.Vnode {
 	const rows = videoRows();
 	const ids = savedVideoIds();
 
 	return m('.plan-videos', [
-		m('h3.plan-videos__title', t('plan.intro.videos')),
+		heading,
 		rows.length > 0
 			? m(
 					'ul.plan__list.plan-videos__list',
@@ -215,7 +223,7 @@ function videos(max: number = INTRO_VIDEOS_MAX): m.Vnode {
 			? m(
 					'button.plan__add',
 					{ type: 'button', onclick: () => addVideoRow(max) },
-					m('span.plan__add-label', t('plan.intro.video.add')),
+					addLabel ?? m('span.plan__add-label', t('plan.intro.video.add')),
 				)
 			: m('p.plan__help', t('plan.intro.video.max', { max })),
 		fieldError('intro:order'),
@@ -311,36 +319,10 @@ export const PlanIntro: m.Component = {
 			[
 				subHead('plan-intro-title', t('plan.intro.title'), t('plan.intro.help')),
 				m(IntroEditor),
-				videos(),
-			],
-		);
-	},
-};
-
-/** How many opening videos a needs game has: the first is required, the second is not. */
-export const NEEDS_VIDEOS_MAX = 2;
-
-/**
- * The opening videos of a needs game (planning IA 7.1): no introduction text, two video slots,
- * the first one required.
- */
-export const PlanOpeningVideos: m.Component = {
-	oninit() {
-		void openIntro(getMainId());
-	},
-
-	onremove() {
-		teardownIntro();
-	},
-
-	view() {
-		return m(
-			'div.plan__intro.plan__intro--needs',
-			{ role: 'group', 'aria-labelledby': 'plan-videos-title' },
-			[
-				m('h3.plan__sub-title', { id: 'plan-videos-title' }, t('plan.gap.video1')),
-				m('p.plan__help', t('plan.intro.video.needs_help')),
-				videos(NEEDS_VIDEOS_MAX),
+				renderVideos({
+					max: INTRO_VIDEOS_MAX,
+					heading: m('h3.plan-videos__title', t('plan.intro.videos')),
+				}),
 			],
 		);
 	},

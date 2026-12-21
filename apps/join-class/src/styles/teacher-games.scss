@@ -1,0 +1,488 @@
+// =============================================================================
+// The teacher's games: the parts the home (/t), "תכנון משחק" (/t/plans) and a plan's page share
+// (docs/ia/join-class-game-planning.md 9): page head, game covers, chips, game and plan cards,
+// the "ממשיכים מכאן" banner, the number stepper. This sheet lays them out and draws them plain,
+// which is what high contrast shows; the designed look is in mulberry/_games.scss.
+// Used from teacher.scss.
+// =============================================================================
+
+.teacher-home__logo-link {
+	display: block;
+	border-radius: 12px;
+
+	&:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+		outline-offset: 4px;
+	}
+}
+
+.teacher-home__logo {
+	inline-size: auto;
+	block-size: 56px;
+}
+
+// ---- the two doors --------------------------------------------------------------------------------
+.teacher-doors__list {
+	display: flex;
+	gap: 4px;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.teacher-doors__link {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 48px;
+	padding-inline: clamp(12px, 4vw, 22px);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+	color: var(--text-primary);
+	font-size: 1.0625rem;
+	text-align: center;
+	text-decoration: none;
+
+	&--current {
+		background: var(--text-primary);
+		color: var(--bg-card);
+		font-weight: 700;
+	}
+
+	&:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+		outline-offset: 2px;
+	}
+}
+
+// ---- the page's question, a line under it, its main button at the end ---------------------
+.page-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 18px 24px;
+
+	&__words {
+		display: flex;
+		flex: 1 1 420px;
+		flex-direction: column;
+		gap: 6px;
+		min-inline-size: 0;
+	}
+
+	&__sub {
+		max-inline-size: 84ch;
+		margin: 0;
+		color: var(--text-secondary);
+	}
+}
+
+// ---- covers: decoration, drawn only by the look ----------------------------------------------
+.game-cover {
+	display: none;
+}
+
+// ---- facts in small pills ----------------------------------------------------------------------
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 32px;
+	padding: 2px 14px;
+	border: 1px solid var(--border-medium);
+	border-radius: var(--radius-full);
+	color: var(--text-primary);
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+// ---- game cards (home) and plan cards (planning) -------------------------------------------------
+.game-cards,
+.plan-rows {
+	display: grid;
+	gap: 18px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.game-cards {
+	grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+}
+
+.plan-rows {
+	grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+}
+
+.game-card,
+.plan-row {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-inline-size: 0;
+	padding: 14px;
+	border: 1px solid var(--border-medium);
+	border-radius: var(--radius-lg);
+	background: var(--bg-card);
+	color: var(--text-primary);
+
+	&__body {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 0 8px 6px;
+	}
+}
+
+.game-card {
+	&__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0 12px;
+		inline-size: 100%;
+		// clear of the "more" button where there is no cover for it to sit on
+		padding-inline-end: 44px;
+	}
+
+	&__class {
+		margin: 0;
+		font-size: 1.75rem;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
+	&__when {
+		color: var(--text-secondary);
+		font-size: 0.9375rem;
+	}
+
+	&__what {
+		margin: 0;
+		font-size: 1.125rem;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	&__go {
+		align-self: stretch;
+		// at the foot of the card, whatever the card beside it holds
+		margin-block-start: auto;
+
+		// the whole card opens the game
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+		}
+	}
+
+	.status-chip {
+		margin-block-end: 6px;
+	}
+
+	&__failure:empty {
+		display: none;
+	}
+
+	&__failure {
+		position: relative;
+		z-index: 1;
+	}
+}
+
+.plan-row {
+	&__title {
+		margin: 0;
+		// clear of the archive button
+		padding-inline-end: 44px;
+		font-size: 1.5rem;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
+	&__link {
+		color: inherit;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: var(--radius-lg);
+		}
+	}
+
+	&__detail {
+		margin: 0;
+		color: var(--text-secondary);
+		overflow-wrap: anywhere;
+	}
+
+	&__actions {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		inline-size: 100%;
+		margin-block-start: auto;
+		padding-block-start: 6px;
+
+		> .btn {
+			flex: 1 1 auto;
+		}
+	}
+
+	> .teacher-home__card-tools {
+		position: absolute;
+		inset-block-start: 14px;
+		inset-inline-end: 14px;
+	}
+}
+
+// Without a look there is no cover to hold the tools, so they stand in the flow, before the name.
+:root[data-high-contrast] .plan-row > .teacher-home__card-tools {
+	position: relative;
+	inset: auto;
+	order: -1;
+	align-self: flex-end;
+}
+
+.game-card--done,
+.plan-row--done {
+	justify-content: center;
+}
+
+// ---- "ממשיכים מכאן" -----------------------------------------------------------------------------
+.continue-banner {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 18px 32px;
+	padding: 24px;
+	border: 2px solid var(--border-strong);
+	border-radius: var(--radius-xl, 24px);
+
+	&__words {
+		display: flex;
+		flex: 1 1 340px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+		min-inline-size: 0;
+	}
+
+	&__lead,
+	&__where {
+		margin: 0;
+	}
+
+	&__lead {
+		font-weight: 700;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: clamp(1.625rem, 3vw, 2.125rem);
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
+	&__go {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	> .game-card__failure {
+		flex: 1 1 100%;
+	}
+}
+
+.step-dots {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+
+	&__dot {
+		inline-size: 14px;
+		block-size: 14px;
+		border: 2px solid currentColor;
+		border-radius: 50%;
+
+		&--done,
+		&--now {
+			background: currentColor;
+		}
+
+		&--now {
+			inline-size: 24px;
+			block-size: 24px;
+		}
+	}
+}
+
+// ---- classes: a heading, a pill for each, "a new class", in one line ------------------------------
+.teacher-home__classes-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+
+	> .teacher-home__section-title {
+		margin: 0;
+		margin-inline-end: 8px;
+	}
+}
+
+.teacher-home__class-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.teacher-home__class {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+.teacher-home__class-link {
+	display: inline-flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	max-inline-size: 100%;
+	min-block-size: 48px;
+	padding: 10px 20px;
+	border: 1px solid var(--border-medium);
+	border-radius: 24px;
+	background: var(--bg-card);
+	color: var(--text-primary);
+	text-decoration: none;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.teacher-home__class-name {
+	font-weight: 700;
+}
+
+.teacher-home__class-summary {
+	color: var(--text-secondary);
+}
+
+// ---- nothing planned yet ---------------------------------------------------------------------------
+.first-game {
+	display: grid;
+	gap: 24px;
+	padding: 14px;
+	border: 1px solid var(--border-medium);
+	border-radius: var(--radius-xl, 24px);
+	background: var(--bg-card);
+
+	&__words {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 16px;
+		padding: 14px;
+	}
+
+	&__lead {
+		margin: 0;
+		font-size: 1.375rem;
+	}
+
+	@media (min-width: 768px) {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+// ---- − value + ---------------------------------------------------------------------------------------
+.stepper {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+
+	&__button {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		inline-size: 44px;
+		block-size: 44px;
+		padding: 0;
+		border: 1px solid var(--border-strong);
+		border-radius: 50%;
+		background: var(--bg-card);
+		color: var(--text-primary);
+		font: inherit;
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1;
+		cursor: pointer;
+
+		&:is(:disabled, [aria-disabled='true']) {
+			opacity: 0.45;
+			cursor: default;
+		}
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__value {
+		min-inline-size: 72px;
+		font-size: 1.5rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+		text-align: center;
+	}
+}
+
+input.stepper__value {
+	inline-size: 84px;
+	min-block-size: 44px;
+	padding: 0;
+	border: 1px solid var(--border-medium);
+	border-radius: var(--radius-sm);
+	background: var(--bg-input);
+	color: var(--text-primary);
+	appearance: textfield;
+
+	&::-webkit-inner-spin-button,
+	&::-webkit-outer-spin-button {
+		margin: 0;
+		appearance: none;
+	}
+}

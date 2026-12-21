@@ -276,7 +276,6 @@ const nl: Record<string, string> = {
 	'opening.name_saving_short': 'Opslaan…',
 	'classPlan.parent': 'Spelplan',
 	'classPlan.rename': 'Naam wijzigen',
-	'classPlan.list_title': 'Spelplannen',
 	'classPlan.filter_all': 'Alle klassen',
 	'game.new': 'Nieuwe activiteit',
 	'game.title_label': 'Naam van de activiteit (het dilemma)',

@@ -1,11 +1,8 @@
 import m from 'mithril';
-import { iconLabel } from './ConsoleIcon';
 import { t } from '@/lib/i18n';
 import { flushAll, getNewCards, getTitle, hasAnyError, isFlushing } from './planController';
 import { getGame, isGameMode } from './planSource';
-import { kindOf, PLAN_KIND } from './planKinds';
-import { renderTotalLine } from './planTotalLine';
-import { openClassForm } from './ClassForm';
+import { openClassForm } from './classFormState';
 
 /**
  * The bar at the bottom: "All saved" (fields save on their own; pressing it saves
@@ -13,8 +10,6 @@ import { openClassForm } from './ClassForm';
  * (a lesson's own screen).
  */
 export function renderPlanBar(mainId: string): m.Vnode {
-	const game = getGame();
-	const needs = game !== null && kindOf(game.snapshot) === PLAN_KIND.needs;
 	const flushing = isFlushing();
 	const busy = getNewCards().some((c) => c.creating);
 	const failed = hasAnyError();
@@ -22,7 +17,6 @@ export function renderPlanBar(mainId: string): m.Vnode {
 	const label = flushing ? t('plan.saving') : failed ? t('plan.save') : t('plan.saved');
 
 	return m('.plan__bar', { role: 'group', 'aria-label': t('plan.bar.aria') }, [
-		needs && game ? renderTotalLine(game.snapshot, 'plan-total--bar') : null,
 		m('.plan__bar-inner', [
 			m(
 				'button.btn.plan__save',
@@ -38,24 +32,9 @@ export function renderPlanBar(mainId: string): m.Vnode {
 					label,
 				],
 			),
-			needs
-				? m(
-						'button.btn.btn--secondary.plan__finish',
-						{
-							type: 'button',
-							'data-action': 'finish-plan',
-							disabled: flushing,
-							onclick: async () => {
-								await flushAll();
-								if (!hasAnyError()) m.route.set('/t/plans');
-							},
-						},
-						t('plan.finish'),
-					)
-				: null,
 			isGameMode()
 				? m(
-						'button.btn.btn--secondary.plan__console',
+						'button.btn.btn--gold.plan__console',
 						{
 							type: 'button',
 							'data-action': 'new-lesson',
@@ -64,7 +43,7 @@ export function renderPlanBar(mainId: string): m.Vnode {
 								openClassForm(mainId, getTitle(), getGame()?.planId);
 							},
 						},
-						iconLabel('plus', t('teacher.lesson.new')),
+						t('teacher.lesson.new'),
 					)
 				: m(
 						'button.btn.btn--secondary.plan__console',

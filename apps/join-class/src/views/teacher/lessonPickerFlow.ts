@@ -1,3 +1,4 @@
+import { kindOf, type PlanKind } from './planKinds';
 import type { ClassGame } from '@freedi/shared-types';
 import { isRemoved, type PlanRow } from '@/lib/planTree';
 
@@ -38,6 +39,7 @@ export interface PickerMove {
 export interface PickerGame {
 	gameId: string;
 	title: string;
+	kind: PlanKind;
 }
 
 export const IDLE_PICKER: PickerStep = { kind: 'idle' };
@@ -147,5 +149,7 @@ export function stepBack(step: PickerStep): PickerMove {
 
 /** The games a plan offers to start a lesson from: a removed game is neither shown nor startable. */
 export function pickerGames(list: readonly ClassGame[]): PickerGame[] {
-	return list.filter((g) => !isRemoved(g)).map((g) => ({ gameId: g.gameId, title: g.title }));
+	return list
+		.filter((g) => !isRemoved(g))
+		.map((g) => ({ gameId: g.gameId, title: g.title, kind: kindOf(g.snapshot) }));
 }

@@ -8,9 +8,10 @@ import { getLang, t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { WizColFooter } from '@/components/WizColFooter';
 import type { Unsubscribe } from '@/lib/firebase';
-import { activeGames, loadGames, renamePlan, subscribeToGames, writeGame } from '@/lib/classPlans';
+import { activeGames, loadGames, subscribeToGames, writeGame } from '@/lib/classPlans';
 import { classSnapshotGame } from '@/lib/classroom/api';
 import { cleaned, emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
+import { minutesText } from '@/lib/classroom/needsPlanTime';
 import { gamePathOf } from '@/lib/lessonLinks';
 import {
 	FILTER_ALL,
@@ -21,6 +22,7 @@ import {
 	lessonsOfClass,
 	visibleLessons,
 	type CopySource,
+	type GameSection,
 	type PlanRow,
 } from '@/lib/planTree';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
@@ -41,11 +43,21 @@ import {
 } from './ArchiveControl';
 import { effectiveClassFilter, renderClassFilter } from './planClassFilter';
 import { TeacherBackBar } from './TeacherBackBar';
-import { closeClassForm } from './ClassForm';
+import { closeClassForm, openClassForm } from './classFormState';
 import { ConfirmDialog } from './ConfirmDialog';
-import { icon, iconLabel } from './ConsoleIcon';
+import { iconLabel } from './ConsoleIcon';
+import { renderCover } from './gameCover';
 import { resetLessonActions } from './LessonActions';
-import { isFolded, renderGameCard, renderSoloActions, renderSoloLessons } from './planSections';
+import { renderPlanChips } from './PlanCard';
+import { isRenaming, renderRenameButton, renderRenameForm, resetPlanRename } from './planRename';
+import { planFactsOf } from './planRowFacts';
+import {
+	isFolded,
+	renderGameCard,
+	renderSoloLessons,
+	renderSoloPrepare,
+	renderSoloStart,
+} from './planSections';
 import {
 	configureCreate,
 	createIdle,
@@ -60,9 +72,10 @@ import { PLANNING_PATH } from './TeacherDoors';
 
 /**
  * The lesson plan screen, `/t/:planId` under `/t/plans` (docs/ia/join-class-lesson-plan.md 5, 7):
- * the plan's name (renamed in place), then its games with "+ שיעור עם כיתה", "הכנת המשחק" and the
- * lessons played from each (newest first, with a class filter at two or more classes), and
- * "+ משחק חדש" at the end. A plan with one game shows no game card (teacher-home.md 14).
+ * the plan's cover and name (renamed in place). A plan with one game (teacher-home.md 14, board 5)
+ * has "עם איזו כיתה משחקים?" open beside it and the games already played under it; a plan with
+ * several shows a card per game, each with its start, its preparation and the lessons played from
+ * it. A class filter shows at two or more classes; "+ משחק חדש" is at the end.
  * An old lesson shows here as a plan of its own.
  */
 
@@ -75,14 +88,13 @@ let gamesLoaded = false;
 let gamesDenied = false;
 let stops: Unsubscribe[] = [];
 let classFilter = FILTER_ALL;
-let renaming = false;
-let renameText = '';
-let renameFailed = false;
 /** Sources for "questions from another game", loaded when the pick step opens. */
 let sources: CopySource[] = [];
 let sourcesLoad: SourcesLoad = 'idle';
 /** The id of the game being made, kept until it succeeds so a retry reuses it. */
 let pendingGameId: string | null = null;
+/** The start form was opened with the page (once): her closing it is respected. */
+let startOpened = false;
 
 function uid(): string {
 	return getUserState().user?.uid ?? '';
@@ -180,86 +192,40 @@ async function loadSources(): Promise<void> {
 	}
 }
 
-// ---- rename -----------------------------------------------------------------------
+// ---- the head ----------------------------------------------------------------------
 
-async function commitRename(): Promise<void> {
-	const title = renameText.trim();
-	if (!title || !plan || title === plan.title) {
-		renaming = false;
-
-		return;
-	}
-	renameFailed = false;
-	try {
-		await renamePlan(planId, title);
-		renaming = false;
-	} catch (err) {
-		captureException(err, { operation: 'planOverview.rename', planId });
-		renameFailed = true;
-	} finally {
-		m.redraw();
-	}
-}
-
-function renderTitle(title: string): m.Children {
-	if (renaming) {
-		return m(
-			'form.plan-overview__rename',
-			{
-				onsubmit: (e: Event) => {
-					e.preventDefault();
-					void commitRename();
-				},
-			},
-			[
-				m('input.teacher-home__input', {
-					type: 'text',
-					value: renameText,
-					maxlength: 200,
-					'aria-label': t('classPlan.rename'),
-					oncreate: (vn: m.VnodeDOM) => (vn.dom as HTMLInputElement).focus(),
-					oninput: (e: Event) => {
-						renameText = (e.target as HTMLInputElement).value;
-					},
-				}),
-				m('button.btn.btn--primary.btn--small', { type: 'submit' }, t('plan.save')),
-				m(
-					'button.btn.btn--tertiary.btn--small',
-					{ type: 'button', onclick: () => (renaming = false) },
-					t('teacher.new.cancel'),
-				),
-				renameFailed ? m('p.teacher-home__error', { role: 'alert' }, t('plan.error.save')) : null,
-			],
-		);
-	}
-
+function renderTools(title: string): m.Children {
 	const target = targetOf();
 
-	return [
-		m('h1.plan-overview__title', { dir: 'auto' }, title),
-		m('.plan-overview__tools', [
-			hasPlanDoc()
-				? m(
-						'button.icon-btn.plan-overview__rename-btn',
-						{
-							type: 'button',
-							'data-action': 'rename',
-							'data-tip': t('classPlan.rename'),
-							'aria-label': t('teacher.row.for', { action: t('classPlan.rename'), name: title }),
-							onclick: () => {
-								renameText = title;
-								renaming = true;
-							},
-						},
-						icon('pencil'),
-					)
-				: null,
-			target && !planIsRemoved()
-				? renderArchive(target, title, { allowed: planRemovableOf(plan, row(), planId) })
-				: null,
-			target && !wasArchivedHere(target) ? renderPlanDelete(target, title, library.lessons) : null,
+	return m('.plan-overview__tools', [
+		plan ? renderRenameButton(plan) : null,
+		target && !planIsRemoved()
+			? renderArchive(target, title, { allowed: planRemovableOf(plan, row(), planId) })
+			: null,
+		target && !wasArchivedHere(target) ? renderPlanDelete(target, title, library.lessons) : null,
+	]);
+}
+
+/** The top of the page: the plan's cover, its name with what can be done to it, and its facts. */
+function renderHead(title: string, sections: readonly GameSection[]): m.Vnode {
+	const facts = planFactsOf(title, activeGames(games));
+
+	return m('header.plan-head', [
+		renderCover(facts?.kind ?? 'classic', 'large'),
+		m('.plan-head__body', [
+			plan && isRenaming()
+				? renderRenameForm(plan)
+				: m('.plan-overview__head', [
+						m('h1.plan-overview__title', { dir: 'auto' }, title),
+						renderTools(title),
+					]),
+			renderPlanChips(
+				facts,
+				facts?.totalSeconds ? t('plan.steps.minutes', { n: minutesText(facts.totalSeconds) }) : '',
+			),
+			sections.length === 1 ? renderSoloPrepare(planId, title, sections[0]) : null,
 		]),
-	];
+	]);
 }
 
 // ---- sections ---------------------------------------------------------------------
@@ -289,6 +255,18 @@ function sourceCount(): number {
 	return activeGames(games).length + (own?.lessons.filter((l) => l.link.legacy).length ?? 0);
 }
 
+/**
+ * The page of a plan with one game opens on "which class?"; a plan with several opens the form of
+ * the game named in `?start=` (the plan's card on "תכנון משחק").
+ */
+function openStartOnce(sections: readonly GameSection[], folded: boolean): void {
+	if (startOpened) return;
+	startOpened = true;
+	const wanted = m.route.param('start');
+	const section = folded ? sections[0] : sections.find((s) => s.gameId === wanted);
+	if (section?.game) openClassForm(section.gameId, section.title, planId);
+}
+
 export const PlanOverview: m.Component = {
 	oninit() {
 		setFollowLessonLanguage(false);
@@ -300,7 +278,8 @@ export const PlanOverview: m.Component = {
 		gamesLoaded = false;
 		gamesDenied = false;
 		classFilter = FILTER_ALL;
-		renaming = false;
+		resetPlanRename();
+		startOpened = false;
 		resetArchiveState();
 		resetLessonActions();
 		resetDeleteState();
@@ -387,6 +366,7 @@ export const PlanOverview: m.Component = {
 				classFilter = next;
 			});
 		if (isPicking && sourcesLoad === 'idle') void loadSources();
+		if (loaded) openStartOnce(sections, folded);
 
 		return m('.teacher-home.plan-overview', { onkeydown: (e: KeyboardEvent) => onPageEscape(e) }, [
 			m(TeacherBackBar, { href: PLANNING_PATH, label: t('teacher.nav.planning') }),
@@ -395,15 +375,17 @@ export const PlanOverview: m.Component = {
 					? renderArchivedStrip('classPlan.archived', removedTarget, title)
 					: null,
 				loaded
-					? m('.plan-overview__head', renderTitle(title))
+					? null
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
-				loaded && !folded ? filter() : null,
-				loaded && !isPicking ? renderRemovedGames() : null,
-				loaded && !isPicking && folded
-					? renderSoloActions(planId, title, sections[0], filtered)
+				loaded && folded
+					? m('.plan-overview__solo', { 'data-game': sections[0].gameId }, [
+							renderHead(title, sections),
+							isPicking ? null : renderSoloStart(planId, title, sections[0]),
+							isPicking ? null : renderSoloLessons(sections[0], filtered, filter()),
+						])
 					: null,
-				loaded && folded ? filter() : null,
-				loaded && !isPicking && folded ? renderSoloLessons(sections[0], filtered) : null,
+				loaded && !folded ? [renderHead(title, sections), filter()] : null,
+				loaded && !isPicking ? renderRemovedGames() : null,
 				loaded && !isPicking && !folded
 					? sections.map((s) => renderGameCard(planId, title, s, filtered))
 					: null,
@@ -414,7 +396,7 @@ export const PlanOverview: m.Component = {
 					? renderCreate(emptyState)
 					: loaded
 						? m(
-								'button.btn.btn--secondary.btn--icon.teacher-home__new',
+								'button.btn.btn--tertiary.btn--icon.teacher-home__new',
 								{ type: 'button', 'data-action': 'new-game', onclick: () => startCreate() },
 								iconLabel('plus', t('game.new')),
 							)

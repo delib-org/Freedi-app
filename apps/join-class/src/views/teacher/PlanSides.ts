@@ -73,20 +73,17 @@ function sideGroup(side: 'a' | 'b'): m.Vnode {
 	]);
 }
 
-/** The part's content: help, the side question, and the two claims. In a needs game all three are required. */
-export function renderSides(needs = false): m.Vnode {
+/** The part's content: help, the side question, and the two claims. */
+export function renderSides(): m.Vnode {
 	return m('.plan-details__sides', [
-		m('p.plan__help', t(needs ? 'plan.sides.help_needs' : 'plan.sides.help')),
+		m('p.plan__help', t('plan.sides.help')),
 		questionField(),
 		sideGroup('a'),
 		sideGroup('b'),
-		needs ? null : m('p.plan__help', t('plan.sides.empty_note')),
+		m('p.plan__help', t('plan.sides.empty_note')),
 	]);
 }
 
-/** `missing`: a needs game that still lacks one of the three texts. */
-export function renderSidesPart(needs = false, missing = false): m.Vnode {
-	const badge = needs ? (missing ? 'missing' : null) : 'optional';
-
-	return renderPart('sides', badge, renderSides(needs));
+export function renderSidesPart(): m.Vnode {
+	return renderPart('sides', 'optional', renderSides());
 }

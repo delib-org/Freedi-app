@@ -1,35 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
-import {
-	OFFERED_KINDS,
-	PART_IDS,
-	PLAN_KIND,
-	hasSteps,
-	kindOf,
-	newSnapshotOf,
-	partsOfKind,
-} from '../planKinds';
+import { OFFERED_KINDS, PART_IDS, kindOf, newSnapshotOf } from '../planKinds';
 
-describe('which parts a kind shows', () => {
-	it("today's game shows the four parts it always showed, in that order", () => {
-		expect(partsOfKind(PLAN_KIND.classic)).toEqual(['question', 'sides', 'talk', 'look']);
-	});
-
-	it('a needs game shows the question, the sides, the rules, the steps and the language', () => {
-		expect(partsOfKind(PLAN_KIND.needs)).toEqual(['question', 'sides', 'rules', 'steps', 'look']);
-	});
-
-	it("never shows the table talk of today's game", () => {
-		expect(partsOfKind(PLAN_KIND.needs)).not.toContain('talk');
-		expect(partsOfKind(PLAN_KIND.classic)).not.toContain('rules');
-		expect(partsOfKind(PLAN_KIND.classic)).not.toContain('steps');
-	});
-
-	it('draws only parts that exist', () => {
-		for (const kind of Object.values(PLAN_KIND)) {
-			for (const part of partsOfKind(kind)) expect(PART_IDS).toContain(part);
-		}
+describe("the page that prepares today's game", () => {
+	it('shows the four parts it always showed, in that order', () => {
+		expect(PART_IDS).toEqual(['question', 'sides', 'talk', 'look']);
 	});
 });
 
@@ -58,10 +34,5 @@ describe('creation', () => {
 	it('writes a snapshot of the chosen kind', () => {
 		expect(kindOf(newSnapshotOf('needs', 'he'))).toBe('needs');
 		expect(newSnapshotOf('classic', 'he')).toEqual(emptySnapshot('he'));
-	});
-
-	it('plans steps for the needs game only', () => {
-		expect(hasSteps('needs')).toBe(true);
-		expect(hasSteps('classic')).toBe(false);
 	});
 });

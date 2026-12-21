@@ -34,7 +34,8 @@ vi.mock('@/lib/teacherLibrary', () => ({
 	},
 }));
 
-import { ClassForm, closeClassForm, openClassForm, preferClass } from '../ClassForm';
+import { ClassForm } from '../ClassForm';
+import { closeClassForm, openClassForm, preferClass } from '../classFormState';
 
 const settle = async (): Promise<void> => {
 	await new Promise((r) => setTimeout(r, 0));
@@ -75,8 +76,19 @@ function mountForm(): HTMLElement {
 
 const classField = (root: HTMLElement): HTMLInputElement =>
 	root.querySelector('#class-form-class') as HTMLInputElement;
+/** The class that is chosen: the pressed pill, or what is typed. */
+const chosenClass = (root: HTMLElement): string =>
+	classField(root)?.value ??
+	root.querySelector('.class-form__pill[aria-pressed="true"]')?.textContent ??
+	'';
 const preview = (root: HTMLElement): string =>
 	root.querySelector('.class-form__name-value')?.textContent ?? '';
+
+function typeOtherClass(root: HTMLElement, text: string): void {
+	root.querySelector<HTMLButtonElement>('[data-action="other-class"]')?.click();
+	m.redraw.sync();
+	type(classField(root), text);
+}
 
 function type(input: HTMLInputElement, text: string): void {
 	input.value = text;
@@ -112,14 +124,16 @@ describe('ClassForm: which class?', () => {
 		setLibrary([lessonWith(1, 'c1', 'ט׳2'), lessonWith(2, null, 'ט3')]);
 		const root = await openForm();
 
-		expect(classField(root).value).toBe('ט3');
+		expect(chosenClass(root)).toBe('ט3');
 		expect(preview(root)).toBe('בריונות - ט3');
 	});
 
-	it('opens empty, with a placeholder, when she has no lesson yet', async () => {
+	it('chooses no class for her when she has no lesson yet', async () => {
 		const root = await openForm();
+		expect(chosenClass(root)).toBe('');
+		root.querySelector<HTMLButtonElement>('[data-action="other-class"]')?.click();
+		m.redraw.sync();
 
-		expect(classField(root).value).toBe('');
 		expect(classField(root).getAttribute('placeholder')).toBe('teacher.lesson.class_placeholder');
 		expect(preview(root)).toBe('בריונות');
 	});
@@ -129,25 +143,51 @@ describe('ClassForm: which class?', () => {
 		preferClass('c2');
 		const root = await openForm();
 
-		expect(classField(root).value).toBe('ח׳1');
+		expect(chosenClass(root)).toBe('ח׳1');
 	});
 
-	it('a press on one of her classes fills the field; the name follows the class', async () => {
+	it('a press on one of her classes chooses it; the name follows the class', async () => {
 		const root = await openForm();
 		root.querySelector<HTMLButtonElement>('[data-class="c2"]')?.click();
 		m.redraw.sync();
 
-		expect(classField(root).value).toBe('ח׳1');
+		expect(chosenClass(root)).toBe('ח׳1');
 		expect(root.querySelector('[data-class="c2"]')?.getAttribute('aria-pressed')).toBe('true');
 		expect(preview(root)).toBe('בריונות - ח׳1');
 	});
 
 	it('the extra title joins the end of the name', async () => {
 		const root = await openForm();
-		type(classField(root), 'ט3');
+		typeOtherClass(root, 'ט3');
 		type(root.querySelector('#class-form-extra') as HTMLInputElement, 'שיעור 2');
 
 		expect(preview(root)).toBe('בריונות - ט3 - שיעור 2');
+	});
+
+	it('"another class" opens a name field, with the cursor in it and no pill chosen', async () => {
+		setLibrary([lessonWith(2, 'c2', 'ח׳1')]);
+		const root = await openForm();
+		expect(classField(root)).toBeNull();
+		root.querySelector<HTMLButtonElement>('[data-action="other-class"]')?.click();
+		m.redraw.sync();
+
+		expect(document.activeElement).toBe(classField(root));
+		expect(root.querySelector('[data-class][aria-pressed="true"]')).toBeNull();
+	});
+
+	it('"+" and "−" change how many students there are, never below one', async () => {
+		const root = await openForm();
+		const count = (): string =>
+			(root.querySelector('#class-form-students') as HTMLInputElement).value;
+		const [fewer, more] = root.querySelectorAll<HTMLButtonElement>('.stepper__button');
+		expect(count()).toBe('40');
+		more.click();
+		m.redraw.sync();
+		expect(count()).toBe('41');
+		type(root.querySelector('#class-form-students') as HTMLInputElement, '1');
+		fewer.click();
+		m.redraw.sync();
+		expect(count()).toBe('1');
 	});
 
 	it('refuses to start with no class: says so, keeps the cursor in the field', async () => {
@@ -164,7 +204,7 @@ describe('ClassForm: which class?', () => {
 
 	it('a typed name is a class of her own: no class id, the name and the extra title sent', async () => {
 		const root = await openForm();
-		type(classField(root), ' ט3 ');
+		typeOtherClass(root, ' ט3 ');
 		type(root.querySelector('#class-form-extra') as HTMLInputElement, 'שיעור 2');
 		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
 		await settle();
@@ -182,7 +222,7 @@ describe('ClassForm: which class?', () => {
 
 	it('a typed name of a school class of hers is sent as that class', async () => {
 		const root = await openForm();
-		type(classField(root), 'ט2');
+		typeOtherClass(root, 'ט2');
 		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
 		await settle();
 
@@ -199,6 +239,6 @@ describe('ClassForm: which class?', () => {
 		expect(root.querySelector('#class-form-class')).toBeNull();
 		root.querySelector<HTMLButtonElement>('.class-form__error button')?.click();
 		await settle();
-		expect(classField(root).value).toBe('ח׳1');
+		expect(chosenClass(root)).toBe('ח׳1');
 	});
 });

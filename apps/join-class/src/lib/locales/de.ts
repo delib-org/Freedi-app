@@ -278,7 +278,6 @@ const de: Record<string, string> = {
 	'opening.name_saving_short': 'Wird gespeichert…',
 	'classPlan.parent': 'Spielplan',
 	'classPlan.rename': 'Umbenennen',
-	'classPlan.list_title': 'Spielpläne',
 	'classPlan.filter_all': 'Alle Klassen',
 	'game.new': 'Neue Aktivität',
 	'game.title_label': 'Name der Aktivität (das Dilemma)',

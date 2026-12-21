@@ -1,6 +1,5 @@
 import m from 'mithril';
 import { ConfirmDialog } from './ConfirmDialog';
-import { iconLabel } from './ConsoleIcon';
 import { resetDeleteState, withoutDeleted } from './DeleteControl';
 import { resetLessonActions } from './LessonActions';
 import '@/styles/teacher.scss';
@@ -119,11 +118,11 @@ export const ClassLessons: m.Component = {
 							m(
 								m.route.Link,
 								{
-									class: 'btn btn--primary btn--icon teacher-home__new-lesson',
+									class: 'btn btn--gold teacher-home__new-lesson',
 									href: `/t?for=${encodeURIComponent(classId)}`,
 									'data-action': 'add-lesson',
 								},
-								iconLabel('plus', t('teacher.lesson.new')),
+								t('teacher.lesson.new'),
 							),
 						)
 					: null,

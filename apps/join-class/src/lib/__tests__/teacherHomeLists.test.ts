@@ -8,6 +8,7 @@ import {
 	classScreenOf,
 	currentLessons,
 	hasRealClass,
+	homeGames,
 	isCurrent,
 	isRunning,
 	lessonWhatOf,
@@ -297,5 +298,29 @@ describe('lessonWhatOf with a composed name', () => {
 	it('shows the game, then the extra title: never the class a second time', () => {
 		expect(lessonWhatOf(composed(''))).toBe('בריונות');
 		expect(lessonWhatOf(composed('שיעור 2'))).toBe('בריונות · שיעור 2');
+	});
+});
+
+describe('homeGames', () => {
+	const running = lesson('running', { status: 'live', stepIndex: 3 });
+	const waiting = lesson('waiting', { status: 'live', stepIndex: 0 });
+	const old = lesson('old', { openedInClass: NOW - 60 * DAY, createdAt: NOW - 60 * DAY });
+	const ended = lesson('ended');
+	const all = [old, ended, waiting, running];
+
+	it('puts the game that is being played on the banner, and never twice', () => {
+		const games = homeGames(all, NOW, false);
+
+		expect(games.banner?.id).toBe('running');
+		expect(games.cards.map((l) => l.id)).toEqual(['waiting', 'ended']);
+		expect(games.total).toBe(4);
+	});
+
+	it('has no banner while no game has begun', () => {
+		expect(homeGames([waiting, ended], NOW, false).banner).toBeNull();
+	});
+
+	it('adds the older games when all are asked for', () => {
+		expect(homeGames(all, NOW, true).cards.map((l) => l.id)).toEqual(['waiting', 'ended', 'old']);
 	});
 });
