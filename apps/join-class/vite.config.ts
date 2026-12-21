@@ -58,7 +58,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2}'],
         globIgnores: [
           '**/*.map',
-          'wizcol-logo-*',
           // Locale chunks other than the visitor's own, plus the deferred
           // error-reporting SDK. Precaching all seven languages would put
           // ~45 kB of dictionaries nobody will read back into the

@@ -5,7 +5,7 @@ import { setCustomDisplayName } from '@/lib/store';
 import { exchangeSeatCode } from '@/lib/classroom/seatExchange';
 import type { SeatOutcome } from '@/lib/classroom/seatExchange';
 import { SplashLoader } from '@/views/Splash';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 
 /**
  * `/seat/:seatCode` - the personal link from "השולחן שלי" in Tables. No screen of
@@ -65,7 +65,7 @@ export const SeatExchange: m.Component = {
 		const inactive = state.phase === 'inactive';
 
 		return m('main.door', { 'data-testid': inactive ? 'seat-inactive' : 'seat-offline' }, [
-			m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+			m('header.door__header', m(WizColLockup, { className: 'door__logo' })),
 			m(
 				'h1.door__title',
 				{ tabindex: '-1', oncreate: focusHeading },

@@ -19,7 +19,7 @@ import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/li
 import { SplashLoader } from '@/views/Splash';
 import { StudentStage } from '@/views/student/StudentStage';
 import { useStudentStage } from '@/views/student/useStudentStage';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 import type { Unsubscribe } from '@/lib/firebase';
 
 /**
@@ -62,7 +62,7 @@ function sendsToConsole(main: Statement): boolean {
 
 function notALesson(): m.Vnode {
 	return m('main.door', [
-		m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+		m('header.door__header', m(WizColLockup, { className: 'door__logo' })),
 		m('h1.door__title', { tabindex: '-1', oncreate: focusHeading }, t('lesson.not_lesson')),
 		m(m.route.Link, { class: 'btn btn--primary door__enter', href: '/' }, t('login.have_code')),
 	]);
@@ -71,7 +71,7 @@ function notALesson(): m.Vnode {
 /** A lesson that could not be opened: its own words, and a Retry when trying again can help. */
 function lessonScreen(messageKey: string, withRetry: boolean): m.Vnode {
 	return m('main.door', [
-		m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+		m('header.door__header', m(WizColLockup, { className: 'door__logo' })),
 		m('h1.door__title', { tabindex: '-1', role: 'alert', oncreate: focusHeading }, t(messageKey)),
 		withRetry
 			? m(
