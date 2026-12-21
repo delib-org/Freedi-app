@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
 import { getUserState, signOut } from '@/lib/user';
@@ -26,7 +26,7 @@ export const TeacherHomeHeader: m.Component = {
 		const name = accountName();
 
 		return m('header.teacher-home__header', [
-			m(BrandLogo, { size: 40, className: 'teacher-home__logo' }),
+			m(WizColLockup, { className: 'teacher-home__logo' }),
 			name ? m('p.teacher-home__account', t('teacher.account', { name })) : null,
 			m(
 				'button.btn.btn--tertiary.btn--small.teacher-home__signout',

@@ -19,7 +19,7 @@ vi.mock('@/lib/user', () => ({ ensureUser: vi.fn().mockResolvedValue({ uid: 'u1'
 vi.mock('@/lib/sentry', () => ({ captureEntryTrace: vi.fn(), captureException: vi.fn() }));
 vi.mock('@/lib/classroom/serverClock', () => ({ initServerClock: vi.fn() }));
 vi.mock('@/views/student/prefetchSteps', () => ({ prefetchFirstStepChunk: vi.fn() }));
-vi.mock('@/components/BrandLogo', () => ({ BrandLogo: { view: () => m('span') } }));
+vi.mock('@/components/WizColLockup', () => ({ WizColLockup: { view: () => m('span') } }));
 vi.mock('@/views/student/useStudentStage', () => ({ useStudentStage: () => true }));
 vi.mock('@/views/student/StudentStage', () => ({
 	StudentStage: {

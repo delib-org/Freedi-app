@@ -1,6 +1,6 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 
 const WIZCOL_URL = 'https://wizcol.com/experience';
 
@@ -118,8 +118,7 @@ export const WizColFooter: m.Component = {
 					rel: 'noopener noreferrer',
 				},
 				[
-					m(BrandLogo, {
-						size: 32,
+					m(WizColLockup, {
 						className: 'wizcol-footer__logo',
 						loading: 'lazy',
 					}),

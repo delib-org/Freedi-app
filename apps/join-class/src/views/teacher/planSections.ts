@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { CLASS_GAME_KIND } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { gamePathOf } from '@/lib/lessonLinks';
 import type { GameSection, PlanRow } from '@/lib/planTree';
@@ -46,7 +47,18 @@ function renderGameState(planId: string, planTitle: string, section: GameSection
 	});
 }
 
-function renderGameActions(planId: string, planTitle: string, section: GameSection): m.Children {
+function renderGameActions(
+	planId: string,
+	planTitle: string,
+	section: GameSection,
+	filtered: PlanRow['lessons'],
+): m.Children {
+	// A needs game without its plan's game doc has nothing to edit: its row below opens the game.
+	const isRunOnly =
+		!section.game &&
+		filtered.some(
+			({ link, gameKind }) => link.gameId === section.gameId && gameKind === CLASS_GAME_KIND.needs,
+		);
 	const questionsPath = section.game
 		? gamePathOf(planId, section.gameId)
 		: `/t/${section.gameId}/plan`;
@@ -66,15 +78,17 @@ function renderGameActions(planId: string, planTitle: string, section: GameSecti
 						iconLabel('plus', t('teacher.lesson.new')),
 					)
 				: null,
-			m(
-				m.route.Link,
-				{
-					class: 'btn btn--small btn--icon plan-overview__prepare',
-					href: questionsPath,
-					'data-action': 'plan',
-				},
-				iconLabel('listChecks', t('teacher.row.plan')),
-			),
+			isRunOnly
+				? null
+				: m(
+						m.route.Link,
+						{
+							class: 'btn btn--small btn--icon plan-overview__prepare',
+							href: questionsPath,
+							'data-action': 'plan',
+						},
+						iconLabel('listChecks', t('teacher.row.plan')),
+					),
 		]),
 		section.game && isClassFormOpen(section.gameId)
 			? m(ClassForm, { planId, gameId: section.gameId })
@@ -105,7 +119,7 @@ export function renderGameCard(
 				? renderArchive({ kind: 'game', planId, gameId: section.gameId }, section.title)
 				: null,
 		]),
-		renderGameActions(planId, planTitle, section),
+		renderGameActions(planId, planTitle, section, filtered),
 		renderLessons(lessonsOf(section, filtered)),
 	]);
 }
@@ -115,9 +129,10 @@ export function renderSoloActions(
 	planId: string,
 	planTitle: string,
 	section: GameSection,
+	filtered: PlanRow['lessons'],
 ): m.Vnode {
 	return m('.plan-overview__solo', { 'data-game': section.gameId }, [
-		renderGameActions(planId, planTitle, section),
+		renderGameActions(planId, planTitle, section, filtered),
 		sameName(section.title, planTitle)
 			? null
 			: m(

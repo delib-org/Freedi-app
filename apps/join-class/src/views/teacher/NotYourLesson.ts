@@ -2,7 +2,7 @@ import m from 'mithril';
 import '@/styles/mulberry/door.scss';
 import { getUserState, signOut } from '@/lib/user';
 import { t } from '@/lib/i18n';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 
 /**
  * The state every `/t/:mid*` route shows when the signed-in account is not the
@@ -33,7 +33,7 @@ export const NotYourLesson: m.Component = {
 		const name = accountName();
 
 		return m('main.door', [
-			m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+			m('header.door__header', m(WizColLockup, { className: 'door__logo' })),
 			m('h1.door__title', { tabindex: '-1', oncreate: focusHeading }, t('teacher.denied.title')),
 			name ? m('p.door__account', t('teacher.account', { name })) : null,
 			m('.door__actions', [

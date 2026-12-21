@@ -542,10 +542,9 @@
   }
 
   &__logo {
-    width: 32px;
-    height: 32px;
+    inline-size: auto;
+    block-size: 44px;
     display: inline-block;
-    object-fit: contain;
   }
 
   &__brand-text {
@@ -1425,10 +1424,17 @@ $facilitator-panel-width: 300px;
   align-items: center;
 }
 
+// The logo file is opaque white: on a dark ground it is a white sign with round corners.
+.wizcol-logo {
+  box-sizing: content-box;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
 .door__logo {
   inline-size: auto;
-  block-size: 48px;
-  object-fit: contain;
+  block-size: 80px;
 }
 
 .door__title {
@@ -1506,7 +1512,7 @@ $facilitator-panel-width: 300px;
   }
 
   .door__logo {
-    block-size: 32px;
+    block-size: 56px;
   }
 }
 

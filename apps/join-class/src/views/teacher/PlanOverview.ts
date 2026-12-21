@@ -399,7 +399,9 @@ export const PlanOverview: m.Component = {
 					: m('.teacher-home__skeleton', { 'aria-busy': 'true', 'aria-label': t('plan.loading') }),
 				loaded && !folded ? filter() : null,
 				loaded && !isPicking ? renderRemovedGames() : null,
-				loaded && !isPicking && folded ? renderSoloActions(planId, title, sections[0]) : null,
+				loaded && !isPicking && folded
+					? renderSoloActions(planId, title, sections[0], filtered)
+					: null,
 				loaded && folded ? filter() : null,
 				loaded && !isPicking && folded ? renderSoloLessons(sections[0], filtered) : null,
 				loaded && !isPicking && !folded

@@ -26,14 +26,6 @@ html {
   overflow-x: clip;
 }
 
-// `<picture>` is a source-selection wrapper, not a box. Taking it out of the
-// layout means the `<img>` inside stays the flex/grid item its parent's rules
-// were written against — so wrapping an existing image in `<picture>` to add a
-// WebP source (see components/BrandLogo.ts) needs no layout changes anywhere.
-picture {
-  display: contents;
-}
-
 body {
   font-family: var(--font-body);
   font-size: var(--font-size-base);

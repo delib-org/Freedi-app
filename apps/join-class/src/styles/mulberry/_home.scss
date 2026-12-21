@@ -9,6 +9,18 @@
 @use '../look-scope' as *;
 @use 'mixins' as *;
 
+// The white of the logo file melts into the light ground.
+#{$mulberry} .wizcol-logo {
+  padding: 0;
+  mix-blend-mode: multiply;
+
+  // Multiplied onto a dark ground it would vanish: there it stays a white sign.
+  @media (prefers-color-scheme: dark) {
+    padding: var(--space-xs) var(--space-sm);
+    mix-blend-mode: normal;
+  }
+}
+
 // ---- top bar ---------------------------------------------------------------------
 #{$mulberry} .teacher-home__header {
   gap: 12px 20px;
@@ -17,8 +29,8 @@
 }
 
 #{$mulberry} .teacher-home__logo {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: auto;
+  block-size: clamp(44px, 12vw, 64px);
   margin-inline-end: auto;
 }
 
