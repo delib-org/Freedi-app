@@ -25,6 +25,7 @@ import type { RosterSubscription } from './rosterPrivacy';
 import { OptimisticOverlay } from './optimisticOverlay';
 import type { TableChange } from './tableOptimism';
 import { captureException } from '../sentry';
+import { forceResyncAllListeners } from '../resilientListeners';
 import { onUserReplaced } from '../user';
 import { t } from '../i18n';
 
@@ -227,13 +228,20 @@ function startWatching(
 	// subscription snapshot within MOVE_CONFIRM_WAIT_MS. If the subscription no longer names that
 	// table the denial is expected and the stream just stops. Otherwise it is a real fault and
 	// takes the normal error path (log, onError, retries).
+	// The update that names the new table can be lost with the refused stream (it is, on the
+	// emulator), so the listeners start again: once for each table, or a real refusal would loop.
 	const moveWaiters: Array<() => void> = [];
+	let resyncedFor: string | null = null;
 
 	const confirmMoved = (failedTableId: string) => async (): Promise<boolean> => {
 		const moved = (): boolean => stopped || watchedTableId !== failedTableId;
 		if (moved()) return true;
 		const sub = await readMySubscriptionFromServer(mainId);
 		if (sub?.tableId !== failedTableId || moved()) return true;
+		if (resyncedFor !== failedTableId) {
+			resyncedFor = failedTableId;
+			forceResyncAllListeners();
+		}
 		await new Promise<void>((resolve) => {
 			const timer = setTimeout(resolve, MOVE_CONFIRM_WAIT_MS);
 			moveWaiters.push(() => {
@@ -297,6 +305,7 @@ function startWatching(
 					const tableId = sub?.tableId;
 					if (tableId !== watchedTableId) {
 						watchedTableId = tableId;
+						resyncedFor = null;
 						for (const wake of moveWaiters.splice(0)) wake();
 						tableStop?.();
 						tableStop = null;

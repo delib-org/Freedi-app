@@ -90,6 +90,16 @@ describe('resilientOnSnapshot', () => {
 		expect(listeners).toHaveLength(3);
 	});
 
+	it('a snapshot from the local cache does not start the backoff over', () => {
+		subscribe();
+		lastListener().onError({ code: 'permission-denied' });
+		vi.advanceTimersByTime(1_000);
+		lastListener().onNext({ docs: [], metadata: { fromCache: true } });
+		lastListener().onError({ code: 'permission-denied' });
+		vi.advanceTimersByTime(1_000);
+		expect(listeners).toHaveLength(2);
+	});
+
 	it('stops retrying permission-denied after the cap, revives on force resync', () => {
 		subscribe();
 

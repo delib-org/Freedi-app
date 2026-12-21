@@ -11,6 +11,7 @@ import { applySurface, applySurfaceOf, overrideSurface } from '@/lib/surface';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { failureBanner } from '../ConsoleBar';
 import { readClassCode, studentJoinUrl } from '../planHelpers';
+import { GroupSheet } from './GroupSheet';
 import { NavBar } from './NavBar';
 import { StageFrame } from './StageFrame';
 import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
@@ -24,12 +25,16 @@ import { countClass } from './statusLine';
 
 export interface GameScreenAttrs {
 	main: Statement;
+	/** The table of `/t/:mid/table/:n`: its group's sheet is open from the start. */
+	sheetN?: number;
 }
 
 interface GameScreenState {
 	stops: Array<() => void>;
 	seq: number | null;
 	largeQr: boolean;
+	/** The table whose group's sheet is open. */
+	groupN: number | null;
 }
 
 function waitingForGame(): m.Children {
@@ -65,6 +70,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		applySurface(document.documentElement, 'projector');
 		state.seq = null;
 		state.largeQr = false;
+		state.groupN = attrs.sheetN ?? null;
 		state.stops = [
 			watchNeedsGame(attrs.main.statementId, 'teacher'),
 			onFullscreenChange(() => m.redraw()),
@@ -85,7 +91,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		const code = readClassCode(main);
 		const joinUrl = studentJoinUrl(window.location.origin, main.statementId);
 		const counts = classState.rosterLoaded ? countClass(classState.roster) : null;
-		const stage = { main, game, counts, joinUrl, code };
+		const stage = { main, game, counts, joinUrl, code, onGroup: (n: number) => (state.groupN = n) };
 		const lateUrl = game.stepIndex > 0 && status !== 'ended' ? joinUrl : undefined;
 
 		return m('.needs-game', { 'data-step': stepAt(game)?.key, 'data-status': status }, [
@@ -106,6 +112,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				peeked: peekedStep(),
 				onShowQr: () => (state.largeQr = !state.largeQr),
 			}),
+			m(GroupSheet, { game, tableN: state.groupN, onClose: () => (state.groupN = null) }),
 			m(ConfirmDialog),
 		]);
 	},

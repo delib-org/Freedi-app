@@ -11,6 +11,7 @@ import { act, isBusy } from '../consoleState';
 /** All moves share one key: a second press while the first is on its way does nothing. */
 const MOVE_KEY = 'needs:move';
 const CLOCK_KEY = 'needs:clock';
+const GROUPS_KEY = 'needs:groups';
 
 let refusal: { seq: number; text: string } | null = null;
 
@@ -20,6 +21,7 @@ export function moveRefusal(game: ClassNeedsGame): string | null {
 }
 
 export const isMoving = (): boolean => isBusy(MOVE_KEY);
+export const isChangingGroups = (): boolean => isBusy(GROUPS_KEY);
 export const isPressingClock = (): boolean => isBusy(CLOCK_KEY);
 
 async function press(key: string, label: string, req: ClassNeedsTeacherRequest): Promise<boolean> {
@@ -63,4 +65,23 @@ const CLOCK_LABEL_KEY = {
 
 export function pressClock(mainId: string, action: keyof typeof CLOCK_LABEL_KEY): Promise<boolean> {
 	return press(CLOCK_KEY, t(CLOCK_LABEL_KEY[action]), { action, mainId });
+}
+
+/** Moves one student to another group, or seats one who has none. */
+export function moveToGroup(mainId: string, uid: string, toTableId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.sheet.move'), {
+		action: 'moveStudent',
+		mainId,
+		uid,
+		toTableId,
+	});
+}
+
+export function freePen(mainId: string, tableId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.sheet.free_pen'), { action: 'freePen', mainId, tableId });
+}
+
+/** New groups for the whole class. */
+export function seatAgain(mainId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.more.seat_again'), { action: 'seatAgain', mainId });
 }

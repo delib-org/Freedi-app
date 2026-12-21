@@ -26,9 +26,12 @@ async function seedGame(
 	const game = newGame(mainId, snapshot, Date.now());
 	if (!game) throw new Error('no game');
 	for (const step of game.plan.steps) {
-		for (const part of step.parts) {
-			if (part.seconds > 0) part.seconds = seconds[`${step.key}.${part.key}`] ?? DEFAULT_SECONDS;
-		}
+		// New parts: the two round steps share one part object.
+		step.parts = step.parts.map((part) => ({
+			...part,
+			seconds:
+				part.seconds > 0 ? (seconds[`${step.key}.${part.key}`] ?? DEFAULT_SECONDS) : part.seconds,
+		}));
 	}
 	const db = getFirestore(initializeApp({ projectId: process.env.GCLOUD_PROJECT }));
 	await db.doc(`statements/${mainId}`).update({ 'statementSettings.classGameKind': 'needs' });

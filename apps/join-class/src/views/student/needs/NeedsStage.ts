@@ -8,7 +8,8 @@ import { markPhoneReady } from '@/lib/needs/readiness';
 import { loadNeedsWords } from '@/lib/needs/words';
 import { setStudentOffStage } from '@/lib/studentStage';
 import { NeedsFrame } from './NeedsFrame';
-import { fetchStepScreen, isGameLoaded, prefetchGame } from './prefetch';
+import { endLate, isLateNow } from './lateSeat';
+import { fetchScreen, isGameLoaded, prefetchGame } from './prefetch';
 import { screenOf } from './registry';
 
 /**
@@ -61,6 +62,7 @@ export const NeedsStage: m.Component<NeedsStageAttrs, NeedsStageState> = {
 	},
 	onremove({ state }) {
 		window.removeEventListener('online', state.onOnline);
+		endLate();
 	},
 	oncreate: endEntryWhenDrawn,
 	onupdate: endEntryWhenDrawn,
@@ -68,12 +70,14 @@ export const NeedsStage: m.Component<NeedsStageAttrs, NeedsStageState> = {
 		const { game } = needsStore;
 		const step = game ? stepAt(game) : null;
 		setStudentOffStage(step ? `needs:${step.key}` : 'loading');
-		const screen = step ? screenOf(step.type) : null;
-		if (step && !screen) fetchStepScreen(step.type);
+		const late = game !== null && isLateNow(game);
+		const type = late ? 'late' : (step?.type ?? null);
+		const screen = type ? screenOf(type) : null;
+		if (type && !screen) fetchScreen(type);
 		if (!game || !step || !screen) {
 			return m(NeedsFrame, { game }, m('p.needs-loading', { role: 'status' }, t('needs.loading')));
 		}
 
-		return m(screen, { key: step.key, main: attrs.main, game });
+		return m(screen, { key: late ? 'late' : step.key, main: attrs.main, game });
 	},
 };

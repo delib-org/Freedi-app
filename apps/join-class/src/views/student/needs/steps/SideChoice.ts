@@ -1,16 +1,13 @@
 import m from 'mithril';
-import { SIDE_MAX, SIDE_MIN } from '@freedi/shared-types';
-import '@/styles/student-c2.scss';
-import '@/styles/night/c2.scss';
-import { SideSlider } from '@/components/SideSlider';
 import { classState } from '@/lib/classroom/classState';
-import { sideClaimsOf, sideNamesOf, sideQuestionOf } from '@/lib/classroom/classSettings';
+import { sideQuestionOf } from '@/lib/classroom/classSettings';
 import { setMySide } from '@/lib/classroom/studentWrites';
 import { t } from '@/lib/i18n';
 import { createLatestSaver } from '@/lib/needs/latestSaver';
 import type { LatestSaver, SaveStatus } from '@/lib/needs/latestSaver';
 import { SIDE_CENTER } from '../../c2/c2Helpers';
 import { NeedsFrame } from '../NeedsFrame';
+import { SidePicker, nearestStop } from '../SidePicker';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
@@ -19,8 +16,6 @@ import type { NeedsStepAttrs } from '../stepScreen';
  * who already has a group reads their side: it no longer moves anyone.
  */
 
-const STOPS = 5;
-const STOP_STEP = (SIDE_MAX - SIDE_MIN) / (STOPS - 1);
 const SAVE_PAUSE_MS = 300;
 
 interface SideChoiceState {
@@ -29,8 +24,6 @@ interface SideChoiceState {
 	status: SaveStatus;
 	saver: LatestSaver<number>;
 }
-
-const nearestStop = (side: number): number => Math.round(side / STOP_STEP) * STOP_STEP;
 
 function valueOf(state: SideChoiceState): number {
 	return state.picked ?? nearestStop(classState.mySide?.side ?? SIDE_CENTER);
@@ -79,8 +72,6 @@ export const SideChoice: m.Component<NeedsStepAttrs, SideChoiceState> = {
 		state.saver.close();
 	},
 	view({ state, attrs }) {
-		const names = sideNamesOf(attrs.main);
-		const claims = sideClaimsOf(attrs.main);
 		const seated = Boolean(classState.mySubscription?.tableId);
 
 		return m(
@@ -90,15 +81,10 @@ export const SideChoice: m.Component<NeedsStepAttrs, SideChoiceState> = {
 				instruction: sideQuestionOf(attrs.main),
 				action: action(state, seated),
 			},
-			m(SideSlider, {
-				step: STOP_STEP,
-				plainMarks: true,
+			m(SidePicker, {
+				main: attrs.main,
 				disabled: seated,
 				value: valueOf(state),
-				nameA: names.a,
-				nameB: names.b,
-				claimA: claims.a,
-				claimB: claims.b,
 				onInput: (value) => {
 					state.picked = value;
 					state.saver.change(value);

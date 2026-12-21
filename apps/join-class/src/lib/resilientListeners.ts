@@ -87,8 +87,9 @@ function startInner(entry: ListenerEntry): void {
 	entry.inner = onSnapshot(
 		entry.target as Query<DocumentData>,
 		(snap: QuerySnapshot<DocumentData>) => {
-			// A delivered snapshot proves the stream is healthy again.
-			entry.retryCount = 0;
+			// A snapshot from the server proves the stream is healthy again. One from the local
+			// cache comes before the server spoke: counting it would retry a refusal forever.
+			if (!snap.metadata?.fromCache) entry.retryCount = 0;
 			(entry.onNext as (s: QuerySnapshot<DocumentData>) => void)(snap);
 		},
 		(err: FirestoreError) => {

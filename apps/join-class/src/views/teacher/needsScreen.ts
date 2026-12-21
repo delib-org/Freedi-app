@@ -24,8 +24,8 @@ function load(): void {
 		.finally(() => m.redraw());
 }
 
-export function needsGameScreen(main: Statement): m.Children {
-	if (screen) return m(screen, { main });
+export function needsGameScreen(main: Statement, sheetN?: number): m.Children {
+	if (screen) return m(screen, { main, sheetN });
 	if (state === 'idle') load();
 	if (state === 'failed') {
 		return m('p.plan__load-error', { role: 'alert' }, [

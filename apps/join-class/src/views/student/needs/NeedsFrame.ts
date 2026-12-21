@@ -8,6 +8,7 @@ import { stepProgress } from '@/components/StudentFrame';
 import { classState } from '@/lib/classroom/classState';
 import { isLanguageForced, t } from '@/lib/i18n';
 import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
+import { groupName, groupOf } from '@/lib/needs/groups';
 import { progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { getCustomDisplayName } from '@/lib/store';
 
@@ -41,11 +42,27 @@ function myName(): string | null {
 	return classState.mySubscription?.user?.displayName?.trim() || getCustomDisplayName();
 }
 
+/** Who the student is, and once seated their group and where it sits. */
+function badge(game: ClassNeedsGame | null): m.Children {
+	const name = myName();
+	const group = groupOf(game, classState.mySubscription?.tableId);
+	if (!name && !group) return null;
+
+	return m('.needs-badge', { 'data-testid': 'needs-badge' }, [
+		name ? m('span.needs-badge__name', { dir: 'auto' }, name) : null,
+		group
+			? m(
+					'span.needs-badge__group',
+					`${groupName(group.nameIndex)} · ${t('table.number', { n: group.n })}`,
+				)
+			: null,
+	]);
+}
+
 export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 	view({ attrs, children }) {
 		const { game, instruction, action } = attrs;
 		const step = game ? stepAt(game) : null;
-		const name = myName();
 		const showLanguage = !isLanguageForced();
 
 		return m('section.frame.needs-frame', [
@@ -56,7 +73,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 			]),
 			m('.needs-frame__status', [
 				game ? m(ClockBadge, { clock: game.clock, bar: true, announce: true }) : null,
-				name ? m('span.needs-badge', { dir: 'auto' }, name) : null,
+				badge(game),
 			]),
 			networkLine(),
 			m('main.frame__content', [

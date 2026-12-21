@@ -77,6 +77,7 @@ const REFUSAL_KEY: Record<string, string> = {
 	[NEEDS_REFUSAL.tooFewProposals]: 'needs.refusal.too_few_proposals',
 	[NEEDS_REFUSAL.noComparison]: 'needs.refusal.no_comparison',
 	[NEEDS_REFUSAL.notLive]: 'needs.refusal.not_live',
+	[NEEDS_REFUSAL.groupsWrite]: 'needs.refusal.groups_write',
 };
 
 /** i18n key of the words for a refused move; an unknown reason gets the general line. */

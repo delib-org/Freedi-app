@@ -64,6 +64,21 @@ const words: Record<string, string> = {
 	'needs.refusal.no_comparison': 'Er is nog niet vergeleken, dus er zijn geen resultaten',
 	'needs.refusal.not_live': 'Het spel loopt nu niet',
 	'needs.refusal.other': 'Kan nu niet. De klas bleef bij dezelfde stap',
+	'needs.status.seated': '{{k}} van {{n}} in groepen',
+	'needs.stage.groups_note':
+		'In elke groep zitten leerlingen die verschillende kanten kozen. Zoek je naam en ga bij elkaar zitten.',
+	'needs.stage.talk_question': 'Wat hebben jullie van de oplossing nodig?',
+	'needs.stage.ideas_question': 'Welke oplossing past bij de behoeften?',
+	'needs.stage.speaking': 'Ieder {{time}}. De gemarkeerde naam spreekt nu.',
+	'needs.sheet.move': 'Naar een andere groep',
+	'needs.sheet.add': 'Iemand zonder groep toevoegen',
+	'needs.sheet.free_pen': 'Pen vrijgeven',
+	'needs.sheet.missing': 'Deze groep bestaat niet meer',
+	'needs.more.seat_again': 'Opnieuw verdelen',
+	'needs.again.title': 'De klas opnieuw verdelen?',
+	'needs.again.body': 'Alle leerlingen gaan naar nieuwe groepen, met nieuwe namen en tafels.',
+	'needs.refusal.groups_write':
+		'Een groep schrijft haar voorstel al, dus opnieuw verdelen kan niet meer',
 };
 
 export default words;

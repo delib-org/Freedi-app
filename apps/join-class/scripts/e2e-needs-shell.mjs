@@ -1,20 +1,10 @@
-// E2E of the needs game's shell (architecture section 8, phase 4): one teacher and three phones.
-// A game that runs itself: the clock moves everyone, a phone that reloads comes back to the same
-// step, one that joins late lands on the class's step with the same time left.
+// E2E of the needs game's shell (architecture section 8, phase 4): one teacher and two phones.
+// A game that runs itself: the clock moves everyone, and a phone that reloads comes back to the
+// same step with the same time left. The groups have a script of their own (e2e-needs-groups.mjs).
 //
-//   Emulators with the functions built (auth, firestore, functions), the app on JOIN_CLASS_URL with
-//   the matching VITE_EMULATOR_*_PORT, and E2E_AUTH_PORT / E2E_FIRESTORE_PORT for this script:
-//   node scripts/e2e-needs-shell.mjs [--shots=<folder>]
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { BASE_URL, PROJECT_ID } from './e2e-env.mjs';
-import { signInTeacher } from './e2e-auth.mjs';
+//   node scripts/e2e-needs-shell.mjs [--shots=<folder>]   (what must run first: needs-e2e.mjs)
+import { TIMEOUT, noOverflow, openNeedsE2e } from './needs-e2e.mjs';
 
-const TIMEOUT = 10_000;
-const CLOCK_TOLERANCE_S = 1;
 const MOTION_MS = 400;
 const SECONDS = {
 	'waiting.countdown': 4,
@@ -24,115 +14,24 @@ const SECONDS = {
 	'needs.round': 14,
 	'needs.write': 60,
 };
-const QUESTION = 'איך נחלק את המגרש בהפסקות?';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, '..', '..', '..');
-const shots = process.argv.find((arg) => arg.startsWith('--shots='))?.split('=')[1];
-if (shots) mkdirSync(shots, { recursive: true });
+const { check, joinPhone, openTeacher, play, readGame, sees, shot } = await openNeedsE2e({
+	seconds: SECONDS,
+});
 
-let failures = 0;
-function check(label, ok, detail = '') {
-	console.info(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  (${detail})` : ''}`);
-	if (!ok) failures += 1;
-}
-
-// ---- seed ------------------------------------------------------------------------------
-const run = (cwd, args) =>
-	execFileSync('npx', ['tsx', ...args], { cwd, env: process.env, stdio: 'pipe' });
-run(root, ['apps/join-class/scripts/seed-classroom.ts', '--step=0', '--students=0']);
-const {
-	mainId,
-	classCode,
-	teacher: { uid: teacherUid },
-} = JSON.parse(readFileSync(join(here, '.seed-output.json'), 'utf8'));
-run(join(root, 'functions'), [
-	'scripts/needsGame/seedGame.ts',
-	mainId,
-	JSON.stringify(SECONDS),
-	QUESTION,
-]);
-
-const { getApps, initializeApp } = await import('firebase-admin/app');
-const { getFirestore } = await import('firebase-admin/firestore');
-const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: PROJECT_ID }));
-const readGame = async () => (await db.doc(`classNeedsGames/${mainId}`).get()).data();
-
-// ---- the screens -----------------------------------------------------------------------
-// E2E_CHANNEL=chrome uses the installed Google Chrome when Playwright's own is not downloaded.
-const channel = process.env.E2E_CHANNEL;
-const browser = await chromium.launch(channel ? { channel } : {});
-const errors = [];
-async function open(name, viewport, mobile) {
-	const context = await browser.newContext({
-		viewport,
-		locale: 'he-IL',
-		isMobile: mobile,
-		hasTouch: mobile,
-	});
-	const page = await context.newPage();
-	page.setDefaultTimeout(TIMEOUT);
-	page.on('pageerror', (error) => errors.push(`${name}: ${error.message}`));
-
-	return page;
-}
 const stepOnPhone = (page) => page.locator('.needs-frame .frame__stage');
 const stageTitle = (page) => page.getByTestId('needs-stage-title');
 const digitsOf = async (scope) =>
 	(await scope.locator('.needs-clock__digits').first().textContent()) ?? '';
-const secondsOf = (digits) => {
-	const [minutes, seconds] = digits.split(':').map(Number);
-
-	return minutes * 60 + seconds;
-};
-async function shot(page, name) {
-	if (shots) await page.screenshot({ path: join(shots, `${name}.png`) });
-}
-async function sees(locator, text, label, timeout = TIMEOUT) {
-	const ok = await locator
-		.filter({ hasText: text })
-		.first()
-		.waitFor({ timeout })
-		.then(
-			() => true,
-			() => false,
-		);
-	check(
-		label,
-		ok,
-		ok
-			? ''
-			: `shows "${await locator
-					.first()
-					.textContent({ timeout: 500 })
-					.catch(() => '-')}"`,
-	);
-}
-const noOverflow = (page) =>
-	page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 0);
-
-async function join_(name) {
-	const page = await open(name, { width: 390, height: 844 }, true);
-	await page.goto(`${BASE_URL}/c/${classCode}`, { waitUntil: 'domcontentloaded' });
-	await page.locator('.name-entry__input').fill(name, { timeout: TIMEOUT });
-	await page.getByTestId('name-save').click();
-	await page.locator('.needs-frame').waitFor({ timeout: TIMEOUT });
-
-	return page;
-}
-
-try {
-	const teacher = await open('teacher', { width: 1280, height: 800 }, false);
-	await signInTeacher(teacher, BASE_URL, teacherUid);
-	await teacher.goto(`${BASE_URL}/t/${mainId}`, { waitUntil: 'domcontentloaded' });
-	await teacher.getByTestId('needs-bar').waitFor({ timeout: TIMEOUT });
+await play(async () => {
+	const teacher = await openTeacher();
 	check(
 		'the teacher sees nine circles',
 		(await teacher.locator('.needs-steps__circle').count()) === 9,
 	);
 
 	// ---- step 1: the class comes in
-	const [noa, avi] = await Promise.all([join_('נועה'), join_('אבי')]);
+	const [noa, avi] = await Promise.all([joinPhone('נועה'), joinPhone('אבי')]);
 	await sees(noa.getByTestId('needs-waiting'), 'המשחק מוכן', 'a phone says when it holds the game');
 	await sees(
 		teacher.getByTestId('needs-status'),
@@ -196,14 +95,9 @@ try {
 	check('and the class stays', (await readGame()).stepIndex === 2);
 	await teacher.getByTestId('needs-clock-toggle').click();
 
-	// ---- step 5: a late phone
+	// ---- step 5
 	await sees(stepOnPhone(noa), 'צרכים', 'the clock takes the class to step 5', 40_000);
-	const late = await join_('מאיה');
-	await sees(stepOnPhone(late), 'צרכים', 'a late phone lands on step 5');
-	await late.locator('.needs-clock__digits').waitFor({ timeout: TIMEOUT });
-	const [a, b] = (await Promise.all([digitsOf(late), digitsOf(noa)])).map(secondsOf);
-	check('with the time everyone has', Math.abs(a - b) <= CLOCK_TOLERANCE_S, `${a} / ${b}`);
-	await Promise.all([shot(teacher, '5-teacher'), shot(late, '5-phone')]);
+	await Promise.all([shot(teacher, '5-teacher'), shot(noa, '5-phone')]);
 
 	// ---- back one step, a minute more, pause, end
 	await teacher.getByTestId('needs-back').click();
@@ -236,11 +130,4 @@ try {
 		'the teacher is offered the way back',
 	);
 	await shot(teacher, '9-teacher-ended');
-	check('no page errors', errors.length === 0, errors.join(' | '));
-} catch (error) {
-	check('the run reached its end', false, error instanceof Error ? error.message : String(error));
-} finally {
-	await browser.close();
-}
-console.info(failures === 0 ? '\nAll passed' : `\n${failures} failed`);
-process.exit(failures === 0 ? 0 : 1);
+});

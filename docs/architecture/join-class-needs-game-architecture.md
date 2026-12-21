@@ -945,6 +945,17 @@ Files: `functions/src/classroom/needs/steps/{seating,mixKeyInput}.ts`, `seams/mi
 Tests: jest for seating with 9, 10, 29, 30, 31 students and for `seatLate`; a privacy test that no written doc contains a side or camp; vitest for the round view at group sizes 1–4 with stop / run / + דקה; e2e: latecomer at steps 4, 5 and 7.
 Demonstrable: a class is seated in named groups, each phone shows whose minute it is with no table writes during the round.
 
+**Built 2026-12-21.** What came out different from the lines above, and why:
+
+- The seats live in `seats/{seatPlan,seatStore,seatClass}.ts`. One transaction writes the tables and `game.groups` together, without a new `seq`; `game.enteredAt` tells who was seated after the class came to the step, so a latecomer speaks last (`lateCountOf`).
+- A latecomer joins the smallest suitable group. When every group already has one more than the group size, a new group opens.
+- Steps 5 to 9 refuse to open while there are no groups (`no-groups`). The teacher can divide the class again at step 4 only ("עוד"), and not once a group has written (`groups-write`).
+- The board is `GroupsStage.ts`. The sheet of a group is screen state in a native `<dialog>`, not a route: a change of route mounts the game screen again and empties the game store. `/t/:mid/table/:n` still opens it.
+- The board shows names only, and marks the speaker of each group. The phone and the board work it out with the same `speakerView.ts`; a round writes nothing.
+- A phone refused by its old table (its student was moved) starts its listeners again, once per table (`classState.ts`). On the emulator a refused listener also swallows the other updates of the same write, so the phone never heard of its new group. Whether production does this was not checked. The classic game gets the same repair.
+- Listener retries back off also when the local cache answered first (`resilientListeners.ts`); before, a refused list was asked for every second for ever.
+- Browser tests: `scripts/needs-e2e.mjs` is shared; `e2e-needs-groups.mjs` covers this phase.
+
 ### Phase 6 — Needs: write, mix, review, pick (steps 5 and 6)
 
 Scope: `sendNeed` with the language check; the mix as work with retry and the manual fallback; teacher review and edit, with the students' sentences under each need (brief D30, D31: no names, opened per need; a new action takes a sentence out as its own need, up to 12); the pick with the Tables interaction; the stage summary.

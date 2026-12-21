@@ -13,24 +13,35 @@ import { Waiting } from './steps/Waiting';
 
 type Screen = m.ComponentTypes<NeedsStepAttrs>;
 
-const LAZY: Partial<Record<GameStepType, () => Promise<Screen>>> = {
+/** `late`: a student who came after the class was divided, whatever step the class is at. */
+export type ScreenKey = GameStepType | 'late';
+
+export const isScreenKey = (key: string): key is ScreenKey => key === 'late' || isGameStepType(key);
+
+const round = (): Promise<Screen> => import('./steps/Round').then((mod) => mod.Round);
+
+const LAZY: Partial<Record<ScreenKey, () => Promise<Screen>>> = {
 	mixKeyInput: () => import('./steps/MixKey').then((mod) => mod.MixKey),
+	seating: () => import('./steps/Group').then((mod) => mod.Group),
+	needsInput: round,
+	groupProposal: round,
+	late: () => import('./steps/LatePath').then((mod) => mod.LatePath),
 };
 
-const loaded: Partial<Record<GameStepType, Screen>> = { waiting: Waiting, opening: Opening };
+const loaded: Partial<Record<ScreenKey, Screen>> = { waiting: Waiting, opening: Opening };
 
-export const LAZY_STEP_TYPES = Object.keys(LAZY) as GameStepType[];
+export const LAZY_SCREENS = Object.keys(LAZY) as ScreenKey[];
 
-export async function loadStepScreen(type: GameStepType): Promise<void> {
+export async function loadScreen(type: ScreenKey): Promise<void> {
 	const load = LAZY[type];
 	if (load && !loaded[type]) loaded[type] = await load();
 }
 
-export const isStepLoaded = (type: GameStepType): boolean => Boolean(loaded[type]);
+export const isScreenLoaded = (type: ScreenKey): boolean => Boolean(loaded[type]);
 
 /** The screen of a step, `TitledStep` for a step that has none, or null while its code is on the way. */
 export function screenOf(type: string): Screen | null {
-	if (!isGameStepType(type)) return TitledStep;
+	if (!isScreenKey(type)) return TitledStep;
 
 	return loaded[type] ?? (LAZY[type] ? null : TitledStep);
 }

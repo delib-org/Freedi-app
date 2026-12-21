@@ -11,6 +11,7 @@ export interface ClassCounts {
 	joined: number;
 	ready: number;
 	chosen: number;
+	seated: number;
 }
 
 export function countClass(roster: readonly RosterSubscription[]): ClassCounts {
@@ -21,6 +22,7 @@ export function countClass(roster: readonly RosterSubscription[]): ClassCounts {
 		joined: subs.length,
 		ready: subs.filter((sub) => typeof sub.needsReadyAt === 'number').length,
 		chosen: subs.filter(sideChosen).length,
+		seated: subs.filter((sub) => Boolean(sub.tableId)).length,
 	};
 }
 
@@ -32,6 +34,7 @@ export function statusText(game: ClassNeedsGame, counts: ClassCounts | null): st
 	const n = counts.joined;
 	if (key === NEEDS_STEP_KEY.waiting) return t('needs.status.waiting', { n, k: counts.ready });
 	if (key === NEEDS_STEP_KEY.side) return t('needs.status.side', { n, k: counts.chosen });
+	if (key === NEEDS_STEP_KEY.tables) return t('needs.status.seated', { n, k: counts.seated });
 
 	return t('needs.status.joined', { n });
 }

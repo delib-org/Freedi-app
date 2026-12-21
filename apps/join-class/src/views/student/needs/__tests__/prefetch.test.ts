@@ -6,9 +6,10 @@ vi.mock('mithril', () => ({ default: { redraw: vi.fn() } }));
 const here = vi.hoisted(() => new Set<string>());
 const network = vi.hoisted(() => ({ blocked: 'write' as string | null }));
 vi.mock('../registry', () => ({
-	LAZY_STEP_TYPES: ['mixKeyInput', 'write'],
-	isStepLoaded: (type: string) => here.has(type),
-	loadStepScreen: async (type: string) => {
+	isScreenKey: () => true,
+	LAZY_SCREENS: ['mixKeyInput', 'write'],
+	isScreenLoaded: (type: string) => here.has(type),
+	loadScreen: async (type: string) => {
 		if (network.blocked === type) throw new Error('offline');
 		here.add(type);
 	},

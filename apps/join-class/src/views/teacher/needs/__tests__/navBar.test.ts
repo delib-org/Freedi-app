@@ -23,7 +23,7 @@ import type { Mounted } from '@/views/__tests__/mountSmoke';
 import { NavBar } from '../NavBar';
 import { closePeek, closePeekOnMove, peekedStep } from '../StepPeek';
 
-const counts = { joined: 28, ready: 25, chosen: 20 };
+const counts = { joined: 28, ready: 25, chosen: 20, seated: 0 };
 
 describe('the teacher’s bar', () => {
 	let mounted: Mounted;
@@ -102,7 +102,7 @@ describe('the teacher’s bar', () => {
 		expect(peekedStep()).toBe(8);
 		game = gameAt(3, 0, { seq: 2 });
 		mounted.redraw();
-		expect(textOf('needs-status')).toBe(t('needs.status.joined', { n: 28 }));
+		expect(textOf('needs-status')).toBe(t('needs.status.seated', { k: 0, n: 28 }));
 	});
 
 	it('gives the focus back to the circle when the class moves before the server answers', async () => {
