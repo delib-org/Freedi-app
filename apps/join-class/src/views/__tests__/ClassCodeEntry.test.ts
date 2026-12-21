@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key }));
+vi.mock('@/lib/serviceWorker', () => ({ requestServiceWorkerAfterEntry: vi.fn() }));
 vi.mock('@/lib/user', () => ({ ensureUser: vi.fn().mockResolvedValue({ uid: 'u1' }) }));
 vi.mock('@/lib/sentry', () => ({ captureEntryTrace: vi.fn(), captureException: vi.fn() }));
 vi.mock('@/lib/lesson', () => ({

@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { afterLoad } from '@/lib/deferWork';
+import { onEntryEnd } from '@/lib/entryTrace';
 
 /**
  * The service worker is registered on purpose late, and not at all for a student who is still
@@ -29,4 +30,24 @@ export function requestServiceWorker(): void {
 			},
 		});
 	});
+}
+
+/** A person who only sits at the front door gets the worker after this long, once no entry is on. */
+export const FRONT_DOOR_WORKER_DELAY_MS = 20_000;
+
+/**
+ * Register the worker when the student entry that is on (or about to start) ends, however it ends
+ * (first screen, error, timeout, not an entry after all). With no entry on, at once.
+ */
+export function requestServiceWorkerAfterEntry(): void {
+	onEntryEnd(requestServiceWorker);
+}
+
+/**
+ * The front door (`/`): nobody has started an entry yet. A typed code starts one (ClassCode asks
+ * for the worker after it), and a person who just sits here gets the worker after a quiet while,
+ * but never while an entry is running: the check is made when the delay is over.
+ */
+export function requestServiceWorkerFromFrontDoor(): void {
+	window.setTimeout(requestServiceWorkerAfterEntry, FRONT_DOOR_WORKER_DELAY_MS);
 }

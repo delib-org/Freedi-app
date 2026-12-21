@@ -3,6 +3,7 @@ import { ensureUser } from '@/lib/user';
 import { normalizeClassCode, resolveClassCode } from '@/lib/lesson';
 import { SplashLoader } from '@/views/Splash';
 import { isTooManyTries } from '@/lib/tooManyTries';
+import { requestServiceWorkerAfterEntry } from '@/lib/serviceWorker';
 import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
 import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/lib/entryProgress';
 import type { DoorError } from '@/views/FrontDoor';
@@ -33,6 +34,7 @@ async function resolve(): Promise<void> {
 	const code = typeof raw === 'string' ? normalizeClassCode(raw) : null;
 	// A typed code starts an entry here; a scanned one started at script start and this is a no-op.
 	beginEntry('typedCode');
+	requestServiceWorkerAfterEntry();
 	startEntryProgress();
 	if (!code) {
 		cancelEntry();

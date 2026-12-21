@@ -1,10 +1,14 @@
 import m from 'mithril';
 import './styles/global.scss';
 import { captureException, initSentry, setSentryUser } from '@/lib/sentry';
-import { beginEntry, entryKindOfPath, markEntryStage, onEntryEnd } from '@/lib/entryTrace';
+import { beginEntry, entryKindOfPath, markEntryStage } from '@/lib/entryTrace';
 import { startEntryProgress } from '@/lib/entryProgress';
 import { mountBootSplash } from '@/views/Splash';
-import { requestServiceWorker } from '@/lib/serviceWorker';
+import {
+	requestServiceWorker,
+	requestServiceWorkerAfterEntry,
+	requestServiceWorkerFromFrontDoor,
+} from '@/lib/serviceWorker';
 import { warmGooglePopup } from '@/lib/firebase';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
@@ -38,10 +42,11 @@ initAuth();
 const i18nReady = initI18n();
 
 // Service worker: never during a student's entry (lib/serviceWorker.ts). A student route registers
-// it when the entry ends; the front door waits for the student's entry or for a teacher's route.
+// it when the entry ends; the front door registers it after a quiet while or when a typed entry ends.
 // Everything else registers it as soon as the page is idle, as before.
-if (arrivalKind) onEntryEnd(requestServiceWorker);
-else if (window.location.pathname !== '/') requestServiceWorker();
+if (arrivalKind) requestServiceWorkerAfterEntry();
+else if (window.location.pathname === '/') requestServiceWorkerFromFrontDoor();
+else requestServiceWorker();
 // The Google sign-in popup is warmed on teacher and login routes only (see `teacherRoute`, Login).
 if (arrivalKind === null && window.location.pathname !== '/') warmGooglePopup();
 
