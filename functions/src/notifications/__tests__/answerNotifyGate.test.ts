@@ -1,9 +1,4 @@
-import {
-	StatementType,
-	Role,
-	Statement,
-	type StatementSubscription,
-} from '@freedi/shared-types';
+import { StatementType, Role, Statement, type StatementSubscription } from '@freedi/shared-types';
 
 /** In-memory Firestore stand-in: subscriptions are queryable by statementId + channel flag. */
 const subscriptions: Record<string, Partial<StatementSubscription>> = {};
