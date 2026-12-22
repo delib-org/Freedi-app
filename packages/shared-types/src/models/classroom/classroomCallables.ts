@@ -451,3 +451,21 @@ export interface ClassSnapshotGameResponse {
 	gameId: string;
 	reused: boolean;
 }
+
+/**
+ * `classPlanCover` (owner of the plan). 'paint' makes one AI picture for the plan's card from the
+ * teacher's own question and title (never student text) and replaces the old one; 'remove' takes
+ * the picture off. Refusals carry `details.reason`: 'cover-limit' (the day's pictures are used up),
+ * 'cover-refused' (the question cannot be illustrated), 'not-configured'.
+ */
+export type ClassPlanCoverAction = 'paint' | 'remove';
+export interface ClassPlanCoverRequest {
+	planId: string;
+	action: ClassPlanCoverAction;
+}
+export interface ClassPlanCoverResponse {
+	/** The new picture's URL; absent after a remove. */
+	coverUrl?: string;
+	/** Pictures this plan may still get today (after a paint). */
+	remainingToday?: number;
+}

@@ -59,6 +59,8 @@ import type {
 	ClassDeleteRemovedResponse,
 	ClassSetLessonRemovedRequest,
 	ClassSetLessonRemovedResponse,
+	ClassPlanCoverRequest,
+	ClassPlanCoverResponse,
 	ClassSetLessonStatusRequest,
 	ClassSetLessonStatusResponse,
 	ClassTableStepRequest,
@@ -67,7 +69,14 @@ import type {
 import type { HttpsCallableOptions } from 'firebase/functions';
 import { functions, httpsCallable } from '../firebase';
 import { captureException } from '../sentry';
-import { isAlreadySplit, isExpectedRefusal } from './turnMoment';
+import { isAlreadySplit, isExpectedRefusal, refusalReason } from './turnMoment';
+
+/** The day's pictures used up, or a question the moderation will not paint: the card says so, nothing is wrong. */
+function isExpectedCoverRefusal(error: unknown): boolean {
+	const reason = refusalReason(error);
+
+	return reason === 'cover-limit' || reason === 'cover-refused';
+}
 
 /** Deleting a game with many answers takes minutes: wait as long as the server allows itself. */
 const DELETE_TIMEOUT_MS = 540_000;
@@ -167,6 +176,14 @@ export function classSetLessonRemoved(
 	req: ClassSetLessonRemovedRequest,
 ): Promise<ClassSetLessonRemovedResponse> {
 	return call('classSetLessonRemoved', req);
+}
+
+/** The cover picture takes up to a minute: wait as long as the server allows itself. */
+const COVER_TIMEOUT_MS = 180_000;
+
+/** Owner of the plan: paint an AI picture for its card from the teacher's question, or remove it. */
+export function classPlanCover(req: ClassPlanCoverRequest): Promise<ClassPlanCoverResponse> {
+	return call('classPlanCover', req, { timeout: COVER_TIMEOUT_MS }, isExpectedCoverRefusal);
 }
 
 /**

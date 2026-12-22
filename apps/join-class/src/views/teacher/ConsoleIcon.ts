@@ -27,7 +27,9 @@ export type ConsoleIconName =
 	| 'users'
 	| 'calendar'
 	| 'listChecks'
-	| 'book';
+	| 'book'
+	| 'sparkles'
+	| 'imageOff';
 
 interface ShapeSpec {
 	tag: 'path' | 'rect';
@@ -95,6 +97,17 @@ const SHAPES: Record<ConsoleIconName, readonly ShapeSpec[]> = {
 	book: [
 		path('M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z'),
 		path('M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'),
+	],
+	sparkles: [
+		path('M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z'),
+		path('M19 15v4'),
+		path('M17 17h4'),
+	],
+	imageOff: [
+		rect('3', '3', '18', '18', '2'),
+		path('m21 15-5-5L5 21'),
+		path('M9 8h.01'),
+		path('m3 3 18 18'),
 	],
 	listChecks: [path('m3 7 2 2 4-4'), path('m3 17 2 2 4-4'), path('M13 7h8'), path('M13 17h8')],
 };

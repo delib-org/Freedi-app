@@ -2,6 +2,7 @@ import m from 'mithril';
 import { CLASS_GAME_KIND } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
+import { coverUrlOfPlan } from '@/lib/planCovers';
 import type { RemovalTarget } from '@/lib/removalTargets';
 import { lessonWhatOf } from '@/lib/teacherHomeLists';
 import { wasArchivedHere } from './ArchiveControl';
@@ -51,7 +52,9 @@ export function renderGameCard(entry: ClassLessonEntry, { current }: GameCardOpt
 	const name = rowAriaName(entry);
 
 	return m('li.game-card', attrs, [
-		renderCover(entry.gameKind === CLASS_GAME_KIND.needs ? 'needs' : 'classic', 'small'),
+		renderCover(entry.gameKind === CLASS_GAME_KIND.needs ? 'needs' : 'classic', 'small', {
+			url: coverUrlOfPlan(entry.link.planId),
+		}),
 		m('.game-card__body', [
 			m('.game-card__head', [
 				m('h3.game-card__class', m('bdi', { dir: 'auto' }, classLabelOf(entry))),

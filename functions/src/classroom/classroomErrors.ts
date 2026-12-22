@@ -56,6 +56,10 @@ export type ClassroomErrorReason =
 	| 'already-written'
 	/** The lesson's tables come from its registration (classCopySeating), not from a deal. */
 	| 'registration-connected'
+	/** classPlanCover: the day's pictures for this plan are used up / the question cannot be illustrated / no image key. */
+	| 'cover-limit'
+	| 'cover-refused'
+	| 'not-configured'
 	| ClassRegistrationErrorReason;
 
 /**
