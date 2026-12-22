@@ -136,6 +136,12 @@ const words: Record<string, string> = {
 	'needs.sheet.hide_proposal': 'Hide the proposal from the class',
 	'needs.sheet.show_proposal': 'Bring the proposal back',
 	'needs.texts.proposals': 'The groups’ proposals',
+	'needs.join.address': 'Go to',
+	'needs.late.close': 'Close the large code',
+	'needs.stage.not_yet': 'Still waiting for:',
+	'needs.stage.all_wrote': 'Everyone wrote',
+	'needs.more.language': 'Class language',
+	'needs.more.language_own': 'Each student chooses',
 };
 
 export default words;

@@ -74,7 +74,6 @@ const words: Record<string, string> = {
 	'needs.pick.replace': 'Nog een keuze vervangt plaats {{n}}',
 	'needs.pick.done': 'Gekozen. Je kunt het veranderen tot de tijd om is',
 	'needs.pick.mine': 'Van jou',
-	'needs.pick.up': 'Eén plaats omhoog',
 	'needs.pick.place': 'Plaats {{n}}',
 	'needs.late.lead_two': 'Beantwoord twee vragen en kom bij een groep.',
 	'needs.late.pick':
@@ -93,7 +92,6 @@ const words: Record<string, string> = {
 	'needs.ours.checking': 'Controleren…',
 	'needs.ours.check_failed': 'Controleren lukte niet. Je kunt zonder controle versturen',
 	'needs.ours.answers': 'Beantwoordt {{n}} van de {{total}} behoeften',
-	'needs.ours.missing': 'Nog niet beantwoord:',
 	'needs.ours.stale': 'De tekst is veranderd. Controleer opnieuw',
 	'needs.ours.send': 'Ons voorstel versturen',
 	'needs.ours.sent_more': 'Verstuurd. Je kunt het nog verbeteren',
@@ -120,6 +118,12 @@ const words: Record<string, string> = {
 	'needs.results.winner': 'Het winnende voorstel',
 	'needs.results.no_winner': 'Er was geen vergelijking, dus geen winnaar',
 	'needs.results.talk': 'Nu praat de klas over de behoefte die het moeilijkst was:',
+	'needs.pick.move': 'Plaats veranderen: sleep of gebruik de pijltjes',
+	'needs.pick.drag': 'Sleep om de volgorde te veranderen',
+	'needs.priority.title': 'De behoeften van de klas, de belangrijkste eerst',
+	'needs.ours.match': '{{p}}% overeenkomst met de behoeften van de klas',
+	'needs.ours.yes': 'Beantwoord',
+	'needs.ours.not_yet': 'Nog niet',
 };
 
 export default words;

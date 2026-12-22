@@ -9,6 +9,7 @@ import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt, stepAt } from '@/lib/needs/gameState';
+import { byPriority } from '@/lib/needs/priority';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import { roundView } from '@/lib/needs/speakerView';
 import type { StageAttrs } from './stages';
@@ -64,6 +65,24 @@ function groupCard(
 	);
 }
 
+/** While the groups look for a solution: what it should answer, the most important first. */
+function priorities(game: ClassNeedsGame): m.Children {
+	if (stepAt(game)?.key !== NEEDS_STEP_KEY.groupProposal || game.needs.length === 0) return null;
+
+	return m('section.needs-wanted', { 'data-testid': 'stage-priorities' }, [
+		m('h2.needs-wanted__title', t('needs.priority.title')),
+		m(
+			'ol.needs-wanted__rows',
+			byPriority(game.needs).map(({ needId, text }, i) =>
+				m('li.needs-wanted__row', { key: needId }, [
+					m('span.needs-board__number', { 'aria-hidden': 'true' }, String(i + 1)),
+					m('span', { dir: 'auto' }, text),
+				]),
+			),
+		),
+	]);
+}
+
 /** Two lines at most: what the class is asked, and how the step goes. */
 function heading({ game }: StageAttrs): m.Children {
 	const key = stepAt(game)?.key;
@@ -109,6 +128,7 @@ export const GroupsStage: m.Component<StageAttrs, GroupsState> = {
 
 		return [
 			heading(attrs),
+			priorities(game),
 			m(
 				'ul.needs-groups',
 				{ 'data-testid': 'needs-groups' },

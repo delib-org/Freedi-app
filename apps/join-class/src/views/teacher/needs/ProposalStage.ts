@@ -5,13 +5,14 @@ import '@/styles/needs/class-results.scss';
 import { t } from '@/lib/i18n';
 import { groupName } from '@/lib/needs/groups';
 import { groupProposals, proposalOf } from '@/lib/needs/groupProposals';
+import { byPriority } from '@/lib/needs/priority';
 import { classCoverage, percent } from '@/lib/needs/proposalView';
 import type { ClassCoverage } from '@/lib/needs/proposalView';
 import type { StageAttrs } from './stages';
 
 /**
  * The writing part of step 7 on the stage: how close the best proposal is to the class's goal,
- * and how many proposals answer each need. No proposal and no group is named beside a number.
+ * and how many proposals answer each need, the most important need first. No proposal and no group is named beside a number.
  */
 
 export const meter = (share: number, label?: string): m.Vnode =>
@@ -44,12 +45,12 @@ function needRows(game: ClassNeedsGame, { answeredBy }: ClassCoverage): m.Vnode 
 	const total = Math.max(1, sentCount(game));
 
 	return m('.needs-answered', [
-		m('p.needs-goal__label', t('needs.stage.answered')),
+		m('p.needs-goal__label', `${t('needs.priority.title')} · ${t('needs.stage.answered')}`),
 		m(
 			'ul.needs-answered__rows',
-			game.needs.map(({ needId, text }) =>
+			byPriority(game.needs).map(({ needId, text }, i) =>
 				m('li.needs-answered__row', { key: needId }, [
-					m('span.needs-board__number', needId.slice(1)),
+					m('span.needs-board__number', String(i + 1)),
 					m('span.needs-answered__need', [
 						m('span', { dir: 'auto' }, text),
 						meter(Math.min(1, answeredBy[needId] / total)),

@@ -93,8 +93,21 @@
 	padding: max(6px, calc(8 * var(--u)));
 	padding-inline-end: max(12px, calc(16 * var(--u)));
 	border-radius: max(12px, calc(16 * var(--u)));
+	border: 0;
 	background: var(--ng-card);
 	color: var(--ng-card-ink);
+	font: inherit;
+	cursor: pointer;
+	transition: filter 0.2s ease-in-out;
+
+	&:hover {
+		filter: brightness(1.06);
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--ng-line);
+		outline-offset: 3px;
+	}
 
 	&__text {
 		max-inline-size: 8em;
@@ -145,10 +158,26 @@
 		gap: max(12px, calc(20 * var(--u)));
 	}
 
-	&__how {
+	&__how,
+	&__address {
 		margin: 0;
+		color: inherit;
 		font-size: max(18px, calc(26 * var(--u)));
 		font-weight: 600;
+	}
+
+	&__address bdi {
+		font-size: max(22px, calc(36 * var(--u)));
+		font-weight: 700;
+	}
+
+	// Opened from the small code in the middle of a game: as large as fits between the header and
+	// the bar, so nothing of it is under the bar.
+	&--large .projector-qr {
+		--qr-side: max(180px, min(calc(520 * var(--u) + 120px), 100dvh - 400px, 80vw));
+
+		inline-size: var(--qr-side);
+		block-size: var(--qr-side);
 	}
 }
 
@@ -474,6 +503,22 @@
 }
 
 .needs-more {
+	&__field {
+		display: grid;
+		gap: 6px;
+		padding: 6px 4px;
+		color: var(--ng-ink);
+		font-size: 17px;
+		font-weight: 600;
+		text-align: start;
+
+		// The list itself is drawn by the browser, on its own ground.
+		option {
+			background: var(--ng-card);
+			color: var(--ng-card-ink);
+		}
+	}
+
 	.disclosure {
 		position: relative;
 	}

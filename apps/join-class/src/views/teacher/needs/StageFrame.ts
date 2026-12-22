@@ -14,19 +14,33 @@ export interface StageFrameAttrs {
 	game?: ClassNeedsGame;
 	/** The join address; the first step shows the large code itself. */
 	lateUrl?: string;
+	/** The large code with the class code is open. */
+	largeQr?: boolean;
+	/** Opens and closes the large code. */
+	onQr?: () => void;
 }
 
 export const StageFrame: m.Component<StageFrameAttrs> = {
-	view({ attrs: { title, game, lateUrl }, children }) {
+	view({ attrs: { title, game, lateUrl, largeQr = false, onQr }, children }) {
 		return m('main.needs-stage', [
 			m('header.needs-stage__header', [
 				m('h1.needs-stage__title', { 'data-testid': 'needs-stage-title' }, title),
 				game ? m(ClockBadge, { clock: game.clock }) : null,
 				lateUrl
-					? m('.needs-late', [
-							m(ProjectorQr, { url: lateUrl, size: LATE_QR_SIZE }),
-							m('span.needs-late__text', t('needs.late.qr')),
-						])
+					? m(
+							'button.needs-late',
+							{
+								type: 'button',
+								'data-testid': 'needs-late',
+								'aria-expanded': String(largeQr),
+								'aria-label': t(largeQr ? 'needs.late.close' : 'needs.more.qr'),
+								onclick: onQr,
+							},
+							[
+								m(ProjectorQr, { url: lateUrl, size: LATE_QR_SIZE }),
+								m('span.needs-late__text', t(largeQr ? 'needs.late.close' : 'needs.late.qr')),
+							],
+						)
 					: null,
 			]),
 			m('.needs-stage__content', children),

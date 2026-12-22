@@ -69,7 +69,6 @@ const words: Record<string, string> = {
 	'needs.pick.replace': 'בחירה נוספת מחליפה את מקום {{n}}',
 	'needs.pick.done': 'בחרתם. אפשר לשנות עד שהזמן נגמר',
 	'needs.pick.mine': 'כתבת',
-	'needs.pick.up': 'להעלות מקום אחד',
 	'needs.pick.place': 'מקום {{n}}',
 	'needs.late.lead_two': 'עונים על שתי שאלות ומצטרפים לקבוצה.',
 	'needs.late.pick': 'אלה הצרכים שהכיתה כתבה. בחרו את {{n}} שהכי חשובים לכם, לפי הסדר.',
@@ -87,7 +86,6 @@ const words: Record<string, string> = {
 	'needs.ours.checking': 'בודקים…',
 	'needs.ours.check_failed': 'לא הצלחנו לבדוק. אפשר לשלוח בלי בדיקה',
 	'needs.ours.answers': 'עונה על {{n}} מתוך {{total}} צרכים',
-	'needs.ours.missing': 'עדיין בלי מענה:',
 	'needs.ours.stale': 'הטקסט השתנה. בדקו שוב',
 	'needs.ours.send': 'שליחת ההצעה שלנו',
 	'needs.ours.sent_more': 'נשלח. אפשר עוד לשפר',
@@ -113,6 +111,12 @@ const words: Record<string, string> = {
 	'needs.results.winner': 'ההצעה המנצחת',
 	'needs.results.no_winner': 'לא הייתה השוואה, אז אין הצעה מנצחת',
 	'needs.results.talk': 'עכשיו מדברים בכיתה על הצורך שהכי קשה היה לענות עליו:',
+	'needs.pick.move': 'שינוי מקום: גרירה או מקשי החצים',
+	'needs.pick.drag': 'גוררים כדי לשנות את הסדר',
+	'needs.priority.title': 'הצרכים של הכיתה, מהחשוב ביותר',
+	'needs.ours.match': 'התאמה של {{p}}% לצרכי הכיתה',
+	'needs.ours.yes': 'יש מענה',
+	'needs.ours.not_yet': 'עדיין לא',
 };
 
 export default words;

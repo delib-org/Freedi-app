@@ -48,9 +48,9 @@ describe('the groups on the teacher’s screen', () => {
 	});
 	afterEach(() => mounted.unmount());
 
-	const stage = (step: number) => {
+	const stage = (step: number, change: Parameters<typeof gameAt>[2] = {}) => {
 		const now = Date.now();
-		const base = gameAt(step);
+		const base = gameAt(step, 0, change);
 		const game = { ...base, clock: { ...base.clock, partStartedAt: now, endsAt: now + 180_000 } };
 		mounted = mountSmoke(() =>
 			m(GroupsStage, {
@@ -63,6 +63,25 @@ describe('the groups on the teacher’s screen', () => {
 			}),
 		);
 	};
+
+	it('lists the needs, the most important first, while the groups look for a solution', () => {
+		const needs = [1, 5, 3].map((points, i) => ({
+			needId: `n${i + 1}`,
+			text: `Need ${i + 1}`,
+			sourceCount: 1,
+			points,
+		}));
+		stage(6, { needs });
+		const list = mounted.root.querySelector('[data-testid="stage-priorities"]');
+		expect([...list!.querySelectorAll('li')].map((row) => row.textContent)).toEqual([
+			'1Need 2',
+			'2Need 3',
+			'3Need 1',
+		]);
+		mounted.unmount();
+		stage(3, { needs });
+		expect(mounted.root.querySelector('[data-testid="stage-priorities"]')).toBeNull();
+	});
 
 	it('shows a card for each group that has people, and who has none', () => {
 		stage(3);

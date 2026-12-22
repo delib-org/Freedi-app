@@ -101,7 +101,8 @@ await play(async () => {
 
 	// The needs are made in e2e-needs-needs.mjs; here they are given.
 	await db.doc(`classNeedsGames/${mainId}`).update({
-		needs: NEEDS.map((text, i) => ({ needId: `n${i + 1}`, text, sourceCount: 2 })),
+		// The last ones matter most: the lists do not stand in the order of the numbers.
+		needs: NEEDS.map((text, i) => ({ needId: `n${i + 1}`, text, sourceCount: 2, points: i })),
 		needsState: 'proposed',
 		needsVersion: 1,
 	});
@@ -120,6 +121,15 @@ await play(async () => {
 	// ---- step 7: the group writes
 	await goTo(7);
 	await noa.getByTestId('needs-speaker').waitFor();
+	const first = (page, id) => page.getByTestId(id).locator('li').first();
+	const topNeed = NEEDS[NEEDS.length - 1];
+	await sees(
+		first(noa, 'needs-priority'),
+		topNeed,
+		'the phone lists the most important need first',
+	);
+	await sees(first(teacher, 'stage-priorities'), topNeed, 'and so does the stage');
+	await Promise.all([shot(noa, '7-phone-talk'), shot(teacher, '7-teacher-talk')]);
 	await primary();
 	await sees(noa.getByTestId('ours-pen'), 'מי כותב ראשון', 'the group asks who writes first');
 	await Promise.all([shot(noa, '7-phone-who-first'), shot(teacher, '7-teacher-empty')]);
@@ -157,6 +167,9 @@ await play(async () => {
 		),
 	);
 	await sees(reader.getByTestId('ours-pen'), 'העט אצל', 'a reader sees who has the pen');
+	await reader.getByTestId('ours-check').click();
+	await reader.getByTestId('ours-match').waitFor({ timeout: CHECK_TIMEOUT_MS });
+	await sees(reader.getByTestId('ours-match'), '%', 'a reader checks too, and sees the match');
 	await shot(reader, '7-phone-reader');
 
 	await noa.getByTestId('ours-send').click();

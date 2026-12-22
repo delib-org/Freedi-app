@@ -21,7 +21,7 @@ vi.mock('../resilientListeners', () => ({ resilientOnSnapshot: vi.fn() }));
 vi.mock('../user', () => ({ getUserState: () => ({ user: null }), ensureUser: vi.fn() }));
 vi.mock('../i18n', () => ({
 	applyStatementLanguage: vi.fn(),
-	releaseForcedLanguage: vi.fn(),
+	releaseLessonLanguage: vi.fn(),
 	t: (key: string) => key,
 }));
 vi.mock('../admin', () => ({ checkAdminStatus: vi.fn(), isAdmin: () => false }));

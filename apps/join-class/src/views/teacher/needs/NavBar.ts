@@ -24,6 +24,8 @@ export interface NavBarAttrs {
 	counts: ClassCounts | null;
 	/** The step whose card is open, or null. */
 	peeked: number | null;
+	/** The lesson's language, if the teacher set one. */
+	language: string | undefined;
 	onShowQr: () => void;
 }
 
@@ -133,7 +135,7 @@ function controls(attrs: NavBarAttrs): m.Children {
 
 export const NavBar: m.Component<NavBarAttrs> = {
 	view({ attrs }) {
-		const { game, status, peeked, onShowQr } = attrs;
+		const { game, status, peeked, language, onShowQr } = attrs;
 		const ended = status === 'ended';
 		const held = ended || status === 'paused';
 
@@ -152,6 +154,7 @@ export const NavBar: m.Component<NavBarAttrs> = {
 				m(MoreMenu, {
 					mainId: game.mainId,
 					status,
+					language,
 					onShowQr,
 					canSeatAgain: !held && stepAt(game)?.type === 'seating' && game.groups.length > 0,
 					canMixAgain: !held && stepAt(game)?.type === 'needsPick' && game.needs.length > 0,

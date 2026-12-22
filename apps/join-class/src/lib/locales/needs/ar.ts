@@ -69,7 +69,6 @@ const words: Record<string, string> = {
 	'needs.pick.replace': 'اختيار إضافي يحل محل المكان {{n}}',
 	'needs.pick.done': 'اخترتم. يمكن التغيير حتى ينتهي الوقت',
 	'needs.pick.mine': 'كتبتها',
-	'needs.pick.up': 'رفع مكان واحد',
 	'needs.pick.place': 'المكان {{n}}',
 	'needs.late.lead_two': 'أجيبوا عن سؤالين وانضموا إلى مجموعة.',
 	'needs.late.pick': 'هذه هي الحاجات التي كتبها الصف. اختاروا الـ{{n}} الأهم لكم، حسب الترتيب.',
@@ -87,7 +86,6 @@ const words: Record<string, string> = {
 	'needs.ours.checking': 'نفحص…',
 	'needs.ours.check_failed': 'لم ننجح في الفحص. يمكن الإرسال بدون فحص',
 	'needs.ours.answers': 'يلبّي {{n}} من {{total}} احتياجات',
-	'needs.ours.missing': 'ما زال بدون تلبية:',
 	'needs.ours.stale': 'تغيّر النص. افحصوا مرة أخرى',
 	'needs.ours.send': 'إرسال اقتراحنا',
 	'needs.ours.sent_more': 'أُرسل. ما زال يمكن تحسينه',
@@ -113,6 +111,12 @@ const words: Record<string, string> = {
 	'needs.results.winner': 'الاقتراح الفائز',
 	'needs.results.no_winner': 'لم تكن مقارنة، لذلك لا يوجد اقتراح فائز',
 	'needs.results.talk': 'نتحدث الآن في الصف عن الاحتياج الأصعب تلبيةً:',
+	'needs.pick.move': 'تغيير المكان: بالسحب أو بأسهم لوحة المفاتيح',
+	'needs.pick.drag': 'اسحبوا لتغيير الترتيب',
+	'needs.priority.title': 'حاجات الصف، من الأهم',
+	'needs.ours.match': 'توافق بنسبة {{p}}% مع حاجات الصف',
+	'needs.ours.yes': 'تمت تلبيتها',
+	'needs.ours.not_yet': 'ليس بعد',
 };
 
 export default words;

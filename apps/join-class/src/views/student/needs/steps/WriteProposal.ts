@@ -46,7 +46,7 @@ import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
  * The writing part of step 7 (S7b): one text for the group. Whoever holds the pen writes; the
- * others read it as it is written. It is checked as often as they like, sent by a button, and
+ * others read it as it is written. Anyone checks it as often as they like, it is sent by a button, and
  * open to improve until the time ends. A draft that was never sent is taken by the server.
  */
 
@@ -290,11 +290,10 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 			}),
 			proposalCheck({
 				view: checkView(state.proposal.value?.check, text, game),
-				total: game.needs.length,
 				needs: game.needs,
 				checking: state.pressed === 'check',
-				onCheck:
-					pen === 'mine' && !over && isSendable(text, game) ? () => void check(state) : undefined,
+				onCheck: !loading && isSendable(text, game) ? () => void check(state) : undefined,
+				over,
 			}),
 		]);
 	},

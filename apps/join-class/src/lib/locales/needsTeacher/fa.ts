@@ -136,6 +136,12 @@ const words: Record<string, string> = {
 	'needs.sheet.hide_proposal': 'پنهان کردن پیشنهاد از کلاس',
 	'needs.sheet.show_proposal': 'برگرداندن پیشنهاد',
 	'needs.texts.proposals': 'پیشنهادهای گروه‌ها',
+	'needs.join.address': 'به این نشانی بروید',
+	'needs.late.close': 'بستن کد بزرگ',
+	'needs.stage.not_yet': 'هنوز منتظریم:',
+	'needs.stage.all_wrote': 'همه نوشتند',
+	'needs.more.language': 'زبان کلاس',
+	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
 };
 
 export default words;

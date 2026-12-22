@@ -80,16 +80,85 @@ async function classWrites() {
 }
 const NAMES = ['נועה', 'אבי', 'דנה', 'עומר'];
 
+/** Drags a pick by its handle onto another pick's place. */
+async function dragPick(page, from, to) {
+	const grips = page.getByTestId('need-grip');
+	const [start, end] = [await grips.nth(from).boundingBox(), await grips.nth(to).boundingBox()];
+	const x = start.x + start.width / 2;
+	await page.mouse.move(x, start.y + start.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(x, end.y + end.height / 2 + Math.sign(to - from) * 6, { steps: 8 });
+	await page.waitForTimeout(MOTION_MS);
+	await shot(page, '6-phone-dragging');
+	await page.mouse.up();
+}
+
+/** The language of the class, and one student's own. */
+async function languages(teacher, noa, avi) {
+	const pick = async (value) => {
+		await teacher.getByTestId('needs-more').click();
+		await teacher.getByTestId('needs-class-language').selectOption(value);
+		await shot(teacher, `1-teacher-language-${value}`);
+		await teacher.keyboard.press('Escape');
+	};
+	const isIn = (page, lang) =>
+		page
+			.waitForFunction((want) => document.documentElement.lang === want, lang)
+			.then(
+				() => true,
+				() => false,
+			);
+	await pick('ar');
+	check(
+		'every phone follows the language of the class',
+		(await isIn(noa, 'ar')) && (await isIn(avi, 'ar')),
+	);
+	await avi.locator('.language-button__select').selectOption('en');
+	check('a student changes it for themselves', await isIn(avi, 'en'));
+	await shot(avi, '1-phone-english');
+	await pick('he');
+	check('the class goes back to Hebrew', await isIn(noa, 'he'));
+	check('but for the student who chose', await isIn(avi, 'en'));
+	await avi.locator('.language-button__select').selectOption('he');
+	await isIn(avi, 'he');
+	await shot(avi, '1-phone-waiting');
+}
+
+/** The small code opens the large one, with the class code and the address. */
+async function largeCode(teacher) {
+	await teacher.getByTestId('needs-late').click();
+	await sees(
+		teacher.getByTestId('needs-join'),
+		'class.wizcol.com',
+		'the small code opens the large one',
+	);
+	await teacher.waitForTimeout(MOTION_MS);
+	await shot(teacher, '4-teacher-large-code');
+	const [panel, bar] = [
+		await teacher.getByTestId('needs-join').boundingBox(),
+		await teacher.getByTestId('needs-bar').boundingBox(),
+	];
+	check(
+		'the large code fits above the bar',
+		(await noOverflow(teacher)) && panel.y + panel.height <= bar.y,
+		`${Math.round(panel.y + panel.height)} of ${Math.round(bar.y)}`,
+	);
+	await teacher.getByTestId('needs-late').click();
+	await teacher.getByTestId('needs-join').waitFor({ state: 'hidden' });
+}
+
 await play(async () => {
 	const teacher = await openTeacher();
 	const primary = () => teacher.getByTestId('needs-primary').click();
 	const status = teacher.getByTestId('needs-status');
 	const phones = await Promise.all(NAMES.map(joinPhone));
 	const [noa, avi, dana, omer] = phones;
+	await languages(teacher, noa, avi);
 	await primary();
 	await sees(stepOnPhone(noa), 'בחירת צד', 'the class comes to the side');
 	await primary();
 	await Promise.all(phones.map((page) => page.getByTestId('needs-group').waitFor()));
+	await largeCode(teacher);
 	await primary();
 
 	// ---- step 5: each student writes a need
@@ -112,7 +181,8 @@ await play(async () => {
 	await sees(avi.getByTestId('needs-write-state'), 'נשלח', 'and other words are taken');
 	await dana.getByTestId('need-text').fill('שיהיה תור הוגן למגרש');
 	await classWrites();
-	await sees(teacher.getByTestId('needs-sent'), '22', 'the stage counts the needs');
+	await sees(teacher.getByTestId('needs-sent'), '22/24', 'the stage counts the needs of the class');
+	await sees(teacher.getByTestId('needs-not-yet'), 'עומר', 'and names who did not write');
 	await sees(status, '22 מתוך 24', 'and so does the bar');
 	await Promise.all([shot(teacher, '5-teacher'), shot(noa, '5-phone-sent')]);
 
@@ -172,6 +242,12 @@ await play(async () => {
 	await rows(noa).nth(4).click();
 	await noa.getByTestId('pick-confirm').click();
 	await sees(noa.getByTestId('needs-pick-state'), 'בחרתם', 'three are picked');
+	const textAt = (n) => rows(noa).nth(n).locator('.needs-pick__text').textContent();
+	const third = await textAt(2);
+	await dragPick(noa, 2, 0);
+	await noa.waitForTimeout(MOTION_MS);
+	check('a pick is dragged to the top', (await textAt(0)) === third);
+	await noa.waitForTimeout(MOTION_MS * 3);
 	const top = await rows(noa).first().textContent();
 	await noa.reload({ waitUntil: 'domcontentloaded' });
 	await noa.getByTestId('needs-pick-state').waitFor();

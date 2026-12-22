@@ -10,6 +10,32 @@
 	line-height: 1;
 }
 
+.needs-waited {
+	display: grid;
+	justify-items: center;
+	gap: max(8px, calc(12 * var(--u)));
+	inline-size: 100%;
+
+	&__names {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: max(6px, calc(10 * var(--u)));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		padding: max(4px, calc(6 * var(--u))) max(12px, calc(18 * var(--u)));
+		border-radius: 999px;
+		background: var(--ng-card);
+		color: var(--ng-card-ink);
+		font-size: max(17px, calc(22 * var(--u)));
+		font-weight: 600;
+	}
+}
+
 .needs-choices {
 	display: flex;
 	flex-wrap: wrap;

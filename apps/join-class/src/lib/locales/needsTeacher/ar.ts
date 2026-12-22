@@ -131,6 +131,12 @@ const words: Record<string, string> = {
 	'needs.sheet.hide_proposal': 'إخفاء الاقتراح عن الصف',
 	'needs.sheet.show_proposal': 'إعادة الاقتراح إلى الصف',
 	'needs.texts.proposals': 'اقتراحات المجموعات',
+	'needs.join.address': 'ادخلوا إلى العنوان',
+	'needs.late.close': 'إغلاق الرمز الكبير',
+	'needs.stage.not_yet': 'ما زلنا ننتظر:',
+	'needs.stage.all_wrote': 'الجميع كتبوا',
+	'needs.more.language': 'لغة الصف',
+	'needs.more.language_own': 'كل طالب يختار بنفسه',
 };
 
 export default words;

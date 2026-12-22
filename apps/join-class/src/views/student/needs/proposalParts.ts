@@ -2,8 +2,9 @@ import m from 'mithril';
 import type { ClassNeed } from '@freedi/shared-types';
 import '@/styles/needs/ours.scss';
 import { t } from '@/lib/i18n';
+import { percent } from '@/lib/needs/proposalView';
 import type { CheckView } from '@/lib/needs/proposalView';
-import { needNumber } from './pickList';
+import { priorityList } from './priorityList';
 
 /** The two cards of the group's writing screen: the text, and which needs it answers. */
 
@@ -85,21 +86,12 @@ export function proposalBox(attrs: ProposalBoxAttrs): m.Vnode {
 export interface ProposalCheckAttrs {
 	/** Null before the first check. */
 	view: CheckView | null;
-	total: number;
 	needs: readonly ClassNeed[];
 	checking: boolean;
-	/** Only the one who writes checks, and only a text that could be sent. */
+	/** Anyone in the group checks. Absent while the text could not be sent: the button waits. */
 	onCheck?: () => void;
-}
-
-function circle(need: ClassNeed, { answered, isStale }: CheckView): m.Vnode {
-	const yes = answered.includes(need);
-
-	return m(
-		'li.needs-circles__one',
-		{ key: need.needId, class: yes && !isStale ? 'needs-circles__one--yes' : '' },
-		needNumber(need.needId),
-	);
+	/** The time is over: nothing is checked any more. */
+	over: boolean;
 }
 
 /** The answer comes under the button, where a small phone does not show it. */
@@ -108,47 +100,33 @@ function showAnswer({ dom }: m.VnodeDOM): void {
 	dom.scrollIntoView?.({ block: 'end', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-function checked(view: CheckView, { needs, total, onCheck }: ProposalCheckAttrs): m.Children {
+function checked(view: CheckView, { needs, over }: ProposalCheckAttrs): m.Children {
 	const attrs = {
 		role: 'status',
 		'data-testid': 'ours-coverage',
-		oncreate: onCheck ? showAnswer : undefined,
+		oncreate: over ? undefined : showAnswer,
 	};
+	if (view.isStale) {
+		return m('.needs-check__result', attrs, m('p.needs-check__count', t('needs.ours.stale')));
+	}
 
 	return m('.needs-check__result', attrs, [
 		m(
-			'p.needs-check__count',
-			view.isStale
-				? t('needs.ours.stale')
-				: t('needs.ours.answers', { n: view.answered.length, total }),
+			'p.needs-check__match',
+			{ 'data-testid': 'ours-match' },
+			t('needs.ours.match', { p: percent(view.share) }),
 		),
-		// The sentence under the circles says the same in words.
-		m(
-			'ul.needs-circles',
-			{ 'aria-hidden': 'true' },
-			needs.map((need) => circle(need, view)),
-		),
-		view.isStale || view.missing.length === 0
-			? null
-			: m('.needs-check__missing', [
-					m('p', t('needs.ours.missing')),
-					m(
-						'ul',
-						view.missing.map(({ needId, text }) =>
-							m('li', { key: needId, dir: 'auto' }, `${needNumber(needId)}. ${text}`),
-						),
-					),
-				]),
+		m('p', t('needs.ours.answers', { n: view.answered.length, total: needs.length })),
 	]);
 }
 
 export function proposalCheck(attrs: ProposalCheckAttrs): m.Children {
-	const { view, checking, onCheck } = attrs;
-	if (!view && !checking && !onCheck) return null;
+	const { view, needs, checking, onCheck, over } = attrs;
 
 	return m('section.needs-check', [
-		onCheck || checking
-			? m(
+		over
+			? null
+			: m(
 					'button.btn.btn--secondary',
 					{
 						type: 'button',
@@ -157,9 +135,9 @@ export function proposalCheck(attrs: ProposalCheckAttrs): m.Children {
 						onclick: onCheck,
 					},
 					t(checking ? 'needs.ours.checking' : 'needs.ours.check'),
-				)
-			: null,
+				),
 		// Made anew by each check, so each answer comes into view.
 		view && !checking ? checked(view, attrs) : null,
+		priorityList({ needs, answered: view && !view.isStale ? view.answered : undefined }),
 	]);
 }

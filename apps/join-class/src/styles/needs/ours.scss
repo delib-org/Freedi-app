@@ -1,6 +1,6 @@
 // =============================================================================
 // Needs game — the phone's writing of the group's proposal: the text with its
-// word count, and the circles of the needs it answers.
+// word count, and how much of the class's needs it answers.
 // =============================================================================
 
 @use '../look-scope' as *;
@@ -120,42 +120,9 @@
 		font-weight: 700;
 	}
 
-	&__missing {
-		font-size: var(--font-size-base);
-		line-height: 1.4;
-
-		ul {
-			margin: 4px 0 0;
-			padding: 0;
-			list-style: none;
-		}
-	}
-}
-
-.needs-circles {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-
-	&__one {
-		display: grid;
-		place-items: center;
-		box-sizing: border-box;
-		inline-size: 36px;
-		block-size: 36px;
-		border: 2px dashed currentColor;
-		border-radius: 50%;
-		font-size: 17px;
+	&__match {
+		font-size: var(--font-size-xl);
 		font-weight: 700;
-
-		&--yes {
-			border-style: solid;
-			background: var(--ink);
-			color: var(--paper);
-		}
 	}
 }
 
@@ -170,10 +137,4 @@
 
 #{$night} .needs-check {
 	@include night.night-panel;
-}
-
-#{$night} .needs-circles__one--yes {
-	border-color: var(--night-green);
-	background: var(--night-green);
-	color: var(--night-orb-ink);
 }
