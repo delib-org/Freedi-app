@@ -6,10 +6,10 @@ import { classState } from '@/lib/classroom/classState';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { partAt } from '@/lib/needs/gameState';
-import { watchStageCounts } from '@/lib/needs/stageCounts';
+import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { rawNeeds, unassignedOf } from '@/lib/needs/rawNeeds';
-import { whoWrote } from '@/lib/needs/whoWrote';
-import type { WroteView } from '@/lib/needs/whoWrote';
+import { whoDid } from '@/lib/needs/whoDid';
+import type { DoneView } from '@/lib/needs/whoDid';
 import { NeedSheet, UNASSIGNED } from './NeedSheet';
 import { isMoving } from './gameActions';
 import { mixAgain, pickNeedsByHand, writeMore } from './needsActions';
@@ -17,32 +17,37 @@ import type { StageAttrs } from './stages';
 
 /**
  * Steps 5 and 6 on the stage: how many needs came, the mix, the teacher's look at the class's
- * needs, and the pick. While they write, the names still waited for are shown; a sentence shows
- * only when the teacher opens it, and never with a name.
+ * needs, and the pick. While they write or pick, the names still waited for are shown; a sentence
+ * shows only when the teacher opens it, and never with a name.
  */
 
 const count = (): string => String(rawNeeds.all?.length ?? '…');
 
+const doneOf = (uids: readonly string[]): DoneView =>
+	whoDid(classState.rosterLoaded ? rosterStudents(classState.roster) : null, uids);
+
+const waitedNames = ({ missing }: DoneView): m.Vnode =>
+	m(
+		'ul.needs-waited__names',
+		missing.map((name) => m('li', m('bdi', name))),
+	);
+
 /** Who the class still waits for, by name. */
-function notYet({ total, missing }: WroteView): m.Children {
-	if (!total) return null;
-	if (missing.length === 0) return m('p.needs-line', t('needs.stage.all_wrote'));
+function notYet(wrote: DoneView): m.Children {
+	if (!wrote.total) return null;
+	if (wrote.missing.length === 0) return m('p.needs-line', t('needs.stage.all_wrote'));
 
 	return m('.needs-waited', { 'data-testid': 'needs-not-yet' }, [
 		m('p.needs-line', t('needs.stage.not_yet')),
-		m(
-			'ul.needs-waited__names',
-			missing.map((name) => m('li', { dir: 'auto' }, name)),
-		),
+		waitedNames(wrote),
 	]);
 }
 
 /** The writing part of step 5. */
 export const WriteStage: m.Component<StageAttrs> = {
 	view() {
-		const students = classState.rosterLoaded ? rosterStudents(classState.roster) : null;
-		const wrote = whoWrote(students, rawNeeds.all ?? []);
-		const share = wrote.total === null ? count() : `${wrote.sent}/${wrote.total}`;
+		const wrote = doneOf((rawNeeds.all ?? []).map(({ need }) => need.uid));
+		const share = wrote.total === null ? count() : `${wrote.done}/${wrote.total}`;
 
 		return [
 			m('p.needs-question', t('needs.write.prompt')),
@@ -208,6 +213,31 @@ interface PickState {
 	stop: () => void;
 }
 
+/**
+ * How many of the class picked, and who did not yet. Nothing until both lists are read. Small: the
+ * needs above it take most of the stage, and the names must still show over the bar.
+ */
+function pickProgress(): m.Children {
+	if (!stageCounts.pickedUids) return null;
+	const picked = doneOf(stageCounts.pickedUids);
+	if (!picked.total) return null;
+
+	const all = picked.missing.length === 0;
+
+	return [
+		m('p.needs-line', [
+			m(
+				'strong',
+				{ role: 'status', 'data-testid': 'needs-picked' },
+				t('needs.status.pick', { k: picked.done, n: picked.total }),
+			),
+			' · ',
+			t(all ? 'needs.stage.all_picked' : 'needs.stage.not_picked'),
+		]),
+		all ? null : m('div', { 'data-testid': 'needs-not-yet' }, waitedNames(picked)),
+	];
+}
+
 /** The needs while each student picks on their own phone. */
 const PickStage: m.Component<StageAttrs, PickState> = {
 	oninit({ attrs, state }) {
@@ -227,7 +257,10 @@ const PickStage: m.Component<StageAttrs, PickState> = {
 					m('li', { key: need.needId }, m('.needs-board__card', needCard(need))),
 				),
 			),
-			m('p.needs-line', t('needs.stage.points', { a: points[0], b: points[1], c: points[2] })),
+			m('.needs-waited.needs-waited--small', [
+				m('p.needs-line', t('needs.stage.points', { a: points[0], b: points[1], c: points[2] })),
+				pickProgress(),
+			]),
 		];
 	},
 };

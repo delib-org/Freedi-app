@@ -145,6 +145,8 @@ const words: Record<string, string> = {
 	'needs.late.close': 'Großen Code schließen',
 	'needs.stage.not_yet': 'Es fehlen noch:',
 	'needs.stage.all_wrote': 'Alle haben geschrieben',
+	'needs.stage.not_picked': 'Es fehlen noch:',
+	'needs.stage.all_picked': 'Alle haben gewählt',
 	'needs.more.language': 'Sprache der Klasse',
 	'needs.more.language_own': 'Jede Person wählt selbst',
 };

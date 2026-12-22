@@ -140,6 +140,8 @@ const words: Record<string, string> = {
 	'needs.late.close': 'بستن کد بزرگ',
 	'needs.stage.not_yet': 'هنوز منتظریم:',
 	'needs.stage.all_wrote': 'همه نوشتند',
+	'needs.stage.not_picked': 'هنوز منتظریم:',
+	'needs.stage.all_picked': 'همه انتخاب کردند',
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
 };
