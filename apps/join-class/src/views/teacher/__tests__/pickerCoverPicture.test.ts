@@ -9,6 +9,7 @@ import type { PlanRow } from '@/lib/planTree';
  * it has one (Trello uN2nIiDM), the drawn shapes otherwise.
  */
 
+vi.mock('@/lib/firebase', () => ({}));
 vi.mock('@/lib/i18n', () => ({ t: (key: string): string => key, getLang: () => 'he' }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: null }) }));

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ClassGame } from '@freedi/shared-types';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
 import { goKeyOf } from '../LessonRow';
 import { planFactsOf, playableGameIdOf } from '../planRowFacts';
+
+vi.mock('@/lib/firebase', () => ({}));
 
 const game = (snapshot: ClassGame['snapshot'], removedAt?: number): ClassGame => ({
 	gameId: 'g',

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
 import { refusesStart } from '../classFormState';
 import { planStateOf } from '../planReadinessView';
 import { startFailureOf } from '../startFailure';
+
+vi.mock('@/lib/firebase', () => ({}));
 
 describe('the start form and a plan that is not ready', () => {
 	it('refuses a needs game that still lacks something', () => {
