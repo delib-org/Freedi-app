@@ -115,6 +115,8 @@ export const ClassGameSettingsSchema = object({
 	classGameKind: optional(string()),
 	/** Needs game: words a group proposal may hold (45 when absent). Named apart from `proposalLimit` (proposals per student). */
 	proposalMaxWords: optional(number()),
+	/** Needs game: seconds one student holds the pen (90 when absent, 0 = no limit). */
+	penSeconds: optional(number()),
 	/** Needs game: "יעד הכיתה", 0..1 (0.8 when absent). */
 	goalShare: optional(number()),
 });

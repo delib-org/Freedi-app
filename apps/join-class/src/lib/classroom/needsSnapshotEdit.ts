@@ -32,6 +32,7 @@ export function needsSnapshot(language?: string): ClassGameSnapshot {
 			tableSize: rules.tableSize,
 			speakSeconds: rules.speakSeconds,
 			proposalMaxWords: rules.proposalMaxWords,
+			penSeconds: rules.penSeconds,
 			goalShare: rules.goalShare,
 		},
 		steps: defaultNeedsSteps(rules),
@@ -43,13 +44,15 @@ export interface NeedsRulesPatch {
 	tableSize?: number;
 	speakSeconds?: number;
 	proposalMaxWords?: number;
+	/** Seconds one student holds the pen; 0 = no limit. */
+	penSeconds?: number;
 	goalShare?: number;
 }
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.min(max, Math.max(min, value));
 
-/** Group size, speaking time, word limit and class goal. A value outside its bounds is brought inside. */
+/** Group size, speaking time, word limit, pen time and class goal. A value outside its bounds is brought inside. */
 export function setNeedsRules(
 	snapshot: ClassGameSnapshot,
 	patch: NeedsRulesPatch,
@@ -62,12 +65,14 @@ export function setNeedsRules(
 			clamp(patch.proposalMaxWords, MIN_PROPOSAL_WORDS, MAX_PROPOSAL_WORDS),
 		);
 	}
+	if (patch.penSeconds !== undefined) next.penSeconds = patch.penSeconds;
 	if (patch.goalShare !== undefined) next.goalShare = clamp(patch.goalShare, MIN_GOAL_SHARE, 1);
 
 	// the clamps of the plan itself decide the rest: what is stored is what the game will run
 	const rules = needsRulesOf(next);
 	next.tableSize = rules.tableSize;
 	next.speakSeconds = rules.speakSeconds;
+	next.penSeconds = rules.penSeconds;
 
 	return cleaned({ ...snapshot, settings: next });
 }

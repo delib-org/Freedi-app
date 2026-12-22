@@ -242,6 +242,10 @@ describe('needs plan (kind A, defaults)', () => {
 		expect(rules({ speakSeconds: 90 }).speakSeconds).toBe(90);
 		expect(rules({ proposalMaxWords: 1000 }).proposalMaxWords).toBe(200);
 		expect(rules({ proposalMaxWords: 60 }).proposalMaxWords).toBe(60);
+		expect(rules({}).penSeconds).toBe(90);
+		expect(rules({ penSeconds: 0 }).penSeconds).toBe(0);
+		expect(rules({ penSeconds: 3 }).penSeconds).toBe(15);
+		expect(rules({ penSeconds: 120 }).penSeconds).toBe(120);
 		expect(rules({ goalShare: 5 }).goalShare).toBe(1);
 		expect(rules({ goalShare: 0 }).goalShare).toBe(0.1);
 		expect(rules({ goalShare: 0.9 }).goalShare).toBe(0.9);

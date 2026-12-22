@@ -4,6 +4,7 @@ import {
 	NEEDS_PROPOSAL_MAX_CHARS,
 	countWords,
 	flattenWhitespace,
+	penLeftMs,
 	remaining,
 } from '@freedi/shared-types';
 import type {
@@ -18,6 +19,7 @@ import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt } from '@/lib/needs/gameState';
+import { digitsOf } from '@/lib/needs/clockView';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import { createLatestSaver } from '@/lib/needs/latestSaver';
 import type { LatestSaver } from '@/lib/needs/latestSaver';
@@ -26,6 +28,7 @@ import type { Mine } from '@/lib/needs/myDocs';
 import {
 	checkProposal,
 	claimPen,
+	passPen,
 	releasePen,
 	saveDraft,
 	sendProposal,
@@ -46,14 +49,19 @@ import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
  * The writing part of step 7 (S7b): one text for the group. Whoever holds the pen writes; the
- * others read it as it is written. Anyone checks it as often as they like, it is sent by a button, and
- * open to improve until the time ends. A draft that was never sent is taken by the server.
+ * others read it as it is written. After the time the teacher set, the pen moves to the next one
+ * by itself. Anyone checks the text as often as they like, it is sent by a button, and open to
+ * improve until the time ends. A draft that was never sent is taken by the server.
  */
 
 const SAVE_PAUSE_MS = 1_000;
 const SAVE_MAX_WAIT_MS = 3_000;
 /** Close to the end every change is saved at once: the server takes what is saved. */
 const LAST_MS = 2_000;
+/** The writer's own phone passes the pen, with the last words; the others only when it did not. */
+const PASS_GRACE_MS = 2_500;
+const PASS_AGAIN_MS = 3_000;
+const MS_PER_SECOND = 1_000;
 
 /** What the student pressed and waits for. */
 type Pressed = 'pen' | 'check' | null;
@@ -76,6 +84,10 @@ interface WriteState {
 	sender: TextSender;
 	roster: TableRosterWatch;
 	stopTicking: () => void;
+	/** When this phone last asked to pass the pen on (server ms). */
+	passedAt: number;
+	/** Since when this phone sees that the holder's time is over. */
+	penOverSince: number | null;
 }
 
 const myUid = (): string | undefined => getUserState().user?.uid;
@@ -86,6 +98,10 @@ const penNow = (state: WriteState, table: ClassTable): Pen =>
 const textOf = (state: WriteState): string => state.text ?? savedText(state.proposal.value);
 
 const leftOf = (game: ClassNeedsGame): number => remaining(game.clock, serverNow());
+
+/** What the holder of the pen has left, or null without a limit. */
+const penLeft = (game: ClassNeedsGame, table: ClassTable): number | null =>
+	penLeftMs(table, game.plan.rules, game.clock, serverNow());
 
 const isWriting = (): boolean =>
 	needsStore.game !== null && partAt(needsStore.game)?.key === NEEDS_PART.write;
@@ -135,6 +151,35 @@ const givePen = (state: WriteState): Promise<void> =>
 		'needs.write.failed',
 	);
 
+async function pass(state: WriteState, isMine: boolean): Promise<void> {
+	try {
+		if (isMine && state.text !== null) await saveDraft(state.group, state.text);
+	} catch {
+		// `saveDraft` reports it. The group goes on with what was saved a moment before.
+	}
+	try {
+		await passPen(state.group);
+	} catch (error) {
+		captureException(error, { operation: 'needsProposal.pass', mainId: state.group.mainId });
+	}
+}
+
+/** Called with every tick: moves the pen on once its holder's time is over. */
+function passWhenDue(state: WriteState, game: ClassNeedsGame, table: ClassTable): void {
+	const now = serverNow();
+	if (penLeft(game, table) !== 0 || leftOf(game) <= 0) {
+		state.penOverSince = null;
+
+		return;
+	}
+	state.penOverSince ??= now;
+	const isMine = table.writerUid === myUid();
+	if (!isMine && now - state.penOverSince < PASS_GRACE_MS) return;
+	if (now - state.passedAt < PASS_AGAIN_MS) return;
+	state.passedAt = now;
+	void pass(state, isMine);
+}
+
 const check = (state: WriteState): Promise<void> =>
 	press(state, 'check', () => checkProposal(state.group, textOf(state)), 'needs.ours.check_failed');
 
@@ -143,8 +188,14 @@ function change(state: WriteState, game: ClassNeedsGame, text: string): void {
 	state.problem = null;
 	state.sender.changed();
 	state.saver.change(text);
-	if (leftOf(game) <= LAST_MS) state.saver.flush();
+	const { table } = classState;
+	const left = table ? penLeft(game, table) : null;
+	if (Math.min(leftOf(game), left ?? Infinity) <= LAST_MS) state.saver.flush();
 }
+
+/** "1:05", or null without a limit. */
+const penClock = (left: number | null): string | null =>
+	left === null ? null : digitsOf(Math.ceil(left / MS_PER_SECOND));
 
 const doneLine = (key: string): m.Vnode =>
 	m('p.needs-done', { role: 'status', 'data-testid': 'ours-state' }, t(key));
@@ -207,8 +258,12 @@ function problemOf({ sender, problem }: WriteState): string | null {
 }
 
 /** Who writes now, for the ones who read; for the writer, that the text did not go through yet. */
-function penLine(state: WriteState, table: ClassTable, pen: Pen): string | null {
-	if (pen === 'mine') return state.unsaved ? t('needs.ours.retrying') : null;
+function penLine(state: WriteState, table: ClassTable, pen: Pen, hasLimit: boolean): string | null {
+	if (pen === 'mine') {
+		if (state.unsaved) return t('needs.ours.retrying');
+
+		return hasLimit ? t('needs.ours.pen_yours') : null;
+	}
 	if (pen !== 'held') {
 		return t(savedText(state.proposal.value) ? 'needs.ours.pen_free' : 'needs.ours.who_first');
 	}
@@ -226,6 +281,8 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 			pressed: null,
 			problem: null,
 			unsaved: false,
+			passedAt: 0,
+			penOverSince: null,
 			proposal: watchGroupProposal(group.tableId),
 			roster: watchTableRoster(group.mainId),
 			saver: createLatestSaver<string>({
@@ -254,9 +311,11 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 		state.stopTicking = everyChange(() => {
 			const { game } = needsStore;
 			if (!game || !classState.table) return '';
-			if (leftOf(game) <= LAST_MS) state.saver.flush();
+			const left = penLeft(game, classState.table);
+			if (Math.min(leftOf(game), left ?? Infinity) <= LAST_MS) state.saver.flush();
+			passWhenDue(state, game, classState.table);
 
-			return `${penNow(state, classState.table)}${leftOf(game) <= 0}`;
+			return `${penNow(state, classState.table)}${leftOf(game) <= 0}${penClock(left)}`;
 		}, m.redraw);
 	},
 	onremove({ state }) {
@@ -273,17 +332,19 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 		const over = leftOf(game) <= 0;
 		const loading = state.proposal.value === undefined;
 		const text = textOf(state);
+		const left = pen === 'mine' || pen === 'held' ? penLeft(game, table) : null;
 
 		return m(NeedsFrame, { game, action: action(state, game, pen, over) }, [
 			partMarker(NEEDS_PART.write),
 			proposalBox({
 				title: t('needs.ours.title', { group: groupName(table.nameIndex ?? 0) }),
 				text: loading ? t('needs.ours.loading') : text,
-				writes: pen === 'mine' && !over && !loading,
+				writes: pen === 'mine' && !over && !loading && left !== 0,
 				maxChars: NEEDS_PROPOSAL_MAX_CHARS,
 				words: countWords(text),
 				maxWords: maxWordsOf(game),
-				note: loading || over ? null : penLine(state, table, pen),
+				note: loading || over ? null : penLine(state, table, pen, left !== null),
+				penTime: over ? null : penClock(left),
 				problem: problemOf(state),
 				onInput: (next) => change(state, game, next),
 				onGivePen: state.pressed ? undefined : () => void givePen(state),

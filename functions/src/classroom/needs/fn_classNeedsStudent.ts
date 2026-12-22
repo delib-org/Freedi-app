@@ -13,10 +13,12 @@ import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { lateJoin } from './actions/lateJoin';
 import { checkGroupProposal } from './actions/checkProposal';
-import { claimPen, releasePen } from './actions/pen';
+import { claimPen, passPen, releasePen } from './actions/pen';
 import { sendNeed } from './actions/sendNeed';
 import { sendProposal } from './actions/sendProposal';
 import { nudge } from './nudge';
+
+const PEN_ACTIONS = { claimPen, releasePen, passPen };
 
 type StudentResponse = ClassNeedsResponse | ClassNeedsCheckResponse;
 
@@ -50,10 +52,11 @@ export async function needsStudent(
 			);
 		}
 		case 'claimPen':
-		case 'releasePen': {
+		case 'releasePen':
+		case 'passPen': {
 			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), now: now() };
 
-			return (req.action === 'claimPen' ? claimPen : releasePen)(firestore, uid, press);
+			return PEN_ACTIONS[req.action](firestore, uid, press);
 		}
 		default:
 			throw new ClassroomError('invalid-argument', 'Unknown game action');

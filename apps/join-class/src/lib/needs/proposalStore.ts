@@ -35,6 +35,10 @@ export const claimPen = (group: GroupKey): Promise<ClassNeedsResponse> =>
 export const releasePen = (group: GroupKey): Promise<ClassNeedsResponse> =>
 	classNeedsStudent({ action: 'releasePen', ...group });
 
+/** The holder's time is over. */
+export const passPen = (group: GroupKey): Promise<ClassNeedsResponse> =>
+	classNeedsStudent({ action: 'passPen', ...group });
+
 /** Which needs the text answers. The answer reaches the whole group on the proposal's doc. */
 export const checkProposal = (group: GroupKey, text: string): Promise<ClassNeedsResponse> =>
 	classNeedsStudent({ action: 'check', ...group, body: textBody(text) });

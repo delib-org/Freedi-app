@@ -3,10 +3,10 @@ import { t } from '@/lib/i18n';
 import { rulesShown } from '../planNeedsSettings';
 import { languageField } from '../PlanPartLook';
 import { lookControl } from '../planLook';
-import { renderRulesFields } from './rulesFields';
+import { penTimeLabel, renderRulesFields } from './rulesFields';
 
 /**
- * The game's rules at the end of the last step: three facts that can be left as they are, and
+ * The game's rules at the end of the last step: four facts that can be left as they are, and
  * "שינוי" for who wants others. The language and the look of the students' screens wait there too.
  */
 
@@ -20,11 +20,12 @@ export function resetRulesLine(): void {
 }
 
 function facts(): string[] {
-	const { tableSize, proposalMaxWords, goalShare } = rulesShown();
+	const { tableSize, proposalMaxWords, penSeconds, goalShare } = rulesShown();
 
 	return [
 		t('needsEditor.rules.group', { n: tableSize }),
 		t('needsEditor.rules.words', { n: proposalMaxWords ?? 0 }),
+		t('needsEditor.rules.pen', { time: penTimeLabel(penSeconds ?? 0) }),
 		t('needsEditor.rules.goal', { n: Math.round(goalShare * PERCENT) }),
 	];
 }

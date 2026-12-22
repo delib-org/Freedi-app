@@ -41,6 +41,8 @@ export const MAX_SPEAK_SECONDS = 300;
 export const MIN_PROPOSAL_WORDS = 5;
 export const MAX_PROPOSAL_WORDS = 200;
 export const MIN_GOAL_SHARE = 0.1;
+export const MIN_PEN_SECONDS = 15;
+export const MAX_PEN_SECONDS = 900;
 
 type SnapshotStep = NonNullable<ClassGameSnapshot['steps']>[number];
 
@@ -55,6 +57,15 @@ function secondsOr(value: unknown, fallback: number): number {
 	return typeof value === 'number' && Number.isFinite(value) && value >= MIN_PART_SECONDS
 		? Math.min(MAX_PART_SECONDS, Math.round(value))
 		: fallback;
+}
+
+/** Seconds with the pen; 0 is the teacher's "no limit". */
+function penSecondsOf(value: number | undefined): number {
+	if (value === 0) return 0;
+
+	return Math.round(
+		clampNumber(value, MIN_PEN_SECONDS, MAX_PEN_SECONDS, NEEDS_DEFAULT_RULES.penSeconds ?? 0),
+	);
 }
 
 /** Rules of kind A: the settings the teacher may change, clamped; the rest are fixed. */
@@ -85,6 +96,7 @@ export function needsRulesOf(settings: ClassGameSnapshot['settings']): GameRules
 				NEEDS_DEFAULT_RULES.proposalMaxWords ?? MIN_PROPOSAL_WORDS,
 			),
 		),
+		penSeconds: penSecondsOf(settings.penSeconds),
 		goalShare: clampNumber(settings.goalShare, MIN_GOAL_SHARE, 1, NEEDS_DEFAULT_RULES.goalShare),
 	};
 }

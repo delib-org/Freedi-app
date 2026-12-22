@@ -41,6 +41,19 @@
 		font-weight: 600;
 	}
 
+	&__pen-line {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	&__time {
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
 	&__area,
 	&__text {
 		box-sizing: border-box;

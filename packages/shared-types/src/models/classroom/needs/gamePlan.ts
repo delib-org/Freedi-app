@@ -110,6 +110,8 @@ export const GameRulesSchema = object({
 	goalShare: number(),
 	/** Kind A only. */
 	proposalMaxWords: optional(number()),
+	/** How long one student holds the pen before it moves on. 0 or absent: no limit. */
+	penSeconds: optional(number()),
 	/** Kind B only. */
 	budgetTotal: optional(number()),
 	budgetUnit: optional(string()),
@@ -135,6 +137,7 @@ export const NEEDS_DEFAULT_RULES: GameRules = {
 	dealtCount: 3,
 	goalShare: 0.8,
 	proposalMaxWords: 45,
+	penSeconds: 90,
 };
 
 /** The fit range of a lesson, in minutes (planning IA A5). */

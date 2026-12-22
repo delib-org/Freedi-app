@@ -47,6 +47,7 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.rules.title': 'قاعده‌ها، می‌شود همین‌طور بماند:',
 	'needsEditor.rules.group': '{{n}} دانش‌آموز در گروه',
 	'needsEditor.rules.words': 'تا {{n}} واژه برای پیشنهاد',
+	'needsEditor.rules.pen': 'قلم برای هر دانش‌آموز: {{time}}',
 	'needsEditor.rules.goal': 'هدف کلاس: {{n}}٪',
 	'needsEditor.rules.change': 'تغییر',
 	'needsEditor.rules.close': 'بستن',

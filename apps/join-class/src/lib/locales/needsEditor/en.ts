@@ -47,6 +47,7 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.rules.title': 'Rules, fine to leave as they are:',
 	'needsEditor.rules.group': '{{n}} students in a group',
 	'needsEditor.rules.words': 'Up to {{n}} words for a proposal',
+	'needsEditor.rules.pen': 'Pen for each student: {{time}}',
 	'needsEditor.rules.goal': 'Class goal: {{n}}%',
 	'needsEditor.rules.change': 'Change',
 	'needsEditor.rules.close': 'Close',

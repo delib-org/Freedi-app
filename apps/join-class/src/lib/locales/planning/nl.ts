@@ -41,6 +41,11 @@ const planning: Record<string, string> = {
 	'plan.rules.max_words': 'Woordlimiet voor een voorstel',
 	'plan.rules.max_words_help': 'Een langer voorstel wordt niet opgeslagen.',
 	'plan.rules.words': '{{n}} woorden',
+	'plan.rules.pen_time': 'Tijd met de pen per leerling',
+	'plan.rules.pen_time_help':
+		'Als de tijd om is, gaat de pen naar de volgende leerling van de groep.',
+	'plan.rules.pen_no_limit': 'Geen limiet',
+	'plan.rules.minutes': '{{n}} minuten',
 	'plan.rules.goal': 'Klasdoel',
 	'plan.rules.goal_help': 'Klasdoel: het beste voorstel haalt {{n}}% van de behoeftepunten',
 	'plan.steps.length': 'Lengte van de stap',

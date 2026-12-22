@@ -21,6 +21,8 @@ export interface ProposalBoxAttrs {
 	maxWords: number;
 	/** Who writes now. */
 	note: string | null;
+	/** How long they still have the pen, "1:05"; null without a limit. */
+	penTime: string | null;
 	/** An i18n key. */
 	problem: string | null;
 	onInput: (text: string) => void;
@@ -48,14 +50,32 @@ function box({ text, writes, maxChars, onInput }: ProposalBoxAttrs): m.Vnode {
 }
 
 export function proposalBox(attrs: ProposalBoxAttrs): m.Vnode {
-	const { title, writes, words, maxWords, note, problem, onGivePen } = attrs;
+	const { title, writes, words, maxWords, note, penTime, problem, onGivePen } = attrs;
 	const tooLong = words > maxWords;
 
 	return m('section.needs-ours', [
 		writes
 			? m('label.needs-ours__title', { for: BOX_ID, dir: 'auto' }, title)
 			: m('h1.needs-ours__title', { dir: 'auto' }, title),
-		note ? m('p.needs-ours__note', { role: 'status', 'data-testid': 'ours-pen' }, note) : null,
+		// The time is apart from the words, so a screen reader hears who writes and not each second.
+		note || penTime
+			? m('.needs-ours__pen-line', [
+					note
+						? m('p.needs-ours__note', { role: 'status', 'data-testid': 'ours-pen' }, note)
+						: null,
+					penTime
+						? m(
+								'p.needs-ours__time',
+								{
+									role: 'timer',
+									'data-testid': 'pen-time',
+									'aria-label': t('needs.ours.pen_time'),
+								},
+								m('bdi', { dir: 'ltr' }, penTime),
+							)
+						: null,
+				])
+			: null,
 		[box(attrs)],
 		m('.needs-ours__foot', [
 			m(

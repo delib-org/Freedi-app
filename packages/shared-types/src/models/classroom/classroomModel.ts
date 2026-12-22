@@ -177,6 +177,8 @@ export const ClassTableSchema = object({
 	 * Absent = the pen is free. Server-written; cleared when the table enters write or rate.
 	 */
 	writerUid: optional(string()),
+	/** Needs game: how far into the part (ms) the writer got the pen. See needs/pen.ts. Server-written. */
+	writerFromMs: optional(number()),
 	/** Proposals, at `write`: tablemates who sent a proposal or passed. Absent = nobody yet. Server-written. */
 	writtenUids: optional(array(string())),
 	/**

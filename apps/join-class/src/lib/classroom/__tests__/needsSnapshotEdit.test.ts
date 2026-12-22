@@ -12,6 +12,7 @@ describe('needsSnapshot', () => {
 			tableSize: 3,
 			speakSeconds: 60,
 			proposalMaxWords: 45,
+			penSeconds: 90,
 			goalShare: 0.8,
 		});
 		expect(snapshot.steps).toEqual(defaultNeedsSteps());
@@ -43,6 +44,11 @@ describe('setNeedsRules', () => {
 
 		expect(next.settings.proposalMaxWords).toBe(200);
 		expect(next.settings.goalShare).toBe(1);
+	});
+
+	it('keeps a pen time, and "no limit"', () => {
+		expect(setNeedsRules(needsSnapshot(), { penSeconds: 120 }).settings.penSeconds).toBe(120);
+		expect(setNeedsRules(needsSnapshot(), { penSeconds: 0 }).settings.penSeconds).toBe(0);
 	});
 
 	it('does not touch the input', () => {
