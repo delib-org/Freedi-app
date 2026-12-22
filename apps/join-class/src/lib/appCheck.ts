@@ -1,8 +1,7 @@
 import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
-import type { AppCheck } from 'firebase/app-check';
 import type { FirebaseApp } from 'firebase/app';
 import { logError } from '@freedi/shared-utils';
-import { markAppCheckOutcome } from './entryTrace';
+import { entryKindOfPath, markAppCheckOutcome, onEntryEnd } from './entryTrace';
 import { PRODUCTION_HOSTS } from './appCheckHosts';
 import { APP_CHECK_CAP_MS, TOKEN_EXPIRY_MARGIN_MS, capTokenWait } from './appCheckCap';
 
@@ -34,15 +33,37 @@ interface ProviderWithGetToken {
 }
 
 /**
+ * A student who is getting in neither waits for App Check nor downloads it. On slow 3G (production,
+ * 2026-12-22) all 35 phones of a class waited the whole cap and went in without a token, while
+ * Google's script took the network from the game. It starts this long after the entry
+ * ended, so it does not compete with the student's first action either.
+ */
+export const APP_CHECK_AFTER_ENTRY_MS = 15_000;
+/** On a student's page a request never waits: it carries a token once there is one. */
+const NO_WAIT_MS = 0;
+
+let startLater: (() => void) | null = null;
+
+/** Call once the entry has begun (index.ts): App Check starts a while after it ends. */
+export function startAppCheckAfterEntry(): void {
+	onEntryEnd(() => {
+		window.setTimeout(() => {
+			startLater?.();
+			startLater = null;
+		}, APP_CHECK_AFTER_ENTRY_MS);
+	});
+}
+
+/**
  * The reCAPTCHA provider, with entry waiting at most `APP_CHECK_CAP_MS` for a token (T1, see
  * lib/appCheckCap.ts for how and why this is safe, and for the warning about server enforcement).
  */
-function cappedProvider(): ReCaptchaV3Provider {
+function cappedProvider(isStudent: boolean): ReCaptchaV3Provider {
 	const provider = new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY);
 	const inner = provider as unknown as ProviderWithGetToken;
 	const real = inner.getToken.bind(provider);
 	inner.getToken = capTokenWait(real, {
-		capMs: APP_CHECK_CAP_MS,
+		capMs: isStudent ? NO_WAIT_MS : APP_CHECK_CAP_MS,
 		onOutcome: markAppCheckOutcome,
 		isFresh: (token) =>
 			typeof token.expireTimeMillis !== 'number' ||
@@ -52,34 +73,42 @@ function cappedProvider(): ReCaptchaV3Provider {
 	return provider;
 }
 
-/** Call before any other Firebase service is created. Returns null when skipped or failed. */
-export function initializeClassAppCheck(app: FirebaseApp): AppCheck | null {
-	if (typeof window === 'undefined') return null;
+/**
+ * Call before any other Firebase service is created, so their first requests carry a token. On a
+ * student's page it only marks App Check for later: creating it already downloads Google's script,
+ * and the other services pick it up whenever it appears.
+ */
+export function initializeClassAppCheck(app: FirebaseApp): void {
+	if (typeof window === 'undefined') return;
 
-	const mode = appCheckModeFor(window.location.hostname);
-
-	if (mode === 'off') {
+	if (appCheckModeFor(window.location.hostname) === 'off') {
 		markAppCheckOutcome('off');
 
-		return null;
+		return;
 	}
+	if (entryKindOfPath(window.location.pathname) === null) {
+		start(app, false);
 
+		return;
+	}
+	markAppCheckOutcome('deferred');
+	startLater = () => start(app, true);
+}
+
+function start(app: FirebaseApp, isStudent: boolean): void {
 	try {
 		const appCheck = initializeAppCheck(app, {
-			provider: cappedProvider(),
+			provider: cappedProvider(isStudent),
 			isTokenAutoRefreshEnabled: true,
 		});
-		// For the entry trace only: the SDK shares this request with the first call that needs a token.
+		// The SDK shares this request with the first call that needs a token. The outcome is for the
+		// entry trace, which keeps the first one it is told.
 		void getToken(appCheck).then(
 			(result) => markAppCheckOutcome(result.token ? 'token' : 'failed'),
 			() => markAppCheckOutcome('failed'),
 		);
-
-		return appCheck;
 	} catch (error) {
-		logError(error, { operation: 'joinClass.appCheck.initialize', metadata: { mode } });
+		logError(error, { operation: 'joinClass.appCheck.initialize', metadata: { isStudent } });
 		markAppCheckOutcome('failed');
-
-		return null;
 	}
 }

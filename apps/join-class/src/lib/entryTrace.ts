@@ -43,8 +43,11 @@ export type EntryKind = 'link' | 'code' | 'typedCode';
 
 export type EntryOutcome = 'ok' | 'error' | 'timeout' | 'abandoned';
 
-/** How the App Check token ended: got one, gave up waiting (T1), or the host does not use it. */
-export type AppCheckOutcome = 'token' | 'timeout' | 'off' | 'failed';
+/**
+ * How the App Check token ended: got one, gave up waiting (T1), the host does not use it, or
+ * `deferred`: a student's entry does not ask for one (lib/appCheck.ts).
+ */
+export type AppCheckOutcome = 'deferred' | 'token' | 'timeout' | 'off' | 'failed';
 
 export interface ConnectionInfo {
 	effectiveType: string;

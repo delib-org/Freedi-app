@@ -17,7 +17,7 @@ A student reaches the game three ways: typing the six-digit code (`/c/:code`), a
    start loading as soon as the lesson id is known.
 5. The first step screen is drawn. That moment (`<html data-entry="ready">`) is what is measured, not "the code resolved".
 
-App Check (reCAPTCHA v3) sits in front of every request on the production hosts. Entry waits for its token for **at most 3 s**
+App Check (reCAPTCHA v3) sits in front of every request on the production hosts. A student's entry does not wait for it (see "Slow 3G" below); elsewhere a request waits **at most 3 s**
 (`lib/appCheckCap.ts`) and then goes on without one. The servers do not enforce App Check yet; when they do, this cap and the
 enforcement must be planned together (a student whose token timed out would be refused).
 
@@ -115,6 +115,28 @@ to 256 shards did not remove them, and neither did removing the global counter a
 production: production Firestore queues transactions on one document instead of retrying them, and 40 phones over 16 shards put
 about two or three on each. No change was made to the global counter. If real entries still show a tail on `codeResolved`, look
 there next.
+
+## Slow 3G against production, 2026-12-22
+
+35 phones at slow 3G (400 kbps, 400 ms) entered a real game on the live site in 13.7 s (median, `class.wizcol.com` redirect
+included). All 35 waited the whole 3 s App Check cap and went in without a token. Branch `perf/class-fast-entry` then moved
+everything a student does not need to get in to after the entry. Same machine, both builds served under the production host name
+against the production backend, a lesson link that does not exist, 3 paired cold runs, time until the answer is on the screen:
+
+| Median | Before | After |
+|---|---|---|
+| First paint (the splash) | 3.05 s | 0.95 s |
+| Sign-in request sent | 9.0 s | 5.9 s |
+| **Answer on the screen** | **11.8 s** | **8.8 s** |
+
+- App Check is created 15 s after a student's entry ends, and no student request waits for it (`lib/appCheck.ts`). Teachers and
+  the front door start it at once, as before. A student's entry trace now says `entry.appCheck: deferred`, so it no longer
+  tells how many phones can get a token: measure that before enforcement is switched on.
+- The stylesheet comes after the splash in the page, so the splash paints at once (`paintSplashFirst`).
+- A student's link no longer preloads Assistant, which its screens do not draw in, nor opens connections it does not wait for.
+- The server clock's SDK (35 kB) starts with the lesson's listeners, not beside the sign-in.
+
+What is left at this speed is mostly the bundle: Firebase is 146 kB of brotli, about 3 s.
 
 ## Not yet measured: a real cheap Android phone against production (S7)
 

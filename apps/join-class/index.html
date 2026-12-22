@@ -19,18 +19,7 @@
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin />
 
-    <!-- Self-hosted Assistant (see src/styles/_fonts.scss). The @font-face rules
-         live in the bundled CSS, so without this preload the font request would
-         only start after index.css finished downloading. Latin is always needed
-         — digits and Latin UI text appear in every language; the Hebrew subset
-         is preloaded conditionally by the boot script below. -->
-    <link
-      rel="preload"
-      href="/fonts/assistant-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
+    <!-- Assistant is preloaded by the boot script (vite-plugin-locale-preload.ts), on the routes that draw in it. -->
 
     <!-- Favicons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -66,6 +55,12 @@
         font-family: 'Assistant', ui-sans-serif, -apple-system, BlinkMacSystemFont,
                      'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
       }
+      /* The splash paints before the bundled stylesheet, which has the full rule. */
+      /* The device's own font: text in the app's font would download it in front of the app. */
+      .boot-splash, .visually-hidden {
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       #app:empty::before { content: none; } /* fallback safety */
 
       .boot-splash {

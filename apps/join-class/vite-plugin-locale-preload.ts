@@ -1,4 +1,4 @@
-import type { Plugin, IndexHtmlTransformResult } from 'vite';
+import type { HtmlTagDescriptor, IndexHtmlTransformResult, Plugin } from 'vite';
 import type { OutputBundle, OutputChunk } from 'rollup';
 import { BOOT_WORDS } from './src/lib/locales/bootWords';
 
@@ -19,7 +19,9 @@ import { BOOT_WORDS } from './src/lib/locales/bootWords';
  *
  * The same script sets `dir`/`lang` on `<html>` immediately, so the boot splash
  * renders right-to-left from the first frame instead of flipping, and preloads
- * the Hebrew font subset for EVERY visitor. Unicode-range makes the browser fetch
+ * Assistant for every visitor but a student on a lesson link, whose screens draw in Fredoka:
+ * 29 kB in front of the bundle for a font nobody saw (0.4 s on slow 3G). A lesson with the solid
+ * look fetches it when its text first uses it. The Hebrew subset is preloaded in every language. Unicode-range makes the browser fetch
  * that subset only once Hebrew text is laid out — which for non-Hebrew UI
  * languages still happens (Hebrew questions/options are user content), and then
  * it was the last request on the page (6.2s on slow 4G, after a fallback-font
@@ -68,7 +70,7 @@ d.lang=l;
 d.dir=R.indexOf(l)>-1?'rtl':'ltr';
 function p(href,as,type){var k=document.createElement('link');k.rel=as==='font'?'preload':'modulepreload';k.href=href;if(as){k.as=as}if(type){k.type=type}k.crossOrigin='anonymous';document.head.appendChild(k)}
 if(C[l]){p(C[l])}
-p('/fonts/assistant-hebrew.woff2','font','font/woff2')
+if(!/^\\/(m|c|seat)\\//.test(location.pathname)){p('/fonts/assistant-latin.woff2','font','font/woff2');p('/fonts/assistant-hebrew.woff2','font','font/woff2')}
 }catch(e){}})();`;
 }
 
@@ -82,6 +84,23 @@ export function bootWordsScript(): string {
 	return `(function(){try{var W=${JSON.stringify(BOOT_WORDS)};var w=W[document.documentElement.lang];if(!w)return;document.getElementById("boot-text").textContent=w.connecting;document.querySelector(".boot-splash__tagline").textContent=w.tagline}catch(e){}})();`;
 }
 
+const APP_ROOT = '<div id="app"';
+
+/**
+ * Moves the entry stylesheet from `<head>` to just after the splash, and puts the splash's words
+ * before it. In the head it held back the first paint until it had downloaded (3 s on slow 3G),
+ * though the splash carries its own inline styles. After the splash, the browser paints the splash
+ * at once and still runs the app only when the stylesheet is in, so no unstyled screen shows.
+ */
+export function paintSplashFirst(html: string): string {
+	const sheets = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g) ?? [];
+	if (!html.includes(APP_ROOT)) throw new Error('index.html has no #app to put the styles before');
+	const words = `<script>${bootWordsScript()}</script>\n`;
+	const rest = sheets.reduce((page, sheet) => page.replace(sheet, ''), html);
+
+	return rest.replace(APP_ROOT, () => `${words}${sheets.join('')}${APP_ROOT}`);
+}
+
 export function localePreload(): Plugin {
 	return {
 		name: 'join-locale-preload',
@@ -91,33 +110,30 @@ export function localePreload(): Plugin {
 
 		transformIndexHtml: {
 			order: 'post',
-			handler(_html, ctx): IndexHtmlTransformResult {
+			handler(source, ctx): IndexHtmlTransformResult {
 				if (!ctx.bundle) return [];
+				const html = paintSplashFirst(source);
 
 				const chunks = findLocaleChunks(ctx.bundle);
 				if (Object.keys(chunks).length === 0) {
-					this.warn(
+					console.warn(
 						'No locale chunks found in the bundle — locale preloading is inactive. ' +
 							'Did the dynamic imports in src/lib/i18n.ts change shape?',
 					);
 
-					return [];
+					return html;
 				}
 
-				return [
+				const tags: HtmlTagDescriptor[] = [
 					{
 						tag: 'script',
 						attrs: { type: 'text/javascript' },
 						children: bootScript(chunks),
 						injectTo: 'head',
 					},
-					{
-						tag: 'script',
-						attrs: { type: 'text/javascript' },
-						children: bootWordsScript(),
-						injectTo: 'body',
-					},
 				];
+
+				return { html, tags };
 			},
 		},
 	};

@@ -9,6 +9,7 @@ import {
 	requestServiceWorkerAfterEntry,
 	requestServiceWorkerFromFrontDoor,
 } from '@/lib/serviceWorker';
+import { startAppCheckAfterEntry } from '@/lib/appCheck';
 import { warmGooglePopup } from '@/lib/firebase';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
@@ -32,6 +33,9 @@ const arrivalKind = entryKindOfPath(window.location.pathname);
 if (arrivalKind) {
 	beginEntry(arrivalKind);
 	startEntryProgress();
+	startAppCheckAfterEntry();
+	// The font of the student's screens, while the phone waits for the sign-in and the lesson.
+	void document.fonts?.load('1em Fredoka', 'אa').catch(() => undefined);
 }
 
 initSentry({ holdForEntry: arrivalKind !== null });

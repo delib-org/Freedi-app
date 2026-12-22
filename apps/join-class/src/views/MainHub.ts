@@ -10,7 +10,6 @@ import {
 	setFollowLessonLanguage,
 } from '@/lib/store';
 import { checkAdminStatus, isAdmin, probeAdminSubscription } from '@/lib/admin';
-import { initServerClock } from '@/lib/classroom/serverClock';
 import { prefetchFirstStepChunk } from '@/views/student/prefetchSteps';
 import { isNeedsGame } from '@/lib/needs/kind';
 import { t } from '@/lib/i18n';
@@ -133,7 +132,7 @@ async function startHub(): Promise<void> {
 	loading = getMainStatement()?.statementId !== mainId;
 	if (!loading) m.redraw();
 	// The id is known: what the first screen needs is fetched now, not after the reads below.
-	void initServerClock();
+	// The server clock is not among it: its SDK (35 kB) starts with the lesson's listeners (classState.ts).
 	prefetchFirstStepChunk();
 	try {
 		await ensureUser();

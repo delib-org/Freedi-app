@@ -18,6 +18,8 @@
  *  - the moment the exchange has a token, the next call hands it to the SDK, which stores it, and
  *    every request after that carries it. A token that arrives after we gave up is not lost.
  *
+ * A student's entry does not even start App Check: see lib/appCheck.ts.
+ *
  * PLAN THIS WITH SERVER ENFORCEMENT. The servers do not enforce App Check today (pen test
  * 2026-11-30, L-2), which is the only reason a request without a token is allowed. The day
  * enforcement is switched on, a student whose token timed out here is refused: turn it on only with

@@ -40,4 +40,35 @@ describe('preconnect hosts', () => {
 	it('emits nothing when the build has no project to name', () => {
 		expect(preconnectScript({})).toBeNull();
 	});
+
+	/** The hosts the script opens a connection to, on a page of the live site. */
+	const opened = (pathname: string): string[] => {
+		const hrefs: string[] = [];
+		const page = {
+			createElement: () => ({}),
+			head: { appendChild: ({ href }: { href: string }) => hrefs.push(href) },
+		};
+		new Function('location', 'document', preconnectScript(ENV) ?? '')(
+			{ hostname: 'join-class.wizcol.com', pathname },
+			page,
+		);
+
+		return hrefs;
+	};
+
+	it('opens nothing a lesson link does not wait for', () => {
+		expect(opened('/m/abc')).toEqual([]);
+	});
+
+	it('opens only the functions host for a code or a seat', () => {
+		const functions = ['https://me-west1-my-project.cloudfunctions.net'];
+
+		expect(opened('/c/123456')).toEqual(functions);
+		expect(opened('/seat/abc')).toEqual(functions);
+	});
+
+	it('opens them all for a teacher and at the front door', () => {
+		expect(opened('/t/abc')).toHaveLength(5);
+		expect(opened('/')).toHaveLength(5);
+	});
 });

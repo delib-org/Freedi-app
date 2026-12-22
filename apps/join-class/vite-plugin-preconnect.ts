@@ -17,6 +17,11 @@ import { PRODUCTION_HOSTS } from './src/lib/appCheckHosts';
  *               from www.google.com, the rest from www.gstatic.com). Only on the production hosts,
  *               the only ones that use App Check.
  *
+ * A student's link (`/m/`, `/c/`, `/seat/`) opens only what its entry waits for: the functions host
+ * for a code or a seat, and nothing for a lesson link. App Check and the server clock start after
+ * the entry (lib/appCheck.ts, lib/classroom/classState.ts), and each early handshake costs a slow
+ * phone about 5 kB in front of the bundle.
+ *
  * Written as a small inline script rather than static tags, so that localhost (the emulators) and
  * preview hosts do not open connections to servers they never use. Seven origins at most; more
  * would compete with the entry bundle itself.
@@ -40,16 +45,20 @@ function originOf(value: string | undefined): string | null {
 
 export function preconnectScript(env: Record<string, string | undefined>): string | null {
 	const project = env.VITE_FIREBASE_PROJECT_ID;
-	const always = [
+	const present = (origins: (string | null)[]): string[] =>
+		origins.filter((origin): origin is string => origin !== null);
+	const functions = present([
 		project ? `https://${FUNCTIONS_REGION}-${project}.cloudfunctions.net` : null,
-		originOf(env.VITE_FIREBASE_DATABASE_URL),
-	].filter((origin): origin is string => origin !== null);
+	]);
+	const always = present([...functions, originOf(env.VITE_FIREBASE_DATABASE_URL)]);
 	if (always.length === 0) return null;
 
 	return (
 		'(function(){var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;' +
-		`var o=${JSON.stringify(always)};` +
-		`if(${JSON.stringify(PRODUCTION_HOSTS)}.indexOf(h)>-1)o=o.concat(${JSON.stringify(APP_CHECK_HOSTS)});` +
+		`var p=location.pathname,o=${JSON.stringify(always)};` +
+		'if(/^\\/m\\//.test(p))o=[];' +
+		`else if(/^\\/(c|seat)\\//.test(p))o=${JSON.stringify(functions)};` +
+		`else if(${JSON.stringify(PRODUCTION_HOSTS)}.indexOf(h)>-1)o=o.concat(${JSON.stringify(APP_CHECK_HOSTS)});` +
 		'o.forEach(function(u){var l=document.createElement("link");l.rel="preconnect";l.href=u;' +
 		'l.crossOrigin="";document.head.appendChild(l);});})();'
 	);
