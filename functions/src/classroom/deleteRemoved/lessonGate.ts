@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
 import { Collections, isClassLesson, isHomeId, isLessonRemovable } from '@freedi/shared-types';
 import type { Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../classroomErrors';
@@ -7,11 +7,11 @@ import { assertGameNotUnderWay, readGameOf, writeGameStatus } from '../needs/eng
 /**
  * Who may delete a lesson for good, and the mark that says it is being deleted.
  *
- * Nothing here trusts a field an admin can rewrite. The rules let any admin of a lesson change
- * the `creator` map, `lessonPlan` and `lessonRemovedAt`, so the checks rest on what only the
- * server writes: `creatorId` (the rules protect it), `classLesson` (written by classStartLesson),
- * and a lesson that sits under a home. A main-app question with a forged `lessonPlan` has none
- * of these. `lessonDeletingAt` only ever adds refusals; clearing or forging it lets nothing in.
+ * The checks rest on what only the server writes: `creatorId` (the rules protect it),
+ * `classLesson` (written by classStartLesson), and a lesson that sits under a home. A main-app
+ * question with a forged `lessonPlan` has none of these. Since Trello nByIxR1y the rules also
+ * keep the `creator` map, the status, `lessonRemovedAt` and `lessonDeletingAt` of a lesson from
+ * every client; `lessonDeletingAt` still only ever adds refusals.
  *
  * A FORCED delete (docs/ia/join-class-remove-lessons.md 12) asks only two things: that this is a
  * lesson, and that the actor is its `creatorId`. It also takes an old lesson (no `classLesson`,
@@ -70,6 +70,16 @@ export function assertNotBeingDeleted(main: Statement): void {
 	if (typeof main.statementSettings?.lessonDeletingAt === 'number') {
 		throw new ClassroomError('failed-precondition', 'The lesson is being deleted', 'being-deleted');
 	}
+}
+
+/**
+ * A lesson being copied, read again inside the copy's own transaction: a permanent delete that
+ * began after the first check is seen here, so no copy is made of a lesson half gone.
+ */
+export async function assertSourceStands(tx: Transaction, ref: DocumentReference): Promise<void> {
+	const snap = await tx.get(ref);
+	if (!snap.exists) throw new ClassroomError('not-found', 'Lesson not found');
+	assertNotBeingDeleted(snap.data() as Statement);
 }
 
 /**

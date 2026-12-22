@@ -1,6 +1,6 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
-import { functionConfig } from '@freedi/shared-types';
+import { Collections, functionConfig } from '@freedi/shared-types';
 import type {
 	ClassCloneLessonRequest,
 	ClassCloneLessonResponse,
@@ -124,6 +124,7 @@ export async function cloneLesson(
 			// migration gives it a plan and a home later.
 			classLesson: underHome ? linkOf(source) : undefined,
 			guardRefs: guardRefsOf(firestore, source),
+			sourceRef: firestore.collection(Collections.statements).doc(sourceId),
 			sourceLesson: { id: sourceId, title: source.statement },
 			isRetryOf: (found: Statement) =>
 				found.creatorId === actorUser.uid && found.sourceLessonId === sourceId,

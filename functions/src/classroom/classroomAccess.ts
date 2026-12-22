@@ -72,12 +72,11 @@ export async function loadMain(db: Firestore, mainId: string): Promise<Statement
 }
 
 /**
- * True when `uid` made the lesson, by `creatorId` or the `creator` map. Both are what the lesson
- * shows; an admin can rewrite the `creator` map, so this never decides a permanent delete
- * (that checks `creatorId` alone, which the rules protect).
+ * True when `uid` made the lesson. Only `creatorId` counts: the `creator` map is what the
+ * lesson shows, not who holds it (Trello nByIxR1y).
  */
 export function isCreatorOf(main: Statement, uid: string): boolean {
-	return main.creatorId === uid || main.creator?.uid === uid;
+	return main.creatorId === uid;
 }
 
 function hasAdminRole(sub: { exists: boolean; data: () => unknown }): boolean {

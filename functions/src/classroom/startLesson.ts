@@ -4,6 +4,7 @@ import type { ClassGameSnapshot, ClassLessonLink, Statement, User } from '@freed
 import { logError } from '../utils/errorHandling';
 import { ClassroomError } from './classroomErrors';
 import { publicUser } from './creatorPublic';
+import { assertSourceStands } from './deleteRemoved/lessonGate';
 import { newGame } from './needs/engine/newGame';
 import { needsGameRef } from './needs/engine/gameRef';
 import { asTopLevelLesson, buildLessonFromSnapshot, generateClassCode } from './cloneLesson';
@@ -68,6 +69,8 @@ export interface StartLessonInput {
 	 * the start is refused, so a lesson cannot begin from a plan or game being deleted for good.
 	 */
 	guardRefs?: DocumentReference[];
+	/** The lesson being copied, read again inside the transaction: gone or being deleted = refused. */
+	sourceRef?: DocumentReference;
 }
 
 export interface StartLessonResult {
@@ -152,6 +155,7 @@ export async function startLessonUnderHome(
 				);
 			}
 		}
+		if (input.sourceRef) await assertSourceStands(tx, input.sourceRef);
 		const fresh = target && input.refreshTarget ? await input.refreshTarget(tx) : target;
 		if (fresh && target && fresh.homeId !== target.homeId) {
 			throw new ClassroomError('aborted', 'The class changed, try again');
