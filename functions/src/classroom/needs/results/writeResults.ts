@@ -53,7 +53,7 @@ async function resultsOf(
 	const finals = isDealCurrent(stored, needsVersion, inPlay) ? stored : null;
 	const keyOf = keysOf(finals);
 
-	return scoreGame({
+	const { results } = scoreGame({
 		needIds: needs.map(({ needId }) => needId),
 		needsVersion,
 		choices,
@@ -67,7 +67,14 @@ async function resultsOf(
 		goalShare: plan.rules.goalShare,
 		dealtCount: plan.rules.dealtCount,
 		now,
-	}).results;
+	});
+
+	return {
+		...results,
+		winners: inPlay
+			.filter(({ tableId }) => results.winnerIds.includes(tableId))
+			.map(({ tableId, sent }) => ({ tableId, body: sent.body })),
+	};
 }
 
 /** Puts the results on the game doc, while the class is at the results. */

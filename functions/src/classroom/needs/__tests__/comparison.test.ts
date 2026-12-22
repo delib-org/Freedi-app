@@ -235,6 +235,7 @@ describe('the results', () => {
 		expect(results).toMatchObject({
 			basis: 'comparison',
 			winnerIds: [tableOf(3)],
+			winners: [{ tableId: tableOf(3), body: world.proposal(3)?.sent?.body }],
 			computedAt: T0 + 50,
 		});
 		expect(results?.order).toHaveLength(4);
@@ -263,16 +264,18 @@ describe('the results', () => {
 			world.teacher({ action: 'hideProposal', tableId: tableOf(3), hidden });
 		await hide(true);
 		expect(world.game().results?.order.map(({ tableId }) => tableId)).not.toContain(tableOf(3));
+		expect(world.game().results?.winners?.map(({ tableId }) => tableId)).not.toContain(tableOf(3));
 		await hide(false);
 		expect(world.game().results?.winnerIds).toEqual([tableOf(3)]);
 	});
 
-	it('hold no name, no uid and no text', async () => {
+	it('hold no name and no uid, and no text but the winner’s', async () => {
 		const world = await comparing(4);
 		chooses(world, 3);
 		await world.go('results');
 		const doc = JSON.stringify(world.game());
-		expect(doc).not.toMatch(/g\d[abc]|Plan \d/);
+		expect(doc).not.toMatch(/g\d[abc]/);
+		expect(doc.match(/Plan \d/g)).toEqual(['Plan 3']);
 	});
 });
 

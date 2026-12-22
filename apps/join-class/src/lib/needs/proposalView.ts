@@ -35,7 +35,8 @@ export function penOf(
 	return idle ? 'left' : 'held';
 }
 
-const wordsOf = (body: ProposalBody | undefined): string => (body ? textToModerate(body) : '');
+export const wordsOf = (body: ProposalBody | undefined): string =>
+	body ? textToModerate(body) : '';
 
 /** What the group wrote last, sent or not. */
 export const savedText = (proposal: ClassGroupProposal | null | undefined): string =>

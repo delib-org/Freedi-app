@@ -2,6 +2,7 @@ import { InferOutput, array, boolean, number, object, optional, record, string }
 import { GameClockSchema } from './clock';
 import { ClassNeedSchema } from './classNeed';
 import { GamePlanSchema } from './gamePlan';
+import { ProposalBodySchema } from './proposalBody';
 
 /**
  * Needs game: the server-written game doc `classNeedsGames/{mainId}` (architecture 2.1)
@@ -108,6 +109,8 @@ export const NeedsResultsSchema = object({
 	order: array(NeedsResultOrderSchema),
 	/** Table ids; more than one on a shared win; empty when basis is 'none'. */
 	winnerIds: array(string()),
+	/** What the winners wrote: a phone reads only its own group's proposal. Absent in older games. */
+	winners: optional(array(object({ tableId: string(), body: ProposalBodySchema }))),
 	/** needId -> table ids. */
 	champions: record(string(), array(string())),
 	goal: object({ share: number(), best: number(), reached: boolean() }),

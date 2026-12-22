@@ -1,5 +1,6 @@
 import type { ClassNeed, ClassNeedsGame, NeedsResults } from '@freedi/shared-types';
 import { groupName, groupOf } from './groups';
+import { percent, wordsOf } from './proposalView';
 
 /** Pure: the results as words. */
 
@@ -11,6 +12,22 @@ export function groupNames(game: Pick<ClassNeedsGame, 'groups'>, tableIds: reado
 		.flatMap((tableId) => groupOf(game, tableId) ?? [])
 		.map(({ nameIndex }) => groupName(nameIndex))
 		.join(JOINED);
+}
+
+export interface WinningChoice {
+	tableId: string;
+	text: string;
+	/** How much of the class's needs it answers, by their importance: the number of the big screen. */
+	percent: number;
+}
+
+/** What the class chose; empty without a comparison, or in a game older than `winners`. */
+export function winningChoices({ results }: Pick<ClassNeedsGame, 'results'>): WinningChoice[] {
+	return (results?.winners ?? []).map(({ tableId, body }) => ({
+		tableId,
+		text: wordsOf(body),
+		percent: percent(results?.order.find((one) => one.tableId === tableId)?.cover ?? 0),
+	}));
 }
 
 /** The needs whose champion this group is. */
