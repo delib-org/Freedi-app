@@ -39,6 +39,21 @@ export function primaryOf(game: ClassNeedsGame): Primary {
 	return { move: 'next', labelKey: 'needs.bar.next' };
 }
 
+/**
+ * Too few proposals to compare: the step after Compare (Results) instead, without a winner.
+ * The index of that step, or null when the refusal is another or Compare is not next.
+ */
+export function skipToResultsOf(game: ClassNeedsGame, refusal: string | null): number | null {
+	if (refusal !== NEEDS_REFUSAL.tooFewProposals) return null;
+	const steps = game.plan.steps;
+	if (steps[game.stepIndex + 1]?.type !== 'compare') return null;
+	const results = steps.findIndex(
+		(step, index) => index > game.stepIndex && step.type === 'results',
+	);
+
+	return results === -1 ? null : results;
+}
+
 export type ClockButton = 'stop' | 'run';
 
 /** The stop / run button, or null when no time runs (the wait, the server at work). */

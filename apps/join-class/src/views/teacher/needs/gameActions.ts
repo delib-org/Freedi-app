@@ -17,11 +17,16 @@ export const MOVE_KEY = 'needs:move';
 const CLOCK_KEY = 'needs:clock';
 const GROUPS_KEY = 'needs:groups';
 
-let refusal: { seq: number; text: string } | null = null;
+let refusal: { seq: number; reason: string; text: string } | null = null;
 
 /** Why the last move did not happen, while the class still stands where it stood. */
 export function moveRefusal(game: ClassNeedsGame): string | null {
 	return refusal && refusal.seq === game.seq ? refusal.text : null;
+}
+
+/** The refusal's reason, by the same rule as its words. */
+export function moveRefusalReason(game: ClassNeedsGame): string | null {
+	return refusal && refusal.seq === game.seq ? refusal.reason : null;
 }
 
 export const isMoving = (): boolean => isBusy(MOVE_KEY);
@@ -53,7 +58,7 @@ export async function press(
 	const reached = await act(key, label, async () => {
 		const answer = await (key === MOVE_KEY ? answerOrMove(req, seq) : classNeedsTeacher(req));
 		allowed = answer.ok;
-		if (!answer.ok) refusal = { seq, text: t(refusalKey(answer.reason)) };
+		if (!answer.ok) refusal = { seq, reason: answer.reason, text: t(refusalKey(answer.reason)) };
 	});
 
 	return reached && allowed;

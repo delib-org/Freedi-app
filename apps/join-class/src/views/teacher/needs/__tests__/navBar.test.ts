@@ -113,6 +113,22 @@ describe('the teacher’s bar', () => {
 		expect(textOf('needs-status')).toBe(t('needs.status.seated', { k: 0, n: 28 }));
 	});
 
+	it('too few proposals to compare: the big button goes straight to the results', async () => {
+		send.mockResolvedValue({ ok: false, reason: NEEDS_REFUSAL.tooFewProposals });
+		show(gameAt(6, 1, { seq: 4 }));
+		await press('needs-primary');
+		expect(textOf('needs-status')).toBe(t('needs.refusal.too_few_proposals'));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.to_results'));
+		send.mockClear().mockResolvedValue({ ok: true, seq: 5 });
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledExactlyOnceWith({
+			action: 'goTo',
+			mainId: 'main1',
+			stepIndex: 8,
+			expectedSeq: 4,
+		});
+	});
+
 	it('gives the focus back to the circle when the class moves before the server answers', async () => {
 		let answer: (value: ClassNeedsResponse) => void = () => undefined;
 		send.mockReturnValue(new Promise((done) => (answer = done)));

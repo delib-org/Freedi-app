@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { NEEDS_STEP_KEY, idleClock, stopClock } from '@freedi/shared-types';
+import { NEEDS_REFUSAL, NEEDS_STEP_KEY, idleClock, stopClock } from '@freedi/shared-types';
 import { en as teacherWords } from '@/lib/__tests__/allWords';
-import { backNoteKey, bodyKey, clockButtonOf, primaryOf, refusalKey } from '../teacherMoves';
+import {
+	backNoteKey,
+	bodyKey,
+	clockButtonOf,
+	primaryOf,
+	refusalKey,
+	skipToResultsOf,
+} from '../teacherMoves';
 import { FIXTURE_NOW, gameAt } from './gameFixture';
 
 describe('primaryOf: the one big button', () => {
@@ -32,6 +39,18 @@ describe('primaryOf: the one big button', () => {
 
 	it('ends the game at the last step', () => {
 		expect(primaryOf(gameAt(8, 1)).move).toBe('end');
+	});
+});
+
+describe('skipToResultsOf: too few proposals to compare', () => {
+	it('offers the results step when Compare is next and was refused for too few proposals', () => {
+		expect(skipToResultsOf(gameAt(6, 1), NEEDS_REFUSAL.tooFewProposals)).toBe(8);
+	});
+
+	it('offers nothing for another refusal, no refusal, or another step', () => {
+		expect(skipToResultsOf(gameAt(6, 1), NEEDS_REFUSAL.noGroups)).toBeNull();
+		expect(skipToResultsOf(gameAt(6, 1), null)).toBeNull();
+		expect(skipToResultsOf(gameAt(3), NEEDS_REFUSAL.tooFewProposals)).toBeNull();
 	});
 });
 

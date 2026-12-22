@@ -2,14 +2,14 @@ import m from 'mithril';
 import type { ClassNeedsGame, LessonStatus } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, stepAt, stepNameKey } from '@/lib/needs/gameState';
-import { primaryOf } from '@/lib/needs/teacherMoves';
+import { primaryOf, skipToResultsOf } from '@/lib/needs/teacherMoves';
 import { changeLessonStatus } from '../consoleActions';
 import { gamesBack } from '../consoleBack';
 import { iconLabel } from '../ConsoleIcon';
 import { ClockControls } from './ClockControls';
 import { MoreMenu, askToEnd } from './MoreMenu';
 import { StepPeek, circleId, openPeek, togglePeek } from './StepPeek';
-import { isMoving, moveRefusal, pressPrimary } from './gameActions';
+import { goToStep, isMoving, moveRefusal, moveRefusalReason, pressPrimary } from './gameActions';
 import { statusText } from './statusLine';
 import type { ClassCounts } from './statusLine';
 
@@ -78,6 +78,10 @@ function primaryButton(label: string, onclick: () => void, waits = false): m.Vno
 function primary({ game, status }: NavBarAttrs): m.Vnode {
 	if (status === 'paused') {
 		return primaryButton(t('console.resume'), () => void changeLessonStatus(game.mainId, 'resume'));
+	}
+	const skipTo = skipToResultsOf(game, moveRefusalReason(game));
+	if (skipTo !== null) {
+		return primaryButton(t('needs.bar.to_results'), () => void goToStep(game, skipTo));
 	}
 	const { move, labelKey, waits } = primaryOf(game);
 	const next = game.plan.steps[game.stepIndex + 1];

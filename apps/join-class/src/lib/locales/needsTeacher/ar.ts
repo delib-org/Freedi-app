@@ -9,6 +9,7 @@ const words: Record<string, string> = {
 	'needs.bar.more': 'المزيد',
 	'needs.bar.start': 'بدء اللعبة',
 	'needs.bar.next': 'فتح الخطوة التالية: {{name}}',
+	'needs.bar.to_results': 'الانتقال مباشرة إلى النتائج',
 	'needs.bar.mix': 'خلط الاحتياجات',
 	'needs.bar.open_write': 'الانتقال إلى الكتابة',
 	'needs.bar.open_pick': 'فتح الاختيار للصف',
@@ -54,7 +55,8 @@ const words: Record<string, string> = {
 	'needs.peek.back.other': 'كل ما أُنجز حتى الآن محفوظ.',
 	'needs.refusal.no_groups': 'لا توجد مجموعات بعد',
 	'needs.refusal.no_class_needs': 'لا توجد احتياجات للصف بعد',
-	'needs.refusal.too_few_proposals': 'هناك أقل من ثلاثة اقتراحات، فلا يوجد ما نقارنه بعد',
+	'needs.refusal.too_few_proposals':
+		'هناك أقل من ثلاثة اقتراحات، فلا يوجد ما نقارنه. يمكن الانتقال مباشرة إلى النتائج',
 	'needs.refusal.no_comparison': 'لم تُجرَ مقارنة بعد، فلا نتائج لعرضها',
 	'needs.refusal.not_live': 'اللعبة غير نشطة الآن',
 	'needs.refusal.other': 'لا يمكن الانتقال الآن. بقي الصف في الخطوة نفسها',

@@ -9,6 +9,7 @@ const words: Record<string, string> = {
 	'needs.bar.more': 'עוד',
 	'needs.bar.start': 'התחלת המשחק',
 	'needs.bar.next': 'פתיחת השלב הבא: {{name}}',
+	'needs.bar.to_results': 'מעבר ישר לתוצאות',
 	'needs.bar.mix': 'ערבוב הצרכים',
 	'needs.bar.open_write': 'מעבר לכתיבה',
 	'needs.bar.open_pick': 'פתיחת הבחירה לכיתה',
@@ -54,7 +55,8 @@ const words: Record<string, string> = {
 	'needs.peek.back.other': 'כל מה שנעשה עד עכשיו נשמר.',
 	'needs.refusal.no_groups': 'עוד אין קבוצות',
 	'needs.refusal.no_class_needs': 'עוד אין צרכי כיתה',
-	'needs.refusal.too_few_proposals': 'יש פחות משלוש הצעות, אז עוד אין מה להשוות',
+	'needs.refusal.too_few_proposals':
+		'יש פחות משלוש הצעות, אז אין מה להשוות. אפשר לעבור ישר לתוצאות',
 	'needs.refusal.no_comparison': 'עוד לא הייתה השוואה, אז אין תוצאות להראות',
 	'needs.refusal.not_live': 'המשחק לא פעיל עכשיו',
 	'needs.refusal.other': 'אי אפשר לעבור עכשיו. הכיתה נשארה באותו שלב',

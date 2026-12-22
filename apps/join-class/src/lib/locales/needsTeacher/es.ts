@@ -9,6 +9,7 @@ const words: Record<string, string> = {
 	'needs.bar.more': 'Más',
 	'needs.bar.start': 'Empezar el juego',
 	'needs.bar.next': 'Abrir el siguiente paso: {{name}}',
+	'needs.bar.to_results': 'Ir directamente a los resultados',
 	'needs.bar.mix': 'Mezclar las necesidades',
 	'needs.bar.open_write': 'Pasar a escribir',
 	'needs.bar.open_pick': 'Abrir la elección a la clase',
@@ -62,7 +63,7 @@ const words: Record<string, string> = {
 	'needs.refusal.no_groups': 'Todavía no hay grupos',
 	'needs.refusal.no_class_needs': 'Todavía no hay necesidades de la clase',
 	'needs.refusal.too_few_proposals':
-		'Hay menos de tres propuestas, así que aún no hay qué comparar',
+		'Hay menos de tres propuestas, así que no hay qué comparar. Se puede ir directamente a los resultados',
 	'needs.refusal.no_comparison': 'Aún no hubo comparación, así que no hay resultados que mostrar',
 	'needs.refusal.not_live': 'El juego no está en marcha ahora',
 	'needs.refusal.other': 'Ahora no se puede pasar. La clase sigue en el mismo paso',
