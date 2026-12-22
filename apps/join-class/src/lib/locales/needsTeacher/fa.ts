@@ -61,7 +61,7 @@ const words: Record<string, string> = {
 	'needs.refusal.no_groups': 'هنوز گروهی نیست',
 	'needs.refusal.no_class_needs': 'هنوز نیازهای کلاس آماده نیست',
 	'needs.refusal.too_few_proposals':
-		'کمتر از سه پیشنهاد هست، پس چیزی برای مقایسه نیست. می‌توان مستقیم به نتایج رفت',
+		'فقط یک پیشنهاد هست، پس چیزی برای مقایسه نیست. می‌توان مستقیم به نتایج رفت',
 	'needs.refusal.no_comparison': 'هنوز مقایسه‌ای نشده، پس نتیجه‌ای برای نمایش نیست',
 	'needs.refusal.not_live': 'بازی اکنون در جریان نیست',
 	'needs.refusal.other': 'اکنون نمی‌شود جابه‌جا شد. کلاس در همان مرحله ماند',

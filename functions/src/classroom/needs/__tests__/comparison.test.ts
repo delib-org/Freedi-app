@@ -75,8 +75,8 @@ describe('dealing', () => {
 		expect(JSON.stringify(world.game())).not.toContain(dealt[0].key);
 	});
 
-	it('with two proposals nobody compares: the class stands until the teacher goes on', async () => {
-		const world = await sent(2);
+	it('with one proposal nobody compares: the class stands until the teacher goes on', async () => {
+		const world = await sent(1);
 		world.enter('groupProposal', 1, T0);
 		await world.teacher({ action: 'stopClock' });
 		expect(await world.go('compare')).toEqual({ ok: false, reason: 'too-few-proposals' });
@@ -89,18 +89,28 @@ describe('dealing', () => {
 		expect(world.game().results).toMatchObject({ basis: 'none', winnerIds: [] });
 	});
 
+	it('two proposals are enough: each student compares the other group’s', async () => {
+		const world = await comparing(2);
+		for (const [mine, other] of [
+			[1, 2],
+			[2, 1],
+		]) {
+			for (const uid of membersOf(mine)) expect(keysOf(world, uid)).toEqual([world.keyOf(other)]);
+		}
+	});
+
 	it('counts an unsent draft that will be taken when it asks if there is enough', async () => {
-		const world = await sent(2);
+		const world = await sent(1);
 		world.enter('groupProposal', 1, T0);
-		world.fake.seed(`classTables/${tableOf(3)}`, {
-			tableId: tableOf(3),
+		world.fake.seed(`classTables/${tableOf(2)}`, {
+			tableId: tableOf(2),
 			mainId: MAIN,
-			n: 3,
-			memberUids: membersOf(3),
+			n: 2,
+			memberUids: membersOf(2),
 		});
-		world.drafts(3, { form: 'text', text: 'A draft' });
+		world.drafts(2, { form: 'text', text: 'A draft' });
 		expect(await world.go('compare')).toMatchObject({ ok: true });
-		expect(world.finals().proposals).toHaveLength(3);
+		expect(world.finals().proposals).toHaveLength(2);
 	});
 
 	it('gives the student’s own picks as rows, filled with what the class picked most', async () => {

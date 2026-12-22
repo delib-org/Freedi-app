@@ -15,11 +15,18 @@ function appearances(sets: { keys: string[] }[], finals: DealProposal[]): number
 }
 
 describe('needs dealing', () => {
-	it.each([0, 1, 2])('%i final proposals: no deal', (g) => {
+	it.each([0, 1])('%i final proposals: no deal', (g) => {
 		expect(dealComparisons(studentsOf(3, 3), finalsOf(g), seededRng(1))).toEqual({
 			ok: false,
 			reason: 'too-few',
 		});
+	});
+
+	it('exactly 2 groups: each student compares the other group’s one', () => {
+		const result = dealComparisons(studentsOf(2, 3), finalsOf(2), seededRng(2));
+		if (!result.ok) throw new Error('expected a deal');
+		expect(result.dealt).toBe(1);
+		for (const set of result.sets) expect(set.keys).toHaveLength(1);
 	});
 
 	it('exactly 3 groups: each student compares the two others', () => {

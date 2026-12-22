@@ -56,7 +56,7 @@ const words: Record<string, string> = {
 	'needs.refusal.no_groups': 'لا توجد مجموعات بعد',
 	'needs.refusal.no_class_needs': 'لا توجد احتياجات للصف بعد',
 	'needs.refusal.too_few_proposals':
-		'هناك أقل من ثلاثة اقتراحات، فلا يوجد ما نقارنه. يمكن الانتقال مباشرة إلى النتائج',
+		'هناك اقتراح واحد فقط، فلا يوجد ما نقارنه. يمكن الانتقال مباشرة إلى النتائج',
 	'needs.refusal.no_comparison': 'لم تُجرَ مقارنة بعد، فلا نتائج لعرضها',
 	'needs.refusal.not_live': 'اللعبة غير نشطة الآن',
 	'needs.refusal.other': 'لا يمكن الانتقال الآن. بقي الصف في الخطوة نفسها',
