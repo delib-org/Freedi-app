@@ -521,7 +521,7 @@ All through `classNeedsTeacher` (lesson admins only: `assertWorkspaceAdmin`, `fu
 | `stopClock` | `state = 'stopped'`, `stoppedAt = now`. Not "השהיית המשחק" (C5): phones keep their screen, the digits stand |
 | `runClock` | `shift = now − stoppedAt`; `partStartedAt += shift`; `endsAt += shift`; `state = 'running'` |
 | `addMinute` | `endsAt += 60,000`; `addedMs += 60,000`. Works while stopped |
-| `goTo { stepIndex }` | Back, forward one, or a jump from a step circle (D17). Runs `refusal()` of the target (no groups, no class needs, fewer than 3 sent proposals, no comparison: IA §5) and returns the reason for the popup. On success: `close()` of the current step when moving forward, then the target's first part with its full time, running (A5). Moving back deletes nothing (IA §6.5); what restarts is decided by the target handler's `work` (for example Compare deals again only if a proposal's `sent.version` changed) |
+| `goTo { stepIndex }` | Back, forward one, or a jump from a step circle (D17). Runs `refusal()` of the target (no groups, no class needs, fewer than 2 sent proposals, no comparison: IA §5) and returns the reason for the popup. On success: `close()` of the current step when moving forward, then the target's first part with its full time, running (A5). Moving back deletes nothing (IA §6.5); what restarts is decided by the target handler's `work` (for example Compare deals again only if a proposal's `sent.version` changed) |
 | `openPart` | Ends an untimed or reviewable part early: "פתיחת הבחירה לכיתה" at step 6, and a round at steps 5 and 7: "מעבר לכתיבה" |
 | `mixAgain`, `pickNeedsByHand`, `editNeed`, `showVideo`, `hideProposal`, `freePen`, `moveStudent` | Step-menu actions. `mixAgain` bumps `needsVersion`; choices, checks and comparisons of older versions stop counting; proposal texts stay |
 
@@ -769,7 +769,7 @@ Written on entering step 9, removed when the teacher moves back to 8, recomputed
 - `d = min(rules.dealtCount, G − 1)` where `G` is the number of final, not hidden proposals. **Compare needs `G ≥ 3`** (then `d ≥ 2`). The IA's A6 says "at least 3 sent proposals" and D12 says "three proposals, never their own": both hold only from `G ≥ 4`. With exactly 3 groups each student compares the two other proposals. A class of 9 to 11 at tables of 3 is that case.
 - Students in a shuffled order; each gets the `d` eligible proposals (not their group's at this moment) that have been dealt least so far, ties by the seeded rng. Appearances then differ by at most one or two between proposals.
 - `rows` = the student's own picks, filled to `picksCount` with the highest-point needs not already there (P2, IA §6.6).
-- `G < 3`: no deal. The clock stops at the end of step 7, the stage says why ("אין מספיק הצעות להשוואה") and offers + דקה or Results. Results then have `basis: 'none'`: coverage per proposal, the goal, the talk question, and no winner.
+- `G < 2`: no deal (Tal, 2026-12-22: two proposals are enough; with two, each student compares the other group's one). Moving on to Compare is refused, the bar says why and its big button becomes "מעבר ישר לתוצאות". Results then have `basis: 'none'`: coverage per proposal, the goal, the talk question, and no winner.
 
 ### 5.7 Edge cases, each a test
 
@@ -1076,7 +1076,7 @@ Phases 6 and 7 touch different steps and could be two lanes after Phase 5; they 
 | 3 | **What "יעד הכיתה" measures** (§5.5) | The AI coverage of the best final proposal, as the stage shows in step 7. The comparison score cannot reach 80% by design. If the goal must be decided by students only, it needs a different number (for example "the winner is chosen above chance on at least 8 of 10 needs") |
 | 4 | **P4: do a latecomer's three needs count in the points?** | Yes, as proposed; points are recomputed on entering Compare. The field `late` lets this be switched without a migration |
 | 5 | **P7: unmet-need penalty** | Not in the first build. It is one term in `cover` (§5.2) if wanted later |
-| 6 | **Small classes.** Fewer than 10 distinct sentences gives fewer than 10 needs; fewer than 3 groups gives no Compare; exactly 3 groups compare two proposals each (§5.6) | Accept these rules. They replace IA A6. A minimum class size for this game kind (12?) could be stated in the plan screen |
+| 6 | **Small classes.** Fewer than 10 distinct sentences gives fewer than 10 needs; fewer than 2 groups gives no Compare; exactly 2 groups compare one proposal each, 3 groups two each (§5.6) | Accept these rules. They replace IA A6. A minimum class size for this game kind (12?) could be stated in the plan screen |
 | 7 | **Smoothing in the winner's score** (`K = 2`, `MIN_JUDGMENTS = 2`, §5.3) | Accept. It is invisible to students and stops one tap from deciding a game. The numbers can be tuned on the pilot's data |
 | 8 | **Warm instances.** T2 keeps `classResolveCode` warm. `classNeedsStudent` (nudges, needs, checks) and `classNeedsTeacher` would also gain from `minInstances: 1` during school hours | Start with T2 only; decide from Phase 0e and the first rehearsal. Each warm instance is a small fixed monthly cost (not checked against the project's bill) |
 | 9 | **App Check enforcement** (T1) | Do not turn enforcement on for the student path before measuring how many phones get a token inside 3 s (S1 gives the number) |

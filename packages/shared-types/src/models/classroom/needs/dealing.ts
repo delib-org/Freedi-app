@@ -10,7 +10,7 @@ import type { Rng } from './seating';
 /** Proposals a student judges, at most (brief D12). */
 export const DEFAULT_DEALT_COUNT = 3;
 /** Compare needs at least this many final proposals; below it the class goes to Results with no winner. */
-export const MIN_PROPOSALS_TO_COMPARE = 3;
+export const MIN_PROPOSALS_TO_COMPARE = 2;
 
 export interface DealStudent {
 	uid: string;
@@ -41,8 +41,8 @@ export interface DealOptions {
 }
 
 /**
- * `d = min(dealtCount, G - 1)` for G final proposals. G < 3: no deal. With exactly 3
- * groups each student compares the two others. Students go in a shuffled order and each
+ * `d = min(dealtCount, G - 1)` for G final proposals. G < 2: no deal. With exactly 2
+ * groups each student compares the other group's proposal; with 3, the two others. Students go in a shuffled order and each
  * takes the d eligible proposals dealt least so far, ties broken by the rng.
  */
 export function dealComparisons(

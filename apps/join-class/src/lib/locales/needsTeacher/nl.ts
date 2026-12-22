@@ -61,7 +61,7 @@ const words: Record<string, string> = {
 	'needs.refusal.no_groups': 'Er zijn nog geen groepen',
 	'needs.refusal.no_class_needs': 'Er zijn nog geen behoeften van de klas',
 	'needs.refusal.too_few_proposals':
-		'Er zijn minder dan drie voorstellen, dus er valt niets te vergelijken. Je kunt direct naar de resultaten',
+		'Er is maar één voorstel, dus er valt niets te vergelijken. Je kunt direct naar de resultaten',
 	'needs.refusal.no_comparison': 'Er is nog niet vergeleken, dus er zijn geen resultaten',
 	'needs.refusal.not_live': 'Het spel loopt nu niet',
 	'needs.refusal.other': 'Kan nu niet. De klas bleef bij dezelfde stap',

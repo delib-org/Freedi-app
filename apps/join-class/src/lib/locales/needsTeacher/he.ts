@@ -56,7 +56,7 @@ const words: Record<string, string> = {
 	'needs.refusal.no_groups': 'עוד אין קבוצות',
 	'needs.refusal.no_class_needs': 'עוד אין צרכי כיתה',
 	'needs.refusal.too_few_proposals':
-		'יש פחות משלוש הצעות, אז אין מה להשוות. אפשר לעבור ישר לתוצאות',
+		'יש רק הצעה אחת, אז אין מה להשוות. אפשר לעבור ישר לתוצאות',
 	'needs.refusal.no_comparison': 'עוד לא הייתה השוואה, אז אין תוצאות להראות',
 	'needs.refusal.not_live': 'המשחק לא פעיל עכשיו',
 	'needs.refusal.other': 'אי אפשר לעבור עכשיו. הכיתה נשארה באותו שלב',

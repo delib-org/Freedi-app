@@ -60,7 +60,7 @@ const words: Record<string, string> = {
 	'needs.refusal.no_groups': 'There are no groups yet',
 	'needs.refusal.no_class_needs': 'There are no class needs yet',
 	'needs.refusal.too_few_proposals':
-		'There are fewer than three proposals, so there is nothing to compare. You can go straight to the results',
+		'There is only one proposal, so there is nothing to compare. You can go straight to the results',
 	'needs.refusal.no_comparison': 'There was no comparison yet, so there are no results to show',
 	'needs.refusal.not_live': 'The game is not running now',
 	'needs.refusal.other': "Can't move now. The class stayed at the same step",
