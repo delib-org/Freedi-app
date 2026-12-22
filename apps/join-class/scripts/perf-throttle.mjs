@@ -48,7 +48,14 @@ const SLOW_4G = {
 };
 const CPU_SLOWDOWN = 4;
 const FIRST_SCREEN_TIMEOUT = 180000;
-const STAGE_ORDER = ['scriptStart', 'languageReady', 'appCheck', 'signedIn', 'codeResolved', 'lessonRead', 'firstStepScreen'];
+const STAGE_ORDER = [
+	'scriptStart',
+	'languageReady',
+	'signedIn',
+	'codeResolved',
+	'lessonRead',
+	'firstStepScreen',
+];
 const MIME = {
 	'.html': 'text/html; charset=utf-8',
 	'.js': 'text/javascript',
@@ -62,7 +69,9 @@ const MIME = {
 };
 
 if (!CODE && !MID) {
-	console.error('[perf-throttle] give --code=<six digits of a seeded lesson> or --mid=<lesson id>; see the top of this file');
+	console.error(
+		'[perf-throttle] give --code=<six digits of a seeded lesson> or --mid=<lesson id>; see the top of this file',
+	);
 	process.exit(1);
 }
 
@@ -94,7 +103,10 @@ await new Promise((ok) => server.listen(PORT, ok));
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 async function oneRun(browser) {
-	const context = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 800 },
+		serviceWorkers: 'block',
+	});
 	const page = await context.newPage();
 	const cdp = await context.newCDPSession(page);
 	await cdp.send('Network.enable');
@@ -117,7 +129,9 @@ async function oneRun(browser) {
 		}).observe({ type: 'largest-contentful-paint', buffered: true });
 	});
 	const start = Date.now();
-	await page.goto(`http://localhost:${PORT}${MID ? `/m/${MID}` : `/c/${CODE}`}`, { waitUntil: 'commit' });
+	await page.goto(`http://localhost:${PORT}${MID ? `/m/${MID}` : `/c/${CODE}`}`, {
+		waitUntil: 'commit',
+	});
 	// ready = the app says a screen of the game is on the page; a failed entry is an error, not a number
 	await page.waitForFunction(() => document.documentElement.dataset.entry !== undefined, null, {
 		timeout: FIRST_SCREEN_TIMEOUT,
@@ -134,7 +148,7 @@ async function oneRun(browser) {
 		throw new Error(`the entry did not reach a screen: ${JSON.stringify(perf.trace)}`);
 	}
 
-	return { fcp: perf.fcp, lcp: perf.lcp, firstScreen, kb, stages: perf.trace.stages ?? {}, appCheck: perf.trace.appCheck };
+	return { fcp: perf.fcp, lcp: perf.lcp, firstScreen, kb, stages: perf.trace.stages ?? {} };
 }
 
 // --channel=chrome uses the installed Google Chrome when Playwright's own Chromium is not downloaded
@@ -161,6 +175,6 @@ console.info(
 console.info('[perf-throttle] median per stage, ms since the page started:');
 for (const stage of STAGE_ORDER) {
 	const values = runs.map((r) => r.stages[stage]).filter((v) => typeof v === 'number');
-	if (values.length > 0) console.info(`  ${stage.padEnd(16)} ${median(values)}  (${values.length}/${RUNS} runs)`);
+	if (values.length > 0)
+		console.info(`  ${stage.padEnd(16)} ${median(values)}  (${values.length}/${RUNS} runs)`);
 }
-console.info(`[perf-throttle] App Check outcomes: ${runs.map((r) => r.appCheck ?? 'none').join(', ')}`);

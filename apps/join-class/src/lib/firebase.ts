@@ -42,7 +42,6 @@ import {
 	User,
 } from 'firebase/auth';
 import { afterLoad } from './deferWork';
-import { initializeClassAppCheck } from './appCheck';
 import { popupResolver, warmPopupResolver as warmSharedResolver } from './popupResolver';
 import {
 	getFunctions,
@@ -143,8 +142,6 @@ function init(): void {
 		app = getApp();
 	} else {
 		app = initializeApp(firebaseConfig);
-		// before Firestore, Auth and Functions, so their first requests already carry a token
-		initializeClassAppCheck(app);
 	}
 
 	db = getFirestore(app);

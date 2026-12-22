@@ -18,12 +18,8 @@ describe('preconnect hosts', () => {
 		expect(script).not.toContain('firebasedatabase.app/');
 	});
 
-	it('adds the App Check and reCAPTCHA hosts only for the production hosts', () => {
-		const script = preconnectScript(ENV) ?? '';
-
-		expect(script).toContain('content-firebaseappcheck.googleapis.com');
-		expect(script).toContain('www.gstatic.com');
-		expect(script).toMatch(/\["join-class\.wizcol\.com".*\]\.indexOf\(h\)>-1\)o=o\.concat/);
+	it('opens no Google bot-check hosts', () => {
+		expect(preconnectScript(ENV)).not.toMatch(/appcheck|www\.google\.com|www\.gstatic\.com/);
 	});
 
 	it('does nothing on localhost', () => {
@@ -34,7 +30,7 @@ describe('preconnect hosts', () => {
 		const script = preconnectScript(ENV) ?? '';
 		const origins = script.match(/https:\/\/[a-z0-9.-]+/g) ?? [];
 
-		expect(new Set(origins).size).toBeLessThanOrEqual(5);
+		expect(new Set(origins).size).toBeLessThanOrEqual(2);
 	});
 
 	it('emits nothing when the build has no project to name', () => {
@@ -68,7 +64,7 @@ describe('preconnect hosts', () => {
 	});
 
 	it('opens them all for a teacher and at the front door', () => {
-		expect(opened('/t/abc')).toHaveLength(5);
-		expect(opened('/')).toHaveLength(5);
+		expect(opened('/t/abc')).toHaveLength(2);
+		expect(opened('/')).toHaveLength(2);
 	});
 });

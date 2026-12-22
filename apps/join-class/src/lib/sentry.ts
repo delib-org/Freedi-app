@@ -215,7 +215,6 @@ export function captureEntryTrace(report: EntryTraceReport): void {
 			'entry.outcome': report.outcome,
 			'entry.kind': report.kind,
 			'entry.stuckAt': report.stuckAt ?? 'none',
-			'entry.appCheck': report.appCheck ?? 'unknown',
 			'entry.connection': report.connection.effectiveType,
 		});
 		scope.setContext('entry', {

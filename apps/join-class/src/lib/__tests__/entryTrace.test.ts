@@ -23,15 +23,13 @@ describe('entry trace', () => {
 		tracer.begin('code');
 		for (const [i, stage] of ENTRY_STAGES.entries()) {
 			at((i + 1) * 100);
-			if (stage === 'appCheck') tracer.markAppCheck('token');
-			else if (stage === 'firstStepScreen') tracer.finish();
+			if (stage === 'firstStepScreen') tracer.finish();
 			else tracer.mark(stage);
 		}
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0].outcome).toBe('ok');
 		expect(sent[0].stuckAt).toBeNull();
-		expect(sent[0].appCheck).toBe('token');
 		expect(Object.keys(sent[0].stages)).toHaveLength(ENTRY_STAGES.length);
 		expect(sent[0].totalMs).toBe(ENTRY_STAGES.length * 100);
 		expect(sent[0].connection.effectiveType).toBe('3g');
@@ -65,19 +63,17 @@ describe('entry trace', () => {
 		at(100);
 		tracer.mark('scriptStart');
 		tracer.mark('languageReady');
-		tracer.markAppCheck('timeout');
 		tracer.mark('signedIn');
 		at(40000);
 		tracer.fail('timeout');
 
 		expect(sent[0].outcome).toBe('timeout');
 		expect(sent[0].stuckAt).toBe('codeResolved');
-		expect(sent[0].appCheck).toBe('timeout');
 		expect(sent[0].stages.firstStepScreen).toBeUndefined();
 	});
 
 	it('does not wait for a code stage on a link entry', () => {
-		const stages = { scriptStart: 1, languageReady: 2, appCheck: 3, signedIn: 4 };
+		const stages = { scriptStart: 1, languageReady: 2, signedIn: 3 };
 
 		expect(stuckStageOf(stages, 'link')).toBe('lessonRead');
 		expect(stuckStageOf(stages, 'code')).toBe('codeResolved');
@@ -97,7 +93,6 @@ describe('entry trace', () => {
 		at(10);
 		tracer.mark('scriptStart');
 		tracer.mark('languageReady');
-		tracer.markAppCheck('off');
 		tracer.mark('signedIn');
 		at(5000);
 		tracer.begin('typedCode');
@@ -169,14 +164,14 @@ describe('entry trace', () => {
 		tracer.fail('abandoned');
 
 		expect(Object.keys(sent[0]).sort()).toEqual(
-			['appCheck', 'connection', 'kind', 'outcome', 'stages', 'stuckAt', 'totalMs'].sort(),
+			['connection', 'kind', 'outcome', 'stages', 'stuckAt', 'totalMs'].sort(),
 		);
 	});
 });
 
 describe('the game read', () => {
 	it('is waited for only in a needs game', () => {
-		const before = { scriptStart: 1, languageReady: 1, appCheck: 1, signedIn: 1, lessonRead: 1 };
+		const before = { scriptStart: 1, languageReady: 1, signedIn: 1, lessonRead: 1 };
 		const marks = Object.fromEntries(
 			ENTRY_STAGES.filter((stage) => stage !== 'gameRead' && stage !== 'firstStepScreen').map(
 				(stage) => [stage, 1],
@@ -191,8 +186,7 @@ describe('the game read', () => {
 		tracer.begin('link');
 		for (const stage of ENTRY_STAGES) {
 			if (stage === 'gameRead') break;
-			if (stage === 'appCheck') tracer.markAppCheck('token');
-			else tracer.mark(stage);
+			tracer.mark(stage);
 		}
 		tracer.expectGame();
 		tracer.fail('timeout');

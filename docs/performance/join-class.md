@@ -17,9 +17,9 @@ A student reaches the game three ways: typing the six-digit code (`/c/:code`), a
    start loading as soon as the lesson id is known.
 5. The first step screen is drawn. That moment (`<html data-entry="ready">`) is what is measured, not "the code resolved".
 
-App Check (reCAPTCHA v3) sits in front of every request on the production hosts. A student's entry does not wait for it (see "Slow 3G" below); elsewhere a request waits **at most 3 s**
-(`lib/appCheckCap.ts`) and then goes on without one. The servers do not enforce App Check yet; when they do, this cap and the
-enforcement must be planned together (a student whose token timed out would be refused).
+Class does not use App Check. It was removed on 2026-12-22 (Tal's decision): no server enforced it, and it held up every request.
+Enforcement is set per Firebase service for the whole `wizcol-app` project, so do not switch it on for Firestore, sign-in, Storage
+or the realtime database without adding it back here first, or Class is locked out.
 
 ## What a student sees while waiting
 
@@ -33,9 +33,9 @@ languages. Announced politely to screen readers (`aria-live="polite"`).
 
 Every student entry sends one message to Sentry, `class entry ok` or `class entry error|timeout|abandoned` (the SDK is loaded
 after entry; a report that is ready first waits for it), with the tags `entry.kind` (`code`, `typedCode`, `link`),
-`entry.outcome`, `entry.stuckAt` (the stage it was stuck at, or `none`), `entry.appCheck` (`off`, `token`, `timeout`,
-`failed`) and `entry.connection` (the connection type). It holds stage timestamps in milliseconds since
-the page started, never a class code, a name or typed text. Stages: `scriptStart`, `languageReady`, `appCheck`, `signedIn`,
+`entry.outcome`, `entry.stuckAt` (the stage it was stuck at, or `none`) and
+`entry.connection` (the connection type). It holds stage timestamps in milliseconds since
+the page started, never a class code, a name or typed text. Stages: `scriptStart`, `languageReady`, `signedIn`,
 `codeResolved` (typed code only), `lessonRead`, `firstStepScreen`. The same trace is on the page as `data-entry-trace` for
 tests. A later phase adds its own stage (the game document read) by adding one name to `ENTRY_STAGES` in `lib/entryTrace.ts`.
 An entry the student abandons by closing the tab is not reported (Sentry is held until entry ends).
@@ -98,9 +98,7 @@ What does change on a real phone, by construction (not measured):
   student can reach: 100 files / 2268 KiB raw became 58 files / 1648 KiB raw (25 teacher-only chunks and 9 stylesheets gone).
   A few small mixed chunks remain (about 15 kB gz). The Google sign-in popup is no longer warmed for students; Sentry loads
   after entry.
-- Early connections (preconnect) to the functions host, the realtime database and, on production hosts, the App Check and
-  reCAPTCHA hosts.
-- A stuck App Check costs at most 3 s instead of unbounded.
+- Early connections (preconnect) to the functions host and the realtime database.
 - `classResolveCode` keeps one warm instance (no cold start for the first students) and no longer writes one per-address
   document that a whole class behind one school address shared.
 - A hung call can no longer hold the screen for 70 s: slow line at 15 s, retry button at 40 s, give up at 55 s.
@@ -129,9 +127,7 @@ against the production backend, a lesson link that does not exist, 3 paired cold
 | Sign-in request sent | 9.0 s | 5.9 s |
 | **Answer on the screen** | **11.8 s** | **8.8 s** |
 
-- App Check is created 15 s after a student's entry ends, and no student request waits for it (`lib/appCheck.ts`). Teachers and
-  the front door start it at once, as before. A student's entry trace now says `entry.appCheck: deferred`, so it no longer
-  tells how many phones can get a token: measure that before enforcement is switched on.
+- App Check no longer runs. The "after" column was measured with it starting 15 s after the entry; it was removed the same day.
 - The stylesheet comes after the splash in the page, so the splash paints at once (`paintSplashFirst`).
 - A student's link no longer preloads Assistant, which its screens do not draw in, nor opens connections it does not wait for.
 - The server clock's SDK (35 kB) starts with the lesson's listeners, not beside the sign-in.
@@ -150,8 +146,7 @@ Nothing above was run on a phone or against production. Before the next class, T
    step screen. Do this 5 times, clearing site data between runs.
 4. Write down for each run: seconds until the first step screen, and any of the slow line (15 s) or retry button (40 s) shown.
 5. Read the entry traces in Sentry (organization `freedi`, the Class project): search for the message `class entry`. Group by the
-   tags `entry.kind`, `entry.outcome`, `entry.stuckAt`, `entry.appCheck`. Look at `entry.appCheck:timeout` (how many students arrive without a token
-   today: the number to know before server enforcement is switched on), and at the stage where `timeout` and `error` entries
+   tags `entry.kind`, `entry.outcome`, `entry.stuckAt`. Look at the stage where `timeout` and `error` entries
    stop. In a real class, compare the median `firstStepScreen` to the table above.
 6. Put the numbers into a table here, next to the emulator one.
 

@@ -19,7 +19,6 @@ import { captureEntryTrace } from '@/lib/sentry';
 export const ENTRY_STAGES = [
 	'scriptStart',
 	'languageReady',
-	'appCheck',
 	'signedIn',
 	'codeResolved',
 	'lessonRead',
@@ -30,7 +29,7 @@ export const ENTRY_STAGES = [
 export type EntryStage = (typeof ENTRY_STAGES)[number];
 
 /** Stages that belong to the page, not to one entry: they stay when a second entry starts. */
-const PAGE_STAGES: readonly EntryStage[] = ['scriptStart', 'languageReady', 'appCheck', 'signedIn'];
+const PAGE_STAGES: readonly EntryStage[] = ['scriptStart', 'languageReady', 'signedIn'];
 
 /** `codeResolved` exists only when the student typed or scanned a six-digit code. */
 const CODE_ONLY_STAGES: readonly EntryStage[] = ['codeResolved'];
@@ -42,12 +41,6 @@ const GAME_ONLY_STAGES: readonly EntryStage[] = ['gameRead'];
 export type EntryKind = 'link' | 'code' | 'typedCode';
 
 export type EntryOutcome = 'ok' | 'error' | 'timeout' | 'abandoned';
-
-/**
- * How the App Check token ended: got one, gave up waiting (T1), the host does not use it, or
- * `deferred`: a student's entry does not ask for one (lib/appCheck.ts).
- */
-export type AppCheckOutcome = 'deferred' | 'token' | 'timeout' | 'off' | 'failed';
 
 export interface ConnectionInfo {
 	effectiveType: string;
@@ -63,7 +56,6 @@ export interface EntryTraceReport {
 	stuckAt: EntryStage | null;
 	/** Milliseconds since the page started, per stage that happened. */
 	stages: Partial<Record<EntryStage, number>>;
-	appCheck: AppCheckOutcome | null;
 	/** Milliseconds from the start of the entry to its end. */
 	totalMs: number;
 	connection: ConnectionInfo;
@@ -116,7 +108,6 @@ export function stuckStageOf(
 
 export function createEntryTracer(deps: EntryTraceDeps) {
 	let marks: Partial<Record<EntryStage, number>> = {};
-	let appCheck: AppCheckOutcome | null = null;
 	let kind: EntryKind | null = null;
 	let startedAt = 0;
 	let sent = false;
@@ -136,11 +127,6 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 	/** Stamp a stage, once; the first time wins. */
 	function mark(stage: EntryStage): void {
 		if (marks[stage] === undefined) marks[stage] = Math.round(deps.now());
-	}
-
-	function markAppCheck(outcome: AppCheckOutcome): void {
-		if (appCheck === null) appCheck = outcome;
-		mark('appCheck');
 	}
 
 	/**
@@ -169,7 +155,6 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 			outcome,
 			stuckAt: outcome === 'ok' ? null : stuckStageOf(marks, kind, readsGame),
 			stages: { ...marks },
-			appCheck,
 			totalMs: Math.max(0, Math.round(deps.now()) - startedAt),
 			connection: deps.connection(),
 		});
@@ -208,7 +193,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 		return kind !== null && !sent;
 	}
 
-	return { mark, markAppCheck, begin, expectGame, finish, fail, cancel, isActive, onEnd, reached };
+	return { mark, begin, expectGame, finish, fail, cancel, isActive, onEnd, reached };
 }
 
 /**
@@ -228,7 +213,6 @@ const tracer = createEntryTracer({
 });
 
 export const markEntryStage = tracer.mark;
-export const markAppCheckOutcome = tracer.markAppCheck;
 export const beginEntry = tracer.begin;
 export const expectGameRead = tracer.expectGame;
 export const failEntry = tracer.fail;
