@@ -10,6 +10,7 @@ import { minutesText } from '@/lib/classroom/needsPlanTime';
 import { filterLessons, sameName } from './homeHelpers';
 import { ClassForm } from './ClassForm';
 import { closeClassForm, openClassForm, preferClass } from './classFormState';
+import { coverUrlOfPlan } from '@/lib/planCovers';
 import { renderCover } from './gameCover';
 import { renderPlanChips } from './PlanCard';
 import type { PlanKind } from './planKinds';
@@ -232,16 +233,18 @@ interface Option {
 	kind: PlanKind | undefined;
 	onpick: () => void;
 	busy?: boolean;
+	/** The plan's AI picture, when it has one (Trello uN2nIiDM). */
+	picture?: string;
 }
 
 /** One game to choose, with the same cover it has on its card. */
-function option({ label, attrs, kind, onpick, busy = false }: Option): m.Vnode {
+function option({ label, attrs, kind, onpick, busy = false, picture }: Option): m.Vnode {
 	return m('li', { key: attrs['data-id'] }, [
 		m(
 			'button.lesson-picker__option',
 			{ type: 'button', ...attrs, disabled: busy, onclick: onpick },
 			[
-				kind ? renderCover(kind, 'small') : null,
+				kind ? renderCover(kind, 'small', { url: picture }) : null,
 				m('bdi.lesson-picker__name', { dir: 'auto' }, label),
 			],
 		),
@@ -271,6 +274,7 @@ function renderPlanStep(): m.Vnode {
 					label: row.title,
 					attrs: { 'data-action': 'pick-plan', 'data-id': row.planId },
 					kind: source.kindOf(row.planId),
+					picture: coverUrlOfPlan(row.planId),
 					onpick: () => void choosePlan(row),
 					busy: loadingPlanId !== null,
 				}),
@@ -293,6 +297,13 @@ function renderPlanStep(): m.Vnode {
 	]);
 }
 
+/** A game wears its plan's picture, as on its card in "משחקים". */
+function planPictureOfGame(gameId: string): string | undefined {
+	const planId = readGames.find((g) => g.gameId === gameId)?.planId;
+
+	return planId ? coverUrlOfPlan(planId) : undefined;
+}
+
 function renderGameStep(): m.Vnode {
 	return m('.lesson-picker.teacher-home__form', { key: 'game' }, [
 		lead('teacher.lesson.game_label'),
@@ -303,6 +314,7 @@ function renderGameStep(): m.Vnode {
 					label: g.title,
 					attrs: { 'data-action': 'pick-game', 'data-id': g.gameId },
 					kind: g.kind,
+					picture: planPictureOfGame(g.gameId),
 					onpick: () => chooseGame(g.gameId),
 				}),
 			),
@@ -329,7 +341,9 @@ function renderClassStep(planId: string, gameId: string): m.Vnode {
 
 	return m('.start-game', { key: 'class', 'data-start-plan': planId }, [
 		m('.plan-head', [
-			renderCover(facts?.kind ?? source.kindOf(planId) ?? 'classic', 'large'),
+			renderCover(facts?.kind ?? source.kindOf(planId) ?? 'classic', 'large', {
+				url: coverUrlOfPlan(planId),
+			}),
 			m('.plan-head__body', [
 				m('h2.plan-head__title', { id: 'picker-lead', tabindex: -1, dir: 'auto' }, planTitle),
 				activity === '' || sameName(activity, planTitle)
