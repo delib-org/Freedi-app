@@ -72,7 +72,6 @@ const words: Record<string, string> = {
 	'needs.pick.replace': 'Another pick replaces number {{n}}',
 	'needs.pick.done': 'You picked. You can change it until the time is up',
 	'needs.pick.mine': 'You wrote it',
-	'needs.pick.up': 'Move up one place',
 	'needs.pick.place': 'Place {{n}}',
 	'needs.late.lead_two': 'Answer two questions and join a group.',
 	'needs.late.pick':
@@ -91,7 +90,6 @@ const words: Record<string, string> = {
 	'needs.ours.checking': 'Checking…',
 	'needs.ours.check_failed': 'We could not check. You can send without a check',
 	'needs.ours.answers': 'Answers {{n}} of {{total}} needs',
-	'needs.ours.missing': 'Not answered yet:',
 	'needs.ours.stale': 'The text changed. Check again',
 	'needs.ours.send': 'Send our proposal',
 	'needs.ours.sent_more': 'Sent. You can still improve it',
@@ -117,6 +115,12 @@ const words: Record<string, string> = {
 	'needs.results.winner': 'The winning proposal',
 	'needs.results.no_winner': 'There was no comparison, so no proposal won',
 	'needs.results.talk': 'Now the class talks about the need that was hardest to answer:',
+	'needs.pick.move': 'Change place: drag, or use the arrow keys',
+	'needs.pick.drag': 'Drag to change the order',
+	'needs.priority.title': 'The needs of the class, most important first',
+	'needs.ours.match': '{{p}}% match with the needs of the class',
+	'needs.ours.yes': 'Answered',
+	'needs.ours.not_yet': 'Not yet',
 };
 
 export default words;

@@ -13,14 +13,13 @@ export function toggleRank(ranked: readonly string[], id: string, max: number): 
 /** 1-based place of a pick, or 0 when it is not picked. */
 export const rankOf = (ranked: readonly string[], id: string): number => ranked.indexOf(id) + 1;
 
-/** One place up. The first one, or one that is not picked, stays. */
-export function raise(ranked: readonly string[], id: string): string[] {
-	const from = ranked.indexOf(id);
-	if (from <= 0) return [...ranked];
-	const next = [...ranked];
-	[next[from - 1], next[from]] = [next[from], next[from - 1]];
+/** To another place among the picks, 0-based; past an end it stops there. One not picked stays. */
+export function moveTo(ranked: readonly string[], id: string, to: number): string[] {
+	if (!ranked.includes(id)) return [...ranked];
+	const others = ranked.filter((other) => other !== id);
+	const place = Math.min(Math.max(to, 0), others.length);
 
-	return next;
+	return [...others.slice(0, place), id, ...others.slice(place)];
 }
 
 /** The picks first, in their order, then the rest as they were. */

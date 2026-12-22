@@ -73,7 +73,6 @@ const words: Record<string, string> = {
 	'needs.pick.replace': 'Otra elección sustituye el puesto {{n}}',
 	'needs.pick.done': 'Ya habéis elegido. Se puede cambiar hasta que acabe el tiempo',
 	'needs.pick.mine': 'La tuya',
-	'needs.pick.up': 'Subir un puesto',
 	'needs.pick.place': 'Puesto {{n}}',
 	'needs.late.lead_two': 'Responded dos preguntas y entrad en un grupo.',
 	'needs.late.pick':
@@ -92,7 +91,6 @@ const words: Record<string, string> = {
 	'needs.ours.checking': 'Revisando…',
 	'needs.ours.check_failed': 'No pudimos revisarla. Podéis enviarla sin revisión',
 	'needs.ours.answers': 'Responde a {{n}} de {{total}} necesidades',
-	'needs.ours.missing': 'Aún sin respuesta:',
 	'needs.ours.stale': 'El texto cambió. Revisadla otra vez',
 	'needs.ours.send': 'Enviar nuestra propuesta',
 	'needs.ours.sent_more': 'Enviada. Aún podéis mejorarla',
@@ -119,6 +117,12 @@ const words: Record<string, string> = {
 	'needs.results.winner': 'La propuesta ganadora',
 	'needs.results.no_winner': 'No hubo comparación, así que no hay ganadora',
 	'needs.results.talk': 'Ahora la clase habla de la necesidad más difícil de responder:',
+	'needs.pick.move': 'Cambiar de puesto: arrastra o usa las flechas',
+	'needs.pick.drag': 'Arrastrad para cambiar el orden',
+	'needs.priority.title': 'Las necesidades de la clase, la más importante primero',
+	'needs.ours.match': '{{p}}% de coincidencia con las necesidades de la clase',
+	'needs.ours.yes': 'Respondida',
+	'needs.ours.not_yet': 'Aún no',
 };
 
 export default words;

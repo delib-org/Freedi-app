@@ -14,6 +14,7 @@ import type {
 	Coverage,
 	ProposalBody,
 } from '@freedi/shared-types';
+import { weightsOf } from './priority';
 
 /** Pure: a group's proposal as a phone and the teacher's screen read it. */
 
@@ -58,7 +59,8 @@ export interface CheckView {
 	/** The text changed since it was checked. */
 	isStale: boolean;
 	answered: ClassNeed[];
-	missing: ClassNeed[];
+	/** The share of the class's need points it answers, 0..1: the number of the big screen. */
+	share: number;
 }
 
 /** What the last check said, or null when these needs were never checked. */
@@ -72,7 +74,7 @@ export function checkView(
 	return {
 		isStale: !isSameText(text, check.body),
 		answered: needs.filter((need) => answers(check.coverage, need)),
-		missing: needs.filter((need) => !answers(check.coverage, need)),
+		share: coverScore(weightsOf(needs), check.coverage),
 	};
 }
 
@@ -92,12 +94,7 @@ export function classCoverage(
 	proposals: readonly ClassGroupProposal[],
 	{ needs, needsVersion }: NeedsOfGame,
 ): ClassCoverage {
-	// A class that skipped the pick has no points: every need weighs the same, as in the results.
-	const nobodyPicked = !needs.some(({ points: n = 0 }) => n > 0);
-	const points = Object.fromEntries(
-		needs.map(({ needId, points: n = 0 }) => [needId, nobodyPicked ? 1 : n]),
-	);
-	const total = Object.values(points).reduce((sum, n) => sum + n, 0);
+	const weights = weightsOf(needs);
 	const checked = proposals
 		.filter(isInPlay)
 		.filter(({ sent, check }) => check?.hash === sent?.hash)
@@ -106,9 +103,7 @@ export function classCoverage(
 	return {
 		best:
 			checked.length > 0
-				? Math.max(
-						...checked.map((coverage) => coverScore({ points, total, nobodyPicked }, coverage)),
-					)
+				? Math.max(...checked.map((coverage) => coverScore(weights, coverage)))
 				: null,
 		answeredBy: Object.fromEntries(
 			needs.map((need) => [

@@ -170,7 +170,7 @@ describe('the group’s proposal', () => {
 		arrives(PROPOSAL, { draftBy: 'dana', draftAt: Date.now(), draft: textBody('Take turns') });
 		expect(find('ours-live')!.textContent).toBe('Take turns');
 		expect(find('ours-pen')!.textContent).toBe(t('needs.ours.pen_with', { name: 'Dana' }));
-		for (const id of ['pen-take', 'ours-send', 'ours-check', 'ours-text']) {
+		for (const id of ['pen-take', 'ours-send', 'ours-text']) {
 			expect(find(id)).toBeNull();
 		}
 		await pass(NEEDS_PEN_IDLE_MS);
@@ -226,7 +226,7 @@ describe('the group’s proposal', () => {
 		type(Array.from({ length: 46 }, () => 'word').join(' '));
 		expect(find<HTMLButtonElement>('ours-send')!.disabled).toBe(true);
 		expect(mounted.root.textContent).toContain(t('needs.ours.too_long', { max: 45 }));
-		expect(find('ours-check')).toBeNull();
+		expect(find<HTMLButtonElement>('ours-check')!.disabled).toBe(true);
 	});
 
 	it('checks the text and shows what it answers, until the text changes', async () => {
@@ -245,12 +245,46 @@ describe('the group’s proposal', () => {
 		});
 		const said = (): string => find('ours-coverage')!.textContent!;
 		expect(said()).toContain(t('needs.ours.answers', { n: 2, total: 4 }));
-		expect(said()).toContain('2. Need 2');
-		expect(said()).not.toContain('1. Need 1');
+		expect(find('ours-match')!.textContent).toBe(t('needs.ours.match', { p: 50 }));
+		const marks = (): boolean[] =>
+			all('priority-need').map((row) => row.classList.contains('needs-priority__row--yes'));
+		expect(marks()).toEqual([true, false, true, false]);
 		type('Take turns.');
 		expect(said()).not.toContain(t('needs.ours.stale'));
 		type('Take turns by the clock');
 		expect(said()).toContain(t('needs.ours.stale'));
+		expect(find('ours-match')).toBeNull();
+		expect(marks()).toEqual([false, false, false, false]);
+	});
+
+	it('is checked by anyone in the group, whoever holds the pen', async () => {
+		open();
+		arrives(PROPOSAL);
+		expect(find<HTMLButtonElement>('ours-check')!.disabled).toBe(true);
+		for (const holder of [undefined, 'dana']) {
+			world.student.mockClear();
+			holds(holder);
+			arrives(PROPOSAL, { draftBy: 'dana', draftAt: Date.now(), draft: textBody('Take turns') });
+			await click('ours-check');
+			expect(world.student).toHaveBeenCalledWith(
+				expect.objectContaining({ action: 'check', body: textBody('Take turns') }),
+			);
+		}
+	});
+
+	it('weighs the match by what matters to the class, and lists the needs in that order', () => {
+		open();
+		show(PROPOSAL_STEP, 1, {
+			needs: needs.map((need, i) => ({ ...need, points: [1, 6, 0, 3][i] })),
+		});
+		arrives(PROPOSAL, {
+			draft: textBody('Take turns'),
+			check: { body: textBody('Take turns'), coverage: { n2: 1 }, needsVersion: 1 },
+		});
+		expect(find('ours-match')!.textContent).toBe(t('needs.ours.match', { p: 60 }));
+		expect(
+			all('priority-need').map((row) => row.querySelector('.needs-priority__text')!.textContent),
+		).toEqual(['Need 2', 'Need 4', 'Need 1', 'Need 3']);
 	});
 
 	it('goes on without a check when none came', async () => {

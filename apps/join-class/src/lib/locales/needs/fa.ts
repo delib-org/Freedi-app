@@ -72,7 +72,6 @@ const words: Record<string, string> = {
 	'needs.pick.replace': 'انتخاب بعدی جای شمارهٔ {{n}} را می‌گیرد',
 	'needs.pick.done': 'انتخاب کردید. تا پایان وقت می‌توانید تغییرش دهید',
 	'needs.pick.mine': 'نوشتهٔ تو',
-	'needs.pick.up': 'یک جا بالاتر',
 	'needs.pick.place': 'جای {{n}}',
 	'needs.late.lead_two': 'به دو پرسش جواب بدهید و به یک گروه بپیوندید.',
 	'needs.late.pick':
@@ -91,7 +90,6 @@ const words: Record<string, string> = {
 	'needs.ours.checking': 'در حال بررسی…',
 	'needs.ours.check_failed': 'نتوانستیم بررسی کنیم. می‌توانید بدون بررسی بفرستید',
 	'needs.ours.answers': 'به {{n}} از {{total}} نیاز پاسخ می‌دهد',
-	'needs.ours.missing': 'هنوز بی‌پاسخ:',
 	'needs.ours.stale': 'متن تغییر کرد. دوباره بررسی کنید',
 	'needs.ours.send': 'فرستادن پیشنهاد ما',
 	'needs.ours.sent_more': 'فرستاده شد. هنوز می‌توانید بهترش کنید',
@@ -118,6 +116,12 @@ const words: Record<string, string> = {
 	'needs.results.winner': 'پیشنهاد برنده',
 	'needs.results.no_winner': 'مقایسه‌ای نبود، پس برنده‌ای نیست',
 	'needs.results.talk': 'حالا کلاس دربارهٔ سخت‌ترین نیاز حرف می‌زند:',
+	'needs.pick.move': 'تغییر جا: بکشید یا از کلیدهای جهت استفاده کنید',
+	'needs.pick.drag': 'برای تغییر ترتیب بکشید',
+	'needs.priority.title': 'نیازهای کلاس، از مهم‌ترین',
+	'needs.ours.match': '{{p}}٪ هماهنگی با نیازهای کلاس',
+	'needs.ours.yes': 'پاسخ دارد',
+	'needs.ours.not_yet': 'هنوز نه',
 };
 
 export default words;

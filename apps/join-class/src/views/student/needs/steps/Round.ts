@@ -18,6 +18,7 @@ import { watchTableRoster } from '../../c2/rosterWatch';
 import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { NeedsFrame } from '../NeedsFrame';
 import { partMarker } from '../partMarker';
+import { priorityList } from '../priorityList';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
@@ -154,6 +155,8 @@ export const Round: m.Component<NeedsStepAttrs, RoundState> = {
 		const part = partAt(game)?.key;
 		const { table } = classState;
 		const talking = part === NEEDS_PART.round;
+		// The group looks for a solution: what it should answer, the most important first.
+		const solving = talking && words === IDEAS && game.needs.length > 0;
 
 		return m(NeedsFrame, { game, instruction: talking ? t(words.title) : undefined }, [
 			partMarker(part),
@@ -163,6 +166,7 @@ export const Round: m.Component<NeedsStepAttrs, RoundState> = {
 						'.needs-card',
 						m('p.needs-card__title', t(talking ? 'needs.loading' : 'needs.look_up')),
 					),
+			solving ? m('section.needs-priority-card', priorityList({ needs: game.needs })) : null,
 		]);
 	},
 };

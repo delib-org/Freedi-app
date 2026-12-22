@@ -240,7 +240,10 @@ describe('picking three needs', () => {
 		tap('Need 5');
 		tap('Need 1');
 		expect(names().slice(0, 3)).toEqual(['Need 4', 'Need 2', 'Need 1']);
-		mounted.root.querySelector<HTMLElement>('.needs-pick__up')?.click();
+		// On a keyboard the arrows of the handle move a pick.
+		mounted.root
+			.querySelectorAll('[data-testid="need-grip"]')[1]
+			.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
 		mounted.redraw();
 		find('pick-confirm')?.click();
 		await settle();
@@ -250,6 +253,38 @@ describe('picking three needs', () => {
 			{ merge: true },
 		);
 		expect(find('needs-pick-state')?.textContent).toBe(t('needs.pick.done'));
+	});
+
+	it('orders the picks by dragging one by its handle', async () => {
+		world.docs[MY_CHOICE] = { ranked: ['n1', 'n2', 'n3'], needsVersion: 2 };
+		open();
+		const grips = mounted.root.querySelectorAll<HTMLElement>('[data-testid="need-grip"]');
+		expect(grips).toHaveLength(3);
+		const ROW = 50;
+		mounted.root.querySelectorAll('.needs-pick__row').forEach((row, i) => {
+			row.getBoundingClientRect = () => ({ top: i * ROW, height: ROW - 8 }) as DOMRect;
+		});
+		const pointer = (name: string, y: number): void => {
+			const event = new MouseEvent(name, { clientY: y, bubbles: true });
+			grips[2].dispatchEvent(Object.assign(event, { pointerId: 1 }));
+			mounted.redraw();
+		};
+		grips[2].setPointerCapture = () => undefined;
+		pointer('pointerdown', 120);
+		pointer('pointermove', 10);
+		expect(names()[0]).toBe('Need 1');
+		pointer('pointercancel', 10);
+		expect(names()[0]).toBe('Need 1');
+		pointer('pointerdown', 120);
+		pointer('pointermove', 10);
+		pointer('pointerup', 10);
+		expect(names().slice(0, 3)).toEqual(['Need 3', 'Need 1', 'Need 2']);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(world.setDoc).toHaveBeenLastCalledWith(
+			MY_CHOICE,
+			expect.objectContaining({ ranked: ['n3', 'n1', 'n2'] }),
+			{ merge: true },
+		);
 	});
 
 	it('shows the saved picks after a reload, but not those of an older mix', () => {
