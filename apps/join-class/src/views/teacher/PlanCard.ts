@@ -3,7 +3,7 @@ import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { minutesText } from '@/lib/classroom/needsPlanTime';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
-import { gamePathOf, planPathOf } from '@/lib/lessonLinks';
+import { gamePathOf, planPathOf, startPathOf } from '@/lib/lessonLinks';
 import type { PlanRow } from '@/lib/planTree';
 import type { RemovalTarget } from '@/lib/removalTargets';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
@@ -11,15 +11,16 @@ import { renderCover } from './gameCover';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
 import { stateWords } from './PlanStateLine';
 import { gapHref, type PlanState } from './planReadinessView';
-import { planFactsOf, type PlanFacts } from './planRowFacts';
+import { planFactsOf, playableGameIdOf, type PlanFacts } from './planRowFacts';
 import { PLAN_KIND } from './planKinds';
 import { renderPlanMenu, renderPlanMenuFailure } from './PlanMenu';
 import { isRenaming, renderRenameForm } from './planRename';
 
 /**
  * A planned game, as a card on "תכנון משחק" (board 2; Tal, 2026-12-21: planning is for planning):
- * its cover, its name, its kind and whether it is ready. The card and its one button open the
- * editor, at the first thing that is missing. How often it was played is a fact, not a way there.
+ * its cover, its name, its kind and whether it is ready. The card and "עריכה" open the editor, at
+ * the first thing that is missing; a ready plan also has "משחק עם כיתה" (Trello 40exOw54). How
+ * often it was played is a fact, not a way there.
  */
 
 /** A card archived on this screen: its done line (with "החזרה") stays until the teacher leaves. */
@@ -98,6 +99,23 @@ function renderEdit(row: PlanRow, href: string): m.Children {
 	);
 }
 
+/** "משחק עם כיתה" on a ready plan: to "משחקים" with the class form open, as at the editor's end. */
+function renderPlay(row: PlanRow, gameId: string | null): m.Children {
+	if (!gameId) return null;
+	const action = t('teacher.lesson.new');
+
+	return m(
+		m.route.Link,
+		{
+			class: 'btn btn--gold',
+			href: startPathOf(row.planId, gameId),
+			'data-action': 'play-plan',
+			'aria-label': t('teacher.row.for', { action, name: row.title }),
+		},
+		action,
+	);
+}
+
 export function renderPlanCard(
 	row: PlanRow,
 	games: readonly ClassGame[] | undefined,
@@ -126,7 +144,10 @@ export function renderPlanCard(
 					)
 				: null,
 			row.doc ? renderPlanMenuFailure(row.doc) : null,
-			m('.plan-row__actions', renderEdit(row, href)),
+			m('.plan-row__actions', [
+				renderPlay(row, playableGameIdOf(row.title, games)),
+				renderEdit(row, href),
+			]),
 		]),
 		row.doc
 			? renderPlanMenu(row.doc, { addsActivity: facts?.kind !== PLAN_KIND.needs, entries })

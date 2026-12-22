@@ -38,3 +38,27 @@ export function planFactsOf(
 		totalSeconds: totalSecondsOf(first.snapshot),
 	};
 }
+
+/** Today's game is ready once its question to solve is written (planBar: no challenge, no play). */
+function hasChallenge(game: ClassGame): boolean {
+	return game.snapshot.questions.some(
+		(question) => question.classRole === 'challenge' && question.text.trim() !== '',
+	);
+}
+
+/**
+ * The game a plan card may start with a class (Trello 40exOw54), or null: a plan with one game that
+ * is ready to play. A plan that is not ready shows only "עריכה" (Tal, 2026-12-22: hide, not grey).
+ * With several games the plan's own page says which one, so the card offers none.
+ */
+export function playableGameIdOf(
+	title: string,
+	games: readonly ClassGame[] | undefined,
+): string | null {
+	const facts = planFactsOf(title, games);
+	if (!facts || facts.gameCount !== 1) return null;
+	if (facts.state) return facts.state.ready ? facts.gameId : null;
+	const game = (games ?? []).find((g) => g.gameId === facts.gameId);
+
+	return game && hasChallenge(game) ? facts.gameId : null;
+}
