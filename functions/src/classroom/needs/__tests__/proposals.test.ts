@@ -65,6 +65,70 @@ describe('the pen of a group', () => {
 	});
 });
 
+describe('the time with the pen', () => {
+	const press = (
+		world: GroupsWorld,
+		action: 'claimPen' | 'passPen' | 'releasePen',
+		uid: string,
+		now: number,
+	) => world.student(uid, { action, tableId: tableOf(1) }, now);
+	const writer = (world: GroupsWorld) => world.fake.read(`classTables/${tableOf(1)}`)?.writerUid;
+	const PEN_MS = 90_000;
+
+	it('moves the pen to the next student, round the group, and keeps the text', async () => {
+		const world = writing();
+		await press(world, 'claimPen', 'g1a', T0 + 1_000);
+		world.drafts(1, textBody('Half a plan'));
+		for (const [turn, next] of ['g1b', 'g1c', 'g1a'].entries()) {
+			const now = T0 + 1_000 + (turn + 1) * PEN_MS;
+			expect(await press(world, 'passPen', 'g1b', now)).toMatchObject({ ok: true });
+			expect(writer(world)).toBe(next);
+			expect(world.proposal(1)).toMatchObject({
+				draft: textBody('Half a plan'),
+				draftBy: next,
+				draftAt: now,
+			});
+		}
+	});
+
+	it('moves it once when all the phones of the group ask together', async () => {
+		const world = writing();
+		await press(world, 'claimPen', 'g1a', T0);
+		await Promise.all(
+			['g1a', 'g1b', 'g1c'].map((uid) => press(world, 'passPen', uid, T0 + PEN_MS)),
+		);
+		expect(writer(world)).toBe('g1b');
+	});
+
+	it('does not move it early, for a stranger, or when nobody holds it', async () => {
+		const world = writing();
+		await press(world, 'passPen', 'g1b', T0 + PEN_MS);
+		expect(writer(world)).toBeUndefined();
+		await press(world, 'claimPen', 'g1a', T0);
+		await press(world, 'passPen', 'g1b', T0 + PEN_MS - 1_000);
+		expect(writer(world)).toBe('g1a');
+		await expect(press(world, 'passPen', 'g2a', T0 + PEN_MS)).rejects.toThrow();
+		expect(writer(world)).toBe('g1a');
+	});
+
+	it('stands while the clock of the class is stopped', async () => {
+		const world = writing();
+		await press(world, 'claimPen', 'g1a', T0);
+		await world.teacher({ action: 'stopClock' }, T0 + 10_000);
+		await press(world, 'passPen', 'g1b', T0 + 2 * PEN_MS);
+		expect(writer(world)).toBe('g1a');
+	});
+
+	it('has no end when the teacher set none', async () => {
+		const world = writing();
+		const { plan } = world.game();
+		world.setGame({ plan: { ...plan, rules: { ...plan.rules, penSeconds: 0 } } });
+		await press(world, 'claimPen', 'g1a', T0);
+		await press(world, 'passPen', 'g1b', T0 + 2 * PEN_MS);
+		expect(writer(world)).toBe('g1a');
+	});
+});
+
 describe('checking a proposal', () => {
 	const check = (world: GroupsWorld, text: string, uid = 'g1b') =>
 		world.student(uid, { action: 'check', tableId: tableOf(1), body: textBody(text) });

@@ -41,6 +41,11 @@ const planning: Record<string, string> = {
 	'plan.rules.max_words': 'Wortgrenze für einen Vorschlag',
 	'plan.rules.max_words_help': 'Ein längerer Vorschlag wird nicht gespeichert.',
 	'plan.rules.words': '{{n}} Wörter',
+	'plan.rules.pen_time': 'Zeit mit dem Stift pro Schüler',
+	'plan.rules.pen_time_help':
+		'Wenn die Zeit um ist, geht der Stift an den nächsten Schüler der Gruppe.',
+	'plan.rules.pen_no_limit': 'Ohne Grenze',
+	'plan.rules.minutes': '{{n}} Minuten',
 	'plan.rules.goal': 'Klassenziel',
 	'plan.rules.goal_help': 'Klassenziel: Der beste Vorschlag erreicht {{n}} % der Bedürfnispunkte',
 	'plan.steps.length': 'Länge des Schritts',

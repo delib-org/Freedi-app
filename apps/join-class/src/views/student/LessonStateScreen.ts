@@ -9,7 +9,9 @@ import { liveResultsOn } from '@/lib/classroom/voteResults';
 import { getChallengeQuestion, lessonStepOf, stepLabel } from '@/lib/lesson';
 import { getSubQuestions } from '@/lib/store';
 import { db, doc, getDoc } from '@/lib/firebase';
+import { isNeedsGame } from '@/lib/needs/kind';
 import { DecisionCard } from './c3/DecisionCard';
+import { WinningChoice } from './needs/WinningChoice';
 
 /**
  * A student's whole screen while the lesson is paused or ended (IA 13.6, UX
@@ -17,7 +19,7 @@ import { DecisionCard } from './c3/DecisionCard';
  * "waiting for the teacher", an ink-soft mark, words about the teacher and not
  * about a problem. An unsent draft is kept by the write boxes on the device, so
  * it is back when the step returns. The screen changes by itself on "resume" or
- * "reopen". An ended lesson shows the decision when there is one.
+ * "reopen". An ended lesson shows the decision when there is one; an ended needs game, its choice.
  */
 
 export type StateStatus = 'paused' | 'ended';
@@ -97,6 +99,7 @@ export const LessonStateScreen: m.Component<LessonStateAttrs> = {
 				m('p.lesson-state__body', t(ended ? 'lesson.ended.body' : 'lesson.paused.body')),
 			]),
 			text ? m(DecisionCard, { text }) : null,
+			ended && isNeedsGame(main) ? m(WinningChoice, { mainId: main.statementId }) : null,
 		]);
 	},
 };

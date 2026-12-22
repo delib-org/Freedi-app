@@ -4,6 +4,7 @@ export * from './buildPlan';
 export * from './classNeed';
 export * from './proposalBody';
 export * from './clock';
+export * from './pen';
 export * from './speaking';
 export * from './seating';
 export * from './dealing';

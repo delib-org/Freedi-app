@@ -45,6 +45,7 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.rules.title': 'القواعد، يمكن تركها هكذا:',
 	'needsEditor.rules.group': '{{n}} طلاب في المجموعة',
 	'needsEditor.rules.words': 'حتى {{n}} كلمة للاقتراح',
+	'needsEditor.rules.pen': 'القلم لكل طالب: {{time}}',
 	'needsEditor.rules.goal': 'هدف الصف: {{n}}%',
 	'needsEditor.rules.change': 'تغيير',
 	'needsEditor.rules.close': 'إغلاق',

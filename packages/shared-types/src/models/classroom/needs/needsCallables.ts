@@ -68,6 +68,8 @@ export type ClassNeedsStudentRequest =
 	| { action: 'send'; mainId: string; tableId: string; body: ProposalBody }
 	| { action: 'claimPen'; mainId: string; tableId: string }
 	| { action: 'releasePen'; mainId: string; tableId: string }
+	/** The holder's time is over: any phone of the group says so, the server's clock decides. */
+	| { action: 'passPen'; mainId: string; tableId: string }
 	/** A latecomer: the mix key through the seam (a side, 0..100), and the three needs when the board exists. */
 	| { action: 'lateJoin'; mainId: string; side?: number; ranked?: string[] };
 

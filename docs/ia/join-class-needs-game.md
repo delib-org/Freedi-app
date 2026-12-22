@@ -182,7 +182,7 @@ The clock is `endsAt` on the server; a phone shows `endsAt − server now` and n
 5. Your group — read the name and "שולחן N", go and sit.
 6. Needs — speak when "הזמן שלכם" shows; then write one sentence, "שליחה".
 7. Choosing needs — tap up to three needs (a picked need rises; a fourth replaces the third; arrows reorder), "אישור". Every tap is saved.
-8. Group proposal — speak in the ideas round; then "אני רוצה לכתוב" or read the pen holder's text; "בדיקת ההצעה"; "שליחת ההצעה שלנו". Any member may check and send.
+8. Group proposal — speak in the ideas round; then "אני רוצה לכתוב" or read the pen holder's text; after the pen time (rule "זמן עם העט לכל תלמיד", 1:30 by default, or no limit) the pen moves by itself to the next student of the group (Tal, 2026-12-22); "בדיקת ההצעה"; "שליחת ההצעה שלנו". Any member may check and send.
 9. Compare — place one of three proposals under each of my needs (drag, or tap a proposal then a need), "סיימתי".
 10. Results — read the group's place and the need it won.
 Top three tasks and their step counts from the step's screen: write a need 2 (type, send); pick three 4 (three taps, confirm); compare 4 with drag, 7 with taps.

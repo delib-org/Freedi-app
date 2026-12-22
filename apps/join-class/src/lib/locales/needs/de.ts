@@ -84,6 +84,8 @@ const words: Record<string, string> = {
 	'needs.ours.who_first': 'Wer schreibt zuerst?',
 	'needs.ours.pen_free': 'Der Stift ist frei. Jemand kann weiterschreiben',
 	'needs.ours.pen_with': '{{name}} hat den Stift',
+	'needs.ours.pen_yours': 'Du hast jetzt den Stift',
+	'needs.ours.pen_time': 'Verbleibende Zeit mit dem Stift',
 	'needs.ours.take_pen': 'Ich möchte schreiben',
 	'needs.ours.give_pen': 'Stift weitergeben',
 	'needs.ours.pen_taken': 'Jemand anderes in der Gruppe schreibt schon',
@@ -117,6 +119,7 @@ const words: Record<string, string> = {
 	'needs.results.won': 'Euer Vorschlag hat gewonnen',
 	'needs.results.champion': 'Deine Gruppe ist Champion bei diesem Bedürfnis',
 	'needs.results.winner': 'Der Siegervorschlag',
+	'needs.results.of_needs': 'der Bedürfnisse der Klasse werden erfüllt',
 	'needs.results.no_winner': 'Es gab keinen Vergleich, also gibt es keinen Sieger',
 	'needs.results.talk':
 		'Jetzt spricht die Klasse über das Bedürfnis, das am schwersten zu erfüllen war:',

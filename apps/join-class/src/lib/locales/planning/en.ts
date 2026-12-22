@@ -39,6 +39,11 @@ const planning: Record<string, string> = {
 	'plan.rules.max_words': 'Word limit for a proposal',
 	'plan.rules.max_words_help': 'A longer proposal cannot be saved.',
 	'plan.rules.words': '{{n}} words',
+	'plan.rules.pen_time': 'Time with the pen for each student',
+	'plan.rules.pen_time_help':
+		'When the time is over, the pen moves to the next student in the group.',
+	'plan.rules.pen_no_limit': 'No limit',
+	'plan.rules.minutes': '{{n}} minutes',
 	'plan.rules.goal': 'Class goal',
 	'plan.rules.goal_help': 'Class goal: the best proposal reaches {{n}}% of the need points',
 	'plan.steps.length': 'Step length',

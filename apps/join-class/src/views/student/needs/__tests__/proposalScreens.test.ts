@@ -95,7 +95,7 @@ const arrives = (path: string, data?: Record<string, unknown>): void => {
 	world.listeners[path]?.();
 	mounted.redraw();
 };
-const holds = (writerUid?: string): void => {
+const holds = (writerUid?: string, writerFromMs?: number): void => {
 	classState.table = {
 		tableId: TABLE,
 		mainId: 'main1',
@@ -103,6 +103,7 @@ const holds = (writerUid?: string): void => {
 		nameIndex: 0,
 		memberUids: ['me', 'dana'],
 		writerUid,
+		writerFromMs,
 	} as unknown as ClassTable;
 	mounted?.redraw();
 };
@@ -175,6 +176,49 @@ describe('the group’s proposal', () => {
 		}
 		await pass(NEEDS_PEN_IDLE_MS);
 		expect(find('pen-take')).not.toBeNull();
+	});
+
+	const passes = (): number =>
+		world.student.mock.calls.filter(([req]) => req.action === 'passPen').length;
+
+	it('counts down the writer’s time, then saves the last words and passes the pen', async () => {
+		open(480_000);
+		holds('me', 0);
+		arrives(PROPOSAL, { draftBy: 'me', draftAt: Date.now() });
+		expect(find('pen-time')!.textContent).toBe('1:30');
+		expect(find('ours-pen')!.textContent).toBe(t('needs.ours.pen_yours'));
+		await pass(89_000);
+		expect(find('pen-time')!.textContent).toBe('0:01');
+		type('Take turns');
+		await pass(1_250);
+		expect(find('ours-text')).toBeNull();
+		expect(world.updateDoc).toHaveBeenLastCalledWith(
+			PROPOSAL,
+			expect.objectContaining({ draft: textBody('Take turns') }),
+		);
+		expect(passes()).toBe(1);
+
+		holds('dana', 90_000);
+		arrives(PROPOSAL, {
+			draftBy: 'dana',
+			draftAt: Date.now(),
+			draft: textBody('Take turns'),
+		});
+		expect(find('ours-live')!.textContent).toBe('Take turns');
+		expect(find('ours-pen')!.textContent).toBe(t('needs.ours.pen_with', { name: 'Dana' }));
+		expect(find('pen-time')!.textContent).toBe('1:30');
+		await pass(10_000);
+		expect(passes()).toBe(1);
+	});
+
+	it('passes the pen for a writer whose phone does not', async () => {
+		open(480_000);
+		holds('dana', 0);
+		arrives(PROPOSAL, { draftBy: 'dana', draftAt: Date.now() });
+		await pass(91_000);
+		expect(passes()).toBe(0);
+		await pass(2_000);
+		expect(passes()).toBe(1);
 	});
 
 	it('says that someone else was faster', async () => {
