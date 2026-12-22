@@ -93,7 +93,20 @@ describe('Processes', () => {
 		expect(screen.getByText('No processes yet')).toBeTruthy();
 		expect(screen.getAllByRole('button', { name: /New process/ })).toHaveLength(1);
 		expect(screen.getByRole('button', { name: /Start with AI/ })).toBeTruthy();
+		expect(screen.getByText('AI suggests the stages, and you decide.')).toBeTruthy();
 	});
+
+	it.each([true, false])(
+		'explains what a process is when the list is empty (manager: %s)',
+		(canManage) => {
+			mocks.canManage = canManage;
+			renderScreen();
+
+			expect(screen.getByText(/A process has one goal, and stages that lead to it\./)).toBeTruthy();
+			expect(screen.getByRole('table', { name: 'For example' })).toBeTruthy();
+			expect(screen.queryByRole('button', { name: 'What is a process?' })).toBeNull();
+		},
+	);
 
 	it('opens the New process step', () => {
 		renderScreen();
@@ -126,6 +139,35 @@ describe('Processes', () => {
 
 		expect(screen.getByText('Could not load the processes.')).toBeTruthy();
 		expect(mocks.listRenders).toBeGreaterThan(before);
+	});
+
+	it('keeps the explanation closed above a list, and opens it on request', () => {
+		mocks.list = { data: [item('a')], loading: false, error: null };
+		renderScreen();
+		const toggle = screen.getByRole('button', { name: 'What is a process?' });
+		const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+
+		expect(screen.getByText('Choose a process to see its stages.')).toBeTruthy();
+		expect(toggle.getAttribute('aria-expanded')).toBe('false');
+		expect(panel?.getAttribute('aria-hidden')).toBe('true');
+
+		fireEvent.click(toggle);
+		expect(toggle.getAttribute('aria-expanded')).toBe('true');
+		expect(panel?.getAttribute('aria-hidden')).toBe('false');
+
+		fireEvent.click(toggle);
+		expect(toggle.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('does not explain over an error or while loading', () => {
+		mocks.list = { data: [item('a')], loading: false, error: new Error('x') };
+		renderScreen();
+		expect(screen.queryByText('What is a process?')).toBeNull();
+		cleanup();
+
+		mocks.list = { data: [], loading: true, error: null };
+		renderScreen();
+		expect(screen.queryByText(/A process has one goal/)).toBeNull();
 	});
 
 	it('lists running processes and folds the ended ones', () => {

@@ -47,6 +47,11 @@ export default function PersonalEvents() {
 		// No heading of its own: the page's H1 already says "Events", and the
 		// trail above it says whose.
 		<section className={styles.section} aria-label={t('Events')}>
+			<p className={styles.muted}>
+				{t(
+					'Your own events, outside any organization. Each event keeps its activities in one place.',
+				)}
+			</p>
 			<div className={styles.sectionHeader}>
 				<Button
 					text={`+ ${t('New Event')}`}

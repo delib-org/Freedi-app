@@ -7,25 +7,52 @@
 
 .card {
 	width: 100%;
-	max-width: 380px;
+	max-width: 26rem;
 	padding: 2rem;
 	background: var(--card-default);
 	border: 1px solid var(--border-light);
 	border-radius: var(--radius-md);
-	text-align: center;
 }
 
 .title {
-	margin: 0 0 0.25rem;
+	margin: 0 0 var(--space-xs);
 }
 
-.subtitle {
-	margin: 0 0 1.5rem;
+.what {
+	margin: 0 0 0.25rem;
+	color: var(--text-body);
+	font-size: var(--font-size-md);
+	line-height: 1.4;
+}
+
+.quiet {
+	margin: 0;
 	color: var(--text-meta);
+	font-size: var(--font-size-sm);
+}
+
+// Why this person is here: it leads, with a line at its side.
+.message {
+	margin-block-start: var(--space-md);
+	padding-inline-start: var(--space-sm);
+	border-inline-start: 3px solid var(--btn-primary);
+}
+
+.messageText {
+	margin: 0 0 0.25rem;
+	color: var(--text-title);
+	font-size: var(--font-size-md);
+	font-weight: 700;
+}
+
+.example {
+	margin-block-start: var(--space-lg);
 }
 
 .button {
 	width: 100%;
+	min-block-size: 2.75rem;
+	margin-block-start: var(--space-lg);
 	padding: 0.75rem 1rem;
 	font-size: 1rem;
 	color: var(--btn-primary-text);

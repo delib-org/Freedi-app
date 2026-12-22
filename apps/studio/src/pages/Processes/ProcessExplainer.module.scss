@@ -1,0 +1,68 @@
+@use '@freedi/shared-styles/mixins' as *;
+
+.lead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 var(--space-xs);
+}
+
+.line {
+	margin: 0;
+	color: var(--text-body);
+	font-size: var(--font-size-sm);
+}
+
+.explanation {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--space-md) var(--space-lg);
+	inline-size: 100%;
+	max-inline-size: 48rem;
+	padding: var(--space-md);
+	border-radius: var(--radius-md);
+	background: var(--card-default);
+
+	> * {
+		flex: 1 1 16rem;
+	}
+}
+
+.sentence {
+	margin: 0;
+	color: var(--text-body);
+	line-height: 1.5;
+}
+
+// Opens to the height of its content; `visibility` takes it out of the tab
+// order and the accessibility tree while it is closed.
+.panel {
+	display: grid;
+	grid-template-rows: 0fr;
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		grid-template-rows var(--motion-slow) ease-in-out,
+		opacity var(--motion-slow) ease-in-out,
+		visibility var(--motion-slow);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.open {
+	grid-template-rows: 1fr;
+	visibility: visible;
+	opacity: 1;
+}
+
+.clip {
+	min-block-size: 0;
+	overflow: hidden;
+
+	> * {
+		margin-block-start: var(--space-sm);
+	}
+}
