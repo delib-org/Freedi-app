@@ -1935,6 +1935,36 @@ service cloud.firestore {
                 classTeacherRolesFor(parentId, parent).hasAny(['admin', 'statement-creator']) ||
                 isSystemAdminUser());
       }
+      // What only the server says about a lesson (Trello nByIxR1y): who made it, whether it was
+      // removed or is being deleted, and when it was paused or ended. An admin still moves the
+      // steps and picks the projector video from the browser (join-class lessonStepMove,
+      // consoleActions), and moving a step of a kept-open lesson makes it live. Every other
+      // status change is classSetLessonStatus, which also shifts the table timers. The plan
+      // may not go away either: without it the document is no longer judged as a lesson.
+      // A whole-document merge with these unchanged does not count. No get() needed.
+      // This runs next to rules that come close to the 1000-expression limit, most of all for a
+      // teacher who is an admin of the home only: one diff answers for the home / plan link too,
+      // so a lesson does not also pay for changesClassHomeOrLesson(). A plan or settings map
+      // taken away is an error here, which refuses the write.
+      function classServerFieldsKept() {
+        return resource.data.get(['statementSettings', 'lessonPlan'], null) != null
+          ? lessonServerFieldsKept(request.resource.data, resource.data)
+          : !changesClassHomeOrLesson();
+      }
+      function lessonServerFieldsKept(next, before) {
+        let changed = next.statementSettings.diff(before.statementSettings).affectedKeys();
+        return next.get('creator', null) == before.get('creator', null) &&
+               !changed.hasAny(['lessonRemovedAt', 'lessonDeletingAt', 'classHome', 'classLesson']) &&
+               (!changed.hasAny(['lessonPlan']) ||
+                lessonPlanChangeOk(next.statementSettings.lessonPlan, before.statementSettings.lessonPlan));
+      }
+      function lessonPlanChangeOk(next, before) {
+        let changed = next.diff(before).affectedKeys();
+        return !changed.hasAny(['pausedAt', 'endedAt']) &&
+               (!changed.hasAny(['status', 'statusAt']) ||
+                (next.status == 'live' && before.get('status', 'live') in ['open', 'live']));
+      }
+
       // An update may not MAKE a proposal either: moving an option under the challenge, or
       // turning a statement already there into an option, would skip the limit and the
       // language check. The get() is paid only when the type or the parent really changes.
@@ -2407,7 +2437,7 @@ service cloud.firestore {
                        !changesClassAuthor() &&
                        !changesClassEnteredBy() &&
                        !claimsNoDeviceAuthor() &&
-                       !changesClassHomeOrLesson() &&
+                       classServerFieldsKept() &&
                        !homeWriteBlocked() &&
                        classStatementUpdateOk() &&
                        (isAgoraStatement()
@@ -2423,7 +2453,10 @@ service cloud.firestore {
       // Inside a private level, deleting needs a way into it as well: someone who
       // has left could otherwise delete their question and make it again, open,
       // over the members' answers still filed under it.
-      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) && !isScoredProposal() &&
+      // A Class lesson is deleted by the server only (classDeleteRemoved): an admin could
+      // otherwise delete it and make it again, under the same id, as its creator.
+      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) &&
+                       resource.data.get(['statementSettings', 'lessonPlan'], null) == null && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) && !isScoredProposal() &&
                        (mayWorkInScope(resource.data.get('accessScope', 'open')) || isSystemAdmin()) &&
                        isAuthorized();
 
@@ -3040,7 +3073,7 @@ service cloud.firestore {
       // CLASS LESSON's subscriptions
       // (statementSettings.lessonPlan, not a home) are read only by:
       //  - the owner (their own doc, or a query on userId == them);
-      //  - the lesson's teacher: its creator (creatorId or creator.uid, as the
+      //  - the lesson's teacher: its creator (creatorId, as the
       //    server's isCreatorOf), an admin of the lesson, or an admin of its
       //    top (a class home's teachers);
       //  - a student who is not banned, the subscriptions at THEIR OWN table
@@ -3075,9 +3108,7 @@ service cloud.firestore {
         let role = mine == null ? '' : mine.get('role', '');
         let myTable = mine == null ? null : mine.get('tableId', null);
         let topId = lesson.get('topParentId', statementId);
-        let creator = lesson.get('creator', null);
         return lesson.get('creatorId', '') == request.auth.uid ||
-               (creator is map && creator.get('uid', '') == request.auth.uid) ||
                role in ['admin', 'statement-creator', 'creator'] ||
                (myTable is string && role != 'banned' && resource.data.tableId == myTable) ||
                (mine != null && role != 'banned' && legacySideWritesOpen()) ||
@@ -3387,8 +3418,7 @@ service cloud.firestore {
         let path = /databases/$(database)/documents/statements/$(cleanPath(string(id)));
         let lesson = exists(path) ? get(path).data : null;
         return lesson != null && isClassLessonDoc(lesson) &&
-               (lesson.get('creatorId', '') == request.auth.uid ||
-                (lesson.get('creator', null) is map && lesson.creator.get('uid', '') == request.auth.uid));
+               lesson.get('creatorId', '') == request.auth.uid;
       }
       function isClassTeacherOf(parentId, question) {
         let lessonId = isClassLessonDoc(question) ? parentId : question.get('parentId', 'none');
