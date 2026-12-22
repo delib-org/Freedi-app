@@ -2801,6 +2801,40 @@
   font-size: 0.9rem;
 }
 
+.resultsGroupSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background: var(--mc-surface-subtle, #e2e8f0);
+  border-radius: var(--radius-md);
+}
+
+.resultsGroupOption {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-body);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--btn-primary);
+    outline-offset: 2px;
+  }
+}
+
+.resultsGroupOptionActive {
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--mc-surface, white);
+  box-shadow: var(--shadow-sm);
+}
+
 .resultsDemographicsList {
   display: flex;
   flex-direction: column;
@@ -2838,9 +2872,17 @@
 }
 
 .resultsDemographicMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
   font-size: 0.8rem;
   color: var(--text-muted, #718096);
   margin-bottom: 0.75rem;
+}
+
+.resultsDemographicGroup {
+  font-weight: 600;
+  color: var(--text-body);
 }
 
 .resultsBarChart {
