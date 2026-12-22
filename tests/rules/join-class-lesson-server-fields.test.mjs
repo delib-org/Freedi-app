@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { makeEnv, seed } from './helpers.mjs';
 
 /**
@@ -193,6 +193,31 @@ describe('join-class: the fields of a lesson only the server writes', () => {
 		await assertSucceeds(
 			setDoc(lesson('removed'), { ...snap.data(), lastUpdate: T0 + 5 }, { merge: true }),
 		);
+	});
+
+	it('nobody deletes a lesson from the browser, so nobody makes it again as its creator', async () => {
+		for (const id of ['live', 'ended', 'removed', 'top']) {
+			for (const uid of [CO, OWNER, HOME_ONLY]) await assertFails(deleteDoc(lesson(id, uid)));
+		}
+	});
+
+	it('a question of the lesson and a main-app question are still deleted by their admin', async () => {
+		await seed(env, (db) =>
+			setDoc(doc(db, 'statements', 'q1'), {
+				statementId: 'q1',
+				statement: 'Why?',
+				statementType: 'question',
+				parentId: 'live',
+				topParentId: HOME,
+				parents: [HOME, 'live'],
+				accessScope: 'open',
+				creatorId: OWNER,
+				creator: { uid: OWNER, displayName: 'Owner' },
+				statementSettings: { classRole: 'guiding' },
+			}),
+		);
+		await assertSucceeds(deleteDoc(lesson('q1')));
+		await assertSucceeds(deleteDoc(lesson('plain')));
 	});
 
 	it('a main-app question is not affected', async () => {

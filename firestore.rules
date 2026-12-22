@@ -2453,7 +2453,10 @@ service cloud.firestore {
       // Inside a private level, deleting needs a way into it as well: someone who
       // has left could otherwise delete their question and make it again, open,
       // over the members' answers still filed under it.
-      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) && !isScoredProposal() &&
+      // A Class lesson is deleted by the server only (classDeleteRemoved): an admin could
+      // otherwise delete it and make it again, under the same id, as its creator.
+      allow delete: if request.auth.uid != null && !isAgoraStatement() && !isClassReply() && !isClassHomeData(resource.data) &&
+                       resource.data.get(['statementSettings', 'lessonPlan'], null) == null && !resource.data.keys().hasAny(['agreementBallot', 'researchValidity']) && !isScoredProposal() &&
                        (mayWorkInScope(resource.data.get('accessScope', 'open')) || isSystemAdmin()) &&
                        isAuthorized();
 
