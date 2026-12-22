@@ -10,7 +10,6 @@ import look from './look/nl';
 import challenge from './challenge/nl';
 import actFor from './actFor/nl';
 import bridge from './bridge/nl';
-import frontDoor from './frontDoor/nl';
 import access from './access/nl';
 
 const nl: Record<string, string> = {
@@ -21,7 +20,6 @@ const nl: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Wachten op de docent',
 	'step.opening': 'Opening',
@@ -53,13 +51,6 @@ const nl: Record<string, string> = {
 	'evaluation.neutral': 'Neutraal',
 	'evaluation.half_dislike': 'Beetje niet leuk',
 	'evaluation.dislike': 'Niet leuk',
-	'login.title': 'Inloggen voor leraren',
-	'login.tagline':
-		'Log in met Google om spellen voor je klas voor te bereiden en ze op elke computer terug te vinden.',
-	'login.google': 'Doorgaan met Google',
-	'login.signing_in': 'Bezig met aanmelden…',
-	'login.hint': 'Leerlingen hoeven niet in te loggen.',
-	'login.error.failed': 'Aanmelden mislukt. Probeer het opnieuw.',
 	'a11y.trigger': 'Toegankelijkheid en taal',
 	'a11y.panel_label': 'Toegankelijkheidsinstellingen',
 	'a11y.font_size': 'Lettergrootte',
@@ -253,9 +244,6 @@ const nl: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'Deze link leidt niet naar een spel',
 	'login.have_code': 'Ik heb een code',
-	'door.code.title': 'Typ de code',
-	'door.code.enter': 'Binnengaan',
-	'door.teacher': 'Ik ben leraar',
 	'lesson.code.offline': 'Geen verbinding. Probeer het zo opnieuw.',
 	'lesson.code.tooMany': 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.',
 	'lesson.paused.title': 'Het spel is gepauzeerd',
@@ -286,14 +274,11 @@ const nl: Record<string, string> = {
 	'proposal.send_mine': 'Mijn voorstel versturen',
 	'opening.name_save': 'Opslaan',
 	'opening.name_saving_short': 'Opslaan…',
-	'classPlan.parent': 'Spelplan',
 	'classPlan.rename': 'Naam wijzigen',
-	'classPlan.list_title': 'Spelplannen',
 	'classPlan.filter_all': 'Alle klassen',
 	'game.new': 'Nieuwe activiteit',
 	'game.title_label': 'Naam van de activiteit (het dilemma)',
 	'game.placeholder': 'Bijvoorbeeld: Melden of zwijgen?',
-	'game.no_lessons': 'Nog geen spel met een klas',
 	'proposals.talk.who_first': 'Wie spreekt als eerste?',
 	'proposals.talk.next_round':
 		'Ronde {{prev}} is voorbij. Ronde {{turn}} van {{max}}: wie spreekt als eerste?',
@@ -322,9 +307,11 @@ const nl: Record<string, string> = {
 	'lesson.load_failed':
 		'We konden het spel niet openen. Controleer de verbinding en probeer het opnieuw',
 	'lesson.retry': 'Probeer opnieuw',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'Collectieve beslissingen krachtiger maken',
-	'splash.status': 'Je werkruimte wordt geladen...',
+	'entry.connecting': 'Verbinden',
+	'entry.entering': 'We gaan het spel in',
+	'entry.preparing': 'Het spel wordt klaargezet',
+	'entry.slow': 'Het netwerk is traag, nog heel even',
+	'entry.retry': 'Probeer opnieuw',
 	'solutions.error.failed': 'De vraag kon niet worden geladen',
 	'share.whatsapp': 'Delen via WhatsApp',
 	'share.linkedin': 'Delen via LinkedIn',

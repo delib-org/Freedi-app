@@ -10,7 +10,6 @@ import look from './look/de';
 import challenge from './challenge/de';
 import actFor from './actFor/de';
 import bridge from './bridge/de';
-import frontDoor from './frontDoor/de';
 import access from './access/de';
 
 const de: Record<string, string> = {
@@ -21,7 +20,6 @@ const de: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Warten auf die Lehrkraft',
 	'step.opening': 'Einstieg',
@@ -55,13 +53,6 @@ const de: Record<string, string> = {
 	'evaluation.neutral': 'Neutral',
 	'evaluation.half_dislike': 'Eher nein',
 	'evaluation.dislike': 'Gefällt mir nicht',
-	'login.title': 'Anmeldung für Lehrkräfte',
-	'login.tagline':
-		'Melde dich mit Google an, um Spiele für deine Klasse vorzubereiten und auf jedem Computer wiederzufinden.',
-	'login.google': 'Mit Google fortfahren',
-	'login.signing_in': 'Anmeldung läuft…',
-	'login.hint': 'Schülerinnen und Schüler müssen sich nicht anmelden.',
-	'login.error.failed': 'Anmeldung fehlgeschlagen. Bitte erneut versuchen.',
 	'a11y.trigger': 'Bedienungshilfen und Sprache',
 	'a11y.panel_label': 'Barrierefreiheitseinstellungen',
 	'a11y.font_size': 'Schriftgröße',
@@ -255,9 +246,6 @@ const de: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'Dieser Link führt zu keinem Spiel',
 	'login.have_code': 'Ich habe einen Code',
-	'door.code.title': 'Gib den Code ein',
-	'door.code.enter': 'Beitreten',
-	'door.teacher': 'Ich bin Lehrkraft',
 	'lesson.code.offline': 'Keine Verbindung. Versuche es gleich noch einmal.',
 	'lesson.code.tooMany': 'Zu viele Versuche. Warte ein paar Minuten und versuche es noch einmal.',
 	'lesson.paused.title': 'Das Spiel ist pausiert',
@@ -288,14 +276,11 @@ const de: Record<string, string> = {
 	'proposal.send_mine': 'Meinen Vorschlag senden',
 	'opening.name_save': 'Speichern',
 	'opening.name_saving_short': 'Wird gespeichert…',
-	'classPlan.parent': 'Spielplan',
 	'classPlan.rename': 'Umbenennen',
-	'classPlan.list_title': 'Spielpläne',
 	'classPlan.filter_all': 'Alle Klassen',
 	'game.new': 'Neue Aktivität',
 	'game.title_label': 'Name der Aktivität (das Dilemma)',
 	'game.placeholder': 'Zum Beispiel: Melden oder schweigen?',
-	'game.no_lessons': 'Noch kein Spiel mit einer Klasse',
 	'proposals.talk.who_first': 'Wer spricht zuerst?',
 	'proposals.talk.next_round':
 		'Runde {{prev}} ist vorbei. Runde {{turn}} von {{max}}: Wer spricht zuerst?',
@@ -324,9 +309,11 @@ const de: Record<string, string> = {
 	'lesson.load_failed':
 		'Wir konnten das Spiel nicht öffnen. Prüfe die Verbindung und versuche es erneut',
 	'lesson.retry': 'Erneut versuchen',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'Kollektive Entscheidungen stärken',
-	'splash.status': 'Dein Arbeitsbereich wird geladen...',
+	'entry.connecting': 'Verbinden',
+	'entry.entering': 'Wir gehen ins Spiel',
+	'entry.preparing': 'Das Spiel wird vorbereitet',
+	'entry.slow': 'Das Netz ist langsam, einen Moment noch',
+	'entry.retry': 'Nochmal versuchen',
 	'solutions.error.failed': 'Die Frage konnte nicht geladen werden',
 	'share.whatsapp': 'Über WhatsApp teilen',
 	'share.linkedin': 'Auf LinkedIn teilen',

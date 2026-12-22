@@ -10,7 +10,6 @@ import look from './look/es';
 import challenge from './challenge/es';
 import actFor from './actFor/es';
 import bridge from './bridge/es';
-import frontDoor from './frontDoor/es';
 import access from './access/es';
 
 const es: Record<string, string> = {
@@ -21,7 +20,6 @@ const es: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Esperando al docente',
 	'step.opening': 'Apertura',
@@ -53,13 +51,6 @@ const es: Record<string, string> = {
 	'evaluation.neutral': 'Neutral',
 	'evaluation.half_dislike': 'Algo no me gusta',
 	'evaluation.dislike': 'No me gusta',
-	'login.title': 'Acceso de docentes',
-	'login.tagline':
-		'Inicia sesión con Google para preparar juegos para tu grupo y encontrarlos en cualquier ordenador.',
-	'login.google': 'Continuar con Google',
-	'login.signing_in': 'Iniciando sesión…',
-	'login.hint': 'Los estudiantes no necesitan iniciar sesión.',
-	'login.error.failed': 'Error al iniciar sesión. Inténtalo de nuevo.',
 	'a11y.trigger': 'Accesibilidad e idioma',
 	'a11y.panel_label': 'Configuración de accesibilidad',
 	'a11y.font_size': 'Tamaño de fuente',
@@ -253,9 +244,6 @@ const es: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'Este enlace no lleva a ningún juego',
 	'login.have_code': 'Tengo un código',
-	'door.code.title': 'Escribe el código',
-	'door.code.enter': 'Entrar',
-	'door.teacher': 'Soy docente',
 	'lesson.code.offline': 'Sin conexión. Inténtalo de nuevo en un momento.',
 	'lesson.code.tooMany': 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
 	'lesson.paused.title': 'El juego está en pausa',
@@ -286,14 +274,11 @@ const es: Record<string, string> = {
 	'proposal.send_mine': 'Enviar mi propuesta',
 	'opening.name_save': 'Guardar',
 	'opening.name_saving_short': 'Guardando…',
-	'classPlan.parent': 'Plan de juego',
 	'classPlan.rename': 'Cambiar nombre',
-	'classPlan.list_title': 'Planes de juego',
 	'classPlan.filter_all': 'Todos los grupos',
 	'game.new': 'Actividad nueva',
 	'game.title_label': 'Nombre de la actividad (el dilema)',
 	'game.placeholder': 'Por ejemplo: ¿Denunciar o callar?',
-	'game.no_lessons': 'Aún no hay ningún juego con un grupo',
 	'proposals.talk.who_first': '¿Quién habla primero?',
 	'proposals.talk.next_round':
 		'El turno {{prev}} terminó. Turno {{turn}} de {{max}}: ¿quién habla primero?',
@@ -321,9 +306,11 @@ const es: Record<string, string> = {
 	'lesson.unavailable': 'Este juego no está disponible para ti ahora',
 	'lesson.load_failed': 'No pudimos abrir el juego. Comprueba la conexión e inténtalo de nuevo',
 	'lesson.retry': 'Intentar de nuevo',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'Potenciando las decisiones colectivas',
-	'splash.status': 'Cargando tu espacio de trabajo...',
+	'entry.connecting': 'Conectando',
+	'entry.entering': 'Entrando al juego',
+	'entry.preparing': 'Preparando el juego',
+	'entry.slow': 'La red va lenta, un momento más',
+	'entry.retry': 'Intentar de nuevo',
 	'solutions.error.failed': 'No se pudo cargar la pregunta',
 	'share.whatsapp': 'Compartir por WhatsApp',
 	'share.linkedin': 'Compartir en LinkedIn',

@@ -52,6 +52,13 @@ service firebase.storage {
              firestore.get(packagePath).data.creatorId == request.auth.uid;
     }
 
+    // Whose prepared Class game this is: the ownerUid on the game (one document).
+    function ownsClassGame(planId, gameId) {
+      let gamePath = /databases/(default)/documents/classPlans/$(planId)/games/$(gameId);
+      return firestore.exists(gamePath) &&
+             firestore.get(gamePath).data.ownerUid == request.auth.uid;
+    }
+
     // Who hosts a Tables session: the hostUid on its session document (one document).
     function isTablesHost(sessionId) {
       let sessionPath = /databases/(default)/documents/tableAssignments/$(sessionId);
@@ -70,6 +77,19 @@ service firebase.storage {
                         ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] &&
                       isNewObject() &&
                       isTablesHost(sessionId);
+    }
+
+    // Class: the picture for the opening of a prepared game. Only the teacher who owns
+    // the game adds one, under a fresh name each time. Never replaced or deleted from a
+    // client: lessons already started from the game keep showing the picture they began
+    // with. Students see it by its download link, which does not go through this rule.
+    match /classPlans/{planId}/games/{gameId}/{file} {
+      allow read: if request.auth != null && ownsClassGame(planId, gameId);
+      allow create: if request.auth != null &&
+                       isNewObject() &&
+                       request.resource.size < 5 * 1024 * 1024 &&
+                       request.resource.contentType in ['image/png', 'image/jpeg', 'image/webp'] &&
+                       ownsClassGame(planId, gameId);
     }
 
     // Option, chat and question pictures. Participants attach pictures here, so

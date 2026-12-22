@@ -1,0 +1,63 @@
+// =============================================================================
+// The buttons of the teacher's screens without a look (high contrast, "solid"): every one framed,
+// icon and word both shown, nothing folded away. The Mulberry look folds and rounds them
+// (mulberry/_pills.scss, mulberry/_lesson-actions.scss).
+// =============================================================================
+
+// Wide enough for a card beside a card, and for the question beside the students' screen.
+.teacher-home,
+.plan {
+	--teacher-width: 1104px;
+}
+
+.btn--gold {
+	border: 2px solid currentColor;
+	background: var(--text-primary);
+	color: var(--bg-card);
+}
+
+.icon-btn,
+.lesson-actions__item {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	padding-inline: 10px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+	background: var(--bg-card);
+	color: var(--text-primary);
+	font: inherit;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+		outline-offset: 2px;
+	}
+}
+
+.icon-btn .console-icon,
+.lesson-actions .console-icon,
+.btn--icon .console-icon {
+	flex: none;
+	inline-size: 20px;
+	block-size: 20px;
+}
+
+.lesson-actions__toggle {
+	display: none;
+}
+
+.lesson-actions__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+// over the link that covers the card
+.folded-actions {
+	position: relative;
+	z-index: 2;
+}

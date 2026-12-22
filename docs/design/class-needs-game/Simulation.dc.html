@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>פיצוח הצרכים: סימולציה של שיעור</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+body{margin:0}
+button,textarea{font-family:inherit}
+.sky{color:#fff;background:radial-gradient(circle at 9% 8%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 31% 16%,#BFD4FF 0 1px,transparent 2px),radial-gradient(circle at 58% 6%,#fff 0 1px,transparent 2px),radial-gradient(circle at 83% 20%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 94% 40%,#BFD4FF 0 1px,transparent 2px),radial-gradient(circle at 16% 62%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#170A45 0%,#25197F 40%,#2F3FC4 75%,#3A62E0 100%)}
+.card{background:linear-gradient(180deg,#fff,#E6E3FF);color:#1E1560;border-radius:22px;box-shadow:0 5px 0 #6F66D9,0 14px 22px rgba(10,5,50,.4)}
+.panel{background:linear-gradient(180deg,#3D2BB0,#24167A);border:3px solid #5FE0FF;border-radius:22px;box-shadow:0 0 0 6px rgba(95,224,255,.18)}
+.go{border:0;border-radius:22px;background:linear-gradient(180deg,#FFE066,#FFB627);color:#4A1A00;font-weight:700;box-shadow:inset 0 3px 0 rgba(255,255,255,.65),0 5px 0 #C25E00,0 12px 18px rgba(10,5,50,.4);cursor:pointer}
+.go:disabled{filter:grayscale(1);opacity:.65;cursor:default}
+.orb{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#1A0B4B;font-weight:700;flex-shrink:0}
+.pick{border:0;border-radius:16px;cursor:pointer;font-weight:600}
+.well{background:#2B2180;border-radius:999px;box-shadow:inset 0 3px 5px rgba(10,5,50,.6);overflow:hidden}
+</style>
+</helmet>
+<div dir="rtl" lang="he" style="width: 2070px; height: 1000px; box-sizing: border-box; padding: 28px 40px; background: #F3F0F7; color: #2A1F28; font-family: 'Rubik', 'Arial Hebrew', Arial, sans-serif; display: flex; flex-direction: column; gap: 20px">
+
+  <header style="height: 100px; display: flex; align-items: center; gap: 28px">
+    <div style="width: 420px; flex-shrink: 0">
+      <h1 style="margin: 0; font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 34px; font-weight: 700; color: #7B2D6E; line-height: 1.15">פיצוח הצרכים</h1>
+      <p style="margin: 4px 0 0; font-size: 16px; color: #5C4A58">סימולציה של משחק שלם: 37.5 דקות, והכול רץ על שעון אוטומטי.</p>
+    </div>
+    <div style="flex-grow: 1; background: #FFFFFF; border: 1px solid #E2D8E0; border-radius: 18px; padding: 14px 22px; display: flex; align-items: center; gap: 20px; height: 100px; box-sizing: border-box">
+      <div style="flex-shrink: 0; background: #7B2D6E; color: #FFFFFF; border-radius: 14px; padding: 8px 16px; text-align: center">
+        <div style="font-size: 13px">שלב {{stepNo}} מתוך 9</div>
+        <div style="font-size: 20px; font-weight: 700">דקות {{time}}</div>
+      </div>
+      <div>
+        <div style="font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 24px; font-weight: 600; color: #2A1F28">{{title}}</div>
+        <div style="font-size: 17px; color: #5C4A58; margin-top: 2px">{{why}}</div>
+      </div>
+      <div style="margin-inline-start: auto; flex-shrink: 0; text-align: center" role="group" aria-label="הטלפון השני בתצוגה">
+        <div style="font-size: 13px; color: #5C4A58; margin-bottom: 4px">הטלפון השני בתצוגה</div>
+        <div style="display: flex; gap: 6px">
+          <button type="button" aria-pressed="{{viewB}}" onClick="{{showB}}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid #7B2D6E; background: {{viewBBg}}; color: {{viewBInk}}; font-size: 16px; font-weight: 700; cursor: pointer">איתי, מהקבוצה</button>
+          <button type="button" aria-pressed="{{lateView}}" onClick="{{showL}}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid #7B2D6E; background: {{viewLBg}}; color: {{viewLInk}}; font-size: 16px; font-weight: 700; cursor: pointer">יובל, שאיחר</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div style="display: flex; gap: 40px">
+
+    <div style="width: 1130px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 14px; font-weight: 700; color: #5C4A58">המסך של המורה, מוקרן לכיתה</div>
+      <section class="sky" style="width: 1130px; height: 650px; box-sizing: border-box; border-radius: 20px 20px 0 0; padding: 32px 44px; font-family: 'Fredoka', 'Rubik', sans-serif; display: flex; flex-direction: column; gap: 22px; overflow: hidden; position: relative">
+        <div style="position: absolute; top: 20px; inset-inline-end: 36px; display: flex; align-items: center; gap: 10px; background: #FFFFFF; color: #1E1560; border-radius: 14px; padding: 6px 10px; box-shadow: 0 4px 0 rgba(10,5,50,.45)">
+          <svg width="56" height="56" viewBox="0 0 21 21" role="img" aria-label="קוד QR להצטרפות באיחור" style="flex-shrink: 0"><path d="M0 0h7v7h-7zM1 1v5h5v-5zM2 2h3v3h-3zM14 0h7v7h-7zM15 1v5h5v-5zM16 2h3v3h-3zM0 14h7v7h-7zM1 15v5h5v-5zM2 16h3v3h-3zM8 0h1v1h-1zM9 0h1v1h-1zM11 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM12 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM9 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM8 17h1v1h-1zM11 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM18 18h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1z" fill="#1E1560" fill-rule="evenodd"/></svg>
+          <span style="font-size: 15px; font-weight: 600; line-height: 1.3">איחרתם? סורקים<br>ומצטרפים לקבוצה</span>
+        </div>
+        <div style="position: absolute; top: 26px; inset-inline-end: 222px; display: flex; align-items: center; gap: 12px; background: {{pillBg}}; color: {{pillInk}}; border-radius: 999px; padding: 6px 22px; box-shadow: 0 4px 0 rgba(10,5,50,.45)">
+          <span style="font-size: 20px; font-weight: 600">{{pillLabel}}</span>
+          <span dir="ltr" style="font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums">{{clock}}</span>
+        </div>
+
+        <sc-if value="{{peekOpen}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="תיאור השלב" class="card" style="position: absolute; z-index: 2; bottom: 18px; inset-inline-start: 22px; width: 470px; box-sizing: border-box; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 5px 0 #6F66D9, 0 18px 40px rgba(10,5,50,.7)">
+            <div style="font-size: 16px; color: #4B4580">{{peekMeta}}</div>
+            <div style="font-size: 26px; font-weight: 700; line-height: 1.2">{{peekTitle}}</div>
+            <div style="font-size: 18px; line-height: 1.45; font-family: 'Rubik', sans-serif">{{peekText}}</div>
+            <div style="display: flex; gap: 10px; margin-top: 6px">
+              <button type="button" class="go" onClick="{{peekGo}}" disabled="{{peekHere}}" style="flex: 1; height: 50px; font-size: 19px; border-radius: 16px">{{peekGoLabel}}</button>
+              <button type="button" class="pick" onClick="{{peekClose}}" style="height: 50px; padding: 0 20px; font-size: 18px; background: #FFFFFF; color: #1E1560; box-shadow: 0 3px 0 #6F66D9">סגירה</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">מצטרפים</h2>
+          <div style="display: flex; gap: 36px; flex-grow: 1; align-items: center">
+            <div class="panel" style="padding: 28px 34px; display: flex; flex-direction: column; gap: 14px; align-items: center">
+              <div style="font-size: 24px; color: #BFD4FF">קוד המשחק</div>
+              <div dir="ltr" style="display: flex; gap: 12px">
+                <span class="card" style="width: 78px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 700">4</span>
+                <span class="card" style="width: 78px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 700">7</span>
+                <span class="card" style="width: 78px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 700">2</span>
+                <span class="card" style="width: 78px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 700">9</span>
+              </div>
+              <div style="font-size: 22px">כל אחד בטלפון שלו</div>
+            </div>
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px">
+              <div style="font-size: 60px; font-weight: 700; line-height: 1.15; text-shadow: 0 4px 0 rgba(10,5,50,.5)">28 מתוך 30 תלמידים</div>
+              <div style="font-size: 26px; color: #BFD4FF">כבר בפנים. עוד רגע מתחילים.</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">סרטון פתיחה</h2>
+          <div style="display: flex; gap: 32px; flex-grow: 1; align-items: stretch">
+            <div style="width: 680px; flex-shrink: 0; border-radius: 22px; background: #0D0630; border: 3px solid #5FE0FF; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden">
+              <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+                <svg width="110" height="110" viewBox="0 0 110 110" role="img" aria-label="סרטון מתנגן"><circle cx="55" cy="55" r="52" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="3"/><path d="M44 34l34 21-34 21z" fill="#FFFFFF"/></svg>
+              </div>
+              <div style="padding: 14px 20px; display: flex; align-items: center; gap: 14px; font-size: 20px">
+                <span dir="ltr">{{vidTime}}</span>
+                <div class="well" style="flex-grow: 1; height: 10px"><div style="height: 10px; width: {{vidW}}; border-radius: 999px; background: #5FE0FF"></div></div>
+              </div>
+            </div>
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px">
+              <span style="align-self: flex-start; background: #FFFFFF; color: #1E1560; border-radius: 999px; padding: 6px 18px; font-size: 22px; font-weight: 600">{{vidNo}}</span>
+              <div style="font-size: 34px; font-weight: 700; line-height: 1.25">{{vidTitle}}</div>
+              <div style="font-size: 24px; line-height: 1.45; color: #DDE6FF">{{vidText}}</div>
+              <div class="panel" style="margin-top: auto; padding: 14px 18px; font-size: 22px; line-height: 1.4">הטלפונים נחים. כולם מסתכלים על המקרן.</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">מגרש אחד, הפסקה אחת</h2>
+          <p style="margin: 0; font-size: 29px; line-height: 1.45; max-width: 1000px">בהפסקה הגדולה כולם רוצים את המגרש. שכבת ט' תמיד מגיעה ראשונה, ושכבת ז' נשארת בחוץ. מה הוגן?</p>
+          <div style="display: flex; gap: 24px">
+            <div class="card" style="flex: 1; padding: 18px 22px; display: flex; align-items: center; gap: 16px">
+              <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%)" aria-hidden="true"></span>
+              <span style="font-size: 29px; font-weight: 700">מי שמגיע ראשון, משחק</span>
+            </div>
+            <div class="card" style="flex: 1; padding: 18px 22px; display: flex; align-items: center; gap: 16px">
+              <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: radial-gradient(circle at 35% 30%,#FFF3A6 0%,#FFC533 50%,#F08A0C 100%)" aria-hidden="true"></span>
+              <span style="font-size: 29px; font-weight: 700">תורנות קבועה לכל שכבה</span>
+            </div>
+          </div>
+          <div class="panel" style="margin-top: auto; padding: 16px 24px; font-size: 28px; font-weight: 600; align-self: flex-start">27 מתוך 30 בחרו איפה הם עומדים</div>
+        </sc-if>
+
+        <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">השולחנות</h2>
+          <p style="margin: 0; font-size: 27px; line-height: 1.4">בכל שולחן יושבים יחד תלמידים שבחרו צדדים שונים. כל שולחן הוא קבוצה עם שם.</p>
+          <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+            <sc-for list="{{tables}}" as="tb" hint-placeholder-count="10">
+              <div style="border-radius: 20px; padding: 14px 10px; text-align: center; background: {{tb.bg}}; color: {{tb.ink}}; box-shadow: {{tb.shadow}}">
+                <div style="font-size: 25px; font-weight: 700; line-height: 1.2">{{tb.name}}</div>
+                <div style="font-size: 17px; margin-top: 2px">שולחן {{tb.no}}</div>
+                <div style="font-size: 17px; margin-top: 10px; opacity: .8">3 תלמידים</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 28px; font-size: 21px; color: #DDE6FF; margin-top: auto">
+            <span>בכיתה: 13 קרובים לצד א׳</span><span>12 קרובים לצד ב׳</span><span>5 באמצע</span><span>מי בחר מה נשאר פרטי.</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">מה אתם צריכים מהפתרון?</h2>
+          <p style="margin: 0; font-size: 27px">{{needsPhase}}</p>
+          <div style="display: flex; gap: 40px; flex-grow: 1; align-items: center">
+            <div class="panel" style="width: 280px; flex-shrink: 0; padding: 24px; text-align: center">
+              <div style="font-size: 104px; font-weight: 700; line-height: 1; color: #FFE066">{{rawCount}}</div>
+              <div style="font-size: 27px; margin-top: 8px">צרכים הגיעו</div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 14px">
+              <span class="card" style="padding: 12px 22px; font-size: 25px">לשחק רצוף, בלי שעוצרים אותנו</span>
+              <span class="card" style="padding: 12px 22px; font-size: 25px">שלא יגרשו אותנו מהמגרש</span>
+              <span class="card" style="padding: 12px 22px; font-size: 25px">מקום לשבת בשקט</span>
+              <span class="card" style="padding: 12px 22px; font-size: 25px">המגרש רק שלנו, לתמיד</span>
+              <span class="card" style="padding: 12px 22px; font-size: 25px">שלא יהיו ריבים</span>
+              <span class="card" style="padding: 12px 22px; font-size: 25px">משהו לעשות חוץ מכדורגל</span>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">10 הצרכים של הכיתה</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px">
+            <sc-for list="{{needs}}" as="n" hint-placeholder-count="10">
+              <div class="card" style="padding: 8px 16px; display: flex; align-items: center; gap: 12px; border-radius: 18px">
+                <span class="orb" style="width: 40px; height: 40px; font-size: 20px; background: {{n.orb}}">{{n.n}}</span>
+                <span style="font-size: 21px; font-weight: 600; flex-grow: 1; line-height: 1.25">{{n.text}}</span>
+                <span style="font-size: 19px; color: #4B4580; flex-shrink: 0">{{n.ptsLabel}} נק׳</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="font-size: 21px; color: #DDE6FF; line-height: 1.4">ה-AI ערבב 30 צרכים שנכתבו ל-10, בניסוח אחיד. כל אחד בוחר 3: מקום ראשון נותן 2 נקודות, שני 1.5, שלישי 1.</div>
+        </sc-if>
+
+        <sc-if value="{{s6}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">כל קבוצה מנסחת הצעה אחת</h2>
+          <div style="display: flex; gap: 32px; flex-grow: 1">
+            <div class="panel" style="width: 440px; flex-shrink: 0; box-sizing: border-box; padding: 24px 26px; display: flex; flex-direction: column; gap: 14px">
+              <div style="font-size: 25px; color: #BFD4FF">ההצעה הטובה בכיתה עד עכשיו</div>
+              <div style="font-size: 76px; font-weight: 700; line-height: 1; color: #FFE066">{{classBest}}%</div>
+              <div style="font-size: 25px">מנקודות הצרכים של הכיתה</div>
+              <div class="well" style="height: 30px"><div style="height: 30px; width: {{classBestW}}; border-radius: 999px; background: repeating-linear-gradient(135deg,#FFD23F 0 16px,#FF9A1F 16px 32px)"></div></div>
+              <div style="font-size: 25px; font-weight: 600">{{goalText}}</div>
+              <div style="margin-top: auto; font-size: 23px; color: #BFD4FF">6 מתוך 10 קבוצות שלחו. עד 45 מילים להצעה.</div>
+            </div>
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px">
+              <div style="font-size: 25px; color: #BFD4FF">כמה הצעות עונות על כל צורך</div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 26px">
+              <sc-for list="{{needs}}" as="n" hint-placeholder-count="10">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span class="orb" style="width: 34px; height: 34px; font-size: 17px; background: {{n.orb}}">{{n.n}}</span>
+                  <div style="flex-grow: 1; min-width: 0">
+                    <div style="font-size: 16px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{n.text}}</div>
+                    <div class="well" style="height: 14px"><div style="height: 14px; width: {{n.clsW}}; border-radius: 999px; background: #5FE0FF"></div></div>
+                  </div>
+                  <span style="width: 22px; font-size: 22px; font-weight: 700; text-align: center">{{n.cls}}</span>
+                </div>
+              </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s7}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">משווים</h2>
+          <p style="margin: 0; font-size: 31px; line-height: 1.4; max-width: 960px">כל אחד לבד, בטלפון שלו. מקבלים שלוש הצעות בלי שמות, וגוררים אל כל אחד משלושת הצרכים שבחרתם את ההצעה שעונה עליו הכי טוב.</p>
+          <div style="display: flex; gap: 32px; align-items: stretch; margin-top: auto">
+            <div class="panel" style="flex-grow: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px">
+              <div style="font-size: 64px; font-weight: 700; line-height: 1; color: #FFE066">{{cmpCount}} מתוך 90</div>
+              <div style="font-size: 26px">בחירות התקבלו</div>
+              <div class="well" style="height: 26px"><div style="height: 26px; width: {{cmpW}}; border-radius: 999px; background: repeating-linear-gradient(135deg,#FFD23F 0 16px,#FF9A1F 16px 32px)"></div></div>
+            </div>
+            <div class="card" style="width: 380px; flex-shrink: 0; box-sizing: border-box; padding: 22px 26px; font-size: 25px; line-height: 1.4">
+              <div style="font-weight: 700; font-size: 27px">אין ציונים ואין לייקים</div>
+              <div style="margin-top: 6px">אף אחד לא מקבל את ההצעה של הקבוצה שלו. צורך עם יותר נקודות שוקל יותר בתוצאה.</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s8}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 0; font-size: 46px; font-weight: 700; text-shadow: 0 4px 0 rgba(10,5,50,.5)">התוצאות</h2>
+          <div style="display: flex; gap: 30px; flex-grow: 1">
+            <div style="width: 400px; flex-shrink: 0; display: flex; flex-direction: column; gap: 18px">
+              <div class="card" style="padding: 22px 26px; text-align: center; background: linear-gradient(180deg,#FFF3A6,#FFC533); box-shadow: 0 5px 0 #C25E00, 0 14px 22px rgba(10,5,50,.4); color: #4A1A00">
+                <div style="font-size: 24px; font-weight: 600">ההצעה המנצחת</div>
+                <div style="font-size: 60px; font-weight: 700; line-height: 1.15">הכרישים</div>
+                <div style="font-size: 23px">נבחרה ב-71% מההשוואות</div>
+              </div>
+              <div class="panel" style="padding: 18px 22px; flex-grow: 1">
+                <div style="font-size: 22px; color: #BFD4FF">יעד הכיתה: 80% מנקודות הצרכים</div>
+                <div style="font-size: 34px; font-weight: 700; color: #C9FF9A; margin-top: 4px">הושג</div>
+              </div>
+            </div>
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 9px">
+              <div style="font-size: 24px; color: #BFD4FF">אלופי חמשת הצרכים המובילים</div>
+              <sc-for list="{{topNeeds}}" as="n" hint-placeholder-count="5">
+                <div style="display: flex; align-items: center; gap: 14px; background: {{n.champBg}}; color: {{n.champInk}}; border-radius: 16px; padding: 8px 16px">
+                  <span class="orb" style="width: 40px; height: 40px; font-size: 22px; background: {{n.orb}}">{{n.n}}</span>
+                  <span style="font-size: 22px; flex-grow: 1">{{n.text}}</span>
+                  <span style="font-size: 23px; font-weight: 700">{{n.champ}}</span>
+                </div>
+              </sc-for>
+              <div class="card" style="margin-top: auto; padding: 14px 22px">
+                <div style="font-size: 20px; color: #4B4580">שאלה לשיחה: הצורך שהכי מעט הצעות ענו עליו</div>
+                <div style="font-size: 27px; font-weight: 700">למה היה קשה לתת מקום שקט?</div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+
+      <section aria-label="לוחית הניווט של המורה" style="height: 140px; margin-top: -8px; box-sizing: border-box; background: #170A45; border-top: 3px solid #5FE0FF; border-radius: 0 0 20px 20px; font-family: 'Fredoka', 'Rubik', sans-serif; padding: 12px 22px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 18px">
+          <div style="display: flex; gap: 6px; flex-shrink: 0" role="group" aria-label="שלבי המשחק">
+            <sc-for list="{{steps}}" as="st" hint-placeholder-count="9">
+              <button type="button" aria-label="{{st.aria}}" aria-current="{{st.current}}" onClick="{{st.go}}" style="width: 44px; height: 44px; border-radius: 50%; border: {{st.ring}}; background: {{st.bg}}; color: {{st.ink}}; font-size: 18px; font-weight: 700; cursor: pointer">{{st.no}}</button>
+            </sc-for>
+          </div>
+          <div style="font-size: 16px; font-weight: 500; line-height: 1.3; color: #FFFFFF">{{teacherStatus}}</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px">
+          <div style="flex-grow: 1; font-size: 14px; line-height: 1.3; color: #BFD4FF">{{runNote}}</div>
+        <div style="flex-shrink: 0; text-align: center; border: 2px solid #5FE0FF; border-radius: 14px; padding: 4px 16px; color: #FFFFFF">
+          <div style="font-size: 13px">{{pillLabel}}</div>
+          <div dir="ltr" style="font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1">{{clock}}</div>
+        </div>
+        <button type="button" onClick="{{toggleRun}}" style="height: 50px; min-width: 170px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(180deg,#fff,#E6E3FF); box-shadow: 0 4px 0 #6F66D9; color: #1E1560; font-size: 18px; font-weight: 700; cursor: pointer">{{runLabel}}</button>
+        <button type="button" onClick="{{addMinute}}" style="height: 50px; padding: 0 16px; border-radius: 14px; border: 0; background: linear-gradient(180deg,#fff,#E6E3FF); box-shadow: 0 4px 0 #6F66D9; color: #1E1560; font-size: 18px; font-weight: 700; cursor: pointer">+ דקה</button>
+        <button type="button" onClick="{{back}}" disabled="{{isFirst}}" style="height: 50px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(180deg,#fff,#E6E3FF); box-shadow: 0 4px 0 #6F66D9; color: #1E1560; font-size: 18px; font-weight: 700; cursor: pointer">שלב אחורה</button>
+        <button type="button" onClick="{{next}}" style="height: 50px; min-width: 230px; padding: 0 24px; border-radius: 14px; border: 0; background: linear-gradient(180deg,#FFE066,#FFB627); box-shadow: 0 4px 0 #C25E00; color: #4A1A00; font-size: 20px; font-weight: 700; cursor: pointer">{{nextLabel}}</button>
+      </div>
+      </section>
+    </div>
+
+    <!-- two students of the same table, each on their own phone -->
+    <sc-for list="{{phones}}" as="p" hint-placeholder-count="2">
+    <sc-if value="{{p.show}}" hint-placeholder-val="{{ true }}">
+    <div style="width: 390px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 14px; font-weight: 700; color: #5C4A58">{{p.caption}}</div>
+      <section class="sky" style="width: 390px; height: 790px; box-sizing: border-box; border-radius: 34px; padding: 18px 16px; font-family: 'Fredoka', 'Rubik', sans-serif; display: flex; flex-direction: column; gap: 12px; overflow: hidden; box-shadow: 0 0 0 6px #1A1033">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <h2 style="margin: 0; flex-grow: 1; font-size: 23px; font-weight: 700; text-shadow: 0 2px 0 rgba(10,5,50,.45)">{{phoneTitle}}</h2>
+          <span style="background: #FFFFFF; color: #1E1560; border-radius: 999px; padding: 5px 14px; font-size: 15px; font-weight: 600">{{p.badge}}</span>
+        </div>
+        <div style="display: flex; gap: 5px">
+          <sc-for list="{{steps}}" as="st" hint-placeholder-count="8">
+            <span style="flex-grow: 1; height: 8px; border-radius: 999px; background: {{st.seg}}"></span>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div class="well" style="flex-grow: 1; height: 12px"><div style="height: 12px; width: {{timeW}}; border-radius: 999px; background: {{timeBar}}"></div></div>
+          <span style="font-size: 14px">{{pillLabel}}</span>
+          <span dir="ltr" style="font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums">{{clock}}</span>
+        </div>
+
+        <sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+          <div class="card" style="padding: 22px; text-align: center; margin-top: 30px">
+            <div style="font-size: 18px; color: #4B4580">השם שלך</div>
+            <div style="font-size: 44px; font-weight: 700; line-height: 1.2">{{p.name}}</div>
+          </div>
+          <div class="panel" style="padding: 16px 18px; font-size: 18px; line-height: 1.4">מחכים שכל הכיתה תיכנס. עוד רגע מתחילים.</div>
+        </sc-if>
+
+        <sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="padding: 24px 20px; text-align: center; margin-top: 30px">
+            <div style="font-size: 30px; font-weight: 700; line-height: 1.25">מסתכלים על המקרן</div>
+            <div style="font-size: 18px; margin-top: 8px; line-height: 1.4">הסרטון מסביר את האתגר. אחריו תבחרו איפה אתם עומדים.</div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin: 6px 0 0; font-size: 28px; font-weight: 700; line-height: 1.15; text-shadow: 0 3px 0 rgba(10, 5, 50, 0.5)">לאיזה צד אתם קרובים?</h3>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <article style="box-sizing: border-box; padding: 12px 12px 16px; border-radius: 24px; background: linear-gradient(180deg, #3D2BB0 0%, #24167A 100%); display: flex; flex-direction: column; gap: 10px; border: 3px solid #5FE0FF; box-shadow: 0 0 0 4px rgba(95, 224, 255, 0.18), 0 0 24px rgba(95, 224, 255, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.18)">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #D4FAFF 0%, #2FC8FF 48%, #1267D6 100%); box-shadow: 0 0 12px rgba(47, 200, 255, 0.75), inset 0 -3px 0 rgba(0, 40, 120, 0.35); color: #1A0B4B; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 700">א</span>
+                <span style="font-size: 21px; font-weight: 700">צד א׳</span>
+              </div>
+              <p style="margin: 0; font-size: 17px; font-weight: 500; line-height: 1.35">מי שמגיע ראשון, משחק</p>
+            </article>
+            <article style="box-sizing: border-box; padding: 12px 12px 16px; border-radius: 24px; background: linear-gradient(180deg, #3D2BB0 0%, #24167A 100%); display: flex; flex-direction: column; gap: 10px; border: 3px solid #FFB627; box-shadow: 0 0 0 4px rgba(255, 182, 39, 0.18), 0 0 24px rgba(255, 182, 39, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.18)">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 13px; background: radial-gradient(circle at 35% 28%, #FFF3A6 0%, #FFC533 50%, #F08A0C 100%); box-shadow: 0 0 12px rgba(255, 165, 31, 0.75), inset 0 -3px 0 rgba(160, 70, 0, 0.5); color: #1A0B4B; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 700">ב</span>
+                <span style="font-size: 21px; font-weight: 700">צד ב׳</span>
+              </div>
+              <p style="margin: 0; font-size: 17px; font-weight: 500; line-height: 1.35">תורנות קבועה לכל שכבה</p>
+            </article>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px">
+            <span aria-live="polite" style="display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 999px; background: linear-gradient(180deg, #FFE066 0%, #FFB627 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 3px 0 #B84A00; color: #4A1A00; font-size: 18px; font-weight: 700">{{p.sideLabel}}</span>
+            <div role="group" aria-label="לאיזה צד אתם קרובים?" style="box-sizing: border-box; width: 100%; height: 60px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: linear-gradient(180deg, #B9C6F2 0%, #DDE6FF 45%, #DDE6FF 100%) center / 80% 18px no-repeat">
+              <sc-for list="{{p.stops}}" as="sp" hint-placeholder-count="5">
+                <button type="button" aria-label="{{sp.label}}" aria-pressed="{{sp.on}}" onClick="{{sp.pick}}" style="height: 60px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="box-sizing: border-box; width: {{sp.size}}; height: {{sp.size}}; border-radius: {{sp.rad}}; border: {{sp.border}}; background: {{sp.bg}}; box-shadow: {{sp.shadow}}; transform: {{sp.rot}}"></span></button>
+              </sc-for>
+            </div>
+            <div aria-hidden="true" style="box-sizing: border-box; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 14px; font-size: 16px; font-weight: 600">
+              <span style="text-align: start">צד א׳</span>
+              <span style="text-align: center">באמצע</span>
+              <span style="text-align: end">צד ב׳</span>
+            </div>
+          </div>
+          <button type="button" class="go" style="height: 64px; font-size: 24px; flex-shrink: 0; margin-top: auto; margin-bottom: 8px">אישור</button>
+        </sc-if>
+
+        <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="padding: 20px; margin-top: 10px">
+            <div style="font-size: 17px; color: #4B4580">הקבוצה שלך</div>
+            <div style="font-size: 44px; font-weight: 700; line-height: 1.2">הדרקונים</div>
+            <div style="font-size: 18px; font-weight: 600">שולחן 3</div>
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px">
+              <sc-for list="{{p.members}}" as="mb" hint-placeholder-count="3">
+                <div style="display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 600">
+                  <span style="flex-grow: 1">{{mb.name}}</span>
+                  <span style="font-size: 15px; color: #4B4580">{{mb.you}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div class="panel" style="padding: 14px 18px; font-size: 17px; line-height: 1.4">בקבוצה יושבים תלמידים שבחרו צדדים שונים. מי בחר מה נשאר פרטי. קומו ושבו יחד.</div>
+        </sc-if>
+
+        <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{needsTalk}}" hint-placeholder-val="{{ false }}">
+            <div class="card" style="padding: 20px; margin-top: 10px; text-align: center; background: {{p.talkBg}}; box-shadow: {{p.talkShadow}}; color: {{p.talkInk}}">
+              <div style="font-size: 24px; font-weight: 700; line-height: 1.25">{{p.talkTitle}}</div>
+              <div dir="ltr" style="font-size: 76px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums">{{talkClock}}</div>
+              <div class="well" style="height: 14px; margin-top: 6px"><div style="height: 14px; width: {{talkW}}; border-radius: 999px; background: #5FE0FF"></div></div>
+              <div style="font-size: 17px; line-height: 1.4; margin-top: 12px">{{p.talkSub}}</div>
+            </div>
+            <div class="panel" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 8px">
+              <div style="font-size: 16px; color: #BFD4FF">סבב דיבור: לכל אחד דקה שלמה</div>
+              <sc-for list="{{turns}}" as="tr" hint-placeholder-count="3">
+                <div style="display: flex; font-size: 18px; font-weight: 600"><span style="flex-grow: 1">{{tr.name}}</span><span style="color: {{tr.ink}}">{{tr.state}}</span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{needsWrite}}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="padding: 18px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px">
+            <label for="{{p.needId}}" style="font-size: 20px; font-weight: 700; line-height: 1.3">מה חייב להישמר, כדי שהפתרון יהיה טוב בשבילך?</label>
+            <textarea id="{{p.needId}}" rows="3" value="{{p.need}}" onChange="{{p.onNeed}}" style="box-sizing: border-box; width: 100%; border: 2px solid #7A70F0; border-radius: 16px; padding: 12px; font-size: 19px; color: #1E1560; background: #FFFFFF; resize: none"></textarea>
+            <div style="font-size: 15px; color: #4B4580">משפט אחד קצר. צורך, לא פתרון.</div>
+          </div>
+          <button type="button" class="go" onClick="{{p.sendNeed}}" style="height: 58px; font-size: 21px; flex-shrink: 0">{{p.sendLabel}}</button>
+          <sc-if value="{{p.sent}}" hint-placeholder-val="{{ false }}">
+            <div class="panel" style="padding: 14px 18px; font-size: 18px; line-height: 1.4">נשלח. מחכים ללוח הצרכים של הכיתה.</div>
+          </sc-if>
+        </sc-if>
+        </sc-if>
+
+        <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 16px; line-height: 1.35">בחרו את 3 הצרכים שהכי חשובים לכם. מה שבוחרים עולה למעלה, לפי הסדר.</div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{p.needs}}" as="n" hint-placeholder-count="10">
+            <div style="display: flex; gap: 6px">
+            <button type="button" class="pick" aria-pressed="{{n.on}}" onClick="{{n.pick}}" style="flex: 1; min-width: 0; min-height: 44px; padding: 3px 10px; display: flex; align-items: center; gap: 10px; text-align: start; border-radius: 16px; background: {{n.rBg}}; color: {{n.rInk}}; box-shadow: {{n.rShadow}}">
+              <span class="orb" style="width: 28px; height: 28px; font-size: 15px; background: {{n.orb}}">{{n.n}}</span>
+              <span style="font-size: 15px; flex-grow: 1; line-height: 1.25">{{n.text}}</span>
+              <sc-if value="{{n.mine}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; flex-shrink: 0">כתבת</span></sc-if>
+              <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; border: {{n.rRing}}; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700" aria-label="{{n.rAria}}">{{n.rank}}</span>
+            </button>
+            <sc-if value="{{n.canUp}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="pick" aria-label="להעלות מקום אחד" onClick="{{n.up}}" style="width: 44px; min-height: 44px; flex-shrink: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#8CEBFF,#2FB8FF); box-shadow: 0 3px 0 #0E4FB0"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.500 9.500L10 4l5.500 5.500" fill="none" stroke="#0B2A7A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </sc-if>
+            </div>
+          </sc-for>
+          </div>
+          <div style="font-size: 15px; color: #DDE6FF">{{p.rankHint}}</div>
+          <button type="button" class="go" disabled="{{p.rankNotDone}}" style="height: 50px; font-size: 20px; flex-shrink: 0; margin-top: auto">אישור</button>
+        </sc-if>
+
+        <sc-if value="{{s6}}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius: 999px; padding: 5px 14px; font-size: 15px; font-weight: 600; text-align: center; background: {{p.buildBg}}; color: {{p.buildInk}}">{{p.buildTalk}}</div>
+          <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+            <label for="{{p.draftId}}" style="font-size: 18px; font-weight: 700; line-height: 1.3">ההצעה של הדרקונים</label>
+            <textarea id="{{p.draftId}}" rows="5" value="{{draft}}" onChange="{{onDraft}}" style="box-sizing: border-box; width: 100%; border: 2px solid #7A70F0; border-radius: 16px; padding: 10px 12px; font-size: 16px; line-height: 1.4; color: #1E1560; background: #FFFFFF; resize: none"></textarea>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4B4580">
+              <span style="flex-grow: 1">{{wordsLabel}}</span>
+              <span>כל הקבוצה רואה את אותו טקסט</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="pick" aria-label="מקליטים את ההצעה בקול" onClick="{{dictate}}" style="width: 56px; height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#8CEBFF,#2FB8FF); box-shadow: 0 4px 0 #0E4FB0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#0B2A7A"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" fill="none" stroke="#0B2A7A" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+            <button type="button" class="go" onClick="{{check}}" disabled="{{over}}" style="flex: 1; height: 52px; font-size: 19px">{{checkLabel}}</button>
+          </div>
+          <div class="panel" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+            <div style="font-size: 16px; font-weight: 700">{{coverLabel}}</div>
+            <div style="display: flex; gap: 5px">
+              <sc-for list="{{needs}}" as="n" hint-placeholder-count="10">
+                <span class="orb" style="width: 28px; height: 28px; font-size: 13px; background: {{n.fbBg}}; color: {{n.fbInk}}; border: {{n.fbBorder}}; box-sizing: border-box">{{n.n}}</span>
+              </sc-for>
+            </div>
+            <div style="font-size: 14px; line-height: 1.35; color: #DDE6FF">{{missingLabel}}</div>
+            <div style="font-size: 15px; font-weight: 600; color: #FFE066">{{myPctLabel}}</div>
+            <div style="display: flex; gap: 6px">
+              <sc-for list="{{tableNeeds}}" as="tn" hint-placeholder-count="3">
+                <span style="flex: 1; text-align: center; border-radius: 10px; padding: 5px 2px; font-size: 13px; font-weight: 600; background: {{tn.bg}}; color: {{tn.ink}}">{{tn.chip}}</span>
+              </sc-for>
+            </div>
+          </div>
+          <button type="button" class="go" onClick="{{sendBuild}}" style="height: 50px; font-size: 19px; flex-shrink: 0; margin-top: auto; margin-bottom: 8px">{{buildLabel}}</button>
+        </sc-if>
+
+        <sc-if value="{{s7}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 15px; line-height: 1.35">גוררים הצעה אל הצורך שהיא עונה עליו הכי טוב. אפשר לגרור אותה הצעה לכמה צרכים.</div>
+          <div style="display: flex; flex-direction: column; gap: 7px">
+            <sc-for list="{{p.offers}}" as="o" hint-placeholder-count="3">
+              <button type="button" class="pick" draggable="true" onDragStart="{{o.drag}}" onClick="{{o.hold}}" aria-pressed="{{o.held}}" style="padding: 8px 12px; display: flex; gap: 10px; align-items: center; text-align: start; border-radius: 14px; background: linear-gradient(180deg,#fff,#E6E3FF); color: #1E1560; box-shadow: {{o.shadow}}; cursor: grab; font-weight: 500">
+                <span style="width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; background: {{o.color}}" aria-hidden="true"></span>
+                <span style="font-size: 14px; line-height: 1.35">{{o.text}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+            <sc-for list="{{p.rows}}" as="r" hint-placeholder-count="3">
+              <div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px"><span class="orb" style="width: 24px; height: 24px; font-size: 13px; background: {{r.orb}}">{{r.n}}</span><span style="font-size: 16px; font-weight: 600">{{r.text}}</span></div>
+                <button type="button" aria-label="{{r.slotAria}}" onDragOver="{{r.over}}" onDrop="{{r.drop}}" onClick="{{r.tap}}" style="box-sizing: border-box; width: 100%; min-height: 50px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; text-align: start; border-radius: 14px; border: {{r.slotBorder}}; background: {{r.slotBg}}; color: {{r.slotInk}}; font-size: 14px; cursor: pointer">
+                  <span style="width: 16px; height: 16px; flex-shrink: 0; border-radius: 50%; background: {{r.dot}}" aria-hidden="true"></span>
+                  <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.slotText}}</span>
+                </button>
+              </div>
+            </sc-for>
+          </div>
+          <button type="button" class="go" disabled="{{p.cmpNotDone}}" style="height: 50px; font-size: 18px; flex-shrink: 0; margin-top: auto; margin-bottom: 8px">{{p.cmpLabel}}</button>
+        </sc-if>
+
+        <sc-if value="{{s8}}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="padding: 20px; text-align: center; margin-top: 10px">
+            <div style="font-size: 17px; color: #4B4580">ההצעה של הדרקונים</div>
+            <div style="font-size: 40px; font-weight: 700; line-height: 1.2">מקום 2 מתוך 10</div>
+            <div style="font-size: 17px; margin-top: 4px">נבחרה ב-64% מההשוואות</div>
+          </div>
+          <div class="card" style="padding: 18px; background: linear-gradient(180deg,#FFF3A6,#FFC533); box-shadow: 0 5px 0 #C25E00, 0 14px 22px rgba(10,5,50,.4); color: #4A1A00; text-align: center">
+            <div style="font-size: 17px; font-weight: 600">הקבוצה שלך אלופת הצורך</div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 1.3">לקבל זמן מגרש גם בשכבת ז'</div>
+          </div>
+          <div class="panel" style="padding: 16px 18px; font-size: 18px; line-height: 1.4">ההצעה המנצחת: הכרישים. עכשיו מדברים בכיתה על הצורך שהכי קשה היה לענות עליו.</div>
+        </sc-if>
+      </section>
+    </div>
+    </sc-if>
+    </sc-for>
+
+    <!-- a latecomer's phone: its own short path into the game -->
+    <sc-if value="{{lateView}}" hint-placeholder-val="{{ false }}">
+    <div style="width: 390px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 14px; font-weight: 700; color: #5C4A58">הטלפון של יובל, שאיחר</div>
+      <section class="sky" style="width: 390px; height: 790px; box-sizing: border-box; border-radius: 34px; padding: 18px 16px; font-family: 'Fredoka', 'Rubik', sans-serif; display: flex; flex-direction: column; gap: 12px; overflow: hidden; box-shadow: 0 0 0 6px #1A1033">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <h2 style="margin: 0; flex-grow: 1; font-size: 23px; font-weight: 700; text-shadow: 0 2px 0 rgba(10,5,50,.45)">מצטרפים באיחור</h2>
+          <span style="background: #FFFFFF; color: #1E1560; border-radius: 999px; padding: 5px 14px; font-size: 15px; font-weight: 600">{{lateBadge}}</span>
+        </div>
+        <div style="display: flex; gap: 5px">
+          <sc-for list="{{lateDots}}" as="ld" hint-placeholder-count="4">
+            <span style="flex-grow: 1; height: 8px; border-radius: 999px; background: {{ld.bg}}"></span>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{l0}}" hint-placeholder-val="{{ true }}">
+          <div class="card" style="padding: 22px; text-align: center; margin-top: 30px">
+            <div style="font-size: 18px; color: #4B4580">סרקת את ה-QR שעל המסך</div>
+            <div style="font-size: 44px; font-weight: 700; line-height: 1.2">יובל</div>
+          </div>
+          <div class="panel" style="padding: 16px 18px; font-size: 18px; line-height: 1.4">המשחק כבר התחיל. שתי שאלות קצרות, ואז מצרפים אותך לקבוצה.</div>
+        </sc-if>
+
+        <sc-if value="{{l1}}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin: 6px 0 0; font-size: 26px; font-weight: 700; line-height: 1.2">לאיזה צד אתם קרובים?</h3>
+          <div style="font-size: 16px; line-height: 1.4; color: #DDE6FF">מגרש אחד, הפסקה אחת. שכבת ט' תמיד מגיעה ראשונה, ושכבת ז' נשארת בחוץ.</div>
+          <sc-for list="{{lateSides}}" as="ls" hint-placeholder-count="3">
+            <button type="button" class="pick" aria-pressed="{{ls.on}}" onClick="{{ls.pick}}" style="min-height: 64px; padding: 10px 14px; display: flex; align-items: center; gap: 14px; text-align: start; border-radius: 20px; font-size: 18px; background: {{ls.bg}}; color: {{ls.ink}}; box-shadow: {{ls.shadow}}">
+              <span style="width: 30px; height: 30px; flex-shrink: 0; border-radius: {{ls.rad}}; transform: {{ls.rot}}; background: {{ls.dot}}" aria-hidden="true"></span>
+              <span>{{ls.text}}</span>
+            </button>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{l2}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 16px; line-height: 1.35">אלה הצרכים שהכיתה כתבה. בחרו את 3 שהכי חשובים לכם, לפי הסדר.</div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{lateNeeds}}" as="n" hint-placeholder-count="10">
+              <button type="button" class="pick" aria-pressed="{{n.on}}" onClick="{{n.pick}}" style="min-height: 44px; padding: 3px 10px; display: flex; align-items: center; gap: 10px; text-align: start; border-radius: 16px; background: {{n.rBg}}; color: {{n.rInk}}; box-shadow: {{n.rShadow}}">
+                <span class="orb" style="width: 28px; height: 28px; font-size: 15px; background: {{n.orb}}">{{n.n}}</span>
+                <span style="font-size: 15px; flex-grow: 1; line-height: 1.25">{{n.text}}</span>
+                <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; border: {{n.rRing}}; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700" aria-label="{{n.rAria}}">{{n.rank}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{l3}}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="padding: 20px; margin-top: 10px; text-align: center; background: linear-gradient(180deg,#FFF3A6,#FFC533); box-shadow: 0 5px 0 #C25E00, 0 14px 22px rgba(10,5,50,.4); color: #4A1A00">
+            <div style="font-size: 17px; font-weight: 600">צירפנו אותך לקבוצה</div>
+            <div style="font-size: 44px; font-weight: 700; line-height: 1.2">הזאבים</div>
+            <div style="font-size: 18px; font-weight: 600">שולחן 5</div>
+          </div>
+          <div class="panel" style="padding: 16px 18px; font-size: 18px; line-height: 1.45">{{lateNote}}</div>
+        </sc-if>
+
+        <div style="font-size: 15px; color: #DDE6FF; margin-top: auto">{{lateHint}}</div>
+        <button type="button" class="go" onClick="{{lateNext}}" disabled="{{lateDisabled}}" style="height: 56px; font-size: 21px; flex-shrink: 0; margin-bottom: 4px">{{lateNextLabel}}</button>
+      </section>
+    </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2070,"height":1000}}'>
+class Component extends DCLogic {
+  state = { step: 0, peek: null, lateView: false, t: 0, extra: 0, run: false, vid: 0, sample: 0, built: false,
+    draft: "הפסקת כדורגל ארוכה פעמיים בשבוע, ופינת ישיבה שקטה בצד.", checked: "הפסקת כדורגל ארוכה פעמיים בשבוע, ופינת ישיבה שקטה בצד.", cmpA: {}, cmpB: {}, sentA: false, sentB: false,
+    needA: "לשחק רצוף, בלי שעוצרים אותנו", needB: "שגם שכבת ז' תקבל זמן במגרש", sideA: 1, sideB: 4, rankA: [1], rankB: [3], heldA: null, heldB: null, late: 0, lateSide: null, rankL: [] };
+
+  componentDidMount() {
+    this._timer = setInterval(() => {
+      const st = this.state;
+      if (!st.run) return;
+      const D = [120, 240, 90, 120, 270, 150, 660, 300, 300];
+      const t = st.t + 2.500;
+      if (t < D[st.step] + st.extra) this.setState({ t });
+      else if (st.step < 8) this.setState({ step: st.step + 1, t: 0, extra: 0 });
+      else this.setState({ t: D[8] + st.extra, run: false });
+    }, 250);
+  }
+
+  componentWillUnmount() { clearInterval(this._timer); }
+
+  renderVals() {
+    const s = this.state;
+    const step = s.step;
+    const D = [120, 240, 90, 120, 270, 150, 660, 300, 300];
+    const mmss = (x) => { const v = Math.max(0, Math.ceil(x)); return Math.floor(v / 60) + ":" + ("0" + (v % 60)).slice(-2); };
+    const dur = D[step] + s.extra;
+    const left = dur - s.t;
+    const ending = left <= Math.min(30, dur * 0.2);
+    const startMin = D.slice(0, step).reduce((a, b) => a + b, 0) / 60;
+    const mins = (x) => (x % 1 ? x.toFixed(1) : String(x));
+    const NAMES = ["נועה", "איתי", "דנה"];
+    const inTalk = (step === 4 || step === 6) && s.t < 180;
+    const speaker = Math.min(2, Math.floor(s.t / 60));
+    const turnLeft = 60 - (s.t % 60);
+    const meta = [
+      { t: "מצטרפים", time: "0–2", why: "כל תלמיד בטלפון שלו, עם קוד המשחק. כמו ב-Class היום.", next: "מקרינים סרטון", status: "28 מתוך 30 תלמידים נכנסו.", phone: "מצטרפים" },
+      { t: "סרטון פתיחה, אחד או שניים", time: "2–6", why: "המורה מקרינה סרטון אחד או שניים שמסבירים את האתגר, לפני שמישהו בוחר צד.", next: "מציגים את הדילמה", status: "", phone: "סרטון פתיחה" },
+      { t: "הדילמה: איפה אני עומד", time: "6–8", why: "כל אחד מסמן לבד איפה הוא עומד. מהבחירה הזאת נבנים השולחנות.", next: "מושיבים בשולחנות", status: "27 מתוך 30 בחרו. המורה לא רואה מי בחר מה.", phone: "הדילמה" },
+      { t: "שולחנות של דעות שונות", time: "8–10", why: "המערכת מושיבה יחד את מי שחושבים אחרת, כך שהוויכוח קורה בתוך השולחן.", next: "אוספים צרכים", status: "10 קבוצות של שלושה, לכל אחת שם. כולם יושבים.", phone: "הקבוצה שלך" },
+      { t: "כל אחד כותב צורך", time: "10–14", why: "סבב דיבור עם שעון אישי: לכל אחד דקה שלמה. אחר כך כל אחד כותב צורך אחד במילים שלו.", next: "מערבבים ל-10 צרכים", status: "הצרכים מגיעים. הכול מהתלמידים, בלי רשימה מוכנה.", phone: "הצורך שלך" },
+      { t: "מערבבים ל-10 צרכים, בוחרים 3", time: "14–17", why: "המורה לוחצת, וה-AI מערבב את כל מה שנכתב ל-10 צרכים בניסוח אחיד. כל תלמיד בוחר 3 ומדרג.", next: "פותחים הצעות", status: "30 צרכים עורבבו ל-10. 21 מתוך 30 דירגו.", phone: "מה הכי חשוב לך" },
+      { t: "הקבוצה מנסחת הצעה אחת", time: "17–28", why: "סבב רעיונות עם שעון אישי, ואז כותבים או מקליטים הצעה אחת. ה-AI אומר על אילו צרכים היא עונה.", next: "פותחים השוואה", status: "6 מתוך 10 קבוצות שלחו הצעה.", phone: "ההצעה שלנו" },
+      { t: "משווים, כל אחד לבד", time: "28–34", why: "לא ציון ולא לייק. כל אחד גורר הצעה אל כל אחד משלושת הצרכים שבחר. אותה הצעה יכולה לענות על כמה צרכים.", next: "מגלים תוצאות", status: "הבחירות מגיעות. השמות מוסתרים.", phone: "משווים" },
+      { t: "התוצאות והשיחה", time: "34–40", why: "יש קבוצה מנצחת, אלוף לכל צורך, והצורך שהכי קשה היה לענות עליו פותח את השיחה.", next: "מתחילים מחדש", status: "התוצאות על המקרן. השאלה לשיחה מוכנה.", phone: "התוצאות" }
+    ];
+    const m = meta[step];
+
+    const SH = {
+      a: { rad: "50%", rot: "none", bg: "radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%)" },
+      b: { rad: "7px", rot: "none", bg: "radial-gradient(circle at 35% 30%,#FFF3A6 0%,#FFC533 50%,#F08A0C 100%)" },
+      m: { rad: "5px", rot: "rotate(45deg) scale(0.82)", bg: "radial-gradient(circle at 35% 28%,#F1E9FF 0%,#B99BFF 55%,#7A4FE0 100%)" }
+    };
+    const TEAMS = ["הנשרים", "הפנתרים", "הדרקונים", "ברק כחול", "הזאבים", "הנינג'ות", "הכרישים", "הפניקס", "הקוברות", "צוות על"];
+    const tables = ["abm", "aab", "abm", "abb", "abm", "aab", "abm", "abb", "aab", "abm"].map((seats, i) => {
+      const mine = i === 2;
+      return { no: i + 1, name: TEAMS[i], seats: seats.split("").map((c) => SH[c]),
+        bg: mine ? "linear-gradient(180deg,#FFE066,#FFB627)" : "linear-gradient(180deg,#fff,#E6E3FF)",
+        ink: mine ? "#4A1A00" : "#1E1560", shadow: mine ? "0 5px 0 #C25E00" : "0 5px 0 #6F66D9" };
+    });
+
+    const SAMPLES = [
+      "הפסקת כדורגל ארוכה פעמיים בשבוע, ופינת ישיבה שקטה בצד.",
+      "לוח תורות קבוע לכל השכבות, כולל ז'. פעמיים בשבוע הפסקת כדורגל ארוכה, ובצד ספסלים לשבת בשקט.",
+      "לוח תורות קבוע לכל השכבות, כולל ז', עם שופט תורן שהתלמידים בוחרים. פעמיים בשבוע כדורגל ארוך, יום אחד משחק מעורב לבנות ובנים, ובצד ספסלים לשבת בשקט."
+    ];
+    const KEYS = { 1: ["כדורגל"], 2: ["שקט", "ספסל", "לשבת"], 3: ["ז'", "ז׳", "שכבות", "כל שכבה"], 4: ["תורות", "לוח", "תורנות"],
+      5: ["כדורשת", "פינג", "משחק אחר", "משחקים אחרים"], 6: ["בנות", "מעורב"], 7: ["מוגן", "רשת הגנה", "גדר"],
+      8: ["שופט", "חוקים", "הוגן"], 9: ["מאוחר"], 10: ["בוחרים", "הצבעה", "מועצ", "מחליטים"] };
+    const covered = {};
+    Object.keys(KEYS).forEach((n) => { if (KEYS[n].some((w) => s.checked.indexOf(w) >= 0)) covered[n] = true; });
+    const words = s.draft.trim() ? s.draft.trim().split(/\s+/).length : 0;
+    const over = words > 45;
+    const stale = s.draft !== s.checked;
+    const G = (a, b, c) => "radial-gradient(circle at 35% 28%," + a + " 0%," + b + " 50%," + c + " 100%)";
+    const needDefs = [
+      { n: 1, text: "לשחק כדורגל ברצף, בלי הפרעות", orb: SH.a.bg, cls: 5, champ: "הפנתרים" },
+      { n: 2, text: "לשבת ולדבר במקום שקט", orb: SH.m.bg, cls: 1, champ: "הקוברות" },
+      { n: 3, text: "לקבל זמן מגרש גם בשכבת ז'", orb: G("#E0FFB8", "#5ED12F", "#1F8F2E"), cls: 4, champ: "הדרקונים" },
+      { n: 4, text: "לדעת מתי התור, בלי ריבים", orb: SH.b.bg, cls: 5, champ: "הכרישים" },
+      { n: 5, text: "למצוא מה לעשות גם בלי כדורגל", orb: G("#FFE3FB", "#FF8FEA", "#D24BC0"), cls: 3, champ: "הזאבים" },
+      { n: 6, text: "לשחק יחד, בנות ובנים", orb: G("#FFD9DF", "#FF8098", "#D2405F"), cls: 2, champ: "הנשרים" },
+      { n: 7, text: "להיות מוגנים מכדור תועה", orb: G("#FFFFFF", "#D9D4FF", "#9C92E8"), cls: 1, champ: "הזאבים" },
+      { n: 8, text: "להרגיש שהחוקים הוגנים לכולם", orb: G("#FFE8C2", "#FFA51F", "#D9580A"), cls: 4, champ: "הכרישים" },
+      { n: 9, text: "לקבל מקום גם כשמגיעים מאוחר", orb: G("#D6FFF6", "#3FD9C0", "#128A7A"), cls: 3, champ: "הדרקונים" },
+      { n: 10, text: "להחליט יחד, לא רק המורים", orb: G("#F4FFB0", "#C6E63A", "#7E9A12"), cls: 3, champ: "הקוברות" }
+    ];
+    const needs = needDefs.map((n) => {
+      const ok = !!covered[n.n];
+      const none = n.champ === "אף הצעה";
+      const pts = [19, 9.5, 14, 11, 7.5, 8, 4.5, 10, 5, 6][n.n - 1] + [s.rankA, s.rankB, s.rankL].reduce((t, r) => t + (r.indexOf(n.n) >= 0 ? [2, 1.5, 1][r.indexOf(n.n)] : 0), 0);
+      return { ...n, pts, ptsLabel: pts % 1 ? pts.toFixed(1) : String(pts), clsW: Math.round((n.cls / 6) * 100) + "%",
+        fbBg: ok ? n.orb : "#2B2180", fbInk: ok ? "#1A0B4B" : "#BFD4FF", fbBorder: ok ? "2px solid #FFFFFF" : "2px dashed #9C92E8",
+        champBg: none ? "#2B2180" : "rgba(255,255,255,0.14)", champInk: none ? "#FFC2CF" : "#FFFFFF" };
+    });
+    const topNeeds = needs.slice().sort((x, y) => y.pts - x.pts).slice(0, 5);
+    const cover = needs.filter((n) => covered[n.n]).length;
+    const totalPts = needs.reduce((t, n) => t + n.pts, 0);
+    const myPct = Math.round((needs.filter((n) => covered[n.n]).reduce((t, n) => t + n.pts, 0) / totalPts) * 100);
+    const missing = needs.filter((n) => !covered[n.n]).sort((x, y) => y.pts - x.pts);
+    const classBest = Math.max(71, myPct);
+    const tableNeeds = [["נועה", s.rankA[0] || 1], ["איתי", s.rankB[0] || 3], ["דנה", 2]].map(([name, n]) => {
+      const ok = !!covered[n];
+      return { chip: name + " (" + n + "): " + (ok ? "יש מענה" : "חסר"), bg: ok ? "#C9FF9A" : "#170A45", ink: ok ? "#0F4A14" : "#FFC2CF" };
+    });
+
+    const people = [
+      { key: "A", name: "נועה", sideOf: "a", need: 1, fill: [1, 4, 8], offers: ["כל שכבה מקבלת יום קבוע במגרש, ותלמיד תורן שומר שהתור נשמר.", "חצי מגרש לכדורגל וחצי לכדורשת ופינג פונג, בנות ובנים יחד.", "פעמיים בשבוע הפסקת כדורגל ארוכה, ובצד פינה שקטה עם ספסלים."] },
+      { key: "B", name: "איתי", sideOf: "b", need: 3, fill: [3, 9, 10], offers: ["ספסלים בצד המגרש, לוח תורות, ושופט שהתלמידים בוחרים.", "הפסקת כדורגל ארוכה כל יום, ומי שמגיע מאוחר מצטרף לסיבוב הבא.", "חצי מגרש למשחקים אחרים, ומועצת התלמידים מחליטה על החוקים."] }
+    ];
+    const roster = [{ name: "נועה", sh: SH.a }, { name: "איתי", sh: SH.b }, { name: "דנה", sh: SH.m }];
+    const DOT = { size: "16px", rad: "50%", rot: "none", bg: "#FFFFFF", shadow: "0 2px 0 rgba(10, 5, 50, 0.35)" };
+    const STOPS = [
+      { label: "צד א׳", size: "30px", rad: "50%", rot: "none", bg: SH.a.bg, shadow: "0 0 10px rgba(47, 200, 255, 0.75)", thumb: SH.a.bg },
+      { ...DOT, label: "קרוב לצד א׳", thumb: SH.a.bg },
+      { label: "באמצע", size: "22px", rad: "5px", rot: "rotate(45deg)", bg: "radial-gradient(circle at 35% 28%, #E4D6FF 0%, #9A6BFF 48%, #4B22C9 100%)", shadow: "0 0 10px rgba(154, 107, 255, 0.8)", thumb: "radial-gradient(circle at 35% 28%, #E4D6FF 0%, #9A6BFF 48%, #4B22C9 100%)" },
+      { ...DOT, label: "קרוב לצד ב׳", thumb: SH.b.bg },
+      { label: "צד ב׳", size: "30px", rad: "9px", rot: "none", bg: SH.b.bg, shadow: "0 0 10px rgba(255, 165, 31, 0.75)", thumb: SH.b.bg }
+    ];
+    const phones = people.map((pr) => {
+      const K = pr.key;
+      const cmp = s["cmp" + K];
+      const rank = s["rank" + K];
+      const held = s["held" + K];
+      const COLORS = ["#2FC8FF", "#FFC533", "#FF8FEA"];
+      const offers = pr.offers.map((text, i) => {
+        const key = "abc"[i];
+        return { key, text, color: COLORS[i], held: held === key,
+          shadow: held === key ? "0 0 0 3px #FFE066, 0 3px 0 #6F66D9" : "0 3px 0 #6F66D9",
+          drag: () => { this._drag = K + key; },
+          hold: () => this.setState({ ["held" + K]: held === key ? null : key }) };
+      });
+      const rowNeeds = rank.concat(pr.fill.filter((x) => rank.indexOf(x) < 0)).slice(0, 3).map((id) => needDefs[id - 1]);
+      const done = rowNeeds.filter((n) => cmp[n.n]).length;
+      const side = s["side" + K];
+      const sent = s["sent" + K];
+      return {
+        talkTitle: NAMES[speaker] === pr.name ? "התור שלך לדבר" : "עכשיו בתור: " + NAMES[speaker],
+        talkSub: NAMES[speaker] === pr.name ? "ספרו לקבוצה מה אתם צריכים מהפתרון. אף אחד לא קוטע." : (NAMES.indexOf(pr.name) > speaker ? "מקשיבים. התור שלך בעוד " + mmss((NAMES.indexOf(pr.name) - speaker - 1) * 60 + turnLeft) + "." : "מקשיבים. כבר דיברת."),
+        talkBg: NAMES[speaker] === pr.name ? "linear-gradient(180deg,#FFF3A6,#FFC533)" : "linear-gradient(180deg,#fff,#E6E3FF)",
+        talkShadow: NAMES[speaker] === pr.name ? "0 5px 0 #C25E00, 0 14px 22px rgba(10,5,50,.4)" : "0 5px 0 #6F66D9, 0 14px 22px rgba(10,5,50,.4)",
+        talkInk: NAMES[speaker] === pr.name ? "#4A1A00" : "#1E1560",
+        buildTalk: inTalk ? (NAMES[speaker] === pr.name ? "סבב רעיונות: התור שלך · " + mmss(turnLeft) : "סבב רעיונות: בתור " + NAMES[speaker] + " · " + mmss(turnLeft)) : "דיבור חופשי וכתיבה",
+        buildBg: inTalk && NAMES[speaker] === pr.name ? "#FFE066" : "#2B2180", buildInk: inTalk && NAMES[speaker] === pr.name ? "#4A1A00" : "#FFFFFF",
+        show: K === "A" || !s.lateView,
+        caption: "הטלפון של " + pr.name, badge: step >= 3 ? pr.name + " · הדרקונים" : pr.name, name: pr.name,
+        sideLabel: STOPS[side].label,
+        stops: STOPS.map((st, i) => {
+          const on = i === side;
+          return { label: st.label, on, pick: () => this.setState({ ["side" + K]: i }),
+            size: on ? "52px" : st.size, rad: on ? "50%" : st.rad, rot: on ? "none" : st.rot, bg: on ? st.thumb : st.bg,
+            border: on ? "4px solid #FFFFFF" : "0", shadow: on ? "0 0 18px rgba(95, 224, 255, 0.95), 0 5px 0 #0E4FB0, 0 12px 16px rgba(10, 5, 50, 0.45)" : st.shadow };
+        }),
+        members: roster.map((r) => ({ name: r.name, rad: r.sh.rad, rot: r.sh.rot, bg: r.sh.bg, you: r.name === pr.name ? "זה הטלפון הזה" : "" })),
+        needId: "need" + K, draftId: "draft" + K, need: s["need" + K], onNeed: (e) => this.setState({ ["need" + K]: e.target.value }),
+        sent, sendNeed: () => this.setState({ ["sent" + K]: true }), sendLabel: sent ? "נשלח" : "שולחים",
+        needs: needs.map((n) => {
+          const at = rank.indexOf(n.n);
+          const on = at >= 0;
+          return { ...n, mine: n.n === pr.need, on, canUp: at >= 1,
+            up: () => { const r = rank.slice(); r[at] = rank[at - 1]; r[at - 1] = n.n; this.setState({ ["rank" + K]: r }); }, rank: on ? at + 1 : "", rAria: on ? "מקום " + (at + 1) : "לא נבחר",
+            rBg: on ? "linear-gradient(180deg,#FFE066,#FFB627)" : "linear-gradient(180deg,#fff,#E6E3FF)", rInk: on ? "#4A1A00" : "#1E1560",
+            rShadow: on ? "0 3px 0 #C25E00" : "0 3px 0 #6F66D9", rRing: on ? "3px solid #4A1A00" : "2px dashed #7A70F0",
+            pick: () => this.setState({ ["rank" + K]: on ? rank.filter((x) => x !== n.n) : (rank.length < 3 ? [...rank, n.n] : [rank[0], rank[1], n.n]) }) };
+        }).sort((x, y) => (x.on ? x.rank : 99) - (y.on ? y.rank : 99)),
+        rankNotDone: rank.length < 3,
+        rankHint: rank.length < 3 ? "נשארו לבחור " + (3 - rank.length) + "." : "החץ מעלה צורך מקום אחד. בחירה רביעית מחליפה את מקום 3.",
+        offers,
+        rows: rowNeeds.map((n) => {
+          const got = offers.find((o) => o.key === cmp[n.n]);
+          const place = (key) => this.setState({ ["cmp" + K]: { ...cmp, [n.n]: key } });
+          return { n: n.n, text: n.text, orb: n.orb,
+            slotText: got ? got.text : (held ? "מקישים כאן כדי לשים את ההצעה" : "גוררים לכאן הצעה"),
+            slotAria: got ? "נבחרה הצעה לצורך " + n.n + ". הקשה מסירה אותה" : "מקום להצעה לצורך " + n.n,
+            dot: got ? got.color : "transparent",
+            slotBorder: got ? "2px solid #FFFFFF" : "2px dashed #BFD4FF",
+            slotBg: got ? "linear-gradient(180deg,#fff,#E6E3FF)" : "rgba(23,10,69,0.55)", slotInk: got ? "#1E1560" : "#DDE6FF",
+            over: (e) => e.preventDefault(),
+            drop: (e) => { e.preventDefault(); const d = this._drag; this._drag = null; if (d && d[0] === K) place(d[1]); },
+            tap: () => { if (held) place(held); else if (got) { const c = { ...cmp }; delete c[n.n]; this.setState({ ["cmp" + K]: c }); } } };
+        }),
+        cmpNotDone: done < 3, cmpLabel: done < 3 ? "נשארו " + (3 - done) + " צרכים" : "סיימתי"
+      };
+    });
+
+    const L = s.late;
+    const hasBoard = step >= 5;
+    const lateSides = [["a", "צד א׳: מי שמגיע ראשון, משחק", SH.a], ["m", "באמצע", SH.m], ["b", "צד ב׳: תורנות קבועה לכל שכבה", SH.b]].map(([key, text, sh]) => {
+      const on = s.lateSide === key;
+      return { text, on, rad: sh.rad, rot: sh.rot, dot: sh.bg, pick: () => this.setState({ lateSide: key }),
+        bg: on ? "linear-gradient(180deg,#FFE066,#FFB627)" : "linear-gradient(180deg,#fff,#E6E3FF)", ink: on ? "#4A1A00" : "#1E1560", shadow: on ? "0 4px 0 #C25E00" : "0 4px 0 #6F66D9" };
+    });
+    const rl = s.rankL;
+    const lateNeeds = needs.map((n) => {
+      const at = rl.indexOf(n.n);
+      const on = at >= 0;
+      return { n: n.n, text: n.text, orb: n.orb, on, rank: on ? at + 1 : "", rAria: on ? "מקום " + (at + 1) : "לא נבחר",
+        rBg: on ? "linear-gradient(180deg,#FFE066,#FFB627)" : "linear-gradient(180deg,#fff,#E6E3FF)", rInk: on ? "#4A1A00" : "#1E1560",
+        rShadow: on ? "0 3px 0 #C25E00" : "0 3px 0 #6F66D9", rRing: on ? "3px solid #4A1A00" : "2px dashed #7A70F0",
+        pick: () => this.setState({ rankL: on ? rl.filter((x) => x !== n.n) : (rl.length < 3 ? [...rl, n.n] : [rl[0], rl[1], n.n]) }) };
+    }).sort((x, y) => (x.on ? x.rank : 99) - (y.on ? y.rank : 99));
+    const steps = meta.map((x, i) => ({
+      no: i + 1, aria: "שלב " + (i + 1) + ": " + x.t, current: i === step ? "step" : "false",
+      bg: i === step ? "#FFD23F" : (i < step ? "#5B4FE0" : "transparent"), ink: i === step ? "#4A1A00" : "#FFFFFF",
+      ring: s.peek === i ? "3px solid #5FE0FF" : "2px solid #FFFFFF",
+      seg: i <= step ? "#FFD23F" : "#2B2180", go: () => this.setState({ peek: s.peek === i ? null : i })
+    }));
+    const pk = s.peek === null ? step : s.peek;
+    const pkStart = D.slice(0, pk).reduce((a, b) => a + b, 0) / 60;
+    const picks = 58 + Object.keys(s.cmpA).length + Object.keys(s.cmpB).length;
+
+    return {
+      s0: step === 0, s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4, s5: step === 5, s6: step === 6, s7: step === 7, s8: step === 8,
+      stepNo: step + 1, time: mins(startMin) + "–" + mins(startMin + D[step] / 60),
+      clock: mmss(left), pillLabel: ending ? "מסיימים" : "נשארו", pillBg: ending ? "#FFE066" : "#FFFFFF", pillInk: ending ? "#4A1A00" : "#1E1560",
+      timeW: Math.max(0, Math.round((left / dur) * 100)) + "%", timeBar: ending ? "#FFE066" : "#5FE0FF",
+      back: () => this.setState({ step: Math.max(0, step - 1), t: 0, extra: 0 }),
+      toggleRun: () => this.setState({ run: !s.run }), runLabel: s.run ? "עוצרים את השעון" : "מפעילים את השעון",
+      addMinute: () => this.setState({ extra: s.extra + 60 }),
+      runNote: s.run ? "השעון רץ לבד. אפשר להזיז את הכיתה אחורה או קדימה." : "השעון עומד. אפשר להזיז את הכיתה אחורה או קדימה.",
+      needsTalk: step === 4 && s.t < 180, needsWrite: step === 4 && s.t >= 180,
+      needsPhase: s.t < 180 ? "סבב דיבור בקבוצות: לכל אחד דקה שלמה. עכשיו בתור: דובר " + (speaker + 1) + " מתוך 3." : "עכשיו כותבים: כל אחד צורך אחד, בטלפון שלו.",
+      talkClock: mmss(turnLeft), talkW: Math.round((turnLeft / 60) * 100) + "%",
+      turns: NAMES.map((name, i) => ({ name, state: i < speaker ? "דיבר" : (i === speaker ? "בתור עכשיו" : "בעוד " + mmss((i - speaker - 1) * 60 + turnLeft)), ink: i === speaker ? "#FFE066" : "#DDE6FF" })), title: m.t, why: m.why, teacherStatus: (step === 1 ? (s.vid ? "על המקרן: סרטון 2 מתוך 2." : "על המקרן: סרטון 1 מתוך 2.") : m.status) + (step >= 3 ? " מאחרים בוחרים צד וצרכים, ואז מצורפים לקבוצה." : ""),
+      swapVid: () => this.setState({ vid: s.vid ? 0 : 1 }), swapLabel: s.vid ? "חזרה לסרטון 1" : "מקרינים גם סרטון 2",
+      vidNo: s.vid ? "סרטון 2 מתוך 2" : "סרטון 1 מתוך 2", vidTime: s.vid ? "0:35 / 1:30" : "1:10 / 2:00", vidW: s.vid ? "39%" : "58%",
+      vidTitle: s.vid ? "שני תלמידים, שתי דעות" : "מה קורה במגרש בהפסקה",
+      vidText: s.vid ? "תלמיד מט' ותלמידה מז' מסבירים, כל אחד מהצד שלו, למה המצב היום לא הוגן בעיניו." : "הסיפור: מגרש אחד, הפסקה אחת, ושכבה שתמיד מגיעה ראשונה.", nextLabel: m.next, phoneTitle: m.phone,
+      l0: L === 0, l1: L === 1, l2: L === 2, l3: L === 3, lateSides, lateNeeds,
+      lateBadge: L === 3 ? "יובל · הזאבים" : "יובל",
+      lateDots: [0, 1, 2, 3].map((i) => ({ bg: i <= L ? "#FFD23F" : "#2B2180" })),
+      lateDisabled: (L === 1 && !s.lateSide) || (L === 2 && rl.length < 3),
+      lateNextLabel: L === 0 ? "מתחילים" : (L === 3 ? "מאחר נוסף" : "ממשיכים"),
+      lateNext: () => this.setState(L === 0 ? { late: 1 } : (L === 1 ? { late: hasBoard ? 2 : 3 } : (L === 2 ? { late: 3 } : { late: 0, lateSide: null, rankL: [] }))),
+      lateHint: L === 1 ? (hasBoard ? "אחרי הצד: בוחרים 3 צרכים." : "לוח הצרכים עוד לא נוצר, אז מדלגים על שאלת הצרכים.") : (L === 2 ? (rl.length < 3 ? "נשארו לבחור " + (3 - rl.length) + "." : "בחירה נוספת מחליפה את מקום 3.") : ""),
+      lateNote: "המסך שלך עובר עכשיו לשלב של הכיתה: " + m.phone + ". " + (hasBoard ? "הצרכים שבחרת כבר נספרים בנקודות של הכיתה." : "את הצרכים תכתבו ותבחרו יחד עם כולם."),
+      peekOpen: s.peek !== null, peekHere: pk === step,
+      peekMeta: "שלב " + (pk + 1) + " מתוך 9 · דקות " + mins(pkStart) + "–" + mins(pkStart + D[pk] / 60),
+      peekTitle: meta[pk].t, peekText: meta[pk].why,
+      peekGoLabel: pk === step ? "הכיתה כבר בשלב הזה" : "עבור לשלב זה",
+      peekGo: () => this.setState({ step: pk, peek: null, t: 0, extra: 0 }), peekClose: () => this.setState({ peek: null }),
+      lateView: s.lateView, viewB: !s.lateView, showB: () => this.setState({ lateView: false }), showL: () => this.setState({ lateView: true }),
+      viewBBg: s.lateView ? "#FFFFFF" : "#7B2D6E", viewBInk: s.lateView ? "#7B2D6E" : "#FFFFFF",
+      viewLBg: s.lateView ? "#7B2D6E" : "#FFFFFF", viewLInk: s.lateView ? "#FFFFFF" : "#7B2D6E",
+      isFirst: step === 0, steps, needs, topNeeds, tables, phones, tableNeeds,
+      next: () => this.setState(step === 8 ? { step: 0, t: 0, extra: 0, run: false, vid: 0, sample: 0, draft: SAMPLES[0], checked: SAMPLES[0], built: false, cmpA: {}, cmpB: {}, sentA: false, sentB: false, rankA: [1], rankB: [3] } : { step: step + 1, t: 0, extra: 0, peek: null }),
+      rawCount: 28 + (s.sentA ? 1 : 0) + (s.sentB ? 1 : 0),
+      over, draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value, built: false }),
+      dictate: () => { const i = (s.sample + 1) % SAMPLES.length; this.setState({ sample: i, draft: SAMPLES[i], built: false }); },
+      check: () => this.setState({ checked: s.draft }),
+      checkLabel: over ? "קצרו ל-45 מילים" : (stale ? "בודקים עם ה-AI" : "נבדק"),
+      wordsLabel: words + " מתוך 45 מילים",
+      coverLabel: "ה-AI: עונים על " + cover + " מתוך 10 צרכים",
+      missingLabel: stale ? "הטקסט השתנה. בדקו שוב כדי לעדכן." : (missing.length ? "עדיין בלי מענה: " + missing[0].text + (missing.length > 1 ? ", ועוד " + (missing.length - 1) + "." : ".") : "כל הצרכים מקבלים מענה."),
+      buildLabel: s.built ? "נשלח. אפשר עוד לשפר" : "שולחים את ההצעה",
+      sendBuild: () => this.setState({ built: true, checked: s.draft }),
+      classBest, classBestW: classBest + "%", myPctLabel: "ההצעה שווה " + myPct + "% מנקודות הכיתה",
+      goalText: classBest >= 100 ? "שיא: כל הצרכים!" : (classBest >= 80 ? "יעד הכיתה (80%) הושג" : "יעד הכיתה: 80%"),
+      cmpCount: picks, cmpW: Math.round((picks / 90) * 100) + "%"
+    };
+  }
+}
+</script>
+</body>
+</html>

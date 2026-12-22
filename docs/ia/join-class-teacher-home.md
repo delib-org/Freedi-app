@@ -515,3 +515,7 @@ Tal: "Game (actively playing) and Game Plans/ing", then "when a teacher is plann
 | הכנת הפעילות | תכנון המשחק | `plan.title_game`, `teacher.row.plan` |
 | הכנת המשחק הזה | תכנון המשחק הזה | `plan.title_lesson` |
 | Studio: ליצור מערכי שיעור ולהתחיל איתה שיעורים | ליצור תוכניות משחק ולהתחיל איתה משחקים | the English sentence in `TeachThisClass.tsx` is its key; its text now says "game plans" and "games" |
+
+## 18. The home in the approved boards' structure (2026-12-21)
+
+The structure of `/t`, `/t/plans` and `/t/plans/:planId` is now the one in `join-class-game-planning.md` (section 4, the decision of 2026-12-21, and section 9, the list "As built"): games are only in "משחקים", and a plan's card opens its editor. It replaces the hierarchy of section 12 here. Kept from this spec: archive and permanent delete, the class filter, the class pages, the access request, and the actions per game of section 14, now folded behind "more" in the corner of a card.

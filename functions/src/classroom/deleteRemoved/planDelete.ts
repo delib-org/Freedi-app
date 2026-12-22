@@ -1,6 +1,8 @@
 import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
 import { Collections, isClassLesson } from '@freedi/shared-types';
 import type { ClassGame, ClassPlan, Statement } from '@freedi/shared-types';
+import { getStorage } from 'firebase-admin/storage';
+import { logError } from '../../utils/errorHandling';
 import { ClassroomError } from '../classroomErrors';
 import { gameRef, planRef } from '../classPlanAccess';
 import { deleteRefs, deleteSubcollections } from './deleteDocs';
@@ -121,16 +123,43 @@ export async function beginForcedPlanDelete(
 	});
 }
 
+/** The slice of a Storage bucket the delete uses. */
+export interface PrefixBucket {
+	deleteFiles: (options: { prefix: string }) => Promise<unknown>;
+}
+
+/**
+ * Every Storage file under `classPlans/{planId}/` (the AI cover pictures, also one saved by a
+ * painting that was still running). Best effort: a storage failure is logged and never fails the delete.
+ */
+async function deletePlanFiles(
+	planId: string,
+	actorUid: string,
+	bucketOf: () => PrefixBucket,
+): Promise<void> {
+	try {
+		await bucketOf().deleteFiles({ prefix: `classPlans/${planId}/` });
+	} catch (error) {
+		logError(error, {
+			operation: 'classroom.deletePlan.coverFiles',
+			userId: actorUid,
+			metadata: { planId },
+		});
+	}
+}
+
 export async function deletePlan(
 	firestore: Firestore,
 	actorUid: string,
 	planId: string,
 	now: () => number = Date.now,
+	bucketOf: () => PrefixBucket = () => getStorage().bucket(),
 ): Promise<void> {
 	const ref = planRef(firestore, planId);
 	if (!(await begin(firestore, ref, 'planId', planId, actorUid, 'lesson plan', now))) return;
 	await deleteSubcollections(firestore, ref);
 	await deleteRefs(firestore, [ref]);
+	await deletePlanFiles(planId, actorUid, bucketOf);
 }
 
 export async function deleteGame(

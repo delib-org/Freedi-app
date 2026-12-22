@@ -10,7 +10,6 @@ import look from './look/en';
 import challenge from './challenge/en';
 import actFor from './actFor/en';
 import bridge from './bridge/en';
-import frontDoor from './frontDoor/en';
 import access from './access/en';
 
 const en: Record<string, string> = {
@@ -21,7 +20,6 @@ const en: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'Waiting for the teacher',
 	'step.opening': 'Opening',
@@ -34,9 +32,11 @@ const en: Record<string, string> = {
 	'lesson.step_of': 'Step {{n}} of {{total}}',
 	'lesson.code.unknown.title': 'We found no game with this code',
 	'lesson.code.unknown.body': 'Check the six digits with your teacher and try again.',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'Empowering collective decisions',
-	'splash.status': 'Loading your workspace...',
+	'entry.connecting': 'Connecting',
+	'entry.entering': 'Entering the game',
+	'entry.preparing': 'Getting the game ready',
+	'entry.slow': 'The network is slow, one more moment',
+	'entry.retry': 'Try again',
 	'solutions.error.failed': 'Failed to load question',
 	poweredByWizCol: 'Smart decisions by WizCol',
 	shareMessage: 'Discover a new way for organizations to make decisions together',
@@ -57,13 +57,6 @@ const en: Record<string, string> = {
 	'evaluation.neutral': 'Neutral',
 	'evaluation.half_dislike': 'Somewhat dislike',
 	'evaluation.dislike': 'Dislike',
-	'login.title': 'Teacher sign-in',
-	'login.tagline':
-		'Sign in with Google to prepare games for your class and find them on any computer.',
-	'login.google': 'Continue with Google',
-	'login.signing_in': 'Signing in…',
-	'login.hint': "Students don't need to sign in.",
-	'login.error.failed': 'Sign-in failed. Please try again.',
 	'a11y.trigger': 'Accessibility and language',
 	'a11y.panel_label': 'Accessibility settings',
 	'a11y.font_size': 'Font size',
@@ -258,9 +251,6 @@ const en: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': "This link doesn't lead to a game",
 	'login.have_code': 'I have a code',
-	'door.code.title': 'Type the code',
-	'door.code.enter': 'Enter',
-	'door.teacher': "I'm a teacher",
 	'lesson.code.offline': 'No connection. Try again in a moment.',
 	'lesson.code.tooMany': 'Too many tries. Wait a few minutes and try again.',
 	'lesson.paused.title': 'The game is paused',
@@ -290,14 +280,11 @@ const en: Record<string, string> = {
 	'proposal.send_mine': 'Send my proposal',
 	'opening.name_save': 'Save',
 	'opening.name_saving_short': 'Saving…',
-	'classPlan.parent': 'Game plan',
 	'classPlan.rename': 'Rename',
-	'classPlan.list_title': 'Game plans',
 	'classPlan.filter_all': 'All classes',
 	'game.new': 'New activity',
 	'game.title_label': 'Activity name (the dilemma)',
 	'game.placeholder': 'e.g. Report or keep quiet?',
-	'game.no_lessons': 'No game with a class yet',
 	'proposals.talk.who_first': 'Who speaks first?',
 	'proposals.talk.next_round':
 		'Round {{prev}} is over. Round {{turn}} of {{max}}: who speaks first?',

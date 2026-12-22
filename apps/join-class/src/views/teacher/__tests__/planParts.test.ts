@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n';
 import {
 	MoreOptions,
 	type MoreOptionsAttrs,
+	type PartId,
 	PART_IDS,
 	isMoreOpen,
 	partDomId,
@@ -73,7 +74,7 @@ describe('renderPart and renderIndex', () => {
 		const markup = JSON.stringify(part);
 
 		expect(markup).toContain('plan-part-question-title');
-		expect(markup).toContain(t('plan.part.question'));
+		expect(markup).toContain(`1. ${t('plan.part.question')}`);
 		expect(markup).toContain(t('plan.part.missing'));
 		expect(JSON.stringify(renderPart('sides', 'optional', null))).toContain(
 			t('plan.part.optional'),
@@ -81,11 +82,10 @@ describe('renderPart and renderIndex', () => {
 	});
 
 	it('lists the four parts in order, with "missing" only on the question', () => {
-		const withMissing = JSON.stringify(renderIndex(true));
-		const without = JSON.stringify(renderIndex(false));
+		const withMissing = JSON.stringify(renderIndex(new Set<PartId>(['question'])));
+		const without = JSON.stringify(renderIndex(new Set<PartId>()));
 
-		expect(PART_IDS).toEqual(['question', 'sides', 'talk', 'look']);
-		for (const id of PART_IDS) expect(withMissing).toContain(t(`plan.index.${id}`));
+		PART_IDS.forEach((id, i) => expect(withMissing).toContain(`${i + 1} ${t(`plan.part.${id}`)}`));
 		expect(withMissing.match(new RegExp(t('plan.part.missing'), 'g'))).toHaveLength(1);
 		expect(without).not.toContain(t('plan.part.missing'));
 		expect(partDomId('look')).toBe('plan-part-look');

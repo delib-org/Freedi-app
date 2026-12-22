@@ -1,0 +1,88 @@
+import m from 'mithril';
+import type { ClassNeedsGame, NeedsResults } from '@freedi/shared-types';
+import '@/styles/needs/class-needs.scss';
+import '@/styles/needs/class-results.scss';
+import { t } from '@/lib/i18n';
+import { hasFailedWork } from '@/lib/needs/gameState';
+import { proposalOf } from '@/lib/needs/groupProposals';
+import { percent, sentText } from '@/lib/needs/proposalView';
+import { groupNames, talkNeedOf, topNeeds } from '@/lib/needs/resultsView';
+import { meter } from './ProposalStage';
+import type { StageAttrs } from './stages';
+
+/** Step 9 on the stage: the winner, the class's goal, the champions, and what to talk about. */
+
+const TOP_NEEDS = 5;
+
+function winner(game: ClassNeedsGame, { winnerIds }: NeedsResults): m.Vnode {
+	if (winnerIds.length === 0) {
+		return m('.needs-winner', m('p.needs-winner__label', t('needs.results.no_winner')));
+	}
+
+	return m('.needs-winner', { 'data-testid': 'stage-winner' }, [
+		m('p.needs-winner__label', t('needs.results.winner')),
+		m('p.needs-winner__name', groupNames(game, winnerIds)),
+		winnerIds.map((tableId) =>
+			m('p.needs-winner__text', { key: tableId, dir: 'auto' }, sentText(proposalOf(tableId))),
+		),
+	]);
+}
+
+function goal({ goal: { share, best, reached } }: NeedsResults): m.Vnode {
+	return m('.needs-goal', { 'data-testid': 'stage-goal' }, [
+		m('p.needs-goal__label', t('needs.stage.goal', { n: percent(share) })),
+		m(
+			'p.needs-goal__verdict',
+			t(reached ? 'needs.results.reached' : 'needs.results.not_reached', { n: percent(best) }),
+		),
+		meter(best),
+	]);
+}
+
+function champions(game: ClassNeedsGame, results: NeedsResults): m.Children {
+	const rows = topNeeds(game, TOP_NEEDS).filter(({ needId }) => results.champions[needId]);
+	if (rows.length === 0) return null;
+
+	return [
+		m('p.needs-goal__label', t('needs.results.champions')),
+		m(
+			'ul.needs-champions',
+			{ 'data-testid': 'stage-champions' },
+			rows.map(({ needId, text }) =>
+				m('li.needs-board__card', { key: needId }, [
+					m('span.needs-board__number', needId.slice(1)),
+					m('span.needs-board__text', { dir: 'auto' }, text),
+					m('strong.needs-champions__name', groupNames(game, results.champions[needId])),
+				]),
+			),
+		),
+	];
+}
+
+function talk(game: ClassNeedsGame, results: NeedsResults): m.Children {
+	const need = talkNeedOf(game, results);
+	if (!need) return null;
+
+	return m('.needs-talk', { 'data-testid': 'stage-talk' }, [
+		m('p.needs-talk__label', t('needs.results.talk_label')),
+		m('p.needs-talk__question', [`${t('needs.results.talk_question')} `, m('bdi', need.text)]),
+	]);
+}
+
+export const ResultsStage: m.Component<StageAttrs> = {
+	view({ attrs: { game } }) {
+		const { results } = game;
+		if (!results) {
+			return m(
+				'p.needs-big',
+				{ role: 'status' },
+				t(hasFailedWork(game) ? 'needs.bar.failed' : 'needs.results.computing'),
+			);
+		}
+
+		return m('.needs-split', [
+			m('.needs-split__side', [winner(game, results), goal(results)]),
+			m('.needs-split__side', [champions(game, results), talk(game, results)]),
+		]);
+	},
+};

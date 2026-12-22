@@ -1,7 +1,7 @@
 import m from 'mithril';
 import { studentStageProgress, studentStageTitle } from '@/lib/studentStage';
 import type { StageProgress } from '@/lib/studentStage';
-import { isLanguageForced, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import '@/styles/student-frame.scss';
 import { CollapsibleAsk } from './CollapsibleAsk';
 import { LanguageButton } from './LanguageButton';
@@ -48,7 +48,7 @@ function segmentState(index: number, current: number): SegmentState {
  * look (_game.scss); the solid look hides it. The stage name is the heading, so
  * the meter is decoration (aria-hidden) and the words say the same thing.
  */
-function stepProgress(progress: StageProgress): m.Vnode {
+export function stepProgress(progress: StageProgress): m.Vnode {
 	const segments = Array.from({ length: progress.total }, (_, i) =>
 		m('span.frame__meter-segment', {
 			class: `frame__meter-segment--${segmentState(i + 1, progress.n)}`,
@@ -77,8 +77,8 @@ export const StudentFrame: m.Component<StudentFrameAttrs> = {
 		// the status line is dropped when it only repeats the stage name
 		const showLine = Boolean(headerLine) && headerLine !== stageName;
 		const progress = down ? null : studentStageProgress();
-		// The language button: every student screen but the face-down one, and not while the teacher's lock hides it.
-		const showLanguage = !down && !isLanguageForced();
+		// The language button: every student screen but the face-down one.
+		const showLanguage = !down;
 
 		return m('section.frame', { class: down ? 'frame--down' : '' }, [
 			m(

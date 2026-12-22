@@ -2,13 +2,11 @@
 // Spread LAST into ../en.ts.
 
 const teacherHome: Record<string, string> = {
-	'teacher.home.title': 'My games',
+	'teacher.home.title': 'Games',
 	'teacher.home.current': 'Continue from here',
 	'teacher.row.continue': 'Back to the game',
 	'teacher.home.recent': 'Recent games',
-	'teacher.home.classes': 'Classes',
-	'teacher.summary.lessons': 'Games: {{n}} · last: {{when}}',
-	'teacher.summary.none': 'No games yet',
+	'teacher.home.classes': 'My classes',
 	'classPlan.games': 'Activities: {{list}}',
 	'teacher.when.today': 'today',
 	'teacher.when.yesterday': 'yesterday',
@@ -17,7 +15,6 @@ const teacherHome: Record<string, string> = {
 		"We couldn't find this class. It may have been deleted, or the link is wrong.",
 	'teacher.class.from': 'From: {{plan}}',
 	'teacher.archive.action': 'Archive',
-	'teacher.archive.running': "A game that is still open can't be archived. End it first.",
 	'teacher.archive.done': '"{{name}}" was archived',
 	'teacher.archive.restored': '"{{name}}" was restored',
 	'teacher.archive.title': 'Archive ({{n}})',

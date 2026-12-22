@@ -7,6 +7,7 @@ import {
 	composeLessonName,
 	functionConfig,
 	lessonNameBase,
+	planReadiness,
 } from '@freedi/shared-types';
 import type {
 	AgoraClass,
@@ -133,6 +134,9 @@ export async function startLesson(
 	const target = classId
 		? await classHomeTarget(firestore, actor.uid, classId)
 		: teacherHomeTarget(actor);
+	if (!planReadiness({ title: plan.title ?? '', snapshot }).ready) {
+		throw new ClassroomError('failed-precondition', 'The plan is not ready', 'plan-not-ready');
+	}
 	if (!game.title?.trim()) throw new ClassroomError('failed-precondition', 'The game has no name');
 	const className = lessonClassName(classId, target.className, req?.className);
 

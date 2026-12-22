@@ -4,6 +4,7 @@ import { captureException } from '@/lib/sentry';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import {
 	lessonRowActionsOf,
+	planFromOldGame,
 	pauseLesson,
 	restartLesson,
 	resumeLesson,
@@ -15,11 +16,12 @@ import { getUserState } from '@/lib/user';
 import { announceArchive, archiveNow, isArchiveBusy, renderArchiveFailure } from './ArchiveControl';
 import { askConfirm } from './ConfirmDialog';
 import { confirmDelete, isDeleteBusy, renderDeleteFailure } from './DeleteControl';
-import { icon, type ConsoleIconName } from './ConsoleIcon';
+import type { ConsoleIconName } from './ConsoleIcon';
+import { closeMenu, renderFoldedMenu, type MenuItem } from './foldedMenu';
 
 /**
  * The actions of one lesson on a list (docs/ia/join-class-teacher-home.md 14): pause or resume,
- * start again, archive, delete permanently (who made it); only the ones its state allows. On a wide row they are icon buttons with
+ * start again, make a plan of an old game that has none, archive, delete permanently (who made it); only the ones its state allows. On a wide row they are icon buttons with
  * a popup name. On a narrow row they fold behind one "more" button into a menu of icon and word.
  * One DOM for both: the row's own width decides (a container query in the styles).
  * The screen that draws rows also draws `ConfirmDialog` and the archive announcer.
@@ -30,6 +32,7 @@ const ICON: Record<LessonRowAction, ConsoleIconName> = {
 	resume: 'play',
 	restart: 'reset',
 	archive: 'archive',
+	plan: 'pencil',
 	delete: 'trash',
 };
 
@@ -38,11 +41,12 @@ const LABEL_KEY: Record<LessonRowAction, string> = {
 	resume: 'teacher.actions.resume',
 	restart: 'teacher.actions.restart',
 	archive: 'teacher.archive.action',
+	plan: 'teacher.actions.plan',
 	delete: 'teacher.delete.action',
 };
 
 /** The moves that only change the lesson's status: no row leaves the list. */
-type StatusAction = Exclude<LessonRowAction, 'archive' | 'delete'>;
+type StatusAction = Exclude<LessonRowAction, 'archive' | 'delete' | 'plan'>;
 
 const DONE_KEY: Record<StatusAction, string> = {
 	pause: 'teacher.actions.paused_done',
@@ -53,9 +57,7 @@ const DONE_KEY: Record<StatusAction, string> = {
 /** Lessons with a status move on its way: lesson id -> the action. */
 const busy = new Map<string, LessonRowAction>();
 /** Lessons whose last move failed: lesson id -> the action, for "try again". */
-const failed = new Map<string, StatusAction>();
-/** The lesson whose folded menu is open (one at a time). */
-let openId: string | null = null;
+const failed = new Map<string, StatusAction | 'plan'>();
 
 /**
  * The lesson whose row owes the keyboard its focus. An action changes which buttons a row has
@@ -112,40 +114,6 @@ export function resetLessonActions(): void {
 	forgiveFocus();
 }
 
-function onOutsidePress(event: Event): void {
-	const target = event.target;
-	if (target instanceof Element && target.closest('.lesson-actions--open')) return;
-	closeMenu();
-	m.redraw();
-}
-
-function onEscape(event: KeyboardEvent): void {
-	if (event.key !== 'Escape' || openId === null) return;
-	const id = openId;
-	closeMenu();
-	m.redraw.sync();
-	document.querySelector<HTMLElement>(`[data-actions-toggle="${id}"]`)?.focus();
-}
-
-function closeMenu(): void {
-	if (openId === null) return;
-	openId = null;
-	document.removeEventListener('pointerdown', onOutsidePress, true);
-	document.removeEventListener('keydown', onEscape, true);
-}
-
-function toggleMenu(id: string): void {
-	if (openId === id) {
-		closeMenu();
-
-		return;
-	}
-	closeMenu();
-	openId = id;
-	document.addEventListener('pointerdown', onOutsidePress, true);
-	document.addEventListener('keydown', onEscape, true);
-}
-
 async function runStatus(
 	entry: ClassLessonEntry,
 	name: string,
@@ -170,9 +138,30 @@ async function runStatus(
 	}
 }
 
+/** An old game with no plan becomes one: its questions and settings, ready to edit and play again. */
+async function makePlan(entry: ClassLessonEntry): Promise<void> {
+	if (busy.has(entry.id)) return;
+	busy.set(entry.id, 'plan');
+	failed.delete(entry.id);
+	m.redraw();
+	try {
+		m.route.set(await planFromOldGame(entry));
+	} catch (err) {
+		captureException(err, { operation: 'lessonActions.plan', mainId: entry.id });
+		failed.set(entry.id, 'plan');
+	} finally {
+		busy.delete(entry.id);
+		m.redraw();
+	}
+}
+
 function press(entry: ClassLessonEntry, name: string, action: LessonRowAction): void {
-	closeMenu();
 	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
+	if (action === 'plan') {
+		void makePlan(entry);
+
+		return;
+	}
 	if (action === 'delete') {
 		confirmDelete(target, name, { running: !lessonRemovable(entry) });
 
@@ -203,27 +192,19 @@ function press(entry: ClassLessonEntry, name: string, action: LessonRowAction): 
 	void runStatus(entry, name, action);
 }
 
-function renderItem(entry: ClassLessonEntry, name: string, action: LessonRowAction): m.Vnode {
-	const label = t(LABEL_KEY[action]);
+function itemOf(entry: ClassLessonEntry, name: string, action: LessonRowAction): MenuItem {
 	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
-	const working = busy.has(entry.id) || isArchiveBusy(target) || isDeleteBusy(target);
-	const inProgress = busy.get(entry.id) === action || (action === 'delete' && isDeleteBusy(target));
 
-	return m(
-		'button.lesson-actions__item',
-		{
-			key: action,
-			type: 'button',
-			'data-action': action,
-			'data-archive-key': action === 'archive' ? removalKey(target) : undefined,
-			'data-tip': label,
-			disabled: working,
-			'aria-busy': inProgress ? 'true' : undefined,
-			'aria-label': t('teacher.row.for', { action: label, name }),
-			onclick: () => press(entry, name, action),
-		},
-		[icon(ICON[action]), m('span.lesson-actions__label', { 'aria-hidden': 'true' }, label)],
-	);
+	return {
+		action,
+		icon: ICON[action],
+		label: t(LABEL_KEY[action]),
+		name,
+		disabled: busy.has(entry.id) || isArchiveBusy(target) || isDeleteBusy(target),
+		busy: busy.get(entry.id) === action || (action === 'delete' && isDeleteBusy(target)),
+		archiveKey: action === 'archive' ? removalKey(target) : undefined,
+		onpick: () => press(entry, name, action),
+	};
 }
 
 /** "Could not: pause" with "try again", on its own line under the row. */
@@ -236,7 +217,10 @@ export function renderLessonActionFailure(entry: ClassLessonEntry, name: string)
 		m('span', t('console.failed', { label: t(LABEL_KEY[action]) })),
 		m(
 			'button.btn.btn--tertiary.btn--small',
-			{ type: 'button', onclick: () => void runStatus(entry, name, action) },
+			{
+				type: 'button',
+				onclick: () => void (action === 'plan' ? makePlan(entry) : runStatus(entry, name, action)),
+			},
 			t('console.retry'),
 		),
 	]);
@@ -248,39 +232,16 @@ export function renderLessonActions(entry: ClassLessonEntry, name: string): m.Ch
 		entry,
 		canDeleteForGood({ kind: 'lesson', mainId: entry.id }, [entry], getUserState().user?.uid),
 	);
-	if (actions.length === 0) return null;
-	const open = openId === entry.id;
-	const more = t('teacher.actions.more');
-	const listId = `lesson-actions-${entry.id}`;
 
-	return m(
-		'.lesson-actions',
+	return renderFoldedMenu(
+		entry.id,
+		name,
+		actions.map((action) => itemOf(entry, name, action)),
 		{
-			class: open ? 'lesson-actions--open' : undefined,
 			'data-lesson-actions': entry.id,
 			'data-row-of': entry.id,
 			oncreate: (vnode: m.VnodeDOM) => payFocus(vnode.dom, entry.id),
 			onupdate: (vnode: m.VnodeDOM) => payFocus(vnode.dom, entry.id),
 		},
-		[
-			m(
-				'button.lesson-actions__toggle',
-				{
-					type: 'button',
-					'data-actions-toggle': entry.id,
-					'data-tip': more,
-					'aria-label': t('teacher.row.for', { action: more, name }),
-					'aria-expanded': open ? 'true' : 'false',
-					'aria-controls': listId,
-					onclick: () => toggleMenu(entry.id),
-				},
-				icon('more'),
-			),
-			m(
-				'.lesson-actions__list',
-				{ id: listId, role: 'group', 'aria-label': more },
-				actions.map((action) => renderItem(entry, name, action)),
-			),
-		],
 	);
 }

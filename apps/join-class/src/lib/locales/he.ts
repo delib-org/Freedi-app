@@ -10,7 +10,6 @@ import look from './look/he';
 import challenge from './challenge/he';
 import actFor from './actFor/he';
 import bridge from './bridge/he';
-import frontDoor from './frontDoor/he';
 import access from './access/he';
 
 const he: Record<string, string> = {
@@ -21,7 +20,6 @@ const he: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'ממתינים למורה',
 	'step.opening': 'פתיחה',
@@ -34,9 +32,11 @@ const he: Record<string, string> = {
 	'lesson.step_of': 'שלב {{n}} מתוך {{total}}',
 	'lesson.code.unknown.title': 'לא מצאנו משחק עם הקוד הזה',
 	'lesson.code.unknown.body': 'בדקו את ששת הספרות עם המורה ונסו שוב.',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'מעצימים קבלת החלטות משותפת',
-	'splash.status': 'טוען את סביבת העבודה...',
+	'entry.connecting': 'מתחברים',
+	'entry.entering': 'נכנסים למשחק',
+	'entry.preparing': 'מכינים את המשחק',
+	'entry.slow': 'הרשת איטית, עוד רגע',
+	'entry.retry': 'נסו שוב',
 	'solutions.error.failed': 'טעינת השאלה נכשלה',
 	poweredByWizCol: 'החלטות חכמות על ידי WizCol',
 	shareMessage: 'גלו דרך חדשה לארגונים לקבל החלטות ביחד',
@@ -57,12 +57,6 @@ const he: Record<string, string> = {
 	'evaluation.neutral': 'נייטרלי',
 	'evaluation.half_dislike': 'די לא אהבתי',
 	'evaluation.dislike': 'לא אהבתי',
-	'login.title': 'כניסת מורים',
-	'login.tagline': 'התחברו עם Google כדי להכין משחקים לכיתה ולמצוא אותם בכל מחשב.',
-	'login.google': 'המשך עם Google',
-	'login.signing_in': 'מתחבר…',
-	'login.hint': 'תלמידים לא צריכים להתחבר.',
-	'login.error.failed': 'ההתחברות נכשלה. נסו שוב.',
 	'a11y.trigger': 'נגישות ושפה',
 	'a11y.panel_label': 'הגדרות נגישות',
 	'a11y.font_size': 'גודל גופן',
@@ -256,9 +250,6 @@ const he: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'הקישור הזה לא מוביל למשחק',
 	'login.have_code': 'יש לי קוד',
-	'door.code.title': 'הקלידו את הקוד',
-	'door.code.enter': 'כניסה',
-	'door.teacher': 'אני מורה',
 	'lesson.code.offline': 'אין חיבור. נסו שוב בעוד רגע.',
 	'lesson.code.tooMany': 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.',
 	'lesson.paused.title': 'המשחק בהפסקה',
@@ -288,14 +279,11 @@ const he: Record<string, string> = {
 	'proposal.send_mine': 'שליחת ההצעה שלי',
 	'opening.name_save': 'שמירה',
 	'opening.name_saving_short': 'שומרים…',
-	'classPlan.parent': 'תוכנית המשחק',
 	'classPlan.rename': 'שינוי שם',
-	'classPlan.list_title': 'תוכניות המשחק',
 	'classPlan.filter_all': 'כל הכיתות',
 	'game.new': 'פעילות חדשה',
 	'game.title_label': 'שם הפעילות (הדילמה)',
 	'game.placeholder': 'למשל: לדווח או לשתוק?',
-	'game.no_lessons': 'עוד לא היה משחק עם כיתה',
 	'proposals.talk.who_first': 'מי מדבר ראשון?',
 	'proposals.talk.next_round': 'סבב {{prev}} נגמר. סבב {{turn}} מתוך {{max}}: מי מדבר ראשון?',
 	'proposals.talk.speaking': '{{name}} מדבר/ת',

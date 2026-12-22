@@ -1,0 +1,281 @@
+// =============================================================================
+// Mulberry: planning a needs game (board 4): the step tabs, the question's card, ideas, sides,
+// videos, the preview's big screen, the bottom row. The times are in _needs-times.scss; the layout
+// is in ../needs-editor.scss.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+#{$mulberry} :is(.needs-editor__kind, .needs-editor__lead, .needs-editor__aside, .needs-ideas__title) {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .needs-editor__plan {
+	@include display(1.75rem, 700, 1.2);
+}
+
+#{$mulberry} .needs-editor__card {
+	border: 0;
+	border-radius: var(--mul-radius-big);
+	background: var(--mul-surface);
+	box-shadow: var(--mul-card-shadow);
+}
+
+@media (min-width: 1100px) {
+	#{$mulberry} .needs-editor__card {
+		min-block-size: 600px;
+	}
+}
+
+#{$mulberry} .needs-editor__title {
+	@include display(clamp(1.75rem, 3.4vw, 2.5rem), 700, 1.15);
+}
+
+// ---- the four steps -----------------------------------------------------------------------------------
+#{$mulberry} .step-tabs__tab {
+	border: 0;
+	background: var(--mul-surface);
+	box-shadow: 0 2px 0 var(--mul-line);
+	color: var(--mul-ink);
+	font-family: var(--mul-font-display);
+	font-size: 1.125rem;
+	transition: background-color 0.2s ease;
+}
+
+#{$mulberry} .step-tabs__mark {
+	border: 0;
+	background: var(--mul-chip-bg);
+	color: var(--mul-chip-ink);
+}
+
+#{$mulberry} .step-tabs__tab--done .step-tabs__mark {
+	background: var(--mul-chip-ready-bg);
+	color: var(--mul-chip-ready-ink);
+}
+
+#{$mulberry} .step-tabs__missing {
+	color: var(--mul-chip-waiting-ink);
+}
+
+@media (hover: hover) {
+	#{$mulberry} .step-tabs__tab:hover:not([aria-current]) {
+		background: var(--mul-blush);
+	}
+}
+
+#{$mulberry} .step-tabs__tab[aria-current] {
+	border: 0;
+	background: var(--mul-primary);
+	box-shadow: 0 3px 0 var(--mul-primary-lip);
+	color: var(--mul-on-primary);
+	font-weight: 600;
+}
+
+#{$mulberry} .step-tabs__tab[aria-current] .step-tabs__mark {
+	background: var(--mul-gold);
+	color: var(--mul-gold-ink);
+}
+
+#{$mulberry} .step-tabs__tab[aria-current] .step-tabs__missing {
+	color: var(--mul-on-primary);
+}
+
+@media (max-width: 599px) {
+	#{$mulberry} .step-tabs__tab {
+		font-size: 1rem;
+	}
+}
+
+// ---- what is typed: one white field with a clear edge -----------------------------------------------------
+#{$mulberry} .needs-editor :is(.plan-card__text):not(select) {
+	inline-size: 100%;
+	min-block-size: 56px;
+	padding: 14px 18px;
+	border: 2px solid var(--mul-secondary-line);
+	border-radius: 18px;
+	background: var(--mul-surface);
+	color: var(--mul-ink);
+	font-size: 1.25rem;
+	line-height: 1.4;
+	resize: none;
+}
+
+#{$mulberry} .needs-editor .plan-card__text:not(select):focus-visible {
+	border-color: var(--mul-primary-text);
+}
+
+#{$mulberry} .needs-editor .plan-card__text--challenge:not(select) {
+	@include display(1.5rem, 600, 1.35);
+}
+
+// The question's own card would be a card in a card.
+#{$mulberry} .needs-editor .plan-card--challenge {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+#{$mulberry} .needs-ideas__idea {
+	border: 0;
+	background: var(--mul-chip-bg);
+	color: var(--mul-chip-ink);
+	transition: background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+	#{$mulberry} .needs-ideas__idea:hover:not(:disabled) {
+		background: var(--mul-primary-tint);
+	}
+}
+
+#{$mulberry} .needs-ideas__idea[aria-pressed='true'] {
+	box-shadow: inset 0 0 0 2px var(--mul-primary-text);
+}
+
+// ---- the two sides, each with the shape the students know it by -------------------------------------------
+#{$mulberry} .needs-side {
+	border: 0;
+	background: var(--mul-side-a-box);
+}
+
+#{$mulberry} .needs-side--b {
+	background: var(--mul-side-b-box);
+}
+
+#{$mulberry} .needs-side__label {
+	@include display(1.375rem, 600, 1.2);
+}
+
+#{$mulberry} .needs-side__mark {
+	border: 0;
+	background: var(--shape-orb);
+	box-shadow: var(--shape-orb-glow);
+}
+
+#{$mulberry} .needs-side--b .needs-side__mark {
+	background: var(--shape-square);
+	box-shadow: var(--shape-square-glow);
+}
+
+// ---- videos ----------------------------------------------------------------------------------------------------
+#{$mulberry} .needs-videos .plan__add {
+	border: 3px dashed var(--mul-secondary-line);
+	border-radius: 22px;
+	background: transparent;
+	color: var(--mul-ink);
+	font-family: var(--mul-font-display);
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+@media (hover: hover) {
+	#{$mulberry} .needs-videos .plan__add:hover {
+		border-color: var(--mul-primary-text);
+		background: var(--mul-panel);
+	}
+}
+
+#{$mulberry} .needs-videos__play {
+	border: 0;
+	background: var(--mul-primary);
+	color: var(--mul-on-primary);
+}
+
+#{$mulberry} .needs-videos__hint {
+	color: var(--mul-ink-soft);
+	font-family: var(--font-body);
+	font-size: 1rem;
+}
+
+#{$mulberry} .needs-videos .plan-card {
+	border: 0;
+	border-radius: 22px;
+	background: var(--mul-panel);
+	box-shadow: none;
+}
+
+// ---- the students' screen --------------------------------------------------------------------------------------------
+#{$mulberry} .needs-preview__title {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 32px;
+	padding: 2px 16px;
+	border-radius: var(--mul-radius-pill);
+	background: var(--mul-chip-bg);
+	color: var(--mul-chip-ink);
+	font-size: 0.9375rem;
+
+	@media (max-width: 1099px) {
+		display: none;
+	}
+}
+
+#{$mulberry} .needs-preview__label {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .wall-preview {
+	border-color: var(--mul-wall-frame);
+	background: var(--mul-wall);
+	color: var(--mul-on-banner);
+	font-family: var(--mul-font-display);
+}
+
+#{$mulberry} .wall-preview--empty :is(.wall-preview__text, .wall-preview__caption) {
+	color: var(--mul-on-banner-soft);
+	font-weight: 500;
+}
+
+#{$mulberry} .wall-preview__play {
+	border: 0;
+	background: var(--mul-gold);
+	color: var(--mul-gold-ink);
+}
+
+// ---- the bottom row -----------------------------------------------------------------------------------------------------
+#{$mulberry} .needs-editor-bar {
+	border: 0;
+	background: var(--mul-surface);
+	box-shadow: var(--mul-shadow-overlay);
+}
+
+#{$mulberry} :is(.needs-editor-bar__saved, .needs-editor-bar__place) {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .needs-editor-bar__saved--failed {
+	color: var(--mul-danger-ink);
+}
+
+@media (max-width: 599px) {
+	#{$mulberry} .needs-editor-bar > .btn {
+		padding-inline: 14px;
+		font-size: 1.0625rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} :is(.step-tabs__tab, .needs-ideas__idea) {
+		transition: none;
+	}
+}
+
+@include more-contrast {
+	#{$mulberry} :is(.step-tabs__tab, .needs-ideas__idea, .needs-editor__card, .needs-side) {
+		border: 1px solid var(--mul-border-control);
+	}
+}
+
+// A phone keeps the three buttons on one line where they fit: every line of the bar hides the card.
+@media (max-width: 599px) {
+	#{$mulberry} .plan .needs-editor-bar > .btn {
+		padding-inline: 12px;
+		font-size: 1.0625rem;
+	}
+
+	#{$mulberry} .plan .needs-editor-bar > .btn--tertiary {
+		padding-inline: 6px;
+	}
+}

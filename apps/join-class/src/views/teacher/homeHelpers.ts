@@ -80,3 +80,10 @@ export function filterLessons<T extends { title: string }>(
 
 	return lessons.filter((lesson) => foldForSearch(lesson.title).includes(needle));
 }
+
+/** Same name, whatever the spaces and letter case: saying both would only repeat it. */
+export function sameName(a: string, b: string): boolean {
+	const clean = (value: string): string => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+	return clean(a) === clean(b);
+}

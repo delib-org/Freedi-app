@@ -1,6 +1,5 @@
-import type { ClassPlan } from '@freedi/shared-types';
 import type { ClassLessonEntry } from './joinSubscriptions';
-import { FILTER_NO_CLASS, classIdOf, isOwnClassId, isRemoved } from './planTree';
+import { FILTER_NO_CLASS, classIdOf, isOwnClassId } from './planTree';
 
 export { classIdOf };
 
@@ -9,8 +8,8 @@ export { classIdOf };
  * the current lessons (the ones to continue), the other recent lessons, the classes the lessons
  * were held with, and one class's lessons. Pure.
  *
- * "Archived" is the removal flag (`removedAt`); an ended lesson of an archived plan is reached
- * through that plan in the archive, so it is left out here; one that is not over stays.
+ * What they are given is `everyGame` (allGames.ts): each game not archived itself. Archiving a
+ * plan is a matter of planning and hides none of the games played from it.
  */
 
 /** A lesson counts as recent (and one not started yet as current) for this many days. */
@@ -29,22 +28,6 @@ export function isRunning(entry: Pick<ClassLessonEntry, 'status' | 'stepIndex'>)
 	if (entry.status === 'paused' || entry.status === 'open') return true;
 
 	return entry.status === 'live' && entry.stepIndex > 0;
-}
-
-/**
- * The lessons on the lists: not archived themselves, and not an ended lesson of an archived plan.
- * A lesson that is not over (live, paused, open) always stays listed, whatever its plan, so a
- * teacher never loses sight of a class that is still playing.
- */
-export function listedLessons<T extends Lesson>(
-	entries: readonly T[],
-	planDocs: readonly Pick<ClassPlan, 'planId' | 'removedAt'>[],
-): T[] {
-	const archivedPlans = new Set(planDocs.filter(isRemoved).map((p) => p.planId));
-
-	return entries.filter(
-		(e) => !isRemoved(e) && (e.status !== 'ended' || !archivedPlans.has(e.link.planId)),
-	);
 }
 
 function openedRecently(entry: Pick<ClassLessonEntry, 'openedInClass'>, now: number): boolean {
@@ -81,6 +64,25 @@ export function recentLessons<T extends Lesson>(listed: readonly T[], now: numbe
 		.filter((e) => !isCurrent(e, now) && openedRecently(e, now))
 		.sort((a, b) => b.openedInClass - a.openedInClass)
 		.slice(0, RECENT_MAX);
+}
+
+/** What the home shows of the games: the one to go back into, and the cards under it. */
+export interface HomeGames<T> {
+	/** The game being played now: the large banner. Null when none has begun. */
+	banner: T | null;
+	/** The other games that are being played or wait to start, then the recent ones. */
+	cards: T[];
+}
+
+/** The home's games; the older ones are in "כל המשחקים". */
+export function homeGames<T extends Lesson>(listed: readonly T[], now: number): HomeGames<T> {
+	const current = currentLessons(listed, now);
+	const banner = current.find(isRunning) ?? null;
+
+	return {
+		banner,
+		cards: [...current.filter((e) => e !== banner), ...recentLessons(listed, now)],
+	};
 }
 
 export interface ClassGroup {
@@ -165,19 +167,6 @@ export function lessonWhatOf(entry: Pick<ClassLessonEntry, 'title' | 'link'>): s
 	const suggested = given.startsWith(game) && (cls === '' || given.endsWith(cls));
 
 	return suggested ? game : given;
-}
-
-/**
- * What tells this lesson from the others of its own game: the extra title the teacher typed, or
- * an older free-text name. '' when there is nothing more than the game. For rows on a page that
- * already names the plan and the game.
- */
-export function lessonExtraOf(entry: Pick<ClassLessonEntry, 'title' | 'link'>): string {
-	const extra = entry.link.extraTitle;
-	if (extra !== null) return extra.trim();
-	const what = lessonWhatOf(entry);
-
-	return what === entry.title.trim() ? '' : what;
 }
 
 /** The teacher's active classes as the class screen knows them: a list, still loading, or failed. */

@@ -6,7 +6,7 @@
 
 .teacher-home__toolbar,
 .plan-overview__tools,
-.plan-overview__filter,
+.filter-pills,
 .lesson-row__meta,
 .lesson-row__tools {
   display: flex;
@@ -41,8 +41,14 @@
   }
 }
 
-.lesson-row__title {
+// the row title's 200px basis is a width; in this column it would be a height
+.lesson-row__main > .lesson-row__title {
   flex: none;
+}
+
+.lesson-row .console-icon {
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 .lesson-row__class {
@@ -65,7 +71,6 @@
 
 .lesson-row__when,
 .lesson-row__context,
-.teacher-home__class-summary,
 .teacher-home__archive-help,
 .teacher-home__archive-context {
   margin: 0;
@@ -73,42 +78,7 @@
   color: var(--ink-muted);
 }
 
-.teacher-home__class-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
-  gap: var(--space-sm);
-  list-style: none;
-}
-
-.teacher-home__class-link {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 44px;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  color: inherit;
-  text-decoration: none;
-}
-
-.teacher-home__class-name {
-  font-weight: var(--font-weight-bold);
-}
-
-.teacher-home__card-tools {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.plan-overview__game-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.plan-overview__filter-choice {
+.filter-pills__choice {
   min-block-size: 44px;
   padding-inline: var(--space-md);
   border: 1px solid var(--border-medium);
@@ -139,14 +109,6 @@
     inline-size: 20px;
     block-size: 20px;
   }
-}
-
-.archive-control__reason {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 100%;
-  margin: 0;
-  font-size: var(--font-size-sm);
 }
 
 .archive-control__done,

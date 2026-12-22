@@ -10,7 +10,6 @@ import look from './look/ar';
 import challenge from './challenge/ar';
 import actFor from './actFor/ar';
 import bridge from './bridge/ar';
-import frontDoor from './frontDoor/ar';
 import access from './access/ar';
 
 const ar: Record<string, string> = {
@@ -21,7 +20,6 @@ const ar: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'في انتظار المعلم',
 	'step.opening': 'البداية',
@@ -34,9 +32,11 @@ const ar: Record<string, string> = {
 	'lesson.step_of': 'الخطوة {{n}} من {{total}}',
 	'lesson.code.unknown.title': 'لم نجد لعبة بهذا الرمز',
 	'lesson.code.unknown.body': 'تحقق من الأرقام الستة مع معلمك وحاول مرة أخرى.',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'تمكين القرارات الجماعية',
-	'splash.status': 'جارٍ تحميل مساحة العمل...',
+	'entry.connecting': 'جارٍ الاتصال',
+	'entry.entering': 'ندخل إلى اللعبة',
+	'entry.preparing': 'نجهّز اللعبة',
+	'entry.slow': 'الشبكة بطيئة، لحظة من فضلك',
+	'entry.retry': 'حاولوا مرة أخرى',
 	'solutions.error.failed': 'فشل تحميل السؤال',
 	poweredByWizCol: 'قرارات ذكية بواسطة WizCol',
 	shareMessage: 'اكتشف طريقة جديدة للمؤسسات لاتخاذ القرارات معاً',
@@ -57,12 +57,6 @@ const ar: Record<string, string> = {
 	'evaluation.neutral': 'محايد',
 	'evaluation.half_dislike': 'عدم إعجاب جزئي',
 	'evaluation.dislike': 'عدم إعجاب',
-	'login.title': 'دخول المعلّمين',
-	'login.tagline': 'سجّل الدخول عبر Google لتجهيز ألعاب لصفّك والعثور عليها على أي حاسوب.',
-	'login.google': 'المتابعة باستخدام Google',
-	'login.signing_in': 'جارٍ تسجيل الدخول…',
-	'login.hint': 'لا يحتاج الطلاب إلى تسجيل الدخول.',
-	'login.error.failed': 'فشل تسجيل الدخول. حاول مرة أخرى.',
 	'a11y.trigger': 'إمكانية الوصول واللغة',
 	'a11y.panel_label': 'إعدادات إمكانية الوصول',
 	'a11y.font_size': 'حجم الخط',
@@ -256,9 +250,6 @@ const ar: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'هذا الرابط لا يؤدي إلى لعبة',
 	'login.have_code': 'لدي رمز',
-	'door.code.title': 'اكتب الرمز',
-	'door.code.enter': 'دخول',
-	'door.teacher': 'أنا معلّم',
 	'lesson.code.offline': 'لا يوجد اتصال. حاول مرة أخرى بعد قليل.',
 	'lesson.code.tooMany': 'محاولات كثيرة جدًا. انتظروا بضع دقائق وحاولوا مرة أخرى.',
 	'lesson.paused.title': 'اللعبة في استراحة',
@@ -288,14 +279,11 @@ const ar: Record<string, string> = {
 	'proposal.send_mine': 'إرسال اقتراحي',
 	'opening.name_save': 'حفظ',
 	'opening.name_saving_short': 'جارٍ الحفظ…',
-	'classPlan.parent': 'خطة اللعبة',
 	'classPlan.rename': 'تغيير الاسم',
-	'classPlan.list_title': 'خطط الألعاب',
 	'classPlan.filter_all': 'كل الصفوف',
 	'game.new': 'نشاط جديد',
 	'game.title_label': 'اسم النشاط (المعضلة)',
 	'game.placeholder': 'مثلًا: نبلّغ أم نصمت؟',
-	'game.no_lessons': 'لا توجد لعبة مع صف بعد',
 	'proposals.talk.who_first': 'من يتحدث أولاً؟',
 	'proposals.talk.next_round': 'انتهى الدور {{prev}}. الدور {{turn}} من {{max}}: من يتحدث أولاً؟',
 	'proposals.talk.speaking': '{{name}} يتحدث',

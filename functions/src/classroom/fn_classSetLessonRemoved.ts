@@ -11,6 +11,7 @@ import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
+import { assertGameNotUnderWay } from './needs/engine/gameOfLesson';
 
 /**
  * `classSetLessonRemoved` (admin): takes a lesson off the teacher's lists, or
@@ -64,6 +65,7 @@ export async function setLessonRemoved(
 				'lesson-running',
 			);
 		}
+		await assertGameNotUnderWay(firestore, tx, main);
 		const at = now();
 		tx.update(mainRef, { 'statementSettings.lessonRemovedAt': at, lastUpdate: at });
 

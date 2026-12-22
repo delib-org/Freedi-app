@@ -1,9 +1,10 @@
 import m from 'mithril';
 import '@/styles/teacher.scss';
 import '@/styles/access-request.scss';
+import '@/styles/mulberry/door.scss';
 import { AGORA_ACCESS } from '@freedi/shared-types';
 import type { AccessStatusRow } from '@freedi/shared-types';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 import { ACCESS_REQUEST_PATH } from '@/lib/accessRequestPath';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
@@ -343,7 +344,7 @@ export function AccessRequest(): m.Component {
 			const account = user?.email || user?.displayName || '';
 
 			return m('main.door.access-request', [
-				m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+				m('header.door__header', m(WizColLockup, { className: 'door__logo' })),
 				m('h1.door__title', t('access.title')),
 				status ? body(status) : failedView(),
 				m('.door__alt', [

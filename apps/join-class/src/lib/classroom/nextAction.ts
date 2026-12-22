@@ -18,7 +18,7 @@ export type NextActionKind =
 	| 'showResults'
 	| 'endLesson'
 	| 'resume'
-	| 'backToPlan';
+	| 'backToGames';
 
 export interface NextActionInput {
 	status: LessonStatus;
@@ -166,7 +166,7 @@ export function nextActionFor(input: NextActionInput): NextActionSpec {
 		};
 	}
 	if (!STATUS_LIVE.includes(input.status)) {
-		return { kind: 'backToPlan', labelKey: 'teacher.back.to' };
+		return { kind: 'backToGames', labelKey: 'teacher.back.to' };
 	}
 	if (!input.hasChallenge) {
 		return { kind: 'pickQuestion', labelKey: 'console.challenge.start_game' };

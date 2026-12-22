@@ -316,8 +316,8 @@ What this section overrides:
 ### 13.1 The app, whole
 | Route | Screen | Who |
 |---|---|---|
-| `/` | Front door: type the code; "אני מורה" | everyone; a Google-signed-in teacher is sent to `/t` |
-| `/login` | Teacher sign-in | teachers only (from teacher routes and "אני מורה") |
+| `/` | Front door: type the code; "כניסת מורים" | everyone; a Google-signed-in teacher is sent to `/t` |
+| `/login` | Teacher sign-in | teachers only (from teacher routes and "כניסת מורים") |
 | `/c/:code` | resolves the code; no screen of its own | students (typed or QR) |
 | `/m/:mid` | the lesson, student side (StudentStage: name → waiting → steps; paused / ended screens) | students; the lesson's teacher is sent to `/t/:mid` unless `?student=1` |
 | `/t` | Teacher home "השיעורים שלי" | teacher |
@@ -331,12 +331,21 @@ Nothing else is routed. `/q/*`, `/m/:mid/q/*`, `/invite` and any unknown path go
 ### 13.2 Who lands where on `/`
 - Signed in with Google → `/t` at once; the front door is not shown.
 - Signed out, or anonymous (every student is anonymous via `ensureUser`) → the front door.
-- The front door's single job is the code: "הקלידו את הקוד", 6 digits, "כניסה" → `/c/:code`.
-- The second door is on the same first screen, without scrolling: "אני מורה" → `/t`, which asks for sign-in when needed.
-- A student who tapped "אני מורה" by mistake: the sign-in screen carries "תלמידים לא צריכים להתחבר." and "יש לי קוד" → `/`.
+- The front door's single job is the code: "הקלידו את קוד הכיתה", 6 digits, "כניסה" → `/c/:code`.
+- The second door is on the same first screen, without scrolling: "כניסת מורים" → `/t`, which asks for sign-in when needed.
+- A student who tapped "כניסת מורים" by mistake: the sign-in screen carries "תלמידים לא צריכים להתחבר." and "יש לי קוד" → `/`.
 - Unknown code (`/c/:code` finds nothing) → `/` with the code filled in, plus "לא מצאנו שיעור עם הקוד הזה" and "בדקו את ששת הספרות עם המורה ונסו שוב." Focus stays in the input. There is no dead-end screen.
 - `/c` with no code → `/`.
 - A code of a paused or ended lesson still resolves; the student lands on the paused or ended screen (13.6).
+
+### 13.2a The two doors (2026-12-21)
+- **Two doors, one screen.** `/` has the student's door (the class code: the main action, large) and the teacher's door (a button, never a text link), both in view without scrolling from 320 px wide up to a desktop.
+- **One name for the teacher's door: "כניסת מורים".** The button on `/` and the title of `/login` are the same key (`login.title`). "אני מורה" and "התחלת שיעור" are retired.
+- **Few words on `/`:** the logo with the name WizCol, the instruction, "כניסה", "כניסת מורים", and the error lines when a code is not found. Nothing else.
+- **What a game is** (the promise line and the three steps: מתכננים, התלמידים נכנסים, הכיתה מסכימה) moved from `/` to `/login`, beside the sign-in: it is for teachers, and students no longer read past it.
+- **Both doors stand on the student surface** (the night look): they are the entrance to the game. The teacher look starts at `/t`.
+- **Load:** the two doors, their styles and their words are one lazy chunk (`views/doorRoutes.ts`, words in `lib/locales/doors`). A student who scans the QR (`/c/:code`) downloads none of it. If the chunk does not arrive: "אין חיבור" with "נסו שוב" (reload).
+- **Retired keys:** door.code.title, door.teacher, front.lead, front.start, front.join.label, front.how.N.text.
 
 ### 13.3 Labels
 One name per concept. Every key goes in all seven locale files in `apps/join-class/src/lib/locales`.
@@ -344,11 +353,11 @@ One name per concept. Every key goes in all seven locale files in `apps/join-cla
 | Concept | EN | HE | i18n key | Route | Code type | Retire |
 |---|---|---|---|---|---|---|
 | Lesson | Lesson | שיעור | teacher.* (kept) | /t/:mid, /m/:mid | main Statement + lessonPlan | כיתה (as the thing created or entered), סביבת עבודה, שאלה (for the lesson), workspace in UI |
-| Front door instruction | Type the code | הקלידו את הקוד | NEW door.code.title | / | — | — |
+| Front door instruction | Type the class code | הקלידו את קוד הכיתה | front.code.label (doors layer) | / | — | door.code.title, "הקלידו את הקוד" |
 | Enter | Enter | כניסה | NEW door.code.enter | — | — | — |
 | Unknown code | We found no lesson with this code | לא מצאנו שיעור עם הקוד הזה | lesson.code.unknown.title (value changes) | — | — | "לא מצאנו את הכיתה הזאת" |
 | Unknown code, help | Check the six digits with your teacher and try again. | בדקו את ששת הספרות עם המורה ונסו שוב. | lesson.code.unknown.body (kept) | — | — | — |
-| Teacher door | I'm a teacher | אני מורה | NEW door.teacher | → /t | — | — |
+| Teacher door | Teacher sign-in | כניסת מורים | login.title (the same key as the sign-in title) | → /t | — | door.teacher, front.start, "אני מורה", "התחלת שיעור" |
 | Teacher sign-in | Teacher sign-in | כניסת מורים | login.title (value changes) | /login | — | "ברוכים הבאים ל-WizCol" |
 | Sign-in reason | Sign in with Google to create lessons and find them on any computer. | התחברו עם Google כדי ליצור שיעורים ולמצוא אותם בכל מחשב. | login.tagline (value changes) | — | — | "התחברו כדי לקבל החלטות ביחד" |
 | Google | Continue with Google | המשך עם Google | login.google (kept) | — | — | — |
@@ -474,7 +483,7 @@ Student (no home; entry by code or QR, max depth 1):
 1   /m/:mid               name → ממתינים למורה → the current step (§4) | השיעור בהפסקה | השיעור הסתיים
 ```
 
-Signed out: `/` → (אני מורה) → `/login` → back to the path asked for (`?next=`, default `/t`).
+Signed out: `/` → (כניסת מורים) → `/login` → back to the path asked for (`?next=`, default `/t`).
 
 ### 13.8 Back paths
 - `/login`: "יש לי קוד" → `/`; browser back → `/`.
@@ -489,7 +498,7 @@ Signed out: `/` → (אני מורה) → `/login` → back to the path asked fo
 
 ### 13.9 Task flows
 - **Teacher, first time, from opening the site to the first lesson planned (4):**
-  1. `/`: "אני מורה".
+  1. `/`: "כניסת מורים".
   2. `/login`: "המשך עם Google" → `/t`, with the name field open.
   3. Type the name, "יצירה" → `/t/:mid/plan`.
   4. Type "השאלה לפתרון" and 3-8 questions (saved on blur), then "שמירה" → "נשמר". Optional next: "לשיעור".
@@ -500,7 +509,7 @@ Signed out: `/` → (אני מורה) → `/login` → back to the path asked fo
 - **Teacher, reopen a past lesson (1):** row "פתיחה מחדש" → console at the step it ended on.
 - **Student by QR (2):** scan → `/m/:mid` → name, "הצטרפות" → "ממתינים למורה".
 - **Student by typing (3):** `/` type 6 digits, "כניסה" → name, "הצטרפות" → waiting.
-- **Student who tapped "אני מורה" by mistake (+1):** "יש לי קוד" → `/`.
+- **Student who tapped "כניסת מורים" by mistake (+1):** "יש לי קוד" → `/`.
 - **Teacher on a second computer, signed in with another account (2):** the not-your-lesson screen → "החלפת חשבון" → Google → the same lesson.
 
 ### 13.10 Screen inventory
@@ -529,7 +538,7 @@ Signed out: `/` → (אני מורה) → `/login` → back to the path asked fo
 ### 13.12 Decisions (Tal, 2026-10-22) and what is left
 Decided:
 1. Teachers sign in with Google only.
-2. The front door leads with the code box, with "אני מורה" beside it.
+2. The front door leads with the code box, with "כניסת מורים" beside it.
 3. Removing a lesson from the list: not in phase 1; later "הסתרה מהרשימה", never delete.
 4. Lesson status: live / paused / open / ended as in 13.6.
 5. Brand: keep the WizCol logo; titles name the task.
@@ -599,7 +608,7 @@ This list comes from a static import-graph trace of `index.ts` → the nine rout
 
 ### 13.14 Handoff to UX
 Screens to design:
-1. **Front door `/`** (phone first, also laptop): the 6-digit input as the primary task, the inline unknown-code line, and "אני מורה" visible without scrolling.
+1. **Front door `/`** (phone first, also laptop): the 6-digit input as the primary task, the inline unknown-code line, and "כניסת מורים" visible without scrolling.
 2. **Teacher sign-in `/login`:** "כניסת מורים", the reason line, one Google button, then "תלמידים לא צריכים להתחבר." and "יש לי קוד".
 3. **Teacher home `/t`:**
    - header: account line, "התנתקות"
@@ -622,7 +631,7 @@ Screens to design:
 Fixed by this spec: the routes, the labels, who sees which screen first, the four statuses and their transitions, "סיום" as the default end, and the step counts.
 
 Yours to decide:
-- layout and the visual weight of "אני מורה"
+- layout and the visual weight of "כניסת מורים"
 - how a paused screen reads as calm, not as an error
 - how the end choice is presented
 - how the row status reads without colour alone

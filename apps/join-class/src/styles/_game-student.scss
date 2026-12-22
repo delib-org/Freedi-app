@@ -98,7 +98,7 @@
 }
 
 // ---- inputs and the notice line ------------------------------------------------------
-#{$game} :is(.door__code, .name-entry__input) {
+#{$game} .name-entry__input {
   border-width: 2px;
   border-radius: 18px;
   font-weight: 700;

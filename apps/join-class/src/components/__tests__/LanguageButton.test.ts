@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { draw } from '@/views/__tests__/vnodeText';
 
-const state = vi.hoisted(() => ({ forced: false, lang: 'he' }));
+const state = vi.hoisted(() => ({ lang: 'he' }));
 const setLang = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/i18n', () => ({
-	isLanguageForced: () => state.forced,
 	getLang: () => state.lang,
 	setLang,
 	t: (key: string) => key,
@@ -24,7 +23,6 @@ function render(): unknown {
 
 describe('LanguageButton', () => {
 	beforeEach(() => {
-		state.forced = false;
 		state.lang = 'he';
 		setLang.mockReset();
 	});
@@ -34,11 +32,5 @@ describe('LanguageButton', () => {
 
 		expect(out.classes).toContain('language-button');
 		expect(out.text).toEqual(expect.arrayContaining(['English', 'עברית']));
-	});
-
-	it('is not drawn at all while the teacher has locked the language', () => {
-		state.forced = true;
-
-		expect(render()).toBeNull();
 	});
 });

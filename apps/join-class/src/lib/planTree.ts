@@ -60,28 +60,14 @@ export function buildPlanRows(
 ): PlanRow[] {
 	const removedPlans = new Set(planDocs.filter(isRemoved).map((p) => p.planId));
 
-	return buildAllPlanRows(
+	return rowsOf(
 		entries.filter((e) => !isRemoved(e) && !removedPlans.has(e.link.planId)),
 		planDocs.filter((p) => !removedPlans.has(p.planId)),
 	);
 }
 
-/** The lessons not removed, plus those named in `keep` (the ones just removed on this screen, shown as a done line). */
-export function visibleLessons(
-	lessons: readonly ClassLessonEntry[],
-	keep: ReadonlySet<string> = new Set(),
-): ClassLessonEntry[] {
-	return lessons.filter((l) => !isRemoved(l) || keep.has(l.id));
-}
-
-/**
- * Every plan and lesson as stored, removed ones too: what the plan screen reads, so a removed
- * plan opened from "הוסרו" still shows its lessons. Newest activity first.
- */
-export function buildAllPlanRows(
-	entries: readonly ClassLessonEntry[],
-	planDocs: readonly ClassPlan[],
-): PlanRow[] {
+/** Groups games under the plan each was played from. Newest activity first. */
+function rowsOf(entries: readonly ClassLessonEntry[], planDocs: readonly ClassPlan[]): PlanRow[] {
 	const docs = new Map(planDocs.map((p) => [p.planId, p]));
 	const groups = new Map<string, ClassLessonEntry[]>();
 	for (const plan of planDocs) groups.set(plan.planId, []);
@@ -105,6 +91,18 @@ export function buildAllPlanRows(
 		.sort((a, b) => b.lastActivity - a.lastActivity);
 }
 
+/** Marks the old games that no plan stands behind: they are played and read, but have nothing to edit. */
+export function markPlanless(
+	entries: readonly ClassLessonEntry[],
+	planDocs: readonly Pick<ClassPlan, 'planId'>[],
+): ClassLessonEntry[] {
+	const planned = new Set(planDocs.map((p) => p.planId));
+
+	return entries.map((entry) =>
+		entry.link.legacy && !planned.has(entry.link.planId) ? { ...entry, planless: true } : entry,
+	);
+}
+
 /** Finds a plan by id. */
 export function planRowById(rows: readonly PlanRow[], planId: string): PlanRow | undefined {
 	return rows.find((r) => r.planId === planId);
@@ -118,42 +116,6 @@ export function openNow(entries: readonly ClassLessonEntry[], now: number): Clas
 				!isRemoved(e) && e.status !== 'ended' && now - e.openedInClass <= OPEN_NOW_DAYS * DAY_MS,
 		)
 		.sort((a, b) => b.openedInClass - a.openedInClass);
-}
-
-/** One game of a plan with the lessons played from it, newest first. */
-export interface GameSection {
-	gameId: string;
-	title: string;
-	/** The game doc, or null for the section an old lesson stands for. */
-	game: ClassGame | null;
-	lessons: ClassLessonEntry[];
-}
-
-/**
- * The plan's games in order, then one section per game with no (visible) doc. A removed game
- * is left out, so the lessons the class already ran from it stay in an action-less section.
- */
-export function gameSections(
-	allGames: readonly ClassGame[],
-	lessons: readonly ClassLessonEntry[],
-): GameSection[] {
-	const games = allGames.filter((g) => !isRemoved(g));
-	const known = new Set(games.map((g) => g.gameId));
-	const sections: GameSection[] = games.map((game) => ({
-		gameId: game.gameId,
-		title: game.title,
-		game,
-		lessons: lessons.filter((l) => l.link.gameId === game.gameId).sort(newestFirst),
-	}));
-	const orphanIds = new Set(
-		lessons.filter((l) => !known.has(l.link.gameId)).map((l) => l.link.gameId),
-	);
-	for (const gameId of orphanIds) {
-		const own = lessons.filter((l) => l.link.gameId === gameId).sort(newestFirst);
-		sections.push({ gameId, title: own[0]?.title ?? '', game: null, lessons: own });
-	}
-
-	return sections;
 }
 
 /** Starts the id of a class of the teacher's own, which is only a name on her lessons. */
@@ -211,16 +173,6 @@ export function classesOf(lessons: readonly ClassLessonEntry[]): PlanClass[] {
 /** A class filter appears at two or more distinct classes in the plan. */
 export function showsClassFilter(lessons: readonly ClassLessonEntry[]): boolean {
 	return classesOf(lessons).length >= 2;
-}
-
-/** Narrows lessons to one class (FILTER_ALL keeps all). */
-export function lessonsOfClass(
-	lessons: readonly ClassLessonEntry[],
-	filter: string,
-): ClassLessonEntry[] {
-	if (filter === FILTER_ALL) return [...lessons];
-
-	return lessons.filter((l) => classIdOf(l) === filter);
 }
 
 /** A source for "questions from another game": a game, or an old lesson that is still only a lesson. */

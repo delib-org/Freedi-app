@@ -45,6 +45,7 @@ function planOf(raw: Partial<ClassPlan>, id: string): ClassPlan | null {
 		createdAt: raw.createdAt ?? 0,
 		lastUpdate: raw.lastUpdate ?? 0,
 		...(typeof raw.removedAt === 'number' ? { removedAt: raw.removedAt } : {}),
+		...(typeof raw.coverUrl === 'string' && raw.coverUrl !== '' ? { coverUrl: raw.coverUrl } : {}),
 	};
 }
 
@@ -248,6 +249,23 @@ export async function updateGameSnapshot(
 
 		return snapshot;
 	});
+}
+
+/** The plan's name and one game's snapshot, for "is it ready"; null when either is not readable (not hers). */
+export async function loadGameWithTitle(
+	planId: string,
+	gameId: string,
+): Promise<{ title: string; snapshot: ClassGameSnapshot } | null> {
+	const [planSnap, gameSnap] = await Promise.all([
+		getDoc(doc(db, CLASS_PLANS_COLLECTION, planId)),
+		getDoc(doc(db, CLASS_PLANS_COLLECTION, planId, CLASS_GAMES_SUBCOLLECTION, gameId)),
+	]);
+	const plan = planSnap.exists() ? planOf(planSnap.data() as Partial<ClassPlan>, planId) : null;
+	const game = gameSnap.exists()
+		? gameOf(gameSnap.data() as Partial<ClassGame>, planId, gameId)
+		: null;
+
+	return plan && game ? { title: plan.title, snapshot: game.snapshot } : null;
 }
 
 /** Marks the plan as changed now. Best effort: the activity order is not worth failing a save. */

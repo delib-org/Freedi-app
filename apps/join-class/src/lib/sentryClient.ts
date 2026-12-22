@@ -1,4 +1,4 @@
-import { init, setUser, captureException, withScope } from '@sentry/browser';
+import { init, setUser, captureException, captureMessage, withScope } from '@sentry/browser';
 import type { BrowserOptions } from '@sentry/browser';
 
 /** The deferred half of `lib/sentry.ts` — the only module that actually pulls
@@ -17,4 +17,4 @@ export function initClient(options: BrowserOptions): void {
 	init(options);
 }
 
-export { setUser, captureException, withScope };
+export { setUser, captureException, captureMessage, withScope };

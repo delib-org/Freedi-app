@@ -13,7 +13,9 @@ vi.mock('../firebase', () => ({
 vi.mock('../classroom/api', () => ({
 	classSetLessonStatus: (req: unknown) => classSetLessonStatus(req),
 	classEnterTableTalk: (req: unknown) => classEnterTableTalk(req),
+	classSnapshotGame: (req: unknown) => classSnapshotGame(req),
 }));
+const classSnapshotGame = vi.fn();
 const classEnterTableTalk = vi.fn((_req: unknown) => Promise.resolve({}));
 const lockSidesAfterMove = vi.fn((_id: string, _key: string) => Promise.resolve());
 vi.mock('../classroom/sideLock', () => ({
@@ -25,7 +27,12 @@ vi.mock('../store', () => ({
 	setPowerFollowMe: (id: string, path: string) => setPowerFollowMe(id, path),
 }));
 
-import { lessonRowActionsOf, restartLesson, wakeActionOf } from '../lessonRowActions';
+import {
+	lessonRowActionsOf,
+	planFromOldGame,
+	restartLesson,
+	wakeActionOf,
+} from '../lessonRowActions';
 import { LESSON_STEP_KEYS, stepFollowMePath } from '../lessonCore';
 
 function mainWith(plan: Record<string, unknown>): void {
@@ -62,6 +69,27 @@ describe('lessonRowActionsOf', () => {
 
 	it('an ended lesson that never left step 1 still offers both', () => {
 		expect(lessonRowActionsOf({ status: 'ended', stepIndex: 0 })).toEqual(['restart', 'archive']);
+	});
+
+	it('an old game with no plan can become one', () => {
+		expect(lessonRowActionsOf({ status: 'ended', stepIndex: 8, planless: true })).toEqual([
+			'restart',
+			'plan',
+			'archive',
+		]);
+	});
+});
+
+describe('planFromOldGame', () => {
+	it('leads to the editor, and a retry asks for the same activity', async () => {
+		classSnapshotGame.mockRejectedValueOnce(new Error('offline'));
+		classSnapshotGame.mockResolvedValueOnce({ planId: 'old', gameId: 'g1' });
+		const old = { id: 'old', title: 'המגרש' };
+
+		await expect(planFromOldGame(old)).rejects.toThrow('offline');
+		expect(await planFromOldGame(old)).toBe('/t/plans/old/games/g1');
+		const [first, second] = classSnapshotGame.mock.calls;
+		expect(second).toEqual(first);
 	});
 });
 

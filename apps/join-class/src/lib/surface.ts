@@ -1,7 +1,7 @@
 /**
  * The surface a screen belongs to, on `<html data-surface="…">` (redesign port
  * spec, sections 1-2). The two new looks hang on it: `night` styles the student
- * surface and `mulberry` the teacher surface (see styles/_look-scope.scss). The
+ * surface (the two doors included) and `mulberry` the teacher surface (see styles/_look-scope.scss). The
  * projector wears night at room scale (styles/night-projector). A surface is a property
  * of the route, not of the lesson: the lesson's look is `lib/lessonLook.ts`.
  */
@@ -18,6 +18,12 @@ export interface SurfaceTarget {
 }
 
 const STUDENT_ROOTS: ReadonlySet<string> = new Set(['c', 'seat', 'm']);
+/**
+ * The two doors, `/` and `/login`, stand on the student surface: the front door is
+ * the entrance to the students' game, so stepping in is one world, and the teacher's
+ * own look starts behind the sign-in.
+ */
+const LOGIN_ROOT = 'login';
 const TEACHER_ROOT = 't';
 /** `/t/plans/**` and `/t/classes/**` are list screens; every other `/t/<x>` is a lesson. */
 const LIST_SEGMENTS: ReadonlySet<string> = new Set(['plans', 'classes']);
@@ -34,13 +40,14 @@ function segmentsOf(path: string): string[] {
 /**
  * The surface of a route. Takes a concrete path (`/t/abc/screen?mode=window`)
  * or a route pattern (`/t/:mid/screen`): both have the same fixed segments.
- * Anything that is not a student or projector route is the teacher's, which
- * covers `/`, `/login` and unknown paths (they fall to the front door).
+ * The doors (`/`, `/login`) are the student surface's; anything else that is not
+ * a student or projector route is the teacher's, unknown paths included (they are
+ * redirected to the front door, which then applies its own surface).
  */
 export function surfaceOf(path: string): Surface {
 	const segments = segmentsOf(path);
 	const [root, lesson, screen] = segments;
-	if (root !== undefined && STUDENT_ROOTS.has(root)) return 'student';
+	if (root === undefined || root === LOGIN_ROOT || STUDENT_ROOTS.has(root)) return 'student';
 
 	const isProjector =
 		segments.length === PROJECTOR_DEPTH &&
@@ -64,6 +71,20 @@ export function applySurface(target: SurfaceTarget, surface: Surface | null): vo
 	if (target.getAttribute(SURFACE_ATTRIBUTE) !== surface) {
 		target.setAttribute(SURFACE_ATTRIBUTE, surface);
 	}
+}
+
+let override: Surface | null = null;
+
+/**
+ * A screen that is not on its route's surface: the teacher's needs-game screen is the class's
+ * stage too, so it wears the projector's look on the console's route. Null gives the route back.
+ */
+export function overrideSurface(surface: Surface | null): void {
+	override = surface;
+}
+
+export function overriddenSurface(): Surface | null {
+	return override;
 }
 
 /** Apply the surface of a path or route pattern. */

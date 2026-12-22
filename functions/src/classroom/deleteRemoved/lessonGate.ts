@@ -2,6 +2,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { Collections, isClassLesson, isHomeId, isLessonRemovable } from '@freedi/shared-types';
 import type { Statement } from '@freedi/shared-types';
 import { ClassroomError } from '../classroomErrors';
+import { assertGameNotUnderWay, readGameOf, writeGameStatus } from '../needs/engine/gameOfLesson';
 
 /**
  * Who may delete a lesson for good, and the mark that says it is being deleted.
@@ -94,6 +95,8 @@ export async function beginLessonDelete(
 			// Ended and archived with the mark: students stop writing while it goes, and a delete that
 			// stopped half-way is waiting in the archive, to be finished from there.
 			const at = now();
+			const game = await readGameOf(firestore, tx, main);
+			if (game) writeGameStatus(firestore, tx, game, 'ended', at);
 			tx.update(ref, {
 				'statementSettings.lessonDeletingAt': main.statementSettings?.lessonDeletingAt ?? at,
 				'statementSettings.lessonRemovedAt': main.statementSettings?.lessonRemovedAt ?? at,
@@ -103,6 +106,7 @@ export async function beginLessonDelete(
 			return main;
 		}
 		assertDeletableLesson(main, actorUid);
+		await assertGameNotUnderWay(firestore, tx, main);
 		if (typeof main.statementSettings?.lessonDeletingAt !== 'number') {
 			tx.update(ref, { 'statementSettings.lessonDeletingAt': now() });
 		}

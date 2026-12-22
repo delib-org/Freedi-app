@@ -16,8 +16,8 @@ import { PlanIntro } from './PlanIntro';
 import { renderPart } from './planParts';
 import { subHead } from './planSectionHead';
 
-/** "1. The question": the question to solve (the only required field), then the
- *  introduction, closed until the teacher wants it. */
+/** "The question": the question to solve (the only required field of today's game), then the
+ *  introduction, closed until the teacher wants it. The needs game's first step uses the same field. */
 
 const FIRST_TABLE_QUESTION = '.plan__tables .plan-card__text';
 
@@ -31,24 +31,27 @@ function moveToTableQuestions(hasQuestions: boolean, addFirst: () => void): void
 	document.querySelector<HTMLElement>(FIRST_TABLE_QUESTION)?.focus();
 }
 
-export interface QuestionPartAttrs {
+export interface ChallengeFieldAttrs {
 	challenge: Statement | undefined;
-	hasTableQuestions: boolean;
-	addTableQuestion: () => void;
+	/** Enter saves the question and moves on. */
+	onNext: () => void;
+	placeholder?: string;
+	/** A box of this many rows instead of one line. */
+	rows?: number;
 }
 
-function challengeField(a: QuestionPartAttrs): m.Vnode {
-	const label = t('plan.challenge.title');
-	const next = (): void => moveToTableQuestions(a.hasTableQuestions, a.addTableQuestion);
+/** The game's question: the saved one, or the box that creates it. */
+export function challengeField({ challenge, onNext, ...shape }: ChallengeFieldAttrs): m.Vnode {
 	const common = {
-		label,
-		placeholder: t('plan.challenge.placeholder'),
+		label: t('plan.challenge.title'),
+		placeholder: shape.placeholder ?? t('plan.challenge.placeholder'),
 		max: MAX_QUESTION_LENGTH,
+		rows: shape.rows,
 		className: 'plan-card__text plan-card__text--challenge',
 	};
-	const { challenge } = a;
 	if (challenge) {
 		const key = `${challenge.statementId}:text`;
+		const commit = (): void => commitQuestionText(challenge.statementId, challenge.statement);
 
 		return m('.plan-card__main', [
 			field({
@@ -56,10 +59,10 @@ function challengeField(a: QuestionPartAttrs): m.Vnode {
 				key,
 				value: fieldValue(key, challenge.statement),
 				onValue: (v) => onInput(key, v, MAX_QUESTION_LENGTH),
-				onCommit: () => commitQuestionText(challenge.statementId, challenge.statement),
+				onCommit: commit,
 				onEnter: () => {
-					commitQuestionText(challenge.statementId, challenge.statement);
-					next();
+					commit();
+					onNext();
 				},
 			}),
 			fieldError(key),
@@ -76,15 +79,22 @@ function challengeField(a: QuestionPartAttrs): m.Vnode {
 			onCommit: commitNewChallenge,
 			onEnter: () => {
 				commitNewChallenge();
-				next();
+				onNext();
 			},
 		}),
 		fieldError(CHALLENGE_NEW_KEY),
 	]);
 }
 
+export interface QuestionPartAttrs {
+	challenge: Statement | undefined;
+	hasTableQuestions: boolean;
+	addTableQuestion: () => void;
+}
+
 export function renderQuestionPart(a: QuestionPartAttrs): m.Vnode {
 	const missing = !a.challenge && getCreatingChallenge() === null;
+	const onNext = (): void => moveToTableQuestions(a.hasTableQuestions, a.addTableQuestion);
 
 	return renderPart('question', missing ? 'missing' : null, [
 		m(
@@ -95,7 +105,10 @@ export function renderQuestionPart(a: QuestionPartAttrs): m.Vnode {
 			},
 			[
 				subHead('plan-challenge-title', t('plan.challenge.title'), t('plan.challenge.help')),
-				m('.plan-card.plan-card--challenge', challengeField(a)),
+				m(
+					'.plan-card.plan-card--challenge',
+					challengeField({ challenge: a.challenge, onNext, rows: 2 }),
+				),
 			],
 		),
 		m(PlanIntro),

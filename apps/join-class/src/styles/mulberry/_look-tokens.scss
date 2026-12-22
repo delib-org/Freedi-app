@@ -1,0 +1,201 @@
+// =============================================================================
+// Mulberry: the tokens of the approved boards (docs/design/class-needs-game/Teacher-*.dc.html,
+// decision D27) on top of _tokens.scss: plum and gold buttons with a lip, chips, covers, the
+// night banner, the step bar. In the lazy part of the look, so a student never downloads them.
+// Raw colours are allowed in this file and in _tokens.scss only.
+//
+// The dark scheme is designed here, and replaces the derived one of _tokens.scss: the students'
+// night sky for the teacher too, a violet-blue ground with lighter cards, an orchid primary with
+// white text, and the same gold. The ratios were computed (WCAG 2.1 relative luminance).
+// =============================================================================
+
+@use '../look-scope' as *;
+
+#{$mulberry} {
+	--mul-ground: #fbf6fa;
+	--mul-line: #eadfea;
+
+	// ---- cards and buttons: a soft shadow, a solid lip ----
+	--mul-radius-big: 26px;
+	--mul-card-shadow: 0 2px 0 #eadfea, 0 14px 34px rgba(74, 35, 90, 0.09);
+	--mul-card-shadow-hover: 0 2px 0 #eadfea, 0 20px 44px rgba(74, 35, 90, 0.17);
+	--mul-primary-lip: #4f1b45;
+	--mul-secondary-line: #a08aa3; // 3.1:1 on white ✓ non-text
+	--mul-field: #ffffff;
+	--mul-phone-frame: #170a45;
+	--mul-gold: linear-gradient(180deg, #ffe066, #ffb627);
+	--mul-gold-hover: linear-gradient(180deg, #ffe98f, #ffc04a);
+	--mul-gold-ink: #4a1a00; // 8.3:1 or more on the gold ✓ AAA
+	--mul-gold-lip: #c25e00;
+	--mul-gold-ring: #ffd23f;
+
+	// ---- chips ----
+	--mul-chip-bg: #f4eaf2;
+	--mul-chip-ink: #7b2d6e; // 7.3:1
+	--mul-chip-ready-bg: #ddf5e6;
+	--mul-chip-ready-ink: #17603a; // 6.6:1
+	--mul-chip-waiting-bg: #fff1c9;
+	--mul-chip-waiting-ink: #6b4a00; // 7.2:1
+	--mul-chip-quiet-bg: #eeeaf1;
+	--mul-chip-quiet-ink: #5a5066; // 6.4:1
+
+	// ---- the covers: the same in both schemes ----
+	--cover-needs: linear-gradient(160deg, #1a0f55, #3b2cc4 60%, #5b7bff);
+	--cover-classic: linear-gradient(160deg, #5a1f52, #a3408f 60%, #f08bc8);
+	--cover-budget: linear-gradient(160deg, #0b5d4b, #17a27c 60%, #7be0b0);
+	--shape-orb: radial-gradient(circle at 35% 28%, #d4faff 0%, #2fc8ff 48%, #1267d6 100%);
+	--shape-orb-glow: 0 0 12px rgba(47, 200, 255, 0.7);
+	--shape-square: radial-gradient(circle at 35% 28%, #fff3c4 0%, #ffc23f 50%, #e8830c 100%);
+	--shape-square-glow: 0 0 12px rgba(255, 165, 31, 0.7);
+	--shape-diamond: radial-gradient(circle at 35% 28%, #f1e9ff 0%, #b99bff 55%, #7a4fe0 100%);
+	--shape-diamond-glow: 0 0 12px rgba(185, 155, 255, 0.6);
+	--shape-speech-a: rgba(255, 255, 255, 0.92);
+	--shape-speech-b: #ffd23f;
+	--shape-coin: radial-gradient(circle at 35% 28%, #fff7d1 0%, #ffd23f 55%, #d99200 100%);
+	--shape-coin-lip: 0 3px 0 rgba(0, 0, 0, 0.2);
+	--cover-tool: rgba(18, 11, 56, 0.62); // a white icon on it: 6:1 or more on every cover ✓
+	--cover-star: rgba(255, 255, 255, 0.75);
+
+	// ---- the night banner ----
+	--mul-banner: linear-gradient(180deg, #170a45 0%, #2a1c8f 55%, #3f5bd8 100%);
+	--mul-banner-lip: 0 6px 0 #170a45, 0 18px 40px rgba(42, 28, 143, 0.28);
+	--mul-on-banner: #ffffff;
+	--mul-on-banner-soft: #dde6ff;
+	--mul-banner-chip: rgba(255, 255, 255, 0.16);
+	--mul-dot-rest: rgba(255, 255, 255, 0.34);
+
+	// ---- the editor: the two sides, the nine steps of the bar, the big screen ----
+	--mul-side-a-box: #e6f7ff;
+	--mul-side-b-box: #fff3d6;
+	--mul-panel: #f7f0f6;
+	--mul-wall: linear-gradient(180deg, #170a45 0%, #25197f 60%, #2f3fc4 100%);
+	--mul-wall-frame: #120b38;
+	--mul-step-ink: #1a0f3a; // on the lighter steps: 4.8:1 or more ✓
+	--mul-step-ink-light: #ffffff; // on steps 7 and 8: 8.6:1 or more ✓
+	--mul-step-1: #8e7cc3;
+	--mul-step-2: #5b7bff;
+	--mul-step-3: #2fa8e0;
+	--mul-step-4: #17a27c;
+	--mul-step-5: #e8830c;
+	--mul-step-6: #d9569a;
+	--mul-step-7: #7b2d6e;
+	--mul-step-8: #3b2cc4;
+	--mul-step-9: #d17c17;
+}
+
+@media (prefers-color-scheme: dark) {
+	#{$mulberry} {
+		--mul-ground: #150b3d;
+		--mul-surface: #231759;
+		--mul-blush: #31236e;
+		--mul-well: #1b1048;
+		--mul-line: #3a2c78;
+		--mul-border-soft: #55459c;
+		--mul-border-control: #8f80c9; // 4.5:1 on the surface ✓ non-text
+		--mul-border-control-tint: #8f80c9;
+
+		--mul-ink: #f6f2ff; // 14.2:1 on the surface ✓ AAA
+		--mul-ink-mid: #d6cdf2; // 8.7:1 on the blush ✓ AAA
+		--mul-ink-soft: #b9aedd; // 6.4:1 on the blush ✓
+		--mul-ink-faint: #8f80c9;
+
+		--mul-primary: #b53ea3; // white on it 5.0:1 ✓, 3.1:1 on the surface ✓ non-text
+		--mul-primary-hover: #a8379a;
+		--mul-primary-pressed: #96308a;
+		--mul-primary-lip: #6f2065;
+		--mul-on-primary: #ffffff;
+		--mul-primary-text: #f7b3e6; // 9.4:1 on the surface ✓ AAA
+		--mul-primary-tint: #4a2f86;
+		--mul-primary-line: #8a5bb0;
+
+		--mul-ready-ink: #9ff0c8;
+		--mul-ready-bg: #14493f;
+		--mul-ready-line: #246b58;
+		--mul-ready-strong: #c4f8df;
+
+		--mul-attention-ink: #ffd98a;
+		--mul-attention-bg: #4b3412;
+		--mul-attention-line: #d99200;
+		--mul-attention-surface: #2f2150;
+		--mul-stamp: #8a4a12;
+
+		--mul-danger-ink: #ffb0bb; // 9.1:1 on the surface ✓
+		--mul-danger-bg: #531f3f;
+
+		--mul-side-a: #7fb8ff;
+		--mul-on-side-a: #120b38;
+		--mul-side-a-tint: #1f2f78;
+		--mul-side-a-line: #4a66c8;
+		--mul-side-a-strong: #a9ceff;
+
+		--mul-scrim: rgba(8, 3, 30, 0.76);
+		--mul-shadow-xs: 0 1px 2px rgba(6, 2, 26, 0.45);
+		--mul-shadow: 0 1px 2px rgba(6, 2, 26, 0.45), 0 8px 24px rgba(6, 2, 26, 0.4);
+		--mul-shadow-raised: 0 2px 4px rgba(6, 2, 26, 0.5), 0 12px 32px rgba(6, 2, 26, 0.5);
+		--mul-shadow-overlay: 0 4px 12px rgba(6, 2, 26, 0.55), 0 24px 56px rgba(6, 2, 26, 0.6);
+		--mul-shadow-up: 0 -2px 8px rgba(6, 2, 26, 0.5);
+		--mul-shadow-primary: 0 1px 2px rgba(6, 2, 26, 0.45), 0 8px 20px rgba(181, 62, 163, 0.28);
+		--mul-shadow-attention: 0 1px 2px rgba(6, 2, 26, 0.45), 0 8px 24px rgba(217, 146, 0, 0.16);
+
+		--mul-card-shadow: 0 2px 0 #3a2c78, 0 16px 36px rgba(6, 2, 26, 0.45);
+		--mul-card-shadow-hover: 0 2px 0 #6a58b8, 0 22px 48px rgba(6, 2, 26, 0.65);
+		--mul-secondary-line: #8f80c9;
+		--mul-field: #1b1048;
+		--mul-phone-frame: #55459c;
+
+		--mul-chip-bg: #3a2b7c;
+		--mul-chip-ink: #e9dcff; // 9.4:1
+		--mul-chip-ready-bg: #14493f;
+		--mul-chip-ready-ink: #9ff0c8; // 7.6:1
+		--mul-chip-waiting-bg: #4b3412;
+		--mul-chip-waiting-ink: #ffd98a; // 8.5:1
+		--mul-chip-quiet-bg: #2e2168;
+		--mul-chip-quiet-ink: #cfc4ee; // 8.2:1
+
+		--cover-needs: linear-gradient(160deg, #0d0733, #3b2cc4 60%, #5b7bff);
+		--mul-banner: linear-gradient(180deg, #2a1c8f 0%, #3a35b8 50%, #4a68e6 100%);
+		--mul-banner-lip: 0 6px 0 #1a1160, 0 18px 40px rgba(6, 2, 26, 0.5);
+
+		--mul-side-a-box: #143a78;
+		--mul-side-b-box: #4b3412;
+		--mul-panel: #1b1048;
+		--mul-wall-frame: #0b0528;
+		--mul-step-7: #b53ea3;
+		--mul-step-8: #5a49e0; // white on it 6.0:1 ✓
+
+		// The older sheets draw text on these two fills, which are light here: dark text on them.
+		--text-inverse: #170a45;
+		--terra-600: #f7b3e6;
+		--terra-700: #ffd0f0;
+		--edge-face: rgba(6, 2, 26, 0.55);
+	}
+
+	// Light fills in the dark: the white of the primary would vanish on them.
+	#{$mulberry} :is(.btn--agree, .btn--agree:hover:not(:disabled)),
+	#{$mulberry} :is(.btn--danger, .btn--danger:hover:not(:disabled)) {
+		color: var(--text-inverse);
+	}
+}
+
+// `prefers-contrast: more`: _tokens.scss raises these for its own schemes; the dark one is
+// replaced above, so it is raised again here.
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+	#{$mulberry} {
+		--mul-ink-mid: #ebe5fb;
+		--mul-ink-soft: #ddd4f5;
+		--mul-ink-faint: #c3b8ea;
+		--mul-line: #8f80c9;
+		--mul-border-soft: #b9aedd;
+		--mul-border-control: #d6cdf2;
+		--mul-border-control-tint: #d6cdf2;
+		--mul-secondary-line: #d6cdf2;
+		--mul-primary: #96308a;
+	}
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+	#{$mulberry} {
+		--mul-line: #9b8aa3;
+		--mul-secondary-line: #5e5369;
+	}
+}

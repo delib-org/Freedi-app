@@ -270,7 +270,7 @@ function renderFailure(classId: string): m.Children {
 /** The class's name being changed, in place of the page title. */
 export function renderClassRename(agoraClass: SchoolClass): m.Vnode {
 	return m(
-		'form.plan-overview__rename',
+		'form.plan-rename',
 		{
 			onsubmit: (e: Event) => {
 				e.preventDefault();

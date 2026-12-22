@@ -53,6 +53,8 @@ import { ActForEntry } from './actFor/ActForEntry';
 import { ActForSheet } from './actFor/ActForSheet';
 import { actForMode, syncActFor } from './actFor/actForState';
 import { StepLine } from './StepLine';
+import { isNeedsGame } from '@/lib/needs/kind';
+import { needsGameScreen } from './needsScreen';
 import { ActionBand } from './ActionBand';
 import { SwitchBand } from './SwitchBand';
 import { liveStatusInput, voteCountsOn } from './classStatusData';
@@ -147,6 +149,10 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 				),
 				m(WizColFooter),
 			]);
+		}
+
+		if (isNeedsGame(main)) {
+			return needsGameScreen({ main, sheetN: attrs.sheetN, texts: routeView === 'texts' });
 		}
 
 		const step = getLessonStep();

@@ -19,6 +19,7 @@ jest.mock('../../db', () => ({
 }));
 
 import { classResolveCode, resolveCode } from '../fn_classResolveCode';
+import { RATE_BUDGETS } from '../../config/rateBudgets';
 
 const CODE = '123456';
 
@@ -104,6 +105,34 @@ describe('classResolveCode (M-3)', () => {
 		}
 		expect(uidCount('guesser')).toBe(30);
 		expect(refused).toBe(5);
+	});
+
+	it('a whole class behind one address is not counted as one person (T3)', async () => {
+		seedLesson({ lessonPlan: { steps: ['waiting'], stepIndex: 0 } });
+		const students = Array.from({ length: 40 }, (_, i) => `student${i}`);
+		const answers = await Promise.all(students.map((uid) => answer(call(uid, CODE))));
+
+		expect(answers.every((a) => a.mainId === 'lesson1')).toBe(true);
+		const ipDocs = [...mockFake.docs.keys()].filter((path) =>
+			path.startsWith('apiRateLimits/classResolveCode__ip__'),
+		);
+		expect(ipDocs).toEqual([]);
+	});
+
+	it('still counts per uid and globally, and still fails closed (T3)', () => {
+		expect(RATE_BUDGETS.classResolveCode).toMatchObject({
+			perUidPerHour: 30,
+			globalPerDay: 100000,
+			failClosed: true,
+		});
+		expect(RATE_BUDGETS.classResolveCode.perIpPerHour).toBeUndefined();
+	});
+
+	it('is kept warm with one instance (T2)', () => {
+		const options = (classResolveCode as unknown as { __endpoint: { minInstances?: number } })
+			.__endpoint;
+
+		expect(options.minInstances).toBe(1);
 	});
 
 	it('fails closed when the limiter itself errors', async () => {

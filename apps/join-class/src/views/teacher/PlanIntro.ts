@@ -198,12 +198,20 @@ function videoCard(row: VideoRow, index: number, ids: string[]): m.Vnode {
 	);
 }
 
-function videos(): m.Vnode {
+export interface VideosAttrs {
+	max: number;
+	heading: m.Children;
+	/** What the "add" button says, in place of "+ סרטון". */
+	addLabel?: m.Children;
+}
+
+/** The list of videos, each a link and a name, and the way to add one while there is room. */
+export function renderVideos({ max, heading, addLabel }: VideosAttrs): m.Vnode {
 	const rows = videoRows();
 	const ids = savedVideoIds();
 
 	return m('.plan-videos', [
-		m('h3.plan-videos__title', t('plan.intro.videos')),
+		heading,
 		rows.length > 0
 			? m(
 					'ul.plan__list.plan-videos__list',
@@ -211,13 +219,13 @@ function videos(): m.Vnode {
 					rows.map((row, i) => videoCard(row, i, ids)),
 				)
 			: null,
-		canAddVideo()
+		canAddVideo(max)
 			? m(
 					'button.plan__add',
-					{ type: 'button', onclick: addVideoRow },
-					m('span.plan__add-label', t('plan.intro.video.add')),
+					{ type: 'button', onclick: () => addVideoRow(max) },
+					addLabel ?? m('span.plan__add-label', t('plan.intro.video.add')),
 				)
-			: m('p.plan__help', t('plan.intro.video.max', { max: INTRO_VIDEOS_MAX })),
+			: m('p.plan__help', t('plan.intro.video.max', { max })),
 		fieldError('intro:order'),
 		m('.visually-hidden', { role: 'status', 'aria-live': 'polite' }, getIntroAnnouncement()),
 	]);
@@ -311,7 +319,10 @@ export const PlanIntro: m.Component = {
 			[
 				subHead('plan-intro-title', t('plan.intro.title'), t('plan.intro.help')),
 				m(IntroEditor),
-				videos(),
+				renderVideos({
+					max: INTRO_VIDEOS_MAX,
+					heading: m('h3.plan-videos__title', t('plan.intro.videos')),
+				}),
 			],
 		);
 	},

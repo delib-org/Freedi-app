@@ -11,14 +11,22 @@
 // The tokens and the buttons are not @use'd here: they arrive with entry.scss
 // in the entry CSS, which is always loaded first, and a second @use would emit
 // them twice. One partial per screen or per part of the console.
+@use 'look-tokens';
 @use 'base';
+@use 'pills';
+@use 'doors';
 @use 'home';
 @use 'home-create';
 @use 'home-lists';
-@use 'home-current';
 @use 'archive';
 @use 'lesson-actions';
 @use 'plans';
+@use 'covers';
+@use 'games';
+@use 'plan-create';
+@use 'plan-page';
+@use 'needs-editor';
+@use 'needs-times';
 @use 'registration';
 @use 'console-bar';
 @use 'console-steps';

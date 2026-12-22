@@ -450,6 +450,8 @@ export const StatementSettingsSchema = object({
 	allowParticipantNavigation: optional(boolean()),
 	// join-class: the lesson's step plan + current step. Main (workspace) statement only.
 	lessonPlan: optional(LessonPlanSchema),
+	// join-class: which game this lesson is. Absent = today's game; 'needs' = the needs game. A plain string, not a picklist (strict-parse trap). Main statement only.
+	classGameKind: optional(string()),
 	// join-class: 6-digit join code of the workspace (classCodes/{code}). Main statement only.
 	classCode: optional(string()),
 	// join-class: role of a sub-question in the lesson (guiding | challenge).

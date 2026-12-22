@@ -1,0 +1,43 @@
+// =============================================================================
+// Mulberry: the teacher's two doors, "משחקים" and "תכנון משחק"
+// (docs/ia/join-class-game-planning.md 4), a pill track beside the logo.
+// =============================================================================
+
+@use '../look-scope' as *;
+
+#{$mulberry} .teacher-doors {
+	max-inline-size: 100%;
+}
+
+#{$mulberry} .teacher-doors__list {
+	padding: 5px;
+	border-radius: 999px;
+	background: var(--mul-surface);
+	box-shadow: 0 2px 0 var(--mul-line);
+}
+
+#{$mulberry} .teacher-doors__link {
+	border: 0;
+	color: var(--mul-ink-mid);
+	font-family: var(--mul-font-display);
+	font-size: clamp(1.0625rem, 4.4vw, 1.1875rem);
+	font-weight: 600;
+	transition: background-color 0.2s ease;
+}
+
+#{$mulberry} .teacher-doors__link:hover {
+	background: var(--mul-blush);
+}
+
+// The current door is solid: not colour alone.
+#{$mulberry} .teacher-doors__link--current,
+#{$mulberry} .teacher-doors__link--current:hover {
+	background: var(--mul-primary);
+	color: var(--mul-on-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} .teacher-doors__link {
+		transition: none;
+	}
+}

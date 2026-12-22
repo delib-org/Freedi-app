@@ -60,12 +60,12 @@ export const OwnQuestionsSwitch: m.Component<OwnQuestionsAttrs> = {
 	},
 };
 
-interface SelectOption<T extends number | string = number> {
+export interface SelectOption<T extends number | string = number> {
 	value: T;
 	label: string;
 }
 
-interface SettingsSelectAttrs<T extends number | string> {
+export interface SettingsSelectAttrs<T extends number | string> {
 	id: string;
 	label: string;
 	help: string;
@@ -76,7 +76,9 @@ interface SettingsSelectAttrs<T extends number | string> {
 }
 
 /** A labelled native select with its help line (44 px tall, described by the help). */
-function settingsSelect<T extends number | string>(attrs: SettingsSelectAttrs<T>): m.Children {
+export function settingsSelect<T extends number | string>(
+	attrs: SettingsSelectAttrs<T>,
+): m.Children {
 	const { id } = attrs;
 
 	return m('.table-settings__select-row', [

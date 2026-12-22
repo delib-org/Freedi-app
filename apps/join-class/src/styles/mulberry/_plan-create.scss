@@ -1,0 +1,81 @@
+// =============================================================================
+// Mulberry: "איזה משחק בא לכם?" (board 3). Its layout is in ../teacher-plan-page.scss.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+#{$mulberry} .plan-create__lead {
+	@include display(clamp(2.125rem, 4vw, 2.75rem), 700, 1.15);
+}
+
+#{$mulberry} .plan-create__sub {
+	color: var(--mul-ink-soft);
+	font-size: 1.125rem;
+}
+
+#{$mulberry} :is(.plan-kind, .plan-kind-soon) {
+	border: 0;
+	border-radius: var(--mul-radius-big);
+	background: var(--mul-surface);
+	box-shadow: var(--mul-card-shadow);
+	transition: box-shadow 0.25s ease;
+}
+
+@media (hover: hover) {
+	#{$mulberry} .plan-kind:hover {
+		box-shadow: var(--mul-card-shadow-hover);
+	}
+}
+
+#{$mulberry} .plan-kind--chosen {
+	outline: 4px solid var(--mul-primary);
+}
+
+#{$mulberry} .plan-kind:has(.plan-kind__radio:focus-visible) {
+	outline: 4px solid var(--mul-primary);
+	box-shadow:
+		0 0 0 8px var(--mul-ground),
+		0 0 0 11px var(--focus-ring-color);
+}
+
+#{$mulberry} .plan-kind__title {
+	@include display(1.6875rem, 700, 1.2);
+}
+
+#{$mulberry} .plan-kind__lines {
+	color: var(--mul-ink-mid);
+	font-size: 1.0625rem;
+}
+
+#{$mulberry} .plan-kind__lines ::marker {
+	color: var(--mul-primary-text);
+}
+
+#{$mulberry} .plan-kind__time {
+	color: var(--mul-ink-soft);
+}
+
+// Not here yet: its cover rests; its words stay readable.
+#{$mulberry} .plan-kind-soon {
+	background: transparent;
+	box-shadow: inset 0 0 0 2px var(--mul-line);
+}
+
+#{$mulberry} .plan-kind-soon .game-cover {
+	opacity: 0.6;
+}
+
+#{$mulberry} .plan-create__name {
+	margin-block-start: 6px;
+}
+
+#{$mulberry} .plan-create__error {
+	color: var(--mul-danger-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} .plan-kind {
+		transition: none;
+	}
+}

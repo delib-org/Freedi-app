@@ -1,16 +1,28 @@
 import m from 'mithril';
 import '@/styles/teacher-plan-parts.scss';
-import { t } from '@/lib/i18n';
+import { getLang, t } from '@/lib/i18n';
+import { PART_IDS, type PartId } from './planKinds';
 
 /**
- * The four numbered parts of the plan screen (docs/ia/join-class-lesson-settings.md 4):
- * the part frame with its number, title and badge, the closed "more options" group
- * with a summary line, and the index at the top of the page.
+ * The numbered parts of the plan screen (docs/ia/join-class-lesson-settings.md 4): the part
+ * frame with its number, title and badge, the closed "more options" group with a summary
+ * line, and the index at the top of the page. The number is the part's place among them, put on
+ * by this screen.
  */
 
-export const PART_IDS = ['question', 'sides', 'talk', 'look'] as const;
-export type PartId = (typeof PART_IDS)[number];
+export { PART_IDS };
+export type { PartId };
 export type PartBadge = 'missing' | 'optional';
+
+/** Persian keeps its own digits, as its part titles did; the other languages use 1, 2, 3. */
+function numberText(n: number): string {
+	return n.toLocaleString(getLang() === 'fa' ? 'fa' : 'en');
+}
+
+/** "1. השאלה": the part's number is its place among the parts. */
+export function partTitleText(id: PartId): string {
+	return `${numberText(PART_IDS.indexOf(id) + 1)}. ${t(`plan.part.${id}`)}`;
+}
 
 export const partDomId = (id: PartId): string => `plan-part-${id}`;
 export const partTitleId = (id: PartId): string => `plan-part-${id}-title`;
@@ -84,7 +96,7 @@ export function renderPart(id: PartId, badge: PartBadge | null, content: m.Child
 		{ id: partDomId(id), 'aria-labelledby': partTitleId(id) },
 		[
 			m('header.plan-part__head', [
-				m('h2.plan-part__title.plan__section-title', { id: partTitleId(id) }, t(`plan.part.${id}`)),
+				m('h2.plan-part__title.plan__section-title', { id: partTitleId(id) }, partTitleText(id)),
 				badgeOf(badge),
 			]),
 			content,
@@ -109,23 +121,21 @@ export function goToPart(id: PartId): void {
 	}
 }
 
-/** The four parts as short links; "missing" shows on the question while it has no text. */
-export function renderIndex(questionMissing: boolean): m.Vnode {
+/** The parts as short links; "missing" shows on each part that still lacks something. */
+export function renderIndex(missing: ReadonlySet<PartId>): m.Vnode {
 	return m(
 		'nav.plan-index',
 		{ 'aria-label': t('plan.index.aria') },
 		m(
 			'ol.plan-index__list',
-			PART_IDS.map((id) =>
+			PART_IDS.map((id, i) =>
 				m('li.plan-index__item', { key: id }, [
 					m(
 						'button.plan-index__link',
 						{ type: 'button', 'data-part': id, onclick: () => goToPart(id) },
 						[
-							t(`plan.index.${id}`),
-							id === 'question' && questionMissing
-								? m('span.plan-index__missing', t('plan.part.missing'))
-								: null,
+							`${numberText(i + 1)} ${t(`plan.part.${id}`)}`,
+							missing.has(id) ? m('span.plan-index__missing', t('plan.part.missing')) : null,
 						],
 					),
 				]),

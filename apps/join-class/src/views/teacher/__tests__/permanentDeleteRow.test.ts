@@ -31,10 +31,8 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { renderArchiveAnnouncer, resetArchiveState } from '../ArchiveControl';
 import { renderArchiveSection } from '../ArchiveSection';
 import { resetDeleteState } from '../DeleteControl';
-import { renderPlanArchive } from '../planRowArchive';
 import { buildRemoved } from '@/lib/removedItems';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
-import type { PlanRow } from '@/lib/planTree';
 
 const NOW = 100;
 
@@ -75,7 +73,7 @@ let plans: ClassPlan[];
 
 function view(): m.Children {
 	return [
-		renderArchiveSection(buildRemoved(entries, plans, new Map()), entries),
+		renderArchiveSection(buildRemoved(entries, plans, new Map()), { entries }),
 		renderArchiveAnnouncer(),
 		m(ConfirmDialog),
 	];
@@ -250,75 +248,5 @@ describe('permanent delete in the archive', () => {
 		const row = root.querySelector('[data-archived-lesson="l1"]') as HTMLElement;
 		expect(row.querySelector('[data-action="restore"]')).not.toBeNull();
 		expect(row.querySelector('[data-action="delete-for-good"]')).not.toBeNull();
-	});
-});
-
-describe('Archive on a plan card of the home', () => {
-	const row = (doc: ClassPlan | null, lessons: ClassLessonEntry[] = []): PlanRow => ({
-		planId: 'p1',
-		title: 'Plan',
-		doc,
-		lessons,
-		lastActivity: 1,
-	});
-
-	function draw(planRow: PlanRow): HTMLElement {
-		m.mount(root, { view: () => renderPlanArchive(planRow) });
-		redraw();
-
-		return root;
-	}
-
-	it('deletes the plan from its card after one confirm, counting archived lessons too', async () => {
-		permanent.deleteForGood.mockResolvedValue(undefined);
-		const all = [lessonEntry('l1'), lessonEntry('l2', { removedAt: undefined })];
-		m.mount(root, {
-			view: () => [renderPlanArchive(row(plan('p1'), [all[1]]), all), m(ConfirmDialog)],
-		});
-		redraw();
-		click('[data-action="delete-for-good"]');
-		expect(permanent.deleteForGood).not.toHaveBeenCalled();
-		expect(root.querySelector('dialog')?.textContent).toContain('"n":2');
-		click('.confirm-dialog__yes');
-		await settle();
-		expect(permanent.deleteForGood).toHaveBeenCalledWith({ kind: 'plan', planId: 'p1' });
-	});
-
-	it('a card that stands for another teacher’s old lesson has no delete', () => {
-		draw(row(null, [lessonEntry('p1', { removedAt: undefined, creatorId: 'someone' })]));
-		expect(root.querySelector('[data-action="archive"]')).not.toBeNull();
-		expect(root.querySelector('[data-action="delete-for-good"]')).toBeNull();
-	});
-
-	it('shows the archive button, named for the plan, and archives the plan', async () => {
-		draw(row(plan('p1')));
-		const button = root.querySelector('[data-action="archive"]') as HTMLButtonElement;
-		expect(button.getAttribute('aria-label')).toContain('teacher.archive.action');
-		expect(button.getAttribute('aria-label')).toContain('"name":"Plan"');
-		button.click();
-		await settle();
-		expect(removal.applyRemoval).toHaveBeenCalledWith({ kind: 'plan', planId: 'p1' }, true);
-		// the same done line, with the same Restore, as everywhere else
-		expect(root.querySelector('[data-archived="plan:p1"] [data-action="restore"]')).not.toBeNull();
-	});
-
-	it('an old lesson that stands for a plan: archivable once ended; while running the button waits and says why', async () => {
-		const ended = lessonEntry('p1', { removedAt: undefined, status: 'ended' });
-		draw(row(null, [ended]));
-		expect(root.querySelector('[data-action="archive"]')?.getAttribute('aria-disabled')).toBeNull();
-		const running = lessonEntry('p1', { removedAt: undefined, status: 'live', stepIndex: 3 });
-		draw(row(null, [running]));
-		const waiting = root.querySelector('[data-action="archive"]') as HTMLButtonElement;
-		expect(waiting.getAttribute('aria-disabled')).toBe('true');
-		const reason = root.querySelector('.archive-control__reason') as HTMLElement;
-		expect(reason.hidden).toBe(true);
-		waiting.click();
-		redraw();
-		await settle();
-		expect(removal.applyRemoval).not.toHaveBeenCalled();
-		expect((root.querySelector('.archive-control__reason') as HTMLElement).hidden).toBe(false);
-		expect(root.querySelector('.archive-control__reason')?.textContent).toBe(
-			'teacher.archive.running',
-		);
 	});
 });

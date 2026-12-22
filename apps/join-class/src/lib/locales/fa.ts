@@ -10,7 +10,6 @@ import look from './look/fa';
 import challenge from './challenge/fa';
 import actFor from './actFor/fa';
 import bridge from './bridge/fa';
-import frontDoor from './frontDoor/fa';
 import access from './access/fa';
 
 const fa: Record<string, string> = {
@@ -21,7 +20,6 @@ const fa: Record<string, string> = {
 	...challenge,
 	...actFor,
 	...bridge,
-	...frontDoor,
 	...access,
 	'step.waiting': 'در انتظار معلم',
 	'step.opening': 'شروع',
@@ -47,13 +45,6 @@ const fa: Record<string, string> = {
 	'qrShare.close': 'بستن',
 	'qrShare.presenterAria': 'نمایشگر کد QR',
 	'qrShare.defaultTitle': 'به این اتاق بپیوندید',
-	'login.title': 'ورود معلمان',
-	'login.tagline':
-		'با Google وارد شوید تا برای کلاستان بازی آماده کنید و آن‌ها را روی هر رایانه‌ای بیابید.',
-	'login.google': 'ادامه با Google',
-	'login.signing_in': 'در حال ورود…',
-	'login.hint': 'دانش‌آموزان نیازی به ورود ندارند.',
-	'login.error.failed': 'ورود ناموفق بود. دوباره تلاش کنید.',
 	'a11y.trigger': 'دسترسی‌پذیری و زبان',
 	'a11y.panel_label': 'تنظیمات دسترسی‌پذیری',
 	'a11y.font_size': 'اندازه قلم',
@@ -247,9 +238,6 @@ const fa: Record<string, string> = {
 	// ---------------------------------------------------------------------
 	'lesson.not_lesson': 'این پیوند به هیچ بازی‌ای نمی‌رسد',
 	'login.have_code': 'من کد دارم',
-	'door.code.title': 'کد را بنویسید',
-	'door.code.enter': 'ورود',
-	'door.teacher': 'من معلم هستم',
 	'lesson.code.offline': 'اتصال برقرار نیست. چند لحظهٔ دیگر دوباره تلاش کنید.',
 	'lesson.code.tooMany': 'تلاش\u200cهای زیادی انجام شد. چند دقیقه صبر کنید و دوباره امتحان کنید.',
 	'lesson.paused.title': 'بازی در وقفه است',
@@ -279,14 +267,11 @@ const fa: Record<string, string> = {
 	'proposal.send_mine': 'ارسال پیشنهاد من',
 	'opening.name_save': 'ذخیره',
 	'opening.name_saving_short': 'در حال ذخیره…',
-	'classPlan.parent': 'طرح بازی',
 	'classPlan.rename': 'تغییر نام',
-	'classPlan.list_title': 'طرح‌های بازی',
 	'classPlan.filter_all': 'همه کلاس‌ها',
 	'game.new': 'فعالیت جدید',
 	'game.title_label': 'نام فعالیت (دوراهی)',
 	'game.placeholder': 'مثلاً: گزارش بدهیم یا ساکت بمانیم؟',
-	'game.no_lessons': 'هنوز بازی‌ای با یک کلاس نبوده است',
 	'proposals.talk.who_first': 'چه کسی اول صحبت می‌کند؟',
 	'proposals.talk.next_round':
 		'نوبت {{prev}} تمام شد. نوبت {{turn}} از {{max}}: چه کسی اول صحبت می‌کند؟',
@@ -314,9 +299,11 @@ const fa: Record<string, string> = {
 	'lesson.unavailable': 'این بازی الان برای تو در دسترس نیست',
 	'lesson.load_failed': 'نتوانستیم بازی را باز کنیم. اتصال را بررسی کن و دوباره امتحان کن',
 	'lesson.retry': 'دوباره امتحان کن',
-	'splash.title': 'WizCol',
-	'splash.tagline': 'تصمیم‌های جمعی را توانمند می‌کنیم',
-	'splash.status': 'فضای کار شما در حال بارگذاری است...',
+	'entry.connecting': 'در حال اتصال',
+	'entry.entering': 'وارد بازی می‌شویم',
+	'entry.preparing': 'بازی را آماده می‌کنیم',
+	'entry.slow': 'شبکه کند است، کمی صبر کنید',
+	'entry.retry': 'دوباره تلاش کنید',
 	'solutions.error.failed': 'بارگذاری پرسش ناموفق بود',
 	'evaluation.aria_label': 'به این پیشنهاد امتیاز بده',
 	'evaluation.like': 'می‌پسندم',

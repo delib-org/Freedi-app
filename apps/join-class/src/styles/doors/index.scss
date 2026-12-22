@@ -1,0 +1,17 @@
+// =============================================================================
+// The two doors: the front door (/) and teacher sign-in (/login). One lazy
+// stylesheet, fetched with views/doorScreens.ts: a student who scans the QR and
+// opens /c/:code never downloads it, so nothing here may be needed elsewhere.
+//
+// Both doors stand on the student surface (lib/surface.ts) and wear its night
+// look: the sky is already the page ground. The rules outside $night are the
+// plain rendering for the solid look and the high-contrast mode, where no look
+// applies: same layout, the app's own tokens, no scenery.
+//
+// The picture is the logo's: many coloured voices become one direction.
+// =============================================================================
+@use 'tokens';
+@use 'scene';
+@use 'code-box';
+@use 'front';
+@use 'login';

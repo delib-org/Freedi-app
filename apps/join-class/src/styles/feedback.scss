@@ -63,7 +63,8 @@
     background: var(--terra-600);
   }
 
-  @media (min-width: 1200px) {
+  // Beside the 1104px page of the teacher's screens the word needs a wider margin than 1200 leaves.
+  @media (min-width: 1400px) {
     padding-inline: var(--space-md) var(--space-sm);
 
     &__word {

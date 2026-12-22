@@ -52,19 +52,6 @@
   text-align: start;
 }
 
-.teacher-home__row-foot {
-  display: flex;
-  flex: 1 1 100%;
-  justify-content: flex-start;
-}
-
-// Its text lines up with the row title, not with the button's own padding.
-.teacher-home__row-copy {
-  margin-inline-start: calc(-1 * var(--space-md));
-  white-space: normal;
-  text-align: start;
-}
-
 .teacher-home__pick-lead:focus-visible {
   outline: 2px solid var(--teal-600);
   outline-offset: 2px;

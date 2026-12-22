@@ -2,13 +2,11 @@
 // Spread LAST into ../nl.ts.
 
 const teacherHome: Record<string, string> = {
-	'teacher.home.title': 'Mijn spellen',
+	'teacher.home.title': 'Spellen',
 	'teacher.home.current': 'Ga hier verder',
 	'teacher.row.continue': 'Verder naar het spel',
 	'teacher.home.recent': 'Recente spellen',
-	'teacher.home.classes': 'Klassen',
-	'teacher.summary.lessons': 'Spellen: {{n}} · laatste: {{when}}',
-	'teacher.summary.none': 'Nog geen spellen',
+	'teacher.home.classes': 'Mijn klassen',
 	'classPlan.games': 'Activiteiten: {{list}}',
 	'teacher.when.today': 'vandaag',
 	'teacher.when.yesterday': 'gisteren',
@@ -17,8 +15,6 @@ const teacherHome: Record<string, string> = {
 		'We hebben deze klas niet gevonden. Misschien is ze verwijderd, of klopt de link niet.',
 	'teacher.class.from': 'Uit: {{plan}}',
 	'teacher.archive.action': 'Archiveren',
-	'teacher.archive.running':
-		'Een spel dat nog open is kan niet worden gearchiveerd. Beëindig het eerst.',
 	'teacher.archive.done': '"{{name}}" is gearchiveerd',
 	'teacher.archive.restored': '"{{name}}" is teruggezet',
 	'teacher.archive.title': 'Archief ({{n}})',

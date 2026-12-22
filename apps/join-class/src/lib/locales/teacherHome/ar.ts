@@ -2,13 +2,11 @@
 // Spread LAST into ../ar.ts.
 
 const teacherHome: Record<string, string> = {
-	'teacher.home.title': 'ألعابي',
+	'teacher.home.title': 'الألعاب',
 	'teacher.home.current': 'نكمل من هنا',
 	'teacher.row.continue': 'متابعة اللعبة',
 	'teacher.home.recent': 'ألعاب حديثة',
-	'teacher.home.classes': 'الصفوف',
-	'teacher.summary.lessons': 'الألعاب: {{n}} · الأخيرة: {{when}}',
-	'teacher.summary.none': 'لا ألعاب بعد',
+	'teacher.home.classes': 'صفوفي',
 	'classPlan.games': 'الأنشطة: {{list}}',
 	'teacher.when.today': 'اليوم',
 	'teacher.when.yesterday': 'أمس',
@@ -16,7 +14,6 @@ const teacherHome: Record<string, string> = {
 	'teacher.class.not_found': 'لم نجد هذا الصف. ربما حُذف، أو أن الرابط خاطئ.',
 	'teacher.class.from': 'من: {{plan}}',
 	'teacher.archive.action': 'نقل إلى الأرشيف',
-	'teacher.archive.running': 'لا يمكن أرشفة لعبة ما زالت مفتوحة. أنهِها أولًا.',
 	'teacher.archive.done': 'نُقل «{{name}}» إلى الأرشيف',
 	'teacher.archive.restored': 'أُعيد «{{name}}» من الأرشيف',
 	'teacher.archive.title': 'الأرشيف ({{n}})',

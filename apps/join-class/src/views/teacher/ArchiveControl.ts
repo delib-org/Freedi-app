@@ -18,8 +18,6 @@ const busy = new Set<string>();
 const failed = new Map<string, boolean>();
 /** Items archived on this screen: key -> name, shown as a done line. */
 const doneHere = new Map<string, string>();
-/** Rows whose "why can't I archive this?" line is open (a tap on the waiting button). */
-const reasonShown = new Set<string>();
 /**
  * Items restored on this screen whose snapshot may still say "archived": drawn as listed until
  * the snapshot catches up, so the row never blinks out between the call and the snapshot.
@@ -32,7 +30,6 @@ export function resetArchiveState(): void {
 	busy.clear();
 	failed.clear();
 	doneHere.clear();
-	reasonShown.clear();
 	restoredHere.clear();
 	announcement = '';
 }
@@ -40,16 +37,6 @@ export function resetArchiveState(): void {
 /** Says something polite through the screen's live region (a delete that finished). */
 export function announceArchive(text: string): void {
 	announcement = text;
-}
-
-/**
- * True while this screen holds the item on its lists whatever the snapshot says: archived here
- * (its done line) or restored here (until the snapshot catches up).
- */
-export function isHeldHere(target: RemovalTarget): boolean {
-	const key = removalKey(target);
-
-	return doneHere.has(key) || restoredHere.has(key);
 }
 
 /** True while the item was restored here and the snapshot may still say "archived". */
@@ -201,52 +188,8 @@ function archiveButton(target: RemovalTarget, name: string): m.Vnode {
 	);
 }
 
-/**
- * The archive button of a lesson that is still running: it cannot be archived (join-class-remove-
- * lessons.md 2), and the button says why on hover, focus or tap instead of being missing.
- */
-function waitingButton(target: RemovalTarget, name: string): m.Children {
-	const key = removalKey(target);
-	const reasonId = `archive-reason-${key}`;
-	const reason = t('teacher.archive.running');
-
-	return [
-		m(
-			'button.archive-control__button.archive-control__button--waiting',
-			{
-				type: 'button',
-				'data-action': 'archive',
-				'data-tip': reason,
-				'aria-disabled': 'true',
-				'aria-label': t('teacher.row.for', { action: t('teacher.archive.action'), name }),
-				'aria-describedby': reasonId,
-				'aria-expanded': reasonShown.has(key) ? 'true' : 'false',
-				onclick: () => {
-					if (reasonShown.has(key)) reasonShown.delete(key);
-					else reasonShown.add(key);
-				},
-			},
-			icon('archive'),
-		),
-		m(
-			'p.archive-control__reason',
-			{ id: reasonId, hidden: !reasonShown.has(key), role: 'note' },
-			reason,
-		),
-	];
-}
-
-export interface ArchiveOptions {
-	/** False for a lesson that is running: the button stays, waiting, and says why. */
-	allowed?: boolean;
-}
-
 /** The archive button, or the done line (with "החזרה") once the item was archived on this screen. */
-export function renderArchive(
-	target: RemovalTarget,
-	name: string,
-	options: ArchiveOptions = {},
-): m.Children {
+export function renderArchive(target: RemovalTarget, name: string): m.Children {
 	const key = removalKey(target);
 	if (doneHere.has(key)) {
 		return m('.archive-control__done', { 'data-archived': key }, [
@@ -254,7 +197,6 @@ export function renderArchive(
 			renderRestore(target, name),
 		]);
 	}
-	if (options.allowed === false) return waitingButton(target, name);
 
 	return [archiveButton(target, name), renderFailure(target, name)];
 }

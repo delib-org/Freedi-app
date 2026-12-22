@@ -7,6 +7,10 @@ import planSettings from '../planSettings/es';
 import classBar from '../classBar/es';
 import permanentDelete from '../permanentDelete/es';
 import teacherHome from '../teacherHome/es';
+import needsTeacher from '../needsTeacher/es';
+import planning from '../planning/es';
+import planCover from '../planCover/es';
+import needsEditor from '../needsEditor/es';
 
 const teacherEs: Record<string, string> = {
 	...consoleUi,
@@ -15,6 +19,10 @@ const teacherEs: Record<string, string> = {
 	...classBar,
 	...permanentDelete,
 	...teacherHome,
+	...needsTeacher,
+	...planning,
+	...planCover,
+	...needsEditor,
 };
 
 export default teacherEs;

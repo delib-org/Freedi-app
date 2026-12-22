@@ -1,4 +1,5 @@
 import m from 'mithril';
+import type { Query } from 'firebase/firestore';
 import {
 	db,
 	collection,
@@ -14,7 +15,7 @@ import {
 } from './firebase';
 import { resilientOnSnapshot } from './resilientListeners';
 import { getUserState, ensureUser } from './user';
-import { applyStatementLanguage, releaseForcedLanguage } from './i18n';
+import { applyStatementLanguage, releaseLessonLanguage } from './i18n';
 import {
 	Access,
 	Collections,
@@ -306,13 +307,12 @@ let followLessonLanguage = true;
 
 export function setFollowLessonLanguage(follow: boolean): void {
 	followLessonLanguage = follow;
-	if (!follow) releaseForcedLanguage();
+	if (!follow) releaseLessonLanguage();
 }
 
 function syncQuestionLanguage(): void {
 	if (!question) return;
-	if (followLessonLanguage)
-		applyStatementLanguage(question.defaultLanguage, question.forceLanguage);
+	if (followLessonLanguage) applyStatementLanguage(question.defaultLanguage);
 	applyThemeStyleToDOM();
 }
 
@@ -359,8 +359,30 @@ export function getSubQuestions(): Statement[] {
 		});
 }
 
+function subQuestionsQuery(mainId: string, scopes: string[]): Query {
+	return query(
+		collection(db, Collections.statements),
+		where('parentId', '==', mainId),
+		where('accessScope', 'in', scopes),
+		where('statementType', '==', StatementType.question),
+	);
+}
+
+/**
+ * The lesson and its sub-questions, read together (S4): the question list does not need the lesson
+ * first, because a lesson is a root whose id is itself the only scope that can govern its tree
+ * (`readScopesOfRoot`). Should the lesson turn out to carry another scope, the list is read again
+ * with that one, as before. A lesson that is not there answers before the list is looked at, and a
+ * list that fails is an error only when the lesson did exist.
+ */
 export async function loadMainStatement(mainId: string): Promise<void> {
-	const snap = await getDoc(doc(db, Collections.statements, mainId));
+	const rootScopes = readScopesOfRoot(mainId);
+	const mainRead = getDoc(doc(db, Collections.statements, mainId));
+	const listRead = getDocs(subQuestionsQuery(mainId, rootScopes)).then(
+		(list) => ({ list }),
+		(error: unknown) => ({ error }),
+	);
+	const snap = await mainRead;
 	if (!snap.exists()) {
 		mainStatement = null;
 		subQuestions = [];
@@ -371,37 +393,30 @@ export async function loadMainStatement(mainId: string): Promise<void> {
 	mainStatement = snap.data() as Statement;
 	syncMainStatementLanguage();
 
-	const subQ = query(
-		collection(db, Collections.statements),
-		where('parentId', '==', mainId),
-		where(
-			'accessScope',
-			'in',
-			mainStatement ? readScopesOf(mainStatement) : readScopesOfRoot(mainId),
-		),
-		where('statementType', '==', StatementType.question),
-	);
-	const subSnap = await getDocs(subQ);
-	subQuestions = subSnap.docs.map((d) => d.data() as Statement);
+	const first = await listRead;
+	if ('error' in first) throw first.error;
+	const scopes = readScopesOf(mainStatement);
+	const covered = scopes.every((scope) => rootScopes.includes(scope));
+	const list = covered ? first.list : await getDocs(subQuestionsQuery(mainId, scopes));
+	subQuestions = list.docs.map((d) => d.data() as Statement);
 	m.redraw();
 }
 
 function syncMainStatementLanguage(): void {
 	if (!mainStatement) return;
 	if (followLessonLanguage) {
-		// A lesson without a language leaves each student on their own device language,
-		// and lifts a lock the teacher has just removed.
-		if (!mainStatement.defaultLanguage) releaseForcedLanguage();
-		else applyStatementLanguage(mainStatement.defaultLanguage, mainStatement.forceLanguage);
+		// Without a language of the lesson each student goes back to their own (or Hebrew).
+		if (!mainStatement.defaultLanguage) releaseLessonLanguage();
+		else applyStatementLanguage(mainStatement.defaultLanguage);
 	}
 	applyThemeStyleToDOM();
 }
 
 /**
- * Admin write: the lesson's language. A language code sets `defaultLanguage` and
- * forces it for every student (`forceLanguage`); `null` clears both, so each
- * student keeps their own device language. Both fields are top-level on
- * Statement, not under `statementSettings`.
+ * Admin write: the lesson's language, for every student who did not choose their own
+ * (lib/i18n.ts); `null` clears it. `forceLanguage` marks it as the teacher's choice and
+ * locks nobody in this app. Both fields are top-level on Statement, not under
+ * `statementSettings`.
  */
 export async function setStatementLanguage(
 	statementId: string,

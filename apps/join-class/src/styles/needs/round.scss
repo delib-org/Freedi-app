@@ -1,0 +1,163 @@
+// =============================================================================
+// Needs game — the phone's speaking round: talk › write, whose minute it is, and
+// the order of the group.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+
+.needs-parts {
+	display: flex;
+	justify-content: center;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--font-size-base);
+
+	&__part + &__part::before {
+		content: '›';
+		margin-inline-end: 10px;
+	}
+
+	[dir='rtl'] &__part + &__part::before {
+		content: '‹';
+	}
+
+	&__part[aria-current] {
+		font-weight: 800;
+		text-decoration: underline;
+		text-decoration-thickness: 3px;
+		text-underline-offset: 6px;
+	}
+}
+
+.needs-speaker {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	padding: 20px 18px;
+	border: 1px solid var(--paper-line);
+	border-radius: 24px;
+	background: var(--paper);
+	color: var(--ink);
+	text-align: center;
+
+	&--mine {
+		border: 4px solid currentColor;
+	}
+
+	&__who,
+	&__line {
+		margin: 0;
+		line-height: 1.35;
+	}
+
+	&__who {
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	&__line {
+		font-size: var(--font-size-lg);
+	}
+
+	&__digits {
+		font-size: 72px;
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	&__bar {
+		overflow: hidden;
+		inline-size: 100%;
+		block-size: 10px;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+
+		span {
+			display: block;
+			inline-size: calc(var(--share) * 100%);
+			block-size: 100%;
+			background: currentColor;
+			transition: inline-size 0.3s linear;
+		}
+	}
+}
+
+.needs-turns {
+	display: grid;
+	gap: 6px;
+	padding: 14px 18px;
+	border: 1px solid var(--paper-line);
+	border-radius: 20px;
+
+	&__title {
+		margin: 0;
+		font-size: var(--font-size-base);
+	}
+
+	&__list {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding-block: 4px;
+		font-size: var(--font-size-lg);
+
+		&--now {
+			font-weight: 800;
+		}
+	}
+
+	&__name {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__state {
+		flex: none;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+#{$night} .needs-parts {
+	@include night.on-sky;
+}
+
+#{$night} .needs-speaker {
+	@include night.night-card;
+	color: var(--night-card-ink);
+}
+
+#{$night} .needs-speaker--mine {
+	background: var(--night-primary);
+	box-shadow:
+		0 var(--night-lip) 0 var(--night-primary-lip),
+		var(--night-drop-card);
+	color: var(--night-primary-ink);
+}
+
+#{$night} .needs-turns {
+	@include night.night-panel;
+}
+
+#{$night} .needs-turns__row--now {
+	color: var(--night-primary-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-speaker__bar span {
+		transition: none;
+	}
+}

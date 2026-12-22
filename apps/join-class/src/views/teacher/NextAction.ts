@@ -14,7 +14,7 @@ import {
 import { isBusy } from './consoleState';
 import { confirmCloseVote } from './consoleConfirms';
 import { openEndChoice } from './EndChoice';
-import { planBack } from './consoleBack';
+import { gamesBack } from './consoleBack';
 import { copySeating } from './registrationActions';
 import { openChallengeDialog } from './ChallengeDialog';
 
@@ -54,7 +54,7 @@ export function nextActionLabel(attrs: NextActionAttrs): string {
 	if (spec.kind === 'goNext' && spec.nextStepKey) {
 		return t(spec.labelKey, { name: consoleStepLabel(spec.nextStepKey) });
 	}
-	if (spec.kind === 'backToPlan') return t(spec.labelKey, { name: planBack(attrs.mid).label });
+	if (spec.kind === 'backToGames') return t(spec.labelKey, { name: gamesBack().label });
 
 	return t(spec.labelKey);
 }
@@ -112,8 +112,8 @@ function run(attrs: NextActionAttrs): void {
 			case 'resume':
 				void changeLessonStatus(mid, 'resume');
 				break;
-			case 'backToPlan':
-				m.route.set(planBack(mid).href);
+			case 'backToGames':
+				m.route.set(gamesBack().href);
 				break;
 		}
 	} catch (error) {

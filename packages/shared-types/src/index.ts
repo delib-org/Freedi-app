@@ -1274,8 +1274,11 @@ export {
 	CLASS_GAME_MAX_QUESTIONS,
 	CLASS_GAME_MAX_PARAGRAPHS,
 	CLASS_GAME_MAX_VIDEOS,
+	CLASS_GAME_MAX_STEPS,
 	CLASS_GAME_MAX_TEXT_LENGTH,
+	ClassGameStepSchema,
 	ClassPlanSchema,
+	CLASS_PLAN_COVERS_PER_DAY,
 	ClassGameSchema,
 	ClassGameSnapshotSchema,
 	ClassGameQuestionSchema,
@@ -1300,12 +1303,14 @@ export type {
 	ClassGameSnapshot,
 	ClassGameQuestion,
 	ClassGameParagraph,
+	ClassGameStep,
 	ClassLessonLink,
 	ClassHomeLink,
 	ClassHomeKind,
 } from './models/classroom/classPlanModel';
 export {
 	LESSON_STEPS,
+	NEEDS_LESSON_STEPS,
 	flattenLines,
 	compareByManualOrder,
 	isPlanQuestion,
@@ -1319,6 +1324,8 @@ export type {
 	LessonFromSnapshotInput,
 	LessonStatements,
 } from './models/classroom/classGameSnapshot';
+// join-class needs game: plan, clock, seating, dealing, scoring (pure; see models/classroom/needs)
+export * from './models/classroom/needs';
 export {
 	MOVE_ON_PRESSES,
 	MOVE_ON_SMALL_TABLE,
@@ -1379,6 +1386,9 @@ export type {
 	ClassSetLessonStatusResponse,
 	ClassSetLessonRemovedRequest,
 	ClassSetLessonRemovedResponse,
+	ClassPlanCoverAction,
+	ClassPlanCoverRequest,
+	ClassPlanCoverResponse,
 	ClassDeleteRemovedRequest,
 	ClassDeleteRemovedResponse,
 	ClassDeleteRefusal,

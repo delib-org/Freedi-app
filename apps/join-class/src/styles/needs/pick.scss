@@ -1,0 +1,168 @@
+// =============================================================================
+// Needs game — the class's needs to pick from: number, text and place in a row,
+// and a handle that drags a pick to another place. Ten rows fit on a phone.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+
+.needs-pick {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__row {
+		display: flex;
+		gap: 8px;
+
+		&--held {
+			position: relative;
+			z-index: 1;
+		}
+	}
+
+	// Only while a finger holds a row: at the drop the rows are already in place.
+	&--dragging {
+		user-select: none;
+	}
+
+	&--dragging &__row:not(&__row--held) {
+		transition: transform 0.2s ease-in-out;
+	}
+
+	&--dragging &__grip {
+		cursor: grabbing;
+	}
+
+	&__need,
+	&__grip {
+		min-block-size: 48px;
+		border: 1px solid var(--paper-line);
+		border-radius: 16px;
+		background: var(--paper);
+		color: var(--ink);
+		font: inherit;
+		cursor: pointer;
+
+		&:disabled {
+			cursor: default;
+		}
+	}
+
+	&__need {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-inline-size: 0;
+		padding: 6px 10px;
+		text-align: start;
+
+		&--on {
+			border: 3px solid currentColor;
+			font-weight: 700;
+		}
+	}
+
+	&__number,
+	&__rank {
+		flex: none;
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		inline-size: 30px;
+		block-size: 30px;
+		border-radius: 50%;
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	&__number {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	&__rank {
+		border: 2px solid currentColor;
+	}
+
+	&__text {
+		flex: 1;
+		min-inline-size: 0;
+		font-size: 17px;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	&__mine {
+		flex: none;
+		font-size: 14px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	&__grip {
+		flex: none;
+		display: grid;
+		place-items: center;
+		inline-size: 48px;
+		padding: 0;
+		cursor: grab;
+		// The finger drags the row, not the page.
+		touch-action: none;
+
+		svg {
+			inline-size: 22px;
+			block-size: 22px;
+			fill: none;
+			stroke: currentColor;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			stroke-width: 2.6;
+		}
+	}
+
+	&__hint {
+		min-block-size: 1.4em;
+		margin: 12px 0 0;
+		font-size: var(--font-size-base);
+		font-weight: 600;
+		text-align: center;
+	}
+}
+
+#{$night} .needs-pick__need {
+	@include night.night-card(16px, var(--night-lip-xs), null);
+	color: var(--night-card-ink);
+}
+
+#{$night} .needs-pick__need--on {
+	background: var(--night-primary);
+	box-shadow: 0 var(--night-lip-xs) 0 var(--night-primary-lip);
+	color: var(--night-primary-ink);
+}
+
+#{$night} .needs-pick__number {
+	background: var(--night-panel);
+	color: var(--night-on-sky);
+}
+
+#{$night} .needs-pick__grip {
+	border: 0;
+	background: var(--night-card);
+	box-shadow: 0 var(--night-lip-xs) 0 var(--night-card-lip);
+	color: var(--night-card-ink);
+}
+
+#{$night} .needs-pick__hint {
+	@include night.on-sky;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-pick--dragging .needs-pick__row:not(.needs-pick__row--held) {
+		transition: none;
+	}
+}
