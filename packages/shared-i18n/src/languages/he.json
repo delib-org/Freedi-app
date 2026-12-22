@@ -2677,7 +2677,6 @@
   "evaluations": "הערכות",
   "evaluations left": "הערכות שנותרו",
   "evaluationsNeeded": "הערך עוד {{count}} פתרונות כדי להמשיך",
-  "evaluatorDemographics": "דמוגרפיה של המעריכים",
   "evaluators": "מעריכים",
   "evaluators in each": "מעריכים בכל",
   "excludingTestData": "לא כולל נתוני בדיקה",
@@ -6446,5 +6445,8 @@
   "Bring everyone to my screen": "להביא את כולם למסך שלי",
   "Stop bringing everyone": "להפסיק להביא את כולם",
   "{{count}} people answered": "{{count}} אנשים ענו",
+  "Everyone who filled in details": "כל מי שמילאו פרטים",
+  "Only those who rated": "רק מי שדירגו",
+  "Whose answers to show": "תשובות של מי להציג",
   "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} אנשים סימנו יותר מתשובה אחת, ולכן סכום העמודות גדול מ־{{total}} אנשים ומ־100%."
 }

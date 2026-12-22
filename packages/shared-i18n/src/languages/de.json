@@ -2093,7 +2093,6 @@
   "evaluationProgress": "Bewertungsfortschritt",
   "evaluations left": "Bewertungen übrig",
   "evaluationsNeeded": "Bewerten Sie noch {{count}} Lösungen, um fortzufahren",
-  "evaluatorDemographics": "Demografische Daten der Bewerter",
   "evaluators": "Bewerter",
   "expectedEmail": "Erwartete E-Mail",
   "expired": "Abgelaufen",
@@ -6410,5 +6409,8 @@
   "Bring everyone to my screen": "Alle auf meinen Bildschirm holen",
   "Stop bringing everyone": "Nicht mehr alle holen",
   "{{count}} people answered": "{{count}} Personen haben geantwortet",
+  "Everyone who filled in details": "Alle, die Angaben gemacht haben",
+  "Only those who rated": "Nur wer bewertet hat",
+  "Whose answers to show": "Wessen Antworten anzeigen",
   "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} Personen haben mehr als eine Antwort angekreuzt, daher ergeben die Balken zusammen mehr als {{total}} Personen und mehr als 100 %."
 }

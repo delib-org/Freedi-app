@@ -2444,7 +2444,6 @@
   "evaluations": "ارزیابی‌ها",
   "evaluations left": "ارزیابی باقی‌مانده",
   "evaluationsNeeded": "{{count}} راه‌حل دیگر را ارزیابی کنید تا ادامه دهید",
-  "evaluatorDemographics": "جمعیت‌شناسی ارزیابی‌کنندگان",
   "evaluators": "ارزیابان",
   "excludingTestData": "بدون داده‌های آزمایشی",
   "expectedEmail": "ایمیل مورد انتظار",
@@ -6408,5 +6407,8 @@
   "Bring everyone to my screen": "آوردن همه به صفحه من",
   "Stop bringing everyone": "توقف آوردن همه",
   "{{count}} people answered": "{{count}} نفر پاسخ دادند",
+  "Everyone who filled in details": "همه کسانی که مشخصات را پر کردند",
+  "Only those who rated": "فقط کسانی که امتیاز دادند",
+  "Whose answers to show": "پاسخ‌های چه کسانی نمایش داده شود",
   "{{count}} people ticked more than one answer, so the bars add up to more than {{total}} people and more than 100%.": "{{count}} نفر بیش از یک پاسخ را انتخاب کردند، بنابراین مجموع ستون‌ها از {{total}} نفر و از ۱۰۰٪ بیشتر است."
 }
