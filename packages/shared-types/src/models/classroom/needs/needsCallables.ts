@@ -78,13 +78,15 @@ export interface ClassNeedsStageRequest {
 }
 
 /**
- * Live class numbers for the teacher screen that no document of hers holds. Counts only:
- * never a name, a uid or a side.
+ * Live class numbers for the teacher screen that no document of hers holds. Counts, and who
+ * finished picking: never what a student picked or placed, and never a side.
  */
 export interface ClassNeedsStageResponse {
 	seq: number;
 	/** Students who picked all the needs they may pick. */
 	picked: number;
+	/** At the pick: who they are, so the stage can name those it waits for. */
+	pickedUids?: string[];
 	/** Students whose picks count, full or not. */
 	picking: number;
 	/** At the comparison: students who have proposals to compare, and those who filled every need. */

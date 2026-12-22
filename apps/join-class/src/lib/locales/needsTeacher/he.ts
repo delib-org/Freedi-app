@@ -133,6 +133,8 @@ const words: Record<string, string> = {
 	'needs.late.close': 'סגירת הקוד הגדול',
 	'needs.stage.not_yet': 'מחכים לצורך של:',
 	'needs.stage.all_wrote': 'כולם כתבו',
+	'needs.stage.not_picked': 'מחכים לבחירה של:',
+	'needs.stage.all_picked': 'כולם בחרו',
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
 };

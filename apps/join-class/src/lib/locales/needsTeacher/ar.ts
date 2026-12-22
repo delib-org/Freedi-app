@@ -135,6 +135,8 @@ const words: Record<string, string> = {
 	'needs.late.close': 'إغلاق الرمز الكبير',
 	'needs.stage.not_yet': 'ما زلنا ننتظر:',
 	'needs.stage.all_wrote': 'الجميع كتبوا',
+	'needs.stage.not_picked': 'ما زلنا ننتظر:',
+	'needs.stage.all_picked': 'الجميع اختاروا',
 	'needs.more.language': 'لغة الصف',
 	'needs.more.language_own': 'كل طالب يختار بنفسه',
 };

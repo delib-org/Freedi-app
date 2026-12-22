@@ -33,7 +33,7 @@ async function comparing(
 
 /**
  * `classNeedsStage`: the numbers of the step on the teacher's screen that she may not read
- * herself. Totals only: who picked or placed what never leaves the server.
+ * herself. Totals, and who finished picking: what anyone picked or placed never leaves the server.
  */
 export async function needsStage(
 	firestore: Firestore,
@@ -47,15 +47,19 @@ export async function needsStage(
 	if (partAt(game).step.type === 'compare') {
 		return { seq: game.seq, picking: 0, picked: 0, comparing: await comparing(firestore, game) };
 	}
-	const counts = (await readChoices(firestore, mainId))
+	const choices = (await readChoices(firestore, mainId))
 		.filter(({ needsVersion }) => needsVersion === game.needsVersion)
-		.map(({ ranked }) => cleanRanked(game, ranked).length)
-		.filter((count) => count > 0);
+		.map(({ uid: student, ranked }) => ({ student, count: cleanRanked(game, ranked).length }))
+		.filter(({ count }) => count > 0);
+	const pickedUids = choices
+		.filter(({ count }) => count === picksOf(game))
+		.map(({ student }) => student);
 
 	return {
 		seq: game.seq,
-		picking: counts.length,
-		picked: counts.filter((count) => count === picksOf(game)).length,
+		picking: choices.length,
+		picked: pickedUids.length,
+		pickedUids,
 	};
 }
 

@@ -190,6 +190,34 @@ describe('the needs on the teacher’s screen', () => {
 		expect(text()).toContain(t('needs.stage.points', { a: 2, b: 1.5, c: 1 }));
 	});
 
+	it('says how many of the class picked, and names those it waits for', async () => {
+		classState.rosterLoaded = true;
+		classState.roster = ['dana', 'omer'].map(
+			(uid) =>
+				({ userId: uid, user: { displayName: `Name ${uid}` } }) as unknown as RosterSubscription,
+		);
+		const answer = (pickedUids?: string[]) => ({ seq: 1, picked: 1, picking: 2, pickedUids });
+		api.classNeedsStage.mockResolvedValue(answer(['dana', 'gone']));
+		const picking = { needs, needsState: 'open', needsVersion: 1 } as const;
+		stage(5, 2, picking);
+		expect(all('needs-picked')).toHaveLength(0);
+		await vi.waitFor(() => expect(stageCounts.pickedUids).toHaveLength(2));
+		mounted.redraw();
+		expect(all('needs-picked')[0].textContent).toBe(t('needs.status.pick', { k: 1, n: 2 }));
+		expect(all('needs-not-yet')[0].textContent).toContain('Name omer');
+		expect(all('needs-not-yet')[0].textContent).not.toContain('Name dana');
+		stageCounts.pickedUids = ['dana', 'omer'];
+		mounted.redraw();
+		expect(all('needs-not-yet')).toHaveLength(0);
+		expect(text()).toContain(t('needs.stage.all_picked'));
+		// A server that does not say who yet: no names, and nobody is called missing.
+		stageCounts.pickedUids = null;
+		mounted.redraw();
+		expect(all('needs-picked')).toHaveLength(0);
+		classState.rosterLoaded = false;
+		classState.roster = [];
+	});
+
 	it('“what they wrote” has the names, by need, and what was refused', () => {
 		classState.roster = ['dana', 'omer', 'noa', 'maya'].map(
 			(uid) => ({ userId: uid, role: 'member', user: { displayName: uid } }) as RosterSubscription,

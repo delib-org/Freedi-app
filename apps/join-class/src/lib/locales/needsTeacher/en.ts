@@ -140,6 +140,8 @@ const words: Record<string, string> = {
 	'needs.late.close': 'Close the large code',
 	'needs.stage.not_yet': 'Still waiting for:',
 	'needs.stage.all_wrote': 'Everyone wrote',
+	'needs.stage.not_picked': 'Still waiting for:',
+	'needs.stage.all_picked': 'Everyone picked',
 	'needs.more.language': 'Class language',
 	'needs.more.language_own': 'Each student chooses',
 };

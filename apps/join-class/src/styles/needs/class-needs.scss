@@ -34,6 +34,28 @@
 		font-size: max(17px, calc(22 * var(--u)));
 		font-weight: 600;
 	}
+
+	&--small {
+		gap: max(6px, calc(8 * var(--u)));
+	}
+
+	// A whole class in two or three lines: names in a row of text, not each on a card.
+	&--small &__names {
+		gap: 0;
+	}
+
+	&--small li {
+		padding: 0;
+		background: none;
+		color: inherit;
+		font-size: max(17px, calc(18 * var(--u)));
+		line-height: 1.35;
+
+		&:not(:last-child)::after {
+			content: '·';
+			margin-inline: 0.45em;
+		}
+	}
 }
 
 .needs-choices {

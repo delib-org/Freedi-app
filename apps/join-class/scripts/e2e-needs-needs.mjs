@@ -258,6 +258,17 @@ await play(async () => {
 		for (const n of [0, 1, 2]) await rows(page).nth(n).click();
 	}
 	await sees(status, '3 מתוך 24', 'the bar counts who picked');
+	await sees(teacher.getByTestId('needs-picked'), '3 מתוך 24', 'and so does the stage');
+	await sees(teacher.getByTestId('needs-not-yet'), 'עומר', 'which names who did not pick');
+	const [names, bar] = [
+		await teacher.getByTestId('needs-not-yet').boundingBox(),
+		await teacher.getByTestId('needs-bar').boundingBox(),
+	];
+	check(
+		'the names show above the bar',
+		names.y + names.height <= bar.y,
+		`${Math.round(names.y + names.height)} of ${Math.round(bar.y)}`,
+	);
 	await Promise.all([shot(teacher, '6-teacher-pick'), shot(noa, '6-phone-picked')]);
 	check('no phone scrolls sideways', await noOverflow(noa));
 	check('nor does the stage', await noOverflow(teacher));

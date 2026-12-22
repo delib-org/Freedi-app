@@ -144,6 +144,8 @@ const words: Record<string, string> = {
 	'needs.late.close': 'Grote code sluiten',
 	'needs.stage.not_yet': 'We wachten nog op:',
 	'needs.stage.all_wrote': 'Iedereen heeft geschreven',
+	'needs.stage.not_picked': 'We wachten nog op:',
+	'needs.stage.all_picked': 'Iedereen heeft gekozen',
 	'needs.more.language': 'Taal van de klas',
 	'needs.more.language_own': 'Elke leerling kiest zelf',
 };

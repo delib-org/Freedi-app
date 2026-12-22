@@ -435,9 +435,12 @@ describe('the pick', () => {
 		world.picks('u1', ['n1', 'n2', 'n3']);
 		world.picks('u2', ['n2']);
 		world.picks('u3', ['n3', 'n9'], { needsVersion: 0 });
-		expect(await needsStage(world.firestore, TEACHER, { mainId: MAIN })).toMatchObject({
+		// Who finished, and nothing of what anyone picked.
+		expect(await needsStage(world.firestore, TEACHER, { mainId: MAIN })).toEqual({
+			seq: world.game().seq,
 			picking: 2,
 			picked: 1,
+			pickedUids: ['u1'],
 		});
 		await world.go('groupProposal');
 		expect(world.at()).toBe('groupProposal.round');
