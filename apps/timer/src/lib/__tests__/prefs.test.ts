@@ -1,4 +1,15 @@
-import { DEFAULT_VOLUME, loadPhases, loadSavedLang, savePhases, loadTurnSeconds, loadVolume, saveLang, saveTurnSeconds, saveVolume, type StorageLike } from '../prefs';
+import {
+	DEFAULT_VOLUME,
+	loadPhases,
+	loadSavedLang,
+	savePhases,
+	loadTurnSeconds,
+	loadVolume,
+	saveLang,
+	saveTurnSeconds,
+	saveVolume,
+	type StorageLike,
+} from '../prefs';
 import { DEFAULT_SECONDS, MAX_SECONDS } from '../../logic/turnLength';
 
 function memoryStorage(): StorageLike {
@@ -6,15 +17,25 @@ function memoryStorage(): StorageLike {
 
 	return {
 		getItem: (key) => data.get(key) ?? null,
-		setItem: (key, value) => { data.set(key, value); },
-		removeItem: (key) => { data.delete(key); },
+		setItem: (key, value) => {
+			data.set(key, value);
+		},
+		removeItem: (key) => {
+			data.delete(key);
+		},
 	};
 }
 
 const blocked: StorageLike = {
-	getItem: () => { throw new Error('blocked'); },
-	setItem: () => { throw new Error('blocked'); },
-	removeItem: () => { throw new Error('blocked'); },
+	getItem: () => {
+		throw new Error('blocked');
+	},
+	setItem: () => {
+		throw new Error('blocked');
+	},
+	removeItem: () => {
+		throw new Error('blocked');
+	},
 };
 
 describe('prefs', () => {

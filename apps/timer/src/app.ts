@@ -6,7 +6,14 @@ import { pause, remainingMs, reset, resume, setTurn, start, tick, type Turn } fr
 import { phaseIndexFor, readLinkPhases, withoutPhaseParams, type Phase } from './logic/phases';
 import { dirFor, pickLang, stringsFor, type Lang, type Strings } from './lib/i18n';
 import {
-	defaultStorage, loadPhases, loadSavedLang, loadTurnSeconds, loadVolume, saveLang, savePhases, saveTurnSeconds,
+	defaultStorage,
+	loadPhases,
+	loadSavedLang,
+	loadTurnSeconds,
+	loadVolume,
+	saveLang,
+	savePhases,
+	saveTurnSeconds,
 	saveVolume,
 } from './lib/prefs';
 import { playBip, playGong, unlockGong } from './lib/gong';
@@ -29,7 +36,11 @@ export function mountApp(host: HTMLElement): void {
 	const storage = defaultStorage();
 	const params = new URLSearchParams(window.location.search);
 
-	let lang: Lang = pickLang(params.get('lang'), loadSavedLang(storage), navigator.languages ?? [navigator.language]);
+	let lang: Lang = pickLang(
+		params.get('lang'),
+		loadSavedLang(storage),
+		navigator.languages ?? [navigator.language],
+	);
 	let volume = loadVolume(storage);
 	let turn: Turn = setTurn(loadTurnSeconds(storage) * SECOND_MS);
 	let phases: Phase[] | null = loadPhases(storage);
@@ -71,13 +82,15 @@ export function mountApp(host: HTMLElement): void {
 			state: turn.state,
 			turnMs: turn.turnMs,
 			remainingMs: left,
-			lastStretch: (turn.state === 'running' || turn.state === 'paused') && isLastStretch(left, turn.turnMs),
+			lastStretch:
+				(turn.state === 'running' || turn.state === 'paused') && isLastStretch(left, turn.turnMs),
 			showSleepHint: !isWakeLockSupported(),
 			phases,
 			selectedPhase,
-			phaseLabel: phases && selectedPhase !== null && phases[selectedPhase]
-				? phaseLabel(phases[selectedPhase], selectedPhase, strings)
-				: null,
+			phaseLabel:
+				phases && selectedPhase !== null && phases[selectedPhase]
+					? phaseLabel(phases[selectedPhase], selectedPhase, strings)
+					: null,
 			notice: notice ? strings[notice] : null,
 			strings,
 		});
@@ -265,7 +278,13 @@ export function mountApp(host: HTMLElement): void {
 
 	// A laptop on the table: Space starts, pauses, continues and starts the next turn.
 	document.addEventListener('keydown', (event) => {
-		if (event.target !== document.body || settings.root.open || phasesSheet.root.open || installSheet.root.open) return;
+		if (
+			event.target !== document.body ||
+			settings.root.open ||
+			phasesSheet.root.open ||
+			installSheet.root.open
+		)
+			return;
 		if (event.key === ' ' || event.key === 'Enter') {
 			event.preventDefault();
 			if (turn.state === 'set' || turn.state === 'timeUp') beginTurn();

@@ -9,7 +9,13 @@ export type Strings = BaseStrings & PhaseStrings & InstallStrings;
 export const LANGS: readonly Lang[] = ['he', 'en', 'ar', 'fa', 'de', 'es', 'nl'];
 
 export const LANG_NAMES: Record<Lang, string> = {
-	en: 'English', he: 'עברית', ar: 'العربية', fa: 'فارسی', de: 'Deutsch', es: 'Español', nl: 'Nederlands',
+	en: 'English',
+	he: 'עברית',
+	ar: 'العربية',
+	fa: 'فارسی',
+	de: 'Deutsch',
+	es: 'Español',
+	nl: 'Nederlands',
 };
 
 export const DEFAULT_LANG: Lang = 'he';
@@ -21,7 +27,11 @@ export function isLang(value: string | null | undefined): value is Lang {
 }
 
 /** `?lang=`, then the saved choice, then the browser's languages, then Hebrew. */
-export function pickLang(query: string | null, saved: string | null, browser: readonly string[]): Lang {
+export function pickLang(
+	query: string | null,
+	saved: string | null,
+	browser: readonly string[],
+): Lang {
 	if (isLang(query)) return query;
 	if (isLang(saved)) return saved;
 	for (const tag of browser) {

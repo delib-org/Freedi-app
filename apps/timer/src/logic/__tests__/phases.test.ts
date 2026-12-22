@@ -1,5 +1,13 @@
 import {
-	MAX_PHASES, MAX_PHASE_NAME, encodePhases, parsePhases, phaseIndexFor, phasesFromJson, readLinkPhases, shareUrl, withoutPhaseParams,
+	MAX_PHASES,
+	MAX_PHASE_NAME,
+	encodePhases,
+	parsePhases,
+	phaseIndexFor,
+	phasesFromJson,
+	readLinkPhases,
+	shareUrl,
+	withoutPhaseParams,
 } from '../phases';
 import { MAX_SECONDS, MIN_SECONDS } from '../turnLength';
 
@@ -63,7 +71,10 @@ describe('phases saved on the device', () => {
 describe('opening a link', () => {
 	it('tells no phases, readable phases and junk apart', () => {
 		expect(readLinkPhases(params('lang=he'))).toEqual({ kind: 'none' });
-		expect(readLinkPhases(params('p=120:A'))).toEqual({ kind: 'loaded', phases: [{ name: 'A', seconds: 120 }] });
+		expect(readLinkPhases(params('p=120:A'))).toEqual({
+			kind: 'loaded',
+			phases: [{ name: 'A', seconds: 120 }],
+		});
 		expect(readLinkPhases(params('p=zzz'))).toEqual({ kind: 'invalid' });
 	});
 
@@ -73,7 +84,10 @@ describe('opening a link', () => {
 	});
 
 	it('finds the phase that matches the current length', () => {
-		const phases = [{ name: 'A', seconds: 120 }, { name: 'B', seconds: 300 }];
+		const phases = [
+			{ name: 'A', seconds: 120 },
+			{ name: 'B', seconds: 300 },
+		];
 
 		expect(phaseIndexFor(phases, 300)).toBe(1);
 		expect(phaseIndexFor(phases, 60)).toBeNull();
