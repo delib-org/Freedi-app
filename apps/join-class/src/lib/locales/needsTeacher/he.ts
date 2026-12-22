@@ -55,8 +55,7 @@ const words: Record<string, string> = {
 	'needs.peek.back.other': 'כל מה שנעשה עד עכשיו נשמר.',
 	'needs.refusal.no_groups': 'עוד אין קבוצות',
 	'needs.refusal.no_class_needs': 'עוד אין צרכי כיתה',
-	'needs.refusal.too_few_proposals':
-		'יש רק הצעה אחת, אז אין מה להשוות. אפשר לעבור ישר לתוצאות',
+	'needs.refusal.too_few_proposals': 'יש רק הצעה אחת, אז אין מה להשוות. אפשר לעבור ישר לתוצאות',
 	'needs.refusal.no_comparison': 'עוד לא הייתה השוואה, אז אין תוצאות להראות',
 	'needs.refusal.not_live': 'המשחק לא פעיל עכשיו',
 	'needs.refusal.other': 'אי אפשר לעבור עכשיו. הכיתה נשארה באותו שלב',
@@ -130,6 +129,12 @@ const words: Record<string, string> = {
 	'needs.sheet.hide_proposal': 'הסתרת ההצעה מהכיתה',
 	'needs.sheet.show_proposal': 'החזרת ההצעה לכיתה',
 	'needs.texts.proposals': 'ההצעות של הקבוצות',
+	'needs.join.address': 'נכנסים לכתובת',
+	'needs.late.close': 'סגירת הקוד הגדול',
+	'needs.stage.not_yet': 'מחכים לצורך של:',
+	'needs.stage.all_wrote': 'כולם כתבו',
+	'needs.more.language': 'שפת הכיתה',
+	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
 };
 
 export default words;

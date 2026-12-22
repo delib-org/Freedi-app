@@ -141,6 +141,12 @@ const words: Record<string, string> = {
 	'needs.sheet.hide_proposal': 'Vorschlag vor der Klasse ausblenden',
 	'needs.sheet.show_proposal': 'Vorschlag wieder zeigen',
 	'needs.texts.proposals': 'Die Vorschläge der Gruppen',
+	'needs.join.address': 'Geht auf',
+	'needs.late.close': 'Großen Code schließen',
+	'needs.stage.not_yet': 'Es fehlen noch:',
+	'needs.stage.all_wrote': 'Alle haben geschrieben',
+	'needs.more.language': 'Sprache der Klasse',
+	'needs.more.language_own': 'Jede Person wählt selbst',
 };
 
 export default words;

@@ -140,6 +140,12 @@ const words: Record<string, string> = {
 	'needs.sheet.hide_proposal': 'Voorstel verbergen voor de klas',
 	'needs.sheet.show_proposal': 'Voorstel weer tonen',
 	'needs.texts.proposals': 'De voorstellen van de groepen',
+	'needs.join.address': 'Ga naar',
+	'needs.late.close': 'Grote code sluiten',
+	'needs.stage.not_yet': 'We wachten nog op:',
+	'needs.stage.all_wrote': 'Iedereen heeft geschreven',
+	'needs.more.language': 'Taal van de klas',
+	'needs.more.language_own': 'Elke leerling kiest zelf',
 };
 
 export default words;

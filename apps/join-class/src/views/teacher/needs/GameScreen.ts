@@ -107,14 +107,21 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				})
 			: null;
 		const stage = { main, game, counts, joinUrl, code, onGroup: (n: number) => (state.groupN = n) };
+		const toggleQr = (): void => void (state.largeQr = !state.largeQr);
 		const lateUrl = game.stepIndex > 0 && status !== 'ended' ? joinUrl : undefined;
 
 		return m('.needs-game', { 'data-step': stepAt(game)?.key, 'data-status': status }, [
 			m(
 				StageFrame,
-				{ title: stageTitle(game, status), game: held ? undefined : game, lateUrl },
+				{
+					title: stageTitle(game, status),
+					game: held ? undefined : game,
+					lateUrl,
+					largeQr: state.largeQr,
+					onQr: toggleQr,
+				},
 				state.largeQr
-					? m(JoinPanel, { joinUrl, code })
+					? m(JoinPanel, { joinUrl, code, large: true })
 					: held
 						? m(QuestionStage, { key: status, ...stage })
 						: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
@@ -125,7 +132,8 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				status,
 				counts,
 				peeked: peekedStep(),
-				onShowQr: () => (state.largeQr = !state.largeQr),
+				language: main.defaultLanguage,
+				onShowQr: toggleQr,
 			}),
 			m(GroupSheet, { game, tableN: state.groupN, onClose: () => (state.groupN = null) }),
 			m(ConfirmDialog),

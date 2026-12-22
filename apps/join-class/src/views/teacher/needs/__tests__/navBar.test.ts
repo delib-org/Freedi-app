@@ -9,6 +9,11 @@ import type {
 } from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
+const setStatementLanguage = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@/lib/store', async (original) => ({
+	...(await original<typeof import('@/lib/store')>()),
+	setStatementLanguage,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const send = vi.hoisted(() =>
 	vi.fn<(req: ClassNeedsTeacherRequest) => Promise<ClassNeedsResponse>>(),
@@ -48,7 +53,14 @@ describe('the teacher’s bar', () => {
 		game = at;
 		needsStore.game = at;
 		mounted = mountSmoke(() =>
-			m(NavBar, { game, status: 'live', counts, peeked: peekedStep(), onShowQr: () => undefined }),
+			m(NavBar, {
+				game,
+				status: 'live',
+				counts,
+				peeked: peekedStep(),
+				language: 'he',
+				onShowQr: () => undefined,
+			}),
 		);
 	};
 
@@ -60,6 +72,27 @@ describe('the teacher’s bar', () => {
 		closePeek();
 		mounted.unmount();
 		vi.useRealTimers();
+	});
+
+	it('changes the language of the class in the middle of a game', async () => {
+		show(gameAt(4));
+		const select = (): HTMLSelectElement =>
+			mounted.root.querySelector<HTMLSelectElement>('[data-testid="needs-class-language"]')!;
+		if (!select()) {
+			mounted.root.querySelector<HTMLElement>('.needs-more .disclosure__toggle')?.click();
+			mounted.redraw();
+		}
+		expect(select().value).toBe('he');
+		const pick = async (value: string): Promise<void> => {
+			select().value = value;
+			select().dispatchEvent(new Event('change'));
+			await vi.advanceTimersByTimeAsync(0);
+			mounted.redraw();
+		};
+		await pick('ar');
+		expect(setStatementLanguage).toHaveBeenLastCalledWith('main1', 'ar');
+		await pick('');
+		expect(setStatementLanguage).toHaveBeenLastCalledWith('main1', null);
 	});
 
 	it('starts the game with its one big button', async () => {

@@ -11,6 +11,7 @@ import { askConfirm } from '../ConfirmDialog';
 import { icon } from '../ConsoleIcon';
 import { changeLessonStatus } from '../consoleActions';
 import { Disclosure } from '../Disclosure';
+import { ClassLanguage } from './ClassLanguage';
 import { seatAgain } from './gameActions';
 import { mixAgain } from './needsActions';
 
@@ -19,6 +20,7 @@ import { mixAgain } from './needsActions';
 export interface MoreMenuAttrs {
 	mainId: string;
 	status: LessonStatus;
+	language: string | undefined;
 	onShowQr: () => void;
 	/** The class stands at the step that divides it, so it may be divided again. */
 	canSeatAgain: boolean;
@@ -72,7 +74,7 @@ function toggleFullscreen(): void {
 }
 
 export const MoreMenu: m.Component<MoreMenuAttrs> = {
-	view({ attrs: { mainId, status, onShowQr, canSeatAgain, canMixAgain } }) {
+	view({ attrs: { mainId, status, language, onShowQr, canSeatAgain, canMixAgain } }) {
 		const paused = status === 'paused';
 		const ended = status === 'ended';
 		const item = (label: string, run: () => void, close: () => void): m.Vnode =>
@@ -103,6 +105,7 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 						: null,
 					canMixAgain ? item(t('needs.mix.again'), () => askToMixAgain(mainId), close) : null,
 					item(t('console.texts'), () => askToShowTexts(mainId), close),
+					ended ? null : m(ClassLanguage, { mainId, language }),
 					fullscreenSupported()
 						? item(
 								t(isFullscreen() ? 'projector.fullscreen_exit' : 'projector.fullscreen'),

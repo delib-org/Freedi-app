@@ -17,6 +17,51 @@
 	}
 }
 
+.needs-wanted {
+	display: grid;
+	gap: max(6px, calc(8 * var(--u)));
+	box-sizing: border-box;
+	inline-size: 100%;
+	padding: max(10px, calc(10 * var(--u))) max(14px, calc(20 * var(--u)));
+	border: 2px solid var(--ng-line);
+	border-radius: max(18px, calc(24 * var(--u)));
+	background: var(--ng-panel);
+
+	&__title {
+		margin: 0;
+		color: inherit;
+		font-size: max(17px, calc(18 * var(--u)));
+		font-weight: 700;
+	}
+
+	&__rows {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, max(240px, 30%)), 1fr));
+		gap: max(4px, calc(5 * var(--u))) max(14px, calc(24 * var(--u)));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		display: flex;
+		align-items: center;
+		gap: max(8px, calc(12 * var(--u)));
+		font-size: max(17px, calc(18 * var(--u)));
+		font-weight: 600;
+		line-height: 1.2;
+		text-align: start;
+		overflow-wrap: anywhere;
+	}
+
+	// The groups are what the teacher watches: the list above them stays low.
+	.needs-board__number {
+		inline-size: max(26px, calc(26 * var(--u)));
+		block-size: max(26px, calc(26 * var(--u)));
+		font-size: max(15px, calc(15 * var(--u)));
+	}
+}
+
 .needs-groups {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(max(150px, calc(180 * var(--u))), 1fr));

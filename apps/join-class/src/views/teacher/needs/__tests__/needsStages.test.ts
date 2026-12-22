@@ -82,6 +82,25 @@ describe('the needs on the teacher’s screen', () => {
 		expect(text()).not.toContain('to rest');
 	});
 
+	it('says how many of the class wrote, and names those it waits for', () => {
+		classState.rosterLoaded = true;
+		classState.roster = ['dana', 'omer', 'yael'].map(
+			(uid) =>
+				({ userId: uid, user: { displayName: `Name ${uid}` } }) as unknown as RosterSubscription,
+		);
+		stage(4, 1);
+		expect(all('needs-sent')[0].textContent).toContain('2/3');
+		expect(all('needs-not-yet')[0].textContent).toContain('Name yael');
+		expect(all('needs-not-yet')[0].textContent).not.toContain('Name dana');
+		rawNeeds.all = [...(rawNeeds.all ?? []), raw('yael', 'to win')];
+		mounted.redraw();
+		expect(all('needs-sent')[0].textContent).toContain('3/3');
+		expect(all('needs-not-yet')).toHaveLength(0);
+		expect(text()).toContain(t('needs.stage.all_wrote'));
+		classState.rosterLoaded = false;
+		classState.roster = [];
+	});
+
 	it('shows the class’s needs, and the sentences of one without names when it is opened', async () => {
 		stage(5, 1, { needs, needsState: 'proposed', needsVersion: 1 });
 		expect(all('need-card')).toHaveLength(2);

@@ -2,10 +2,14 @@ import m from 'mithril';
 import { MIX_STATUS, NEEDS_PART, WORK_STATUS } from '@freedi/shared-types';
 import type { ClassNeed, ClassNeedsGame } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
+import { classState } from '@/lib/classroom/classState';
+import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { partAt } from '@/lib/needs/gameState';
 import { watchStageCounts } from '@/lib/needs/stageCounts';
 import { rawNeeds, unassignedOf } from '@/lib/needs/rawNeeds';
+import { whoWrote } from '@/lib/needs/whoWrote';
+import type { WroteView } from '@/lib/needs/whoWrote';
 import { NeedSheet, UNASSIGNED } from './NeedSheet';
 import { isMoving } from './gameActions';
 import { mixAgain, pickNeedsByHand, writeMore } from './needsActions';
@@ -13,20 +17,40 @@ import type { StageAttrs } from './stages';
 
 /**
  * Steps 5 and 6 on the stage: how many needs came, the mix, the teacher's look at the class's
- * needs, and the pick. A student's sentence shows only when the teacher opens it, never a name.
+ * needs, and the pick. While they write, the names still waited for are shown; a sentence shows
+ * only when the teacher opens it, and never with a name.
  */
 
 const count = (): string => String(rawNeeds.all?.length ?? '…');
 
+/** Who the class still waits for, by name. */
+function notYet({ total, missing }: WroteView): m.Children {
+	if (!total) return null;
+	if (missing.length === 0) return m('p.needs-line', t('needs.stage.all_wrote'));
+
+	return m('.needs-waited', { 'data-testid': 'needs-not-yet' }, [
+		m('p.needs-line', t('needs.stage.not_yet')),
+		m(
+			'ul.needs-waited__names',
+			missing.map((name) => m('li', { dir: 'auto' }, name)),
+		),
+	]);
+}
+
 /** The writing part of step 5. */
 export const WriteStage: m.Component<StageAttrs> = {
 	view() {
+		const students = classState.rosterLoaded ? rosterStudents(classState.roster) : null;
+		const wrote = whoWrote(students, rawNeeds.all ?? []);
+		const share = wrote.total === null ? count() : `${wrote.sent}/${wrote.total}`;
+
 		return [
 			m('p.needs-question', t('needs.write.prompt')),
 			m('p.needs-big', { role: 'status', 'data-testid': 'needs-sent' }, [
-				m('bdi.needs-huge', count()),
+				m('bdi.needs-huge', { dir: 'ltr' }, rawNeeds.all ? share : '…'),
 				t('needs.stage.sent'),
 			]),
+			rawNeeds.all ? notYet(wrote) : null,
 			m('p.needs-line', t('needs.write.hint')),
 		];
 	},
