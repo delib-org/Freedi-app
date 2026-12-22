@@ -6,7 +6,7 @@ import { ClockBadge } from '@/components/needs/ClockBadge';
 import { LanguageButton } from '@/components/LanguageButton';
 import { stepProgress } from '@/components/StudentFrame';
 import { classState } from '@/lib/classroom/classState';
-import { isLanguageForced, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
 import { groupName, groupOf } from '@/lib/needs/groups';
 import { progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
@@ -85,13 +85,12 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 	view({ attrs, children }) {
 		const { game, instruction, action } = attrs;
 		const step = game ? stepAt(game) : null;
-		const showLanguage = !isLanguageForced();
 
 		return m('section.frame.needs-frame', [
-			m('header.frame__header', { class: showLanguage ? 'frame__header--with-language' : '' }, [
+			m('header.frame__header.frame__header--with-language', [
 				m('h2.frame__stage', { tabindex: -1 }, t(step ? stepNameKey(step.key) : 'needs.kind_name')),
 				game ? stepProgress(progressOf(game)) : null,
-				showLanguage ? m('.frame__language', m(LanguageButton)) : null,
+				m('.frame__language', m(LanguageButton)),
 			]),
 			m('.needs-frame__status', [
 				game ? m(ClockBadge, { clock: game.clock, bar: true, announce: true }) : null,

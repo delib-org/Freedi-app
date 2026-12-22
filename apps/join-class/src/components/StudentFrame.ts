@@ -1,7 +1,7 @@
 import m from 'mithril';
 import { studentStageProgress, studentStageTitle } from '@/lib/studentStage';
 import type { StageProgress } from '@/lib/studentStage';
-import { isLanguageForced, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import '@/styles/student-frame.scss';
 import { CollapsibleAsk } from './CollapsibleAsk';
 import { LanguageButton } from './LanguageButton';
@@ -77,8 +77,8 @@ export const StudentFrame: m.Component<StudentFrameAttrs> = {
 		// the status line is dropped when it only repeats the stage name
 		const showLine = Boolean(headerLine) && headerLine !== stageName;
 		const progress = down ? null : studentStageProgress();
-		// The language button: every student screen but the face-down one, and not while the teacher's lock hides it.
-		const showLanguage = !down && !isLanguageForced();
+		// The language button: every student screen but the face-down one.
+		const showLanguage = !down;
 
 		return m('section.frame', { class: down ? 'frame--down' : '' }, [
 			m(

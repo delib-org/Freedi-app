@@ -16,14 +16,7 @@
 import { a11yStore } from '../lib/accessibility';
 import { isSpotTaken } from '../lib/clearSpot';
 import { clampTop, firstClearTop, readSavedTop, saveTop } from '../lib/a11yPlacement';
-import {
-	t,
-	getLang,
-	setLang,
-	getAvailableLanguages,
-	isLanguageForced,
-	onLangChange,
-} from '../lib/i18n';
+import { t, getLang, setLang, getAvailableLanguages, onLangChange } from '../lib/i18n';
 
 const AUTO_CLOSE_MS = 10_000;
 
@@ -83,7 +76,6 @@ export class AccessibilityWidget {
 	// select tracks programmatic changes (admin pushed a defaultLanguage) and
 	// the row hides/returns as the teacher's lock flips.
 	private langSelect: HTMLSelectElement | null = null;
-	private langRow: HTMLDivElement | null = null;
 	private langRowLabel: HTMLSpanElement | null = null;
 	private unsubscribeLang: (() => void) | null = null;
 
@@ -261,7 +253,6 @@ export class AccessibilityWidget {
 
 		languageRow.appendChild(langLabel);
 		languageRow.appendChild(langSelect);
-		this.langRow = languageRow;
 
 		panel.appendChild(fontRow);
 		panel.appendChild(contrastRow);
@@ -317,7 +308,6 @@ export class AccessibilityWidget {
 		// Language row sync — value, visibility, label texts.
 		// We refresh translated strings here too so a language change made in the
 		// widget itself flips its own labels without needing a separate code path.
-		const forced = isLanguageForced();
 		if (this.langSelect) {
 			const activeLang = getLang();
 			if (this.langSelect.value !== activeLang) {
@@ -328,8 +318,6 @@ export class AccessibilityWidget {
 		if (this.langRowLabel) {
 			this.langRowLabel.textContent = t('a11y.language');
 		}
-		// A teacher's lock removes the choice altogether rather than greying it out.
-		if (this.langRow) this.langRow.hidden = forced;
 		// Trigger button aria-label may include "language" — refresh on each
 		// language change so screen readers announce the localized version.
 		this.triggerBtn.setAttribute('aria-label', t('a11y.trigger'));

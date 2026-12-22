@@ -15,7 +15,7 @@ import {
 } from './firebase';
 import { resilientOnSnapshot } from './resilientListeners';
 import { getUserState, ensureUser } from './user';
-import { applyStatementLanguage, releaseForcedLanguage } from './i18n';
+import { applyStatementLanguage, releaseLessonLanguage } from './i18n';
 import {
 	Access,
 	Collections,
@@ -307,13 +307,12 @@ let followLessonLanguage = true;
 
 export function setFollowLessonLanguage(follow: boolean): void {
 	followLessonLanguage = follow;
-	if (!follow) releaseForcedLanguage();
+	if (!follow) releaseLessonLanguage();
 }
 
 function syncQuestionLanguage(): void {
 	if (!question) return;
-	if (followLessonLanguage)
-		applyStatementLanguage(question.defaultLanguage, question.forceLanguage);
+	if (followLessonLanguage) applyStatementLanguage(question.defaultLanguage);
 	applyThemeStyleToDOM();
 }
 
@@ -406,19 +405,18 @@ export async function loadMainStatement(mainId: string): Promise<void> {
 function syncMainStatementLanguage(): void {
 	if (!mainStatement) return;
 	if (followLessonLanguage) {
-		// A lesson without a language leaves each student on their own device language,
-		// and lifts a lock the teacher has just removed.
-		if (!mainStatement.defaultLanguage) releaseForcedLanguage();
-		else applyStatementLanguage(mainStatement.defaultLanguage, mainStatement.forceLanguage);
+		// Without a language of the lesson each student goes back to their own (or Hebrew).
+		if (!mainStatement.defaultLanguage) releaseLessonLanguage();
+		else applyStatementLanguage(mainStatement.defaultLanguage);
 	}
 	applyThemeStyleToDOM();
 }
 
 /**
- * Admin write: the lesson's language. A language code sets `defaultLanguage` and
- * forces it for every student (`forceLanguage`); `null` clears both, so each
- * student keeps their own device language. Both fields are top-level on
- * Statement, not under `statementSettings`.
+ * Admin write: the lesson's language, for every student who did not choose their own
+ * (lib/i18n.ts); `null` clears it. `forceLanguage` marks it as the teacher's choice and
+ * locks nobody in this app. Both fields are top-level on Statement, not under
+ * `statementSettings`.
  */
 export async function setStatementLanguage(
 	statementId: string,

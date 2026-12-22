@@ -24,7 +24,7 @@ vi.mock('../user', () => ({
 }));
 vi.mock('../i18n', () => ({
 	applyStatementLanguage: vi.fn(),
-	releaseForcedLanguage: vi.fn(),
+	releaseLessonLanguage: vi.fn(),
 	t: (key: string) => key,
 }));
 vi.mock('../admin', () => ({ checkAdminStatus: vi.fn(), isAdmin: () => true }));

@@ -75,7 +75,7 @@ const FALLBACK_LANG = 'en';
 /** The language of a visitor who has chosen nothing. The phone's own language
  *  is deliberately not consulted: a class is Hebrew-first, and students on
  *  English-set phones were landing in English. They switch with the language
- *  button; the teacher can lock one language for the whole lesson. */
+ *  button; the teacher can set another language for the whole lesson. */
 const DEFAULT_LANG: LangCode = 'he';
 
 const LANG_STORAGE_KEY = 'freedi_joinclass_lang';
@@ -204,12 +204,9 @@ let bootLang: LangCode | null = null;
 // default on load.
 let userExplicitLang = false;
 
-// Tracks whether the active language is currently being forced by the
-// facilitator (statement.forceLanguage === true on the main statement or
-// the active question). Read by the participant-facing widget so it can
-// disable its own language picker and show a "Set by facilitator" chip.
-// Cleared as soon as no force flag is active on the relevant docs.
-let forcedByAdmin = false;
+// The language the teacher set for the lesson, or null. It is what a student who
+// chose nothing sees; a student's own choice always wins over it.
+let lessonLang: LangCode | null = null;
 
 // The locale a facilitator language push is currently waiting on, if any.
 // See `applyStatementLanguage`.
@@ -228,53 +225,48 @@ function notifyLangChange(): void {
 	}
 }
 
-/** Subscribe to language / force-state changes. Used by vanilla-DOM widgets
- *  (the AccessibilityWidget) that live outside Mithril's redraw loop and
- *  need to refresh their labels and lock state when the language flips —
- *  whether the user picked it themselves, the admin pushed a default, or
- *  the admin enabled `forceLanguage`. Returns an unsubscribe function. */
+/** Subscribe to language changes. Used by vanilla-DOM widgets (the
+ *  AccessibilityWidget) that live outside Mithril's redraw loop and need to
+ *  refresh their labels when the language flips — whether the user picked it
+ *  themselves or the teacher set one. Returns an unsubscribe function. */
 export function onLangChange(listener: LangChangeListener): () => void {
 	langChangeListeners.add(listener);
 
 	return () => langChangeListeners.delete(listener);
 }
 
-/** True when the active language is being forced by the facilitator.
- *  Participants can still see the picker but it should be disabled with a
- *  "Set by facilitator" indicator so the lack of interactivity is explained. */
-export function isLanguageForced(): boolean {
-	return forcedByAdmin;
-}
-
 /**
- * Drop the facilitator's language lock (the lesson no longer has a language, or
- * this screen is a teacher's own and must not follow it). The language itself
- * stays as it is; only the lock goes, so the picker works again.
+ * The lesson no longer has a language, or this screen is a teacher's own and must
+ * not follow it: back to the visitor's own choice (or Hebrew).
  */
-export function releaseForcedLanguage(): void {
-	if (!forcedByAdmin) return;
-	forcedByAdmin = false;
-	restoreOwnLanguage();
-	notifyLangChange();
+export function releaseLessonLanguage(): void {
+	if (lessonLang === null) return;
+	lessonLang = null;
+	const own = detectLanguage().lang;
+	if (own === currentLang) {
+		pendingStatementLang = null;
+
+		return;
+	}
+	showStatementLang(own);
 }
 
-/** After a lock is lifted: back to the student's own choice (or Hebrew). */
-function restoreOwnLanguage(): void {
-	const own = detectLanguage().lang;
-	if (own === currentLang) return;
-	pendingStatementLang = own;
-	void loadLocale(own).then(() => {
+/** Swaps to a language once its words are here, unless another was asked for meanwhile. */
+function showStatementLang(lang: LangCode): void {
+	pendingStatementLang = lang;
+	void loadLocale(lang).then(() => {
+		if (pendingStatementLang !== lang) return;
 		pendingStatementLang = null;
-		applyLang(own);
+		applyLang(lang);
 		m.redraw();
 	});
 }
 
 /** Language detection.
  *
- *  Precedence: ?lang= param, then the student's own saved choice, then Hebrew.
- *  The teacher's lock is applied on top of this once the lesson loads
- *  (`applyStatementLanguage`). The device language plays no part.
+ *  Precedence: ?lang= param, then the student's own saved choice, then the
+ *  language the teacher set for the lesson (`applyStatementLanguage`, once the
+ *  lesson loads), then Hebrew. The device language plays no part.
  *
  *  NOTE: the inline boot script in `index.html` reimplements this same
  *  precedence (see vite-plugin-locale-preload.ts) so it can preload the right
@@ -348,7 +340,9 @@ export function initI18n(): Promise<void> {
 		})
 		.then(() => {
 			bootLang = null;
-			applyLang(lang);
+			// The lesson may have been read before the words came: its language stands.
+			const lesson = !userExplicitLang && lessonLang && translations[lessonLang];
+			applyLang(lesson && lessonLang ? lessonLang : lang);
 		});
 }
 
@@ -358,8 +352,8 @@ export function getLang(): LangCode {
 
 export function setLang(lang: LangCode): void {
 	if (!isSupported(lang)) return;
-	if (forcedByAdmin) return; // Force flag wins; ignore participant attempts.
 	userExplicitLang = true;
+	pendingStatementLang = null;
 	try {
 		localStorage.setItem(LANG_STORAGE_KEY, lang);
 	} catch {
@@ -378,66 +372,23 @@ export function setLang(lang: LangCode): void {
 }
 
 /**
- * Apply the language preference declared on a Statement (typically the
- * question set in the main app). Priority rules:
- *   - statement.forceLanguage === true  →  always wins, even over URL/localStorage
- *   - otherwise, statement.defaultLanguage wins only when the user hasn't
- *     made an explicit choice (URL param or prior setLang)
- * Returns true if the active language changed.
+ * Apply the language the teacher set for a lesson. It is the class's default: a student
+ * who chose a language (the button, or ?lang=) keeps their own, also when the teacher
+ * changes it in the middle of the lesson.
  *
- * Also tracks the force-state into a module-level flag so the participant-facing
- * language button can hide itself while the teacher's lock is on. The flag is only touched
- * when the caller actually carries a language opinion — calls with no
- * `defaultLanguage` are treated as "no opinion" and leave the prior force
- * state intact. This matters because the join app sync's both the main
- * statement *and* the active question independently; the question doc usually
- * has no language fields and shouldn't clobber what the hub set.
+ * A call with no language is "no opinion" and changes nothing: the app syncs both the main
+ * statement and the active question, and the question usually has no language of its own.
  *
- * The returned boolean now means "the active language is changing" rather than
- * "has changed" — when the target locale isn't loaded yet the swap completes a
- * moment later and issues its own redraw. Both call sites ignore the value.
+ * Returns true when the active language is changing; the swap itself may complete a moment
+ * later, when its words arrive, and issues its own redraw.
  */
-export function applyStatementLanguage(defaultLanguage?: string, forceLanguage?: boolean): boolean {
-	if (!defaultLanguage || !isSupported(defaultLanguage)) {
-		return false;
-	}
-
-	const wasForced = forcedByAdmin;
-	const nowForced = forceLanguage === true;
-	forcedByAdmin = nowForced;
-
-	// The lock was just lifted: the student's own language returns.
-	if (wasForced && !nowForced) {
-		restoreOwnLanguage();
-		notifyLangChange();
-		m.redraw();
-
-		return true;
-	}
-
-	// `pendingStatementLang` covers the gap between asking for a locale and its
-	// chunk arriving. Without it, the Firestore snapshot handlers that call this
-	// — which fire repeatedly — would each queue another swap for a language
-	// that is already on its way.
-	if (defaultLanguage === currentLang || defaultLanguage === pendingStatementLang) {
-		if (wasForced !== nowForced) notifyLangChange();
-
-		return false;
-	}
-
-	const shouldApply = forceLanguage === true || !userExplicitLang;
-	if (!shouldApply) {
-		if (wasForced !== nowForced) notifyLangChange();
-
-		return false;
-	}
-
-	pendingStatementLang = defaultLanguage;
-	void loadLocale(defaultLanguage).then(() => {
-		pendingStatementLang = null;
-		applyLang(defaultLanguage);
-		m.redraw();
-	});
+export function applyStatementLanguage(defaultLanguage?: string): boolean {
+	if (!isSupported(defaultLanguage)) return false;
+	lessonLang = defaultLanguage;
+	if (userExplicitLang) return false;
+	// Firestore snapshots call this repeatedly: a language already on its way is not asked for again.
+	if (defaultLanguage === (pendingStatementLang ?? bootLang ?? currentLang)) return false;
+	showStatementLang(defaultLanguage);
 
 	return true;
 }
