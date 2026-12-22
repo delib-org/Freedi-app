@@ -15,3 +15,20 @@
 	align-items: flex-start;
 	gap: var(--space-md);
 }
+
+// The explanation of an empty list, centred over the first step below it.
+.explanation {
+	display: flex;
+	justify-content: center;
+}
+
+.firstStep {
+	padding-block: 0;
+}
+
+.withAI {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+}

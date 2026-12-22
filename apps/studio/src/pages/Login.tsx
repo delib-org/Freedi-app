@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { LanguagesEnum } from '@freedi/shared-i18n';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useAuth } from '@/auth/AuthContext';
+import { ProcessPicture } from '@/components/atomic/molecules/ProcessPicture';
 import styles from './Login.module.scss';
 
 interface LoginProps {
-	/** Context line shown above the button (e.g. when arriving from an invite link). */
+	/** Why the person is here, when they came for one thing (e.g. from an invite link). */
 	message?: string;
+	/** One line under the message: what to mind while signing in. */
+	messageHint?: string;
 }
 
 /** Short code shown in the language pill. */
@@ -15,7 +18,12 @@ const LANGUAGE_CODES: Partial<Record<LanguagesEnum, string>> = {
 	[LanguagesEnum.he]: 'עב',
 };
 
-export default function Login({ message }: LoginProps) {
+/**
+ * The sign-in page: what Studio is, who it is for, the way in, and an example
+ * of a process. Someone who came for one thing (`message`) sees that thing and
+ * the way in, without the example (docs/ia/studio-first-screen.md).
+ */
+export default function Login({ message, messageHint }: LoginProps) {
 	const { t, currentLanguage, changeLanguage } = useTranslation();
 	const { signInWithGoogle } = useAuth();
 	const [error, setError] = useState('');
@@ -54,7 +62,17 @@ export default function Login({ message }: LoginProps) {
 					</button>
 				</div>
 				<h1 className={styles.title}>WizCol Studio</h1>
-				<p className={styles.subtitle}>{message ?? t('Create, manage and run your events.')}</p>
+				<p className={styles.what}>
+					{t('Plan a participation process and lead it, stage by stage.')}
+				</p>
+				{message ? (
+					<div className={styles.message}>
+						<p className={styles.messageText}>{message}</p>
+						{messageHint && <p className={styles.quiet}>{messageHint}</p>}
+					</div>
+				) : (
+					<p className={styles.quiet}>{t('For people who lead a community or an organization.')}</p>
+				)}
 				<button type="button" className={styles.button} onClick={handleSignIn}>
 					{t('Sign in with Google')}
 				</button>
@@ -62,6 +80,11 @@ export default function Login({ message }: LoginProps) {
 					<p className={styles.error} role="alert">
 						{error}
 					</p>
+				)}
+				{!message && (
+					<div className={styles.example}>
+						<ProcessPicture />
+					</div>
 				)}
 			</div>
 		</main>

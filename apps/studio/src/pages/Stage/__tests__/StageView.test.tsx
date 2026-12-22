@@ -165,7 +165,7 @@ describe('StageView', () => {
 			renderStage('stage-two');
 
 			fireEvent.click(screen.getByRole('button', { name: 'Stage state' }));
-			fireEvent.click(screen.getByRole('menuitemradio', { name: /process\.stageState\.skipped/ }));
+			fireEvent.click(screen.getByRole('menuitemradio', { name: /Skipped/ }));
 
 			await waitFor(() => expect(showUndo).toHaveBeenCalled());
 			expect(stageSave).toHaveBeenCalledWith(

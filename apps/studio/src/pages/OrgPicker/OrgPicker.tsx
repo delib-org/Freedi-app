@@ -13,9 +13,13 @@ import styles from './OrgPicker.module.scss';
  * A picker, not a dashboard. The events themselves live at `/personal`; a grid
  * of organizations with a list of un-organized events underneath it read as
  * though those events belonged to the organizations above them.
+ *
+ * No count on the card: `questionCount` is not lowered when a process is
+ * archived, so it would disagree with the list one tap away
+ * (docs/ia/studio-first-screen.md §3).
  */
 export default function OrgPicker() {
-	const { t, tWithParams } = useTranslation();
+	const { t } = useTranslation();
 	const { orgs, memberships, isSystemAdmin, loading } = useOrg();
 
 	const roleOf = (organizationId: string) =>
@@ -49,6 +53,10 @@ export default function OrgPicker() {
 				)}
 
 				{orgs.length > 0 && (
+					<p className={styles.muted}>{t('Choose an organization to see its processes.')}</p>
+				)}
+
+				{orgs.length > 0 && (
 					<ul className={styles.grid}>
 						{orgs.map((org) => {
 							const role = roleOf(org.organizationId);
@@ -63,9 +71,6 @@ export default function OrgPicker() {
 											<span className="card__title">{org.name}</span>
 											{role && <RoleBadge role={role} />}
 										</div>
-										<p className="card__subtitle">
-											{tWithParams('{{count}} questions', { count: org.questionCount ?? 0 })}
-										</p>
 									</Link>
 								</li>
 							);

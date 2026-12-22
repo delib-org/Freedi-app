@@ -51,12 +51,13 @@ export default function App() {
 	}
 
 	if (!user) {
+		const isInvite = location.pathname === '/invite';
+
 		// The URL (e.g. /invite?token=…) is untouched, so the flow resumes after sign-in.
 		return (
 			<Login
-				message={
-					location.pathname === '/invite' ? t('Sign in to accept your invitation') : undefined
-				}
+				message={isInvite ? t('Sign in to accept your invitation') : undefined}
+				messageHint={isInvite ? t('Use the email address the invitation was sent to.') : undefined}
 			/>
 		);
 	}

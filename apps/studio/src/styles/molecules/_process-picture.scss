@@ -1,0 +1,93 @@
+// ProcessPicture molecule — an example process for newcomers: stages on their
+// rail, the activity of each beside it, the goal's flag at the end. The rail
+// and the hollow dots are those of the process screen (`.process-path`).
+// Information only: no fill, no edge, no hover, so it never looks pressable.
+// Usage: <table class="process-picture"><caption>…</caption>…</table>
+
+.process-picture {
+	--picture-node: 1.5rem;
+	--picture-dot: 0.75rem;
+
+	inline-size: 100%;
+	max-inline-size: 24rem;
+	border-collapse: collapse;
+	color: var(--text-body);
+	font-size: var(--font-size-sm);
+	line-height: 1.4;
+	text-align: start;
+
+	// ---- Elements ----------------------------------------------------------
+
+	&__caption,
+	&__heading {
+		color: var(--text-meta);
+		font-size: var(--font-size-sm);
+		font-weight: 400;
+		text-align: start;
+	}
+
+	&__caption {
+		padding-block-end: var(--space-xs);
+	}
+
+	&__heading {
+		padding-block-end: 0.25rem;
+
+		&:first-child {
+			padding-inline-start: var(--picture-node);
+		}
+	}
+
+	&__stage,
+	&__activity,
+	&__goal {
+		padding-block: 0.375rem;
+		text-align: start;
+		vertical-align: top;
+	}
+
+	&__stage {
+		position: relative;
+		inline-size: 50%;
+		padding-inline: var(--picture-node) var(--space-xs);
+		color: var(--text-title);
+		font-weight: 700;
+
+		// The rail, down to the next node.
+		&::before {
+			content: '';
+			position: absolute;
+			inset-block: 0.75rem -0.75rem;
+			inset-inline-start: calc(var(--picture-dot) / 2 - 1px);
+			border-inline-start: 2px solid var(--stage-rail);
+		}
+
+		// The node: hollow, as a planned stage.
+		&::after {
+			content: '';
+			position: absolute;
+			inset-block-start: 0.6875rem;
+			inset-inline-start: 0;
+			box-sizing: border-box;
+			inline-size: var(--picture-dot);
+			block-size: var(--picture-dot);
+			border: 2px solid var(--btn-primary);
+			border-radius: 50%;
+			background: var(--card-default);
+		}
+	}
+
+	&__goal {
+		position: relative;
+		padding-inline-start: var(--picture-node);
+		color: var(--text-title);
+	}
+
+	&__flag {
+		position: absolute;
+		inset-block-start: 0.25rem;
+		inset-inline-start: 0;
+		font-size: var(--font-size-md);
+		line-height: 1.4;
+	}
+}

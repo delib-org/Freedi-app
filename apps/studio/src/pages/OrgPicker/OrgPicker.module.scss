@@ -27,9 +27,18 @@
 	gap: var(--padding);
 
 	> li > a {
-		display: block;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 		block-size: 100%;
 		text-decoration: none;
+	}
+
+	// The card is its header only, so there is nothing for the rule to divide.
+	> li > a :global(.card__header) {
+		margin-block-end: 0;
+		padding-block-end: 0;
+		border-block-end: none;
 	}
 
 	@include mobile {
