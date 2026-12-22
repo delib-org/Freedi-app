@@ -133,3 +133,49 @@
 	inline-size: calc(var(--shape) * 0.56);
 	block-size: calc(var(--shape) * 0.56);
 }
+
+// An AI picture (made from the plan's question) fills the cover; the shapes give way to it.
+#{$mulberry} .game-cover__picture {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+// While the picture is being made, a slow light sweeps over the cover. Without motion it only dims.
+#{$mulberry} .game-cover--busy::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(105deg, transparent 30%, var(--cover-star) 50%, transparent 70%);
+	background-size: 250% 100%;
+	opacity: 0.45;
+	animation: cover-paint-sweep 1.6s linear infinite;
+}
+
+#{$mulberry} .game-cover--busy .game-cover__picture {
+	opacity: 0.55;
+}
+
+#{$mulberry} .plan-row__cover-status {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: var(--font-size-sm);
+}
+
+@keyframes cover-paint-sweep {
+	from {
+		background-position: 150% 0;
+	}
+
+	to {
+		background-position: -50% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} .game-cover--busy::after {
+		animation: none;
+	}
+}

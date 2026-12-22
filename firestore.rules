@@ -913,7 +913,8 @@ service cloud.firestore {
       function isValidClassPlan() {
         let d = request.resource.data;
         return d.keys().hasOnly(['planId', 'title', 'ownerUid', 'createdAt', 'lastUpdate',
-                                   'removedAt']) &&
+                                   'removedAt', 'coverUrl', 'coverPath', 'coversDay',
+                                   'coversToday']) &&
                d.planId == planId &&
                d.title is string &&
                d.title.size() > 0 &&
@@ -924,6 +925,22 @@ service cloud.firestore {
                d.lastUpdate is number;
       }
 
+      // The AI picture and its day counter are written by the classPlanCover callable only: a
+      // client creates a plan without them and, when it updates one, leaves them as they are.
+      function coverFieldsAbsent() {
+        let d = request.resource.data;
+        return !('coverUrl' in d) && !('coverPath' in d) &&
+               !('coversDay' in d) && !('coversToday' in d);
+      }
+      function coverFieldsUnchanged() {
+        let d = request.resource.data;
+        let r = resource.data;
+        return d.get('coverUrl', null) == r.get('coverUrl', null) &&
+               d.get('coverPath', null) == r.get('coverPath', null) &&
+               d.get('coversDay', null) == r.get('coversDay', null) &&
+               d.get('coversToday', null) == r.get('coversToday', null);
+      }
+
       allow read: if request.auth != null &&
                      resource != null &&
                      resource.data.ownerUid == request.auth.uid;
@@ -932,12 +949,14 @@ service cloud.firestore {
       // anyone could take classPlans/{someone's lesson id} first.
       allow create: if request.auth != null &&
                        isValidClassPlan() &&
+                       coverFieldsAbsent() &&
                        request.resource.data.ownerUid == request.auth.uid &&
                        !exists(/databases/$(database)/documents/statements/$(planId));
       allow update: if request.auth != null &&
                        resource != null &&
                        resource.data.ownerUid == request.auth.uid &&
                        isValidClassPlan() &&
+                       coverFieldsUnchanged() &&
                        request.resource.data.ownerUid == resource.data.ownerUid &&
                        request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if false;

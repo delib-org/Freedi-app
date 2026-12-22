@@ -9,6 +9,7 @@ import permanentDelete from '../permanentDelete/nl';
 import teacherHome from '../teacherHome/nl';
 import needsTeacher from '../needsTeacher/nl';
 import planning from '../planning/nl';
+import planCover from '../planCover/nl';
 import needsEditor from '../needsEditor/nl';
 
 const teacherNl: Record<string, string> = {
@@ -20,6 +21,7 @@ const teacherNl: Record<string, string> = {
 	...teacherHome,
 	...needsTeacher,
 	...planning,
+	...planCover,
 	...needsEditor,
 };
 

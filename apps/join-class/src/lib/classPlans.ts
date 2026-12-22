@@ -45,6 +45,7 @@ function planOf(raw: Partial<ClassPlan>, id: string): ClassPlan | null {
 		createdAt: raw.createdAt ?? 0,
 		lastUpdate: raw.lastUpdate ?? 0,
 		...(typeof raw.removedAt === 'number' ? { removedAt: raw.removedAt } : {}),
+		...(typeof raw.coverUrl === 'string' && raw.coverUrl !== '' ? { coverUrl: raw.coverUrl } : {}),
 	};
 }
 

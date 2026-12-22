@@ -47,6 +47,9 @@ export const CLASS_GAME_MAX_VIDEOS = 5;
 /** Longest single text (question, hint, paragraph, claim) a snapshot may carry. */
 export const CLASS_GAME_MAX_TEXT_LENGTH = 2000;
 
+/** AI cover pictures one plan may get in a calendar day (UTC); each costs a few cents. */
+export const CLASS_PLAN_COVERS_PER_DAY = 10;
+
 export const ClassPlanSchema = object({
 	planId: string(),
 	title: string(),
@@ -57,6 +60,16 @@ export const ClassPlanSchema = object({
 	removedAt: optional(number()),
 	/** The server began deleting the plan for good (ms); no lesson starts from it meanwhile. */
 	deletingAt: optional(number()),
+	/**
+	 * The AI picture on the plan's card (a Storage download URL). Written only by the
+	 * `classPlanCover` callable; the teacher's screens read it, students and the projector never do.
+	 */
+	coverUrl: optional(string()),
+	/** Storage object path of `coverUrl`, so the server can delete the file. Server-only. */
+	coverPath: optional(string()),
+	/** The UTC day ("2026-12-22") `coversToday` counts, and the pictures made that day. Server-only. */
+	coversDay: optional(string()),
+	coversToday: optional(number()),
 });
 export type ClassPlan = InferOutput<typeof ClassPlanSchema>;
 

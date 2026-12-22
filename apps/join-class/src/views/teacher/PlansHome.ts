@@ -12,6 +12,7 @@ import { buildRemoved, removedPlanning } from '@/lib/removedItems';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
 import { ConfirmDialog } from './ConfirmDialog';
 import { resetDeleteState, withoutDeleted } from './DeleteControl';
+import { resetCoverState } from './CoverControl';
 import { renderArchiveAnnouncer, resetArchiveState, withArchivedHere } from './ArchiveControl';
 import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
 import { filterLessons } from './homeHelpers';
@@ -139,6 +140,7 @@ export const PlansHome: m.Component = {
 		closeMenu();
 		resetPlanRename();
 		resetDeleteState();
+		resetCoverState();
 		resetArchiveSection();
 		const uid = getUserState().user?.uid;
 		if (!uid) return;

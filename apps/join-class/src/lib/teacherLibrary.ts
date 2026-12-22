@@ -3,6 +3,7 @@ import { subscribeToClassPlans } from './classPlans';
 import { subscribeToClassLessons, type ClassLessonEntry } from './joinSubscriptions';
 import type { Unsubscribe } from './firebase';
 import { createGamePlaces } from './needs/gamePlaces';
+import { setPlanCovers } from './planCovers';
 import { markPlanless } from './planTree';
 import { onBeforeSignOut } from './user';
 
@@ -57,6 +58,7 @@ function openShared(uid: string): SharedLibrary {
 			ready: plansReady && lessonsReady,
 		};
 		created.latest = library;
+		setPlanCovers(plans);
 		for (const callback of [...created.callbacks]) callback(library);
 	};
 	const places = createGamePlaces(emit);

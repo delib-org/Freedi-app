@@ -7,6 +7,7 @@ import { gamePathOf, planPathOf, startPathOf } from '@/lib/lessonLinks';
 import type { PlanRow } from '@/lib/planTree';
 import type { RemovalTarget } from '@/lib/removalTargets';
 import { renderArchive, wasArchivedHere } from './ArchiveControl';
+import { coverOf } from './CoverControl';
 import { renderCover } from './gameCover';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
 import { stateWords } from './PlanStateLine';
@@ -131,7 +132,7 @@ export function renderPlanCard(
 	);
 
 	return m('li.plan-row', { key: row.planId, 'data-plan': row.planId }, [
-		renderCover(facts?.kind ?? 'classic'),
+		renderCover(facts?.kind ?? 'classic', 'medium', coverOf(row.doc)),
 		m('.plan-row__body', [
 			renderTitle(row, href),
 			renderPlanChips(facts),
@@ -150,7 +151,11 @@ export function renderPlanCard(
 			]),
 		]),
 		row.doc
-			? renderPlanMenu(row.doc, { addsActivity: facts?.kind !== PLAN_KIND.needs, entries })
+			? renderPlanMenu(row.doc, {
+					addsActivity: facts?.kind !== PLAN_KIND.needs,
+					cover: true,
+					entries,
+				})
 			: null,
 	]);
 }
