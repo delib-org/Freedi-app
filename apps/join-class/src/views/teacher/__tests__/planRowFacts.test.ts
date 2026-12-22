@@ -3,7 +3,7 @@ import type { ClassGame } from '@freedi/shared-types';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
 import { goKeyOf } from '../LessonRow';
-import { planFactsOf } from '../planRowFacts';
+import { planFactsOf, playableGameIdOf } from '../planRowFacts';
 
 const game = (snapshot: ClassGame['snapshot'], removedAt?: number): ClassGame => ({
 	gameId: 'g',
@@ -72,5 +72,46 @@ describe('the main button of a game row', () => {
 		expect(goKeyOf({ stepIndex: 3, status: 'live', gameKind: 'needs' }, false)).toBe(
 			'teacher.row.open',
 		);
+	});
+});
+
+describe('a plan card that offers "משחק עם כיתה" (Trello 40exOw54)', () => {
+	const challenge = { key: 'q', text: 'איך נחלק את המגרש?', order: 0, classRole: 'challenge' };
+	const readyNeeds = (): ClassGame['snapshot'] => {
+		const base = needsSnapshot();
+
+		return {
+			...base,
+			questions: [challenge],
+			introVideos: [{ id: 'v', title: '', url: 'https://youtu.be/abc' }],
+			sideClaims: { a: 'כדורגל', b: 'משחקי קופסה' },
+			settings: { ...base.settings, sideQuestion: 'מה אתם מעדיפים?' },
+		};
+	};
+
+	it('offers the game of a ready needs plan', () => {
+		expect(playableGameIdOf('משחק', [game(readyNeeds())])).toBe('g');
+	});
+
+	it('offers nothing while a needs plan still lacks something', () => {
+		expect(playableGameIdOf('משחק', [game(needsSnapshot())])).toBeNull();
+	});
+
+	it("offers today's game once its question to solve is written", () => {
+		const blank = { ...challenge, text: '  ' };
+
+		expect(playableGameIdOf('משחק', [game({ ...emptySnapshot(), questions: [challenge] })])).toBe(
+			'g',
+		);
+		expect(playableGameIdOf('משחק', [game({ ...emptySnapshot(), questions: [blank] })])).toBeNull();
+		expect(playableGameIdOf('משחק', [game(emptySnapshot())])).toBeNull();
+	});
+
+	it('offers nothing with several games, an archived one, or none read yet', () => {
+		const second = { ...game(readyNeeds()), gameId: 'g2' };
+
+		expect(playableGameIdOf('משחק', [game(readyNeeds()), second])).toBeNull();
+		expect(playableGameIdOf('משחק', [game(readyNeeds(), 5)])).toBeNull();
+		expect(playableGameIdOf('משחק', undefined)).toBeNull();
 	});
 });
