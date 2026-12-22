@@ -15,9 +15,10 @@ export function clampTurnLength(seconds: number): number {
 /** Step to the next multiple of STEP_SECONDS, so 0:50 + 15 lands on 1:00, not 1:05. */
 export function stepTurnLength(seconds: number, direction: 1 | -1): number {
 	const base = clampTurnLength(seconds);
-	const snapped = direction === 1
-		? Math.floor(base / STEP_SECONDS) * STEP_SECONDS + STEP_SECONDS
-		: Math.ceil(base / STEP_SECONDS) * STEP_SECONDS - STEP_SECONDS;
+	const snapped =
+		direction === 1
+			? Math.floor(base / STEP_SECONDS) * STEP_SECONDS + STEP_SECONDS
+			: Math.ceil(base / STEP_SECONDS) * STEP_SECONDS - STEP_SECONDS;
 
 	return clampTurnLength(snapped);
 }

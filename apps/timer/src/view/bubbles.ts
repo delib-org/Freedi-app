@@ -18,7 +18,13 @@ function filmColors(): string[] {
 	const style = getComputedStyle(document.documentElement);
 	const read = (name: string): string => style.getPropertyValue(name).trim();
 
-	return [read('--bubble-blue'), read('--bubble-amber'), read('--bubble-brown'), read('--bubble-teal'), read('--bubble-deep-blue')];
+	return [
+		read('--bubble-blue'),
+		read('--bubble-amber'),
+		read('--bubble-brown'),
+		read('--bubble-teal'),
+		read('--bubble-deep-blue'),
+	];
 }
 
 function withAlpha(color: string, alpha: number): string {
@@ -51,7 +57,9 @@ function paintFilm(index: number, colors: string[]): HTMLCanvasElement {
 
 	if (fctx && 'createConicGradient' in fctx) {
 		const sweep = fctx.createConicGradient((index * Math.PI) / 2, c, c);
-		const order = colors.slice(index % colors.length).concat(colors.slice(0, index % colors.length));
+		const order = colors
+			.slice(index % colors.length)
+			.concat(colors.slice(0, index % colors.length));
 
 		order.forEach((color, i) => sweep.addColorStop(i / order.length, withAlpha(color, 0.9)));
 		sweep.addColorStop(1, withAlpha(order[0], 0.9));
@@ -107,7 +115,14 @@ function paintFilm(index: number, colors: string[]): HTMLCanvasElement {
 	ctx.fill();
 	ctx.restore();
 
-	const glint = ctx.createRadialGradient(c + r * 0.45, c + r * 0.5, 0, c + r * 0.45, c + r * 0.5, r * 0.16);
+	const glint = ctx.createRadialGradient(
+		c + r * 0.45,
+		c + r * 0.5,
+		0,
+		c + r * 0.45,
+		c + r * 0.5,
+		r * 0.16,
+	);
 
 	glint.addColorStop(0, 'rgba(255,255,255,0.45)');
 	glint.addColorStop(1, 'rgba(255,255,255,0)');

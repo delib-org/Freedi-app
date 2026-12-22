@@ -46,8 +46,9 @@ let context: AudioContext | null = null;
 function getContext(): AudioContext | null {
 	if (typeof window === 'undefined') return null;
 	try {
-		const Ctor = window.AudioContext
-			?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+		const Ctor =
+			window.AudioContext ??
+			(window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 
 		if (!Ctor) return null;
 		context ??= new Ctor();
@@ -156,7 +157,10 @@ export function playBip(volume: number): void {
 
 	master.gain.value = level;
 	master.connect(ctx.destination);
-	for (const [ratio, gain] of [[1, 1], [2, 0.12]] as const) {
+	for (const [ratio, gain] of [
+		[1, 1],
+		[2, 0.12],
+	] as const) {
 		const osc = ctx.createOscillator();
 		const env = ctx.createGain();
 

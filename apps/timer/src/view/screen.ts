@@ -50,7 +50,9 @@ export interface Screen {
 
 /** One fixed-width slot per character, so a narrow "1" does not shift the clock. */
 function clockGlyphs(clock: string): HTMLSpanElement[] {
-	return [...clock].map((char) => el('span', char === ':' ? 'timer__glyph timer__glyph--colon' : 'timer__glyph', char));
+	return [...clock].map((char) =>
+		el('span', char === ':' ? 'timer__glyph timer__glyph--colon' : 'timer__glyph', char),
+	);
 }
 
 function iconButton(className: string, paths: readonly string[]): HTMLButtonElement {
@@ -159,7 +161,18 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 	const hint = el('p', 'timer__hint');
 	const main = el('main', 'timer__main');
 
-	main.append(notice, phaseTag, status, dial, progress, presets, picker.root, actions, phasesBtn, hint);
+	main.append(
+		notice,
+		phaseTag,
+		status,
+		dial,
+		progress,
+		presets,
+		picker.root,
+		actions,
+		phasesBtn,
+		hint,
+	);
 
 	// The footer is not a link: a stray touch mid-turn must never leave the app.
 	const footer = el('footer', 'timer__footer');
@@ -209,7 +222,10 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 				// "10:00" needs a smaller size than "9:59" to fit the same width.
 				digits.dataset.wide = String(clock.length > 4);
 			}
-			digits.setAttribute('aria-label', isActive ? `${clock} · ${state === 'running' ? s.pause : s.resume}` : clock);
+			digits.setAttribute(
+				'aria-label',
+				isActive ? `${clock} · ${state === 'running' ? s.pause : s.resume}` : clock,
+			);
 			digits.tabIndex = isActive ? 0 : -1;
 
 			less.hidden = !isSet;
@@ -242,7 +258,8 @@ export function createScreen(handlers: ScreenHandlers): Screen {
 			nextBtn.hidden = state !== 'timeUp';
 			pauseBtn.hidden = !isActive;
 			pauseText.textContent = state === 'paused' ? s.resume : s.pause;
-			if (lastState !== state) pauseIcon.replaceChildren(icon(state === 'paused' ? ICONS.play : ICONS.pause));
+			if (lastState !== state)
+				pauseIcon.replaceChildren(icon(state === 'paused' ? ICONS.play : ICONS.pause));
 			resetBtn.hidden = !isActive;
 			resetText.textContent = s.reset;
 			changeBtn.textContent = s.changeTurnLength;
