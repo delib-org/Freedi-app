@@ -2,6 +2,7 @@ import m from 'mithril';
 import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { gamePathOf } from '@/lib/lessonLinks';
+import { coverUrlOfPlan } from '@/lib/planCovers';
 import { removalKey, type RemovalTarget } from '@/lib/removalTargets';
 import { archiveNow, isArchiveBusy, renderArchive, renderArchiveFailure } from './ArchiveControl';
 import { renderCover } from './gameCover';
@@ -21,7 +22,7 @@ export function renderActivityCard(
 	const edit = t('classPlan.edit');
 
 	return m('li.plan-row', { key: gameId, 'data-game': gameId }, [
-		renderCover(facts?.kind ?? 'classic'),
+		renderCover(facts?.kind ?? 'classic', 'medium', { url: coverUrlOfPlan(planId) }),
 		m('.plan-row__body', [
 			m(
 				'h2.plan-row__title',
