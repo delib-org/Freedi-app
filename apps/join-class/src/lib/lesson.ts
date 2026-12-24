@@ -10,19 +10,11 @@ import {
 import { db, doc, getDocs, collection, query, where, runTransaction, writeBatch } from './firebase';
 import type { DocumentReference } from './firebase';
 import { t } from './i18n';
-import {
-	getMainStatement,
-	getQuestion,
-	loadQuestion,
-	setMainStatementSetting,
-	setPowerFollowMe,
-	setQuestionSetting,
-} from './store';
+import { getMainStatement, getQuestion, loadQuestion, setQuestionSetting } from './store';
 import { markOpenedInClass, waitForCreatorSubscription } from './joinSubscriptions';
 import { getUserState } from './user';
-import { classEnterTableTalk, classResolveCode, classStartLesson } from './classroom/api';
-import { lockSidesAfterMove } from './classroom/sideLock';
-import { captureException } from '@/lib/sentry';
+import { classResolveCode, classStartLesson } from './classroom/api';
+import { moveToStep } from './lessonStepMove';
 import {
 	CLASS_CODES_COLLECTION,
 	LessonStep,
@@ -35,8 +27,6 @@ import {
 	normalizeHint,
 	planChallengeWrites,
 	planStepKeys,
-	planStepMove,
-	stepFollowMePath,
 	stepLabelKey,
 } from './lessonCore';
 
@@ -105,27 +95,7 @@ export async function setLessonStep(mainId: string, index: number): Promise<void
 	if (isLessonStanding(status)) {
 		throw new Error(`The lesson is ${status}: steps do not move`);
 	}
-	// Read before the write: a re-click on the step the lesson is already at must not reset the tables.
-	const previousKey = getLessonStep().key;
-	await setMainStatementSetting(mainId, {
-		statementSettings: { lessonPlan: planStepMove(index, status, Date.now(), steps) },
-	});
-	await setPowerFollowMe(mainId, stepFollowMePath(mainId, steps[index]));
-	if (steps[index] === 'tableTalk' && previousKey !== 'tableTalk') await resetTablesForTalk(mainId);
-	await lockSidesAfterMove(mainId, steps[index]);
-}
-
-/**
- * Entering Table talk (also by going back): the server gives every table doc a
- * clean start. The step itself is already written, so a failure here only leaves
- * the old leftovers on the table docs (the screens hide them); it never blocks the teacher.
- */
-async function resetTablesForTalk(mainId: string): Promise<void> {
-	try {
-		await classEnterTableTalk({ mainId });
-	} catch (err) {
-		captureException(err, { operation: 'lesson.resetTablesForTalk', mainId });
-	}
+	await moveToStep({ mainId, index, status, steps, previousKey: getLessonStep().key });
 }
 
 /** Set one sub-question's role. Prefer `setChallengeQuestion` for the challenge. */
@@ -294,15 +264,18 @@ export async function startLesson(input: {
 	gameId: string;
 	classId: string | null;
 	newMainId?: string;
-	/** The teacher's name for this lesson; the server falls back to "<game> עם <class>". */
-	lessonName?: string;
+	/** The name of a class of her own, with `classId` null (docs/ia/join-class-teacher-home.md 13). */
+	className?: string;
+	/** Added to the name the server composes, "<plan> - <class> - <extra>"; '' for none. */
+	extraTitle?: string;
 }): Promise<string> {
 	const res = await classStartLesson({
 		planId: input.planId,
 		gameId: input.gameId,
 		classId: input.classId,
 		newMainId: input.newMainId ?? getRandomUID(),
-		...(input.lessonName ? { lessonName: input.lessonName } : {}),
+		...(input.classId === null && input.className ? { className: input.className } : {}),
+		extraTitle: input.extraTitle ?? '',
 	});
 	await settleNewLesson(res.mainId);
 

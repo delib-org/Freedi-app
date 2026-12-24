@@ -154,20 +154,27 @@ const StageActivities: FC<StageActivitiesProps> = ({
 		}
 	};
 
-	const actionsFor = (item: StageActivityView): PopMenuItem[] => {
+	// Results and the live run are what a manager comes here for: buttons on the row.
+	const quickActionsFor = (item: StageActivityView): PopMenuItem[] => {
 		const studio = studioHrefsOf(item.ref, item.tool, processHref);
-		const admin = adminHrefOf(item.ref, item.tool, activityUrlResolver);
-		const menu: PopMenuItem[] = [];
+		const quick: PopMenuItem[] = [];
 		if (studio.run) {
-			menu.push({ id: 'run', label: t('Run'), onSelect: () => navigate(studio.run ?? '') });
+			quick.push({ id: 'run', label: t('Run'), onSelect: () => navigate(studio.run ?? '') });
 		}
 		if (studio.results) {
-			menu.push({
+			quick.push({
 				id: 'results',
 				label: t('Results'),
 				onSelect: () => navigate(studio.results ?? ''),
 			});
 		}
+
+		return quick;
+	};
+
+	const actionsFor = (item: StageActivityView): PopMenuItem[] => {
+		const admin = adminHrefOf(item.ref, item.tool, activityUrlResolver);
+		const menu: PopMenuItem[] = [];
 		if (admin) {
 			menu.push({
 				id: 'open',
@@ -263,6 +270,7 @@ const StageActivities: FC<StageActivitiesProps> = ({
 					loading={itemsLoading}
 					readOnly={!canManage}
 					actionsFor={actionsFor}
+					quickActionsFor={quickActionsFor}
 					onSelect={(id) => {
 						const item = items.find((candidate) => candidate.activityId === id);
 						if (item) openItem(item);

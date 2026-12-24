@@ -7,39 +7,17 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { authedFetch } from '@/lib/api/authedFetch';
 import { Survey } from '@/types/survey';
 import ExportModal from './ExportModal';
+import SurveyFunnelStats from './SurveyFunnelStats';
+import type { ParticipationStats } from '@/lib/firebase/surveys/surveyParticipation';
 import TopAgreementsPanel from './TopAgreementsPanel';
+import DemographicResults from './DemographicResults';
+import type { DemographicQuestionResult } from '@/lib/utils/demographicAggregation';
 import styles from './Admin.module.scss';
 
 interface QuestionResult {
   index: number;
   statementId: string;
   statement: string;
-}
-
-interface DemographicOptionCount {
-  option: string;
-  count: number;
-}
-
-interface DemographicQuestionResult {
-  userQuestionId: string;
-  question: string;
-  type: string;
-  totalResponses: number;
-  optionCounts?: DemographicOptionCount[];
-  numericStats?: {
-    min: number;
-    max: number;
-    average: number;
-  };
-}
-
-interface ParticipationStats {
-  totalEntered: number;
-  totalEvaluators: number;
-  totalSolutionAdders: number;
-  totalSolutions: number;
-  totalNotEngaged: number;
 }
 
 interface ResultsData {
@@ -70,7 +48,7 @@ const MAIN_APP_URL = process.env.NEXT_PUBLIC_MAIN_APP_URL || 'https://app.wizcol
  * Component to display survey results: questions and demographic data
  */
 export default function SurveyResults({ survey }: SurveyResultsProps) {
-  const { t } = useTranslation();
+  const { t, tWithParams, currentLanguage } = useTranslation();
   const router = useRouter();
   const { refreshToken } = useAuth();
   const [results, setResults] = useState<ResultsData | null>(null);
@@ -190,74 +168,6 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
 
   const hasQuestions = results.questions.length > 0;
   const hasDemographics = results.demographics.length > 0;
-  const hasEvaluatorDemographics = results.evaluatorDemographics?.length > 0;
-
-  function renderDemographicCards(data: DemographicQuestionResult[], keyPrefix: string) {
-    return (
-      <div className={styles.resultsDemographicsList}>
-        {data.map((dq) => (
-          <div key={`${keyPrefix}-${dq.userQuestionId}`} className={styles.resultsDemographicCard}>
-            <div className={styles.resultsDemographicHeader}>
-              <span className={styles.resultsDemographicQuestion}>{dq.question}</span>
-              <span className={styles.resultsDemographicType}>{dq.type}</span>
-            </div>
-            <div className={styles.resultsDemographicMeta}>
-              {t('totalResponses')}: {dq.totalResponses}
-            </div>
-
-            {dq.optionCounts && dq.optionCounts.length > 0 && (
-              <div className={styles.resultsBarChart}>
-                {dq.optionCounts.map((opt) => {
-                  const percentage =
-                    dq.totalResponses > 0
-                      ? Math.round((opt.count / dq.totalResponses) * 100)
-                      : 0;
-
-                  return (
-                    <div key={opt.option} className={styles.resultsBarRow}>
-                      <div className={styles.resultsBarLabel}>{opt.option}</div>
-                      <div className={styles.resultsBarTrack}>
-                        <div
-                          className={styles.resultsBarFill}
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-                      <div className={styles.resultsBarValue}>
-                        {opt.count} ({percentage}%)
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {dq.numericStats && (
-              <div className={styles.resultsNumericStats}>
-                <div className={styles.resultsNumericItem}>
-                  <span className={styles.resultsNumericLabel}>Min</span>
-                  <span className={styles.resultsNumericValue}>{dq.numericStats.min}</span>
-                </div>
-                <div className={styles.resultsNumericItem}>
-                  <span className={styles.resultsNumericLabel}>Max</span>
-                  <span className={styles.resultsNumericValue}>{dq.numericStats.max}</span>
-                </div>
-                <div className={styles.resultsNumericItem}>
-                  <span className={styles.resultsNumericLabel}>{t('average')}</span>
-                  <span className={styles.resultsNumericValue}>{dq.numericStats.average}</span>
-                </div>
-              </div>
-            )}
-
-            {['text', 'textarea'].includes(dq.type) && dq.totalResponses > 0 && (
-              <div className={styles.resultsTextCount}>
-                {dq.totalResponses} {t('responses')}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   const participation = results.participation;
 
@@ -275,6 +185,13 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
             {t('downloadData')}
           </button>
         </div>
+        {survey.liveSince !== undefined && (
+          <p className={styles.statsNote}>
+            {tWithParams('Counting participants from {{date}}', {
+              date: new Date(survey.liveSince).toLocaleDateString(currentLanguage),
+            })}
+          </p>
+        )}
         <div className={styles.participationStatsGrid}>
           <ParticipationStatCard
             value={participation?.totalEntered ?? 0}
@@ -303,6 +220,8 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
           />
         </div>
       </div>
+
+      {participation && <SurveyFunnelStats participation={participation} />}
 
       {/* Questions Section */}
       <div className={styles.resultsSection}>
@@ -334,20 +253,15 @@ export default function SurveyResults({ survey }: SurveyResultsProps) {
       {/* Top agreements per question (admin-only, stays inside MC) */}
       {hasQuestions && <TopAgreementsPanel surveyId={survey.surveyId} />}
 
-      {/* All Respondents Demographics */}
       {hasDemographics && (
-        <div className={styles.resultsSection}>
-          <h2 className={styles.resultsSectionTitle}>{t('demographicResults')}</h2>
-          {renderDemographicCards(results.demographics, 'all')}
-        </div>
-      )}
-
-      {/* Evaluators-Only Demographics */}
-      {hasEvaluatorDemographics && (
-        <div className={styles.resultsSection}>
-          <h2 className={styles.resultsSectionTitle}>{t('evaluatorDemographics')}</h2>
-          {renderDemographicCards(results.evaluatorDemographics, 'eval')}
-        </div>
+        <DemographicResults
+          everyone={results.demographics}
+          raters={results.evaluatorDemographics ?? []}
+          groupSizes={{
+            everyone: participation?.details?.participants,
+            raters: participation?.totalEvaluators,
+          }}
+        />
       )}
 
       {/* Email Subscribers Section */}

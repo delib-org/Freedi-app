@@ -4,10 +4,11 @@ import { Download, Users, FlaskConical, Sparkles } from 'lucide-react';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { creatorSelector } from '@/redux/creator/creatorSlice';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
-import { buildExportFile } from '@/utils/exportUtils';
+import { buildExportFile } from '@freedi/shared-utils';
 import { fetchFullExport } from '@/controllers/db/fullExport/fullExportController';
 import { exportPrivacyPreservingData } from '@/utils/privacyExportUtils';
 import { logError } from '@/utils/errorHandling';
+import { TIME } from '@/constants/common';
 import {
 	downloadResearchLogsAsJSON,
 	downloadResearchLogsByQuestionAsJSON,
@@ -28,6 +29,14 @@ interface ExportSettingsProps {
 	subStatements: Statement[];
 }
 
+const HALF_HOUR_MS = 30 * TIME.MINUTE;
+const HALF_HOUR_SECONDS = HALF_HOUR_MS / TIME.SECOND;
+
+/** A `datetime-local` value (the admin's own time zone) as epoch ms, on the half hour the server takes. */
+function toHalfHour(localDateTime: string): number {
+	return Math.round(new Date(localDateTime).getTime() / HALF_HOUR_MS) * HALF_HOUR_MS;
+}
+
 const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) => {
 	const { t } = useTranslation();
 	const creator = useAppSelector(creatorSelector);
@@ -45,6 +54,9 @@ const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) =
 
 	const [isResearchExporting, setIsResearchExporting] = useState(false);
 	const [isQuestionResearchExporting, setIsQuestionResearchExporting] = useState(false);
+
+	const [userDataExportError, setUserDataExportError] = useState<string | null>(null);
+	const [splitTime, setSplitTime] = useState('');
 
 	const [fullExportError, setFullExportError] = useState<string | null>(null);
 	const [exportedCount, setExportedCount] = useState<number | null>(null);
@@ -113,13 +125,17 @@ const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) =
 
 	async function handleUserDataExport(format: ExportFormat) {
 		setIsUserDataExporting((prev) => ({ ...prev, [format]: true }));
+		setUserDataExportError(null);
 		try {
 			// Prefer the server-side export: it reads every option and all raw
 			// per-user data with the Admin SDK, aggregates + k-anonymizes there, and
 			// returns only the anonymized result — so the option list is always
 			// complete and raw data never reaches the browser.
 			try {
-				const data = await fetchPrivacyExport({ statementId: statement.statementId });
+				const data = await fetchPrivacyExport({
+					statementId: statement.statementId,
+					...(splitTime ? { splitAt: toHalfHour(splitTime) } : {}),
+				});
 				downloadPrivacyExport(data, statement.statement, format);
 			} catch (serverError) {
 				// Fall back to the client-side path (e.g. if the function is
@@ -133,6 +149,7 @@ const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) =
 				await exportPrivacyPreservingData(statement, subStatements, format);
 			}
 		} catch (error) {
+			setUserDataExportError(t('Export failed'));
 			logError(error, {
 				operation: 'ExportSettings.handleUserDataExport',
 				statementId: statement.statementId,
@@ -170,7 +187,9 @@ const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) =
 				{t('Export Statement Data')}
 			</h4>
 			<p className={styles.sectionDescription}>
-				{t('Download this statement and its direct sub-statements with full metadata')}
+				{t(
+					'Download this statement and everything under it, sub-questions and their answers included',
+				)}
 			</p>
 			<div className={styles.exportButtons}>
 				<button
@@ -216,6 +235,15 @@ const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) =
 					'Export evaluation data with demographic breakdowns. Privacy is protected using k-anonymity - demographic details are only shown when 3+ users share the same characteristic.',
 				)}
 			</p>
+			<label className={styles.exportField}>
+				<span>{t('Count activity before and after this time (optional)')}</span>
+				<input
+					type="datetime-local"
+					step={HALF_HOUR_SECONDS}
+					value={splitTime}
+					onChange={(event) => setSplitTime(event.target.value)}
+				/>
+			</label>
 			<div className={styles.exportButtons}>
 				<button
 					type="button"
@@ -236,6 +264,11 @@ const ExportSettings: FC<ExportSettingsProps> = ({ statement, subStatements }) =
 					{isUserDataExporting.csv ? t('Exporting...') : t('Export CSV')}
 				</button>
 			</div>
+			{userDataExportError && (
+				<p className={styles.exportInfo} role="alert">
+					{userDataExportError}
+				</p>
+			)}
 			<p className={styles.exportInfo}>
 				{t('Includes evaluation counts, demographic breakdowns, and anonymized data')}
 			</p>

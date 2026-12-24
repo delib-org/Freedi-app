@@ -13,6 +13,9 @@
  *                   (status SENT) so the scheduled digest batches push/email.
  *  - NONE / muted → skip.
  *
+ * For a reply, the level on the question and a mute on the answer decide who
+ * hears it at all (`replyAudience`).
+ *
  *  - Above LARGE_QUESTION_SUBSCRIBER_THRESHOLD, a new answer keeps the in-app
  *    write but INSTANT push/email give way to one daily digest (largeQuestionDigest).
  *
@@ -46,12 +49,8 @@ import {
 	type PushRecipient,
 } from './resolvePushTokens';
 import { sendNotificationEmail } from './notificationEmail';
-import {
-	authorVetoesReplies,
-	isNewAnswer,
-	isReplyToAnswer,
-	vetoesNewAnswers,
-} from './answerNotifyGate';
+import { isNewAnswer, vetoesNewAnswers } from './answerNotifyGate';
+import { resolveReplyAudience } from './replyAudience';
 import { commitWritesInChunks, type PendingWrite } from './chunkedWrites';
 import { scheduleLargeQuestionDigest, shouldDigestInstead } from './largeQuestionDigest';
 import { loadSettings, loadSubscribers, resolveDelivery } from './subscriberDelivery';
@@ -86,21 +85,14 @@ export async function notifyStatementSubscribers(
 	parentStatement: Statement,
 	opts: NotifyOptions = {},
 ): Promise<void> {
-	const byUid = await loadSubscribers(db, statement.parentId, parentStatement);
+	const followers = await loadSubscribers(db, statement.parentId, parentStatement);
 
 	// The person's own choices for this question (above everything else except
 	// that mute/frequency still apply below): `false` is a veto on every channel.
 	const newAnswer = isNewAnswer(statement, parentStatement);
-	if (newAnswer) {
-		for (const [uid, channels] of byUid) {
-			if (vetoesNewAnswers(channels.sub)) byUid.delete(uid);
-		}
-	} else if (isReplyToAnswer(statement, parentStatement)) {
-		const authorUid = parentStatement.creator?.uid;
-		if (authorUid && byUid.has(authorUid) && (await authorVetoesReplies(parentStatement))) {
-			byUid.delete(authorUid);
-		}
-	}
+	const byUid = newAnswer
+		? new Map([...followers].filter(([, channels]) => !vetoesNewAnswers(channels.sub)))
+		: await resolveReplyAudience(db, statement, parentStatement, followers);
 
 	// Counted before the actor leaves, so one question always takes the same path
 	// whoever happens to answer.

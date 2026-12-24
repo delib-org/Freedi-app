@@ -12,6 +12,7 @@ export const mocks = {
 	store: { current: emptyStore() },
 	api: {
 		register: vi.fn(),
+		arrive: vi.fn(),
 		savePreferences: vi.fn(),
 		joinTable: vi.fn(),
 		cancelRegistration: vi.fn(),

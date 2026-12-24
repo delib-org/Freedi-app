@@ -207,4 +207,32 @@ describe('updateVote', () => {
 		expect(option('a')?.isVoted).toBe(false);
 		expect(option('b')?.isVoted).toBe(true);
 	});
+
+	it('counts votes for originals toward the combined answer that replaced them', async () => {
+		seedOption('c');
+		await castVote('u1', 'a');
+		await castVote('u2', 'b');
+		seedOption('ab', { isCluster: true, integratedOptions: ['a', 'b'] });
+		seedOption('topic', {
+			isCluster: true,
+			derivedByPipeline: 'topic-cluster',
+			integratedOptions: ['c'],
+		});
+
+		await castVote('u3', 'c');
+
+		expect(flagged()).toEqual(['ab']);
+		expect(question()?.topVotedOption).toMatchObject({ statementId: 'ab' });
+		expect(question()?.selections).toEqual({ a: 1, b: 1, c: 1 });
+	});
+
+	it('never names a hidden answer the leader', async () => {
+		await castVote('u1', 'a');
+		await castVote('u2', 'a');
+		seedOption('a', { hide: true, isVoted: true });
+
+		await castVote('u3', 'b');
+
+		expect(flagged()).toEqual(['b']);
+	});
 });

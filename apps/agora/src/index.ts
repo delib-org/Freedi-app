@@ -32,6 +32,7 @@ import { initInstallCapture } from './lib/install';
 import { getSessionState } from './lib/session';
 import { identitiesSubscribed } from './lib/teacherConsole';
 import { applyRememberedTheme } from './lib/theme';
+import { hashAddressOf } from './lib/legacyAccessLink';
 import { Home } from './views/Home';
 import { JoinSession } from './views/JoinSession';
 import { GameController } from './views/GameController';
@@ -53,6 +54,10 @@ applyRememberedTheme();
 // Before anything else async: the browser fires beforeinstallprompt once,
 // early, and the home-screen suggestion needs it stashed for later.
 initInstallCapture();
+
+// Sign-up links already sent as plain paths: rewritten before the router reads the address.
+const hashAddress = hashAddressOf(location.pathname, location.search, location.hash);
+if (hashAddress) history.replaceState(null, '', hashAddress);
 
 // Dedicated village deployments keep teacher and student navigation in this world.
 if (

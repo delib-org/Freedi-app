@@ -90,3 +90,40 @@ export {
 	youtubeThumbnailUrl,
 } from './youtube';
 export type { EmbedOptions, YoutubeParseFailure, YoutubeParseResult } from './youtube';
+
+// The three ways the apps rank one question's answers (Freedi, Mass Consensus, Join)
+export {
+	MC_RESULTS_LIMIT,
+	MIN_RATERS,
+	RESULTS_LENSES,
+	agreementScore,
+	areResultsHiddenFromParticipants,
+	bandOf,
+	defaultLensOf,
+	isResultsLens,
+	lensesAgree,
+	rankForLens,
+	ratedCountOf,
+	readingOf,
+	toDisplayScore,
+} from './resultsLenses';
+export type {
+	AgreementBand,
+	LensInput,
+	LensNote,
+	LensRanking,
+	QuestionReading,
+	RankedAnswer,
+	ResultsLens,
+} from './resultsLenses';
+
+// Export file builders (JSON/CSV + download), one copy for Main and Studio
+export {
+	PROPERTY_DOCUMENTATION,
+	buildExportFile,
+	createCSVExportFromRows,
+	createJSONExportFromRows,
+	downloadFile,
+	flattenObject,
+} from './exportFile';
+export type { ExportRows } from './exportFile';

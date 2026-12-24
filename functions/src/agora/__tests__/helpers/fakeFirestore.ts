@@ -1,7 +1,7 @@
 /**
  * A small in-memory Firestore for callable tests: docs, equality / `in`
  * queries, count(), limit(), batches, transactions (reads, getAll, set with
- * merge, update with dotted paths) and the three FieldValue sentinels the
+ * merge, update with dotted paths) and the FieldValue sentinels the
  * agora access code writes. Enough to run the real callable bodies end to end.
  */
 
@@ -10,7 +10,7 @@ export type DocData = Record<string, unknown>;
 export const store = new Map<string, DocData>();
 
 interface Sentinel {
-	__op: 'arrayUnion' | 'arrayRemove' | 'delete';
+	__op: 'arrayUnion' | 'arrayRemove' | 'delete' | 'increment';
 	values: unknown[];
 }
 
@@ -18,6 +18,7 @@ export const fakeFieldValue = {
 	arrayUnion: (...values: unknown[]): Sentinel => ({ __op: 'arrayUnion', values }),
 	arrayRemove: (...values: unknown[]): Sentinel => ({ __op: 'arrayRemove', values }),
 	delete: (): Sentinel => ({ __op: 'delete', values: [] }),
+	increment: (by: number): Sentinel => ({ __op: 'increment', values: [by] }),
 };
 
 function isSentinel(value: unknown): value is Sentinel {
@@ -43,6 +44,11 @@ function applyField(target: DocData, path: string, value: unknown): void {
 	}
 	if (value.__op === 'delete') {
 		delete node[leaf];
+
+		return;
+	}
+	if (value.__op === 'increment') {
+		node[leaf] = Number(node[leaf] ?? 0) + Number(value.values[0]);
 
 		return;
 	}

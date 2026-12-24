@@ -8,20 +8,25 @@ import SurveyShare from './SurveyShare';
 import SurveyStatusManager from './SurveyStatusManager';
 import SurveyResults from './SurveyResults';
 import SurveyAdminsPanel from './SurveyAdminsPanel';
+import SurveyNoAccess from './SurveyNoAccess';
 import { useSurveyAdmins } from '@/hooks/useSurveyAdmins';
+import type { SurveyEditTab } from './surveyEditTabs';
 
 interface SurveyEditViewProps {
   survey: Survey;
+  /** Tab to open first, so a link can lead straight to the results */
+  initialTab?: SurveyEditTab;
 }
-
-type Tab = 'share' | 'status' | 'edit' | 'results' | 'admins';
 
 /**
  * Survey edit view with tabs for sharing, status, and editing
  */
-export default function SurveyEditView({ survey: initialSurvey }: SurveyEditViewProps) {
+export default function SurveyEditView({
+  survey: initialSurvey,
+  initialTab = 'share',
+}: SurveyEditViewProps) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<Tab>('share');
+  const [activeTab, setActiveTab] = useState<SurveyEditTab>(initialTab);
   const [survey, setSurvey] = useState<Survey>(initialSurvey);
   // Resolves the caller's own access alongside the roster, so the tabs below
   // can hide what a view-only admin must not be offered.
@@ -33,7 +38,7 @@ export default function SurveyEditView({ survey: initialSurvey }: SurveyEditView
   // mounted, hidden, from then on.
   const [hasOpenedEditor, setHasOpenedEditor] = useState(false);
 
-  const selectTab = (tab: Tab) => {
+  const selectTab = (tab: SurveyEditTab) => {
     if (tab === 'edit') setHasOpenedEditor(true);
     setActiveTab(tab);
   };
@@ -72,6 +77,12 @@ export default function SurveyEditView({ survey: initialSurvey }: SurveyEditView
     cursor: 'pointer',
     fontWeight: 600,
   });
+
+  if (roster.hasNoAccess) return <SurveyNoAccess />;
+
+  // Nothing of the survey shows until we know the visitor may see it. A later
+  // roster refresh keeps `access`, so it never unmounts an open editor.
+  if (roster.isLoading && !roster.access) return <p role="status">{t('loading')}</p>;
 
   return (
     <div>

@@ -9,6 +9,7 @@ import type {
 	TablesChoicesResponse,
 } from '@freedi/shared-types';
 import { db } from '../db';
+import { seatingPool } from './arrival';
 import { aggregateChoices } from './choicesByTopic';
 import { MIN_REGISTRANTS_FOR_PREVIEW } from './constants';
 import {
@@ -48,12 +49,18 @@ export async function choicesByTopic(
 			'Choices by topic is for a mix; a free-seating session counts its topics',
 		);
 	}
-	const [topics, participants] = await Promise.all([
+	const [topics, everyone] = await Promise.all([
 		topicsQuery(firestore, sessionId).get(),
 		participantsQuery(firestore, sessionId).get(),
 	]);
 
-	if (participants.size < MIN_REGISTRANTS_FOR_PREVIEW) {
+	// The demand of the people who will be seated: those who arrived, once arrival opened.
+	const participants = seatingPool(
+		session,
+		everyone.docs.map((doc) => doc.data() as TableAssignmentParticipant),
+	);
+
+	if (participants.length < MIN_REGISTRANTS_FOR_PREVIEW) {
 		return { belowThreshold: true, minRegistrants: MIN_REGISTRANTS_FOR_PREVIEW };
 	}
 
@@ -61,7 +68,7 @@ export async function choicesByTopic(
 		sortTopics(topics.docs.map((doc) => doc.data() as TableAssignmentTopic)).map(
 			(topic) => topic.topicId,
 		),
-		participants.docs.map((doc) => (doc.data() as TableAssignmentParticipant).preferences ?? []),
+		participants.map((participant) => participant.preferences ?? []),
 	);
 }
 

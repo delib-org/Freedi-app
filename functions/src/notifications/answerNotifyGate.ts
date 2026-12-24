@@ -6,17 +6,15 @@
  * question. The choices live on their subscription to the QUESTION. `false`
  * vetoes that event on every channel; true or absent means no veto, so people
  * who were never asked keep today's behaviour. Master mute, app mute, snooze
- * and frequency are applied elsewhere and still win.
+ * and frequency are applied elsewhere and still win. The replies choice is
+ * applied in `replyAudience`, with the rest of what decides who hears a reply.
  */
 import {
-	Collections,
-	getStatementSubscriptionId,
+	questionNotifyLevelOf,
 	Statement,
 	StatementSubscription,
 	StatementType,
 } from '@freedi/shared-types';
-import { logger } from 'firebase-functions/v1';
-import { db } from '../index';
 
 /** An option added under a question. */
 export function isNewAnswer(statement: Statement, parent: Statement): boolean {
@@ -26,47 +24,24 @@ export function isNewAnswer(statement: Statement, parent: Statement): boolean {
 	);
 }
 
-/** A chat message under an answer (option). Discussion on the question itself is not one. */
-export function isReplyToAnswer(statement: Statement, parent: Statement): boolean {
-	return (
-		statement.statementType === StatementType.statement &&
-		parent.statementType === StatementType.option
-	);
-}
-
-/** The subscriber turned "new answers" off on this question. */
-export function vetoesNewAnswers(
-	sub: Pick<StatementSubscription, 'notifyOnNewAnswers'> | undefined,
-): boolean {
-	return sub?.notifyOnNewAnswers === false;
-}
-
 /**
- * Whether the answer's author turned "replies" off on the question the answer
- * belongs to. One read of the author's question subscription.
+ * The subscriber hears nothing about new answers on this question: they turned
+ * that off ("Everything" ignores it), or came in and never chose a level.
  */
-export async function authorVetoesReplies(answer: Statement): Promise<boolean> {
-	const authorUid = answer.creator?.uid;
-	if (!authorUid || !answer.parentId) return false;
+export function vetoesNewAnswers(
+	sub:
+		| Pick<
+				StatementSubscription,
+				| 'notifyOnNewAnswers'
+				| 'notifyOnAllReplies'
+				| 'notifyNotChosen'
+				| 'notificationFrequency'
+				| 'role'
+		  >
+		| undefined,
+): boolean {
+	if (!sub) return false;
+	if (questionNotifyLevelOf(sub) === undefined) return true;
 
-	const subId = getStatementSubscriptionId(answer.parentId, answer.creator);
-	if (!subId) return false;
-
-	try {
-		const snap = await db.collection(Collections.statementsSubscribe).doc(subId).get();
-		if (!snap.exists) return false;
-
-		return (snap.data() as StatementSubscription).notifyOnReplies === false;
-	} catch (error) {
-		// A failed read must not cost every other subscriber their notification:
-		// no veto, deliver as before.
-		logger.warn('Could not read the answer author choice; delivering anyway', {
-			userId: authorUid,
-			answerId: answer.statementId,
-			questionId: answer.parentId,
-			error: error instanceof Error ? error.message : String(error),
-		});
-
-		return false;
-	}
+	return sub.notifyOnNewAnswers === false && sub.notifyOnAllReplies !== true;
 }

@@ -1,25 +1,57 @@
 import m from 'mithril';
+import { CLASS_GAME_KIND } from '@freedi/shared-types';
 import { t, getLang } from '@/lib/i18n';
-import { classSetLessonStatus } from '@/lib/classroom/api';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
 import { statusChipOf } from './homeHelpers';
-import { captureException } from '@/lib/sentry';
-import { lessonRemovable } from '@/lib/removalTargets';
-import { renderRemove } from './RemoveControl';
+import type { RemovalTarget } from '@/lib/removalTargets';
+import { lessonWhatOf, whenOf } from '@/lib/teacherHomeLists';
+import { renderArchive, wasArchivedHere } from './ArchiveControl';
+import { icon } from './ConsoleIcon';
+import { renderLessonActionFailure, renderLessonActions } from './LessonActions';
 
 /**
- * One lesson (a game played with one class) as a row: its status chip and the one
- * action that fits ("לשיעור", or "פתיחה מחדש" when it ended). Used under a game on
- * the plan screen and in "פתוחים עכשיו" on the home.
+ * One lesson (a game played with one class) as a row (docs/ia/join-class-teacher-home.md 5, 9, 12):
+ * the class first, then what was played, when and its status. A lesson with no class leads with
+ * what was played; "בלי כיתה" follows as plain text. A current lesson (the home's "ממשיכים
+ * מכאן") is the same row drawn large, with a solid "המשך לשיעור". The whole row opens the lesson's
+ * console, whatever its status. Beside it sit the actions its state allows (pause or resume,
+ * start again, archive: IA 14), above the row's link. The class and the date carry an icon.
+ * Used on "כל המשחקים" and on the class screen.
  */
 
 const SENTINEL = '\u0001';
-const reopening = new Set<string>();
-const reopenErrors = new Set<string>();
+
+/**
+ * The main button's words: "פותחים את המשחק" for a game that waits to start, "המשך למשחק" for one
+ * that is being played, "לתוצאות" for a finished needs game, else "למשחק".
+ */
+export function goKeyOf(
+	entry: Pick<ClassLessonEntry, 'status' | 'gameKind' | 'stepIndex'>,
+	current: boolean,
+): string {
+	if (current) {
+		const waits = entry.status === 'live' && entry.stepIndex === 0;
+
+		return waits ? 'teacher.row.start' : 'teacher.row.continue';
+	}
+
+	return entry.status === 'ended' && entry.gameKind === CLASS_GAME_KIND.needs
+		? 'teacher.row.results'
+		: 'teacher.row.open';
+}
 
 /** Day and month in the teacher's language ("28.10", "10/28"). */
 export function shortDate(ms: number): string {
 	return new Date(ms).toLocaleDateString(getLang(), { day: 'numeric', month: 'numeric' });
+}
+
+/** "היום", "אתמול", or the date. */
+export function whenText(ms: number, now: number = Date.now()): string {
+	const when = whenOf(ms, now);
+	if (when.kind === 'today') return t('teacher.when.today');
+	if (when.kind === 'yesterday') return t('teacher.when.yesterday');
+
+	return shortDate(when.ms);
 }
 
 /** "ט׳2", or "בלי כיתה" for a lesson held with no class (and for old lessons). */
@@ -27,7 +59,7 @@ export function classLabelOf(entry: ClassLessonEntry): string {
 	return entry.link.className.trim() || t('teacher.lesson.class_none');
 }
 
-/** The name the teacher gave the lesson, or '' for an old lesson (shown as today). */
+/** The name the teacher gave the lesson, or '' for an old lesson. */
 export function givenNameOf(entry: ClassLessonEntry): string {
 	return entry.link.lessonName;
 }
@@ -39,7 +71,7 @@ export function rowAriaName(entry: ClassLessonEntry): string {
 
 /**
  * "{{name}} · {{date}}" with the name isolated, so an English name keeps its place in RTL.
- * The name is the one the teacher gave the lesson, else the class ("{{class}} · {{date}}").
+ * The name is the one the teacher gave the lesson, else the class. Used in the archive.
  */
 export function renderLessonName(entry: ClassLessonEntry): m.Children {
 	const [before, after = ''] = t('teacher.lesson.row', {
@@ -53,74 +85,90 @@ export function renderLessonName(entry: ClassLessonEntry): m.Children {
 export function renderChip(entry: ClassLessonEntry): m.Vnode {
 	const chip = statusChipOf(entry.status, entry.stepIndex);
 
-	return m('p.status-chip', { class: `status-chip--${chip.mark}` }, [
+	return m('span.status-chip', { class: `status-chip--${chip.mark}` }, [
 		m('span.status-mark', { class: `status-mark--${chip.mark}`, 'aria-hidden': 'true' }),
 		m('span', t(chip.key, { n: entry.stepIndex + 1, total: entry.stepCount })),
 	]);
 }
 
-async function handleReopen(id: string): Promise<void> {
-	if (reopening.has(id)) return;
-	reopening.add(id);
-	reopenErrors.delete(id);
-	m.redraw();
-	try {
-		await classSetLessonStatus({ mainId: id, action: 'reopen' });
-		m.route.set(`/t/${id}`);
-	} catch (err) {
-		captureException(err, { operation: 'lessonRow.reopen', mainId: id });
-		reopenErrors.add(id);
-	} finally {
-		reopening.delete(id);
-		m.redraw();
-	}
+export interface LessonRowOptions {
+	/** A line under the name: the plan it was played from. */
+	context?: m.Children;
+	/** Leave the class out (on the class's own screen). */
+	withoutClass?: boolean;
+	/** The row's DOM marker, kept for the e2e scripts (`data-open-now`, `data-lesson`). */
+	marker?: string;
 }
 
-/** "לשיעור" (or "פתיחה מחדש" for an ended lesson), with its hint and its retry. */
-export function renderLessonActions(entry: ClassLessonEntry, name: string): m.Children {
-	const label = (action: string): string => t('teacher.row.for', { action, name });
-	const ended = entry.status === 'ended';
-	const busy = reopening.has(entry.id);
-	const hintId = `reopen-hint-${entry.id}`;
+/** The done line of a lesson archived on this screen (with "החזרה"). */
+export function renderLessonArchive(entry: ClassLessonEntry): m.Children {
+	return renderArchive({ kind: 'lesson', mainId: entry.id }, rowAriaName(entry));
+}
 
-	return [
-		m('.teacher-home__row-actions', [
-			ended
-				? m(
-						'button.btn.btn--primary.btn--small',
-						{
-							type: 'button',
-							'data-action': 'reopen',
-							disabled: busy,
-							'aria-busy': busy ? 'true' : undefined,
-							'aria-describedby': hintId,
-							'aria-label': label(t('teacher.row.reopen')),
-							onclick: () => void handleReopen(entry.id),
-						},
-						busy ? t('console.busy_opening') : t('teacher.row.reopen'),
-					)
-				: m(
-						m.route.Link,
-						{
-							class: 'btn btn--primary btn--small',
-							href: `/t/${entry.id}`,
-							'data-action': 'open',
-							'aria-label': label(t('teacher.row.open')),
-						},
-						t('teacher.row.open'),
-					),
-			lessonRemovable(entry) ? renderRemove({ kind: 'lesson', mainId: entry.id }, name) : null,
+export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptions = {}): m.Vnode {
+	const target: RemovalTarget = { kind: 'lesson', mainId: entry.id };
+	const attrs = { key: entry.id, [`data-${options.marker ?? 'lesson'}`]: entry.id };
+	if (wasArchivedHere(target)) {
+		return m('li.teacher-home__row.lesson-row.lesson-row--done', attrs, renderLessonArchive(entry));
+	}
+	const what = lessonWhatOf(entry);
+	const showWhat = what !== '';
+	const name = rowAriaName(entry);
+	const hasClass = entry.link.className.trim() !== '';
+	// With no class the lesson's own name leads; "בלי כיתה" moves down beside the date.
+	const whatLeads = !hasClass && showWhat && !options.withoutClass;
+	const goKey = goKeyOf(entry, false);
+
+	return m('li.teacher-home__row.lesson-row', attrs, [
+		m('.lesson-row__main', [
+			m('h3.teacher-home__row-title.lesson-row__title', [
+				m(
+					m.route.Link,
+					{
+						class: 'lesson-row__link',
+						href: `/t/${entry.id}`,
+						'data-action': 'open',
+						'aria-label': t('teacher.row.for', {
+							action: t(goKey),
+							name,
+						}),
+					},
+					whatLeads
+						? m('bdi.lesson-row__class', { dir: 'auto' }, what)
+						: [
+								options.withoutClass
+									? null
+									: m('span.lesson-row__class', [
+											hasClass ? icon('users') : null,
+											m('bdi', { dir: 'auto' }, classLabelOf(entry)),
+										]),
+								showWhat ? m('bdi.lesson-row__what', { dir: 'auto' }, what) : null,
+							],
+				),
+			]),
+			m('p.lesson-row__meta', [
+				renderChip(entry),
+				m('span.lesson-row__when', [icon('calendar'), m('span', whenText(entry.createdAt))]),
+				whatLeads ? m('span.lesson-row__when', t('teacher.lesson.class_none')) : null,
+			]),
+			options.context ? m('p.lesson-row__context', options.context) : null,
 		]),
-		ended ? m('p.teacher-home__hint', { id: hintId }, t('teacher.row.reopen_hint')) : null,
-		reopenErrors.has(entry.id)
-			? m('.teacher-home__error', { role: 'alert' }, [
-					m('span', t('console.failed', { label: t('teacher.row.reopen') })),
-					m(
-						'button.btn.btn--tertiary.btn--small',
-						{ type: 'button', onclick: () => void handleReopen(entry.id) },
-						t('console.retry'),
-					),
-				])
-			: null,
-	];
+		m('.lesson-row__tools', [
+			// A second, real link to the same place: a press on the pill must open the lesson by
+			// itself. Hidden from the keyboard and screen readers, which use the row's named link.
+			m(
+				m.route.Link,
+				{
+					class: 'lesson-row__go',
+					href: `/t/${entry.id}`,
+					'data-action': 'go',
+					'aria-hidden': 'true',
+					tabindex: -1,
+				},
+				t(goKey),
+			),
+			renderLessonActions(entry, name),
+			renderLessonActionFailure(entry, name),
+		]),
+	]);
 }

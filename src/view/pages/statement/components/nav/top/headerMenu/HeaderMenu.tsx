@@ -48,8 +48,8 @@ interface HeaderMenuProps {
 	variant?: 'default' | 'tint';
 	/** When set, the menu has an "Open in Sign" row right after Share. */
 	signUrl?: string;
-	/** Extra rows appended to the menu (e.g. notification settings). */
-	extraItems?: ReactNode;
+	/** The notification choice for this screen, right after Share. */
+	notificationItem?: ReactNode;
 }
 
 const HeaderMenu: FC<HeaderMenuProps> = ({
@@ -72,9 +72,10 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 	isFollowMeActive,
 	variant = 'default',
 	signUrl,
-	extraItems,
+	notificationItem,
 }) => {
 	const [showLanguagePopover, setShowLanguagePopover] = useState(false);
+	const [showMaps, setShowMaps] = useState(false);
 	const languagePillRef = useRef<HTMLButtonElement>(null);
 	const languageRowRef = useRef<HTMLButtonElement>(null);
 
@@ -120,9 +121,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 				aria-expanded={showLanguagePopover}
 			>
 				<span className={styles.languageCurrent}>{currentLanguageName}</span>
-				<span
-					className={`${styles.languageChevron} ${showLanguagePopover ? styles['languageChevron--open'] : ''}`}
-				>
+				<span className={`${styles.chevron} ${showLanguagePopover ? styles['chevron--open'] : ''}`}>
 					<ChevronDown size={16} aria-hidden="true" />
 				</span>
 			</MenuOption>
@@ -143,6 +142,56 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 		onNavigateToScreen(screen);
 		setIsMenuOpen(false);
 	};
+
+	// The maps are one row; their list opens in place under it, like the language list.
+	const mapRows = (
+		<>
+			<MenuOption
+				label={t('Maps')}
+				icon={<MapIcon style={menuIconStyle} />}
+				onOptionClick={() => setShowMaps((prev) => !prev)}
+				aria-expanded={showMaps}
+			>
+				<span className={`${styles.chevron} ${showMaps ? styles['chevron--open'] : ''}`}>
+					<ChevronDown size={16} aria-hidden="true" />
+				</span>
+			</MenuOption>
+			{showMaps && (
+				<div className={styles.menuMaps} role="group" aria-label={t('Maps')}>
+					<MenuOption
+						label={t('Agreement Map')}
+						icon={<TriangleIcon style={menuIconStyle} />}
+						onOptionClick={() => handleNavigateToMap(Screen.agreementMap)}
+					/>
+					<MenuOption
+						label={t('Disagreement map')}
+						icon={<TriangleIcon style={menuIconStyle} />}
+						onOptionClick={() => handleNavigateToMap(Screen.polarizationIndex)}
+					/>
+					<MenuOption
+						label={t('Mind map')}
+						icon={<MapIcon style={menuIconStyle} />}
+						onOptionClick={() => handleNavigateToMap(Screen.mindMap)}
+					/>
+					<MenuOption
+						label={t('Topics map')}
+						icon={<MapIcon style={menuIconStyle} />}
+						onOptionClick={() => {
+							onNavigateToClusterMap();
+							setIsMenuOpen(false);
+						}}
+					/>
+					{statement.statementSettings?.enableSubQuestionsMap !== false && (
+						<MenuOption
+							label={t('Questions map')}
+							icon={<MapIcon style={menuIconStyle} />}
+							onOptionClick={() => handleNavigateToMap(Screen.subQuestionsMap)}
+						/>
+					)}
+				</div>
+			)}
+		</>
+	);
 
 	return (
 		<div
@@ -185,6 +234,7 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					icon={<ShareIcon style={menuIconStyle} />}
 					onOptionClick={onShare}
 				/>
+				{notificationItem}
 				{signUrl && (
 					<MenuOption
 						label={t('Open in Sign')}
@@ -193,41 +243,14 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 					/>
 				)}
 
-				<MenuOption
-					label={t('Agreement Map')}
-					icon={<TriangleIcon style={menuIconStyle} />}
-					onOptionClick={() => handleNavigateToMap(Screen.agreementMap)}
-				/>
-				<MenuOption
-					label={t('Disagreement map')}
-					icon={<TriangleIcon style={menuIconStyle} />}
-					onOptionClick={() => handleNavigateToMap(Screen.polarizationIndex)}
-				/>
-				<MenuOption
-					label={t('Mind map')}
-					icon={<MapIcon style={menuIconStyle} />}
-					onOptionClick={() => handleNavigateToMap(Screen.mindMap)}
-				/>
-				<MenuOption
-					label={t('Topics map')}
-					icon={<MapIcon style={menuIconStyle} />}
-					onOptionClick={() => {
-						onNavigateToClusterMap();
-						setIsMenuOpen(false);
-					}}
-				/>
-				{statement.statementSettings?.enableSubQuestionsMap !== false && (
-					<MenuOption
-						label={t('Questions map')}
-						icon={<MapIcon style={menuIconStyle} />}
-						onOptionClick={() => handleNavigateToMap(Screen.subQuestionsMap)}
-					/>
-				)}
+				{mapRows}
 
 				{isAdmin && (
 					<>
 						<MenuOption
-							label={isFollowMeActive ? t('Stop Follow Me') : t('Follow Me')}
+							label={
+								isFollowMeActive ? t('Stop bringing everyone') : t('Bring everyone to my screen')
+							}
 							icon={<FollowMe style={menuIconStyle} />}
 							onOptionClick={onFollowMe}
 						/>
@@ -248,7 +271,6 @@ const HeaderMenu: FC<HeaderMenuProps> = ({
 						/>
 					</>
 				)}
-				{extraItems}
 				{isTint && languageRow}
 			</Menu>
 

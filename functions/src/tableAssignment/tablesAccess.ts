@@ -130,16 +130,22 @@ export function previewBudgetRef(
 	firestore: Firestore,
 	sessionId: string,
 	answersHash: string,
+	trial = false,
 ): DocumentReference {
-	return firestore.collection(PREVIEW_BUDGETS_COLLECTION).doc(`${sessionId}_${answersHash}`);
+	const id = trial ? `${sessionId}_trial_${answersHash}` : `${sessionId}_${answersHash}`;
+
+	return firestore.collection(PREVIEW_BUDGETS_COLLECTION).doc(id);
 }
 
-/** The whole session's count, in the same collection: its id has no hash after it. */
+/** The whole session's count, in the same collection: its id has no hash after it. Trials count apart. */
 export function sessionPreviewBudgetRef(
 	firestore: Firestore,
 	sessionId: string,
+	trial = false,
 ): DocumentReference {
-	return firestore.collection(PREVIEW_BUDGETS_COLLECTION).doc(sessionId);
+	return firestore
+		.collection(PREVIEW_BUDGETS_COLLECTION)
+		.doc(trial ? `${sessionId}_trial` : sessionId);
 }
 
 export function previewBudgetsQuery(firestore: Firestore, sessionId: string): Query {

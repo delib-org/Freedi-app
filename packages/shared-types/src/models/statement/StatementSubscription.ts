@@ -35,13 +35,14 @@ export const StatementSubscriptionSchema = object({
 	topParentId: optional(string()),
 	tokens: optional(array(string())),
 	totalSubStatementsRead: optional(number()), // deprecated at 3/8/2024
-	lastReadTimestamp: optional(number()),
-	seenMessageCount: optional(number()), // the statement's descendantMessageCount when this person last opened it
+	lastReadTimestamp: optional(number()), // no longer written (2026-12); old records still carry it
+	seenMessageCount: optional(number()), // a top-level statement's descendantMessageCount when this person last opened it; below the top see readMarks
 	user: UserSchema || CreatorSchema,
 	getInAppNotification: optional(boolean()),
 	getEmailNotification: optional(boolean()),
 	getPushNotification: optional(boolean()),
 	coins: optional(number()), // In fair-Division, the coins the user has in this statement
+	inheritedFrom: optional(string()), // set on a host role copied from above: the space or question it came from
 	isDocument: optional(boolean()), // Marks this subscription as a Sign document for home page display
 	isBookmarked: optional(boolean()), // User bookmark for quick access filtering
 
@@ -55,6 +56,11 @@ export const StatementSubscriptionSchema = object({
 	// Absent also means "never asked", so today's behaviour continues.
 	notifyOnReplies: optional(boolean()), // replies in the chat on my answers to this question
 	notifyOnNewAnswers: optional(boolean()), // new answers added to this question
+	// "Everything" on a QUESTION: new answers and every reply in it; both choices above are then ignored.
+	notifyOnAllReplies: optional(boolean()),
+	// On a QUESTION: coming in created this record and the person has not chosen a level yet,
+	// so nothing is sent about the question itself. Any choice removes it; hosts ignore it.
+	notifyNotChosen: optional(boolean()),
 	notifyPromptClosedAt: optional(number()), // epoch-ms the first-answer prompt was closed; marks "asked"
 
 	// Join app — marks this subscription so the corresponding top-level

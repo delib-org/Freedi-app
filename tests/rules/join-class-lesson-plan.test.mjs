@@ -80,6 +80,13 @@ describe('join-class lesson plans and homes', () => {
 			await setDoc(doc(db, 'classPlans', PLAN), plan());
 			await setDoc(doc(db, 'classPlans', PLAN, 'games', GAME), game());
 			await setDoc(doc(db, 'classPlans', 'plan-other'), plan('plan-other', OTHER));
+			await setDoc(doc(db, 'classPlans', 'plan-cover'), {
+				...plan('plan-cover'),
+				coverUrl: 'https://example.test/cover.webp',
+				coverPath: 'classPlans/plan-cover/cover-ai-1.webp',
+				coversDay: '2026-12-22',
+				coversToday: 1,
+			});
 
 			await setDoc(doc(db, 'statements', HOME), {
 				statementId: HOME,
@@ -215,6 +222,35 @@ describe('join-class lesson plans and homes', () => {
 			await assertFails(updateDoc(doc(as(OTHER), 'classPlans', PLAN), { removedAt: T0 + 7 }));
 			await assertFails(
 				updateDoc(doc(as(OTHER), 'classPlans', PLAN, 'games', GAME), { removedAt: T0 + 7 }),
+			);
+		});
+	});
+
+	describe('classPlans: the AI cover is the server\'s', () => {
+		it('lets the owner rename and archive a plan that has a picture', async () => {
+			const ref = doc(as(OWNER), 'classPlans', 'plan-cover');
+			await assertSucceeds(updateDoc(ref, { title: 'Renamed', lastUpdate: T0 + 2 }));
+			await assertSucceeds(updateDoc(ref, { removedAt: T0 + 3, lastUpdate: T0 + 3 }));
+		});
+
+		it('refuses a client that sets, changes or removes the picture or its counter', async () => {
+			const withCover = doc(as(OWNER), 'classPlans', 'plan-cover');
+			await assertFails(updateDoc(withCover, { coverUrl: 'https://evil.test/x.png' }));
+			await assertFails(updateDoc(withCover, { coverUrl: deleteField() }));
+			await assertFails(updateDoc(withCover, { coverPath: 'classPlans/other/x.webp' }));
+			await assertFails(updateDoc(withCover, { coversToday: 0 }));
+			await assertFails(updateDoc(withCover, { coversDay: '2020-01-01' }));
+			const without = doc(as(OWNER), 'classPlans', PLAN);
+			await assertFails(updateDoc(without, { coverUrl: 'https://evil.test/x.png' }));
+			await assertFails(updateDoc(without, { coversToday: 0 }));
+		});
+
+		it('refuses a client that creates a plan with a picture', async () => {
+			await assertFails(
+				setDoc(doc(as(OWNER), 'classPlans', 'plan-fresh-cover'), {
+					...plan('plan-fresh-cover'),
+					coverUrl: 'https://evil.test/x.png',
+				}),
 			);
 		});
 	});

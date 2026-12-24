@@ -6,6 +6,7 @@ import { useTranslation } from '@freedi/shared-i18n/next';
 import { SurveyWithQuestions } from '@/types/survey';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { logError } from '@/lib/utils/errorHandling';
+import { readStorage } from '@/lib/utils/safeStorage';
 import { getVisibleCompletionMessage } from '@/lib/utils/completionMessage';
 import ExplanationPageBody from './ExplanationPageBody';
 import WizColAttribution from '../shared/WizColAttribution';
@@ -70,7 +71,7 @@ export default function SurveyComplete({ survey }: SurveyCompleteProps) {
   // Load stats from localStorage
   useEffect(() => {
     const storageKey = `survey_progress_${survey.surveyId}`;
-    const stored = localStorage.getItem(storageKey);
+    const stored = readStorage(storageKey);
 
     if (stored) {
       try {

@@ -1,0 +1,79 @@
+@use '@freedi/shared-styles/mixins' as *;
+
+// Content first: the question and its sentences; the controls sit under them, small.
+
+.question {
+	@include card-base;
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+	scroll-margin-block-start: var(--space-lg);
+}
+
+.title {
+	margin: 0;
+	font-size: var(--font-size-md);
+	font-weight: 600;
+	color: var(--text-title);
+	overflow-wrap: anywhere;
+}
+
+.notes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	font-size: var(--font-size-xs);
+	color: var(--text-meta);
+
+	p {
+		margin: 0;
+	}
+
+	&:empty {
+		display: none;
+	}
+}
+
+.empty {
+	margin: 0;
+	font-size: var(--font-size-sm);
+	color: var(--text-meta);
+}
+
+.group {
+	margin: var(--space-sm) 0 0;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	color: var(--text-title);
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+}
+
+.search {
+	min-block-size: 2.75rem;
+	padding-inline: var(--space-md);
+	border: 1px solid var(--border-light);
+	border-radius: var(--radius-pill);
+	background: var(--card-default);
+	color: var(--text-body);
+	font: inherit;
+	font-size: var(--font-size-sm);
+}
+
+.more {
+	align-self: flex-start;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--btn-primary);
+	font: inherit;
+	font-size: var(--font-size-sm);
+	text-decoration: underline;
+	cursor: pointer;
+}

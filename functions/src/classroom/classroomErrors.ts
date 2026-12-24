@@ -37,6 +37,18 @@ export type ClassroomErrorReason =
 	| 'already-moved'
 	/** A running, paused or open lesson cannot be removed from the teacher's lists. */
 	| 'lesson-running'
+	/** A needs game whose plan still lacks something it cannot start without. */
+	| 'plan-not-ready'
+	/** Permanent delete (classDeleteRemoved): the item is not on the removed list yet. */
+	| 'not-removed'
+	/** Permanent delete: a plan or game that still has lessons. */
+	| 'has-lessons'
+	/** Permanent delete: an old lesson (no plan link) cannot be deleted for good. */
+	| 'not-deletable'
+	/** Forced delete of a plan: another teacher made a lesson from it. */
+	| 'others-lessons'
+	/** A lesson (or plan, game) whose permanent delete has begun cannot be restored or started. */
+	| 'being-deleted'
 	/** Proposals pen: someone else took it first / the table is not writing / not the pen holder / already sent. */
 	| 'pen-taken'
 	| 'not-writing'
@@ -44,6 +56,10 @@ export type ClassroomErrorReason =
 	| 'already-written'
 	/** The lesson's tables come from its registration (classCopySeating), not from a deal. */
 	| 'registration-connected'
+	/** classPlanCover: the day's pictures for this plan are used up / the question cannot be illustrated / no image key. */
+	| 'cover-limit'
+	| 'cover-refused'
+	| 'not-configured'
 	| ClassRegistrationErrorReason;
 
 /**

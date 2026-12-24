@@ -24,6 +24,10 @@ export function isLastStretch(remainingMs: number, turnMs: number): boolean {
 }
 
 /** True on the one frame where a running turn enters its last stretch: the moment to bip. */
-export function enteredLastStretch(previousMs: number, remainingMs: number, turnMs: number): boolean {
+export function enteredLastStretch(
+	previousMs: number,
+	remainingMs: number,
+	turnMs: number,
+): boolean {
 	return !isLastStretch(previousMs, turnMs) && isLastStretch(remainingMs, turnMs);
 }

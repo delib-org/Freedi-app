@@ -51,9 +51,14 @@ export {
 // Stats
 export {
   getBatchSurveyStats,
+  hasFlowEngagement,
+  isCountedParticipant,
   getSurveyStats,
 } from './surveyStats';
 export type { SurveyStatsOptions, SurveyStatsResult, QuestionFunnelItem } from './surveyStats';
+
+export { computeParticipation } from './surveyParticipation';
+export type { ParticipationStats, QuestionActivity } from './surveyParticipation';
 
 // Progress tracking
 export {
@@ -118,6 +123,7 @@ export {
   unmarkRetroactiveTestData,
   getRetroactiveTestDataCounts,
 } from './surveyTestData';
+export { releaseTestParticipant, releaseTestParticipantById } from './releaseTestParticipant';
 export type {
   TestDataCounts,
   ClearTestDataResult,

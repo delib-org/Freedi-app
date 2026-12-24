@@ -2,6 +2,9 @@ import type { ClassPlan } from '@freedi/shared-types';
 import { subscribeToClassPlans } from './classPlans';
 import { subscribeToClassLessons, type ClassLessonEntry } from './joinSubscriptions';
 import type { Unsubscribe } from './firebase';
+import { createGamePlaces } from './needs/gamePlaces';
+import { setPlanCovers } from './planCovers';
+import { markPlanless } from './planTree';
 import { onBeforeSignOut } from './user';
 
 /**
@@ -49,10 +52,16 @@ function openShared(uid: string): SharedLibrary {
 		lingerTimer: null,
 	};
 	const emit = (): void => {
-		const library: TeacherLibrary = { plans, lessons, ready: plansReady && lessonsReady };
+		const library: TeacherLibrary = {
+			plans,
+			lessons: markPlanless(places.placed(lessons), plans),
+			ready: plansReady && lessonsReady,
+		};
 		created.latest = library;
+		setPlanCovers(plans);
 		for (const callback of [...created.callbacks]) callback(library);
 	};
+	const places = createGamePlaces(emit);
 	const stopPlans = subscribeToClassPlans(uid, (next) => {
 		plans = next;
 		plansReady = true;
@@ -61,6 +70,7 @@ function openShared(uid: string): SharedLibrary {
 	const stopLessons = subscribeToClassLessons(uid, (next) => {
 		lessons = next;
 		lessonsReady = true;
+		places.follow(next);
 		emit();
 	});
 	// Signing out cannot wait for the last screen to leave and the linger to end.
@@ -71,6 +81,7 @@ function openShared(uid: string): SharedLibrary {
 		stopSignOutWatch();
 		stopPlans();
 		stopLessons();
+		places.stop();
 	};
 
 	return created;

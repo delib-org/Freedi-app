@@ -1,3 +1,4 @@
+import '@/styles/confirm-dialog.scss';
 import m from 'mithril';
 import { t } from '@/lib/i18n';
 

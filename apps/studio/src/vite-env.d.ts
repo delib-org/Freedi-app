@@ -11,7 +11,6 @@ interface ImportMetaEnv {
 	readonly VITE_MASS_CONSENSUS_URL: string;
 	readonly VITE_SIGN_APP_URL: string;
 	readonly VITE_JOIN_APP_URL: string;
-	readonly VITE_AGORA_APP_URL?: string;
 	readonly VITE_TABLES_APP_URL?: string;
 	readonly VITE_CLASS_APP_URL?: string;
 	readonly VITE_USE_EMULATORS: string;

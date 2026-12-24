@@ -22,7 +22,9 @@ jest.mock('@/lib/utils/logger', () => ({
   },
 }));
 
-import { getSurveyStats } from '../surveyStats';
+import { getBatchSurveyStats, getSurveyStats } from '../surveyStats';
+
+const SURVEY = { surveyId: 's1', creatorId: 'maker' };
 
 interface ProgressDocData {
   surveyId: string;
@@ -33,6 +35,7 @@ interface ProgressDocData {
   isTestData?: boolean;
   hasViewedOpeningSlide?: boolean;
   enteredAt?: number;
+  startedAt?: number;
 }
 
 function makeDoc(data: ProgressDocData) {
@@ -58,7 +61,7 @@ describe('getSurveyStats - entry tracking', () => {
       { surveyId: 's1', userId: 'u3', completedQuestionIds: ['q1'], isCompleted: true },
     ]);
 
-    const stats = await getSurveyStats('s1');
+    const stats = await getSurveyStats(SURVEY);
 
     expect(stats.enteredCount).toBe(3);
     expect(stats.responseCount).toBe(2);
@@ -72,7 +75,7 @@ describe('getSurveyStats - entry tracking', () => {
       { surveyId: 's1', userId: 'u2', currentQuestionIndex: 2 },
     ]);
 
-    const stats = await getSurveyStats('s1');
+    const stats = await getSurveyStats(SURVEY);
 
     expect(stats.responseCount).toBe(2);
   });
@@ -84,14 +87,80 @@ describe('getSurveyStats - entry tracking', () => {
       { surveyId: 's1', userId: 'u3', enteredAt: 1, isTestData: true },
     ]);
 
-    const liveStats = await getSurveyStats('s1');
+    const liveStats = await getSurveyStats(SURVEY);
     expect(liveStats.enteredCount).toBe(1);
     expect(liveStats.responseCount).toBe(1);
     expect(liveStats.completionCount).toBe(0);
 
-    const allStats = await getSurveyStats('s1', { includeTestData: true });
+    const allStats = await getSurveyStats(SURVEY, { includeTestData: true });
     expect(allStats.enteredCount).toBe(3);
     expect(allStats.responseCount).toBe(2);
     expect(allStats.completionCount).toBe(1);
+  });
+});
+
+describe('getBatchSurveyStats - test data', () => {
+  it('reports test responses next to the real count instead of hiding them', async () => {
+    mockProgressDocs([
+      { surveyId: 's1', userId: 'u1', completedQuestionIds: ['q1'] },
+      { surveyId: 's1', userId: 'u2', completedQuestionIds: ['q1'], isTestData: true },
+      { surveyId: 's1', userId: 'u3', isCompleted: true, isTestData: true },
+      // Landed in test mode but never did anything
+      { surveyId: 's1', userId: 'u4', currentQuestionIndex: 0, isTestData: true },
+    ]);
+
+    const { s1 } = await getBatchSurveyStats([SURVEY]);
+
+    expect(s1).toEqual({
+      responseCount: 1,
+      completionCount: 0,
+      completionRate: 0,
+      testResponseCount: 2,
+    });
+  });
+});
+
+describe('the survey creator', () => {
+  const docs: ProgressDocData[] = [
+    { surveyId: 's1', userId: 'maker', completedQuestionIds: ['q1'], isCompleted: true },
+    { surveyId: 's1', userId: 'u1', completedQuestionIds: ['q1'] },
+    { surveyId: 's1', userId: 'u2', completedQuestionIds: [], enteredAt: 1 },
+  ];
+
+  it('is not counted in the survey list', async () => {
+    mockProgressDocs(docs);
+
+    const { s1 } = await getBatchSurveyStats([SURVEY]);
+
+    expect(s1).toEqual({ responseCount: 1, completionCount: 0, completionRate: 0 });
+  });
+
+  it('is not counted in the status tab, whose funnel is measured from everyone who entered', async () => {
+    mockProgressDocs(docs);
+    mockWhere.mockReturnValueOnce({ get: mockGet }).mockReturnValueOnce({
+      select: () => ({
+        get: async () => ({ docs: [{ userId: 'maker' }, { userId: 'u1' }].map((d) => ({ data: () => d })) }),
+      }),
+    });
+
+    const stats = await getSurveyStats(SURVEY, {}, [{ id: 'q1', text: 'Q' }]);
+
+    expect(stats).toMatchObject({ enteredCount: 2, responseCount: 1, completionCount: 0 });
+    expect(stats.questionFunnel).toEqual([
+      { questionId: 'q1', questionText: 'Q', usersEvaluated: 1, percentage: 50 },
+    ]);
+  });
+});
+
+describe('the pilot', () => {
+  it('is not counted once the survey has a liveSince', async () => {
+    mockProgressDocs([
+      { surveyId: 's1', userId: 'pilot', completedQuestionIds: ['q1'], startedAt: 99 },
+      { surveyId: 's1', userId: 'resident', completedQuestionIds: ['q1'], startedAt: 100 },
+    ]);
+    const survey = { ...SURVEY, liveSince: 100 };
+
+    expect(await getSurveyStats(survey)).toMatchObject({ enteredCount: 1, responseCount: 1 });
+    expect((await getBatchSurveyStats([survey])).s1.responseCount).toBe(1);
   });
 });

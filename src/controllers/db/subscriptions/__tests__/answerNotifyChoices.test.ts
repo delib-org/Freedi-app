@@ -11,6 +11,7 @@ const permission = jest.fn();
 const callOrder: string[] = [];
 
 jest.mock('firebase/firestore', () => ({
+	deleteField: () => 'DELETED',
 	getDoc: (...a: unknown[]) => getDocMock(...a),
 	updateDoc: (...a: unknown[]) => updateDocMock(...a),
 }));
@@ -37,6 +38,10 @@ jest.mock('@/services/notificationService', () => ({
 	},
 }));
 jest.mock('@/utils/errorHandling', () => ({ logError: jest.fn() }));
+jest.mock('@/utils/firestorePersistenceFallback', () => ({ guardUnsubscribe: (u: unknown) => u }));
+jest.mock('@/controllers/utils/subscribeWhenAuthenticated', () => ({
+	subscribeWhenAuthenticated: jest.fn(),
+}));
 
 import {
 	markAnswerPromptClosed,
@@ -92,7 +97,8 @@ describe('answerNotifyChoices', () => {
 	});
 
 	describe('markAnswerPromptClosed (dismiss)', () => {
-		it('writes the marker only: no choices, no permission request', async () => {
+		it('on an existing record writes the marker only: no choices, no permission request', async () => {
+			getDocMock.mockResolvedValue(snap({ statementId: 'q1' }));
 			await markAnswerPromptClosed(question, creator);
 			const [ref, data] = questionWrites()[0];
 			expect(ref.id).toBe('u1--q1');
@@ -102,10 +108,22 @@ describe('answerNotifyChoices', () => {
 			expect(requestPermission).not.toHaveBeenCalled();
 		});
 
+		it('with no earlier record says nothing was chosen, so "Not now" starts nothing', async () => {
+			getDocMock.mockResolvedValue(snap());
+			await markAnswerPromptClosed(question, creator);
+			expect(questionWrites()[0][1]).toMatchObject({
+				notifyNotChosen: true,
+				notifyPromptClosedAt: 1000,
+			});
+		});
+
 		it('updates the existing document (the create helper returns early when it exists)', async () => {
 			await markAnswerPromptClosed(question, creator);
 			expect(setStatementSubscriptionToDBMock).toHaveBeenCalledWith(
-				expect.objectContaining({ statement: question, creator }),
+				expect.objectContaining({
+					statement: question,
+					creator: expect.objectContaining({ uid: 'u1' }),
+				}),
 			);
 			expect(updateDocMock).toHaveBeenCalled();
 		});

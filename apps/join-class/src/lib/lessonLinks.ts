@@ -14,6 +14,11 @@ export interface LessonLink {
 	className: string;
 	/** The name the teacher gave the lesson when starting it; '' for old lessons. */
 	lessonName: string;
+	/**
+	 * The extra title inside a name the server composed ("<plan> - <class> - <extra>"), '' when
+	 * she added none; null when the name was not composed (an older lesson's free text).
+	 */
+	extraTitle: string | null;
 	/** True for a lesson with no `classLesson`. */
 	legacy: boolean;
 }
@@ -27,6 +32,7 @@ export function linkOf(lesson: Pick<Statement, 'statementId' | 'statementSetting
 			classId: null,
 			className: '',
 			lessonName: '',
+			extraTitle: null,
 			legacy: true,
 		};
 	}
@@ -37,6 +43,7 @@ export function linkOf(lesson: Pick<Statement, 'statementId' | 'statementSetting
 		classId: link.classId ?? null,
 		className: link.className ?? '',
 		lessonName: link.lessonName?.trim() ?? '',
+		extraTitle: typeof link.extraTitle === 'string' ? link.extraTitle.trim() : null,
 		legacy: false,
 	};
 }
@@ -51,6 +58,14 @@ export function lessonNameOf(
 	return linkOf(lesson).lessonName || lesson.statement;
 }
 
+/**
+ * The class a lesson is held with, as the teacher bar names it: trimmed; '' for a lesson with
+ * no class and for an old lesson (the bar then says "no class").
+ */
+export function classNameOf(lesson: Pick<Statement, 'statementId' | 'statementSettings'>): string {
+	return linkOf(lesson).className.trim();
+}
+
 /** The plan screen (the console's and the game screen's back target). */
 export function planPathOf(planId: string): string {
 	return `/t/plans/${planId}`;
@@ -59,4 +74,14 @@ export function planPathOf(planId: string): string {
 /** The game screen. */
 export function gamePathOf(planId: string, gameId: string): string {
 	return `/t/plans/${planId}/games/${gameId}`;
+}
+
+/** One class's lessons (docs/ia/join-class-teacher-home.md 4); `__none` for lessons with no class. */
+export function classPathOf(classId: string): string {
+	return `/t/classes/${encodeURIComponent(classId)}`;
+}
+
+/** "משחקים" with "עם איזו כיתה משחקים?" open for this activity: the one way from planning to playing. */
+export function startPathOf(planId: string, gameId: string): string {
+	return `/t?start=${planId}&game=${gameId}`;
 }

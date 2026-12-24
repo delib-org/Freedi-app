@@ -215,9 +215,9 @@ describe('join-class: reading a lesson\'s subscriptions (Trello sN881XCU)', () =
 			}
 		});
 
-		it('a lesson whose creator is named only by creator.uid (as the server\'s isCreatorOf)', async () => {
-			await assertSucceeds(roster(OLD_TEACHER, OLD_LESSON));
-			await assertSucceeds(getDoc(docOf(OLD_TEACHER, `${S1}--${OLD_LESSON}`)));
+		it('a creator map alone makes nobody the teacher: only creatorId counts (Trello nByIxR1y)', async () => {
+			await assertFails(roster(OLD_TEACHER, OLD_LESSON));
+			await assertFails(getDoc(docOf(OLD_TEACHER, `${S1}--${OLD_LESSON}`)));
 			await assertFails(roster(OLD_TEACHER, LESSON));
 			await assertFails(roster(STRANGER, OLD_LESSON));
 		});

@@ -10,8 +10,14 @@ import {
 } from '@freedi/shared-types';
 import { db } from '../db';
 import { logError } from '../utils/errorHandling';
+import { levelsUpToContainer } from '../utils/nearestContainer';
 
-export type StatementAdminSource = 'creator' | 'subscription' | 'topSubscription' | 'organization';
+export type StatementAdminSource =
+	| 'creator'
+	| 'subscription'
+	| 'topSubscription'
+	| 'levelAbove'
+	| 'organization';
 
 export interface StatementAdminResult {
 	via: StatementAdminSource;
@@ -30,6 +36,16 @@ async function hasAdminSubscription(uid: string, statementId: string): Promise<b
 	const role = (snap.data() as Partial<StatementSubscription> | undefined)?.role;
 
 	return !!role && ADMIN_ROLES.includes(role);
+}
+
+/** An answer or a message holds no host records: its hosts are those of the levels above it. */
+async function isAdminOfLevelAbove(uid: string, statement: Statement): Promise<boolean> {
+	const levels = await levelsUpToContainer(db, statement);
+	for (const levelId of levels) {
+		if (await hasAdminSubscription(uid, levelId)) return true;
+	}
+
+	return false;
 }
 
 async function resolveOrganizationId(statement: Statement): Promise<string | undefined> {
@@ -61,7 +77,9 @@ async function isOrganizationAdmin(uid: string, organizationId: string): Promise
  *   1. `statement.creatorId === uid`
  *   2. admin/creator subscription on the statement itself
  *   3. admin/creator subscription on `statement.topParentId`
- *   4. org owner/admin membership when the top statement has `organizationId`
+ *   4. for an answer, a message or a paragraph: admin/creator subscription on a
+ *      level above it, up to and including its nearest question or space
+ *   5. org owner/admin membership when the top statement has `organizationId`
  */
 export async function findStatementAdminSource(
 	uid: string,
@@ -80,6 +98,8 @@ export async function findStatementAdminSource(
 	) {
 		return 'topSubscription';
 	}
+
+	if (await isAdminOfLevelAbove(uid, statement)) return 'levelAbove';
 
 	const organizationId = await resolveOrganizationId(statement);
 	if (organizationId && (await isOrganizationAdmin(uid, organizationId))) return 'organization';

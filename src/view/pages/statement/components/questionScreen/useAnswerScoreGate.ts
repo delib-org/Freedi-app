@@ -29,6 +29,7 @@ import {
 } from './canSeeScore';
 import { countRated, rankableAnswers } from './resultsLogic';
 import { AnswerScoreGateContext } from './answerScoreGateContext';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 export interface AnswerScoreGate {
 	canSee: boolean;
@@ -50,7 +51,7 @@ const ANSWER_COUNT_ON_A_CARD = 1;
 /** The viewer's standing on one question: redux only, cheap enough to run per card. */
 function useScoreViewerFacts(question: Statement | undefined): ScoreViewerFacts {
 	const creator = useAppSelector(creatorSelector);
-	const questionRole = useAppSelector(statementSubscriptionSelector(question?.statementId))?.role;
+	const questionRole = useHostRole(question?.statementId);
 	const topRole = useAppSelector(
 		statementSubscriptionSelector(question?.topParentId ?? question?.statementId),
 	)?.role;

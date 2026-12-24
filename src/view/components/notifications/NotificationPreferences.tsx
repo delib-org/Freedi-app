@@ -1,230 +1,103 @@
-import React, { useEffect, useState } from 'react';
-import styles from './notificationPreferences.module.scss';
-import { updateNotificationPreferences } from '@/controllers/db/subscriptions/setSubscriptions';
-import { getStatementSubscriptionId } from '@/controllers/general/helpers';
-import { getAuth } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { DB } from '@/controllers/db/config';
-import { Collections, StatementSubscription } from '@freedi/shared-types';
-import { notificationService } from '@/services/notificationService';
-import BellIcon from '@/assets/icons/bellIcon.svg?react';
-import MailIcon from '@/assets/icons/bellIcon.svg?react';
-import PhoneIcon from '@/assets/icons/bellIcon.svg?react';
-import { logError } from '@/utils/errorHandling';
-import { useSelector } from 'react-redux';
-import { StatementType } from '@freedi/shared-types';
-import { statementSelector } from '@/redux/statements/statementsSlice';
+import { FC } from 'react';
+import {
+	NotificationFrequency,
+	QuestionNotifyLevel,
+	questionNotifyLevelOf,
+	Statement,
+	StatementSubscription,
+	StatementType,
+} from '@freedi/shared-types';
+import InlineNote from '@/view/components/atomic/atoms/InlineNote/InlineNote';
+import { setAnswerNotifyChoice } from '@/controllers/db/subscriptions/answerNotifyChoices';
+import {
+	setNotifyChannel,
+	setQuestionNotifyLevel,
+} from '@/controllers/db/subscriptions/followAndMute';
+import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
-import AnswerNotifyChoices from './answerNotifyPrompt/AnswerNotifyChoices';
+import { creatorSelector } from '@/redux/creator/creatorSlice';
+import ChannelChoice from './ChannelChoice';
+import QuestionLevelChoice from './QuestionLevelChoice';
+import styles from './notificationPreferences.module.scss';
+
+/** How each level reads on the record, to show it while it is being saved. */
+const LEVEL_FIELDS: Record<QuestionNotifyLevel, Partial<StatementSubscription>> = {
+	[QuestionNotifyLevel.everything]: {
+		notifyNotChosen: undefined,
+		notifyOnAllReplies: true,
+		notificationFrequency: undefined,
+	},
+	[QuestionNotifyLevel.normal]: {
+		notifyNotChosen: undefined,
+		notifyOnAllReplies: undefined,
+		notificationFrequency: undefined,
+	},
+	[QuestionNotifyLevel.quiet]: {
+		notifyNotChosen: undefined,
+		notificationFrequency: NotificationFrequency.NONE,
+	},
+};
 
 interface NotificationPreferencesProps {
-	statementId: string;
-}
-
-interface PreferencesState {
-	getInAppNotification: boolean;
-	getEmailNotification: boolean;
-	getPushNotification: boolean;
+	statement: Statement;
+	/** The person's own record: undefined while loading, null when there is none. */
+	record: StatementSubscription | null | undefined;
+	hasFailed: boolean;
+	save: (fields: Partial<StatementSubscription>, saving: Promise<void>) => void;
 }
 
 /**
- * Component that allows users to manage their notification preferences for a statement
+ * The notification panel of a question (what, then how) or a space (how only).
+ * Saved at once. IA: docs/ia/main-follow-and-mute.md.
  */
-const NotificationPreferences: React.FC<NotificationPreferencesProps> = ({ statementId }) => {
+const NotificationPreferences: FC<NotificationPreferencesProps> = ({
+	statement,
+	record,
+	hasFailed,
+	save,
+}) => {
 	const { t } = useTranslation();
-	const statement = useSelector(statementSelector(statementId));
-	const isQuestion = statement?.statementType === StatementType.question;
-	const [preferences, setPreferences] = useState<PreferencesState>({
-		getInAppNotification: true,
-		getEmailNotification: false,
-		getPushNotification: false,
-	});
-	const [isLoading, setIsLoading] = useState<boolean>(true);
-	const [isSaving, setIsSaving] = useState<boolean>(false);
-	const [hasNotificationPermission, setHasNotificationPermission] = useState<boolean>(false);
+	const creator = useAppSelector(creatorSelector);
 
-	useEffect(() => {
-		// Check notification permission
-		const permission = notificationService.safeGetPermission();
-		setHasNotificationPermission(permission === 'granted');
-
-		// Load current preferences
-		const loadPreferences = async () => {
-			try {
-				setIsLoading(true);
-				const auth = getAuth();
-
-				if (!auth.currentUser) {
-					setIsLoading(false);
-
-					return;
-				}
-
-				const subscriptionId = getStatementSubscriptionId(statementId, auth.currentUser.uid);
-				if (!subscriptionId) {
-					setIsLoading(false);
-
-					return;
-				}
-
-				const docRef = doc(DB, Collections.statementsSubscribe, subscriptionId);
-				const docSnap = await getDoc(docRef);
-
-				if (docSnap.exists()) {
-					const data = docSnap.data() as StatementSubscription;
-					setPreferences({
-						getInAppNotification: data.getInAppNotification ?? true,
-						getEmailNotification: data.getEmailNotification ?? false,
-						getPushNotification: data.getPushNotification ?? false,
-					});
-				}
-
-				setIsLoading(false);
-			} catch (error) {
-				const err = error as { code?: string };
-				setIsLoading(false);
-				if (err?.code === 'permission-denied') return;
-				logError(error, {
-					operation: 'notifications.NotificationPreferences.loadPreferences',
-					metadata: { message: 'Error loading notification preferences:' },
-				});
-			}
-		};
-
-		loadPreferences();
-	}, [statementId]);
-
-	const handlePreferenceChange = async (key: keyof PreferencesState, value: boolean) => {
-		try {
-			setIsSaving(true);
-			const auth = getAuth();
-
-			if (!auth.currentUser) {
-				setIsSaving(false);
-
-				return;
-			}
-
-			// Update local state
-			const newPreferences = { ...preferences, [key]: value };
-			setPreferences(newPreferences);
-
-			// Update in database
-			await updateNotificationPreferences(statementId, auth.currentUser.uid, {
-				[key]: value,
-			});
-
-			// If enabling push notifications, add the FCM token to the subscription
-			if (key === 'getPushNotification' && value === true) {
-				const token = notificationService.getToken();
-				if (token) {
-					await notificationService.registerForStatementNotifications(
-						auth.currentUser.uid,
-						token,
-						statementId,
-					);
-					console.info('[NotificationPreferences] Added FCM token to subscription');
-				} else {
-					console.info(
-						'[NotificationPreferences] No FCM token available, will sync on next initialization',
-					);
-				}
-			}
-
-			setIsSaving(false);
-		} catch (error) {
-			logError(error, {
-				operation: 'notifications.NotificationPreferences.unknown',
-				metadata: { message: 'Error updating notification preference:' },
-			});
-			// Revert on error
-			setPreferences(preferences);
-			setIsSaving(false);
-		}
-	};
-
-	if (isLoading) {
-		return (
-			<div className="notification-preferences loading">
-				<span>{t('Loading preferences...')}</span>
-			</div>
-		);
+	if (!creator) return null;
+	if (record === undefined) {
+		return <p className={styles.notificationPreferences}>{t('Loading preferences...')}</p>;
 	}
+
+	const isQuestion = statement.statementType === StatementType.question;
+	const level = isQuestion ? questionNotifyLevelOf(record) : undefined;
+	const hasChosen = !isQuestion || level !== undefined;
 
 	return (
 		<div className={styles.notificationPreferences}>
-			<h3>{t('Notification settings')}</h3>
-			{isQuestion && <AnswerNotifyChoices questionId={statementId} />}
-			<h4 className={styles.sectionTitle}>{t('How to notify me')}</h4>
-
-			<div className={styles.preferenceItem}>
-				<div className={styles.preferenceInfo}>
-					<BellIcon className={styles.icon} />
-					<div>
-						<h4>{t('In-App Notifications')}</h4>
-						<p>{t("See notifications when you're using the app")}</p>
-					</div>
-				</div>
-				<label className={styles.switch}>
-					<input
-						type="checkbox"
-						checked={preferences.getInAppNotification}
-						onChange={(e) => handlePreferenceChange('getInAppNotification', e.target.checked)}
-						disabled={isSaving}
-					/>
-					<span className={styles.slider}></span>
-				</label>
-			</div>
-
-			<div className={styles.preferenceItem}>
-				<div className={styles.preferenceInfo}>
-					<PhoneIcon className={styles.icon} />
-					<div>
-						<h4>{t('Push Notifications')}</h4>
-						<p>{t('Get notified on all your devices even when the app is closed')}</p>
-						{!hasNotificationPermission && preferences.getPushNotification && (
-							<p className={styles.warningText}>
-								⚠️ {t('Browser notifications must be enabled first')}
-							</p>
-						)}
-					</div>
-				</div>
-				<label className={styles.switch}>
-					<input
-						type="checkbox"
-						checked={preferences.getPushNotification}
-						onChange={(e) => handlePreferenceChange('getPushNotification', e.target.checked)}
-						disabled={isSaving || (!hasNotificationPermission && !preferences.getPushNotification)}
-						title={
-							!hasNotificationPermission && !preferences.getPushNotification
-								? t('Please enable browser notifications first')
-								: ''
-						}
-					/>
-					<span className={styles.slider}></span>
-				</label>
-			</div>
-
-			<div className={styles.preferenceItem}>
-				<div className={styles.preferenceInfo}>
-					<MailIcon className={styles.icon} />
-					<div>
-						<h4>{t('Email Notifications')}</h4>
-						<p>{t('Receive updates via email')}</p>
-					</div>
-				</div>
-				<label className={styles.switch}>
-					<input
-						type="checkbox"
-						checked={preferences.getEmailNotification}
-						onChange={(e) => handlePreferenceChange('getEmailNotification', e.target.checked)}
-						disabled={isSaving}
-					/>
-					<span className={styles.slider}></span>
-				</label>
-			</div>
-
-			{isSaving && <p className={styles.savingIndicator}>{t('Saving...')}</p>}
+			{isQuestion && (
+				<QuestionLevelChoice
+					level={level}
+					newAnswers={record?.notifyOnNewAnswers !== false}
+					repliesToMine={record?.notifyOnReplies !== false}
+					onLevel={(next) =>
+						save(LEVEL_FIELDS[next], setQuestionNotifyLevel(statement, creator, next, record))
+					}
+					onTick={(key, value) =>
+						save({ [key]: value }, setAnswerNotifyChoice(statement, creator, key, value))
+					}
+				/>
+			)}
+			{statement.statementType === StatementType.group && (
+				<p className={styles.caption}>{t('notify.space.scope')}</p>
+			)}
+			<ChannelChoice
+				creator={creator}
+				record={record}
+				isOff={!hasChosen}
+				warnWhenAllOff={hasChosen && level !== QuestionNotifyLevel.quiet}
+				onChannel={(channel, on) =>
+					save({ [channel]: on }, setNotifyChannel(statement, creator, channel, on))
+				}
+			/>
+			{hasFailed && (
+				<InlineNote variant="error">{t('Could not save. Please try again.')}</InlineNote>
+			)}
 		</div>
 	);
 };

@@ -2,7 +2,7 @@
 // into ../es.ts, so they ship in the same locale chunk.
 
 const look: Record<string, string> = {
-	'console.look.label': 'Aspecto de la clase',
+	'console.look.label': 'Aspecto del juego',
 	'console.look.game': 'Lúdico',
 	'console.look.solid': 'Sobrio',
 	'console.look.help':

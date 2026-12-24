@@ -1,7 +1,7 @@
 import m from 'mithril';
 
 /**
- * Small line icons for the teacher console (24 grid, stroke = currentColor).
+ * Small line icons for the teacher's screens (24 grid, stroke = currentColor).
  * Decorative: the label next to each icon carries the meaning. Inline SVG is
  * not mirrored by the browser in RTL, so the play triangle keeps its direction.
  */
@@ -18,7 +18,18 @@ export type ConsoleIconName =
 	| 'ballot'
 	| 'shuffle'
 	| 'reset'
-	| 'home';
+	| 'home'
+	| 'archive'
+	| 'trash'
+	| 'more'
+	| 'plus'
+	| 'pencil'
+	| 'users'
+	| 'calendar'
+	| 'listChecks'
+	| 'book'
+	| 'sparkles'
+	| 'imageOff';
 
 interface ShapeSpec {
 	tag: 'path' | 'rect';
@@ -61,7 +72,50 @@ const SHAPES: Record<ConsoleIconName, readonly ShapeSpec[]> = {
 		path('M10 21v-6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v6'),
 	],
 	reset: [path('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'), path('M3 3v5h5')],
+	archive: [
+		rect('2', '3', '20', '5'),
+		path('M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'),
+		path('M10 12h4'),
+	],
+	trash: [
+		path('M3 6h18'),
+		path('M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2'),
+		path('M5.5 6 6.4 20a1 1 0 0 0 1 1h9.2a1 1 0 0 0 1-1L18.5 6'),
+		path('M10 11v5'),
+		path('M14 11v5'),
+	],
+	more: [path('M5 12h.01'), path('M12 12h.01'), path('M19 12h.01')],
+	plus: [path('M12 5v14'), path('M5 12h14')],
+	pencil: [path('M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z'), path('m14.5 7.5 3 3')],
+	users: [
+		path('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'),
+		path('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
+		path('M22 21v-2a4 4 0 0 0-3-3.87'),
+		path('M16 3.13a4 4 0 0 1 0 7.75'),
+	],
+	calendar: [rect('3', '5', '18', '16', '2'), path('M3 10h18'), path('M8 3v4'), path('M16 3v4')],
+	book: [
+		path('M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z'),
+		path('M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'),
+	],
+	sparkles: [
+		path('M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z'),
+		path('M19 15v4'),
+		path('M17 17h4'),
+	],
+	imageOff: [
+		rect('3', '3', '18', '18', '2'),
+		path('m21 15-5-5L5 21'),
+		path('M9 8h.01'),
+		path('m3 3 18 18'),
+	],
+	listChecks: [path('m3 7 2 2 4-4'), path('m3 17 2 2 4-4'), path('M13 7h8'), path('M13 17h8')],
 };
+
+/** An icon beside a word, as the children of a button or link: the word carries the meaning. */
+export function iconLabel(name: ConsoleIconName, label: string): m.Children {
+	return [icon(name), m('span', label)];
+}
 
 export function icon(name: ConsoleIconName): m.Vnode {
 	return m(

@@ -51,7 +51,9 @@ export function createPhasePicker(onPick: (index: number) => void): PhasePicker 
 				});
 				root.replaceChildren(...buttons);
 			}
-			buttons.forEach((item, index) => item.setAttribute('aria-pressed', String(index === selected)));
+			buttons.forEach((item, index) =>
+				item.setAttribute('aria-pressed', String(index === selected)),
+			);
 		},
 	};
 }

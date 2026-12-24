@@ -44,6 +44,8 @@ const Evaluation: FC<EvaluationProps> = ({
 	try {
 		if (!parentStatement) return <>{footerSlot}</>;
 
+		// Every card-style evaluation puts the host's footer slot between its circles and chips.
+		const isCompactCard = compact && variant === 'card';
 		const isSelectionFunction = !!statement.evaluation?.selectionFunction;
 		const shouldDisplayScore = scoreGate.canSee && !isSelectionFunction;
 		const showRevealHint = scoreGate.showRevealHint && !isSelectionFunction;
@@ -69,8 +71,10 @@ const Evaluation: FC<EvaluationProps> = ({
 								showRevealHint={showRevealHint}
 								enableEvaluation={enableEvaluation}
 								variant={variant}
+								compact={isCompactCard}
+								footerSlot={footerSlot}
 							/>
-							{footerSlot}
+							{!isCompactCard && footerSlot}
 						</>
 					);
 				case 'range':
@@ -91,8 +95,10 @@ const Evaluation: FC<EvaluationProps> = ({
 								statement={statement}
 								enableEvaluation={enableEvaluation}
 								variant={variant}
+								compact={isCompactCard}
+								footerSlot={footerSlot}
 							/>
-							{footerSlot}
+							{!isCompactCard && footerSlot}
 						</>
 					);
 				case 'like-dislike':
@@ -105,8 +111,10 @@ const Evaluation: FC<EvaluationProps> = ({
 								showRevealHint={showRevealHint}
 								enableEvaluation={enableEvaluation}
 								variant={variant}
+								compact={isCompactCard}
+								footerSlot={footerSlot}
 							/>
-							{footerSlot}
+							{!isCompactCard && footerSlot}
 						</>
 					);
 			}
@@ -134,8 +142,10 @@ const Evaluation: FC<EvaluationProps> = ({
 					showRevealHint={showRevealHint}
 					enableEvaluation={enableEvaluation}
 					variant={variant}
+					compact={isCompactCard}
+					footerSlot={footerSlot}
 				/>
-				{footerSlot}
+				{!isCompactCard && footerSlot}
 			</>
 		);
 	} catch (error) {

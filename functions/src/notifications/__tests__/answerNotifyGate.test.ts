@@ -1,10 +1,9 @@
-import { StatementType, type Statement, type StatementSubscription } from '@freedi/shared-types';
+import { StatementType, Role, Statement, type StatementSubscription } from '@freedi/shared-types';
 
 /** In-memory Firestore stand-in: subscriptions are queryable by statementId + channel flag. */
 const subscriptions: Record<string, Partial<StatementSubscription>> = {};
 const written: Array<{ id: string; data: Record<string, unknown> }> = [];
 let docReads: string[] = [];
-let failSubscriptionReads = false;
 
 jest.mock('../../index', () => {
 	const makeQuery = (filters: Array<[string, unknown]>) => ({
@@ -24,9 +23,6 @@ jest.mock('../../index', () => {
 					id,
 					get: async () => {
 						docReads.push(`${collection}/${id}`);
-						if (failSubscriptionReads && collection === 'statementsSubscribe') {
-							throw new Error('unavailable');
-						}
 						const data = collection === 'statementsSubscribe' ? subscriptions[id] : undefined;
 
 						return { exists: !!data, data: () => data };
@@ -55,7 +51,7 @@ jest.mock('../notificationEmail', () => ({ sendNotificationEmail: jest.fn(async 
 jest.mock('../../model/questionTypeDefaults', () => ({ getDefaultQuestionType: () => 'simple' }));
 
 import { notifyStatementSubscribers } from '../notifyStatementSubscribers';
-import { authorVetoesReplies, isNewAnswer, isReplyToAnswer } from '../answerNotifyGate';
+import { isNewAnswer } from '../answerNotifyGate';
 
 const creator = (uid: string) => ({ uid, displayName: uid, email: '', photoURL: '' });
 
@@ -90,7 +86,6 @@ beforeEach(() => {
 	Object.keys(subscriptions).forEach((k) => delete subscriptions[k]);
 	written.length = 0;
 	docReads = [];
-	failSubscriptionReads = false;
 });
 
 const recipients = (): string[] => written.map((w) => String(w.data.userId)).sort();
@@ -98,13 +93,12 @@ const subscriptionReads = (): string[] =>
 	docReads.filter((r) => r.startsWith('statementsSubscribe/'));
 
 describe('answer notification gate', () => {
-	it('classifies new answers and replies', () => {
+	it('tells a new answer from a message', () => {
 		expect(isNewAnswer(answer, question)).toBe(true);
 		const reply = stmt('r1', 'a1', StatementType.statement, 'bob');
-		expect(isReplyToAnswer(reply, answer)).toBe(true);
+		expect(isNewAnswer(reply, answer)).toBe(false);
 		const discussion = stmt('d1', 'q1', StatementType.statement, 'bob');
 		expect(isNewAnswer(discussion, question)).toBe(false);
-		expect(isReplyToAnswer(discussion, question)).toBe(false);
 	});
 
 	describe('new answer', () => {
@@ -114,6 +108,19 @@ describe('answer notification gate', () => {
 			sub('dave', 'q1'); // never asked: absent means no veto
 			await notifyStatementSubscribers(answer, question);
 			expect(recipients()).toEqual(['carol', 'dave']);
+		});
+
+		it('reaches someone on Everything whose old new-answers choice is false', async () => {
+			sub('bob', 'q1', { notifyOnNewAnswers: false, notifyOnAllReplies: true });
+			await notifyStatementSubscribers(answer, question);
+			expect(recipients()).toEqual(['bob']);
+		});
+
+		it('skips someone who only came in, but not a host', async () => {
+			sub('bob', 'q1', { notifyNotChosen: true });
+			sub('dana', 'q1', { notifyNotChosen: true, role: Role.admin });
+			await notifyStatementSubscribers(answer, question);
+			expect(recipients()).toEqual(['dana']);
 		});
 
 		it('is not vetoed by the replies choice', async () => {
@@ -135,66 +142,22 @@ describe('answer notification gate', () => {
 		});
 	});
 
-	describe('reply to an answer', () => {
-		const reply = stmt('r1', 'a1', StatementType.statement, 'bob');
-
-		it('skips the author when their replies choice on the question is false', async () => {
-			sub('alice', 'a1');
-			sub('carol', 'a1');
-			sub('alice', 'q1', { notifyOnReplies: false });
-			await notifyStatementSubscribers(reply, answer);
-			expect(recipients()).toEqual(['carol']); // other subscribers unaffected
-			expect(subscriptionReads()).toContain('statementsSubscribe/alice--q1');
-		});
-
-		it('notifies the author when replies is true or absent', async () => {
-			sub('alice', 'a1');
-			sub('alice', 'q1', { notifyOnReplies: true });
-			await notifyStatementSubscribers(reply, answer);
-			expect(recipients()).toEqual(['alice']);
-
-			written.length = 0;
-			delete subscriptions['alice--q1'];
-			await notifyStatementSubscribers(reply, answer);
-			expect(recipients()).toEqual(['alice']);
-		});
-
-		it('is not vetoed by the new-answers choice', async () => {
-			sub('alice', 'a1');
-			sub('alice', 'q1', { notifyOnNewAnswers: false });
-			await notifyStatementSubscribers(reply, answer);
-			expect(recipients()).toEqual(['alice']);
-		});
-
-		it('a failed author read is no veto: everyone is still notified', async () => {
-			sub('alice', 'a1');
-			sub('carol', 'a1');
-			sub('alice', 'q1', { notifyOnReplies: false });
-			failSubscriptionReads = true;
-			await notifyStatementSubscribers(reply, answer);
-			expect(recipients()).toEqual(['alice', 'carol']);
-		});
-
-		it('keeps the reply trigger type', async () => {
-			sub('alice', 'a1');
-			await notifyStatementSubscribers(reply, answer);
-			expect(written[0].data.triggerType).toBe('statement_reply');
-		});
-	});
-
 	describe('discussion on the question itself', () => {
+		it('skips someone who only came in', async () => {
+			sub('bob', 'q1', { notifyNotChosen: true });
+			await notifyStatementSubscribers(
+				stmt('d1', 'q1', StatementType.statement, 'carol'),
+				question,
+			);
+			expect(recipients()).toEqual([]);
+		});
+
 		it('is never gated, whatever the choices say', async () => {
 			sub('bob', 'q1', { notifyOnReplies: false, notifyOnNewAnswers: false });
 			const discussion = stmt('d1', 'q1', StatementType.statement, 'carol');
 			await notifyStatementSubscribers(discussion, question);
 			expect(recipients()).toEqual(['bob']);
 			expect(subscriptionReads()).toEqual([]);
-		});
-	});
-
-	describe('authorVetoesReplies', () => {
-		it('is false when the author has no question subscription', async () => {
-			await expect(authorVetoesReplies(answer)).resolves.toBe(false);
 		});
 	});
 });

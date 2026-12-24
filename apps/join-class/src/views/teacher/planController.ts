@@ -11,6 +11,7 @@ import { checkAdminStatus, isAdmin, markAdminOf } from '@/lib/admin';
 import { captureException } from '@/lib/sentry';
 import { getPlanMain, getPlanSubQuestions, setGame } from './planSource';
 import { watchGame } from './planGameWatch';
+import { isNeedsGame } from '@/lib/needs/kind';
 import { markOpenedInClass } from '@/lib/joinSubscriptions';
 import { createDragReorder } from '@/lib/dragReorder';
 import type { Unsubscribe } from '@/lib/firebase';
@@ -433,6 +434,12 @@ export async function openPlan(id: string): Promise<void> {
 		if (mine !== generation) return;
 		if (!isAdmin()) {
 			load = 'denied';
+
+			return;
+		}
+		// This screen edits the classic game's questions. A needs game runs on its own copy of the plan.
+		if (isNeedsGame(main)) {
+			m.route.set(`/t/${id}`, undefined, { replace: true });
 
 			return;
 		}

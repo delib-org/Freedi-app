@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 3041",
     "typecheck": "tsc --noEmit",
-    "check-all": "npm run typecheck && npm run test && npm run build",
+    "lint": "eslint \"src/**/*.ts\"",
+    "check-all": "npm run lint && npm run typecheck && npm run test && npm run build",
     "test": "vitest run",
     "test:watch": "vitest"
   },

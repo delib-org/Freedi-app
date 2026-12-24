@@ -1,13 +1,14 @@
 import m from 'mithril';
+import '@/styles/mulberry/door.scss';
 import { getUserState, signOut } from '@/lib/user';
 import { t } from '@/lib/i18n';
-import { BrandLogo } from '@/components/BrandLogo';
+import { WizColLockup } from '@/components/WizColLockup';
 
 /**
  * The state every `/t/:mid*` route shows when the signed-in account is not the
  * lesson's teacher (IA 13.1, UX 13.G). Never a redirect into the student view:
  * the teacher on a second computer needs to know WHICH account is signed in,
- * and has three ways out - switch account (back here after Google), "מערכי השיעור שלי"
+ * and has three ways out - switch account (back here after Google), "תוכניות המשחק שלי"
  * (the teacher home), or the code box.
  */
 
@@ -32,7 +33,7 @@ export const NotYourLesson: m.Component = {
 		const name = accountName();
 
 		return m('main.door', [
-			m('header.door__header', m(BrandLogo, { size: 48, className: 'door__logo' })),
+			m('header.door__header', m(WizColLockup, { className: 'door__logo' })),
 			m('h1.door__title', { tabindex: '-1', oncreate: focusHeading }, t('teacher.denied.title')),
 			name ? m('p.door__account', t('teacher.account', { name })) : null,
 			m('.door__actions', [

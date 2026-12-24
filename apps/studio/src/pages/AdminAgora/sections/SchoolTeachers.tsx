@@ -18,7 +18,7 @@ export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Attached by sign-in email (resolved server-side); the list shows what the
  * school doc carries, which is uids. An email with no account yet becomes a
  * pending invite (listed below, with Resend / Cancel) and the person is
- * emailed; they join when they sign in to Agora with Google using it.
+ * emailed; they join when they sign in to WizCol Class with Google using it.
  */
 export default function SchoolTeachers({
 	school,
@@ -61,7 +61,7 @@ export default function SchoolTeachers({
 				} else {
 					setMessage(
 						tWithParams(
-							'Invitation sent to {{email}}. They join this school when they sign in to Agora with Google.',
+							'Invitation sent to {{email}}. They join this school when they sign in to WizCol Class with Google.',
 							{ email: normalized },
 						),
 					);
@@ -114,7 +114,7 @@ export default function SchoolTeachers({
 			<p className={styles.meta}>
 				{t('Teachers attached here open their own classes in this school.')}{' '}
 				{t(
-					'No Agora account yet? They get an email invitation and join when they sign in with Google.',
+					'Never signed in? They get an email invitation and join when they sign in to WizCol Class with Google.',
 				)}
 			</p>
 			{teacherIds.length > 0 && (

@@ -36,3 +36,17 @@ export async function closeAndSplit(sessionId: string, closeAction: Action): Pro
 	});
 	goTo(hostScreenPath(sessionId, 'preview'));
 }
+
+/**
+ * Registration stays open: compute a trial seating over the people registered so far and
+ * open the preview. Nobody else sees it and it is never published. Stays on the live
+ * screen (with the reason) when computing is refused.
+ */
+export async function trySplit(sessionId: string): Promise<void> {
+	const result = await computeActionFor(sessionId).run(
+		() => tablesApi.computePreview({ sessionId }),
+		{ sessionId },
+	);
+
+	if (result) goTo(hostScreenPath(sessionId, 'preview'));
+}

@@ -1,4 +1,4 @@
-import type { TableAssignmentStatus } from '@freedi/shared-types';
+import type { TableAssignment, TableAssignmentStatus } from '@freedi/shared-types';
 import { FakeFirestore } from '../../classroom/__tests__/fakeFirestore';
 import { register } from '../fn_tablesRegister';
 import { cancelRegistration } from '../fn_tablesCancelRegistration';
@@ -8,6 +8,7 @@ import { joinTable } from '../fn_tablesJoinTable';
 import { computePreview } from '../fn_tablesComputePreview';
 import { publishRun } from '../fn_tablesPublishRun';
 import { planRosterBackfill, rosterEntryFrom } from '../roster';
+import { loadRunInputs } from '../runInputs';
 import {
 	HOST,
 	NOW,
@@ -497,7 +498,7 @@ describe('compute and publish with name cards present', () => {
 		});
 	});
 
-	it('a rename does not make a ready preview stale', async () => {
+	it('a rename does not change the seating input (a preview stays fresh)', async () => {
 		const fake = new FakeFirestore();
 		seedSession(fake);
 		seedTopics(fake, ['a', 'b']);
@@ -505,11 +506,12 @@ describe('compute and publish with name cards present', () => {
 			seedRegistration(fake, uid, { preferences: ['a'] }),
 		);
 		const fs = fake.asFirestore();
-		const { runId } = await computePreview(fs, HOST, { sessionId: SID }, NOW, () => 3);
+		const session = fake.read(`tableAssignments/${SID}`) as unknown as TableAssignment;
+		const before = await loadRunInputs(fs, (q) => q.get(), session);
+		// Renaming is only possible while registration is open, where a preview is a trial.
 		await register(fs, 'u1', { sessionId: SID, fullName: 'New Name' });
-		await expect(publishRun(fs, HOST, { sessionId: SID, runId })).resolves.toEqual({
-			publishedRunId: runId,
-		});
+		const after = await loadRunInputs(fs, (q) => q.get(), session);
+		expect(after.inputHash).toBe(before.inputHash);
 	});
 });
 

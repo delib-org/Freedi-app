@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import m from 'mithril';
 import he from '@/lib/locales/he';
+import teacherHe from '@/lib/locales/teacher/teacher-he';
 import { sectionHead, subHead } from '../planSectionHead';
 
 /** Trello DMMTEOlR: every plan block has a title and a short purpose note. */
@@ -37,7 +38,7 @@ describe('plan purpose notes', () => {
 	];
 
 	it.each(KEYS)('%s is written in Hebrew', (key) => {
-		const text = (he as Record<string, string>)[key];
+		const text = { ...he, ...teacherHe }[key];
 
 		expect(text).toMatch(/[֐-׿]/);
 	});

@@ -44,9 +44,11 @@ jest.mock('valibot', () => {
 			...createMockSchema(),
 			values,
 		})),
+		// `options` is the real schema's field: StudioProcess reads its length when it loads.
 		picklist: jest.fn((values?: unknown[]) => ({
 			...createMockSchema(),
 			values,
+			options: values,
 		})),
 		record: jest.fn((keySchema?: unknown, valueSchema?: unknown) => ({
 			...createMockSchema(),

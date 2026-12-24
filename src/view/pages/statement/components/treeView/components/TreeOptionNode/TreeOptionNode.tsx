@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router';
 import { Statement } from '@freedi/shared-types';
 import { Layers, Sparkles, Tags, ChevronDown, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
-import {
-	statementSubscriptionSelector,
-	statementsSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementsSelector } from '@/redux/statements/statementsSlice';
+import FirstReplyLine from '@/view/components/notifications/FirstReplyLine';
+import { getCurrentTimestamp } from '@/utils/firebaseUtils';
 import { isAuthorized } from '@/controllers/general/helpers';
 import { handleAddStatement } from '@/view/pages/statement/components/chat/components/input/StatementInputCont';
 import { logError } from '@/utils/errorHandling';
@@ -30,6 +29,7 @@ import UnreadMessagesBadge from '@/view/components/unreadBadge/UnreadMessagesBad
 import { DiveInIconButton, BookmarkIconButton } from '../CardActionButtons/CardActionButtons';
 import ReadMoreClamp from './ReadMoreClamp';
 import styles from './TreeOptionNode.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 // Stable empty array reference shared across all non-synthesis nodes, so the
 // useMemo bail-out doesn't return a new [] each render and trigger the
@@ -61,13 +61,9 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 }) => {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
-	const statementSubscription = useAppSelector(statementSubscriptionSelector(statement.parentId));
+	const parentRole = useHostRole(statement.parentId);
 
-	const _isAuthorized = isAuthorized(
-		statement,
-		statementSubscription,
-		parentStatement?.creator?.uid,
-	);
+	const _isAuthorized = isAuthorized(statement, parentRole, parentStatement?.creator?.uid);
 
 	const { isBookmarked, toggle: toggleBookmarkFn } = useBookmark(statement.statementId);
 	// Authorize against the parent so admin actions on the imported question
@@ -79,6 +75,7 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 	const [isCardMenuOpen, setIsCardMenuOpen] = useState(false);
 	const [showReplyInput, setShowReplyInput] = useState(false);
 	const [replyText, setReplyText] = useState('');
+	const [repliedSince, setRepliedSince] = useState<number>();
 	// Synthesis-only: collapse the source list under a "Built from N ideas"
 	// toggle so the proposal text is the dominant element of the node.
 	const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -113,6 +110,7 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 		if (!replyText.trim()) return;
 
 		try {
+			setRepliedSince((since) => since ?? getCurrentTimestamp());
 			handleAddStatement(replyText, statement);
 			setReplyText('');
 			setShowReplyInput(false);
@@ -455,6 +453,7 @@ const TreeOptionNode: FC<TreeOptionNodeProps> = ({
 						)}
 					</>
 				)}
+				{repliedSince !== undefined && <FirstReplyLine answer={statement} since={repliedSince} />}
 				<div className={styles['tree-option-node__footer']}>
 					<div className={styles['tree-option-node__evaluation']}>
 						<Evaluation

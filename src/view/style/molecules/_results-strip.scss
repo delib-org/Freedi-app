@@ -12,8 +12,8 @@
 //                <span class="results-strip__label">Agreement score</span>
 //              </button>
 //            </div> ×3
+//            [<div class="tooltip results-strip__hint"> (i) button, below the minimum]
 //          </div>
-//          [<p class="results-strip__caption">Agreement score shows after 3 people rate</p>]
 //        </div>
 
 @use '../mixins' as *;
@@ -90,12 +90,29 @@
 		text-align: center;
 	}
 
-	&__caption {
-		margin: 0;
-		font-size: 0.65625rem;
-		line-height: 1.4;
+	// The (i) that says why the agreement score is missing: an icon, not a line.
+	&__hint {
+		display: inline-flex;
+		align-self: center;
+		flex: 0 0 auto;
+	}
+
+	&__hint-trigger {
+		align-items: center;
+		justify-content: center;
+		inline-size: 1.75rem;
+		block-size: 1.75rem;
+		border-radius: 50%;
 		color: var(--text-meta);
-		text-align: start;
+
+		&:hover {
+			color: var(--text-title);
+		}
+	}
+
+	// Screen readers get the sentence as the button's name; the eye gets the icon.
+	&__hint-text {
+		@include visually-hidden;
 	}
 
 	// Join's compact chips row: small bordered chips sized to their content
@@ -151,11 +168,10 @@
 		}
 	}
 
-	// Inside a host footer: the chips take the end of the action row (order 3),
-	// the caption closes the footer on its own line (order 4). The chips are
-	// tighter here so the buttons and two chips (average, evaluators) share one
-	// line on a phone. A third (consensus) chip may not fit and then wraps to
-	// the next line, under the buttons.
+	// Inside a host footer: the chips (and the (i)) take the end of the action
+	// row (order 3). The chips are tighter here so the buttons and two chips
+	// (average, evaluators) share one line on a phone. A third (consensus) chip
+	// may not fit and then wraps to the next line, under the buttons.
 	&--inline {
 		display: contents;
 
@@ -171,11 +187,6 @@
 		.results-strip__item {
 			min-inline-size: 2.5rem;
 			padding: var(--space-2xs) 0.25rem;
-		}
-
-		.results-strip__caption {
-			flex: 0 0 100%;
-			order: 4;
 		}
 	}
 }

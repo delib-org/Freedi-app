@@ -14,25 +14,13 @@ import {
 	readAnswerNotifyState,
 	saveAnswerNotifyChoices,
 } from '@/controllers/db/subscriptions/answerNotifyChoices';
-import { notificationService } from '@/services/notificationService';
-import { isIOS, isInstalledPWA } from '@/services/platformService';
 import { logError } from '@/utils/errorHandling';
-import AnswerNotifyPrompt, { PushState } from './AnswerNotifyPrompt';
+import AnswerNotifyPrompt from './AnswerNotifyPrompt';
+import { detectPushState, PushState } from './pushState';
 
 interface PromptTarget {
 	question: Statement;
 	answer: Statement;
-}
-
-/** What the device can do about push right now (decides the line under the boxes). */
-export function detectPushState(): PushState {
-	const permission = notificationService.safeGetPermission();
-	if (permission === 'granted') return 'granted';
-	if (isIOS() && !isInstalledPWA()) return 'ios-install';
-	if (permission === 'unsupported' || !notificationService.isSupported()) return 'unsupported';
-	if (permission === 'denied') return 'denied';
-
-	return 'default';
 }
 
 /**

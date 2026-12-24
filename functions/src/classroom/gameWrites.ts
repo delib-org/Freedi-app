@@ -14,7 +14,8 @@ import type {
 	Statement,
 } from '@freedi/shared-types';
 import { ClassroomError } from './classroomErrors';
-import { gameRef, planRef } from './classPlanAccess';
+import { assertNotDeleting, gameRef, planRef } from './classPlanAccess';
+import { assertSourceStands } from './deleteRemoved/lessonGate';
 
 /**
  * Game writes shared by classSnapshotGame, classCloneLesson and the class-lesson
@@ -87,11 +88,18 @@ export async function writeGameFromLesson(
 			}
 			throw new ClassroomError('already-exists', 'That game id is taken');
 		}
+		await assertSourceStands(
+			tx,
+			firestore.collection(Collections.statements).doc(input.sourceMainId),
+		);
 		const planSnap = await tx.get(pRef);
 		if (planSnap.exists) {
-			if ((planSnap.data() as ClassPlan).ownerUid !== input.ownerUid) {
+			const plan = planSnap.data() as ClassPlan;
+			if (plan.ownerUid !== input.ownerUid) {
 				throw new ClassroomError('permission-denied', 'That lesson plan is not yours');
 			}
+			// A game added while its plan is being deleted would be left behind with no plan.
+			assertNotDeleting(plan, 'lesson plan');
 		} else if (!input.planIfMissing) {
 			throw new ClassroomError('not-found', 'Lesson plan not found');
 		}

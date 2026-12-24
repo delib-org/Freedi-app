@@ -41,6 +41,8 @@ export interface TableSheetPanelAttrs {
 	onClose: () => void;
 	/** The lesson's name: the back bar at the top of the sheet goes up to the console. */
 	lessonName: string;
+	/** The lesson's class, named on the sheet's bar ('' = no class). */
+	lessonClass: string;
 	/** The lesson uses a registration (topic, reserved names, lone-person flag). */
 	connected?: boolean;
 }
@@ -183,6 +185,7 @@ export const TableSheetPanel: m.Component<TableSheetPanelAttrs> = {
 					m(TeacherBackBar, {
 						href: `/t/${attrs.mainId}`,
 						label: attrs.lessonName,
+						lessonClass: attrs.lessonClass,
 						onActivate: attrs.onClose,
 					}),
 					m('header.table-sheet__head', [

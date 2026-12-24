@@ -18,6 +18,7 @@ import {
 	fileAccessRequest,
 	requestsCollection,
 	schoolsById,
+	systemAdminUids,
 } from './accessRequests';
 import { sendNewRequestEmails } from './accessEmail';
 import { claimTeacherInvites, type InviteClaimToken } from './teacherInvites';
@@ -32,7 +33,8 @@ const MIN_NAME_LENGTH = 2;
  * besides the approvers' `agoraManageAccess` and the co-teacher auto-request.
  */
 export const agoraRequestAccess = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone nearly fills the default 256 MiB; sending mail went over it.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<RequestAccessRequest>): Promise<RequestAccessResponse> => {
 		const uid = request.auth?.uid;
 		if (!uid) {
@@ -114,11 +116,38 @@ async function submit(uid: string, data: SubmitInput): Promise<RequestAccessResp
 		...(note ? { note } : {}),
 	});
 
-	if (filed.created && school && role === 'teacher') {
-		await sendNewRequestEmails(filed.request, school.name, Object.keys(school.supervisorMap ?? {}));
+	if (filed.created && role === 'teacher') {
+		await notifyApprovers(filed.request, school);
 	}
 
 	return { action: 'submit', requestId: filed.request.requestId, status: 'pending' };
+}
+
+/**
+ * Tell whoever can decide: the school's coordinators, or the system admins when
+ * it has none (or no school was named). Best effort: the request is already filed.
+ */
+async function notifyApprovers(
+	request: AgoraAccessRequest,
+	school: AgoraSchool | undefined,
+): Promise<void> {
+	try {
+		const coordinators = Object.entries(school?.supervisorMap ?? {})
+			.filter(([, active]) => active === true)
+			.map(([uid]) => uid);
+		const schoolName = school?.name ?? request.schoolNameText ?? '';
+		if (coordinators.length > 0) {
+			await sendNewRequestEmails(request, schoolName, coordinators);
+		} else {
+			await sendNewRequestEmails(request, schoolName, await systemAdminUids(), '/admin/agora');
+		}
+	} catch (error) {
+		logError(error, {
+			operation: 'agora.requestAccess.notifyApprovers',
+			userId: request.uid,
+			metadata: { requestId: request.requestId },
+		});
+	}
 }
 
 async function withdraw(uid: string, rawRequestId: unknown): Promise<RequestAccessResponse> {

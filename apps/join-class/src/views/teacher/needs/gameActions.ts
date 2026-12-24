@@ -1,0 +1,128 @@
+import type {
+	ClassNeedsGame,
+	ClassNeedsResponse,
+	ClassNeedsTeacherRequest,
+} from '@freedi/shared-types';
+import { t } from '@/lib/i18n';
+import { classNeedsTeacher } from '@/lib/needs/api';
+import { needsStore, whenClassMoves } from '@/lib/needs/gameListeners';
+import { primaryOf, refusalKey } from '@/lib/needs/teacherMoves';
+import type { PrimaryMove } from '@/lib/needs/teacherMoves';
+import { act, isBusy } from '../consoleState';
+
+/** The teacher's presses on a needs game. A refusal stays on the bar until the next press or step. */
+
+/** All moves share one key: a second press while the first is on its way does nothing. */
+export const MOVE_KEY = 'needs:move';
+const CLOCK_KEY = 'needs:clock';
+const GROUPS_KEY = 'needs:groups';
+
+let refusal: { seq: number; reason: string; text: string } | null = null;
+
+/** Why the last move did not happen, while the class still stands where it stood. */
+export function moveRefusal(game: ClassNeedsGame): string | null {
+	return refusal && refusal.seq === game.seq ? refusal.text : null;
+}
+
+/** The refusal's reason, by the same rule as its words. */
+export function moveRefusalReason(game: ClassNeedsGame): string | null {
+	return refusal && refusal.seq === game.seq ? refusal.reason : null;
+}
+
+export const isMoving = (): boolean => isBusy(MOVE_KEY);
+export const isChangingGroups = (): boolean => isBusy(GROUPS_KEY);
+export const isPressingClock = (): boolean => isBusy(CLOCK_KEY);
+
+/**
+ * A move answers only when the server has done the work of the new step, which may take most of
+ * a minute at the mix; the press is over as soon as the class is seen to move.
+ */
+async function answerOrMove(
+	req: ClassNeedsTeacherRequest,
+	seq: number,
+): Promise<ClassNeedsResponse> {
+	const moved = whenClassMoves(seq);
+
+	return Promise.race([classNeedsTeacher(req), moved.promise]).finally(moved.stop);
+}
+
+/** One press on any of the teacher's buttons. */
+export async function press(
+	key: string,
+	label: string,
+	req: ClassNeedsTeacherRequest,
+): Promise<boolean> {
+	refusal = null;
+	const seq = needsStore.game?.seq ?? 0;
+	let allowed = false;
+	const reached = await act(key, label, async () => {
+		const answer = await (key === MOVE_KEY ? answerOrMove(req, seq) : classNeedsTeacher(req));
+		allowed = answer.ok;
+		if (!answer.ok) refusal = { seq, reason: answer.reason, text: t(refusalKey(answer.reason)) };
+	});
+
+	return reached && allowed;
+}
+
+export function goToStep(game: ClassNeedsGame, stepIndex: number): Promise<boolean> {
+	return press(MOVE_KEY, t('needs.peek.go'), {
+		action: 'goTo',
+		mainId: game.mainId,
+		stepIndex,
+		expectedSeq: game.seq,
+	});
+}
+
+export function pressPrimary(
+	game: ClassNeedsGame,
+	move: Exclude<PrimaryMove, 'end'>,
+): Promise<boolean> {
+	const { mainId, seq: expectedSeq } = game;
+	if (move === 'next') return goToStep(game, game.stepIndex + 1);
+	if (move === 'start') return press(MOVE_KEY, t('needs.bar.start'), { action: 'start', mainId });
+
+	return press(MOVE_KEY, t(primaryOf(game).labelKey), { action: 'openPart', mainId, expectedSeq });
+}
+
+const CLOCK_LABEL_KEY = {
+	stopClock: 'needs.clock.stop',
+	runClock: 'needs.clock.run',
+	addMinute: 'needs.clock.add',
+} as const;
+
+export function pressClock(mainId: string, action: keyof typeof CLOCK_LABEL_KEY): Promise<boolean> {
+	return press(CLOCK_KEY, t(CLOCK_LABEL_KEY[action]), { action, mainId });
+}
+
+/** Moves one student to another group, or seats one who has none. */
+export function moveToGroup(mainId: string, uid: string, toTableId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.sheet.move'), {
+		action: 'moveStudent',
+		mainId,
+		uid,
+		toTableId,
+	});
+}
+
+export function freePen(mainId: string, tableId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.sheet.free_pen'), { action: 'freePen', mainId, tableId });
+}
+
+/** Takes a proposal out of the comparison and the results, or brings it back. */
+export function hideProposal(mainId: string, tableId: string, hidden: boolean): Promise<boolean> {
+	return press(GROUPS_KEY, t(hideLabelKey(!hidden)), {
+		action: 'hideProposal',
+		mainId,
+		tableId,
+		hidden,
+	});
+}
+
+/** What the button beside a proposal does to it. */
+export const hideLabelKey = (isHidden: boolean): string =>
+	isHidden ? 'needs.sheet.show_proposal' : 'needs.sheet.hide_proposal';
+
+/** New groups for the whole class. */
+export function seatAgain(mainId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.more.seat_again'), { action: 'seatAgain', mainId });
+}

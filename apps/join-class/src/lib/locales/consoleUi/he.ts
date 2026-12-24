@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'התלמידים נכנסים',
-	'console.settings_scope': 'חל רק על השיעור הזה',
+	'console.settings_scope': 'חל רק על המשחק הזה',
 	'console.blocked.no_students': 'עוד אין תלמידים לחלק',
 	'console.blocked.no_proposals': 'אין עדיין הצעות להצבעה',
 	'console.busy_closing': 'סוגרים…',
@@ -24,7 +24,7 @@ const consoleUi: Record<string, string> = {
 	'console.steps_forward_note': 'לשלב הבא עוברים רק בכפתור הגדול, שלב אחרי שלב.',
 	'console.next_action_label': 'הפעולה הבאה',
 	'console.more': 'עוד',
-	'console.more_label': 'עוד פעולות לשיעור',
+	'console.more_label': 'עוד פעולות למשחק',
 	'console.step_more': 'עוד בשלב הזה',
 	'console.ready': 'אפשר להמשיך',
 	'console.ready_live': 'הכיתה מוכנה. אפשר ללחוץ על {{label}}',
@@ -46,7 +46,7 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'כולם יושבים · שולחן אחד',
 	'console.status.tables_done_one': '{{n}} מתוך שולחן אחד סיים',
 	'console.status.tables_rating_one': '{{n}} מתוך שולחן אחד מדרג',
-	'console.join.title': 'מצטרפים לשיעור',
+	'console.join.title': 'מצטרפים למשחק',
 	'console.join.how': 'סורקים את הקוד, או נכנסים אל {{address}} ומקלידים:',
 	'console.join.projector': 'הצגה על המקרן',
 	'console.status.need_question': '{{n}} נכנסו מתוך {{total}} · כדי להתחיל צריך שאלה לפתרון',

@@ -42,7 +42,6 @@ import {
 	User,
 } from 'firebase/auth';
 import { afterLoad } from './deferWork';
-import { initializeClassAppCheck } from './appCheck';
 import { popupResolver, warmPopupResolver as warmSharedResolver } from './popupResolver';
 import {
 	getFunctions,
@@ -93,12 +92,22 @@ function createAuth(firebaseApp: FirebaseApp): Auth {
 	}
 }
 
+const POPUP_WARM_TIMEOUT_MS = 2000;
+let popupWarmed = false;
+
 /** Pre-load the popup iframe off the critical path, via the resolver singleton
- *  Firebase caches per class. Resolves null: no redirect is ever started here. */
-function warmPopupResolver(): void {
+ *  Firebase caches per class. Resolves null: no redirect is ever started here.
+ *
+ *  Only teacher and login routes call this (S3): a student never opens a popup, and the iframe
+ *  and gapi script are ~130 kB the lesson read should not share the network with. It is started
+ *  early on those routes, because a warm-up that finishes after the tap can make a browser block
+ *  the popup. Safe to call repeatedly. */
+export function warmGooglePopup(): void {
+	if (popupWarmed) return;
+	popupWarmed = true;
 	afterLoad(() => {
 		void warmSharedResolver(auth);
-	}, 5000);
+	}, POPUP_WARM_TIMEOUT_MS);
 }
 
 export function signInWithPopup(
@@ -133,8 +142,6 @@ function init(): void {
 		app = getApp();
 	} else {
 		app = initializeApp(firebaseConfig);
-		// before Firestore, Auth and Functions, so their first requests already carry a token
-		initializeClassAppCheck(app);
 	}
 
 	db = getFirestore(app);
@@ -171,7 +178,6 @@ function init(): void {
 }
 
 init();
-warmPopupResolver();
 
 export {
 	app,

@@ -1,0 +1,161 @@
+// =============================================================================
+// Mulberry: the last step of planning a needs game (board 4, "הזמנים כבר מוכנים"): the whole length,
+// the bar of nine coloured steps, the chosen step's times, the rules, what is left to do.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+#{$mulberry} .needs-total__time {
+	@include display(clamp(2rem, 4vw, 2.75rem), 700, 1.2);
+}
+
+#{$mulberry} .needs-total__fit {
+	color: var(--mul-chip-ready-ink);
+}
+
+#{$mulberry} .needs-total__fit:is(.needs-total__fit--long, .needs-total__fit--short) {
+	color: var(--mul-chip-waiting-ink);
+}
+
+// ---- the bar ----------------------------------------------------------------------------------------------
+@for $n from 1 through 9 {
+	#{$mulberry} .time-bar__step--#{$n} {
+		background: var(--mul-step-#{$n});
+	}
+}
+
+#{$mulberry} .time-bar__step {
+	border: 0;
+	color: var(--mul-step-ink);
+	font-family: var(--mul-font-display);
+	font-weight: 600;
+	transition: transform 0.2s ease;
+}
+
+#{$mulberry} :is(.time-bar__step--7, .time-bar__step--8) {
+	color: var(--mul-step-ink-light);
+}
+
+#{$mulberry} .time-bar__step[aria-pressed='true'] {
+	box-shadow:
+		0 0 0 2px var(--mul-surface),
+		0 0 0 6px var(--mul-gold-ring);
+}
+
+@media (min-width: 768px) {
+	#{$mulberry} .time-bar {
+		padding-block: 8px;
+	}
+
+	#{$mulberry} .time-bar__step[aria-pressed='true'] {
+		transform: scaleY(1.14);
+	}
+
+	// the number keeps its shape in the taller step
+	#{$mulberry} .time-bar__step[aria-pressed='true'] .time-bar__number {
+		transform: scaleY(0.877);
+	}
+}
+
+// The step's name and length, on hover and on keyboard focus (a tap opens the step, which says both).
+#{$mulberry} .time-bar__step[data-tip]::after {
+	content: attr(data-tip);
+	position: absolute;
+	inset-block-end: calc(100% + 12px);
+	inset-inline-start: 50%;
+	z-index: 3;
+	inline-size: max-content;
+	max-inline-size: 220px;
+	padding: 6px 12px;
+	border-radius: 10px;
+	background: var(--mul-ink);
+	color: var(--mul-surface);
+	font-family: var(--font-body);
+	font-size: 0.9375rem;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateX(-50%);
+	transition: opacity 0.2s ease 0.12s;
+}
+
+#{$mulberry}[dir='rtl'] .time-bar__step[data-tip]::after {
+	transform: translateX(50%);
+}
+
+@media (hover: hover) and (min-width: 768px) {
+	#{$mulberry} .time-bar__step[data-tip]:not([aria-pressed='true']):is(:hover, :focus-visible)::after {
+		opacity: 1;
+	}
+}
+
+// ---- the chosen step -----------------------------------------------------------------------------------------
+#{$mulberry} .time-panel {
+	border: 0;
+	background: var(--mul-panel);
+}
+
+#{$mulberry} .time-panel__title {
+	@include display(1.5rem, 600, 1.2);
+}
+
+#{$mulberry} .time-panel__length {
+	color: var(--mul-primary-text);
+	font-family: var(--mul-font-display);
+	font-weight: 600;
+}
+
+#{$mulberry} .time-setting {
+	border: 0;
+	background: var(--mul-surface);
+}
+
+#{$mulberry} .time-setting__label {
+	color: var(--mul-ink);
+}
+
+#{$mulberry} .time-setting__help {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .time-panel__note-toggle {
+	color: var(--mul-primary-text);
+}
+
+// ---- rules, and what is left ------------------------------------------------------------------------------------
+#{$mulberry} .needs-rules__title {
+	color: var(--mul-ink-soft);
+}
+
+#{$mulberry} .needs-rules__panel {
+	padding: 20px;
+	margin-block-start: 14px;
+	border-radius: 22px;
+	background: var(--mul-panel);
+}
+
+#{$mulberry} .needs-left {
+	border: 0;
+	background: var(--mul-chip-waiting-bg);
+	color: var(--mul-chip-waiting-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} .time-bar__step,
+	#{$mulberry} .time-bar__step::after {
+		transition: none;
+	}
+}
+
+@include more-contrast {
+	#{$mulberry} :is(.time-panel, .time-setting, .needs-rules__panel, .needs-left) {
+		border: 1px solid var(--mul-border-control);
+	}
+}
+
+// Narrow: every step writes its name, so there is nothing for a popup to add.
+@media (max-width: 767px) {
+	#{$mulberry} .time-bar__step[data-tip]::after {
+		content: none;
+	}
+}

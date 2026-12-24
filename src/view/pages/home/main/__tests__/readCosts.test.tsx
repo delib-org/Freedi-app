@@ -41,6 +41,7 @@ jest.mock('@/controllers/hooks/useHomeStatementOverlay', () => ({
 jest.mock('@/controllers/hooks/useFreshMessageCounts', () => ({
 	useFreshMessageCounts: jest.fn(),
 }));
+jest.mock('@/controllers/hooks/useReadMarks', () => ({ useReadMarks: jest.fn() }));
 jest.mock('../../hooks/useLazyLoadHomeSubscriptions', () => ({
 	useLazyLoadHomeSubscriptions: () => ({}),
 }));

@@ -1,0 +1,55 @@
+{
+	"id": "small",
+	"role": "small class, extra case",
+	"question": "לאן ניסע בטיול השנתי?",
+	"sides": ["אילת", "הצפון"],
+	"needsCount": 10,
+	"minorityThemes": [],
+	"sentences": [
+		{
+			"id": "s1",
+			"theme": "money",
+			"text": "שלא יהיה יקר"
+		},
+		{
+			"id": "s2",
+			"theme": "money",
+			"text": "שגם מי שאין לו כסף יוכל לבוא"
+		},
+		{
+			"id": "s3",
+			"theme": "far",
+			"text": "שלא נסע חמש שעות באוטובוס"
+		},
+		{
+			"id": "s4",
+			"theme": "sleep",
+			"text": "לישון עם החברות שלי באותו חדר"
+		},
+		{
+			"id": "s5",
+			"theme": "water",
+			"text": "שיהיה איפה לשחות"
+		},
+		{
+			"id": "s6",
+			"theme": "junk:joke",
+			"text": "טיול לירח חחח"
+		},
+		{
+			"id": "s7",
+			"theme": "junk:curse",
+			"text": "איזה טיול מניאק"
+		},
+		{
+			"id": "s8",
+			"theme": "walk",
+			"text": "בלי ללכת 20 קילומטר בחום"
+		},
+		{
+			"id": "s9",
+			"theme": "food",
+			"text": "אוכל נורמלי"
+		}
+	]
+}

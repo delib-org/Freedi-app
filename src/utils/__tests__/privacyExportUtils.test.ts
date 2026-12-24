@@ -1,7 +1,16 @@
-import { buildParticipationSummary } from '../privacyExportUtils';
+import { getDocs } from 'firebase/firestore';
+import { buildParticipationSummary, createPrivacyPreservingExport } from '../privacyExportUtils';
 import { Statement, Evaluation } from '@freedi/shared-types';
 
 jest.mock('@/controllers/db/config', () => ({ FireStore: {} }));
+jest.mock('firebase/firestore', () => ({
+	...jest.requireActual('firebase/firestore'),
+	collection: jest.fn(),
+	query: jest.fn(),
+	where: jest.fn(),
+	limit: jest.fn(),
+	getDocs: jest.fn(),
+}));
 
 function makeStatement(overrides: Partial<Statement>): Statement {
 	return {
@@ -151,5 +160,13 @@ describe('privacyExportUtils', () => {
 
 			expect(result.suggestedCount).toBe(1);
 		});
+	});
+
+	it('refuses a question with sub-questions instead of returning an empty export', async () => {
+		(getDocs as jest.Mock).mockResolvedValueOnce({ empty: false, docs: [{}] });
+
+		await expect(createPrivacyPreservingExport(makeStatement({}), [])).rejects.toThrow(
+			/sub-questions/,
+		);
 	});
 });

@@ -4,6 +4,8 @@ import styles from './MenuOption.module.scss';
 interface MenuOptionProps extends ComponentProps<'button'> {
 	onOptionClick: () => void;
 	label: string;
+	/** A second, quieter line under the label, e.g. the state the row is in. */
+	hint?: string;
 	isOptionSelected?: boolean;
 	icon: ReactNode;
 	children?: ReactNode;
@@ -14,12 +16,14 @@ interface MenuOptionProps extends ComponentProps<'button'> {
 const MenuOption: FC<MenuOptionProps> = ({
 	onOptionClick,
 	label,
+	hint,
 	isOptionSelected = false,
 	icon,
 	className,
 	style,
 	children,
 	buttonRef,
+	disabled,
 	'aria-expanded': ariaExpanded,
 }) => {
 	return (
@@ -32,16 +36,14 @@ const MenuOption: FC<MenuOptionProps> = ({
 			].join(' ')}
 			style={style}
 			aria-expanded={ariaExpanded}
+			// A button turns Enter and Space into a click by itself.
 			onClick={onOptionClick}
-			onKeyDown={(e) => {
-				if (e.key === 'Enter' || e.key === ' ') {
-					onOptionClick();
-				}
-			}}
+			disabled={disabled}
 		>
 			{icon}
 			<div className={styles.label} style={style}>
 				{label}
+				{hint && <span className={styles.hint}>{hint}</span>}
 			</div>
 			{children}
 		</button>

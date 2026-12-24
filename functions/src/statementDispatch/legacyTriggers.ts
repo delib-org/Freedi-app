@@ -1,6 +1,5 @@
 import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { Collections, functionConfig } from '@freedi/shared-types';
-import type { MemoryOption } from 'firebase-functions/v2';
 import { queueDeliberation } from '../deliberation/functions';
 import { fn_syncOptionMembersToSheet } from '../engagement/joinForm/fn_syncOptionMembersToSheet';
 import { fn_backupOptionMembership } from '../engagement/joinForm/fn_backupJoinRegistration';
@@ -34,11 +33,10 @@ function guarded(trigger: OldTrigger) {
 	return skipWhenDispatcherOwns(trigger.run as (event: CommitTimedEvent) => unknown);
 }
 
-function options(paramName: string, memory?: MemoryOption) {
+function options(paramName: string) {
 	return {
 		document: `${Collections.statements}/{${paramName}}`,
 		region: functionConfig.region,
-		...(memory ? { memory } : {}),
 	};
 }
 
@@ -46,8 +44,8 @@ function updated(paramName: string, trigger: OldTrigger) {
 	return onDocumentUpdated(options(paramName), guarded(trigger));
 }
 
-function written(paramName: string, trigger: OldTrigger, memory?: MemoryOption) {
-	return onDocumentWritten(options(paramName, memory), guarded(trigger));
+function written(paramName: string, trigger: OldTrigger) {
+	return onDocumentWritten(options(paramName), guarded(trigger));
 }
 
 export const legacyStatementTriggers = {
@@ -61,7 +59,6 @@ export const legacyStatementTriggers = {
 	fn_syncParagraphChildrenToDescription: written(
 		'statementId',
 		fn_syncParagraphChildrenToDescription,
-		'256MiB',
 	),
 	fn_pruneVersionHistory: updated('paragraphId', fn_pruneVersionHistory),
 	fn_autoRemoveParagraph: updated('paragraphId', fn_autoRemoveParagraph),

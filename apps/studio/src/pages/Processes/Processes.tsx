@@ -8,6 +8,7 @@ import { useProcessList, type ProcessListItem } from '@/db/process';
 import { useOrg } from '@/org/OrgContext';
 import ProcessStep from '../_process/ProcessStep';
 import StudioPage from '../_shared/StudioPage';
+import ProcessExplainer, { ProcessExplanation } from './ProcessExplainer';
 import styles from './Processes.module.scss';
 
 /** The search box appears once an organization has more processes than this. */
@@ -29,6 +30,8 @@ function matches(item: ProcessListItem, needle: string): boolean {
  * active first), then "Ended processes (n)", folded. Search above about eight.
  * Every state of IA §7 has its place: empty (a first-run card for a manager,
  * one line for a viewer), loading (card placeholders), error (with retry).
+ * What a process is: open when the list is empty, on request when it is not
+ * (docs/ia/studio-first-screen.md).
  */
 function ProcessesScreen({ onRetry }: { onRetry: () => void }) {
 	const { t, tWithParams } = useTranslation();
@@ -87,9 +90,17 @@ function ProcessesScreen({ onRetry }: { onRetry: () => void }) {
 				/>
 			)}
 
+			{!loading && !error && data.length > 0 && <ProcessExplainer />}
+
+			{isEmpty && (
+				<div className={styles.explanation}>
+					<ProcessExplanation />
+				</div>
+			)}
+
 			{isEmpty && canManage && (
 				<EmptyState
-					icon="🧭"
+					className={styles.firstStep}
 					title={t('No processes yet')}
 					text={t('Give the process a name and a goal, then add its stages.')}
 					action={
@@ -100,14 +111,17 @@ function ProcessesScreen({ onRetry }: { onRetry: () => void }) {
 						/>
 					}
 					secondary={
-						<Button text={`✨ ${t('Start with AI')}`} variant="secondary" onClick={startWithAI} />
+						<div className={styles.withAI}>
+							<Button text={`✨ ${t('Start with AI')}`} variant="secondary" onClick={startWithAI} />
+							<span>{t('AI suggests the stages, and you decide.')}</span>
+						</div>
 					}
 				/>
 			)}
 
 			{isEmpty && !canManage && (
 				<EmptyState
-					icon="🧭"
+					className={styles.firstStep}
 					title={t('No processes yet')}
 					text={t('Processes will appear here once an admin creates them.')}
 				/>

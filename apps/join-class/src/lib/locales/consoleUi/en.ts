@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'Students are joining',
-	'console.settings_scope': 'Applies to this lesson only',
+	'console.settings_scope': 'Applies to this game only',
 	'console.blocked.no_students': 'No students to divide yet',
 	'console.blocked.no_proposals': 'There are no proposals to vote on yet',
 	'console.busy_closing': 'Closing…',
@@ -24,7 +24,7 @@ const consoleUi: Record<string, string> = {
 	'console.steps_forward_note': 'You move forward only with the big button, one step at a time.',
 	'console.next_action_label': 'The next action',
 	'console.more': 'More',
-	'console.more_label': 'More for the lesson',
+	'console.more_label': 'More for the game',
 	'console.step_more': 'More for this step',
 	'console.ready': 'Ready to move on',
 	'console.ready_live': 'The class is ready. You can press {{label}}',
@@ -46,13 +46,13 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'Everyone is seated · 1 table',
 	'console.status.tables_done_one': '{{n}} of 1 table is done',
 	'console.status.tables_rating_one': '{{n}} of 1 table is rating',
-	'console.join.title': 'Join the lesson',
+	'console.join.title': 'Join the game',
 	'console.join.how': 'Scan the code, or go to {{address}} and type:',
 	'console.join.projector': 'Show on the projector',
 	'console.status.need_question':
-		'{{n}} of {{total}} have joined · to start, the lesson needs a question to solve',
+		'{{n}} of {{total}} have joined · to start, the game needs a question to solve',
 	'console.status.need_question_open':
-		'{{n}} have joined · to start, the lesson needs a question to solve',
+		'{{n}} have joined · to start, the game needs a question to solve',
 	'console.question_line': 'Question to solve:',
 	'console.question_change': 'Change',
 };

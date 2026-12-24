@@ -263,6 +263,9 @@ export async function updateSurvey(
   if (data.isTestMode !== undefined) {
     updates.isTestMode = data.isTestMode;
   }
+  if (typeof data.liveSince === 'number') {
+    updates.liveSince = data.liveSince;
+  }
   if (data.showIntro !== undefined) {
     updates.showIntro = data.showIntro;
   }
@@ -298,10 +301,13 @@ export async function updateSurvey(
   }
   // null = the admin removed the message; drop the field rather than store null
   const removeCompletionMessage = data.completionMessage === null;
+  const removeLiveSince = data.liveSince === null;
 
-  await db.collection(SURVEYS_COLLECTION).doc(surveyId).update(
-    removeCompletionMessage ? { ...updates, completionMessage: FieldValue.delete() } : updates
-  );
+  await db.collection(SURVEYS_COLLECTION).doc(surveyId).update({
+    ...updates,
+    ...(removeCompletionMessage && { completionMessage: FieldValue.delete() }),
+    ...(removeLiveSince && { liveSince: FieldValue.delete() }),
+  });
 
   logger.info('[updateSurvey] Updated survey:', surveyId, 'with updates:', JSON.stringify(updates));
 
@@ -310,6 +316,7 @@ export async function updateSurvey(
     ...updates,
   };
   if (removeCompletionMessage) delete merged.completionMessage;
+  if (removeLiveSince) delete merged.liveSince;
 
   // Cascade liveSynthEnabled whenever survey settings, per-question settings,
   // or the questionIds set changed. The cascade itself is idempotent and only

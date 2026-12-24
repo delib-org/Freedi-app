@@ -1,0 +1,123 @@
+// Choice Group (molecule)
+// ---------------------------------------------------------------------------
+// One question, several named answers, exactly one chosen (a radiogroup).
+// Every choice shows an icon AND its name: phones have no hover, so a name in
+// a tooltip is a name nobody reads.
+//
+// The choices of one question share one light track (Tal's rule: "choices of
+// one question share one pill"); the chosen one is solid and carries a check,
+// so the state never rests on colour alone.
+//
+// Structure:
+//   .choice-group                  the track (role="radiogroup")
+//     (default)     one choice per row: any number of choices, any language
+//     --segmented   compact pills in a row (Map settings' detail level)
+//   .choice-group__choice          a choice (role="radio"), 44px target
+//     --chosen
+//   .choice-group__icon / __label / __check
+//
+// Consumers: TopAnswersPanel (Answer settings) and MapAdminPanel (Map settings),
+// through the React wrapper `ChoiceGroup`.
+
+.choice-group {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 3px;
+	border: 0;
+	border-radius: 14px;
+	// Sunken, not --surface-edit: in the WizCol brand that equals the card,
+	// and the choices then read as plain text instead of things to press.
+	background: var(--bg-hover);
+
+	&--segmented {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-self: flex-start;
+		border-radius: 999px;
+
+		.choice-group__choice {
+			flex: 0 1 auto;
+			padding-inline: 0.875rem;
+			border-radius: 999px;
+		}
+	}
+
+	&__choice {
+		appearance: none;
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		min-height: 44px;
+		min-width: 44px;
+		padding: 0.5rem 0.75rem;
+		border: 0;
+		border-radius: 11px;
+		background: transparent;
+		color: var(--text-body);
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.3;
+		text-align: start;
+		cursor: pointer;
+		transition:
+			background-color 0.18s ease-in-out,
+			color 0.18s ease-in-out;
+
+		&:hover:not(.choice-group__choice--chosen) {
+			background: var(--bg-selected);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--btn-primary);
+			outline-offset: 1px;
+			position: relative;
+			z-index: 1;
+		}
+
+		&--chosen {
+			background: var(--btn-primary);
+			color: var(--btn-primary-text);
+			font-weight: 600;
+		}
+	}
+
+	&__icon {
+		flex-shrink: 0;
+		color: var(--text-secondary);
+
+		.choice-group__choice--chosen & {
+			color: inherit;
+		}
+	}
+
+	&__label {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: break-word;
+		hyphens: auto;
+	}
+
+	&__check {
+		flex-shrink: 0;
+	}
+}
+
+// High contrast: an outline in place of the tint, and a solid chosen choice.
+[data-contrast='high'] .choice-group {
+	background: transparent;
+	outline: 1px solid var(--text-body);
+}
+
+[data-contrast='high'] .choice-group__choice--chosen {
+	outline: 2px solid var(--text-body);
+	outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.choice-group__choice {
+		transition: none;
+	}
+}

@@ -1,4 +1,11 @@
-import { FILM_COUNT, bubbleCount, createField, drawX, spawnBubble, stepField } from '../bubbleField';
+import {
+	FILM_COUNT,
+	bubbleCount,
+	createField,
+	drawX,
+	spawnBubble,
+	stepField,
+} from '../bubbleField';
 
 /** A repeatable random source, so tests never flake. */
 function seeded(seed: number): () => number {

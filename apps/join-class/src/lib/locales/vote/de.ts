@@ -32,7 +32,7 @@ const vote: Record<string, string> = {
 	'summary.most_agreed': 'Der Vorschlag mit der meisten Zustimmung',
 	'summary.tie_by_ratings': 'Gleichstand, entschieden nach den Bewertungen',
 	'summary.by_side_explain':
-		'Wie sehr jede Seite die Entscheidung unterstützt, nach der Seite, die ihr zu Beginn gewählt habt',
+		'Wie sehr jede Seite die Entscheidung unterstützt, nach der Seite, die ihr zu Beginn des Spiels gewählt habt',
 	'summary.winner': 'Der gewählte Vorschlag',
 	'console.close_and_go_body': 'Nach dem Schließen kann niemand mehr seine Stimme ändern.',
 	'console.all_voted': 'Alle haben abgestimmt',

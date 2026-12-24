@@ -7,6 +7,7 @@ import { isWorkspaceAdmin, loadMain, requireId, requireUid } from './classroomAc
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { cleanTitle, loadLessonChildren, writeGameFromLesson } from './gameWrites';
 import { isLesson, lessonSnapshot } from './cloneLesson';
+import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
 
 /**
  * `classSnapshotGame` (IA 9.2): turns a lesson's questions and settings into a
@@ -32,6 +33,7 @@ export async function snapshotGame(
 		throw new ClassroomError('permission-denied', 'You can only copy your own lessons');
 	}
 	if (!isLesson(source)) throw new ClassroomError('failed-precondition', 'This is not a lesson');
+	assertNotBeingDeleted(source);
 	const title = cleanTitle(req?.title, source.statement);
 	const snapshot = lessonSnapshot(source, await loadLessonChildren(firestore, sourceId));
 	const at = now();

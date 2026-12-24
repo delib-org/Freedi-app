@@ -174,7 +174,7 @@ export const StatementSchema = object({
 		}),
 	), // I think it is relevant to Freedi-sign
 	numberOfOptions: optional(number()), // the number of options of the statement
-	descendantMessageCount: optional(number()), // chat messages + answers anywhere below this statement (server-maintained; unread = this minus the subscription's seenMessageCount)
+	descendantMessageCount: optional(number()), // chat messages + answers anywhere below this statement (server-maintained; unread = this minus the person's read mark, see readMarks)
 	consensus: pipe(
 		nullable(number()),
 		transform((v) => v ?? 0),

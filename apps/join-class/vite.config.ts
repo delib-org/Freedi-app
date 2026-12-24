@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 import { localePreload } from './vite-plugin-locale-preload';
+import { preconnectHosts } from './vite-plugin-preconnect';
+import { studentPrecache, withoutTeacherChunks } from './vite-plugin-student-precache';
 
 export default defineConfig({
   test: {
@@ -28,6 +30,8 @@ export default defineConfig({
 
   plugins: [
     localePreload(),
+    preconnectHosts(),
+    studentPrecache(),
     VitePWA({
       registerType: 'autoUpdate',
       // Registered manually in src/index.ts via `virtual:pwa-register` so we can
@@ -35,6 +39,10 @@ export default defineConfig({
       // `navigator.serviceWorker.register()` rejects (would otherwise surface as
       // unhandled promise rejections in Sentry).
       injectRegister: false,
+      // The manifest's eight PNG sizes are fetched by the browser when it installs the app; precaching
+      // them put about 100 kB in the burst for no student's benefit. They are cached on first use
+      // by the image rule below.
+      includeManifestIcons: false,
       includeAssets: [
         'favicon.ico',
         'favicon.svg',
@@ -50,17 +58,21 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2}'],
         globIgnores: [
           '**/*.map',
-          'wizcol-logo-*',
           // Locale chunks other than the visitor's own, plus the deferred
           // error-reporting SDK. Precaching all seven languages would put
           // ~45 kB of dictionaries nobody will read back into the
           // install-time burst we just removed. They're hashed and immutable,
           // so the runtime rule below caches whichever ones actually get used.
           'assets/{ar,de,es,fa,he,nl}-*.js',
+          'assets/teacher-{ar,de,en,es,fa,he,nl}-*.js',
+          'assets/feedback-{ar,de,en,es,fa,he,nl}-*.js',
           'assets/sentryClient-*.js',
           // The push worker (IA 22) is registered by itself at /class-push/.
           'class-push-sw.js',
         ],
+        // Teacher-only chunks stay out of a student phone's install-time burst (S3); they are
+        // cached on first use by the runtime rule below.
+        manifestTransforms: [withoutTeacherChunks],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
@@ -201,6 +213,11 @@ export default defineConfig({
     cssTarget: ['chrome80', 'safari13', 'firefox72'],
     outDir: 'dist',
     rollupOptions: {
+      treeshake: {
+        // shared-types only declares (types, schemas, enums, pure functions): a file nobody uses
+        // here is left out whole, where Rollup alone keeps its enums in the student entry.
+        moduleSideEffects: (id) => !id.includes('/packages/shared-types/'),
+      },
       output: {
         manualChunks: {
           firebase: ['firebase/app', 'firebase/firestore', 'firebase/auth'],

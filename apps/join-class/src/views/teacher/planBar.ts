@@ -1,13 +1,33 @@
 import m from 'mithril';
+import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
-import { flushAll, getNewCards, getTitle, hasAnyError, isFlushing } from './planController';
-import { isGameMode } from './planSource';
-import { openClassForm } from './ClassForm';
+import { startPathOf } from '@/lib/lessonLinks';
+import { flushAll, getNewCards, getPlan, hasAnyError, isFlushing } from './planController';
+import { getGame, isGameMode } from './planSource';
+import { isPlanArchived } from './editorPlan';
+
+async function play(game: ClassGame): Promise<void> {
+	await flushAll();
+	if (!hasAnyError()) m.route.set(startPathOf(game.planId, game.gameId));
+}
+
+function renderPlay(): m.Children {
+	const game = getGame();
+	const archived = isPlanArchived() || typeof game?.removedAt === 'number';
+	if (!game || archived || !getPlan().challenge) return null;
+
+	return m(
+		'button.btn.btn--gold.plan__console',
+		{ type: 'button', 'data-action': 'play-plan', onclick: () => void play(game) },
+		t('teacher.lesson.new'),
+	);
+}
 
 /**
  * The bar at the bottom: "All saved" (fields save on their own; pressing it saves
- * what is still being typed) and "+ Lesson with a class" (a game) / "To the lesson"
- * (a lesson's own screen).
+ * what is still being typed) and "To the lesson" (a lesson's own screen). A game that
+ * has its question to solve ends in "משחק עם כיתה", which goes to "משחקים" with the class form open:
+ * the one way from planning to playing.
  */
 export function renderPlanBar(mainId: string): m.Vnode {
 	const flushing = isFlushing();
@@ -33,18 +53,7 @@ export function renderPlanBar(mainId: string): m.Vnode {
 				],
 			),
 			isGameMode()
-				? m(
-						'button.btn.btn--secondary.plan__console',
-						{
-							type: 'button',
-							'data-action': 'new-lesson',
-							onclick: async () => {
-								await flushAll();
-								openClassForm(mainId, getTitle());
-							},
-						},
-						t('teacher.lesson.new'),
-					)
+				? renderPlay()
 				: m(
 						'button.btn.btn--secondary.plan__console',
 						{

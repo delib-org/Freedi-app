@@ -2,16 +2,16 @@
 // connected lesson, the personal link and the name gate. Spread into ../nl.ts, so they ship in the same locale chunk.
 
 const bridge: Record<string, string> = {
-	'console.register_ahead': 'Vooraf aanmelden',
+	'console.register_ahead': 'Aanmelden vóór het spel',
 	'console.register_ahead.prompt':
-		'Willen jullie dat mensen zich vooraf aanmelden en al een tafel krijgen?',
+		'Willen jullie dat mensen zich vóór het spel aanmelden en al een tafel krijgen?',
 	'console.register_ahead.effects': 'Wat er verandert door te koppelen',
 	'console.register_ahead.effect.tables': 'De tafels komen uit de aanmelding.',
 	'console.register_ahead.effect.side':
 		'De positievraag uit de aanmelding vervangt „Kies een kant”.',
-	'console.register_ahead.choose': 'Welke aanmelding hoort bij deze les?',
-	'console.register_ahead.connected_lead': 'Deze aanmelding is gekoppeld aan de les',
-	'console.register_ahead.connect': 'Aan de les koppelen',
+	'console.register_ahead.choose': 'Welke aanmelding hoort bij dit spel?',
+	'console.register_ahead.connected_lead': 'Deze aanmelding is gekoppeld aan het spel',
+	'console.register_ahead.connect': 'Aan het spel koppelen',
 	'console.register_ahead.new': 'Nieuwe aanmelding',
 	'console.register_ahead.empty':
 		'Jullie hebben nog geen aanmelding. Open er een in Tables en kom hier terug.',
@@ -23,25 +23,36 @@ const bridge: Record<string, string> = {
 	'console.register_ahead.status.registrationClosed': 'De aanmelding is gesloten',
 	'console.register_ahead.status.published': 'De indeling is gepubliceerd',
 	'console.register_ahead.status.ended': 'Afgelopen',
-	'console.register_ahead.arrived': '{{arrived}} van {{registered}} zijn er',
-	'console.register_ahead.gone': 'De aanmelding is niet gevonden. Je kunt hem uit de les halen.',
+	'console.register_ahead.arrived':
+		'{{arrived}} van {{registered}} zijn de discussie binnengekomen',
+	'console.register_ahead.gone': 'De aanmelding is niet gevonden. Je kunt hem uit het spel halen.',
 	'console.register_ahead.side_removed':
-		'De aanmelding vraagt een positie, daarom heeft de les geen stap „Kies een kant”.',
+		'De aanmelding vraagt een positie, daarom heeft het spel geen stap „Kies een kant”.',
 	'console.register_ahead.close': 'Aanmelding sluiten',
 	'console.register_ahead.close_title': 'De aanmelding sluiten?',
 	'console.register_ahead.close_body':
 		'Na het sluiten kan niemand zich meer aanmelden. Als mensen een onderwerp kiezen, liggen de tafels bij het sluiten vast.',
 	'console.register_ahead.close_yes': 'Ja, sluiten',
-	'console.register_ahead.remove': 'Aanmelding uit de les halen',
-	'console.register_ahead.remove_title': 'De aanmelding uit de les halen?',
+	'console.register_ahead.open_arrival': 'Aankomst openen',
+	'console.register_ahead.open_arrival_title': 'Aankomst openen?',
+	'console.register_ahead.open_arrival_body':
+		'Vanaf nu tikken aangemelde mensen op "Ik ben er", en alleen wie er is, krijgt een tafel.',
+	'console.register_ahead.open_arrival_yes': 'Ja, openen',
+	'console.register_ahead.arrange': 'Tafels indelen',
+	'console.register_ahead.arrange_title': 'Tafels indelen?',
+	'console.register_ahead.arrange_body':
+		'Alleen wie er is, wordt ingedeeld. Daarna kan niemand zich meer aanmelden.',
+	'console.register_ahead.arrange_yes': 'Ja, indelen',
+	'console.register_ahead.remove': 'Aanmelding uit het spel halen',
+	'console.register_ahead.remove_title': 'De aanmelding uit het spel halen?',
 	'console.register_ahead.remove_body':
 		'De aanmelding en de aangemelde mensen blijven in Tables zoals ze zijn. Persoonlijke links werken niet meer.',
 	'console.register_ahead.remove_yes': 'Ja, verwijderen',
 	'console.register_ahead.remove_locked':
-		'Na het overnemen van de tafels in de les kan het niet meer worden verwijderd.',
-	'console.register_ahead.err.not_connected': 'Aan deze les is geen aanmelding gekoppeld.',
+		'Na het overnemen van de tafels in het spel kan het niet meer worden verwijderd.',
+	'console.register_ahead.err.not_connected': 'Aan dit spel is geen aanmelding gekoppeld.',
 	'console.register_ahead.err.connected_elsewhere':
-		'Deze aanmelding is al aan een andere les gekoppeld.',
+		'Deze aanmelding is al aan een ander spel gekoppeld.',
 	'console.register_ahead.err.not_host':
 		'Alleen het account dat de aanmelding opende, kan hem koppelen.',
 	'console.register_ahead.err.ended': 'De aanmelding is afgelopen.',
@@ -52,7 +63,7 @@ const bridge: Record<string, string> = {
 		'De tafels komen opnieuw uit de aanmelding en elke hier met de hand gedane verplaatsing wordt ongedaan gemaakt.',
 	'console.copy_seating.again_yes': 'Ja, bijwerken',
 	'console.copy_seating.result':
-		'{{tables}} tafels overgenomen · {{arrived}} al hier · {{reserved}} nog niet hier',
+		'{{tables}} tafels overgenomen · {{arrived}} al in de discussie · {{reserved}} nog niet',
 	'console.copy_seating.not_ready.ranked': 'Publiceer eerst de indeling',
 	'console.copy_seating.not_ready.direct': 'Sluit eerst de aanmelding',
 	'console.copy_seating.not_tables_step':
@@ -62,10 +73,10 @@ const bridge: Record<string, string> = {
 	'console.without_table': '{{count}} zonder tafel',
 	'console.table_alone': 'Maar één persoon aan tafel',
 	'console.table_size.from_registration': 'Bepaald in de aanmelding: {{n}}',
-	'console.no_device.pick_reserved': 'Uit de aangemelde mensen die er nog niet zijn',
+	'console.no_device.pick_reserved': 'Uit de aangemelde mensen die nog niet in de discussie zijn',
 	'console.no_device.seat_taken': 'Die plek is niet meer vrij. Kies opnieuw.',
 	'console.support_registration_failed': 'De steun per positie kon niet worden berekend.',
-	'table.not_arrived': 'Nog niet hier',
+	'table.not_arrived': 'Nog niet in de discussie',
 	'seat.invalid.title': 'Deze link is niet meer actief',
 	'seat.invalid.body':
 		'Je kunt nog steeds binnenkomen met de code op het scherm en je volledige naam.',

@@ -6,6 +6,7 @@ import { render, fireEvent, screen, act } from '@testing-library/react';
 import type { Statement } from '@freedi/shared-types';
 import SwipeCard from '../SwipeCard';
 import { SWIPE } from '@/constants/common';
+import { playClickSound, playWhooshSound } from '../soundEffects';
 
 jest.mock('../soundEffects', () => ({
   playClickSound: jest.fn(),
@@ -140,5 +141,55 @@ describe('SwipeCard', () => {
     for (const zone of zones) {
       expect(zone.className).not.toMatch(/swipe-card__zone--zone-\d/);
     }
+  });
+
+  describe('sound effects', () => {
+    beforeEach(() => {
+      jest.mocked(playWhooshSound).mockClear();
+      jest.mocked(playClickSound).mockClear();
+    });
+
+    const throwRight = { rating: 1, direction: 'right' as const };
+
+    it('whooshes on a throw by default', () => {
+      const { rerender, onSwipe } = renderCard();
+      rerender(
+        <SwipeCard statement={STATEMENT} onSwipe={onSwipe} totalCards={6} currentIndex={5} programmaticThrow={throwRight} />
+      );
+
+      expect(playWhooshSound).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays silent on a throw when sound effects are off', () => {
+      const { rerender, onSwipe } = renderCard({ soundEffects: false });
+      rerender(
+        <SwipeCard
+          statement={STATEMENT}
+          onSwipe={onSwipe}
+          totalCards={6}
+          currentIndex={5}
+          programmaticThrow={throwRight}
+          soundEffects={false}
+        />
+      );
+      act(() => {
+        jest.advanceTimersByTime(SWIPE.SWIPE_DURATION);
+      });
+
+      expect(playWhooshSound).not.toHaveBeenCalled();
+      expect(onSwipe).toHaveBeenCalledWith(1);
+    });
+
+    it('passes the setting to its rating buttons', () => {
+      const onRate = jest.fn();
+      const { container } = renderCard({ onRate, soundEffects: false });
+
+      const button = container.querySelector('.swipe-card__ratings .rating-button');
+      expect(button).not.toBeNull();
+      fireEvent.click(button as Element);
+
+      expect(onRate).toHaveBeenCalled();
+      expect(playClickSound).not.toHaveBeenCalled();
+    });
   });
 });

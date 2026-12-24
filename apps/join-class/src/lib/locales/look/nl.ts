@@ -2,7 +2,7 @@
 // into ../nl.ts, so they ship in the same locale chunk.
 
 const look: Record<string, string> = {
-	'console.look.label': 'Uiterlijk van de les',
+	'console.look.label': 'Uiterlijk van het spel',
 	'console.look.game': 'Speels',
 	'console.look.solid': 'Sober',
 	'console.look.help':

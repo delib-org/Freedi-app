@@ -20,12 +20,6 @@
   }
 }
 
-.teacher-home__counts {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--ink-muted);
-}
-
 // ---- plan screen ------------------------------------------------------------
 .plan-overview__head {
   display: flex;
@@ -35,13 +29,7 @@
   margin-block-end: var(--space-md);
 }
 
-.plan-overview__title {
-  flex: 1 1 200px;
-  margin: 0;
-  font-size: var(--font-size-xl);
-}
-
-.plan-overview__rename {
+.plan-rename {
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
@@ -53,34 +41,8 @@
   }
 }
 
-.plan-overview__filter {
+.filter-pills {
   margin-block-end: var(--space-md);
-}
-
-.plan-overview__game {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  margin-block-end: var(--space-lg);
-  padding: var(--space-md);
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-}
-
-.plan-overview__game-title {
-  margin: 0;
-  font-size: var(--font-size-lg);
-}
-
-.plan-overview__game-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.plan-overview__lesson {
-  background: var(--paper-soft);
 }
 
 // ---- inline class choice ----------------------------------------------------
@@ -95,36 +57,51 @@
   border-radius: var(--radius-md);
 }
 
-.class-form__choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 .class-form__lead {
   margin: 0;
   font-weight: 600;
 }
 
-.class-form__choice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-block-size: 44px;
-  cursor: pointer;
-}
-
-.class-form__students {
+.class-form__students,
+.class-form__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-.class-form__students-input {
-  inline-size: 6rem;
+// Her classes under "which class?": a press puts the name in the field.
+.class-form__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.class-form__pill {
+  min-block-size: 44px;
+  padding-inline: var(--space-md);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    color: var(--bg-card);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+}
+
+// The lesson's name as it will be kept: information, so plain text.
+.class-form__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.class-form__name-value {
+  font-weight: 700;
 }
 
 .class-form__help {
@@ -157,20 +134,40 @@
 }
 
 .lesson-picker__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .lesson-picker__option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   inline-size: 100%;
+  block-size: 100%;
   min-block-size: var(--touch-target);
-  justify-content: flex-start;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
   text-align: start;
-  white-space: normal;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.lesson-picker__name {
+  padding: 2px 6px 6px;
+  font-size: 1.125rem;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 

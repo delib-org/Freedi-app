@@ -19,7 +19,9 @@ export const PHASE_PARAM = 'p';
 export function cleanName(name: string): string {
 	// Control characters never belong in a label.
 	// eslint-disable-next-line no-control-regex
-	return name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_PHASE_NAME);
+	const printable = name.replace(/[\u0000-\u001f\u007f]/g, ' ');
+
+	return printable.replace(/\s+/g, ' ').trim().slice(0, MAX_PHASE_NAME);
 }
 
 export function cleanPhase(phase: Phase): Phase {
@@ -56,7 +58,10 @@ export function encodePhases(phases: readonly Phase[]): URLSearchParams {
 	for (const phase of phases.slice(0, MAX_PHASES)) {
 		const clean = cleanPhase(phase);
 
-		params.append(PHASE_PARAM, clean.name ? `${clean.seconds}:${clean.name}` : String(clean.seconds));
+		params.append(
+			PHASE_PARAM,
+			clean.name ? `${clean.seconds}:${clean.name}` : String(clean.seconds),
+		);
 	}
 
 	return params;
@@ -75,10 +80,13 @@ export function phasesFromJson(raw: string | null): Phase[] | null {
 		if (!Array.isArray(data)) return null;
 		const phases = data
 			.slice(0, MAX_PHASES)
-			.filter((item): item is Phase =>
-				typeof item === 'object' && item !== null
-				&& typeof (item as Phase).name === 'string'
-				&& typeof (item as Phase).seconds === 'number')
+			.filter(
+				(item): item is Phase =>
+					typeof item === 'object' &&
+					item !== null &&
+					typeof (item as Phase).name === 'string' &&
+					typeof (item as Phase).seconds === 'number',
+			)
 			.map(cleanPhase);
 
 		return phases.length > 0 ? phases : null;

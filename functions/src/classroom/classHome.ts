@@ -219,7 +219,7 @@ export function isHomeOf(existing: Statement, target: HomeTarget): boolean {
 /**
  * An admin subscription on the home. Its `user` is the teacher (createSubscription
  * would put the home's creator there), so `setupAdminsForStatement` copies each
- * teacher, not the creator, onto every new statement under the home's lessons.
+ * teacher, not the creator, onto every new question under the home.
  * Notifications off: a home is a container, not a discussion.
  */
 export function homeAdminSubscription(
@@ -366,7 +366,7 @@ export async function readHomeAdmins(
 
 /**
  * Takes a teacher off a home: deletes their admin subscription on the home and the
- * admin subscriptions setupAdminsForStatement copied onto statements under it
+ * admin subscriptions setupAdminsForStatement copied onto questions under it
  * (`topParentId == homeId`), except on statements they created themselves (they
  * stay that statement's creator). Idempotent; batched. Returns how many were deleted.
  */

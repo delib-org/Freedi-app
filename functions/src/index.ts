@@ -1,3 +1,5 @@
+// First: the defaults must be set before any function below is defined.
+import './globalOptions';
 import {
 	onDocumentUpdated,
 	onDocumentCreated,
@@ -268,6 +270,7 @@ import { fn_linkOrgStatement } from './organizations/fn_linkOrgStatement';
 import { fn_renameOrgActivity } from './organizations/fn_renameOrgActivity';
 import { fn_unlinkOrgStatement } from './organizations/fn_unlinkOrgStatement';
 import { fn_studioSurveyStats } from './organizations/fn_studioSurveyStats';
+import { fn_studioSignStats } from './organizations/fn_studioSignStats';
 
 // ── WizCol Studio: Process (תהליך), stages and the activities they reference ──
 import {
@@ -278,6 +281,7 @@ import {
 	fn_studioProcessResolveRef,
 	fn_studioProcessLinkActivity,
 	fn_studioProcessUnlinkActivity,
+	fn_studioActivityExport,
 } from './organizations/process';
 
 // ── "Start a question with AI" (WizCol Studio): planner, build, scheduled actions ──
@@ -405,7 +409,7 @@ const wrapHttpFunction = (handler: (req: Request, res: Response) => Promise<void
 
 /**
  * Creates a wrapper for memory-intensive HTTP functions (AI, embeddings, etc.)
- * Uses 1GB memory instead of default 256MB
+ * Uses 1GB memory instead of the default (globalOptions.ts)
  * @param {Function} handler - The function handler to wrap
  * @returns {Function} - Wrapped function with error handling and increased memory
  */
@@ -455,7 +459,7 @@ const wrapMemoryIntensiveHttpFunction = (
 const wrapAdminHttpFunction = (
 	handler: (req: Request, res: Response) => Promise<void>,
 	overrides: {
-		memory?: '256MiB' | '512MiB' | '1GiB' | '2GiB' | '4GiB' | '8GiB';
+		memory?: '512MiB' | '1GiB' | '2GiB' | '4GiB' | '8GiB';
 		timeoutSeconds?: number;
 		secrets?: string[];
 	} = {},
@@ -1076,6 +1080,7 @@ exports.fn_renameOrgActivity = fn_renameOrgActivity;
 exports.fn_unlinkOrgStatement = fn_unlinkOrgStatement;
 // How many people answered a linked crowd survey (MC's own numbers)
 exports.fn_studioSurveyStats = fn_studioSurveyStats;
+exports.fn_studioSignStats = fn_studioSignStats;
 
 // ── WizCol Studio: Process (תהליך) ──
 exports.fn_studioProcessCreate = fn_studioProcessCreate;
@@ -1085,6 +1090,7 @@ exports.fn_studioProcessStageRemove = fn_studioProcessStageRemove;
 exports.fn_studioProcessResolveRef = fn_studioProcessResolveRef;
 exports.fn_studioProcessLinkActivity = fn_studioProcessLinkActivity;
 exports.fn_studioProcessUnlinkActivity = fn_studioProcessUnlinkActivity;
+exports.fn_studioActivityExport = fn_studioActivityExport;
 
 // ── "Start a question with AI" (WizCol Studio) ──
 exports.fn_studioPlanStart = fn_studioPlanStart;
@@ -1247,6 +1253,7 @@ export { synthesisJobStart, synthesisJobCancel } from './synthesis/asyncJob/fn_s
 export { fn_synthesisHeartbeatSweep } from './synthesis/asyncJob/fn_synthesisHeartbeatSweep';
 export { fn_synthesisBulkFlush } from './synthesis/scheduled/fn_synthesisBulkFlush';
 export { fn_synthesisReJudge } from './synthesis/scheduled/fn_synthesisReJudge';
+export { fn_synthesisRecover } from './synthesis/scheduled/fn_synthesisRecover';
 
 import { dispatchSynthesisJobWrite } from './synthesis/asyncJob/fn_synthesisJobDispatch';
 
@@ -1287,7 +1294,7 @@ exports.liveSynthOnOptionCreate = createFirestoreFunction(
 		await liveSynthOnOptionCreate(event.data.data());
 	},
 	'liveSynthOnOptionCreate',
-	{ maxInstances: TRIGGER_MAX_INSTANCES.statementCreate },
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.statementCreate },
 );
 
 exports.liveSynthOnOptionUpdate = createFirestoreFunction(
@@ -1312,7 +1319,7 @@ exports.liveSynthOnOptionUpdate = createFirestoreFunction(
 		]);
 	},
 	'liveSynthOnOptionUpdate',
-	{ maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
 );
 
 // Living-only synthesis (Day 1–5). All entry points flow into `runSinglePipeline`.
@@ -1327,7 +1334,7 @@ exports.liveSynthOnOptionEvaluationChange = createFirestoreFunction(
 		await liveSynthOnOptionEvaluationChange(event.data.before.data(), event.data.after.data());
 	},
 	'liveSynthOnOptionEvaluationChange',
-	{ maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
+	{ memory: HOT_TRIGGER_MEMORY, maxInstances: TRIGGER_MAX_INSTANCES.statementWrite },
 );
 
 export { processSynthesisQueue } from './synthesis/queue/processSynthesisQueue';
@@ -1480,6 +1487,9 @@ export { covenantWorkflow } from './fn_covenant';
 
 // join-class classroom engine (lane C1 adds its callables inside ./classroom only)
 export * from './classroom';
+
+// Feedback tab: store what a user sent and email it
+export { submitAppFeedback } from './appFeedback';
 
 // Tables (table assignment): host + participant callables
 export * from './tableAssignment';

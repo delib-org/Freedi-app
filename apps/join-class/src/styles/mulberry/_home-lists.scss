@@ -1,0 +1,265 @@
+// =============================================================================
+// Mulberry: the lists of the teacher's screens (docs/ia/join-class-teacher-home.md):
+// the class screen's toolbar and head, lesson rows (class screen, "כל המשחקים"), filter pills.
+// Every row or card is one link stretched over it; its tools sit above the link.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use 'mixins' as *;
+
+// ---- the toolbar of the class screen: start a game -------------------------------------
+#{$mulberry} .teacher-home__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: -12px;
+}
+
+#{$mulberry} .teacher-home__toolbar > .btn {
+  flex: 0 1 auto;
+}
+
+// ---- lesson rows ---------------------------------------------------------------------------
+#{$mulberry} .lesson-list {
+  gap: 10px;
+}
+
+#{$mulberry} .lesson-row {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 12px 16px;
+  padding: 14px 20px;
+  transition: box-shadow 0.25s ease;
+}
+
+#{$mulberry} .lesson-row:hover {
+  box-shadow: var(--mul-card-shadow-hover);
+}
+
+#{$mulberry} .lesson-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+// Not a flex item that grows: the base row title's 200px basis would become its height here.
+#{$mulberry} .lesson-row__title {
+  display: block;
+  flex: none;
+  margin: 0;
+}
+
+#{$mulberry} .lesson-row__link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--mul-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+// The whole row opens the lesson.
+#{$mulberry} .lesson-row__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--mul-radius-control);
+}
+
+#{$mulberry} .lesson-row__link:focus-visible {
+  outline: none;
+}
+
+#{$mulberry} .lesson-row__link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+#{$mulberry} .lesson-row__class {
+  @include display(1.25rem, 700, 1.2);
+}
+
+#{$mulberry} .lesson-row__what {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--mul-ink-mid);
+}
+
+// On the class's own page a row is named by the game alone.
+#{$mulberry} .class-lessons .lesson-row__what {
+  @include display(1.25rem, 700, 1.25);
+}
+
+#{$mulberry} .lesson-row__meta .status-chip {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+#{$mulberry} .lesson-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+#{$mulberry} .lesson-row__when,
+#{$mulberry} .lesson-row__context {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--mul-ink-soft);
+}
+
+// The plan it was played from: a way of its own into the plan's editor, above the row's link.
+#{$mulberry} .lesson-row__plan {
+  position: relative;
+  z-index: 1;
+  color: var(--mul-primary-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// Above the row's stretched link: everything here is pressed or read on its own (archive, its
+// reason, the done line, restore, a failure with "try again"). The box itself lets a press
+// through to the row's link, so the gaps between its parts open the lesson too.
+#{$mulberry} .lesson-row__tools {
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+#{$mulberry} .lesson-row__tools > * {
+  pointer-events: auto;
+}
+
+// "לשיעור": what the row does, drawn as a flat pill. A link of its own to the lesson (it sits
+// above the row's stretched link, which a press would never reach through the tools' box).
+#{$mulberry} .lesson-row__go {
+  display: inline-flex;
+  text-decoration: none;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border-radius: var(--mul-radius-pill);
+  background: var(--mul-blush);
+  color: var(--mul-primary-text);
+  font-weight: 700;
+
+  &::after {
+    @include chevron-shape(8px);
+  }
+}
+
+#{$mulberry}[dir='rtl'] .lesson-row__go::after {
+  transform: rotate(-45deg);
+}
+
+@media (hover: hover) {
+  #{$mulberry} .lesson-row:hover .lesson-row__go {
+    background: var(--mul-primary-tint);
+  }
+}
+
+#{$mulberry} .lesson-row--done {
+  padding: 8px;
+}
+
+// Phone: "לשיעור" keeps only its chevron (the word stays for screen readers' sake in the link's
+// name), at the row's far end, so every row still says "this opens".
+@media (max-width: 479px) {
+  #{$mulberry} .lesson-row__go {
+    order: 2;
+    inline-size: 32px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    color: var(--mul-ink-soft);
+    font-size: 0;
+
+    &::after {
+      margin: 0;
+      inline-size: 9px;
+      block-size: 9px;
+    }
+  }
+
+  #{$mulberry} .lesson-row {
+    padding-inline-end: 8px;
+  }
+
+  #{$mulberry} .lesson-row__tools {
+    gap: 4px;
+  }
+}
+
+// ---- heads and filter pills ---------------------------------------------------------------------------------
+#{$mulberry} .plan-overview__head {
+  align-items: center;
+}
+
+#{$mulberry} .plan-overview__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#{$mulberry} .filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#{$mulberry} .filter-pills__choice {
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: var(--mul-radius-pill);
+  background: var(--mul-surface);
+  box-shadow: 0 2px 0 var(--mul-line);
+  color: var(--mul-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#{$mulberry} .filter-pills__choice:hover {
+  background: var(--mul-blush);
+}
+
+#{$mulberry} .filter-pills__choice[aria-pressed='true'] {
+  background: var(--mul-primary);
+  color: var(--mul-on-primary);
+}
+
+#{$mulberry} .filter-pills__choice:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$mulberry} :is(.lesson-row, .filter-pills__choice) {
+    transition: none;
+  }
+}
+
+@include more-contrast {
+  #{$mulberry} .lesson-row__go {
+    border: 1px solid var(--mul-border-control);
+  }
+}
+
+// On a phone the class's rows take the whole width: the button stands between the two edge tabs.
+@media (max-width: 599px) {
+  #{$mulberry} .class-lessons .teacher-home__toolbar {
+    justify-content: center;
+  }
+}

@@ -1,9 +1,9 @@
 import { logger } from 'firebase-functions/v1';
-import { AgoraAccessRequest, SourceApp } from '@freedi/shared-types';
+import { AgoraAccessRequest } from '@freedi/shared-types';
 import { getEmailTransporter } from '../utils/emailTransporter';
-import { resolveAbsoluteUrl } from '../notifications/notificationEmail';
 import { getStudioBaseUrl } from '../organizations/orgAuth';
 import { applicantInfo } from './accessRequests';
+import { classAccessRequestUrl, classTeacherHomeUrl } from './classAppUrl';
 
 /**
  * Access-request emails, through the repo's one mail path
@@ -101,11 +101,14 @@ export async function sendDecisionEmail(
 		return send(
 			{
 				to: person.email,
-				subject: 'אושרה הגישה שלך לאגורה · Your Agora access was approved',
-				he: [`שלום ${request.fullName},`, `בקשתך לגישה כ${ROLE_HE[request.role]} באגורה אושרה.`],
+				subject: 'אושרה הגישה שלך ל־WizCol Class · Your WizCol Class access was approved',
+				he: [
+					`שלום ${request.fullName},`,
+					`בקשתך לגישה כ${ROLE_HE[request.role]} ב־WizCol Class אושרה.`,
+				],
 				en: [
 					`Hello ${request.fullName},`,
-					`Your request for ${ROLE_EN[request.role]} access to Agora was approved.`,
+					`Your request for ${ROLE_EN[request.role]} access to WizCol Class was approved.`,
 				],
 				link:
 					request.role === 'supervisor'
@@ -115,9 +118,9 @@ export async function sendDecisionEmail(
 								en: 'My Agora classrooms',
 							}
 						: {
-								url: resolveAbsoluteUrl(SourceApp.AGORA, '/teach'),
-								he: 'לחדר המורים',
-								en: 'Open Agora',
+								url: classTeacherHomeUrl(),
+								he: 'לכניסה ל־WizCol Class',
+								en: 'Open WizCol Class',
 							},
 			},
 			context,
@@ -127,47 +130,62 @@ export async function sendDecisionEmail(
 	return send(
 		{
 			to: person.email,
-			subject: 'בקשת הגישה שלך לאגורה · Your Agora access request',
+			subject: 'בקשת הגישה שלך ל־WizCol Class · Your WizCol Class access request',
 			he: [
 				`שלום ${request.fullName},`,
-				`בקשתך לגישה כ${ROLE_HE[request.role]} באגורה לא אושרה.`,
+				`בקשתך לגישה כ${ROLE_HE[request.role]} ב־WizCol Class לא אושרה.`,
 				...(reason ? [`הסיבה: ${reason}`] : []),
 				'אפשר להגיש בקשה חדשה בכל עת.',
 			],
 			en: [
 				`Hello ${request.fullName},`,
-				`Your request for ${ROLE_EN[request.role]} access to Agora was declined.`,
+				`Your request for ${ROLE_EN[request.role]} access to WizCol Class was declined.`,
 				...(reason ? [`Reason: ${reason}`] : []),
 				'You may apply again at any time.',
 			],
-			link: { url: resolveAbsoluteUrl(SourceApp.AGORA, '/teach'), he: 'לאגורה', en: 'Open Agora' },
+			link:
+				request.role === 'supervisor'
+					? {
+							url: `${getStudioBaseUrl()}/agora`,
+							he: 'ל־WizCol Studio',
+							en: 'Open WizCol Studio',
+						}
+					: {
+							url: classAccessRequestUrl(request.schoolId),
+							he: 'לבקשה חדשה',
+							en: 'New request',
+						},
 		},
 		context,
 	);
 }
 
-/** To each coordinator of the request's school: a new teacher request waits for them */
+/**
+ * To each person who may decide it: a new teacher request waits for them.
+ * `studioBase` is their own door in Studio (coordinators and admins differ).
+ */
 export async function sendNewRequestEmails(
 	request: AgoraAccessRequest,
 	schoolName: string,
-	coordinatorUids: readonly string[],
+	approverUids: readonly string[],
+	studioBase: '/agora' | '/admin/agora' = '/agora',
 ): Promise<number> {
-	if (coordinatorUids.length === 0) return 0;
-	const people = await applicantInfo(coordinatorUids);
-	const url = `${getStudioBaseUrl()}/agora/requests/${encodeURIComponent(request.requestId)}`;
+	if (approverUids.length === 0) return 0;
+	const people = await applicantInfo(approverUids);
+	const url = `${getStudioBaseUrl()}${studioBase}/requests/${encodeURIComponent(request.requestId)}`;
 	let sent = 0;
-	for (const uid of coordinatorUids) {
+	for (const uid of approverUids) {
 		const email = people.get(uid)?.email;
 		if (!email) continue;
 		const ok = await send(
 			{
 				to: email,
-				subject: 'בקשת גישה חדשה באגורה · New Agora access request',
+				subject: 'בקשת גישה חדשה ב־WizCol Class · New WizCol Class access request',
 				he: [`${request.fullName} מבקש/ת גישה כמורה בבית הספר ${schoolName}.`],
 				en: [`${request.fullName} asks for teacher access at ${schoolName}.`],
 				link: { url, he: 'לבקשה', en: 'Open the request' },
 			},
-			{ requestId: request.requestId, coordinatorUid: uid },
+			{ requestId: request.requestId, approverUid: uid },
 		);
 		if (ok) sent++;
 	}

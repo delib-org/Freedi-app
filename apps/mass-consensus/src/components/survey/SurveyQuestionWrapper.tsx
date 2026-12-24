@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { SurveyWithQuestions } from '@/types/survey';
 import { MergedQuestionSettings } from '@/lib/utils/settingsUtils';
 import { logError } from '@/lib/utils/errorHandling';
+import { readStorage, writeStorage } from '@/lib/utils/safeStorage';
 import SurveyProgressBar from './SurveyProgress';
 import SurveyNavigation from './SurveyNavigation';
 import ResearchConsentBanner from '@/components/shared/ResearchConsentBanner';
@@ -75,7 +76,7 @@ export default function SurveyQuestionWrapper({
   // Load progress from localStorage on mount
   useEffect(() => {
     const storageKey = `survey_progress_${survey.surveyId}`;
-    const stored = localStorage.getItem(storageKey);
+    const stored = readStorage(storageKey);
 
     if (stored) {
       try {
@@ -189,7 +190,7 @@ export default function SurveyQuestionWrapper({
 
       // Save to localStorage
       const storageKey = `survey_progress_${survey.surveyId}`;
-      localStorage.setItem(storageKey, JSON.stringify({
+      writeStorage(storageKey, JSON.stringify({
         completedIndices: newCompleted,
         lastUpdated: Date.now(),
       }));
@@ -229,7 +230,7 @@ export default function SurveyQuestionWrapper({
         setCompletedIndices(newCompleted);
 
         const storageKey = `survey_progress_${survey.surveyId}`;
-        localStorage.setItem(storageKey, JSON.stringify({
+        writeStorage(storageKey, JSON.stringify({
           completedIndices: newCompleted,
           lastUpdated: Date.now(),
         }));

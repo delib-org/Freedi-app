@@ -20,6 +20,8 @@ import { participantHomePath, participantScreenPath } from '@/paths';
 
 const NAME_FIELD_ID = 'full-name';
 const NAME_HINT_ID = 'full-name-hint';
+const LEAD_FIELD_ID = 'can-lead-table';
+const LEAD_HINT_ID = 'can-lead-table-hint';
 
 export interface NameFormAttrs {
 	context: ParticipantContext;
@@ -54,6 +56,23 @@ function field(value: string, onInput: (value: string) => void): m.Vnode {
 	]);
 }
 
+/** "I can lead a table": always offered, never required. */
+function leadField(checked: boolean, onChange: (value: boolean) => void): m.Vnode {
+	return m('.field.field--check', [
+		m('label.field__check', [
+			m('input', {
+				id: LEAD_FIELD_ID,
+				type: 'checkbox',
+				checked,
+				'aria-describedby': LEAD_HINT_ID,
+				onchange: (event: Event) => onChange((event.target as HTMLInputElement).checked),
+			}),
+			m('span', t('tableAssignment.tableLead.volunteer')),
+		]),
+		m('span.field__hint', { id: LEAD_HINT_ID }, t('tableAssignment.tableLead.volunteer.hint')),
+	]);
+}
+
 /** Step 1, first time and when editing: the server decides whether the name needs a question. */
 export const NameForm: m.ClosureComponent<NameFormAttrs> = (initial) => {
 	const register = new Action(
@@ -62,6 +81,7 @@ export const NameForm: m.ClosureComponent<NameFormAttrs> = (initial) => {
 		NAME_SCREEN_REASON_KEYS,
 	);
 	let fullName = initial.attrs.initialName;
+	let canLead = initial.attrs.context.me?.canLeadTable === true;
 	let askAboutName: string | null = null;
 
 	async function submit(attrs: NameFormAttrs, nameMatch: TablesNameMatch): Promise<void> {
@@ -76,7 +96,7 @@ export const NameForm: m.ClosureComponent<NameFormAttrs> = (initial) => {
 		if (nameMatch === 'claim') clearDraft(sessionId, uid, safeStorage);
 
 		const result = await register.run(
-			() => tablesApi.register({ sessionId, fullName: name, nameMatch }),
+			() => tablesApi.register({ sessionId, fullName: name, nameMatch, canLeadTable: canLead }),
 			{ sessionId },
 		);
 
@@ -108,6 +128,9 @@ export const NameForm: m.ClosureComponent<NameFormAttrs> = (initial) => {
 						children,
 						field(fullName, (value) => {
 							fullName = value;
+						}),
+						leadField(canLead, (value) => {
+							canLead = value;
 						}),
 						register.errorKey && !askAboutName
 							? m('p.notice.notice--error', { role: 'alert' }, t(register.errorKey))

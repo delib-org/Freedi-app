@@ -32,7 +32,10 @@ describe('renderSides', () => {
 		expect(markup).toContain(t('plan.sides.help'));
 	});
 
-	it('puts the side question behind a closed "more options" group with a summary', () => {
-		expect(markup).toContain(t('plan.sides.question_default'));
+	it('asks for the side question first, in the open, before the two sides', () => {
+		const question = markup.indexOf(t('plan.details.side_question'));
+		expect(question).toBeGreaterThan(-1);
+		expect(question).toBeLessThan(markup.indexOf(t('plan.details.claim_a')));
+		expect(markup).toContain(t('plan.details.side_question_help'));
 	});
 });

@@ -1,3 +1,4 @@
+import { getAuth } from 'firebase-admin/auth';
 import type { CollectionReference } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { db } from '../db';
@@ -12,6 +13,7 @@ import {
 	Collections,
 	getRandomUID,
 } from '@freedi/shared-types';
+import { logError } from '../utils/errorHandling';
 import { isSystemAdmin } from '../utils/httpAuth';
 import { supervisedSchools } from './supervisorScope';
 
@@ -20,6 +22,9 @@ import { supervisedSchools } from './supervisorScope';
  * the co-teacher auto-request. Pure decisions (who may decide, who may see)
  * live in shared-types `agoraAccess.ts`.
  */
+
+/** Firebase Auth answers at most 100 accounts per `getUsers` */
+const AUTH_LOOKUP_BATCH = 100;
 
 export function requestsCollection(): CollectionReference {
 	return db.collection(Collections.agoraAccessRequests);
@@ -130,8 +135,45 @@ export async function applicantInfo(
 			...(typeof data?.displayName === 'string' ? { displayName: data.displayName } : {}),
 		});
 	});
+	await fillFromSignIn(info);
 
 	return info;
+}
+
+/**
+ * Only the main app writes `usersV2`, so a teacher who signed in only to Class
+ * or Agora has no address there: take it from their sign-in account. Best
+ * effort, like the emails that use it.
+ */
+async function fillFromSignIn(
+	info: Map<string, { email?: string; displayName?: string }>,
+): Promise<void> {
+	const missing = [...info].filter(([, person]) => !person.email).map(([uid]) => uid);
+	try {
+		for (let i = 0; i < missing.length; i += AUTH_LOOKUP_BATCH) {
+			const batch = missing.slice(i, i + AUTH_LOOKUP_BATCH).map((uid) => ({ uid }));
+			const { users } = await getAuth().getUsers(batch);
+			for (const user of users) {
+				info.set(user.uid, {
+					...(user.email ? { email: user.email } : {}),
+					...(user.displayName ? { displayName: user.displayName } : {}),
+					...info.get(user.uid),
+				});
+			}
+		}
+	} catch (error) {
+		logError(error, {
+			operation: 'agora.applicantInfo.signInLookup',
+			metadata: { count: missing.length },
+		});
+	}
+}
+
+/** Every system admin: they decide the requests no coordinator is there to decide */
+export async function systemAdminUids(): Promise<string[]> {
+	const snap = await db.collection(Collections.users).where('systemAdmin', '==', true).get();
+
+	return snap.docs.map((doc) => doc.id);
 }
 
 /** School docs by id (missing ones left out) */

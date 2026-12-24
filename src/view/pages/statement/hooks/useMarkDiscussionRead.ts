@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { updateLastReadTimestamp } from '@/controllers/db/subscriptions/setSubscriptions';
+import { markStatementRead } from '@/controllers/db/readMarks/readMarks';
 import { UI } from '@/constants/common';
 
 interface UseMarkDiscussionReadProps {
@@ -78,29 +78,27 @@ export function useMarkDiscussionRead({
 			coveredMessageCountRef.current = latestMessageCountRef.current ?? 0;
 			const sentChildUpdate = coveredChildUpdateRef.current;
 			const sentCount = coveredMessageCountRef.current;
-			void updateLastReadTimestamp(statementId, userId, latestMessageCountRef.current).then(
-				(found) => {
-					if (found !== false) {
-						retriesRef.current = 0;
+			void markStatementRead(statementId, userId, latestMessageCountRef.current).then((found) => {
+				if (found !== false) {
+					retriesRef.current = 0;
 
-						return;
-					}
-					// No subscription doc yet (it is being created): nothing was recorded,
-					// so this attempt covers nothing. Try again shortly.
-					if (coveredChildUpdateRef.current === sentChildUpdate) coveredChildUpdateRef.current = 0;
-					if (coveredMessageCountRef.current === sentCount) coveredMessageCountRef.current = 0;
-					if (retriesRef.current >= UI.READ_MARK_MAX_RETRIES || retryTimerRef.current !== null) {
-						return;
-					}
-					retriesRef.current += 1;
-					retryTimerRef.current = setTimeout(() => {
-						retryTimerRef.current = null;
-						needsWriteRef.current = true;
-						lastWriteAtRef.current = 0;
-						attemptRef.current();
-					}, UI.READ_MARK_RETRY_MS);
-				},
-			);
+					return;
+				}
+				// The space's subscription is still being created: nothing was recorded,
+				// so this attempt covers nothing. Try again shortly.
+				if (coveredChildUpdateRef.current === sentChildUpdate) coveredChildUpdateRef.current = 0;
+				if (coveredMessageCountRef.current === sentCount) coveredMessageCountRef.current = 0;
+				if (retriesRef.current >= UI.READ_MARK_MAX_RETRIES || retryTimerRef.current !== null) {
+					return;
+				}
+				retriesRef.current += 1;
+				retryTimerRef.current = setTimeout(() => {
+					retryTimerRef.current = null;
+					needsWriteRef.current = true;
+					lastWriteAtRef.current = 0;
+					attemptRef.current();
+				}, UI.READ_MARK_RETRY_MS);
+			});
 		};
 
 		attemptRef.current = attempt;

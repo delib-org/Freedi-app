@@ -1,10 +1,5 @@
 import { object, optional, enum_, InferOutput, array, boolean, number, string } from 'valibot';
-import {
-	QuestionStage,
-	QuestionStagesType,
-	QuestionStep,
-	QuestionType,
-} from '../TypeEnums';
+import { QuestionStage, QuestionStagesType, QuestionStep, QuestionType } from '../TypeEnums';
 import { CompoundSettingsSchema } from './CompoundQuestionTypes';
 
 export const QuestionSettingsSchema = object({
@@ -28,6 +23,7 @@ export const QuestionSettingsSchema = object({
 	remainingMsAtPause: optional(number()), // remaining ms when paused; used to compute new deadline on resume
 	isHalted: optional(boolean()), // true = democratic process is halted (no options, no evaluation, no voting)
 	haltedAt: optional(number()), // timestamp when halted
+	votingStartedAt: optional(number()), // when voting last opened (ms); answers added later always join a narrowed ballot
 	autoBackup: optional(boolean()), // true = include in the nightly scheduledDailyBackups run
 });
 

@@ -115,6 +115,19 @@
     transition: color 0.15s ease;
   }
 
+  // Second line under the label
+  .hint {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--text-caption);
+  }
+
+  .label:has(.hint) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+
   // Icon styling
   svg {
     width: 20px;

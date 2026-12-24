@@ -164,6 +164,7 @@ export {
 	StudioProcessLinkRefSchema,
 	StudioProcessLinkActivityRequestSchema,
 	StudioProcessUnlinkActivityRequestSchema,
+	StudioActivityExportRequestSchema,
 	STUDIO_PROCESS_CALLABLE_NAMES,
 	StudioProcessCallableNameSchema,
 } from './studioProcessCallables';
@@ -188,4 +189,6 @@ export type {
 	StudioProcessUnlinkActivityRequest,
 	StudioProcessUnlinkActivityResponse,
 	StudioProcessCallableName,
+	StudioActivityExportRequest,
+	StudioActivityExportResponse,
 } from './studioProcessCallables';

@@ -340,6 +340,44 @@ export interface ClassSetLessonRemovedResponse {
 }
 
 /**
+ * `classDeleteRemoved` (owner of a plan or game, creator of a lesson). Deletes for good
+ * something that is already on the teacher's removed list (docs/ia/join-class-remove-lessons.md 11).
+ * The server checks every rule itself:
+ *  - only an item that is already removed;
+ *  - a plan or game only when no lessons still belong to it;
+ *  - a lesson never while it is live, paused or open;
+ *  - a lesson takes everything the students wrote and rated in it.
+ * With `force` (docs/ia/join-class-remove-lessons.md 12) the first three no longer apply: a
+ * lesson goes in any state, archived or not, old lessons too, and a plan takes all its lessons
+ * with it. Who may delete never changes: the plan's owner, the lesson's creator; a plan with a
+ * lesson another teacher made is refused before anything goes.
+ * Safe to repeat: a delete that stopped half-way is finished by the same call, and a repeat
+ * after it finished answers `deleted: true` too.
+ */
+export type ClassDeleteRemovedRequest =
+	| { kind: 'plan'; planId: string; force?: boolean }
+	| { kind: 'game'; planId: string; gameId: string }
+	| { kind: 'lesson'; mainId: string; force?: boolean };
+export interface ClassDeleteRemovedResponse {
+	deleted: true;
+	kind: ClassDeleteRemovedRequest['kind'];
+}
+/** Why `classDeleteRemoved` refused (HttpsError `details.reason`). */
+export const CLASS_DELETE_REFUSALS = {
+	/** The item is not on the removed list. */
+	notRemoved: 'not-removed',
+	/** A plan or game that still has lessons. */
+	hasLessons: 'has-lessons',
+	/** A lesson that is live, paused or open. */
+	lessonRunning: 'lesson-running',
+	/** An old lesson (made before plans): it can be removed and restored, never deleted for good. */
+	notDeletable: 'not-deletable',
+	/** A forced plan delete: another teacher made a lesson from this plan. */
+	othersLessons: 'others-lessons',
+} as const;
+export type ClassDeleteRefusal = (typeof CLASS_DELETE_REFUSALS)[keyof typeof CLASS_DELETE_REFUSALS];
+
+/**
  * `classCloneLesson` (admin of the source). A new lesson with the source's plan:
  * questions (text, role, hint, order), intro paragraphs, intro videos, side
  * names, lesson language. Never the class work (students, tables, answers,
@@ -374,8 +412,18 @@ export interface ClassStartLessonRequest {
 	/** An `agoraClasses` id the caller teaches (active only), or null for "no class". */
 	classId: string | null;
 	newMainId: string;
-	/** The teacher's name for this lesson (trimmed and capped server-side); optional for old clients. */
+	/**
+	 * A whole name for the lesson, as older clients send it (trimmed and capped server-side).
+	 * Without it the server composes "<plan> - <class> - <extraTitle>".
+	 */
 	lessonName?: string;
+	/**
+	 * The name of a class of the teacher's own ("ט3"), used only when `classId` is null: the
+	 * lesson sits under her teacher home and carries this name, which groups her lessons.
+	 */
+	className?: string;
+	/** An extra title added to the composed name ("שיעור 2"); optional. */
+	extraTitle?: string;
 }
 export interface ClassStartLessonResponse {
 	mainId: string;
@@ -402,4 +450,22 @@ export interface ClassSnapshotGameResponse {
 	planId: string;
 	gameId: string;
 	reused: boolean;
+}
+
+/**
+ * `classPlanCover` (owner of the plan). 'paint' makes one AI picture for the plan's card from the
+ * teacher's own question and title (never student text) and replaces the old one; 'remove' takes
+ * the picture off. Refusals carry `details.reason`: 'cover-limit' (the day's pictures are used up),
+ * 'cover-refused' (the question cannot be illustrated), 'not-configured'.
+ */
+export type ClassPlanCoverAction = 'paint' | 'remove';
+export interface ClassPlanCoverRequest {
+	planId: string;
+	action: ClassPlanCoverAction;
+}
+export interface ClassPlanCoverResponse {
+	/** The new picture's URL; absent after a remove. */
+	coverUrl?: string;
+	/** Pictures this plan may still get today (after a paint). */
+	remainingToday?: number;
 }

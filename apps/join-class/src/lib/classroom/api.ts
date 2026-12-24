@@ -55,16 +55,31 @@ import type {
 	ClassResetVoteResponse,
 	ClassSetItemHiddenRequest,
 	ClassSetItemHiddenResponse,
+	ClassDeleteRemovedRequest,
+	ClassDeleteRemovedResponse,
 	ClassSetLessonRemovedRequest,
 	ClassSetLessonRemovedResponse,
+	ClassPlanCoverRequest,
+	ClassPlanCoverResponse,
 	ClassSetLessonStatusRequest,
 	ClassSetLessonStatusResponse,
 	ClassTableStepRequest,
 	ClassTableStepResponse,
 } from '@freedi/shared-types';
+import type { HttpsCallableOptions } from 'firebase/functions';
 import { functions, httpsCallable } from '../firebase';
 import { captureException } from '../sentry';
-import { isRaceRefusal } from './turnMoment';
+import { isAlreadySplit, isExpectedRefusal, refusalReason } from './turnMoment';
+
+/** The day's pictures used up, or a question the moderation will not paint: the card says so, nothing is wrong. */
+function isExpectedCoverRefusal(error: unknown): boolean {
+	const reason = refusalReason(error);
+
+	return reason === 'cover-limit' || reason === 'cover-refused';
+}
+
+/** Deleting a game with many answers takes minutes: wait as long as the server allows itself. */
+const DELETE_TIMEOUT_MS = 540_000;
 
 /**
  * Typed wrappers around the classroom callables (region me-west1 — the shared
@@ -75,14 +90,19 @@ import { isRaceRefusal } from './turnMoment';
  * rethrown so the view can show its own message.
  */
 
-export async function call<Req, Res>(name: string, payload: Req): Promise<Res> {
+export async function call<Req, Res>(
+	name: string,
+	payload: Req,
+	options?: HttpsCallableOptions,
+	isExpected: (error: unknown) => boolean = isExpectedRefusal,
+): Promise<Res> {
 	try {
-		const result = await httpsCallable<Req, Res>(functions, name)(payload);
+		const result = await httpsCallable<Req, Res>(functions, name, options)(payload);
 
 		return result.data;
 	} catch (error) {
-		// "Someone was first" is an expected race the screen already shows, not a failure.
-		if (!isRaceRefusal(error)) captureException(error, { operation: `classroom.${name}` });
+		// "Someone was first" is an expected refusal the screen already shows, not a failure.
+		if (!isExpected(error)) captureException(error, { operation: `classroom.${name}` });
 		throw error;
 	}
 }
@@ -91,7 +111,13 @@ export async function call<Req, Res>(name: string, payload: Req): Promise<Res> {
 export function classAssignTables(
 	req: ClassAssignTablesRequest,
 ): Promise<ClassAssignTablesResponse> {
-	return call('classAssignTables', req);
+	// Without `replace`, "already set" is what the teacher asked for (consoleActions treats it as done).
+	return call(
+		'classAssignTables',
+		req,
+		undefined,
+		(error) => req.replace !== true && isAlreadySplit(error),
+	);
 }
 
 /** Admin: move one student to table `toTable` (1-based) or unseat with `null`. */
@@ -150,6 +176,25 @@ export function classSetLessonRemoved(
 	req: ClassSetLessonRemovedRequest,
 ): Promise<ClassSetLessonRemovedResponse> {
 	return call('classSetLessonRemoved', req);
+}
+
+/** The cover picture takes up to a minute: wait as long as the server allows itself. */
+const COVER_TIMEOUT_MS = 180_000;
+
+/** Owner of the plan: paint an AI picture for its card from the teacher's question, or remove it. */
+export function classPlanCover(req: ClassPlanCoverRequest): Promise<ClassPlanCoverResponse> {
+	return call('classPlanCover', req, { timeout: COVER_TIMEOUT_MS }, isExpectedCoverRefusal);
+}
+
+/**
+ * Owner of a removed plan or game, or creator of a removed lesson: delete it for good. The server
+ * checks every rule (removed, no lessons left, not running, the owner) and refuses with a
+ * `details.reason` ('not-removed', 'has-lessons', 'lesson-running'). Safe to repeat.
+ */
+export function classDeleteRemoved(
+	req: ClassDeleteRemovedRequest,
+): Promise<ClassDeleteRemovedResponse> {
+	return call('classDeleteRemoved', req, { timeout: DELETE_TIMEOUT_MS });
 }
 
 /** Owner of the plan: play a prepared game with a class (or none). Safe to repeat with the same `newMainId`. */

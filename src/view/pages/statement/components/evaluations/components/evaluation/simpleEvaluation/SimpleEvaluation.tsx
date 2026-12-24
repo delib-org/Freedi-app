@@ -8,6 +8,7 @@ import { ResultsStrip } from '@/view/components/atomic/molecules/ResultsStrip';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { EvaluationCircleRow } from '../shared/EvaluationCircle';
 import ScoreRevealHint from '../shared/ScoreRevealHint';
+import CardEvaluationLayout from '../shared/CardEvaluationLayout';
 import type { EvaluationVariant } from '../Evaluation';
 
 interface Props {
@@ -18,6 +19,12 @@ interface Props {
 	enableEvaluation?: boolean;
 	/** 'card' = Join's look: centered filled faces, results as chips. */
 	variant?: EvaluationVariant;
+	/** Footer layout (card only): small circles and result chips that flow into
+	 *  the host's flex footer, so the host's actions share their row. */
+	compact?: boolean;
+	/** With `compact`: rendered between the circles and the chips, so the DOM
+	 *  order is the visual order. The caller must not render it again. */
+	footerSlot?: ReactNode;
 }
 
 const SimpleEvaluation: FC<Props> = ({
@@ -26,6 +33,8 @@ const SimpleEvaluation: FC<Props> = ({
 	showRevealHint = false,
 	enableEvaluation = true,
 	variant = 'default',
+	compact = false,
+	footerSlot,
 }) => {
 	const { t } = useTranslation();
 	// Read accumulated counts from the live evaluation object (server source of
@@ -75,17 +84,25 @@ const SimpleEvaluation: FC<Props> = ({
 
 	if (variant === 'card') {
 		return (
-			<div className={styles.cardEvaluation}>
-				<EvaluationCircleRow
-					hasSelection={Boolean(evaluation)}
-					label={t('Rating scale')}
-					testId="simple-scale"
-				>
-					{thumbs('circle')}
-				</EvaluationCircleRow>
-				{shouldDisplayScore && <ResultsStrip statement={statement} variant="chips" />}
-				{showRevealHint && <ScoreRevealHint />}
-			</div>
+			<CardEvaluationLayout
+				compact={compact}
+				footerSlot={footerSlot}
+				faces={
+					<EvaluationCircleRow
+						hasSelection={Boolean(evaluation)}
+						label={t('Rating scale')}
+						testId="simple-scale"
+					>
+						{thumbs('circle')}
+					</EvaluationCircleRow>
+				}
+				results={
+					shouldDisplayScore && (
+						<ResultsStrip statement={statement} variant="chips" inline={compact} />
+					)
+				}
+				hint={showRevealHint && <ScoreRevealHint />}
+			/>
 		);
 	}
 

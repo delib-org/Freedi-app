@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import type { Firestore } from 'firebase-admin/firestore';
 import { verifyAuthHeader, verifySessionCookieValue } from '@/lib/firebase/admin';
 import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
+import { isSessionCookieRevoked } from '../revokedSessions';
 import {
   canAccessDocument,
   getParticipantId,
@@ -18,6 +19,9 @@ jest.mock('@/lib/firebase/admin', () => ({
   verifyAuthHeader: jest.fn(),
   verifySessionCookieValue: jest.fn(),
 }));
+jest.mock('../revokedSessions', () => ({
+  isSessionCookieRevoked: jest.fn(),
+}));
 jest.mock('@/lib/utils/adminAccess', () => ({
   checkAdminAccess: jest.fn(),
   checkDocumentAccess: jest.fn(),
@@ -29,6 +33,7 @@ const ANON_ID = 'anon_1700000000000_abc123def';
 const mockVerifyHeader = verifyAuthHeader as jest.Mock;
 const mockVerifySession = verifySessionCookieValue as jest.Mock;
 const mockAdminAccess = checkAdminAccess as jest.Mock;
+const mockRevoked = isSessionCookieRevoked as jest.Mock;
 const mockDocumentAccess = checkDocumentAccess as jest.Mock;
 
 function requestWith(cookie: string): NextRequest {
@@ -65,6 +70,7 @@ describe('requestIdentity', () => {
     jest.clearAllMocks();
     mockVerifyHeader.mockResolvedValue(null);
     mockVerifySession.mockResolvedValue(null);
+    mockRevoked.mockResolvedValue(false);
   });
 
   describe('a forged cookie', () => {
@@ -91,6 +97,22 @@ describe('requestIdentity', () => {
 
       expect(await getVerifiedUserId(requestWith('__session=signed'))).toBe(ADMIN_UID);
       expect(mockVerifySession).toHaveBeenCalledWith('signed', true);
+    });
+
+    it('refuses a signed-out session cookie on admin paths', async () => {
+      mockVerifySession.mockResolvedValue({ ...google, uid: ADMIN_UID });
+      mockRevoked.mockResolvedValue(true);
+
+      expect(await getVerifiedUserId(requestWith('__session=copied'))).toBeNull();
+      expect(mockRevoked).toHaveBeenCalledWith('copied');
+    });
+
+    it('skips the sign-out lookup on participant paths', async () => {
+      mockVerifySession.mockResolvedValue(google);
+
+      await getParticipantIdentity(requestWith('__session=s'));
+
+      expect(mockRevoked).not.toHaveBeenCalled();
     });
 
     it('prefers the session over a conflicting _uid cookie', async () => {

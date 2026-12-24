@@ -5,6 +5,7 @@ import type { Change } from 'firebase-functions/v1';
 import { logger } from 'firebase-functions/v1';
 import {
 	Collections,
+	isContainer,
 	isCounterCopyDue,
 	Statement,
 	StatementSubscription,
@@ -79,25 +80,28 @@ async function lessonStudentCountPatch(
  * pass in progress/syncQuestionCounterCopies.ts recounts and heals that, because
  * guarding it here would mean a transaction on a document every join shares.
  *
+ * An answer or a message keeps no count: its records are people following it.
+ *
  * A Class lesson also keeps its exact student count on the document (Trello
  * sN881XCU: phones cannot count the roster). It rides the same update, so a
  * join costs the lesson one write, not two; whether the statement is a lesson
  * is read from the document fetched here, so no other app pays a query for it.
  */
-export async function updateMemberCount(
-	firestore: Firestore,
-	statementId: string,
-): Promise<number> {
-	const memberCount = await countMembers(firestore, statementId);
+export async function updateMemberCount(firestore: Firestore, statementId: string): Promise<void> {
 	const statementRef = firestore.collection(Collections.statements).doc(statementId);
 	const statementSnap = await statementRef.get();
+	const statement = statementSnap.data() as Statement | undefined;
+	// Following an answer is not joining it, and a write to the answer reaches
+	// everyone watching the question.
+	if (statement && !isContainer(statement)) return;
+
+	const memberCount = await countMembers(firestore, statementId);
 
 	// A deleted statement's subscriptions are removed after it (cascade), so this
 	// runs against a missing document: update() would throw NOT_FOUND and there
 	// is nothing left to count for. Skip quietly; other failures still throw.
-	if (!statementSnap.exists) return memberCount;
+	if (!statement) return;
 
-	const statement = statementSnap.data() as Statement | undefined;
 	const studentCount = await lessonStudentCountPatch(firestore, statementId, statement);
 
 	let memberCopyDue = true;
@@ -110,7 +114,7 @@ export async function updateMemberCount(
 		});
 		memberCopyDue = isCounterCopyDue(memberCount, statement.numberOfMembers);
 	}
-	if (!memberCopyDue && Object.keys(studentCount).length === 0) return memberCount;
+	if (!memberCopyDue && Object.keys(studentCount).length === 0) return;
 
 	await statementRef.update({
 		...(memberCopyDue ? { numberOfMembers: memberCount } : {}),
@@ -121,8 +125,6 @@ export async function updateMemberCount(
 		numberOfMembers: memberCopyDue ? memberCount : undefined,
 		...studentCount,
 	});
-
-	return memberCount;
 }
 
 async function onMembershipChanged(

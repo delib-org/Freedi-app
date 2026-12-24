@@ -32,6 +32,7 @@ import {
 import { projectorMode } from '@/lib/classroom/projectorScreen';
 import { readClassCode } from './planHelpers';
 import { linkOf } from '@/lib/lessonLinks';
+import { isNeedsGame } from '@/lib/needs/kind';
 
 /**
  * Projector (/t/:mid/screen, UX section 6): one thing per step, smallest text
@@ -73,6 +74,12 @@ async function open(mid: string): Promise<void> {
 			console.error('[Projector] ensureClassCode failed:', err);
 		});
 		if (openedFor !== mid) return;
+		if (isNeedsGame(main)) {
+			// The teacher's own screen of a needs game is the class's screen too: there is no second one.
+			m.route.set(`/t/${mid}`, undefined, { replace: true });
+
+			return;
+		}
 		stopAll();
 		stops = [watchProjector(mid), watchClass(mid, 'teacher')];
 		load = 'ready';

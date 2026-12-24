@@ -3,7 +3,7 @@ import type { LessonStepKey, Statement } from '@freedi/shared-types';
 import { lessonStepOf, planStepKeys } from '@/lib/lesson';
 import { lessonStatusOfMain } from '@/lib/lessonCore';
 import { AllProposalsStep } from './steps/AllProposalsStep';
-import { setStudentStage } from '@/lib/studentStage';
+import { setStudentOffStage, setStudentStage } from '@/lib/studentStage';
 import { classState, watchClass } from '@/lib/classroom/classState';
 import { studentGateOf } from '@/lib/classroom/studentGate';
 import { stopClassOptions } from '@/lib/classroom/classOptionsStore';
@@ -23,6 +23,10 @@ import { TablesStep } from './steps/TablesStep';
 import { VoteStep } from './steps/VoteStep';
 import { WaitingStep } from './steps/WaitingStep';
 import { prefetchStepChunks } from './prefetchSteps';
+import { finishEntry } from '@/lib/entryTrace';
+import { isNeedsGame } from '@/lib/needs/kind';
+import { SplashLoader } from '@/views/Splash';
+import { needsStage, openNeedsStage } from './needsEntry';
 import type { StepAttrs } from './steps/stepSlot';
 import type { LessonStateAttrs } from './LessonStateScreen';
 
@@ -76,8 +80,11 @@ function renderState(main: Statement, status: 'paused' | 'ended'): m.Children {
 }
 
 interface StageState {
+	/** The last view drew something the student can see (a gate, a step, the paused screen). */
+	drewScreen?: boolean;
 	stop?: () => void;
 	stopReplies?: () => void;
+	stopNeeds?: () => void;
 	removed?: boolean;
 }
 
@@ -88,10 +95,17 @@ export interface StudentStageAttrs {
 export const StudentStage: m.Component<StudentStageAttrs> = {
 	oninit(vnode) {
 		const state = vnode.state as StageState;
+		const needs = isNeedsGame(vnode.attrs.main);
 		// In a connected lesson nobody joins on their own: the name gate calls `classArriveByName`.
 		state.stop = watchClass(vnode.attrs.main.statementId, 'student', {
 			autoJoin: !isConnectedLesson(vnode.attrs.main),
+			sideLock: !needs,
 		});
+		if (needs) {
+			state.stopNeeds = openNeedsStage(vnode.attrs.main.statementId);
+
+			return;
+		}
 		// The later steps' code downloads now, not when the teacher presses the button.
 		prefetchStepChunks();
 		// The replies layer (IA 22) is its own chunk: it is not on the first paint.
@@ -106,21 +120,36 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			});
 	},
 
+	// The first time a screen of the game is really on the page, the entry is over (lib/entryTrace.ts).
+	oncreate(vnode) {
+		if ((vnode.state as StageState).drewScreen) finishEntry();
+	},
+
+	onupdate(vnode) {
+		if ((vnode.state as StageState).drewScreen) finishEntry();
+	},
+
 	onremove(vnode) {
 		const state = vnode.state as StageState;
 		state.removed = true;
 		state.stop?.();
 		state.stopReplies?.();
+		state.stopNeeds?.();
 		// The shared options listener belongs to the student stage: it ends with it.
 		stopClassOptions();
 	},
 
-	view({ attrs }) {
+	view(vnode) {
+		const { attrs } = vnode;
+		// (a view called on its own, as the tests do, has no state to write to)
+		const state = (vnode.state ?? {}) as StageState;
 		const status = lessonStatusOfMain(attrs.main);
 		if (status === 'paused' || status === 'ended') {
-			setStudentStage(null);
+			setStudentOffStage(status);
+			const screen = renderState(attrs.main, status);
+			if (screen) state.drewScreen = true;
 
-			return renderState(attrs.main, status);
+			return screen;
 		}
 		// No student reaches any step without a name: the form comes before the step (Trello dZQmKXRY).
 		// A connected lesson asks the full name as registered, or says the seat moved to another device.
@@ -133,17 +162,34 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			reenter: gateMemory.reenter,
 		});
 		if (gate !== 'none') {
-			setStudentStage(null);
-			if (gate === 'seat-moved') return m(SeatMoved, { key: 'seat-moved' });
+			if (gate === 'seat-moved') {
+				setStudentOffStage('seatMoved');
+				state.drewScreen = true;
+
+				return m(SeatMoved, { key: 'seat-moved' });
+			}
 			if (gate === 'registered') {
+				setStudentOffStage('registeredGate');
+				state.drewScreen = true;
+
 				return m(RegisteredNameGate, { mainId: attrs.main.statementId, key: 'registered-gate' });
 			}
+			setStudentOffStage('nameGate');
+			state.drewScreen = true;
 
 			return m(NameGate, { mainId: attrs.main.statementId, key: 'name-gate' });
+		}
+		if (isNeedsGame(attrs.main)) {
+			// It ends the entry itself, once the class's step is on the screen.
+			state.drewScreen = false;
+			const NeedsStage = needsStage();
+
+			return NeedsStage ? m(NeedsStage, { main: attrs.main, key: 'needs' }) : m(SplashLoader);
 		}
 		const plan = attrs.main.statementSettings?.lessonPlan;
 		const step = lessonStepOf(plan);
 		setStudentStage(step.key, { index: step.index, total: planStepKeys(plan).length });
+		state.drewScreen = true;
 
 		return m(STEP_COMPONENTS[step.key], { main: attrs.main, key: step.key });
 	},

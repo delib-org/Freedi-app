@@ -6,6 +6,7 @@ import { ERROR_MESSAGES, VALIDATION } from '@/constants/common';
 import { logger } from '@/lib/utils/logger';
 import { getAddOptionRefusal } from '@/lib/firebase/addOptionGuard';
 import { postToCloudFunction } from '@/lib/api/cloudFunction';
+import { releaseTestParticipantById } from '@/lib/firebase/surveys';
 
 const STATUS_CONFLICT = 409;
 
@@ -35,6 +36,7 @@ export async function POST(
     targetStatementId?: string;
     solutionText?: string;
     autoMerge?: boolean;
+    surveyId?: string;
   } = {};
   let userId: string | undefined;
 
@@ -47,7 +49,7 @@ export async function POST(
     userId = participant.userId;
     const userName = participant.displayName;
     parsedBody = await request.json();
-    const { targetStatementId, solutionText, autoMerge } = parsedBody;
+    const { targetStatementId, solutionText, autoMerge, surveyId } = parsedBody;
 
     // Validate required fields
     if (!targetStatementId) {
@@ -166,6 +168,8 @@ export async function POST(
 
       return NextResponse.json(data, { status: result.status });
     }
+
+    await releaseTestParticipantById(surveyId, userId, questionId);
 
     logger.info('[Merge] Success', {
       statementId: data.statementId,

@@ -1,0 +1,90 @@
+import { onCall, CallableRequest } from 'firebase-functions/v2/https';
+import type { Firestore } from 'firebase-admin/firestore';
+import { functionConfig } from '@freedi/shared-types';
+import type {
+	ClassNeedsCheckResponse,
+	ClassNeedsResponse,
+	ClassNeedsStudentRequest,
+} from '@freedi/shared-types';
+import { db } from '../../db';
+import { RATE_BUDGETS } from '../../config/rateBudgets';
+import { requireId, requireUid } from '../classroomAccess';
+import { ClassroomError, toHttpsError } from '../classroomErrors';
+import { enforceClassRateLimit } from '../classroomRateLimit';
+import { lateJoin } from './actions/lateJoin';
+import { checkGroupProposal } from './actions/checkProposal';
+import { claimPen, passPen, releasePen } from './actions/pen';
+import { sendNeed } from './actions/sendNeed';
+import { sendProposal } from './actions/sendProposal';
+import { nudge } from './nudge';
+
+const PEN_ACTIONS = { claimPen, releasePen, passPen };
+
+type StudentResponse = ClassNeedsResponse | ClassNeedsCheckResponse;
+
+/**
+ * `classNeedsStudent`: what a phone asks of a needs game. The nudge needs no membership
+ * check: it can move the class only when the server's own clock is over, so an outsider
+ * gains nothing by sending it. Every other action checks who asks.
+ */
+export async function needsStudent(
+	firestore: Firestore,
+	uid: string,
+	req: ClassNeedsStudentRequest,
+	now: () => number = Date.now,
+): Promise<StudentResponse> {
+	const mainId = requireId(req?.mainId, 'mainId');
+	switch (req.action) {
+		case 'nudge':
+			return nudge(firestore, mainId, req.expectedSeq, now());
+		case 'lateJoin':
+			return lateJoin(firestore, { mainId, uid, now: now() }, req);
+		case 'sendNeed':
+			return sendNeed(firestore, { mainId, uid, now }, req.text);
+		case 'check':
+		case 'send': {
+			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), uid, now };
+
+			return (req.action === 'check' ? checkGroupProposal : sendProposal)(
+				firestore,
+				press,
+				req.body,
+			);
+		}
+		case 'claimPen':
+		case 'releasePen':
+		case 'passPen': {
+			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), now: now() };
+
+			return PEN_ACTIONS[req.action](firestore, uid, press);
+		}
+		default:
+			throw new ClassroomError('invalid-argument', 'Unknown game action');
+	}
+}
+
+export const classNeedsStudent = onCall(
+	{ region: functionConfig.region },
+	async (request: CallableRequest<ClassNeedsStudentRequest>): Promise<StudentResponse> => {
+		let uid: string | undefined;
+		try {
+			uid = requireUid(request);
+			await enforceClassRateLimit(
+				request,
+				RATE_BUDGETS.classNeedsStudent,
+				uid,
+				request.data?.mainId,
+				'mainId',
+			);
+
+			return await needsStudent(db, uid, request.data);
+		} catch (error) {
+			throw toHttpsError(error, {
+				operation: 'classroom.classNeedsStudent',
+				userId: uid,
+				statementId: request.data?.mainId,
+				metadata: { action: request.data?.action },
+			});
+		}
+	},
+);

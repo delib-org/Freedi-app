@@ -281,6 +281,10 @@ The same three labels and keys are used in `HostHubSheet`, `LiveNowCard` (full a
 | Rate | `enableEvaluation` | Participants can rate and vote | המשתתפים יכולים לדרג ולהצביע | new `Participants can rate and vote` | `Accepting ratings`, `host.acceptingResponses`, `Accepting responses` |
 | Live | `showEvaluation` | Show live results | הצגת תוצאות חיות | `Participants see live results` (key kept, value changed: the switch now governs hosts and authors too) | `Live results for participants` |
 
+**Ballot (added 2026-12-16).** One choice, "Answers shown in voting" / תשובות שמוצגות בהצבעה, offered in Host tools during Voting, in the Top answers drawer and in Advanced settings. Values: "Show all answers", "Only the top answers" / רק התשובות המובילות (`ballot.topOnly`), "Only answers selected in the card-stack rating". "Top" means what "Which answers count as top" selects. Answers added during the vote always join it. Retired: the separate switch "Show Top Results Only".
+
+**Duplicates on the ballot (added 2026-12-16).** A combined answer takes the place of its originals, and themes are never on the ballot. Votes for an original count for its combined answer, in the app and in the server's choice of leader; a hidden answer cannot lead. Under the ballot choice, Host tools offer "Combine similar answers" / איחוד תשובות דומות (AI, all answers) and "Choose answers one by one" / בחירת תשובות אחת אחת, where each answer can be combined or hidden, and hidden answers shown again.
+
 The rate switch names voting because it controls voting too.
 
 The existing descriptions stay. `host.allowAddAnswersDesc` HE changes "מנחים" to "מארחים". `host.liveDesc` becomes "Presenter mode, PIN and QR, who can add, rate and vote, live results, close date" / "מצב מציג, קוד PIN ו-QR, מי יכול להוסיף, לדרג ולהצביע, תוצאות בזמן אמת, מועד סגירה".
@@ -308,6 +312,8 @@ Route segments and `Screen` values stay. `title` and `rowTitle` in `mapViews` po
 | `Screen.subQuestionsMap` | `sub-questions-map` | Questions map | מפת שאלות | `Questions map` | Statement Map, Sub-question map |
 
 **Cluster-map destination.** All in-app navigation goes to `/statement-screen/:id/cluster-board`: both `onNavigateToClusterMap` callers (`StatementTopNav`, `QuestionHeaderBar`), the Maps tab and `AgreementHub`. That screen has the back button, the map switcher and the question's title. `/map/:id` and `/map/:id/embed` stay as the public share and embed URLs only, so existing links keep working.
+
+**In the header menu** (2026-12-16) the five maps sit under one "Maps" row (key `Maps`) that opens in place, like Language. On a phone five map rows pushed Settings, Language and Log out off the screen. The menu ends at the bottom of the screen and scrolls inside, with Log out always in view.
 
 ### 3.6 Small labels
 

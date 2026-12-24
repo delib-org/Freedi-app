@@ -104,7 +104,8 @@ export function generatePrivacyNotice(k: number, suppressedCount: number): strin
 		`This export uses k-anonymity (k=${k}) to protect user privacy. ` +
 		`Demographic breakdowns are only shown when ${k} or more users share the same demographic characteristic. ` +
 		`${suppressedCount} group(s) had their evaluation details withheld due to insufficient group size. ` +
-		'Anonymized individual evaluations are listed in random order, so no per-person sequence of votes survives.'
+		'Anonymized individual evaluations are listed in random order, so no per-person sequence of votes survives. ' +
+		`No evaluation carries a time: times appear only as counts for periods in which ${k} or more people voted, and as totals around one chosen moment.`
 	);
 }
 

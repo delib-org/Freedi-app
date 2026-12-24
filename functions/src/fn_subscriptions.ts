@@ -5,6 +5,7 @@ import {
 	Statement,
 	StatementSubscription,
 	StatementSubscriptionSchema,
+	readMarksSpaceOf,
 } from '@freedi/shared-types';
 import { parse } from 'valibot';
 import { db } from '.';
@@ -13,6 +14,8 @@ import { FirestoreEvent } from 'firebase-functions/firestore';
 import { Change } from 'firebase-functions/v1';
 import { onStatementDeletedStats, onSubscriptionCreatedStats } from './fn_adminStats';
 import { withoutPushTokens } from './notifications/stripSubscriptionTokens';
+import { deleteReadMarksOfSpace } from './unread/deleteReadMarks';
+import { logError } from './utils/errorHandling';
 
 export async function onNewSubscription(
 	event: FirestoreEvent<Change<DocumentSnapshot> | undefined>,
@@ -215,6 +218,13 @@ export async function onStatementDeletionDeleteSubscriptions(
 
 		const statementId = event.params.statementId;
 		logger.info(`Processing deletion of statement: ${statementId}`);
+
+		// A deleted space takes everyone's read marks with it (a failure costs only them).
+		if (readMarksSpaceOf({ ...deletedStatement, statementId }) === undefined) {
+			await deleteReadMarksOfSpace(db, statementId).catch((error: unknown) =>
+				logError(error, { operation: 'subscriptions.deleteReadMarksOfSpace', statementId }),
+			);
+		}
 
 		// Proceed with the deletion process since the user is an admin
 		// Query all subscriptions related to this statement

@@ -41,10 +41,7 @@ import { defaultStatementSettings } from '../../emptyStatementModel';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/redux/store';
-import {
-	statementSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementSelector } from '@/redux/statements/statementsSlice';
 import { createStatementsByParentSelector } from '@/redux/utils/selectorFactories';
 import Loader from '@/view/components/loaders/Loader';
 import { Role, Statement, StatementSettings, StatementType } from '@freedi/shared-types';
@@ -52,6 +49,7 @@ import EmailNotifications from '../emailNotifications/EmailNotifications';
 import ModerationLog from '../moderationLog/ModerationLog';
 import PeopleSection from '../../../host/PeopleSection';
 import { buildStatementPath } from '@/routes/statementPaths';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface StatementSettingsFormProps {
 	statement: Statement;
@@ -149,9 +147,8 @@ const StatementSettingsForm: FC<StatementSettingsFormProps> = ({
 		settingsStatement.statementSettings ?? defaultStatementSettings;
 	const handlers = useStatementSettingsHandlers(settingsStatement);
 
-	const currentUserSubscription = useAppSelector(statementSubscriptionSelector(statementId));
-	const isAdminOrCreator =
-		currentUserSubscription?.role === Role.admin || currentUserSubscription?.role === Role.creator;
+	const currentUserRole = useHostRole(statementId);
+	const isAdminOrCreator = currentUserRole === Role.admin || currentUserRole === Role.creator;
 
 	const selectSubStatements = createStatementsByParentSelector(
 		(state: RootState) => state.statements.statements,

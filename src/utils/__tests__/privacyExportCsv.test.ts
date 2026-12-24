@@ -123,3 +123,44 @@ describe('convertToCSV — option summary columns', () => {
 		expect(csv).toContain('# direct vs merged');
 	});
 });
+
+describe('convertToCSV — sub-questions and activity over time', () => {
+	it('lists each question and the counts around the split', () => {
+		const activity = {
+			totalEvaluations: 5,
+			evaluationPeriods: [
+				{ from: '2026-12-09T19:00:00.000Z', to: '2026-12-09T20:00:00.000Z', evaluations: 5 },
+			],
+			periodsWithheld: false,
+			split: { at: '2026-12-09T20:30:00.000Z', evaluationsBefore: 5, evaluationsAfter: 0 },
+		};
+		const data = exportData([summary({ parentId: 'sub1', numberOfEvaluators: 4 })]);
+		data.questions = [
+			{
+				statementId: 'sub1',
+				parentId: 'q1',
+				depth: 1,
+				statementText: 'Where, and when?',
+				createdAt: 1,
+				hide: true,
+				optionCount: 1,
+				participation: data.participation,
+				activity,
+			},
+		];
+		const csv = convertToCSV(data);
+		const [header, row] = optionSection(csv);
+
+		expect(csv).toContain('sub1,q1,1,"Where, and when?",Yes,1,1,N/A,1,2,2,5');
+		expect(csv).toContain(
+			'question,sub1,"Where, and when?",evaluations before split,,2026-12-09T20:30:00.000Z,5',
+		);
+		expect(header.length).toBe(row.length);
+		expect(row[header.indexOf('Parent ID')]).toBe('sub1');
+		expect(row[header.indexOf('Number Of Evaluators')]).toBe('4');
+	});
+
+	it('adds neither section to a file made on the client', () => {
+		expect(convertToCSV(exportData([summary({})]))).not.toContain('=== QUESTIONS ===');
+	});
+});

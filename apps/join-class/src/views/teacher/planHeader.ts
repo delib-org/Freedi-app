@@ -1,6 +1,8 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
-import { getTitle } from './planController';
+import { editorPlan, renderPlanName } from './editorPlan';
+import { sameName } from './homeHelpers';
+import { getGamePlanTitle, getTitle } from './planController';
 import { getPlanMain, isGameMode } from './planSource';
 
 /**
@@ -10,24 +12,18 @@ import { getPlanMain, isGameMode } from './planSource';
  * (docs/ia/join-class-lesson-settings.md 4, join-class-lesson-plan.md 3).
  */
 
-/** Under a lesson's plan: where it came from ("Game: ... · Class: ...") and that edits stay here. */
+/** Under a lesson's plan: the game it came from, and that edits stay here. The class is on the bar. */
 function renderLessonFrom(): m.Children {
 	const main = getPlanMain();
 	const link = main?.statementSettings?.classLesson;
-	// the game's name comes first in every language: split the line around both names
-	const [before, rest = ''] = t('plan.lesson_from', { game: '\u0001', class: '\u0002' }).split(
-		'\u0001',
-	);
-	const [mid = '', after = ''] = rest.split('\u0002');
-	const classLabel = link ? link.className || t('teacher.lesson.class_none') : '';
+	// split the line around the name, so an English game name keeps its place in a Hebrew line
+	const [before, after = ''] = t('plan.lesson_game', { game: '\u0001' }).split('\u0001');
 
 	return [
 		link
 			? m('p.plan__help.plan__copied-from', [
 					before,
 					m('bdi', { dir: 'auto' }, main?.statement ?? ''),
-					mid,
-					m('bdi', { dir: 'auto' }, classLabel),
 					after,
 				])
 			: null,
@@ -39,10 +35,25 @@ export function screenTitle(): string {
 	return t(isGameMode() ? 'plan.title_game' : 'plan.title_lesson');
 }
 
+/** A game's plan by name, with "more" beside it, and the activity's own name when it says something new. */
+function renderGameName(): m.Children {
+	const activity = getTitle();
+	const planTitle = editorPlan()?.title ?? getGamePlanTitle();
+	if (planTitle === '') return null;
+
+	return [
+		renderPlanName(m('p.plan__lesson', { dir: 'auto' }, planTitle), { addsActivity: true }),
+		activity === '' || sameName(activity, planTitle)
+			? null
+			: m('p.plan__help', { dir: 'auto' }, t('classPlan.single_game', { name: activity })),
+	];
+}
+
 export function renderPlanHeader(ready: boolean, index: m.Children): m.Vnode {
 	return m('header.plan__header', [
 		m('h1.plan__title', screenTitle()),
-		ready && getTitle() ? m('p.plan__lesson', getTitle()) : null,
+		ready && isGameMode() ? renderGameName() : null,
+		ready && !isGameMode() && getTitle() ? m('p.plan__lesson', getTitle()) : null,
 		m('p.plan__help', t('plan.help')),
 		ready
 			? isGameMode()

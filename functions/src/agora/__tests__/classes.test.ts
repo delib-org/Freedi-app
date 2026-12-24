@@ -61,4 +61,20 @@ describe('the rules a class lives by', () => {
 		expect(lookup.displayNameOf('uid123456', { email: 'ab@x.io' })).toBe('a…@x.io');
 		expect(lookup.displayNameOf('uid123456', undefined)).toBe('uid123');
 	});
+
+	it('names a Class-only teacher by the sign-in account when there is no profile', () => {
+		const account = { displayName: 'Otter Teacher', email: 'otter@school.org' };
+		expect(lookup.mergeNameSources(undefined, account)).toEqual(account);
+		expect(lookup.displayNameOf('uid123456', lookup.mergeNameSources(undefined, account))).toBe(
+			'Otter Teacher',
+		);
+		expect(lookup.mergeNameSources({ displayName: 'Dana', email: '' }, account)).toEqual({
+			displayName: 'Dana',
+			email: 'otter@school.org',
+		});
+		expect(lookup.mergeNameSources({ displayName: '  ' }, { email: 'a@b.io' })).toEqual({
+			displayName: undefined,
+			email: 'a@b.io',
+		});
+	});
 });

@@ -1,4 +1,4 @@
-import { extractExportableData, toExportRows } from '../utils/exportFormat';
+import { extractExportableData, PROPERTY_DOCUMENTATION, toExportRows } from '../utils/exportFormat';
 import { StatementType } from '../models/TypeEnums';
 import type { Statement } from '../models/statement/StatementTypes';
 
@@ -90,5 +90,41 @@ describe('toExportRows', () => {
 
 		expect(rows.mainStatement.themeId).toBe('');
 		expect(rows.subStatements.map((r) => r.themeId)).toEqual(['', '']);
+	});
+
+	it('matches ideas to the themes of their own question only', () => {
+		const rows = toExportRows(main, [
+			makeStatement({ statementId: 'sub1', statementType: StatementType.question }),
+			makeStatement({ statementId: 'sub2', statementType: StatementType.question }),
+			{ ...theme, parentId: 'sub1' },
+			makeStatement({ statementId: 'a', parentId: 'sub1' }),
+			makeStatement({ statementId: 'b', parentId: 'sub1' }),
+			makeStatement({ statementId: 'c', parentId: 'sub2' }),
+		]);
+		const byId = Object.fromEntries(rows.subStatements.map((r) => [r.statementId, r.themeId]));
+
+		expect(byId).toEqual({ sub1: '', sub2: '', t: '', a: 't', b: 'other-ideas', c: '' });
+	});
+});
+
+describe('statistics of a row', () => {
+	it('documents every statistic, with the consensus formula', () => {
+		for (const key of ['numberOfEvaluators', 'averageEvaluation', 'standardDeviation']) {
+			expect(PROPERTY_DOCUMENTATION[key]?.description).toBeTruthy();
+		}
+		expect(PROPERTY_DOCUMENTATION.consensus.description).toContain('C_p = μ − t·SEM*');
+	});
+
+	it('leaves mean and deviation out when nobody evaluated', () => {
+		const row = extractExportableData(
+			makeStatement({
+				statementId: 'a',
+				evaluation: { agreement: 0, sumEvaluations: 0, numberOfEvaluators: 0 },
+			}),
+		);
+
+		expect(row.numberOfEvaluators).toBe(0);
+		expect(row.averageEvaluation).toBeUndefined();
+		expect(row.standardDeviation).toBeUndefined();
 	});
 });

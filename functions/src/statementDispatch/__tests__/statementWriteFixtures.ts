@@ -158,6 +158,18 @@ export const SCENARIOS: Scenario[] = [
 		expected: ['fn_syncParagraphChildrenToDescription'],
 	},
 	{
+		label: 'an answer turned into a question',
+		before: option,
+		after: { ...question, lastUpdate: 2 },
+		expected: ['queueDeliberation', 'onStatementBecameContainer'],
+	},
+	{
+		label: 'an answer opened as a document',
+		before: option,
+		after: { ...option, isDocument: true, lastUpdate: 2 },
+		expected: ['queueDeliberation', 'onStatementBecameContainer'],
+	},
+	{
 		label: 'a deleted answer that had members',
 		before: { ...option, joined: [member] },
 		expected: ['queueDeliberation', 'fn_syncOptionMembersToSheet', 'fn_backupOptionMembership'],

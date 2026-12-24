@@ -39,7 +39,10 @@ const FADE_IN_SECONDS = 1.2;
 export type Random = () => number;
 
 export function bubbleCount(width: number, height: number): number {
-	return Math.max(MIN_BUBBLES, Math.min(MAX_BUBBLES, Math.round((width * height) / AREA_PER_BUBBLE)));
+	return Math.max(
+		MIN_BUBBLES,
+		Math.min(MAX_BUBBLES, Math.round((width * height) / AREA_PER_BUBBLE)),
+	);
 }
 
 /** Small bubbles are common, big ones rare, the way a real stream looks. */
@@ -47,7 +50,12 @@ function pickRadius(random: Random): number {
 	return MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * random() ** 2.2;
 }
 
-export function spawnBubble(width: number, height: number, random: Random, anywhere: boolean): Bubble {
+export function spawnBubble(
+	width: number,
+	height: number,
+	random: Random,
+	anywhere: boolean,
+): Bubble {
 	const radius = pickRadius(random);
 
 	return {
@@ -68,7 +76,9 @@ export function spawnBubble(width: number, height: number, random: Random, anywh
 }
 
 export function createField(width: number, height: number, random: Random): Field {
-	const bubbles = Array.from({ length: bubbleCount(width, height) }, () => spawnBubble(width, height, random, true));
+	const bubbles = Array.from({ length: bubbleCount(width, height) }, () =>
+		spawnBubble(width, height, random, true),
+	);
 
 	return { width, height, bubbles };
 }

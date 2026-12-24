@@ -33,7 +33,8 @@ const NO_SCHOOL = 'none';
  * applicant's sign-in email is read from usersV2 here, for those rows only.
  */
 export const agoraManageAccess = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone nearly fills the default 256 MiB; sending mail went over it.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<ManageAccessRequest>): Promise<ManageAccessResponse> => {
 		const uid = request.auth?.uid;
 		if (!uid) {

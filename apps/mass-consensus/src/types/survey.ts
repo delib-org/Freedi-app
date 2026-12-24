@@ -125,6 +125,8 @@ export interface UpdateSurveyRequest {
   showIntro?: boolean;
   /** Toggle test mode - when enabled, new responses are marked as test data */
   isTestMode?: boolean;
+  /** When the pilot ended (ms); earlier participants are not counted. null removes it */
+  liveSince?: number | null;
   /** Array of logos to display on opening slide */
   logos?: import('@freedi/shared-types').SurveyLogo[];
   /** Markdown content for opening slide */

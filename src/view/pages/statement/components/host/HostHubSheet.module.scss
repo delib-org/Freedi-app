@@ -46,6 +46,100 @@
 		}
 	}
 
+	&__ballot {
+		padding-block-end: var(--space-xs);
+		border-block-end: 1px solid var(--border-subtle);
+	}
+
+	&__ballotTitle {
+		display: block;
+		margin-block-end: var(--space-2xs);
+		font-size: 14px;
+	}
+
+	&__ballotNote {
+		margin: 0;
+		font-size: var(--font-size-xs);
+		color: var(--text-meta);
+	}
+
+	&__ballotAction {
+		display: flex;
+		align-items: center;
+		gap: var(--space-xs);
+		width: 100%;
+		min-height: var(--tap-min, 44px);
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--accent-violet);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 600;
+		text-align: start;
+		cursor: pointer;
+
+		&:disabled {
+			color: var(--text-meta);
+			cursor: default;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--accent-violet);
+			outline-offset: 2px;
+		}
+	}
+
+	&__ballotList {
+		max-height: 40vh;
+		margin: 0;
+		padding: 0;
+		overflow-y: auto;
+		list-style: none;
+	}
+
+	&__ballotItem {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2xs);
+		border-block-start: 1px solid var(--border-subtle);
+
+		&--hidden .hub__ballotItemText {
+			color: var(--text-meta);
+			text-decoration: line-through;
+		}
+	}
+
+	&__ballotItemText {
+		flex: 1;
+		min-width: 0;
+		padding-block: var(--space-xs);
+		font-size: 14px;
+		overflow-wrap: anywhere;
+	}
+
+	&__ballotIcon {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--tap-min, 44px);
+		height: var(--tap-min, 44px);
+		border: 0;
+		background: transparent;
+		color: var(--text-body);
+		cursor: pointer;
+
+		&:disabled {
+			opacity: 0.4;
+			cursor: default;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--accent-violet);
+			outline-offset: -2px;
+		}
+	}
+
 	&__toggle {
 		display: flex;
 		align-items: center;

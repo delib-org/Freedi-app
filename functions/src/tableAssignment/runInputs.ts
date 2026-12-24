@@ -4,6 +4,7 @@ import type {
 	TableAssignmentParticipant,
 	TableAssignmentTopic,
 } from '@freedi/shared-types';
+import { seatingPool } from './arrival';
 import { computeAnswersHash, computeInputHash } from './inputHash';
 import { participantsQuery, sortTopics, topicsQuery } from './tablesAccess';
 
@@ -17,7 +18,7 @@ export interface RunInputs {
 	answersHash: string;
 }
 
-/** The topics and registrants a ranked run is computed from, plus their hash. */
+/** The topics and the people a ranked run is computed from (see seatingPool), plus their hash. */
 export async function loadRunInputs(
 	firestore: Firestore,
 	read: QueryReader,
@@ -29,7 +30,11 @@ export async function loadRunInputs(
 		read(participantsQuery(firestore, sessionId)),
 	]);
 	const topics = sortTopics(topicsSnap.docs.map((d) => d.data() as TableAssignmentTopic));
-	const participants = participantsSnap.docs.map((d) => d.data() as TableAssignmentParticipant);
+	// Only the people who arrived, once arrival opened (a session that never did seats everyone).
+	const participants = seatingPool(
+		session,
+		participantsSnap.docs.map((d) => d.data() as TableAssignmentParticipant),
+	);
 
 	return {
 		topics,

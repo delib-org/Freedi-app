@@ -43,7 +43,7 @@ import { consoleViewOf } from './consoleView';
 import { abortDrag } from './dragController';
 import { EndChoice } from './EndChoice';
 import { backBar, failureBanner, header } from './ConsoleBar';
-import { lessonNameOf } from '@/lib/lessonLinks';
+import { classNameOf, lessonNameOf } from '@/lib/lessonLinks';
 import { LessonBanner } from './LessonBanner';
 import { ConfirmDialog } from './ConfirmDialog';
 import { confirmGoBack } from './consoleConfirms';
@@ -53,6 +53,8 @@ import { ActForEntry } from './actFor/ActForEntry';
 import { ActForSheet } from './actFor/ActForSheet';
 import { actForMode, syncActFor } from './actFor/actForState';
 import { StepLine } from './StepLine';
+import { isNeedsGame } from '@/lib/needs/kind';
+import { needsGameScreen } from './needsScreen';
 import { ActionBand } from './ActionBand';
 import { SwitchBand } from './SwitchBand';
 import { liveStatusInput, voteCountsOn } from './classStatusData';
@@ -149,6 +151,10 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 			]);
 		}
 
+		if (isNeedsGame(main)) {
+			return needsGameScreen({ main, sheetN: attrs.sheetN, texts: routeView === 'texts' });
+		}
+
 		const step = getLessonStep();
 		// Step 1 has no "what they wrote" yet and no tabs to leave it by.
 		const atWaiting = step.key === 'waiting';
@@ -195,7 +201,7 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 		const votes = voteCountsOn(challenge);
 
 		return m('.console', { 'data-step': step.key }, [
-			backBar(mid),
+			backBar(mid, attrs.sheetN === undefined),
 			header(mid, lessonNameOf(main), code, status, {
 				stepKey: step.key,
 				connected: registration !== undefined,
@@ -307,6 +313,7 @@ export const TeacherConsole: m.Component<TeacherConsoleAttrs> = {
 						plenum: isPlenum(challenge),
 						tableTalk: step.key === 'tableTalk',
 						lessonName: lessonNameOf(main),
+						lessonClass: classNameOf(main),
 						connected: registration !== undefined,
 						onClose: () => {
 							consoleState.focusTableN = attrs.sheetN ?? null;

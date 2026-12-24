@@ -1,6 +1,14 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { cleanClassName, cleanLessonName, functionConfig } from '@freedi/shared-types';
+import {
+	cleanClassName,
+	cleanExtraTitle,
+	cleanLessonName,
+	composeLessonName,
+	functionConfig,
+	lessonNameBase,
+	planReadiness,
+} from '@freedi/shared-types';
 import type {
 	AgoraClass,
 	ClassStartLessonRequest,
@@ -15,7 +23,14 @@ import { requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { classHomeTarget, classRef, classTargetFromDoc, teacherHomeTarget } from './classHome';
 import { requireApprovedTeacher } from '../agora/libraryAccess';
-import { actorUserOf, loadOwnGame, loadOwnPlan, requireTeacherAccount } from './classPlanAccess';
+import {
+	actorUserOf,
+	gameRef,
+	loadOwnGame,
+	loadOwnPlan,
+	planRef,
+	requireTeacherAccount,
+} from './classPlanAccess';
 import { requireGameSnapshot } from './cloneLesson';
 import { startLessonUnderHome } from './startLesson';
 import type { StartLessonDeps } from './startLesson';
@@ -25,24 +40,46 @@ import type { StartLessonDeps } from './startLesson';
  * game with a class. The caller must own the plan and the game; with a `classId`
  * the caller must teach that Agora class and the class must be active. The lesson
  * goes under the class home (`jcClass_{classId}`), or under the caller's teacher
- * home (`jcTeacher_{uid}`) when `classId` is null. See startLesson.ts for the
+ * home (`jcTeacher_{uid}`) when `classId` is null. With no `classId` the request may
+ * carry `className`: the name of a class of the teacher's own, kept on the lesson and
+ * nowhere else (docs/ia/join-class-teacher-home.md 13). See startLesson.ts for the
  * transaction. A retry with the same `newMainId` returns the same lesson.
  */
 
-/** Joins the game's title and the class's name in the default lesson name ("בריונות עם ט׳3"). */
-const LESSON_NAME_WITH = 'עם';
+export interface NamedLesson {
+	lessonName: string;
+	/** Present only when the name was composed here ('' = the teacher added none). */
+	extraTitle?: string;
+}
 
 /**
- * The name stored on the lesson: the teacher's `lessonName` (one line, trimmed, capped), or,
- * when an old client sent none (or only blanks), "<game title> עם <class name>" / the game title.
+ * The name stored on the lesson. An older client sends a whole `lessonName`: kept as it is
+ * (one line, trimmed, capped). Otherwise "<plan> - <class> - <extraTitle>", composed here so
+ * every screen reads one ready name; the extra title is then stored beside it too.
  */
-export function lessonNameOf(raw: unknown, gameTitle: string, className: string): string {
-	const given = cleanLessonName(raw);
-	if (given) return given;
-	const cls = cleanClassName(className);
-	const title = gameTitle.trim();
+export function namedLesson(
+	req: Pick<ClassStartLessonRequest, 'lessonName' | 'extraTitle'> | undefined,
+	base: string,
+	className: string,
+): NamedLesson {
+	const given = cleanLessonName(req?.lessonName);
+	if (given) return { lessonName: given };
 
-	return cleanLessonName(cls ? `${title} ${LESSON_NAME_WITH} ${cls}` : title);
+	return {
+		lessonName: composeLessonName(base, className, req?.extraTitle),
+		extraTitle: cleanExtraTitle(req?.extraTitle),
+	};
+}
+
+/** The class name on the lesson: the school class's, or the teacher's own typed name. */
+export function lessonClassName(
+	classId: string | null,
+	targetName: string,
+	typed: unknown,
+): string {
+	if (classId) return cleanClassName(targetName);
+
+	return typeof typed === 'string' ? cleanClassName(typed) : '';
 }
 
 function requireStartIds(req: ClassStartLessonRequest | undefined): void {
@@ -91,13 +128,17 @@ export async function startLesson(
 	}
 
 	// Ownership first: nothing of the game is used for someone else.
-	await loadOwnPlan(firestore, actor.uid, planId);
+	const plan = await loadOwnPlan(firestore, actor.uid, planId);
 	const game = await loadOwnGame(firestore, actor.uid, planId, gameId);
 	const snapshot = requireGameSnapshot(game.snapshot);
 	const target = classId
 		? await classHomeTarget(firestore, actor.uid, classId)
 		: teacherHomeTarget(actor);
+	if (!planReadiness({ title: plan.title ?? '', snapshot }).ready) {
+		throw new ClassroomError('failed-precondition', 'The plan is not ready', 'plan-not-ready');
+	}
 	if (!game.title?.trim()) throw new ClassroomError('failed-precondition', 'The game has no name');
+	const className = lessonClassName(classId, target.className, req?.className);
 
 	return startLessonUnderHome(
 		firestore,
@@ -107,12 +148,13 @@ export async function startLesson(
 			newMainId,
 			title: game.title,
 			snapshot,
+			guardRefs: [planRef(firestore, planId), gameRef(firestore, planId, gameId)],
 			classLesson: {
 				planId,
 				gameId,
 				classId: target.classId,
-				className: cleanClassName(target.className),
-				lessonName: lessonNameOf(req?.lessonName, game.title, target.className),
+				className,
+				...namedLesson(req, lessonNameBase(plan.title ?? '', game.title), className),
 			},
 			refreshTarget: classId
 				? async (tx: Transaction) => {

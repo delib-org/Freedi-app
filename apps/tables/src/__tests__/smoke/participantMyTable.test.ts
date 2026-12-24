@@ -92,6 +92,38 @@ describe('my table', () => {
 		expect(root.querySelector('.my-table__names')?.textContent).not.toContain('Name u1');
 	});
 
+	it('tells the lead "you lead this table" and tablemates who leads', async () => {
+		published(['a']);
+		mocks.store.current.me = makeParticipant('u1', { preferences: ['a'], canLeadTable: true });
+		mocks.store.current.everyone = [
+			makeRosterEntry('u1', { canLeadTable: true }),
+			makeRosterEntry('u2', { fullName: 'Omar Cohen' }),
+		];
+
+		const lead = await renderScreen(ParticipantMyTable, ID);
+
+		expect(lead.text).toContain(en['tableAssignment.myTable.youLead']);
+
+		mocks.store.current.me = makeParticipant('u1', { preferences: ['a'] });
+		mocks.store.current.everyone = [
+			makeRosterEntry('u1', { registeredAt: NOW + 5 }),
+			makeRosterEntry('u2', { fullName: 'Omar Cohen', canLeadTable: true }),
+		];
+
+		const mate = await renderScreen(ParticipantMyTable, ID);
+
+		expect(mate.text).toContain('Table lead: Omar Cohen');
+		expect(mate.text).not.toContain(en['tableAssignment.myTable.youLead']);
+	});
+
+	it('shows no lead line when nobody at the table volunteered', async () => {
+		published(['a']);
+
+		const { root } = await renderScreen(ParticipantMyTable, ID);
+
+		expect(root.querySelector('.my-table__lead')).toBeNull();
+	});
+
 	it('says so, and thanks the person, when the table is outside their choices', async () => {
 		published(['b']);
 

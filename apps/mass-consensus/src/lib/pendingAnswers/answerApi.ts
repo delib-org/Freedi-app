@@ -214,7 +214,7 @@ export async function createAnswer(
 ): Promise<void> {
   const response = await postJson(
     `/api/statements/${request.questionId}/submit`,
-    { solutionText: text, existingStatementId: null },
+    { solutionText: text, existingStatementId: null, surveyId: request.author.surveyId },
     init,
   );
 
@@ -243,6 +243,7 @@ export async function mergeInto(
     targetStatementId,
     solutionText: text,
     autoMerge,
+    surveyId: request.author.surveyId,
   });
 
   if (!response.ok) {

@@ -1,0 +1,218 @@
+// =============================================================================
+// Needs game — the phone: the status row (clock and name badge), the network
+// line and the one card of a waiting step. The frame itself is .frame.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+
+.needs-frame {
+	// A new step takes the reader here; it is a place to read from, not a control.
+	:is(.frame__stage, .frame__instruction):focus {
+		outline: none;
+	}
+
+	&__status {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: var(--space-sm) var(--space-md) 0;
+
+		.needs-clock {
+			position: relative;
+			flex: 1;
+			min-inline-size: 0;
+		}
+	}
+}
+
+.needs-badge {
+	display: grid;
+	flex: none;
+	max-inline-size: 50%;
+	margin-inline-start: auto;
+	padding: 6px 12px;
+	border: 1px solid var(--paper-line);
+	border-radius: 10px;
+	background: var(--paper);
+	color: var(--ink);
+	line-height: 1.25;
+
+	&__name,
+	&__group {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__name {
+		font-size: var(--font-size-base);
+		font-weight: 700;
+	}
+
+	&__group {
+		font-size: 14px;
+		font-weight: 500;
+	}
+}
+
+.needs-net {
+	margin: var(--space-sm) var(--space-md) 0;
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.needs-loading {
+	margin: auto;
+	font-size: var(--font-size-lg);
+}
+
+.needs-card {
+	display: grid;
+	gap: 12px;
+	margin-block: auto;
+	padding: 28px 22px;
+	border: 1px solid var(--paper-line);
+	border-radius: 20px;
+	text-align: center;
+
+	&__title {
+		margin: 0;
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		line-height: 1.3;
+	}
+
+	&__body {
+		margin: 0;
+		font-size: var(--font-size-lg);
+		line-height: 1.4;
+	}
+
+	&__progress {
+		inline-size: 100%;
+		block-size: 12px;
+		accent-color: currentColor;
+	}
+}
+
+.needs-done {
+	margin: 0;
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	text-align: center;
+}
+
+// The screens of steps 4, 5 and 7 are a column of cards.
+.needs-frame .frame__content > :is(.needs-parts, .needs-group, .needs-speaker) + * {
+	margin-block-start: 18px;
+}
+
+.needs-frame .needs-lead {
+	margin-block-end: 18px;
+}
+
+.needs-frame .needs-panel + .needs-walk {
+	margin-block-start: 18px;
+}
+
+.needs-lead,
+.needs-walk {
+	margin: 0;
+	font-size: var(--font-size-lg);
+	line-height: 1.4;
+}
+
+.needs-walk {
+	font-weight: 700;
+	text-align: center;
+}
+
+.needs-panel {
+	margin: 0;
+	padding: 14px 18px;
+	border: 1px solid var(--paper-line);
+	border-radius: 20px;
+	font-size: var(--font-size-lg);
+	line-height: 1.4;
+}
+
+.needs-group {
+	padding: 20px;
+	border: 1px solid var(--paper-line);
+	border-radius: 24px;
+	background: var(--paper);
+	color: var(--ink);
+	// Clear of the round buttons that float at both edges of a phone.
+	text-align: center;
+
+	p {
+		margin: 0;
+	}
+
+	&__title,
+	&__table {
+		font-size: var(--font-size-lg);
+	}
+
+	&__name {
+		font-size: 44px;
+		font-weight: 700;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
+	&__table {
+		font-weight: 700;
+	}
+
+	&__members {
+		display: grid;
+		gap: 6px;
+		margin: 14px 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--font-size-xl);
+		overflow-wrap: anywhere;
+	}
+}
+
+#{$night} .needs-lead,
+#{$night} .needs-walk {
+	@include night.on-sky;
+}
+
+#{$night} .needs-panel {
+	@include night.night-panel;
+}
+
+#{$night} .needs-group {
+	@include night.night-card;
+	color: var(--night-card-ink);
+}
+
+#{$night} .needs-frame__status {
+	padding: 14px 20px 0;
+}
+
+#{$night} .needs-badge {
+	border: 0;
+	background: var(--night-card);
+	color: var(--night-card-ink);
+	box-shadow: 0 var(--night-lip-xs) 0 var(--night-card-lip);
+}
+
+#{$night} .needs-net {
+	margin: 12px 20px 0;
+	color: var(--night-on-sky);
+}
+
+#{$night} .needs-card {
+	border: 0;
+	@include night.night-panel;
+}
+
+// The solid look writes the language's name on the button; the step count stays clear of it.
+.needs-frame .frame__header--with-language {
+	padding-inline-end: calc(var(--touch-target, 48px) * 2.5 + var(--space-md));
+}

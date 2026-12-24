@@ -5,7 +5,7 @@ import type {
 	User,
 } from '@freedi/shared-types';
 import { LESSON_NAME_MAX_LENGTH } from '@freedi/shared-types';
-import { lessonNameOf, startLesson } from '../fn_classStartLesson';
+import { lessonClassName, namedLesson, startLesson } from '../fn_classStartLesson';
 import type { StartLessonCallDeps } from '../fn_classStartLesson';
 import { FakeFirestore } from './fakeFirestore';
 
@@ -15,6 +15,7 @@ const PLAN = 'plan1';
 const GAME = 'game1';
 const CLASS = 'class92';
 const GAME_TITLE = 'בריונות';
+const PLAN_TITLE = 'בריונות';
 
 const SNAPSHOT: ClassGameSnapshot = {
 	questions: [{ key: 'a', text: 'Why?', order: 0, classRole: 'guiding' }],
@@ -38,7 +39,7 @@ function deps(): StartLessonCallDeps {
 function seed(fake: FakeFirestore): void {
 	fake.seed(`classPlans/${PLAN}`, {
 		planId: PLAN,
-		title: 'Plan',
+		title: PLAN_TITLE,
 		ownerUid: TEACHER.uid,
 		createdAt: 1,
 		lastUpdate: 1,
@@ -97,23 +98,73 @@ describe('classStartLesson lessonName', () => {
 		expect(lesson.statementSettings?.classLesson?.lessonName).toHaveLength(LESSON_NAME_MAX_LENGTH);
 	});
 
-	it('falls back to "<game> עם <class>" when an old client sends none', async () => {
-		const lesson = await started(req());
-		expect(lesson.statementSettings?.classLesson?.lessonName).toBe('בריונות עם ט׳3');
+	it('composes "<plan> - <class>" when no whole name is sent', async () => {
+		const link = (await started(req())).statementSettings?.classLesson;
+		expect(link?.lessonName).toBe('בריונות - ט׳3');
+		expect(link?.extraTitle).toBe('');
 	});
 
-	it('falls back to the game title with no class and treats a blank name as missing', async () => {
-		const lesson = await started(req({ classId: null, lessonName: '   ' }));
-		expect(lesson.statementSettings?.classLesson?.lessonName).toBe(GAME_TITLE);
+	it('adds the extra title, and keeps it beside the name', async () => {
+		const link = (await started(req({ extraTitle: '  שיעור  2 ' }))).statementSettings?.classLesson;
+		expect(link?.lessonName).toBe('בריונות - ט׳3 - שיעור 2');
+		expect(link?.extraTitle).toBe('שיעור 2');
+	});
+
+	it('treats a blank whole name as missing; with no class the name is the plan alone', async () => {
+		const link = (await started(req({ classId: null, lessonName: '   ' }))).statementSettings
+			?.classLesson;
+		expect(link?.lessonName).toBe(GAME_TITLE);
+		expect(link?.className).toBe('');
+	});
+
+	it('a whole name from an older client carries no extra title', async () => {
+		const link = (await started(req({ lessonName: 'שלי' }))).statementSettings?.classLesson;
+		expect(link?.extraTitle).toBeUndefined();
 	});
 });
 
-describe('lessonNameOf', () => {
-	it('ignores a non-string name', () => {
-		expect(lessonNameOf(42, 'Game', '')).toBe('Game');
+describe("classStartLesson with a class of the teacher's own", () => {
+	it('keeps the typed name on a lesson under her teacher home, with no class id', async () => {
+		const fake = new FakeFirestore();
+		seed(fake);
+		const request = req({ classId: null, className: '  ט3 ', extraTitle: 'שיעור 2' });
+		// no approval is needed without a school class
+		const res = await startLesson(fake.asFirestore(), TEACHER, request, {
+			...deps(),
+			assertApprovedTeacher: undefined,
+		});
+		const lesson = fake.read(`statements/${request.newMainId}`) as unknown as Statement;
+		const link = lesson.statementSettings?.classLesson;
+
+		expect(res.homeId).toBe(`jcTeacher_${TEACHER.uid}`);
+		expect(lesson.parentId).toBe(`jcTeacher_${TEACHER.uid}`);
+		expect(link?.classId).toBeNull();
+		expect(link?.className).toBe('ט3');
+		expect(link?.lessonName).toBe('בריונות - ט3 - שיעור 2');
 	});
 
-	it('collapses inner whitespace to one line', () => {
-		expect(lessonNameOf('a\n  b', 'Game', '')).toBe('a b');
+	it("a typed name never replaces a school class's name", async () => {
+		const link = (await started(req({ className: 'אחרת' }))).statementSettings?.classLesson;
+		expect(link?.classId).toBe(CLASS);
+		expect(link?.className).toBe('ט׳3');
+	});
+});
+
+describe('namedLesson', () => {
+	it('ignores a non-string whole name and composes', () => {
+		const bad = { lessonName: 42 as unknown as string };
+		expect(namedLesson(bad, 'Game', '')).toEqual({ lessonName: 'Game', extraTitle: '' });
+	});
+
+	it('collapses inner whitespace of a whole name to one line', () => {
+		expect(namedLesson({ lessonName: 'a\n  b' }, 'Game', '')).toEqual({ lessonName: 'a b' });
+	});
+});
+
+describe('lessonClassName', () => {
+	it('takes the typed name only with no class id, cleaned; a non-string is no name', () => {
+		expect(lessonClassName(null, '', ' ט  3 ')).toBe('ט 3');
+		expect(lessonClassName(null, '', 7)).toBe('');
+		expect(lessonClassName('c1', 'ט׳3', 'x')).toBe('ט׳3');
 	});
 });

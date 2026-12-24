@@ -1,0 +1,62 @@
+// ES strings of the teacher's home, classes and archive (docs/ia/join-class-teacher-home.md 3).
+// Spread LAST into ../es.ts.
+
+const teacherHome: Record<string, string> = {
+	'teacher.home.title': 'Juegos',
+	'teacher.home.current': 'Continúa desde aquí',
+	'teacher.row.continue': 'Volver al juego',
+	'teacher.home.recent': 'Juegos recientes',
+	'teacher.home.classes': 'Mis grupos',
+	'classPlan.games': 'Actividades: {{list}}',
+	'teacher.when.today': 'hoy',
+	'teacher.when.yesterday': 'ayer',
+	'teacher.class.empty': 'Aún no hay juegos con este grupo.',
+	'teacher.class.not_found':
+		'No encontramos este grupo. Puede que se haya borrado o que el enlace sea incorrecto.',
+	'teacher.class.from': 'De: {{plan}}',
+	'teacher.archive.action': 'Archivar',
+	'teacher.archive.done': '«{{name}}» se archivó',
+	'teacher.archive.restored': '«{{name}}» se restauró',
+	'teacher.archive.title': 'Archivo ({{n}})',
+	'teacher.archive.help':
+		'Se guarda aquí con todo lo que escribió el alumnado. «Restaurar» lo devuelve a tus listas.',
+	'teacher.archive.plans': 'Planes de juego',
+	'teacher.archive.games': 'Actividades',
+	'teacher.archive.lessons': 'Juegos',
+	'classPlan.archived': 'Este plan de juego está archivado',
+	'game.archived': 'Esta actividad está archivada',
+	'teacher.actions.more': 'Más acciones',
+	'teacher.actions.pause': 'Pausar',
+	'teacher.actions.resume': 'Activar',
+	'teacher.actions.restart': 'Empezar de nuevo',
+	'teacher.actions.restart_title': '¿Empezar el juego de nuevo?',
+	'teacher.actions.restart_body':
+		'El juego vuelve al primer paso. Lo que el alumnado escribió, valoró y eligió se conserva.',
+	'teacher.actions.restart_yes': 'Empezar de nuevo',
+	'teacher.actions.archive_title': '¿Mover el juego al archivo?',
+	'teacher.actions.archive_body': 'Puedes recuperarlo del archivo en cualquier momento.',
+	'teacher.actions.paused_done': 'Juego en pausa: {{name}}',
+	'teacher.actions.resumed_done': 'Juego activado: {{name}}',
+	'teacher.actions.restarted_done': 'El juego volvió al inicio: {{name}}',
+	'classPlan.single_game': 'Actividad: {{name}}',
+	'teacher.classes.new': 'Nueva clase',
+	'teacher.classes.name_label': 'Nombre de la clase',
+	'teacher.classes.name_placeholder': 'p. ej.: 3.º B',
+	'teacher.classes.school_label': '¿En qué escuela?',
+	'teacher.classes.create': 'Abrir la clase',
+	'teacher.classes.name_missing': 'Escribe un nombre para la clase',
+	'teacher.classes.school_missing': 'Elige una escuela',
+	'teacher.classes.failed': 'No pudimos guardar. Inténtalo de nuevo.',
+	'teacher.classes.rename': 'Cambiar el nombre de la clase',
+	'teacher.classes.archive_title': '¿Mover la clase al archivo?',
+	'teacher.classes.archive_body':
+		'Sus juegos y resultados se conservan. Puedes recuperarla del archivo en cualquier momento.',
+	'teacher.classes.archived': 'Esta clase está en el archivo',
+	'teacher.classes.archived_done': 'La clase pasó al archivo: {{name}}',
+	'teacher.classes.restored_done': 'La clase volvió del archivo: {{name}}',
+	'teacher.classes.created_done': 'La clase se abrió: {{name}}',
+	'teacher.classes.renamed_done': 'La clase cambió de nombre: {{name}}',
+	'teacher.archive.classes': 'Clases',
+};
+
+export default teacherHome;

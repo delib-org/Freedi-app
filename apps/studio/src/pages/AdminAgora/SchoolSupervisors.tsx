@@ -164,7 +164,7 @@ export default function SchoolSupervisors({
 				callableMessage(
 					err,
 					t(
-						'Could not assign — the regional coordinator must sign in to Agora with Google once first.',
+						'Could not assign — the regional coordinator must sign in to WizCol Class with Google once first.',
 					),
 				),
 			);

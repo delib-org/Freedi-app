@@ -110,10 +110,34 @@ function resetState(questionId: string | null): void {
 	currentQuestionId = questionId;
 }
 
+/** Whether `uid` holds an admin subscription on any of these statements. */
+async function hasAdminSubscription(
+	uid: string,
+	statementIds: ReadonlyArray<string>,
+): Promise<boolean> {
+	for (const statementId of statementIds) {
+		const snap = await getDoc(
+			doc(db, Collections.statementsSubscribe, buildSubId(uid, statementId)),
+		);
+		if (snap.exists() && isAdminRole(snap.data()?.role)) return true;
+	}
+
+	return false;
+}
+
+/** The session moved to another account (or signed out) since `uid` was read. */
+function accountChangedSince(uid: string): boolean {
+	return getUserState().user?.uid !== uid;
+}
+
 /**
  * Resolve admin + delegate status for the given question and update flags.
  * Safe to call repeatedly; resets state first so navigation across questions
  * cannot leak prior context.
+ *
+ * The rules let a person read only their own subscription, so a read that was
+ * in flight when the account changed is refused. Its answer is about the old
+ * account either way, so the check runs again for the new one.
  */
 export async function checkAdminStatus(
 	questionId: string,
@@ -132,22 +156,23 @@ export async function checkAdminStatus(
 		return;
 	}
 
+	let hasAdminRole = false;
 	try {
-		for (const scopeId of uniqueIds([questionId, ...ancestorIds])) {
-			const snap = await getDoc(
-				doc(db, Collections.statementsSubscribe, buildSubId(user.uid, scopeId)),
-			);
-			if (snap.exists() && isAdminRole(snap.data()?.role)) {
-				if (currentQuestionId === questionId) {
-					isAdminFlag = true;
-					m.redraw();
-				}
-
-				return;
-			}
-		}
+		hasAdminRole = await hasAdminSubscription(user.uid, uniqueIds([questionId, ...ancestorIds]));
 	} catch (err) {
-		captureException(err, { operation: 'admin.checkAdminStatus', questionId });
+		if (!accountChangedSince(user.uid)) {
+			captureException(err, { operation: 'admin.checkAdminStatus', questionId });
+		}
+	}
+
+	// The person moved on to another question, whose own check owns the flags now.
+	if (currentQuestionId !== questionId) return;
+	if (accountChangedSince(user.uid)) return checkAdminStatus(questionId, creatorId, ancestorIds);
+	if (hasAdminRole) {
+		isAdminFlag = true;
+		m.redraw();
+
+		return;
 	}
 
 	// Not an admin. Check whether the user has a delegate record on this

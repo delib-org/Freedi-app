@@ -1,5 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
+import { Info } from 'lucide-react';
 import {
 	Statement,
 	calcMeanSentiment,
@@ -8,6 +9,7 @@ import {
 } from '@freedi/shared-types';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { formatScore, toDisplayScore } from '@/helpers/scoreFormat';
+import Tooltip from '@/view/components/atomic/atoms/Tooltip';
 import ResultsStripItem from './ResultsStripItem';
 
 export type ResultsMetric = 'consensus' | 'average' | 'evaluators';
@@ -80,6 +82,11 @@ const ResultsStrip: React.FC<ResultsStripProps> = ({
 				.replace('{total}', String(stakeholders))
 		: t('scoreTip.people');
 
+	const consensusHint = t('Consensus will show after {n} evaluators').replace(
+		'{n}',
+		String(minEvaluators),
+	);
+
 	return (
 		<div
 			className={clsx(
@@ -112,14 +119,24 @@ const ResultsStrip: React.FC<ResultsStripProps> = ({
 					tip={evaluatorsTip}
 					isPrimary={headline === 'evaluators'}
 				/>
+				{/* The gate made legible: without it a missing consensus tile looks
+				    like missing data. A small (i) instead of a line of text, so it
+				    costs no height; tap, hover or focus opens the same sentence. */}
+				{!showConsensus && (
+					<Tooltip
+						content={consensusHint}
+						focusable
+						position="top"
+						className="results-strip__hint"
+						triggerClassName="results-strip__hint-trigger"
+					>
+						<Info size={14} aria-hidden="true" />
+						<span className="results-strip__hint-text" data-testid="results-strip-hint">
+							{consensusHint}
+						</span>
+					</Tooltip>
+				)}
 			</div>
-			{/* The gate made legible: without it a missing consensus tile looks
-			    like missing data. */}
-			{!showConsensus && (
-				<p className="results-strip__caption" data-testid="results-strip-caption">
-					{t('Consensus will show after {n} evaluators').replace('{n}', String(minEvaluators))}
-				</p>
-			)}
 		</div>
 	);
 };

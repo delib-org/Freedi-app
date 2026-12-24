@@ -34,7 +34,6 @@ const MAX_DESCRIPTION_LENGTH = 5000;
 export const fn_syncParagraphsToDescription = onDocumentUpdated(
 	{
 		document: `${Collections.statements}/{statementId}`,
-		memory: '256MiB',
 	},
 	async (event) => {
 		const statementId = event.params.statementId;
@@ -159,9 +158,7 @@ interface TriggerParagraphSyncData {
  * Useful for admin tools or bulk operations
  */
 export const triggerParagraphSync = onCall(
-	{
-		memory: '256MiB',
-	},
+	{},
 	async (request: CallableRequest<TriggerParagraphSyncData>) => {
 		const { documentId } = request.data;
 

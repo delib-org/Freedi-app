@@ -105,13 +105,16 @@ function planTables(
 	};
 }
 
-/** Within tolerance beats outside; then preferences; then the tightest, most even balance. */
+/** Within tolerance beats outside; then preferences; then more tables with a volunteer to lead; then the tightest, most even balance. */
 function isBetter(candidate: SeatingScore, incumbent: SeatingScore, tolerance: number): boolean {
 	const candidateFits = candidate.maxDeviation <= tolerance;
 	const incumbentFits = incumbent.maxDeviation <= tolerance;
 	if (candidateFits !== incumbentFits) return candidateFits;
 	if (candidate.preferenceScore !== incumbent.preferenceScore)
 		return candidate.preferenceScore > incumbent.preferenceScore;
+	// Below choices and balance: the fine figure of balance inside tolerance is not worth a lead.
+	if (candidate.leadCoverage !== incumbent.leadCoverage)
+		return candidate.leadCoverage > incumbent.leadCoverage;
 	if (candidate.maxDeviation !== incumbent.maxDeviation)
 		return candidate.maxDeviation < incumbent.maxDeviation;
 

@@ -17,12 +17,15 @@ import type {
 import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
+import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
+import { readGameOf, writeGameStatus } from './needs/engine/gameOfLesson';
 
 /**
  * `classSetLessonStatus` (admin): pause / resume / end / keep open / reopen
  * (IA 13.6). One transaction moves the status on the main statement and, on
  * resume, shifts every table's `speakerEndsAt` by the pause length, so the
- * timers pick up where they stopped. The state machine itself is
+ * timers pick up where they stopped. A needs game's own clock stops and runs in the
+ * same transaction. The state machine itself is
  * `planLessonStatus` in shared-types (pure, shared with the client).
  */
 
@@ -62,6 +65,8 @@ export async function setLessonStatus(
 		}
 		const plan = main.statementSettings?.lessonPlan;
 		if (!plan) throw new ClassroomError('failed-precondition', 'This is not a lesson');
+		// A lesson being deleted for good cannot be reopened, resumed or moved.
+		assertNotBeingDeleted(main);
 
 		const at = now();
 		let change;
@@ -77,6 +82,7 @@ export async function setLessonStatus(
 
 		// All reads before any write: the tables only matter when timers shift.
 		const tables = change.shiftMs > 0 ? (await tx.get(tablesQuery)).docs : [];
+		const game = await readGameOf(firestore, tx, main);
 
 		const patch: Record<string, unknown> = {
 			'statementSettings.lessonPlan.status': change.status,
@@ -93,6 +99,7 @@ export async function setLessonStatus(
 			patch['statementSettings.lessonRemovedAt'] = FieldValue.delete();
 		}
 		tx.update(mainRef, patch);
+		if (game) writeGameStatus(firestore, tx, game, change.status, at);
 
 		for (const doc of tables) {
 			const table = doc.data() as ClassTable;

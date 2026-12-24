@@ -19,6 +19,7 @@ import {
 	openClass,
 	pickSchoolForTeacher,
 	removeClassTeacher,
+	restoreClass,
 } from './classes';
 import { resolveTeacherUid } from './teacherLookup';
 import { requireApprovedTeacher } from './libraryAccess';
@@ -27,12 +28,13 @@ import { requestAccessForCoTeacher } from './coTeacherRequest';
 /**
  * A teacher's own classes. The admin opens the school and attaches its
  * teachers; from then on a teacher opens classes in it without anyone's help,
- * and the class's teachers rename it, archive it, and bring in co-teachers.
+ * and the class's teachers rename it, archive it, restore it, and bring in co-teachers.
  * Clients cannot write `agoraClasses` (rules) — this is the teacher's door,
  * `agoraAdminOpenClass` the admin's, and both mint a class through `classes.ts`.
  */
 export const agoraTeacherClass = onCall(
-	{ region: functionConfig.region },
+	// The shared bundle alone nearly fills the default 256 MiB; sending mail went over it.
+	{ region: functionConfig.region, memory: '512MiB' },
 	async (request: CallableRequest<TeacherClassRequest>): Promise<TeacherClassResponse> => {
 		// Hard gate (Tal, 2026-10-15): a pending teacher — e.g. a co-teacher
 		// added by email who was never approved — cannot touch classes.
@@ -98,6 +100,11 @@ export const agoraTeacherClass = onCall(
 				}
 				case 'archive': {
 					await archiveClass(agoraClass);
+
+					return { classId };
+				}
+				case 'restore': {
+					await restoreClass(agoraClass);
 
 					return { classId };
 				}

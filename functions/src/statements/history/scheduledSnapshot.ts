@@ -26,7 +26,6 @@ export const scheduledStatementHistorySnapshot = onSchedule(
 		schedule: '0 * * * *', // top of every hour
 		timeZone: 'UTC',
 		retryCount: 1,
-		memory: '256MiB',
 		region: functionConfig.region,
 	},
 	async () => {

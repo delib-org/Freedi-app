@@ -1,4 +1,10 @@
-import { clampTurnLength, stepTurnLength, MAX_SECONDS, MIN_SECONDS, DEFAULT_SECONDS } from '../turnLength';
+import {
+	clampTurnLength,
+	stepTurnLength,
+	MAX_SECONDS,
+	MIN_SECONDS,
+	DEFAULT_SECONDS,
+} from '../turnLength';
 
 describe('turnLength', () => {
 	it('clamps to the allowed range', () => {

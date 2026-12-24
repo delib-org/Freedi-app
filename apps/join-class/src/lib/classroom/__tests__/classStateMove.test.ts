@@ -10,6 +10,7 @@ const captured = vi.hoisted(() => ({
 	confirms: [] as Array<(() => Promise<boolean>) | undefined>,
 	serverSub: null as StatementSubscription | null,
 	stops: [] as Array<ReturnType<typeof vi.fn>>,
+	resync: vi.fn(),
 }));
 
 vi.mock('mithril', () => ({ default: { redraw: vi.fn() } }));
@@ -52,6 +53,7 @@ vi.mock('../../lessonCore', () => ({
 	getChallengeQuestion: () => null,
 	lessonStepOf: () => ({ index: 0, key: 'opening' }),
 }));
+vi.mock('../../resilientListeners', () => ({ forceResyncAllListeners: captured.resync }));
 vi.mock('../../sentry', () => ({ captureException: vi.fn() }));
 
 import { MOVE_CONFIRM_WAIT_MS, isPermissionDenied, watchClass } from '../classState';
@@ -66,6 +68,7 @@ describe('a student moved to another table', () => {
 		captured.confirms = [];
 		captured.serverSub = null;
 		captured.stops = [];
+		captured.resync.mockReset();
 	});
 
 	afterEach(() => vi.restoreAllMocks());
@@ -106,6 +109,25 @@ describe('a student moved to another table', () => {
 		const answer = captured.confirms[0]?.();
 		await vi.advanceTimersByTimeAsync(MOVE_CONFIRM_WAIT_MS);
 		await expect(answer).resolves.toBe(false);
+		vi.useRealTimers();
+		stop();
+	});
+
+	it('starts the listeners again, once for each table: the news of the move may be lost', async () => {
+		vi.useFakeTimers();
+		const stop = watchClass('m', 'student');
+		captured.sub?.(inTable('m--1'));
+		captured.serverSub = inTable('m--1');
+		const refused = [captured.confirms[0]?.(), captured.confirms[0]?.()];
+		await vi.advanceTimersByTimeAsync(MOVE_CONFIRM_WAIT_MS);
+		await Promise.all(refused);
+		expect(captured.resync).toHaveBeenCalledTimes(1);
+
+		captured.sub?.(inTable('m--2'));
+		captured.serverSub = inTable('m--2');
+		void captured.confirms[1]?.();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(captured.resync).toHaveBeenCalledTimes(2);
 		vi.useRealTimers();
 		stop();
 	});

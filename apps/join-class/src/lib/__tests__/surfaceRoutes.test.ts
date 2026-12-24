@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
-import { SURFACE_ATTRIBUTE } from '../surface';
+import { SURFACE_ATTRIBUTE, overrideSurface } from '../surface';
 import type { SurfaceTarget } from '../surface';
 import { withSurface } from '../surfaceRoutes';
 
@@ -74,7 +74,7 @@ describe('withSurface', () => {
 		const routes = withSurface({ '/login': { render: () => own } }, root);
 
 		expect(draw(routes, '/login')).toBe(own);
-		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('student');
 	});
 
 	it('follows the projector’s "show here" mode in and back out', () => {
@@ -102,14 +102,26 @@ describe('withSurface', () => {
 
 	it('gives every route of the table a surface', () => {
 		const root = fakeRoot();
-		const routes = withSurface({ '/': Screen, '/c/:code': Screen, '/t/:mid/screen': Screen }, root);
+		const routes = withSurface({ '/': Screen, '/t/:mid': Screen, '/t/:mid/screen': Screen }, root);
 
-		expect(Object.keys(routes)).toEqual(['/', '/c/:code', '/t/:mid/screen']);
+		expect(Object.keys(routes)).toEqual(['/', '/t/:mid', '/t/:mid/screen']);
 		draw(routes, '/');
-		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
-		draw(routes, '/c/:code');
 		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('student');
+		draw(routes, '/t/:mid');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
 		draw(routes, '/t/:mid/screen');
 		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('projector');
+	});
+
+	it('a screen that is also the class’s stage keeps the projector look through every redraw', () => {
+		const root = fakeRoot();
+		const routes = withSurface({ '/t/:mid': Screen }, root);
+		overrideSurface('projector');
+		draw(routes, '/t/:mid');
+		draw(routes, '/t/:mid');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('projector');
+		overrideSurface(null);
+		draw(routes, '/t/:mid');
+		expect(root.attrs.get(SURFACE_ATTRIBUTE)).toBe('teacher');
 	});
 });

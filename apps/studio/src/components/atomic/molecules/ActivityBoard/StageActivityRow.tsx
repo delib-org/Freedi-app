@@ -13,15 +13,18 @@ import { PopMenu, type PopMenuItem } from '@/components/atomic/molecules/PopMenu
  * type cell (every activity of a stage runs on the stage's tool) and no order
  * cell (the order is the label).
  *
- * The row opens the activity's panel. Everything else is in `[⋯]`. An activity
+ * The row opens the activity's panel. What a manager comes for (results, the
+ * live run) is a button on the row; the rest is in `[⋯]`. An activity
  * whose target is gone stays in the list, says so, and offers to leave the stage.
  */
 
 export interface StageActivityRowProps {
 	item: StageActivityView;
 	selected?: boolean;
-	/** Menu items already built by the screen (run, results, open in its app, remove). */
+	/** Menu items already built by the screen (open in its app, remove). */
 	actions: PopMenuItem[];
+	/** Shown on the row itself, not in the menu: results, the live run. */
+	quickActions?: PopMenuItem[];
 	/** The row was pressed: open the panel (or the activity in its app). */
 	onSelect: (activityId: string) => void;
 	/** "Remove from this stage" on a row whose activity was not found. */
@@ -50,6 +53,7 @@ const StageActivityRow: React.FC<StageActivityRowProps> = ({
 	item,
 	selected = false,
 	actions,
+	quickActions = [],
 	onSelect,
 	onRemove,
 	labelValue,
@@ -150,6 +154,21 @@ const StageActivityRow: React.FC<StageActivityRowProps> = ({
 				<span className="stage-activity__number">
 					<span className="visually-hidden">{t(first.caption)}: </span>
 					{formatCount(first.value, currentLanguage)}
+				</span>
+			)}
+
+			{!missing && !labelling && item.lookup === 'found' && quickActions.length > 0 && (
+				<span className="stage-activity__actions">
+					{quickActions.map((action) => (
+						<button
+							key={action.id}
+							type="button"
+							className="stage-activity__action"
+							onClick={action.onSelect}
+						>
+							{action.label}
+						</button>
+					))}
 				</span>
 			)}
 

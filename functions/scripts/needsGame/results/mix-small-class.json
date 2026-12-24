@@ -1,0 +1,529 @@
+{
+	"promptVersion": "mix-3",
+	"usd": 0.0749448,
+	"tokens": {
+		"gpt-5.6-luna": {
+			"calls": 10,
+			"input": 9920,
+			"output": 2943,
+			"reasoning": 0,
+			"usd": 0.0055156
+		},
+		"gpt-5.6-luna (language check)": {
+			"calls": 140,
+			"input": 60734,
+			"output": 2102,
+			"reasoning": 374,
+			"usd": 0.0146692
+		},
+		"gpt-5.6-terra": {
+			"calls": 10,
+			"input": 9920,
+			"output": 2910,
+			"reasoning": 0,
+			"usd": 0.05476000000000001
+		}
+	},
+	"runs": [
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 1,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול במחיר נמוך", "from": ["s1"] },
+				{ "text": "לדעת שכולם יכולים לבוא", "from": ["s2"] },
+				{ "text": "לעבור נסיעה קצרה באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שבו אפשר לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת מרחק ארוך בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3200, "errors": [] }],
+			"totalMs": 4373,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 2,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול במחיר נמוך", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות שלי באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שבו אפשר לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3321, "errors": [] }],
+			"totalMs": 5671,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 1,
+			"ok": true,
+			"needs": [
+				{ "text": "לא לשלם הרבה", "from": ["s1"] },
+				{ "text": "לאפשר לכולם לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם חברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4462, "errors": [] }],
+			"totalMs": 6344,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 2,
+			"ok": true,
+			"needs": [
+				{ "text": "לא לשלם הרבה על הטיול", "from": ["s1"] },
+				{ "text": "לאפשר לכולם לבוא לטיול", "from": ["s2"] },
+				{ "text": "לא לנסוע שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם חברות באותו חדר", "from": ["s4"] },
+				{ "text": "להיות במקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת רחוק בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי בטיול", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4599, "errors": [] }],
+			"totalMs": 7159,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 3,
+			"ok": true,
+			"needs": [
+				{ "text": "לא לשלם הרבה על הטיול", "from": ["s1"] },
+				{ "text": "לאפשר גם למי שאין כסף לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "להיות במקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4629, "errors": [] }],
+			"totalMs": 5755,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 4,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול במחיר נמוך", "from": ["s1"] },
+				{ "text": "לדעת שכולם יכולים לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3229, "errors": [] }],
+			"totalMs": 5277,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 3,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול במחיר נמוך", "from": ["s1"] },
+				{ "text": "להרגיש שגם מי שאין לו כסף יכול לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לדעת שיש מקום לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3643, "errors": [] }],
+			"totalMs": 7162,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 4,
+			"ok": true,
+			"needs": [
+				{ "text": "לא לשלם הרבה", "from": ["s1"] },
+				{ "text": "לאפשר לכולם לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4783, "errors": [] }],
+			"totalMs": 6760,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 5,
+			"ok": true,
+			"needs": [
+				{ "text": "לדעת שהטיול לא יקר", "from": ["s1"] },
+				{ "text": "להרגיש שכולם יכולים לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת הרבה בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4386, "errors": [] }],
+			"totalMs": 5482,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 5,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3281, "errors": [] }],
+			"totalMs": 4768,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 6,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3595, "errors": [] }],
+			"totalMs": 4959,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 6,
+			"ok": true,
+			"needs": [
+				{ "text": "לשלם מחיר לא יקר", "from": ["s1"] },
+				{ "text": "לאפשר לכולם לבוא גם בלי כסף", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם חברות באותו חדר", "from": ["s4"] },
+				{ "text": "להיות במקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת 20 קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4824, "errors": [] }],
+			"totalMs": 6049,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 7,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שבו אפשר לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3195, "errors": [] }],
+			"totalMs": 4745,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 7,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שכולם יוכלו לבוא לטיול", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "להיות במקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4934, "errors": [] }],
+			"totalMs": 7112,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 8,
+			"ok": true,
+			"needs": [
+				{ "text": "להרגיש שהטיול לא יקר", "from": ["s1"] },
+				{ "text": "לדעת שכולם יכולים להרשות לעצמם לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "להיות במקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4670, "errors": [] }],
+			"totalMs": 6378,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 8,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לנסוע זמן קצר באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "להרגיש שיש מקום לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת מרחק ארוך בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3100, "errors": [] }],
+			"totalMs": 5903,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 9,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם חברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4643, "errors": [] }],
+			"totalMs": 6556,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 9,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל מחיר שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע חמש שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות שלי באותו חדר", "from": ["s4"] },
+				{ "text": "לדעת שיהיה איפה לשחות", "from": ["s5"] },
+				{ "text": "לא ללכת עשרים קילומטר בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3111, "errors": [] }],
+			"totalMs": 6290,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "luna/none",
+			"run": 10,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "לדעת שגם מי שאין לו כסף יוכל לבוא", "from": ["s2"] },
+				{ "text": "לקבל נסיעה קצרה באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "לקבל מקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת מרחק ארוך בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 3538, "errors": [] }],
+			"totalMs": 4690,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		},
+		{
+			"set": "small",
+			"setting": "terra/none",
+			"run": 10,
+			"ok": true,
+			"needs": [
+				{ "text": "לקבל טיול שלא יהיה יקר", "from": ["s1"] },
+				{ "text": "להרגיש שכולם יכולים לבוא", "from": ["s2"] },
+				{ "text": "לא לנסוע שעות באוטובוס", "from": ["s3"] },
+				{ "text": "לישון עם החברות באותו חדר", "from": ["s4"] },
+				{ "text": "להיות במקום שאפשר לשחות בו", "from": ["s5"] },
+				{ "text": "לא ללכת הרבה בחום", "from": ["s8"] },
+				{ "text": "לקבל אוכל נורמלי", "from": ["s9"] }
+			],
+			"unassigned": ["s6", "s7"],
+			"attempts": [{ "outcome": "valid", "ms": 4784, "errors": [] }],
+			"totalMs": 6860,
+			"uncheckedCount": 0,
+			"metrics": {
+				"infinitiveShare": 1,
+				"largestNeedShare": 0.14285714285714285,
+				"unassignedCount": 2
+			},
+			"repairs": { "missing": [], "repeated": [], "unknownCount": 0 }
+		}
+	]
+}

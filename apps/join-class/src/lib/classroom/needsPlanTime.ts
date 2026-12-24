@@ -1,0 +1,123 @@
+import {
+	NEEDS_STEP_KEY,
+	PLAN_FIT_MAX_MINUTES,
+	PLAN_FIT_MIN_MINUTES,
+	buildNeedsPlan,
+	planTotalSeconds,
+} from '@freedi/shared-types';
+import type { ClassGameSnapshot } from '@freedi/shared-types';
+
+/**
+ * The time of a needs game as the teacher plans it (planning IA 7.1): one row per step, the
+ * total, and the line that says whether it fits a school lesson. Pure. Lengths come from the
+ * plan the server will build (`buildNeedsPlan`), so the total here is the total the class plays.
+ */
+
+const SECONDS_PER_MINUTE = 60;
+
+/** The two steps made of a speaking round and a writing time. */
+export const ROUND_STEP_KEYS: readonly string[] = [
+	NEEDS_STEP_KEY.needs,
+	NEEDS_STEP_KEY.groupProposal,
+];
+
+export interface StepRow {
+	key: string;
+	/** 1..9, the number the teacher sees. */
+	number: number;
+	/** Whole step, in seconds, as the class will spend it. */
+	seconds: number;
+	/** Round steps only: the speaking round (group size x each one's time), computed. */
+	roundSeconds?: number;
+	/** Round steps only: the writing time, typed. */
+	writeSeconds?: number;
+	/** What the teacher typed for this step, if anything. */
+	note: string;
+	/** The step's own length is typed by her (every step but the two round ones). */
+	lengthEditable: boolean;
+}
+
+/** "2:00", "0:30", "11:00". */
+export function clockText(seconds: number): string {
+	const whole = Math.max(0, Math.round(seconds));
+	const secs = whole % SECONDS_PER_MINUTE;
+
+	return `${Math.floor(whole / SECONDS_PER_MINUTE)}:${String(secs).padStart(2, '0')}`;
+}
+
+/** Rows of the step list, in the fixed order of the kind, from the snapshot. */
+export function stepRowsOf(snapshot: ClassGameSnapshot): StepRow[] {
+	const plan = buildNeedsPlan(snapshot);
+	const noteOf = new Map((snapshot.steps ?? []).map((s) => [s.key, s.teacherNote ?? '']));
+
+	return plan.steps.map((step, index): StepRow => {
+		const total = step.parts.reduce((sum, part) => sum + part.seconds, 0);
+		const base: StepRow = {
+			key: step.key,
+			number: index + 1,
+			seconds: total,
+			note: noteOf.get(step.key) ?? '',
+			lengthEditable: !ROUND_STEP_KEYS.includes(step.key),
+		};
+		if (ROUND_STEP_KEYS.includes(step.key)) {
+			const round = step.parts.find((part) => part.key === 'round')?.seconds ?? 0;
+			base.roundSeconds = round;
+			base.writeSeconds = total - round;
+		}
+
+		return base;
+	});
+}
+
+/** The whole game, in seconds: every timed part of every step. */
+export function totalSecondsOf(snapshot: ClassGameSnapshot): number {
+	return planTotalSeconds(buildNeedsPlan(snapshot));
+}
+
+export type FitKind = 'fits' | 'long' | 'short';
+
+export interface Fit {
+	kind: FitKind;
+	/** Whole minutes past the range (long, short); 0 when it fits. */
+	minutes: number;
+}
+
+/** Whether the total fits a lesson of 35 to 40 minutes. Over 40 is a warning, never a gap. */
+export function fitOf(totalSeconds: number): Fit {
+	const minutes = totalSeconds / SECONDS_PER_MINUTE;
+	if (minutes > PLAN_FIT_MAX_MINUTES) {
+		return { kind: 'long', minutes: Math.ceil(minutes - PLAN_FIT_MAX_MINUTES) };
+	}
+	if (minutes < PLAN_FIT_MIN_MINUTES) {
+		return { kind: 'short', minutes: Math.ceil(PLAN_FIT_MIN_MINUTES - minutes) };
+	}
+
+	return { kind: 'fits', minutes: 0 };
+}
+
+/** Whole minutes for "סך הכול", with a half when there is one: 38.5 -> "38.5", 38 -> "38". */
+export function minutesText(seconds: number): string {
+	const halves = Math.round((seconds / SECONDS_PER_MINUTE) * 2) / 2;
+
+	return Number.isInteger(halves) ? String(halves) : halves.toFixed(1);
+}
+
+/** How a time moves when "−" or "+" is pressed, and how far. */
+export interface TimeRange {
+	min: number;
+	max: number;
+	by: number;
+}
+
+/** How long each student speaks, the same in the two round steps. */
+export const SPEAK_RANGE: TimeRange = { min: 30, max: 180, by: 15 };
+/** The length of a step, and the writing time of the two round steps. */
+export const LENGTH_RANGE: TimeRange = { min: 30, max: 15 * SECONDS_PER_MINUTE, by: 30 };
+
+/** The time after one press: the next round value in that direction, inside the range. */
+export function timeAfter(seconds: number, direction: 1 | -1, { min, max, by }: TimeRange): number {
+	const steps = seconds / by;
+	const next = direction > 0 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1;
+
+	return Math.min(max, Math.max(min, next * by));
+}

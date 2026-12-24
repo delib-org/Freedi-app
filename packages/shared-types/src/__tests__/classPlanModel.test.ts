@@ -12,6 +12,10 @@ import {
 	classHomeIdOf,
 	cleanClassName,
 	cleanLessonName,
+	cleanExtraTitle,
+	composeLessonName,
+	lessonNameBase,
+	LESSON_EXTRA_TITLE_MAX_LENGTH,
 	isClassHome,
 	isClassLesson,
 	isHomeId,
@@ -419,5 +423,26 @@ describe('cleanLessonName', () => {
 		expect(cleanLessonName('a'.repeat(200))).toHaveLength(LESSON_NAME_MAX_LENGTH);
 		expect(cleanLessonName(undefined)).toBe('');
 		expect(cleanLessonName(5)).toBe('');
+	});
+});
+
+describe('composed lesson names', () => {
+	it('joins the base, the class and the extra title, leaving empty parts out', () => {
+		expect(composeLessonName('בריונות', 'ט3', 'שיעור 2')).toBe('בריונות - ט3 - שיעור 2');
+		expect(composeLessonName('בריונות', 'ט3', '')).toBe('בריונות - ט3');
+		expect(composeLessonName('בריונות', '', undefined)).toBe('בריונות');
+		expect(composeLessonName(' a  b ', ' c ', ' d\n e ')).toBe('a b - c - d e');
+	});
+
+	it('the base is the plan, with the game only when it has another name', () => {
+		expect(lessonNameBase('בריונות', 'בריונות')).toBe('בריונות');
+		expect(lessonNameBase('Plan', 'Game')).toBe('Plan - Game');
+		expect(lessonNameBase('', 'Game')).toBe('Game');
+		expect(lessonNameBase('Plan', '')).toBe('Plan');
+	});
+
+	it('caps the extra title and ignores a non-string', () => {
+		expect(cleanExtraTitle('x'.repeat(200))).toHaveLength(LESSON_EXTRA_TITLE_MAX_LENGTH);
+		expect(cleanExtraTitle(5)).toBe('');
 	});
 });

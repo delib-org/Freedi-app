@@ -13,11 +13,10 @@ import {
 	savedSideQuestion,
 } from './planDetails';
 import { field, fieldError } from './planFields';
-import { MoreOptions, renderPart } from './planParts';
-import { sidesSummary } from './planPartSummaries';
+import { renderPart } from './planParts';
 
-/** "2. The two sides": what each side says, per side ("Side A" / "Side B", never a
- *  character name), and behind "more options" the question above the side choice.
+/** "2. The two sides": the question the students choose a side on (the title of their screen),
+ *  then what each side says, per side ("Side A" / "Side B", never a character name).
  *  Every field is optional; empty means the translated default (no claim line for
  *  a claim). */
 
@@ -74,14 +73,14 @@ function sideGroup(side: 'a' | 'b'): m.Vnode {
 	]);
 }
 
-/** The part's content: help, the two claims, and the closed group with the side question. */
+/** The part's content: help, the side question, and the two claims. */
 export function renderSides(): m.Vnode {
 	return m('.plan-details__sides', [
 		m('p.plan__help', t('plan.sides.help')),
+		questionField(),
 		sideGroup('a'),
 		sideGroup('b'),
 		m('p.plan__help', t('plan.sides.empty_note')),
-		m(MoreOptions, { id: 'sides', summary: sidesSummary(savedSideQuestion()) }, questionField()),
 	]);
 }
 

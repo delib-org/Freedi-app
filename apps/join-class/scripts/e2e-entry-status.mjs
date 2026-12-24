@@ -131,7 +131,7 @@ export async function runStatusPhase({ check, teacher, student, mid, db, base, t
 	check('ending (the default) goes back to the lesson\'s plan screen, where its row is', true);
 	check('the status is ended with endedAt', (await statusIs('ended')) && typeof (await plan())?.endedAt === 'number');
 	await teacher.waitForSelector('.teacher-home__row .status-chip--ended', { timeout });
-	check('the row says "הסתיים" and offers "פתיחה מחדש"', (await teacher.locator('.status-chip--ended').first().innerText()).includes('הסתיים') && (await teacher.locator('[data-action=reopen]').first().innerText()) === 'פתיחה מחדש');
+	check('the row says "הסתיים" and opens the lesson', (await teacher.locator('.status-chip--ended').first().innerText()).includes('הסתיים') && (await teacher.locator('.lesson-row:has(.status-chip--ended) .lesson-row__link').first().getAttribute('href')) === `/t/${mid}`);
 	await student.waitForSelector('.lesson-state--ended', { timeout });
 	check('the student sees "השיעור הסתיים" + "תודה שהשתתפתם"', (await student.locator('.lesson-state__title').innerText()) === 'השיעור הסתיים' && (await student.locator('.lesson-state__body').innerText()) === 'תודה שהשתתפתם');
 	check('a student write is refused by the rules once ended', (await studentWrite()) === 'permission-denied');
@@ -140,8 +140,10 @@ export async function runStatusPhase({ check, teacher, student, mid, db, base, t
 	check('the ended projector shows no code and no QR', (await screen.locator('.projector-code, .projector-band__join, .projector-qr').count()) === 0);
 
 	// ---- reopen -------------------------------------------------------------------
-	await teacher.click('[data-action=reopen]');
+	// the row opens the console; "פתיחה מחדש" is on its ended banner (docs/ia/join-class-teacher-home.md)
+	await teacher.click('.lesson-row:has(.status-chip--ended) .lesson-row__link');
 	await teacher.waitForURL((u) => u.pathname === `/t/${mid}`, { timeout });
+	await teacher.click('[data-testid=console-reopen]');
 	check('reopening goes to the console at the step it ended on', (await statusIs('live')) && (await plan())?.stepIndex === 0);
 	await student.waitForFunction(() => document.querySelector('.lesson-state') === null, null, { timeout: STATE_TIMEOUT });
 	check('the student returns to the step on reopen', true);

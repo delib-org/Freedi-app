@@ -1,0 +1,297 @@
+// -----------------------------------------------------------------------------
+// Teacher sign-in (/login): the sign, one white card with the page's one action,
+// the student's way back, and what a game is in three steps. On a wide screen
+// the promise and the steps stand beside the card.
+// -----------------------------------------------------------------------------
+@use '../night/mixins' as *;
+
+.login-door {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) repeat(4, auto) minmax(0, 1fr) auto;
+  justify-items: center;
+  row-gap: var(--space-lg);
+  padding: 0;
+  overflow: hidden;
+}
+
+.login-door > :not(.door-sky) {
+  position: relative;
+  inline-size: min(100% - 2 * var(--space-md), var(--doors-column));
+}
+
+.login-door > .door-sign {
+  grid-row: 2;
+  inline-size: auto;
+}
+
+.login-door > .door__alt {
+  grid-row: 4;
+}
+
+// The same ridge as the front door's, at the foot of the page.
+#{$night} .login-door::after {
+  content: '';
+  grid-row: 7;
+  inline-size: 100%;
+  block-size: var(--doors-ridge-height);
+  background: var(--night-ridge-image) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+// A narrow screen is all content from the card down: the lower voices would sit under the words.
+#{$night} .login-door :is(.door-sky__orb--3, .door-sky__orb--5, .door-sky__orb--6) {
+  display: none;
+}
+
+// ---- the card -----------------------------------------------------------------------
+.login-door__card {
+  grid-row: 3;
+  display: grid;
+  row-gap: var(--space-md);
+  padding: var(--space-lg);
+  text-align: center;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-xl);
+}
+
+.door__google {
+  gap: var(--space-sm);
+  inline-size: 100%;
+  min-block-size: 60px;
+  margin-block-start: var(--space-xs);
+  font-size: var(--font-size-lg);
+}
+
+.door__google:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+// Google's mark on its own white disc, so its four colours read on any button.
+.door__google-mark {
+  flex: none;
+  box-sizing: content-box;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 6px;
+  background: var(--doors-sign-ground);
+  border-radius: 50%;
+}
+
+.door__google-red {
+  fill: var(--doors-google-red);
+}
+
+.door__google-blue {
+  fill: var(--doors-google-blue);
+}
+
+.door__google-yellow {
+  fill: var(--doors-google-yellow);
+}
+
+.door__google-green {
+  fill: var(--doors-google-green);
+}
+
+#{$night} .login-door__card {
+  padding: 28px 24px 30px;
+  @include night-card;
+}
+
+#{$night} .login-door__card .door__title {
+  font-size: 2rem;
+  color: var(--night-card-ink);
+  text-shadow: none;
+}
+
+#{$night} .login-door__card .door__line {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--night-card-ink-soft);
+  text-wrap: pretty;
+}
+
+#{$night} .login-door__card .door__error-title {
+  color: var(--night-card-bad-ink);
+}
+
+#{$night} .door__google {
+  min-block-size: 64px;
+  padding-inline: var(--space-md);
+  font-size: clamp(1.0625rem, 5vw, 1.3125rem);
+}
+
+// ---- the student's way back -----------------------------------------------------------
+#{$night} .login-door .door__alt {
+  padding-block-start: 0;
+  border: 0;
+  font-size: 1rem;
+  color: var(--night-on-sky);
+  text-shadow: var(--night-text-shadow);
+}
+
+// ---- what a game is ---------------------------------------------------------------------
+.login-door__how {
+  grid-row: 5;
+  display: grid;
+  row-gap: var(--space-md);
+  justify-items: center;
+}
+
+.login-door__promise {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.login-door__steps {
+  display: grid;
+  row-gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: door-step;
+}
+
+.login-door__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  counter-increment: door-step;
+
+  // The number: the <ol> already says the order to a screen reader.
+  &::before {
+    content: counter(door-step);
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    font-weight: var(--font-weight-bold);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+}
+
+#{$night} .login-door__promise {
+  font-size: 1.5rem;
+  @include on-sky(var(--night-text-shadow-strong));
+}
+
+#{$night} .login-door__step {
+  @include on-sky;
+
+  &::before {
+    border: 0;
+    color: var(--night-orb-gold-ink);
+    text-shadow: none;
+    @include orb(var(--night-orb-gold), var(--night-orb-gold-glow), var(--night-orb-gold-shade), 10px);
+  }
+}
+
+// ---- wide: the promise beside the card ---------------------------------------------------
+@mixin promise-beside-card {
+  .login-door {
+    grid-template-columns:
+      minmax(var(--space-2xl), 1fr) minmax(0, 560px) minmax(0, var(--doors-column))
+      minmax(var(--space-2xl), 1fr);
+    grid-template-rows: minmax(var(--space-lg), 1fr) auto auto auto minmax(var(--space-lg), 1fr) auto;
+    justify-items: start;
+    row-gap: var(--space-lg);
+  }
+
+  .login-door > :not(.door-sky) {
+    inline-size: 100%;
+  }
+
+  .login-door > .door-sign {
+    grid-area: 2 / 2;
+    inline-size: auto;
+  }
+
+  .login-door__how {
+    grid-area: 3 / 2 / span 2;
+    justify-items: start;
+    align-content: start;
+    row-gap: var(--space-lg);
+    padding-inline-end: var(--space-2xl);
+  }
+
+  .login-door__card {
+    grid-area: 2 / 3 / span 2;
+    align-self: end;
+  }
+
+  .login-door > .door__alt {
+    grid-area: 4 / 3;
+  }
+
+  #{$night} .login-door::after {
+    grid-area: 6 / 1 / auto / -1;
+  }
+}
+
+@media (min-width: 900px) {
+  @include promise-beside-card;
+
+  #{$night} .login-door::after {
+    background-image: var(--doors-ridge-wide);
+  }
+
+  #{$night} .login-door :is(.door-sky__orb--3, .door-sky__orb--5, .door-sky__orb--6) {
+    display: block;
+  }
+
+  .login-door__promise {
+    text-align: start;
+  }
+
+  #{$night} .login-door__promise {
+    font-size: 2.75rem;
+    line-height: 1.12;
+  }
+
+  #{$night} .login-door__step {
+    font-size: 1.375rem;
+  }
+}
+
+// A phone on its side: the same two columns, so the sign-in button needs no scrolling.
+@media (max-height: 520px) and (min-width: 700px) and (max-width: 899px) {
+  @include promise-beside-card;
+
+  .login-door {
+    --doors-sign-width: 120px;
+
+    grid-template-columns:
+      minmax(var(--space-lg), 1fr) minmax(0, 300px) minmax(0, var(--doors-column))
+      minmax(var(--space-lg), 1fr);
+    row-gap: var(--space-sm);
+  }
+
+  .login-door__how {
+    padding-inline-end: var(--space-lg);
+    row-gap: var(--space-sm);
+  }
+
+  .login-door__promise {
+    text-align: start;
+  }
+
+  #{$night} .login-door__card {
+    padding-block: var(--space-md);
+    row-gap: var(--space-sm);
+  }
+
+  #{$night} .login-door::after {
+    display: none;
+  }
+}

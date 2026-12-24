@@ -12,7 +12,7 @@ import { predictTableAction } from '@/lib/classroom/tableOptimism';
 import { classTableStep } from '@/lib/classroom/api';
 import { currentUid } from '@/lib/classroom/c3Data';
 import { officialSubstep, type FlowKind } from '@/lib/classroom/c3Logic';
-import { isRaceRefusal, refusalReason } from '@/lib/classroom/turnMoment';
+import { isExpectedRefusal, refusalReason } from '@/lib/classroom/turnMoment';
 import { captureException } from '@/lib/sentry';
 import { serverNow } from '@/lib/classroom/serverClock';
 import { clearImproveHandler } from '@/lib/classroom/replyUi';
@@ -122,7 +122,7 @@ export const TableFlow: m.ClassComponent<TableFlowAttrs> = {
 					await op();
 					self.retry = null;
 				} catch (error) {
-					if (!isRaceRefusal(error)) {
+					if (!isExpectedRefusal(error)) {
 						captureException(error, {
 							operation: 'tableFlow.run',
 							tableId: table.tableId,

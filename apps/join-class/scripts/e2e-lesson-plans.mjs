@@ -97,7 +97,7 @@ try {
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.waitForSelector('[data-plan]', { timeout: TIMEOUT });
 	check('home: the old lesson is listed as a plan of its own', (await page.locator(`[data-plan="${oldId}"]`).count()) === 1);
-	check('home title is "מערכי השיעור שלי"', (await page.locator('.teacher-home__title').innerText()) === 'מערכי השיעור שלי');
+	check('home title is "השיעורים שלי"', (await page.locator('.teacher-home__title').innerText()) === 'השיעורים שלי');
 	await shot(page, '1-home');
 
 	await page.click('.teacher-home__new');
@@ -222,18 +222,18 @@ try {
 	await page.click('.back-bar__link');
 	await page.waitForSelector(`[data-lesson="${lessonB}"]`, { timeout: TIMEOUT });
 	check('plan screen lists both lessons of the game', (await page.locator(`[data-game="${gameId}"] [data-lesson]`).count()) === 2);
-	check('class filter appears at two classes', (await page.locator('.plan-overview__filter select').count()) === 1);
-	await page.selectOption('.plan-overview__filter select', classId);
+	check('class filter appears at two classes', (await page.locator('.filter-pills [data-class-filter]').count()) >= 3);
+	await page.click(`.filter-pills [data-class-filter="${classId}"]`);
 	await page.waitForFunction(() => document.querySelectorAll('[data-lesson]').length === 1, null, { timeout: TIMEOUT });
 	check('filtering to the class leaves lesson A', (await page.locator('[data-lesson]').count()) === 1 && (await page.locator(`[data-lesson="${lessonA}"]`).count()) === 1);
-	await page.selectOption('.plan-overview__filter select', '');
+	await page.click('.filter-pills [data-class-filter="all"]');
 	await shot(page, '4-plan');
 	await page.goto(`${BASE}/t`, { waitUntil: 'domcontentloaded' });
 	await page.waitForSelector('[data-open-now]', { timeout: TIMEOUT });
-	check('home: the open row of lesson A reads her lesson name', (await page.locator(`[data-open-now="${lessonA}"] .teacher-home__row-title`).innerText()).includes(customName));
-	check('home: "פתוחים עכשיו" lists the live lessons', (await page.locator(`[data-open-now="${lessonA}"]`).count()) === 1 && (await page.locator(`[data-open-now="${lessonB}"]`).count()) === 1);
+	check('home: the open row of lesson A reads her lesson name', (await page.locator(`[data-open-now="${lessonA}"] .lesson-row__title`).innerText()).includes(customName));
+	check('home: "שיעורים אחרונים" lists the live lessons', (await page.locator(`[data-open-now="${lessonA}"]`).count()) === 1 && (await page.locator(`[data-open-now="${lessonB}"]`).count()) === 1);
 	const counts = await page.locator(`[data-plan="${planId}"] .teacher-home__counts`).innerText();
-	check('home: plan row counts games and lessons', counts.includes('1') && counts.includes('2'), counts);
+	check('home: plan card says how many lessons and when the last was', counts.includes('שיעורים: 2') && counts.includes('היום'), counts);
 
 	// ---- 5. the old lesson ---------------------------------------------------------------
 	await page.goto(`${BASE}/t/plans/${oldId}`, { waitUntil: 'domcontentloaded' });
@@ -435,9 +435,9 @@ try {
 				focusable: a.tabIndex >= 0,
 			};
 		}, scope);
-		check(`home [${sc.name}]: first in the bar, goes to /t, house icon, >= 44x44, named, focusable, inside 360px`, !!info && info.homeHref === '/t' && info.homeFirst && info.homeIcon && info.homeW >= 44 && info.homeH >= 44 && /חזרה אל מערכי השיעור שלי/.test(info.homeAria ?? '') && info.homeFocusable && info.homeBorder === '2px' && info.homeLeft >= 0 && info.homeRight <= info.vw, JSON.stringify(info));
+		check(`home [${sc.name}]: first in the bar, goes to /t, house icon, >= 44x44, named, focusable, inside 360px`, !!info && info.homeHref === '/t' && info.homeFirst && info.homeIcon && info.homeW >= 44 && info.homeH >= 44 && /חזרה אל השיעורים שלי/.test(info.homeAria ?? '') && info.homeFocusable && info.homeBorder === '2px' && info.homeLeft >= 0 && info.homeRight <= info.vw, JSON.stringify(info));
 		if (!sc.href) {
-			check(`back bar [${sc.name}]: home only, with its visible text, no back link`, !!info && info.bars === 1 && info.noBack === true && info.homeText === 'מערכי השיעור שלי', JSON.stringify(info));
+			check(`back bar [${sc.name}]: home only, with its visible text, no back link`, !!info && info.bars === 1 && info.noBack === true && info.homeText === 'השיעורים שלי', JSON.stringify(info));
 			if (backShots) await t360.screenshot({ path: `${backShots}/back-${sc.name}.png` });
 			continue;
 		}

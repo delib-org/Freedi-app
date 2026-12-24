@@ -1,4 +1,8 @@
-import { classRegistrationOf, isRegistrationConnectable } from '@freedi/shared-types';
+import {
+	classRegistrationOf,
+	isRegistrationConnectable,
+	tableAssignmentHasArrival,
+} from '@freedi/shared-types';
 import type {
 	ClassRegistrationErrorReason,
 	ClassTable,
@@ -78,6 +82,22 @@ export function registrationStatusKey(status: TableAssignmentStatus | undefined)
 /** The registration still takes sign-ups, so "close registration" is offered. */
 export function canCloseRegistration(status: TableAssignmentStatus | undefined): boolean {
 	return status === 'registrationOpen';
+}
+
+/**
+ * The one close button mirrors the Tables primary action (arrival spec D13):
+ * "open arrival" first, then "arrange tables"; a registration without arrival
+ * (choose-a-table) keeps "close registration".
+ */
+export type CloseAction = 'openArrival' | 'arrange' | 'close';
+
+export function closeActionOf(
+	assignment: Pick<TableAssignment, 'mode' | 'splitByTopic' | 'status' | 'arrivalOpenedAt'> | null,
+): CloseAction | null {
+	if (!assignment || !canCloseRegistration(assignment.status)) return null;
+	if (!tableAssignmentHasArrival(assignment)) return 'close';
+
+	return assignment.arrivalOpenedAt === undefined ? 'openArrival' : 'arrange';
 }
 
 /** What the Tables step of a connected lesson offers (IA 5.3). */

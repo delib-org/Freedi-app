@@ -1,20 +1,16 @@
 import m from 'mithril';
-import { getAvailableLanguages, getLang, isLanguageForced, setLang, t } from '@/lib/i18n';
+import { getAvailableLanguages, getLang, setLang, t } from '@/lib/i18n';
 import '@/styles/language-button.scss';
 
 /**
  * The student's language button: a globe and the name of the language now on
  * screen, in the student frame's header where every student screen has it.
  * Tapping opens the phone's own picker (a native select), so it works the
- * same on every phone and in every direction.
- *
- * Draws nothing while the teacher has locked the lesson's language: the choice
- * is gone, not greyed out. When the lock is lifted it comes back.
+ * same on every phone and in every direction. The teacher sets the class's
+ * language; this changes it for one student only.
  */
 export const LanguageButton: m.Component = {
 	view() {
-		if (isLanguageForced()) return null;
-
 		return m('label.language-button', [
 			m(
 				'svg.language-button__globe',

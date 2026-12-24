@@ -47,6 +47,7 @@ import { resolveCardMarks } from './cardMarks';
 import { isHostOfAnswer } from '@/helpers/answerModeration';
 import { useAnswerHostContext } from '@/controllers/hooks/useAnswerVisibility';
 import { isAnswerHeldByModeration } from '@freedi/shared-types';
+import { useSynthesisAdminActions } from '@/view/components/atomic/molecules/GroupedSuggestionCard/useSynthesisAdminActions';
 
 interface Props {
 	statement: Statement | undefined;
@@ -56,9 +57,17 @@ interface Props {
 	 *  original surfaced via the "show originals" override still reads as
 	 *  belonging to its proposal rather than as a loose duplicate. */
 	memberOfClusters?: Statement[];
+	/** An AI proposal (synthesis) shown among the answers: wears the AI mark
+	 *  and gives admins the redraft / reverse actions in its menu. */
+	isAiProposal?: boolean;
 }
 
-const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfClusters }) => {
+const SuggestionCard: FC<Props> = ({
+	parentStatement,
+	statement,
+	memberOfClusters,
+	isAiProposal = false,
+}) => {
 	// Hooks
 	if (!parentStatement)
 		logError(new Error('parentStatement is not defined'), {
@@ -81,6 +90,10 @@ const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfCluster
 	const anchorIcon = parentStatement?.evaluationSettings?.anchored?.anchorIcon;
 	const anchorDescription = parentStatement?.evaluationSettings?.anchored?.anchorDescription;
 	const anchorLabel = parentStatement?.evaluationSettings?.anchored?.anchorLabel;
+	const synthesisActions = useSynthesisAdminActions(
+		statement?.statementId ?? '',
+		statement?.integratedOptions?.length ?? 0,
+	);
 
 	// Use Refs
 	const elementRef = useRef<HTMLDivElement>(null);
@@ -279,29 +292,15 @@ const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfCluster
 	const showMetaRow = (memberOfClusters && memberOfClusters.length > 0) || (showBadges ?? false);
 	const showAddImage = !image && isAdmin;
 
-	// Bottom row like Join: action pills at the start, the chat as a small round
-	// button at the end.
-	const actionRow =
-		showAddImage || showChat ? (
-			<div className={styles.actionRow}>
-				<div className={styles.actions}>
-					{showAddImage && (
-						<button
-							type="button"
-							onClick={() => setShowImageUpload(true)}
-							className={styles.pillButton}
-						>
-							{t('Add Image')}
-						</button>
-					)}
-				</div>
-				{showChat && (
-					<div className={styles.chat}>
-						<StatementChatMore statement={statement} variant="round" opensSheet />
-					</div>
-				)}
+	// Bottom row like Join: the chat as a small round button at the end. (Add
+	// image lives in the card's menu.)
+	const actionRow = showChat ? (
+		<div className={styles.actionRow}>
+			<div className={styles.chat}>
+				<StatementChatMore statement={statement} variant="round" opensSheet />
 			</div>
-		) : null;
+		</div>
+	) : null;
 
 	return (
 		<div
@@ -362,7 +361,7 @@ const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfCluster
 				</button>
 			)}
 
-			{isMerged && <MergeBadge cluster={statement} />}
+			{(isMerged || isAiProposal) && <MergeBadge cluster={statement} isAiProposal={isAiProposal} />}
 
 			{isOwnAnswer && (
 				<span className={styles.ownChip} data-testid="own-answer-chip">
@@ -449,6 +448,13 @@ const SuggestionCard: FC<Props> = ({ parentStatement, statement, memberOfCluster
 							setIsEdit={setIsEdit}
 							handleSetOption={handleSetOption}
 							onIntegrate={() => setShowIntegrationModal(true)}
+							onAddImage={showAddImage ? () => setShowImageUpload(true) : undefined}
+							onRegenerateProposal={
+								isAiProposal ? synthesisActions.handleRegenerateProposal : undefined
+							}
+							onReverseSynthesis={
+								isAiProposal ? synthesisActions.handleReverseSynthesis : undefined
+							}
 						/>
 					</div>
 				</div>

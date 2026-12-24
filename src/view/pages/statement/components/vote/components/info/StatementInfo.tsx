@@ -6,12 +6,10 @@ import { isAuthorized } from '@/controllers/general/helpers';
 import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import styles from './StatementInfo.module.scss';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
-import {
-	statementSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementSelector } from '@/redux/statements/statementsSlice';
 import EditableStatement from '@/view/components/edit/EditableStatement';
 import { Statement } from '@freedi/shared-types';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface Props {
 	statement: Statement | null;
@@ -23,20 +21,14 @@ const StatementInfo: FC<Props> = ({ statement, setShowInfo }) => {
 	const { t } = useTranslation();
 
 	// Redux
-	const statementSubscription = useAppSelector(
-		statementSubscriptionSelector(statement?.statementId),
-	);
+	const role = useHostRole(statement?.statementId);
 	const parentStatement = useAppSelector(statementSelector(statement?.parentId));
 
 	// Use State
 	const [isInEditMode, setIsInEditMode] = useState(false);
 
 	if (!statement) return null;
-	const _isAuthorized = isAuthorized(
-		statement,
-		statementSubscription,
-		parentStatement?.creator?.uid,
-	);
+	const _isAuthorized = isAuthorized(statement, role, parentStatement?.creator?.uid);
 
 	return (
 		<div className={styles.statementInfo}>

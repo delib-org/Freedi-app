@@ -1,0 +1,132 @@
+// -----------------------------------------------------------------------------
+// The class code: six tiles and one input laid over them. The input holds the
+// real text (paste, autofill and screen readers work as in any field) but draws
+// none of it: each tile shows its own digit, so the digits sit in the middle of
+// their tiles in every font, whatever the width of a "1". The input's caret is
+// hidden with its text and kept at the end (views/FrontDoor.ts); the tile that
+// the next digit will fill is the visible caret.
+// -----------------------------------------------------------------------------
+@use '../night/mixins' as *;
+
+.code-box {
+  --tile-gap: 8px;
+  --tile-height: 72px;
+  --tile-lip: 0px;
+  --tile-digit: 2.25rem;
+
+  position: relative;
+  inline-size: 100%;
+  // Digits read left to right in every language.
+  direction: ltr;
+}
+
+.code-box__tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--tile-gap);
+  padding-block-end: var(--tile-lip);
+}
+
+.code-box__tile {
+  display: grid;
+  place-items: center;
+  block-size: var(--tile-height);
+  font-family: var(--font-body);
+  font-size: var(--tile-digit);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-md);
+}
+
+// 16px at least: a smaller field makes iOS zoom the page on focus.
+.code-box__input {
+  position: absolute;
+  inset: 0 0 auto;
+  inline-size: 100%;
+  block-size: var(--tile-height);
+  padding: 0;
+  font-size: 1rem;
+  text-align: center;
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.code-box__input::selection {
+  color: transparent;
+  background: transparent;
+}
+
+// Focus is shown on the tiles: the input has no box of its own.
+.code-box:focus-within .code-box__tile {
+  border-color: var(--focus-ring-color);
+}
+
+.code-box:focus-within .code-box__tile--next {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.code-box--invalid .code-box__tile {
+  border-color: var(--danger);
+  border-width: 3px;
+}
+
+// ---- night: white jelly tiles, each on a lip in one of the logo's colours --------
+#{$night} .code-box {
+  --tile-lip: var(--night-lip);
+}
+
+#{$night} .code-box__tile {
+  font-family: var(--night-font);
+  color: var(--night-card-ink);
+  border: 0;
+  border-radius: var(--night-radius-input);
+  background: var(--night-card);
+  box-shadow:
+    inset 0 3px 0 var(--night-card-top),
+    0 var(--tile-lip) 0 var(--tile-voice, var(--night-card-lip));
+}
+
+@for $voice from 1 through 6 {
+  #{$night} .code-box__tile:nth-child(#{$voice}) {
+    --tile-voice: var(--doors-voice-#{$voice});
+  }
+}
+
+// The next tile to fill lights up like a key of the game; the dark ring is what
+// tells it from its white neighbours when colour alone would not.
+#{$night} .code-box:focus-within .code-box__tile--next {
+  outline: 0;
+  background: var(--night-primary-pill);
+  box-shadow:
+    inset 0 0 0 3px var(--night-primary-lip),
+    0 var(--tile-lip) 0 var(--tile-voice, var(--night-card-lip));
+}
+
+// A filled code with the box in focus: the ring goes round every tile.
+#{$night} .code-box:focus-within .code-box__tiles:not(:has(.code-box__tile--next)) .code-box__tile {
+  box-shadow:
+    inset 0 0 0 3px var(--night-input-border),
+    0 var(--tile-lip) 0 var(--tile-voice, var(--night-card-lip));
+}
+
+#{$night} .code-box--invalid .code-box__tile {
+  --tile-voice: var(--night-orb-red-glow);
+  box-shadow:
+    inset 0 0 0 3px var(--night-card-bad-ink),
+    0 var(--tile-lip) 0 var(--night-card-bad-ink);
+}
+
+@media (max-width: 359px) {
+  .code-box {
+    --tile-gap: 6px;
+    --tile-height: 56px;
+    --tile-digit: 1.75rem;
+  }
+}

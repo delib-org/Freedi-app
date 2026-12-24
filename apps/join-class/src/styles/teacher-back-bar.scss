@@ -16,15 +16,50 @@ $back-bar-home-border: 2px;
   inset-block-start: 0;
   z-index: var(--z-sticky, 20);
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+  flex-direction: column;
   inline-size: 100%;
-  min-block-size: max(#{$back-bar-tap}, var(--touch-target));
   padding-inline: var(--space-sm);
   // room for the home chip's border and its pressed-key edge inside the bar
   padding-block: var(--space-xs);
   background: var(--paper-soft);
   border-block-end: 1px solid var(--paper-line);
+
+  // The home chip and the back link: one row.
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+    min-block-size: max(#{$back-bar-tap}, var(--touch-target));
+  }
+
+  // The class of the lesson, under the row: one calm line, cut with an ellipsis, so a long
+  // name never pushes the bar past a phone's width.
+  &__class {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+    padding-inline: var(--space-xs);
+    padding-block-end: var(--space-xs);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+  }
+
+  &__class-text {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  &__class-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--teal-ink, var(--teal-700));
+    font-weight: var(--font-weight-semibold);
+  }
 
   // The home chip: filled and bordered, so it reads as a button and the back link
   // stays a plain text link.
@@ -153,6 +188,11 @@ $back-bar-home-border: 2px;
 
 // Inside a screen that has its own page padding the bar spans edge to edge.
 .plan > .back-bar,
+// Without a look the bar starts at the edge, where the accessibility button floats.
+:root[data-high-contrast] .back-bar {
+  padding-inline-start: 60px;
+}
+
 .teacher-home > .back-bar {
   margin-inline: calc(-1 * var(--space-md));
   inline-size: calc(100% + 2 * var(--space-md));

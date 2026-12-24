@@ -17,13 +17,26 @@ export interface SideSliderAttrs {
 	claimA?: string | null;
 	claimB?: string | null;
 	onInput: (value: number) => void;
+	/** Distance between two stops of the thumb; 1 (the default) is a smooth slider. */
+	step?: number;
+	/** The coloured shape alone, as on the projector; else each shape carries its name's first letter. */
+	plainMarks?: boolean;
 	/** Read-only: the sides are locked (the thumb shows the saved side). */
 	disabled?: boolean;
 }
 
-function character(side: 'a' | 'b', name: string, claim: string | null | undefined): m.Vnode {
+function character(
+	side: 'a' | 'b',
+	name: string,
+	claim: string | null | undefined,
+	plain: boolean | undefined,
+): m.Vnode {
 	return m(`.side-slider__character.side-slider__character--${side}`, [
-		m('span.side-slider__face', { 'aria-hidden': 'true' }, Array.from(name)[0] ?? ''),
+		m(
+			'span.side-slider__face',
+			{ 'aria-hidden': 'true' },
+			plain ? '' : (Array.from(name)[0] ?? ''),
+		),
 		m('span.side-slider__name', name),
 		claim ? m('p.side-slider__claim', { dir: 'auto' }, claim) : null,
 	]);
@@ -31,14 +44,17 @@ function character(side: 'a' | 'b', name: string, claim: string | null | undefin
 
 export const SideSlider: m.Component<SideSliderAttrs> = {
 	view({ attrs }) {
-		const { value, nameA, nameB, claimA, claimB, onInput, disabled } = attrs;
+		const { value, nameA, nameB, claimA, claimB, onInput, disabled, plainMarks } = attrs;
 		const word = t(sideWordKey(value), {
 			name: sideWordKey(value) === 'side.near_a' ? nameA : nameB,
 		});
 
 		// `data-camp`: where the thumb stands, so a look can draw the thumb as that side's mark.
 		return m('.side-slider', { dir: 'ltr', 'data-camp': campOf(value) }, [
-			m('.side-slider__ends', [character('a', nameA, claimA), character('b', nameB, claimB)]),
+			m('.side-slider__ends', [
+				character('a', nameA, claimA, plainMarks),
+				character('b', nameB, claimB, plainMarks),
+			]),
 			m('.side-slider__field', [
 				m('.side-slider__track', { 'aria-hidden': 'true' }, [
 					m('span.side-slider__half.side-slider__half--a'),
@@ -50,7 +66,7 @@ export const SideSlider: m.Component<SideSliderAttrs> = {
 					'data-testid': 'side-slider',
 					min: SIDE_MIN,
 					max: SIDE_MAX,
-					step: 1,
+					step: attrs.step ?? 1,
 					value,
 					'aria-label': t('side.aria', { a: nameA, b: nameB }),
 					'aria-valuetext': word,

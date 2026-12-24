@@ -13,6 +13,12 @@ export interface Participant {
 	side?: readonly number[];
 	/** Topic ids, best first. Empty when they have no preference. */
 	preferences: readonly string[];
+	/**
+	 * The person can lead a table (מנחה שולחן). Seating prefers layouts where
+	 * more tables have a volunteer, below choices and balance: nobody is moved
+	 * off a choice or out of balance to lead. Omitted means no.
+	 */
+	canLead?: boolean;
 }
 
 export interface Topic {

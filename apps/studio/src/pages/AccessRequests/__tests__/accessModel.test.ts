@@ -162,9 +162,9 @@ describe('labels', () => {
 });
 
 describe('signUpUrl', () => {
-	it('points at the Agora request form with the school fixed', () => {
-		expect(signUpUrl('s 1', 'https://agora.example/')).toBe(
-			'https://agora.example/teach/request?school=s%201',
+	it('points at the Class request form with the school fixed', () => {
+		expect(signUpUrl('s 1', 'https://class.example/')).toBe(
+			'https://class.example/teach/request?school=s%201',
 		);
 	});
 });

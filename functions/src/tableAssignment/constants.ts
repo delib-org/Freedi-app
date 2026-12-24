@@ -37,11 +37,14 @@ export type TablesErrorReason =
 	| 'name-locked'
 	| 'too-few-registrants'
 	| 'preview-limit'
+	| 'trial-run'
 	| 'table-size-below-published'
 	| 'split-by-topic'
 	| 'one-topic'
 	| 'not-connected'
-	| 'not-registered';
+	| 'not-registered'
+	| 'arrival-not-open'
+	| 'nobody-arrived';
 
 /** Fewer registrants than this are refused a preview: tables that small say too much about each person. */
 export const MIN_REGISTRANTS_FOR_PREVIEW = 5;
@@ -51,6 +54,13 @@ export const MAX_PREVIEWS_PER_ANSWERS = 5;
 
 /** Previews a host may compute in one session: dummy registrations or removals cannot refill this. */
 export const MAX_PREVIEWS_PER_SESSION = 30;
+
+/**
+ * Trial splits (registration still open) have their own, smaller budgets, so trying
+ * never uses up the real split the host computes after closing.
+ */
+export const MAX_TRIALS_PER_ANSWERS = 3;
+export const MAX_TRIALS_PER_SESSION = 10;
 
 /** Seeds are drawn from this range: the engine's random generator keeps 32 bits of state. */
 export const ENGINE_SEED_RANGE = 2 ** 32;

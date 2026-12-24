@@ -10,6 +10,8 @@ import type {
 import { db } from '../db';
 import { isWorkspaceAdmin, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
+import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
+import { assertGameNotUnderWay } from './needs/engine/gameOfLesson';
 
 /**
  * `classSetLessonRemoved` (admin): takes a lesson off the teacher's lists, or
@@ -41,6 +43,8 @@ export async function setLessonRemoved(
 		}
 		const plan = main.statementSettings?.lessonPlan;
 		if (!plan) throw new ClassroomError('failed-precondition', 'This is not a lesson');
+		// A lesson being deleted for good cannot be restored (or removed again).
+		assertNotBeingDeleted(main);
 		const current = main.statementSettings?.lessonRemovedAt;
 
 		if (!removed) {
@@ -61,6 +65,7 @@ export async function setLessonRemoved(
 				'lesson-running',
 			);
 		}
+		await assertGameNotUnderWay(firestore, tx, main);
 		const at = now();
 		tx.update(mainRef, { 'statementSettings.lessonRemovedAt': at, lastUpdate: at });
 

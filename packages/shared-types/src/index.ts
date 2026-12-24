@@ -1,1037 +1,1033 @@
 // Base types and utilities
 export {
-  StatementType,
-  DeliberativeElement,
-  QuestionStage,
-  Access,
-  membersAllowed,
-  QuestionType,
-  QuestionStagesType,
-  DocumentType,
-  DeliberationType,
-  StepType,
-  Screen,
-  SortType,
-  QuestionStep,
-  ThemeStyle,
-  DialogicType,
-  EvidenceRelation,
-  EvidenceStatus,
-  Visibility
-} from "./models/TypeEnums";
-export { isMember, maxKeyInObject, getRandomUID } from "./models/TypeUtils";
-export { functionConfig } from "./models/ConfigFunctions";
+	StatementType,
+	DeliberativeElement,
+	QuestionStage,
+	Access,
+	membersAllowed,
+	QuestionType,
+	QuestionStagesType,
+	DocumentType,
+	DeliberationType,
+	StepType,
+	Screen,
+	SortType,
+	QuestionStep,
+	ThemeStyle,
+	DialogicType,
+	EvidenceRelation,
+	EvidenceStatus,
+	Visibility,
+} from './models/TypeEnums';
+export { isMember, maxKeyInObject, getRandomUID } from './models/TypeUtils';
+export { functionConfig } from './models/ConfigFunctions';
 
 // Agreement models
 export type {
-  Agreement,
-  AgreeDisagree,
-  Agree,
-  Importance,
-  DocumentApproval,
-  DocumentImportance
-} from "./models/agreement/Agreement";
+	Agreement,
+	AgreeDisagree,
+	Agree,
+	Importance,
+	DocumentApproval,
+	DocumentImportance,
+} from './models/agreement/Agreement';
 
 export {
-  AgreementSchema,
-  AgreeDisagreeSchema,
-  AgreeSchema,
-  ImportanceSchema,
-  DocumentApprovalSchema,
-  DocumentImportanceSchema,
-  AgreeDisagreeEnum
-} from "./models/agreement/Agreement";
+	AgreementSchema,
+	AgreeDisagreeSchema,
+	AgreeSchema,
+	ImportanceSchema,
+	DocumentApprovalSchema,
+	DocumentImportanceSchema,
+	AgreeDisagreeEnum,
+} from './models/agreement/Agreement';
 
 // Approval models
-export type { Approval } from "./models/approval/Approval";
-export { ApprovalSchema } from "./models/approval/Approval";
+export type { Approval } from './models/approval/Approval';
+export { ApprovalSchema } from './models/approval/Approval';
 
 // Suggestion models
-export type { Suggestion, TypingStatus } from "./models/suggestion/suggestionModel";
-export { SuggestionSchema, TypingStatusSchema } from "./models/suggestion/suggestionModel";
+export type { Suggestion, TypingStatus } from './models/suggestion/suggestionModel';
+export { SuggestionSchema, TypingStatusSchema } from './models/suggestion/suggestionModel';
 
 // Refinement models
-export type { RefinementState, RefinementPhase } from "./models/suggestion/refinementModel";
-export { RefinementStateSchema, RefinementPhaseEnum } from "./models/suggestion/refinementModel";
+export type { RefinementState, RefinementPhase } from './models/suggestion/refinementModel';
+export { RefinementStateSchema, RefinementPhaseEnum } from './models/suggestion/refinementModel';
 
 // ChoseBy models
-export type {
-  ChoseBy
-} from "./models/choseBy/ChoseByTypes";
+export type { ChoseBy } from './models/choseBy/ChoseByTypes';
 
 export {
-  ChoseBySchema,
-  CutoffType,
-  ChoseByEvaluationType,
-  defaultChoseBySettings
-} from "./models/choseBy/ChoseByTypes";
+	ChoseBySchema,
+	CutoffType,
+	ChoseByEvaluationType,
+	defaultChoseBySettings,
+} from './models/choseBy/ChoseByTypes';
 
 // Document models
-export type {
-  DocumentSigns,
-  Signature
-} from "./models/document/index";
+export type { DocumentSigns, Signature } from './models/document/index';
 
-export {
-  DocumentSignsSchema,
-  SignatureSchema,
-  SignatureType
-} from "./models/document/index";
+export { DocumentSignsSchema, SignatureSchema, SignatureType } from './models/document/index';
 
 // Evaluation models
 export type {
-  Evaluation,
-  Evaluator,
-  StatementEvaluation,
-  StatementEvaluationSettings,
-  UserEvaluation,
-  UserEvaluationSchema
-} from "./models/evaluation/Evaluation";
+	Evaluation,
+	Evaluator,
+	StatementEvaluation,
+	StatementEvaluationSettings,
+	UserEvaluation,
+	UserEvaluationSchema,
+} from './models/evaluation/Evaluation';
 
 // Cluster evaluation provenance (grouped suggestions feature)
-export type { ClusterEvaluationLink } from "./models/evaluation/ClusterEvaluationLink";
+export type { ClusterEvaluationLink } from './models/evaluation/ClusterEvaluationLink';
 export {
-  ClusterEvaluationLinkSchema,
-  getClusterEvaluationLinkId,
-} from "./models/evaluation/ClusterEvaluationLink";
+	ClusterEvaluationLinkSchema,
+	getClusterEvaluationLinkId,
+} from './models/evaluation/ClusterEvaluationLink';
 
 export {
-  EvaluationSchema,
-  EvaluatorSchema,
-  StatementEvaluationSchema,
-  StatementEvaluationSettingsSchema,
-  SelectionFunction,
-  EvaluationUI
-} from "./models/evaluation/Evaluation";
+	EvaluationSchema,
+	EvaluatorSchema,
+	StatementEvaluationSchema,
+	StatementEvaluationSettingsSchema,
+	SelectionFunction,
+	EvaluationUI,
+} from './models/evaluation/Evaluation';
 
 // Per-question participation marker (server-only; backs the evaluator count)
-export type { EvaluationParticipant } from "./models/evaluation/EvaluationParticipant";
+export type { EvaluationParticipant } from './models/evaluation/EvaluationParticipant';
 export {
-  EvaluationParticipantSchema,
-  getEvaluationParticipantId,
-} from "./models/evaluation/EvaluationParticipant";
+	EvaluationParticipantSchema,
+	getEvaluationParticipantId,
+} from './models/evaluation/EvaluationParticipant';
 
 // Invitation models
-export type { Invitation } from "./models/invitation/Invitation";
-export { InvitationSchema } from "./models/invitation/Invitation";
+export type { Invitation } from './models/invitation/Invitation';
+export { InvitationSchema } from './models/invitation/Invitation';
 
 // Admin Invitation models
 export type {
-  AdminInvitation,
-  ViewerLink,
-  DocumentCollaborator
-} from "./models/adminInvitation/AdminInvitation";
+	AdminInvitation,
+	ViewerLink,
+	DocumentCollaborator,
+} from './models/adminInvitation/AdminInvitation';
 
 export {
-  AdminInvitationSchema,
-  ViewerLinkSchema,
-  DocumentCollaboratorSchema,
-  AdminPermissionLevel,
-  AdminInvitationStatus,
-  hasPermissionLevel,
-  INVITATION_EXPIRY
-} from "./models/adminInvitation/AdminInvitation";
+	AdminInvitationSchema,
+	ViewerLinkSchema,
+	DocumentCollaboratorSchema,
+	AdminPermissionLevel,
+	AdminInvitationStatus,
+	hasPermissionLevel,
+	INVITATION_EXPIRY,
+} from './models/adminInvitation/AdminInvitation';
 
 // Join Delegate models (per-question solution-editing delegation in the join app)
 export type {
-  JoinDelegatePermissions,
-  JoinDelegateInvitation,
-  JoinDelegate,
-} from "./models/joinDelegate";
+	JoinDelegatePermissions,
+	JoinDelegateInvitation,
+	JoinDelegate,
+} from './models/joinDelegate';
 
 export {
-  JoinDelegateInvitationStatus,
-  JoinDelegatePermissionsSchema,
-  JoinDelegateInvitationSchema,
-  JoinDelegateSchema,
-  JOIN_DELEGATE_INVITE_EXPIRY_MS,
-  getJoinDelegateId,
-} from "./models/joinDelegate";
+	JoinDelegateInvitationStatus,
+	JoinDelegatePermissionsSchema,
+	JoinDelegateInvitationSchema,
+	JoinDelegateSchema,
+	JOIN_DELEGATE_INVITE_EXPIRY_MS,
+	getJoinDelegateId,
+} from './models/joinDelegate';
 
 // WizCol Studio — consultant organizations (tenants that own top questions)
 export type {
-  Organization,
-  OrganizationMember,
-  OrganizationInvitation,
-  OrganizationActivity,
-} from "./models/organization";
+	Organization,
+	OrganizationMember,
+	OrganizationInvitation,
+	OrganizationActivity,
+} from './models/organization';
 
 export {
-  OrganizationRole,
-  OrganizationStatus,
-  OrganizationInvitationStatus,
-  OrganizationSchema,
-  OrganizationMemberSchema,
-  OrganizationInvitationSchema,
-  OrganizationActivitySchema,
-  ORG_INVITE_EXPIRY_MS,
-  ORG_ADMIN_ROLES,
-  getOrganizationMemberId,
-  getOrganizationActivityId,
-} from "./models/organization";
+	OrganizationRole,
+	OrganizationStatus,
+	OrganizationInvitationStatus,
+	OrganizationSchema,
+	OrganizationMemberSchema,
+	OrganizationInvitationSchema,
+	OrganizationActivitySchema,
+	ORG_INVITE_EXPIRY_MS,
+	ORG_ADMIN_ROLES,
+	getOrganizationMemberId,
+	getOrganizationActivityId,
+} from './models/organization';
 
 // Per-question participation funnel (server-maintained)
-export type { QuestionProgress, QuestionParticipation, CounterProgress } from "./models/progress";
+export type { QuestionProgress, QuestionParticipation, CounterProgress } from './models/progress';
 
 export {
-  QuestionProgressSchema,
-  QuestionParticipationSchema,
-  getQuestionParticipationId,
-  isCounterCopyDue,
-  resolveMemberCount,
-  resolveViewCount,
-} from "./models/progress";
+	QuestionProgressSchema,
+	QuestionParticipationSchema,
+	getQuestionParticipationId,
+	isCounterCopyDue,
+	resolveMemberCount,
+	resolveViewCount,
+} from './models/progress';
 
 // WizCol Studio — "Start a question with AI": plan sessions, diagnosis, scheduled actions
-export * from "./models/studio";
-export type { AnswerModeration } from "./models/statement/answerModeration";
+export * from './models/studio';
+export type { AnswerModeration } from './models/statement/answerModeration';
 export {
-  AnswerModerationSchema,
-  ANSWER_MODERATION_REASON,
-  isAnswerHeldByModeration,
-} from "./models/statement/answerModeration";
+	AnswerModerationSchema,
+	ANSWER_MODERATION_REASON,
+	isAnswerHeldByModeration,
+} from './models/statement/answerModeration';
 
 // MassConsensus models
 export type {
-  MassConsensusMember,
-  MassConsensusProcess,
-  MassConsensusStage,
-  ExplanationConfig,
-  PostActionConfig,
-  ExplanationDisplayMode
-} from "./models/massConsensus/massConsensusModel";
+	MassConsensusMember,
+	MassConsensusProcess,
+	MassConsensusStage,
+	ExplanationConfig,
+	PostActionConfig,
+	ExplanationDisplayMode,
+} from './models/massConsensus/massConsensusModel';
 
 export {
-  MassConsensusPageUrls,
-  MassConsensusPageUrlsSchema,
-  MassConsensusMemberSchema,
-  MassConsensusProcessSchema,
-  MassConsensusStageSchema,
-  MassConsensusStageType,
-  MassConsensusStageTypeSchema,
-  ExplanationConfigSchema,
-  PostActionConfigSchema,
-  ExplanationDisplayModeSchema,
-  defaultStageTemplates
-} from "./models/massConsensus/massConsensusModel";
+	MassConsensusPageUrls,
+	MassConsensusPageUrlsSchema,
+	MassConsensusMemberSchema,
+	MassConsensusProcessSchema,
+	MassConsensusStageSchema,
+	MassConsensusStageType,
+	MassConsensusStageTypeSchema,
+	ExplanationConfigSchema,
+	PostActionConfigSchema,
+	ExplanationDisplayModeSchema,
+	defaultStageTemplates,
+} from './models/massConsensus/massConsensusModel';
 
 // Notification models
-export type { NotificationType, ReadContext, NotificationReadStatusType } from "./models/notification/Notification";
-export { NotificationSchema, NotificationReadStatusSchema } from "./models/notification/Notification";
 export type {
-  NotificationSettings,
-  QuietHours,
-  ChannelSwitches,
-  PerAppNotificationSettings,
-  OdysseyDigestSettings,
-} from "./models/notification/NotificationSettings";
+	NotificationType,
+	ReadContext,
+	NotificationReadStatusType,
+} from './models/notification/Notification';
 export {
-  NotificationSettingsSchema,
-  QuietHoursSchema,
-  ChannelSwitchesSchema,
-  PerAppNotificationSettingsSchema,
-  OdysseyDigestSettingsSchema,
-  ODYSSEY_DIGEST_MAX_HOURS,
-  createDefaultNotificationSettings,
-} from "./models/notification/NotificationSettings";
-export type { AnswerNoticeState, NoticeCapSlot } from "./models/notification/AnswerNotice";
-export { AnswerNoticeStateSchema, NoticeCapSlotSchema } from "./models/notification/AnswerNotice";
+	NotificationSchema,
+	NotificationReadStatusSchema,
+} from './models/notification/Notification';
+export type {
+	NotificationSettings,
+	QuietHours,
+	ChannelSwitches,
+	PerAppNotificationSettings,
+	OdysseyDigestSettings,
+} from './models/notification/NotificationSettings';
+export {
+	NotificationSettingsSchema,
+	QuietHoursSchema,
+	ChannelSwitchesSchema,
+	PerAppNotificationSettingsSchema,
+	OdysseyDigestSettingsSchema,
+	ODYSSEY_DIGEST_MAX_HOURS,
+	createDefaultNotificationSettings,
+} from './models/notification/NotificationSettings';
+export type { AnswerNoticeState, NoticeCapSlot } from './models/notification/AnswerNotice';
+export { AnswerNoticeStateSchema, NoticeCapSlotSchema } from './models/notification/AnswerNotice';
 
 // Question models
-export type { QuestionSettings } from "./models/question/QuestionType";
-export { QuestionSettingsSchema } from "./models/question/QuestionType";
+export type { QuestionSettings } from './models/question/QuestionType';
+export { QuestionSettingsSchema } from './models/question/QuestionType';
 
 // Compound Question models
 export type {
-  CompoundSettings,
-  StatementLocked,
-  LockedTitle,
-  SignDocumentLink,
-  PhaseHistoryEntry,
-} from "./models/question/CompoundQuestionTypes";
+	CompoundSettings,
+	StatementLocked,
+	LockedTitle,
+	SignDocumentLink,
+	PhaseHistoryEntry,
+} from './models/question/CompoundQuestionTypes';
 
 export {
-  CompoundPhase,
-  CompoundSettingsSchema,
-  StatementLockedSchema,
-  LockedTitleSchema,
-  SignDocumentLinkSchema,
-  PhaseHistoryEntrySchema,
-} from "./models/question/CompoundQuestionTypes";
+	CompoundPhase,
+	CompoundSettingsSchema,
+	StatementLockedSchema,
+	LockedTitleSchema,
+	SignDocumentLinkSchema,
+	PhaseHistoryEntrySchema,
+} from './models/question/CompoundQuestionTypes';
 
 // Results models
-export type { Results, ResultsSettings } from "./models/results/Results";
-export { ResultsBy, CutoffBy, ResultsSettingsSchema, defaultResultsSettings } from "./models/results/Results";
+export type { Results, ResultsSettings } from './models/results/Results';
+export {
+	ResultsBy,
+	CutoffBy,
+	ResultsSettingsSchema,
+	defaultResultsSettings,
+} from './models/results/Results';
 
 // Stage models
-export { StageSelectionType } from "./models/stage/stageTypes";
+export { StageSelectionType } from './models/stage/stageTypes';
 
 // Paragraph models
-export type {
-  Paragraph,
-  ListType
-} from "./models/paragraph/paragraphModel";
+export type { Paragraph, ListType } from './models/paragraph/paragraphModel';
 
-export {
-  ParagraphSchema,
-  ListTypeSchema,
-  ParagraphType
-} from "./models/paragraph/paragraphModel";
+export { ParagraphSchema, ListTypeSchema, ParagraphType } from './models/paragraph/paragraphModel';
 
 // Statement models
+export type { SimpleStatement } from './models/statement/SimpleStatement';
+
+export { SimpleStatementSchema } from './models/statement/SimpleStatement';
+export { statementToSimpleStatement } from './models/statement/statementToSimple';
+export { getImageSources, type ImageSources } from './models/statement/imageSources';
 export type {
-  SimpleStatement
-} from "./models/statement/SimpleStatement";
+	StatementSettings,
+	JoinFormField,
+	JoinFormFieldType,
+	JoinFormDestination,
+	JoinFormConfig,
+	JoinResolutionPhase,
+	JoinResolutionConfig,
+	ActivationThreshold,
+	CondensationConfig,
+	CondensationLevel,
+	CondensationSurfaceVisibility,
+	CondensationVisibility,
+	ViewLayers,
+	QuestionStatus,
+	MapSettings,
+	MapSynthVisibility,
+	MapDetailLevel,
+	MapFilterMetric,
+	RatingMode,
+	VotingOptionsSource,
+	LessonStepKey,
+	LessonPlan,
+	LessonStatus,
+	LessonLook,
+	ClassRole,
+} from './models/statement/StatementSettings';
 
 export {
-  SimpleStatementSchema,
-} from "./models/statement/SimpleStatement";
-export {
-  statementToSimpleStatement
-} from "./models/statement/statementToSimple";
-export { getImageSources, type ImageSources } from "./models/statement/imageSources";
-export type {
-  StatementSettings,
-  JoinFormField,
-  JoinFormFieldType,
-  JoinFormDestination,
-  JoinFormConfig,
-  JoinResolutionPhase,
-  JoinResolutionConfig,
-  ActivationThreshold,
-  CondensationConfig,
-  CondensationLevel,
-  CondensationSurfaceVisibility,
-  CondensationVisibility,
-  ViewLayers,
-  QuestionStatus,
-  MapSettings,
-  MapSynthVisibility,
-  MapDetailLevel,
-  MapFilterMetric,
-  RatingMode,
-  VotingOptionsSource,
-  LessonStepKey,
-  LessonPlan,
-  LessonStatus,
-  LessonLook,
-  ClassRole
-} from "./models/statement/StatementSettings";
-
-export {
-  StatementSettingsSchema,
-  RatingModeSchema,
-  VotingOptionsSourceSchema,
-  evaluationType,
-  JoinFormFieldSchema,
-  JoinFormFieldTypeSchema,
-  JoinFormDestinationSchema,
-  JoinFormConfigSchema,
-  JoinResolutionPhaseSchema,
-  JoinResolutionConfigSchema,
-  ActivationThresholdSchema,
-  CondensationConfigSchema,
-  CondensationLevelSchema,
-  CondensationSurfaceVisibilitySchema,
-  CondensationVisibilitySchema,
-  ViewLayersSchema,
-  QuestionStatusSchema,
-  MapSettingsSchema,
-  MapSynthVisibilitySchema,
-  MapDetailLevelSchema,
-  MapFilterMetricSchema,
-  LessonStepKeySchema,
-  LessonPlanSchema,
-  LessonStatusSchema,
-  LessonLookSchema,
-  ClassRoleSchema
-} from "./models/statement/StatementSettings";
+	StatementSettingsSchema,
+	RatingModeSchema,
+	VotingOptionsSourceSchema,
+	evaluationType,
+	JoinFormFieldSchema,
+	JoinFormFieldTypeSchema,
+	JoinFormDestinationSchema,
+	JoinFormConfigSchema,
+	JoinResolutionPhaseSchema,
+	JoinResolutionConfigSchema,
+	ActivationThresholdSchema,
+	CondensationConfigSchema,
+	CondensationLevelSchema,
+	CondensationSurfaceVisibilitySchema,
+	CondensationVisibilitySchema,
+	ViewLayersSchema,
+	QuestionStatusSchema,
+	MapSettingsSchema,
+	MapSynthVisibilitySchema,
+	MapDetailLevelSchema,
+	MapFilterMetricSchema,
+	LessonStepKeySchema,
+	LessonPlanSchema,
+	LessonStatusSchema,
+	LessonLookSchema,
+	ClassRoleSchema,
+} from './models/statement/StatementSettings';
 
 export type {
-  EvaluationScaleEntry,
-  EvaluationDirection,
-  EvaluationScaleKey
-} from "./models/statement/evaluationScale";
+	EvaluationScaleEntry,
+	EvaluationDirection,
+	EvaluationScaleKey,
+} from './models/statement/evaluationScale';
 
 export {
-  AGREE_DISAGREE_SCALE,
-  THREE_POINT_SCALE,
-  REACTIONS_SCALE,
-  THREE_POINT_STEPS,
-  FIVE_POINT_STEPS,
-  resolveEvaluationScaleKey,
-  getEvaluationScale,
-  getEvaluationRange,
-  isValidEvaluationValue,
-  getEvaluationEntry
-} from "./models/statement/evaluationScale";
+	AGREE_DISAGREE_SCALE,
+	THREE_POINT_SCALE,
+	REACTIONS_SCALE,
+	THREE_POINT_STEPS,
+	FIVE_POINT_STEPS,
+	resolveEvaluationScaleKey,
+	getEvaluationScale,
+	getEvaluationRange,
+	isValidEvaluationValue,
+	getEvaluationEntry,
+} from './models/statement/evaluationScale';
+
+export type { JoinFormSubmission } from './models/statement/JoinFormSubmission';
+
+export {
+	JoinFormSubmissionSchema,
+	JOIN_FORM_SUBMISSIONS_SUBCOLLECTION,
+} from './models/statement/JoinFormSubmission';
 
 export type {
-  JoinFormSubmission
-} from "./models/statement/JoinFormSubmission";
+	JoinFormSubmissionHistoryEntry,
+	JoinFormSubmissionHistoryOperation,
+	JoinFormSubmissionHistoryRole,
+	JoinFormSubmissionHistoryRetention,
+	JoinFormMembershipSnapshot,
+} from './models/statement/JoinFormSubmissionHistory';
 
 export {
-  JoinFormSubmissionSchema,
-  JOIN_FORM_SUBMISSIONS_SUBCOLLECTION
-} from "./models/statement/JoinFormSubmission";
+	JoinFormSubmissionHistoryEntrySchema,
+	JoinFormSubmissionHistoryOperationSchema,
+	JoinFormSubmissionHistoryRoleSchema,
+	JoinFormSubmissionHistoryRetentionSchema,
+	JoinFormMembershipSnapshotSchema,
+	JOIN_FORM_SUBMISSIONS_HISTORY_COLLECTION,
+	JOIN_FORM_SUBMISSIONS_HISTORY_RETENTION_DAYS,
+	getJoinFormSubmissionHistoryId,
+} from './models/statement/JoinFormSubmissionHistory';
 
 export type {
-  JoinFormSubmissionHistoryEntry,
-  JoinFormSubmissionHistoryOperation,
-  JoinFormSubmissionHistoryRole,
-  JoinFormSubmissionHistoryRetention,
-  JoinFormMembershipSnapshot
-} from "./models/statement/JoinFormSubmissionHistory";
+	JoinResolutionUser,
+	JoinResolutionUserStatus,
+} from './models/statement/JoinResolutionUser';
 
 export {
-  JoinFormSubmissionHistoryEntrySchema,
-  JoinFormSubmissionHistoryOperationSchema,
-  JoinFormSubmissionHistoryRoleSchema,
-  JoinFormSubmissionHistoryRetentionSchema,
-  JoinFormMembershipSnapshotSchema,
-  JOIN_FORM_SUBMISSIONS_HISTORY_COLLECTION,
-  JOIN_FORM_SUBMISSIONS_HISTORY_RETENTION_DAYS,
-  getJoinFormSubmissionHistoryId
-} from "./models/statement/JoinFormSubmissionHistory";
-
+	JoinResolutionUserSchema,
+	JoinResolutionUserStatusSchema,
+	JOIN_RESOLUTION_USERS_SUBCOLLECTION,
+} from './models/statement/JoinResolutionUser';
 export type {
-  JoinResolutionUser,
-  JoinResolutionUserStatus
-} from "./models/statement/JoinResolutionUser";
+	StatementSubscription,
+	StatementView,
+	WaitingMember,
+} from './models/statement/StatementSubscription';
 
 export {
-  JoinResolutionUserSchema,
-  JoinResolutionUserStatusSchema,
-  JOIN_RESOLUTION_USERS_SUBCOLLECTION
-} from "./models/statement/JoinResolutionUser";
+	StatementSubscriptionSchema,
+	getStatementSubscriptionId,
+	StatementViewSchema,
+	WaitingMemberSchema,
+} from './models/statement/StatementSubscription';
+
+export {
+	QuestionNotifyLevel,
+	questionNotifyLevelOf,
+	isAnswerMuted,
+} from './models/statement/notifyLevel';
+export type { Statement, LastMessage, StatementMetaData } from './models/statement/StatementTypes';
+
+export {
+	LastMessageSchema,
+	StatementSchema,
+	StatementMetaDataSchema,
+} from './models/statement/StatementTypes';
+export {
+	createBasicStatement,
+	createStatementObject,
+	createParagraphStatement,
+	createParagraphChildStatement,
+	statementToParagraph,
+	paragraphToFactoryParams,
+	createSuggestionStatement,
+	defaultStatementSettings,
+} from './models/statement/StatementUtils';
 export type {
-  StatementSubscription,
-  StatementView,
-  WaitingMember
-} from "./models/statement/StatementSubscription";
-
-export {
-  StatementSubscriptionSchema,
-  getStatementSubscriptionId,
-  StatementViewSchema,
-  WaitingMemberSchema
-} from "./models/statement/StatementSubscription";
-export type {
-  Statement,
-  LastMessage,
-  StatementMetaData
-} from "./models/statement/StatementTypes";
-
-export {
-  LastMessageSchema,
-  StatementSchema,
-  StatementMetaDataSchema
-} from "./models/statement/StatementTypes";
-export {
-  createBasicStatement,
-  createStatementObject,
-  createParagraphStatement,
-  createParagraphChildStatement,
-  statementToParagraph,
-  paragraphToFactoryParams,
-  createSuggestionStatement,
-  defaultStatementSettings
-} from "./models/statement/StatementUtils";
-export type { CreateStatementParams, CreateParagraphChildParams } from "./models/statement/StatementUtils";
+	CreateStatementParams,
+	CreateParagraphChildParams,
+} from './models/statement/StatementUtils';
 
 // User models
-export type {
-  User,
-  Membership,
-  Step,
-  Creator
-} from "./models/user/User";
+export type { User, Membership, Step, Creator } from './models/user/User';
 
 export {
-  UserSchema,
-  MembershipSchema,
-  StepSchema,
-  CreatorSchema,
-  LoginType
-} from "./models/user/User";
-export type {
-  UserSettings,
-  UserData
-} from "./models/user/UserSettings";
+	UserSchema,
+	MembershipSchema,
+	StepSchema,
+	CreatorSchema,
+	LoginType,
+} from './models/user/User';
+export type { UserSettings, UserData } from './models/user/UserSettings';
 
-export {
-  Role,
-  Languages,
-  userSettingsSchema,
-  UserDataSchema
-} from "./models/user/UserSettings";
+export { Role, Languages, userSettingsSchema, UserDataSchema } from './models/user/UserSettings';
 
-export {
-  createSubscription,
-  updateArray
-} from "./controllers/helpers";
+export { createSubscription, updateArray } from './controllers/helpers';
 
 // Vote models
-export type { Vote, VotingSettings } from "./models/vote/votingModel";
-export { VoteSchema, getVoteId, VotingSettingsSchema } from "./models/vote/votingModel";
+export type { Vote, VotingSettings } from './models/vote/votingModel';
+export { VoteSchema, getVoteId, VotingSettingsSchema } from './models/vote/votingModel';
 export type {
-  VotingStageSettings,
-  VotingCandidate,
-  VotingState,
-  VoteWinner,
-} from "./models/vote/votingStageSettings";
+	VotingStageSettings,
+	VotingCandidate,
+	VotingState,
+	VoteWinner,
+} from './models/vote/votingStageSettings';
 export {
-  VotingStageSettingsSchema,
-  VotingCandidateSchema,
-  VotingStateSchema,
-  NO_VOTE,
-  VOTE_AGAINST,
-  isVoteSentinel,
-  ballotTallyIds,
-  resolveVotingSelection,
-  tallyVotes,
-  pickVoteWinner,
-} from "./models/vote/votingStageSettings";
+	VotingStageSettingsSchema,
+	VotingCandidateSchema,
+	VotingStateSchema,
+	NO_VOTE,
+	VOTE_AGAINST,
+	isVoteSentinel,
+	ballotTallyIds,
+	resolveVotingSelection,
+	tallyVotes,
+	pickVoteWinner,
+} from './models/vote/votingStageSettings';
 export type {
-  ChallengeOutcome,
-  VotingGameState,
-  ChallengeResolution,
-  SeatedStudent,
-} from "./models/vote/challengeGame";
+	ChallengeOutcome,
+	VotingGameState,
+	ChallengeResolution,
+	SeatedStudent,
+} from './models/vote/challengeGame';
 export {
-  ChallengePhase,
-  ChallengeResolvedBy,
-  ChallengeOutcomeSchema,
-  VotingGameStateSchema,
-  resolveChallenge,
-  seatOrder,
-} from "./models/vote/challengeGame";
+	ChallengePhase,
+	ChallengeResolvedBy,
+	ChallengeOutcomeSchema,
+	VotingGameStateSchema,
+	resolveChallenge,
+	seatOrder,
+} from './models/vote/challengeGame';
 
-export type { StatementSnapShot } from "./models/statement/StatementSnapShot";
-export { statementSnapShotSchema } from "./models/statement/StatementSnapShot";
-export type { StatementHistoryEntry, StatementHistorySource } from "./models/statement/StatementHistoryEntry";
-export { StatementHistoryEntrySchema, StatementHistorySourceSchema } from "./models/statement/StatementHistoryEntry";
-
-export type { UserDemographicQuestion, DemographicOption, DemographicQuestionScope, ExcludedInheritedDemographics } from "./models/userDemographic/userDemographicModel";
+export type { StatementSnapShot } from './models/statement/StatementSnapShot';
+export { statementSnapShotSchema } from './models/statement/StatementSnapShot';
+export type {
+	StatementHistoryEntry,
+	StatementHistorySource,
+} from './models/statement/StatementHistoryEntry';
 export {
-  UserDemographicQuestionType, UserDemographicQuestionSchema,
-  DemographicOptionSchema, DemographicQuestionScopeSchema, ExcludedInheritedDemographicsSchema,
-  DemographicPresetKey, DemographicPresetKeySchema } from "./models/userDemographic/userDemographicModel";
-
-export { Collections } from "./models/collections/collectionsModel";
+	StatementHistoryEntrySchema,
+	StatementHistorySourceSchema,
+} from './models/statement/StatementHistoryEntry';
 
 export type {
-  PolarizationIndex,
-  AxesItem,
-  DemographicGroup
-} from "./models/polarizationIndex/polarizationIndexModel";
-
+	UserDemographicQuestion,
+	DemographicOption,
+	DemographicQuestionScope,
+	ExcludedInheritedDemographics,
+} from './models/userDemographic/userDemographicModel';
 export {
-  PolarizationIndexSchema,
-  AxesItemSchema,
-  DemographicGroupSchema
-} from "./models/polarizationIndex/polarizationIndexModel";
+	UserDemographicQuestionType,
+	UserDemographicQuestionSchema,
+	DemographicOptionSchema,
+	DemographicQuestionScopeSchema,
+	ExcludedInheritedDemographicsSchema,
+	DemographicPresetKey,
+	DemographicPresetKeySchema,
+} from './models/userDemographic/userDemographicModel';
+
+export { Collections } from './models/collections/collectionsModel';
 
 export type {
-  Online
-} from "./models/statement/online";
+	PolarizationIndex,
+	AxesItem,
+	DemographicGroup,
+} from './models/polarizationIndex/polarizationIndexModel';
 
 export {
-  OnlineSchema
-} from "./models/statement/online";
+	PolarizationIndexSchema,
+	AxesItemSchema,
+	DemographicGroupSchema,
+} from './models/polarizationIndex/polarizationIndexModel';
+
+export type { Online } from './models/statement/online';
+
+export { OnlineSchema } from './models/statement/online';
+
+export type { StatementDeletion } from './models/statement/StatementDeletion';
+
+export { StatementDeletionSchema } from './models/statement/StatementDeletion';
 
 export type {
-  StatementDeletion
-} from "./models/statement/StatementDeletion";
+	Questionnaire,
+	QuestionnaireQuestion,
+} from './models/questionnaire/questionnaireModel';
 
 export {
-  StatementDeletionSchema
-} from "./models/statement/StatementDeletion";
-
+	QuestionnaireSchema,
+	QuestionnaireQuestionSchema,
+} from './models/questionnaire/questionnaireModel';
 
 export type {
-  Questionnaire,
-  QuestionnaireQuestion
-} from "./models/questionnaire/questionnaireModel";
+	FairDivisionSelection,
+	FairDivisionUserSelection,
+} from './models/statement/fairDivision';
 
 export {
-  QuestionnaireSchema,
-  QuestionnaireQuestionSchema
-} from "./models/questionnaire/questionnaireModel";
+	FairDivisionSelectionSchema,
+	FairDivisionUserSelectionSchema,
+} from './models/statement/fairDivision';
 
+export type { Feedback } from './models/feedback/feedbackModel';
+export { FeedbackSchema } from './models/feedback/feedbackModel';
+
+export {
+	RoomSchema,
+	RoomSettingsSchema,
+	RoomParticipantSchema,
+	DemographicTagSchema,
+} from './models/rooms/roomsModel';
 export type {
-  FairDivisionSelection,
-  FairDivisionUserSelection
-} from "./models/statement/fairDivision";
-
-export {
-  FairDivisionSelectionSchema,
-  FairDivisionUserSelectionSchema
-} from "./models/statement/fairDivision";
-
-export type { Feedback } from "./models/feedback/feedbackModel";
-export { FeedbackSchema } from "./models/feedback/feedbackModel";
-
-
-export { RoomSchema, RoomSettingsSchema, RoomParticipantSchema, DemographicTagSchema } from "./models/rooms/roomsModel";
-export type { Room, RoomSettings, RoomParticipant, DemographicTag } from "./models/rooms/roomsModel";
+	Room,
+	RoomSettings,
+	RoomParticipant,
+	DemographicTag,
+} from './models/rooms/roomsModel';
 
 // Survey models
 export type {
-  Survey,
-  SurveySettings,
-  SurveyProgress,
-  SurveyLogo,
-  QuestionOverrideSettings,
-  SurveyDemographicPage,
-  SurveyDemographicQuestion,
-  SurveyDemographicAnswer,
-  SurveyExplanationPage,
-  SurveyFlowPage,
-} from "./models/survey/surveyModel";
+	Survey,
+	SurveySettings,
+	SurveyProgress,
+	SurveyLogo,
+	QuestionOverrideSettings,
+	SurveyDemographicPage,
+	SurveyDemographicQuestion,
+	SurveyDemographicAnswer,
+	SurveyExplanationPage,
+	SurveyFlowPage,
+} from './models/survey/surveyModel';
 export {
-  SurveySchema,
-  SurveySettingsSchema,
-  SurveyProgressSchema,
-  SurveyLogoSchema,
-  SurveyStatus,
-  SurveyStatusSchema,
-  SuggestionMode,
-  SuggestionModeSchema,
-  DisplayMode,
-  DisplayModeSchema,
-  DEFAULT_SURVEY_SETTINGS,
-  QuestionOverrideSettingsSchema,
-  DEFAULT_QUESTION_OVERRIDE_SETTINGS,
-  SurveyDemographicPageSchema,
-  SurveyDemographicQuestionSchema,
-  SurveyDemographicAnswerSchema,
-  SurveyExplanationPageSchema,
-  orderPagesAtPosition,
-} from "./models/survey/surveyModel";
+	SurveySchema,
+	SurveySettingsSchema,
+	SurveyProgressSchema,
+	SurveyLogoSchema,
+	SurveyStatus,
+	SurveyStatusSchema,
+	SuggestionMode,
+	SuggestionModeSchema,
+	DisplayMode,
+	DisplayModeSchema,
+	DEFAULT_SURVEY_SETTINGS,
+	QuestionOverrideSettingsSchema,
+	DEFAULT_QUESTION_OVERRIDE_SETTINGS,
+	SurveyDemographicPageSchema,
+	SurveyDemographicQuestionSchema,
+	SurveyDemographicAnswerSchema,
+	SurveyExplanationPageSchema,
+	orderPagesAtPosition,
+} from './models/survey/surveyModel';
 
 // Survey admin / co-admin models
 export type {
-  SurveyAdmin,
-  SurveyAdminInvitation,
-  SurveyAccess,
-  SurveyAccessLevel,
-} from "./models/survey/surveyAdminModel";
+	SurveyAdmin,
+	SurveyAdminInvitation,
+	SurveyAccess,
+	SurveyAccessLevel,
+} from './models/survey/surveyAdminModel';
 export {
-  SurveyAdminSchema,
-  SurveyAdminInvitationSchema,
-  SurveyAdminRole,
-  SurveyAdminRoleSchema,
-  SurveyAdminInvitationStatus,
-  SurveyAdminInvitationStatusSchema,
-  INVITABLE_SURVEY_ADMIN_ROLES,
-  SURVEY_ADMIN_INVITE_EXPIRY_MS,
-  MAX_PENDING_SURVEY_ADMIN_INVITES,
-  getSurveyAdminId,
-  canEditSurvey,
-  buildSurveyAccess,
-} from "./models/survey/surveyAdminModel";
+	SurveyAdminSchema,
+	SurveyAdminInvitationSchema,
+	SurveyAdminRole,
+	SurveyAdminRoleSchema,
+	SurveyAdminInvitationStatus,
+	SurveyAdminInvitationStatusSchema,
+	INVITABLE_SURVEY_ADMIN_ROLES,
+	SURVEY_ADMIN_INVITE_EXPIRY_MS,
+	MAX_PENDING_SURVEY_ADMIN_INVITES,
+	getSurveyAdminId,
+	canEditSurvey,
+	buildSurveyAccess,
+} from './models/survey/surveyAdminModel';
 
 // MAD Calculation utilities
-export type { MadResult } from "./utils/madCalculation";
+export type { MadResult } from './utils/madCalculation';
 export {
-  calcMadAndMean,
-  calculateAgreementOnEvaluation,
-  meetsKAnonymity,
-  interpretDivergence,
-  interpretAgreementOnEvaluation,
-  DEMOGRAPHIC_CONSTANTS,
-} from "./utils/madCalculation";
+	calcMadAndMean,
+	calculateAgreementOnEvaluation,
+	meetsKAnonymity,
+	interpretDivergence,
+	interpretAgreementOnEvaluation,
+	DEMOGRAPHIC_CONSTANTS,
+} from './utils/madCalculation';
 
 // Consensus Calculation utilities
 export {
-  FLOOR_STD_DEV,
-  BAYESIAN_PRIOR_K,
-  CONFIDENCE_ALPHA,
-  tCritical,
-  finitePopulationFactor,
-  isPopulationOversubscribed,
-  calcSmoothedSEM,
-  calcStandardError,
-  calcAgreement,
-  calcBinaryConsensus,
-  calcMeanSentiment,
-  DEFAULT_REMOVAL_THRESHOLD,
-  DEFAULT_ADDITION_THRESHOLD,
-  DEFAULT_MIN_EVALUATORS,
-  meetsRemovalThreshold,
-  meetsAdditionThreshold,
-  DEFAULT_SAMPLING_QUALITY,
-  CONFIDENCE_CALIBRATION_CONSTANT,
-  calcAgreementIndex,
-  calcLikeMindedness,
-  calcConfidenceIndex,
-} from "./utils/consensusCalculation";
+	FLOOR_STD_DEV,
+	BAYESIAN_PRIOR_K,
+	CONFIDENCE_ALPHA,
+	tCritical,
+	finitePopulationFactor,
+	isPopulationOversubscribed,
+	calcSmoothedSEM,
+	calcStandardError,
+	calcAgreement,
+	calcBinaryConsensus,
+	calcMeanSentiment,
+	DEFAULT_REMOVAL_THRESHOLD,
+	DEFAULT_ADDITION_THRESHOLD,
+	DEFAULT_MIN_EVALUATORS,
+	meetsRemovalThreshold,
+	meetsAdditionThreshold,
+	DEFAULT_SAMPLING_QUALITY,
+	CONFIDENCE_CALIBRATION_CONSTANT,
+	calcAgreementIndex,
+	calcLikeMindedness,
+	calcConfidenceIndex,
+} from './utils/consensusCalculation';
 
 // What an AI text may say about how many people stand behind a result
 export {
-  GROUP_SIZE,
-  RATING_LEVEL,
-  QUESTION_GROUP_WORDING,
-  SCORE_AND_STRENGTH_RULES,
-  SCORE_STAYS_INTERNAL_RULE,
-  STRENGTH_FROM_RATINGS_RULE,
-  SMALL_GROUP_FORBIDDEN_WORDING,
-  OUTPUT_LANGUAGE_RULE,
-  buildGroupFacts,
-  countRaters,
-  describeAnswerRating,
-  groupFactLines,
-  groupReachRules,
-  renderGroupFacts,
-  renderAgreementRules,
-} from "./utils/groupFacts";
+	GROUP_SIZE,
+	RATING_LEVEL,
+	QUESTION_GROUP_WORDING,
+	SCORE_AND_STRENGTH_RULES,
+	SCORE_STAYS_INTERNAL_RULE,
+	STRENGTH_FROM_RATINGS_RULE,
+	SMALL_GROUP_FORBIDDEN_WORDING,
+	OUTPUT_LANGUAGE_RULE,
+	buildGroupFacts,
+	countRaters,
+	describeAnswerRating,
+	groupFactLines,
+	groupReachRules,
+	renderGroupFacts,
+	renderAgreementRules,
+} from './utils/groupFacts';
 export type {
-  GroupCoverage,
-  GroupFacts,
-  GroupFactsInput,
-  GroupWording,
-  AnswerRating,
-} from "./utils/groupFacts";
+	GroupCoverage,
+	GroupFacts,
+	GroupFactsInput,
+	GroupWording,
+	AnswerRating,
+} from './utils/groupFacts';
 
 // Stakeholder population resolution (N for the finite-population correction)
 export {
-  resolveStakeholderCount,
-  resolveSamplingQuality,
-  stakeholderCoverage,
-} from "./utils/stakeholderPopulation";
+	resolveStakeholderCount,
+	resolveSamplingQuality,
+	stakeholderCoverage,
+} from './utils/stakeholderPopulation';
 export type {
-  StakeholderScope,
-  StakeholderSource,
-  StakeholderResolution,
-} from "./utils/stakeholderPopulation";
+	StakeholderScope,
+	StakeholderSource,
+	StakeholderResolution,
+} from './utils/stakeholderPopulation';
 
 // Opinion distance — Odyssey's sea and a civic event's convergence score
 export {
-  MIN_SHARED_STANCES,
-  CONVERGENCE_MIN_SHARED_CAP,
-  opinionDistance,
-  routeAttitudes,
-  convergenceMeans,
-  convergenceScore,
-} from "./utils/opinionDistance";
+	MIN_SHARED_STANCES,
+	CONVERGENCE_MIN_SHARED_CAP,
+	opinionDistance,
+	routeAttitudes,
+	convergenceMeans,
+	convergenceScore,
+} from './utils/opinionDistance';
 export type {
-  AttitudeMap,
-  OpinionDistanceResult,
-  RouteHolder,
-  RouteIsland,
-  ConvergenceInput,
-  ConvergenceMeans,
-} from "./utils/opinionDistance";
+	AttitudeMap,
+	OpinionDistanceResult,
+	RouteHolder,
+	RouteIsland,
+	ConvergenceInput,
+	ConvergenceMeans,
+} from './utils/opinionDistance';
 
 // Strategic Export (AI-ready report) models
 export type {
-  StrategicExportRequest,
-  StrategicExportResponse,
-  StrategicExportMetadata,
-  StrategicExportSchema,
-  EvaluationAggregate,
-  AggregateMember,
-  DemographicSlice,
-  AggregatedSuggestion,
-  TopicGroup,
-  DemographicAnswerCount,
-  DemographicQuestionSummary,
-} from "./models/strategicExport/strategicExportModel";
+	StrategicExportRequest,
+	StrategicExportResponse,
+	StrategicExportMetadata,
+	StrategicExportSchema,
+	EvaluationAggregate,
+	AggregateMember,
+	DemographicSlice,
+	AggregatedSuggestion,
+	TopicGroup,
+	DemographicAnswerCount,
+	DemographicQuestionSummary,
+} from './models/strategicExport/strategicExportModel';
 
 // Topic-Grouped Results Export
 export type {
-  AgreementShape,
-  AgreementHistogram,
-  SolutionEvaluationStats,
-  SynthesisProvenance,
-  RegenerationStatus,
-  SynthesizedSolutionEntry,
-  StandaloneSolutionEntry,
-  SolutionEntry,
-  TopicAgreement,
-  TopicBlock,
-  CoalitionEntry,
-  QuestionAgreement,
-  ExportThresholds,
-  ExportSummary,
-  FilteredOutBlock,
-  ResultsExportMeta,
-  ResultsExport,
-} from "./models/results-export/ResultsExport";
+	AgreementShape,
+	AgreementHistogram,
+	SolutionEvaluationStats,
+	SynthesisProvenance,
+	RegenerationStatus,
+	SynthesizedSolutionEntry,
+	StandaloneSolutionEntry,
+	SolutionEntry,
+	TopicAgreement,
+	TopicBlock,
+	CoalitionEntry,
+	QuestionAgreement,
+	ExportThresholds,
+	ExportSummary,
+	FilteredOutBlock,
+	ResultsExportMeta,
+	ResultsExport,
+} from './models/results-export/ResultsExport';
 
-export { RESULTS_EXPORT_SCHEMA_VERSION } from "./models/results-export/ResultsExport";
+export { RESULTS_EXPORT_SCHEMA_VERSION } from './models/results-export/ResultsExport';
 
 // Sign Document Report (JSON + AI narrative) models
 export type {
-  DocumentReport,
-  DocumentReportSchema,
-  DocumentReportMetadata,
-  DocumentReportFunnel,
-  ParagraphReport,
-  ParagraphViewStats,
-  ParagraphApprovalStats,
-  ParagraphEvaluationStats,
-  ParagraphComments,
-  ReportComment,
-  DocumentSignatureStats,
-  DocumentReportInsights,
-  ParagraphRef,
-  ReadThroughPoint,
-  DropOffPoint,
-  NarrativeSectionId,
-  NarrativeSection,
-  DocumentReportNarrative,
-  DocumentReportRecord,
-} from "./models/documentReport/documentReportModel";
+	DocumentReport,
+	DocumentReportSchema,
+	DocumentReportMetadata,
+	DocumentReportFunnel,
+	ParagraphReport,
+	ParagraphViewStats,
+	ParagraphApprovalStats,
+	ParagraphEvaluationStats,
+	ParagraphComments,
+	ReportComment,
+	DocumentSignatureStats,
+	DocumentReportInsights,
+	ParagraphRef,
+	ReadThroughPoint,
+	DropOffPoint,
+	NarrativeSectionId,
+	NarrativeSection,
+	DocumentReportNarrative,
+	DocumentReportRecord,
+} from './models/documentReport/documentReportModel';
 
 export {
-  DOCUMENT_REPORT_VERSION,
-  NARRATIVE_SECTION_IDS,
-} from "./models/documentReport/documentReportModel";
+	DOCUMENT_REPORT_VERSION,
+	NARRATIVE_SECTION_IDS,
+} from './models/documentReport/documentReportModel';
 
 // Topic-cluster pipeline cache models
 export type {
-  TaxonomyCategory,
-  ClusteringTaxonomyCache,
-  NormalizationAction,
-  ClusteringNormalizationCache,
-} from "./models/clustering/clusteringCacheModel";
+	TaxonomyCategory,
+	ClusteringTaxonomyCache,
+	NormalizationAction,
+	ClusteringNormalizationCache,
+} from './models/clustering/clusteringCacheModel';
 
 export {
-  TaxonomyCategorySchema,
-  ClusteringTaxonomyCacheSchema,
-  NormalizationActionSchema,
-  ClusteringNormalizationCacheSchema,
-} from "./models/clustering/clusteringCacheModel";
+	TaxonomyCategorySchema,
+	ClusteringTaxonomyCacheSchema,
+	NormalizationActionSchema,
+	ClusteringNormalizationCacheSchema,
+} from './models/clustering/clusteringCacheModel';
 
 // Embedding models
 export type {
-  StatementEmbedding,
-  StatementEmbeddingDoc,
-  SimilarityResult,
-  EmbeddingBatchRequest,
-  EmbeddingBatchResult,
-  EmbeddingStatusReport,
-  FindSimilarResponse,
-  EmbeddingStatus,
-} from "./models/embedding/embeddingModel";
+	StatementEmbedding,
+	StatementEmbeddingDoc,
+	SimilarityResult,
+	EmbeddingBatchRequest,
+	EmbeddingBatchResult,
+	EmbeddingStatusReport,
+	FindSimilarResponse,
+	EmbeddingStatus,
+} from './models/embedding/embeddingModel';
 
 export {
-  StatementEmbeddingSchema,
-  StatementEmbeddingDocSchema,
-  SimilarityResultSchema,
-  EmbeddingBatchRequestSchema,
-  EmbeddingBatchResultSchema,
-  EmbeddingStatusReportSchema,
-  FindSimilarResponseSchema,
-  EmbeddingStatusSchema,
-  SimilaritySearchMethodSchema,
-  SimilaritySearchMethod,
-  EMBEDDING_CONFIG,
-  hasValidEmbedding,
-  validateEmbeddingDimensions,
-} from "./models/embedding/embeddingModel";
+	StatementEmbeddingSchema,
+	StatementEmbeddingDocSchema,
+	SimilarityResultSchema,
+	EmbeddingBatchRequestSchema,
+	EmbeddingBatchResultSchema,
+	EmbeddingStatusReportSchema,
+	FindSimilarResponseSchema,
+	EmbeddingStatusSchema,
+	SimilaritySearchMethodSchema,
+	SimilaritySearchMethod,
+	EMBEDDING_CONFIG,
+	hasValidEmbedding,
+	validateEmbeddingDimensions,
+} from './models/embedding/embeddingModel';
 
 // Version models
 export type {
-  DocumentVersion,
-  VersionChange,
-  ChangeSource,
-  VersionGenerationSettings,
-  DocumentVersioningSettings,
-  DocumentFeedbackSummary,
-} from "./models/version/versionModel";
+	DocumentVersion,
+	VersionChange,
+	ChangeSource,
+	VersionGenerationSettings,
+	DocumentVersioningSettings,
+	DocumentFeedbackSummary,
+} from './models/version/versionModel';
 
 export {
-  DocumentVersionSchema,
-  VersionChangeSchema,
-  ChangeSourceSchema,
-  VersionGenerationSettingsSchema,
-  DocumentVersioningSettingsSchema,
-  DocumentFeedbackSummarySchema,
-  VersionStatus,
-  ChangeDecision,
-  ChangeType,
-  ChangeSourceType,
-  RevisionStrategy,
-  DEFAULT_VERSION_GENERATION_SETTINGS,
-  DEFAULT_VERSIONING_SETTINGS,
-  getVersionId,
-  getChangeId,
-  calculateImpact,
-  hasSignificantImpact,
-  sortChangesByImpact,
-  filterSignificantChanges,
-} from "./models/version/versionModel";
+	DocumentVersionSchema,
+	VersionChangeSchema,
+	ChangeSourceSchema,
+	VersionGenerationSettingsSchema,
+	DocumentVersioningSettingsSchema,
+	DocumentFeedbackSummarySchema,
+	VersionStatus,
+	ChangeDecision,
+	ChangeType,
+	ChangeSourceType,
+	RevisionStrategy,
+	DEFAULT_VERSION_GENERATION_SETTINGS,
+	DEFAULT_VERSIONING_SETTINGS,
+	getVersionId,
+	getChangeId,
+	calculateImpact,
+	hasSignificantImpact,
+	sortChangesByImpact,
+	filterSignificantChanges,
+} from './models/version/versionModel';
 
 // Evidence models
-export { EvidenceType } from "./models/evidence/evidenceModel";
-export * from "./models/researchMode/researchModeModel";
-export * from "./models/researchMode/researchModeTree";
-export * from "./models/researchMode/researchReplacement";
-export * from "./models/researchMode/researchFollower";
-export * from "./models/researchMode/researchDraft";
-export * from "./models/researchMode/carriedCritique";
-export * from "./models/researchMode/partStanding";
-export * from "./models/researchMode/researchFamily";
+export { EvidenceType } from './models/evidence/evidenceModel';
+export * from './models/researchMode/researchModeModel';
+export * from './models/researchMode/researchModeTree';
+export * from './models/researchMode/researchReplacement';
+export * from './models/researchMode/researchFollower';
+export * from './models/researchMode/researchDraft';
+export * from './models/researchMode/carriedCritique';
+export * from './models/researchMode/partStanding';
+export * from './models/researchMode/researchFamily';
 
 // Popper Hebbian models
-export type { PopperHebbianScore } from "./models/popper/popperTypes";
-export { PopperHebbianScoreSchema } from "./models/popper/popperTypes";
+export type { PopperHebbianScore } from './models/popper/popperTypes';
+export { PopperHebbianScoreSchema } from './models/popper/popperTypes';
 
 // Replacement Queue models (paragraph version control MVP)
 export type {
-  PendingReplacement,
-  VersionControlAudit,
-  VersionArchive,
-  DocumentActionHistory,
-} from "./models/version/replacementQueueModel";
+	PendingReplacement,
+	VersionControlAudit,
+	VersionArchive,
+	DocumentActionHistory,
+} from './models/version/replacementQueueModel';
 
 export {
-  PendingReplacementSchema,
-  VersionControlAuditSchema,
-  VersionArchiveSchema,
-  DocumentActionHistorySchema,
-  ReplacementQueueStatus,
-  AuditAction,
-  DocumentActionType,
-} from "./models/version/replacementQueueModel";
+	PendingReplacementSchema,
+	VersionControlAuditSchema,
+	VersionArchiveSchema,
+	DocumentActionHistorySchema,
+	ReplacementQueueStatus,
+	AuditAction,
+	DocumentActionType,
+} from './models/version/replacementQueueModel';
 
 // Coherence models (document coherence engine)
 export type {
-  IncoherenceRecord,
-  ParagraphReasoningPath,
-  FeedbackAddressed,
-  CoherenceAnalysisResult,
-} from "./models/version/coherenceModel";
+	IncoherenceRecord,
+	ParagraphReasoningPath,
+	FeedbackAddressed,
+	CoherenceAnalysisResult,
+} from './models/version/coherenceModel';
 
 export {
-  IncoherenceRecordSchema,
-  ParagraphReasoningPathSchema,
-  FeedbackAddressedSchema,
-  IncoherenceType,
-  IncoherenceSeverity,
-  ParagraphAction,
-  getCoherenceRecordId,
-} from "./models/version/coherenceModel";
+	IncoherenceRecordSchema,
+	ParagraphReasoningPathSchema,
+	FeedbackAddressedSchema,
+	IncoherenceType,
+	IncoherenceSeverity,
+	ParagraphAction,
+	getCoherenceRecordId,
+} from './models/version/coherenceModel';
 
 // Engagement models
 export {
-  // Enums
-  NotificationChannel,
-  NotificationFrequency,
-  NotificationTriggerType,
-  SourceApp,
-  CreditAction,
-  HookPhase,
-  ActionLevel,
-  NotificationQueueStatus,
-  EngagementLevel,
-  LEVEL_THRESHOLDS,
-  LEVEL_NAMES,
+	// Enums
+	NotificationChannel,
+	NotificationFrequency,
+	NotificationTriggerType,
+	SourceApp,
+	CreditAction,
+	HookPhase,
+	ActionLevel,
+	NotificationQueueStatus,
+	EngagementLevel,
+	LEVEL_THRESHOLDS,
+	LEVEL_NAMES,
 
-  // Schemas
-  NotificationQueueItemSchema,
-  CreditRuleSchema,
-  CreditTransactionSchema,
-  UserEngagementSchema,
-  BadgeSchema,
-  DigestPreferencesSchema,
-  StreakDataSchema,
-  BranchPreferenceSchema,
-  DigestItemSchema,
-  DigestContentSchema,
+	// Schemas
+	NotificationQueueItemSchema,
+	CreditRuleSchema,
+	CreditTransactionSchema,
+	UserEngagementSchema,
+	BadgeSchema,
+	DigestPreferencesSchema,
+	StreakDataSchema,
+	BranchPreferenceSchema,
+	DigestItemSchema,
+	DigestContentSchema,
 
-  // Helper points
-  HelperPointsSchema,
-  HELPER_POINTS_TOTAL_SCOPE,
-  getHelperPointsId,
+	// Helper points
+	HelperPointsSchema,
+	HELPER_POINTS_TOTAL_SCOPE,
+	getHelperPointsId,
 
-  // Pure functions
-  canPerformAction,
-  getRequiredLevel,
-  ACTION_LEVEL_REQUIREMENTS,
-  APP_DEEP_LINKS,
-  buildDeepLink,
-} from "./models/engagement";
+	// Pure functions
+	canPerformAction,
+	getRequiredLevel,
+	ACTION_LEVEL_REQUIREMENTS,
+	APP_DEEP_LINKS,
+	buildDeepLink,
+} from './models/engagement';
 
 export type {
-  NotificationQueueItem,
-  RoutableQueueItem,
-  LargeQuestionDigestMarker,
-  CreditRule,
-  CreditTransaction,
-  UserEngagement,
-  Badge,
-  DigestPreferences,
-  StreakData,
-  BranchPreference,
-  DigestItem,
-  DigestContent,
-  HelperPoints,
-} from "./models/engagement";
+	NotificationQueueItem,
+	RoutableQueueItem,
+	LargeQuestionDigestMarker,
+	CreditRule,
+	CreditTransaction,
+	UserEngagement,
+	Badge,
+	DigestPreferences,
+	StreakData,
+	BranchPreference,
+	DigestItem,
+	DigestContent,
+	HelperPoints,
+} from './models/engagement';
 
 // Analytics models (admin stats)
-export type { AdminStatDoc, StatsPeriodType } from "./models/analytics";
-export { getAdminStatDocId } from "./models/analytics";
+export type { AdminStatDoc, StatsPeriodType } from './models/analytics';
+export { getAdminStatDocId } from './models/analytics';
 
 // Content moderation
-export type { ModerationLog } from "./models/moderation/moderationModel";
-export { ModerationLogSchema, ModerationCategory } from "./models/moderation/moderationModel";
+export type { ModerationLog } from './models/moderation/moderationModel';
+export { ModerationLogSchema, ModerationCategory } from './models/moderation/moderationModel';
 
 // Research logging
-export type { ResearchLog, ResearchCategory, ResearchConsent } from "./models/researchLog";
+export type { ResearchLog, ResearchCategory, ResearchConsent } from './models/researchLog';
 export {
-  ResearchLogSchema,
-  ResearchAction,
-  ResearchActionSchema,
-  getResearchLogId,
-  ResearchConsentSchema,
-  getResearchConsentId,
-  bucketLoginCount,
-  normalizeScreenPath,
-  RESEARCH_ACTION_CATEGORY,
-  RESEARCH_ACTION_LABELS,
-  RESEARCH_CATEGORY_COLORS,
-  RESEARCH_GLOBAL_ACTIONS,
-  getResearchCategory,
-  getResearchActionLabel,
-} from "./models/researchLog";
+	ResearchLogSchema,
+	ResearchAction,
+	ResearchActionSchema,
+	getResearchLogId,
+	ResearchConsentSchema,
+	getResearchConsentId,
+	bucketLoginCount,
+	normalizeScreenPath,
+	RESEARCH_ACTION_CATEGORY,
+	RESEARCH_ACTION_LABELS,
+	RESEARCH_CATEGORY_COLORS,
+	RESEARCH_GLOBAL_ACTIONS,
+	getResearchCategory,
+	getResearchActionLabel,
+} from './models/researchLog';
 
 // Event Control Center — activity registry (Phase 1)
-export type { ActivityTypeDef, ActivityStatusSource } from "./models/event/activityRegistry";
+export type { ActivityTypeDef, ActivityStatusSource } from './models/event/activityRegistry';
 export {
-  ActivityType,
-  ACTIVITY_REGISTRY,
-  getActivityType,
-  getActivityDef,
-  isActivityStatement,
-} from "./models/event/activityRegistry";
+	ActivityType,
+	ACTIVITY_REGISTRY,
+	getActivityType,
+	getActivityDef,
+	isActivityStatement,
+} from './models/event/activityRegistry';
 
 // Event Control Center — run state (shared with the server) and Studio process tool registry
-export type { ActivityRunState, SignDocumentRunSettings } from "./models/event/activityRunState";
+export type { ActivityRunState, SignDocumentRunSettings } from './models/event/activityRunState';
 export {
-  getSignDocumentSettings,
-  toDocumentRunState,
-  statementRunState,
-} from "./models/event/activityRunState";
-export type { ProcessToolDef } from "./models/event/processToolRegistry";
-export { PROCESS_TOOL_REGISTRY, toolOfStatement, acceptToolHint } from "./models/event/processToolRegistry";
+	getSignDocumentSettings,
+	toDocumentRunState,
+	statementRunState,
+} from './models/event/activityRunState';
+export type { ProcessToolDef } from './models/event/processToolRegistry';
+export {
+	PROCESS_TOOL_REGISTRY,
+	toolOfStatement,
+	acceptToolHint,
+} from './models/event/processToolRegistry';
 
 // Cross-App Statement Router — route registry (v1)
-export type { RouteTargetDef, RouteMinRole } from "./models/event/routeRegistry";
-export {
-  RoutePrerequisite,
-  ROUTE_REGISTRY,
-  getRouteTargetDef,
-} from "./models/event/routeRegistry";
+export type { RouteTargetDef, RouteMinRole } from './models/event/routeRegistry';
+export { RoutePrerequisite, ROUTE_REGISTRY, getRouteTargetDef } from './models/event/routeRegistry';
 
 // Agora classroom deliberative game
-export * from "./models/agora";
+export * from './models/agora';
 
 // Israeli Odyssey pre-election civic-voice game
-export * from "./models/odyssey";
+export * from './models/odyssey';
+
+// Feedback tab: what a user sends from inside an app
+export * from './models/appFeedback';
 
 export * from './models/covenant/covenant';
 
@@ -1042,11 +1038,11 @@ export * from './models/search/searchModel';
 // Question "search by meaning" (searchQuestionsByMeaning callable)
 export * from './models/search/questionSearchModel';
 export {
-  normalizeSearchText,
-  normalizeWithMap,
-  editDistance,
-  scoreMatch,
-  rankCandidates,
+	normalizeSearchText,
+	normalizeWithMap,
+	editDistance,
+	scoreMatch,
+	rankCandidates,
 } from './utils/textSearch';
 export type { NormalizedText, TextMatch, RankOptions } from './utils/textSearch';
 export {
@@ -1061,440 +1057,485 @@ export {
 	parseMeaningVerdict,
 } from './utils/meaningCheck';
 export {
-  NON_SEARCHABLE_STATEMENT_TYPES,
-  statementToSearchCandidate,
-  subscriptionToSearchCandidate,
-  isTopLevelSearchCandidate,
-  isSearchCandidate,
+	NON_SEARCHABLE_STATEMENT_TYPES,
+	statementToSearchCandidate,
+	subscriptionToSearchCandidate,
+	isTopLevelSearchCandidate,
+	isSearchCandidate,
 } from './utils/searchCandidates';
 export type { SearchableStatement, SearchableSubscription } from './utils/searchCandidates';
+
+// Read marks: what one person has read in one space
+export {
+	MAX_READ_MARKS,
+	ReadMarkSchema,
+	ReadMarksSchema,
+	getReadMarksId,
+	readMarksSpaceOf,
+	readMarksToDrop,
+} from './models/readMarks/ReadMarks';
+export type { ReadMark, ReadMarks } from './models/readMarks/ReadMarks';
 
 // Home activity feed (server-written; replaces subscription lastUpdate stamps)
 export type { UserFeedItem, UserFeedThrottle } from './models/userFeed/UserFeed';
 export {
-  UserFeedItemSchema,
-  UserFeedThrottleSchema,
-  USER_FEED_ROLES,
-  getUserFeedId,
-  isUserFeedRole,
-  isTopLevelSubscription,
+	UserFeedItemSchema,
+	UserFeedThrottleSchema,
+	USER_FEED_ROLES,
+	getUserFeedId,
+	isUserFeedRole,
+	isTopLevelSubscription,
 } from './models/userFeed/UserFeed';
 
 // join-class: classroom lesson model, callables contract, pure logic
 export {
-  CLASS_TABLES_COLLECTION,
-  CLASS_PROPOSAL_MAX_LENGTH,
-  CLASS_LANGUAGE_FLAGS_COLLECTION,
-  CLASS_LANGUAGE_FLAGS_KEPT,
-  CLASS_LANGUAGE_FLAG_TTL_DAYS,
-  ClassLanguageFlagKindSchema,
-  ClassLanguageFlagSchema,
-  CLASS_BATCH_SIZE,
-  DEFAULT_SPEAK_SECONDS,
-  SPEAK_SECONDS_CHOICES,
-  DEFAULT_PROPOSALS_TURNS,
-  PROPOSALS_TURNS_CHOICES,
-  CLASS_PROPOSAL_LIMITS,
-  DEFAULT_PROPOSAL_LIMIT,
-  NO_DEVICE_ID_PREFIX,
-  MAX_NO_DEVICE_PER_TABLE,
-  isNoDeviceId,
-  DEFAULT_GATE,
-  SIDE_MIN,
-  SIDE_MAX,
-  CAMP_A_BELOW,
-  CAMP_B_ABOVE,
-  SUPPORT_MIN,
-  SUPPORT_MAX,
-  MIN_TABLE_SIZE,
-  MAX_TABLE_SIZE,
-  DEFAULT_TABLE_SIZE,
-  STORED_MIN_TABLE_SIZE,
-  ReservedSeatSchema,
-  ClassRegistrationSchema,
-  TableStepSchema,
-  WritingModeSchema,
-  CampSchema,
-  RoundPhaseSchema,
-  NoDeviceMemberSchema,
-  ClassTableSchema,
-  ClassTableMarkerSchema,
-  ClassBallotSchema,
-  ClassVoteDisplaySchema,
-  ClassVoteOrderSchema,
-  ClassSubscriptionFieldsSchema,
-  CLASS_REPLY_MAX_LENGTH,
-  ClassReplyRoleSchema,
-  ClassReplyMarkerSchema,
-  ClassReplyStatementFieldsSchema,
-  SideValueSchema,
-  DecisionSupportSchema,
-  classTableId,
+	CLASS_TABLES_COLLECTION,
+	CLASS_PROPOSAL_MAX_LENGTH,
+	CLASS_LANGUAGE_FLAGS_COLLECTION,
+	CLASS_LANGUAGE_FLAGS_KEPT,
+	CLASS_LANGUAGE_FLAG_TTL_DAYS,
+	ClassLanguageFlagKindSchema,
+	ClassLanguageFlagSchema,
+	CLASS_BATCH_SIZE,
+	DEFAULT_SPEAK_SECONDS,
+	SPEAK_SECONDS_CHOICES,
+	DEFAULT_PROPOSALS_TURNS,
+	PROPOSALS_TURNS_CHOICES,
+	CLASS_PROPOSAL_LIMITS,
+	DEFAULT_PROPOSAL_LIMIT,
+	NO_DEVICE_ID_PREFIX,
+	MAX_NO_DEVICE_PER_TABLE,
+	isNoDeviceId,
+	DEFAULT_GATE,
+	SIDE_MIN,
+	SIDE_MAX,
+	CAMP_A_BELOW,
+	CAMP_B_ABOVE,
+	SUPPORT_MIN,
+	SUPPORT_MAX,
+	MIN_TABLE_SIZE,
+	MAX_TABLE_SIZE,
+	DEFAULT_TABLE_SIZE,
+	STORED_MIN_TABLE_SIZE,
+	ReservedSeatSchema,
+	ClassRegistrationSchema,
+	TableStepSchema,
+	WritingModeSchema,
+	CampSchema,
+	RoundPhaseSchema,
+	NoDeviceMemberSchema,
+	ClassTableSchema,
+	ClassTableMarkerSchema,
+	ClassBallotSchema,
+	ClassVoteDisplaySchema,
+	ClassVoteOrderSchema,
+	ClassSubscriptionFieldsSchema,
+	CLASS_REPLY_MAX_LENGTH,
+	ClassReplyRoleSchema,
+	ClassReplyMarkerSchema,
+	ClassReplyStatementFieldsSchema,
+	SideValueSchema,
+	DecisionSupportSchema,
+	classTableId,
 } from './models/classroom/classroomModel';
 export type {
-  TableStep,
-  WritingMode,
-  Camp,
-  RoundPhase,
-  NoDeviceMember,
-  ClassTable,
-  ClassTableMarker,
-  ClassBallot,
-  ClassVoteDisplay,
-  ClassVoteOrder,
-  ClassReplyRole,
-  ClassReplyMarker,
-  ClassLanguageFlag,
-  ClassLanguageFlagKind,
-  ClassProposalLimit,
-  ReservedSeat,
-  ClassRegistration,
+	TableStep,
+	WritingMode,
+	Camp,
+	RoundPhase,
+	NoDeviceMember,
+	ClassTable,
+	ClassTableMarker,
+	ClassBallot,
+	ClassVoteDisplay,
+	ClassVoteOrder,
+	ClassReplyRole,
+	ClassReplyMarker,
+	ClassLanguageFlag,
+	ClassLanguageFlagKind,
+	ClassProposalLimit,
+	ReservedSeat,
+	ClassRegistration,
 } from './models/classroom/classroomModel';
 export {
-  CLASS_SIDES_COLLECTION,
-  CLASS_SIDE_PRIVATE_FIELDS,
-  CLASS_FLAGS_COLLECTION,
-  CLASS_FLAG_LEGACY_SIDE_WRITES,
-  CLASS_SIDE_LOCKED_STEPS,
-  CLASS_SIDE_LOCKS_COLLECTION,
-  ClassSideSchema,
-  classSideId,
-  mergeClassSide,
-  sidesLocked,
-  sidesFrozen,
+	CLASS_SIDES_COLLECTION,
+	CLASS_SIDE_PRIVATE_FIELDS,
+	CLASS_FLAGS_COLLECTION,
+	CLASS_FLAG_LEGACY_SIDE_WRITES,
+	CLASS_SIDE_LOCKED_STEPS,
+	CLASS_SIDE_LOCKS_COLLECTION,
+	ClassSideSchema,
+	classSideId,
+	mergeClassSide,
+	sidesLocked,
+	sidesFrozen,
 } from './models/classroom/classSideModel';
 export {
-  CLASS_SIDE_MIN_SHOWN,
-  CLASS_SIDE_MIN_SHOWN_CAMPS,
-  shownSupport,
+	CLASS_SIDE_MIN_SHOWN,
+	CLASS_SIDE_MIN_SHOWN_CAMPS,
+	shownSupport,
 } from './models/classroom/classSupportShown';
-export type { CampCounts, ShownCampSupport, ShownSupportBySide } from './models/classroom/classSupportShown';
 export type {
-  ClassSide,
-  ClassSideLock,
-  ClassSideValues,
-  ClassSupportBySideRequest,
-  ClassSupportBySideResponse,
+	CampCounts,
+	ShownCampSupport,
+	ShownSupportBySide,
+} from './models/classroom/classSupportShown';
+export type {
+	ClassSide,
+	ClassSideLock,
+	ClassSideValues,
+	ClassSupportBySideRequest,
+	ClassSupportBySideResponse,
 } from './models/classroom/classSideModel';
 export {
-  classRegistrationOf,
-  isRegistrationConnectable,
-  seatsPerTableOf,
-  reservedSeatsOf,
-  presentCountOf,
-  takenSeatsOf,
-  isTableAlone,
+	classRegistrationOf,
+	isRegistrationConnectable,
+	seatsPerTableOf,
+	reservedSeatsOf,
+	presentCountOf,
+	takenSeatsOf,
+	isTableAlone,
 } from './models/classroom/classRegistrationLogic';
 export type {
-  ClassRegistrationErrorReason,
-  ClassConnectRegistrationRequest,
-  ClassConnectRegistrationResponse,
-  ClassDisconnectRegistrationRequest,
-  ClassDisconnectRegistrationResponse,
-  ClassCopySeatingRequest,
-  ClassCopySeatingResponse,
-  ClassCloseRegistrationRequest,
-  ClassCloseRegistrationResponse,
-  ClassArrival,
-  ClassSeatByCodeRequest,
-  ClassSeatByCodeResponse,
-  ClassNameAnswer,
-  ClassNameChoice,
-  ClassArriveByNameRequest,
-  ClassArriveByNameResponse,
-  ClassRegistrationSupportRequest,
-  ClassRegistrationSupportResponse,
-  ClassSeatClaim,
-  ClassSeatClaimStatus,
-  ClassResolveSeatClaimRequest,
-  ClassResolveSeatClaimResponse,
-  ClassResolveCodeRequest,
-  ClassResolveCodeResponse,
+	ClassRegistrationErrorReason,
+	ClassConnectRegistrationRequest,
+	ClassConnectRegistrationResponse,
+	ClassDisconnectRegistrationRequest,
+	ClassDisconnectRegistrationResponse,
+	ClassCopySeatingRequest,
+	ClassCopySeatingResponse,
+	ClassCloseRegistrationRequest,
+	ClassCloseRegistrationResponse,
+	ClassArrival,
+	ClassSeatByCodeRequest,
+	ClassSeatByCodeResponse,
+	ClassNameAnswer,
+	ClassNameChoice,
+	ClassArriveByNameRequest,
+	ClassArriveByNameResponse,
+	ClassRegistrationSupportRequest,
+	ClassRegistrationSupportResponse,
+	ClassSeatClaim,
+	ClassSeatClaimStatus,
+	ClassResolveSeatClaimRequest,
+	ClassResolveSeatClaimResponse,
+	ClassResolveCodeRequest,
+	ClassResolveCodeResponse,
 } from './models/classroom/classRegistrationCallables';
 export {
-  CLASS_SEAT_CLAIMS_COLLECTION,
-  CLASS_WALK_INS_MAX,
-  classSeatClaimId,
+	CLASS_SEAT_CLAIMS_COLLECTION,
+	CLASS_WALK_INS_MAX,
+	classSeatClaimId,
 } from './models/classroom/classRegistrationCallables';
 export {
-  campOf,
-  supportBySide,
-  decideBallot,
-  lessonStatusOf,
-  isLessonRemovable,
-  planLessonStatus,
-  notAskedUids,
-  speakerTimeOver,
-  everyoneSpoke,
-  everyoneWrote,
-  wroteAlready,
-  tableDone,
-  floorOpen,
-  othersAnswered,
-  askerMayAnswer,
-  choosing,
-  allowOwnQuestionsOf,
-  lessonLookOf,
-  tableSizeOf,
-  noQuestionsLeft,
-  speakSecondsOf,
-  proposalsTurnsOf,
-  proposalLimitOf,
-  mayAddProposal,
-  noDeviceCountOf,
-  studentCountOf,
-  proposalsTurnOf,
-  proposalsMaxTurns,
-  proposalsTurnOver,
-  proposalsDone,
-  spokeThisTurn,
+	campOf,
+	supportBySide,
+	decideBallot,
+	lessonStatusOf,
+	isLessonRemovable,
+	planLessonStatus,
+	notAskedUids,
+	speakerTimeOver,
+	everyoneSpoke,
+	everyoneWrote,
+	wroteAlready,
+	tableDone,
+	floorOpen,
+	othersAnswered,
+	askerMayAnswer,
+	choosing,
+	allowOwnQuestionsOf,
+	lessonLookOf,
+	tableSizeOf,
+	noQuestionsLeft,
+	speakSecondsOf,
+	proposalsTurnsOf,
+	proposalLimitOf,
+	mayAddProposal,
+	noDeviceCountOf,
+	studentCountOf,
+	proposalsTurnOf,
+	proposalsMaxTurns,
+	proposalsTurnOver,
+	proposalsDone,
+	spokeThisTurn,
 } from './models/classroom/classroomLogic';
 export type { LessonSettingsHolder } from './models/classroom/classroomLogic';
 export {
-  CLASS_PLANS_COLLECTION,
-  CLASS_GAMES_SUBCOLLECTION,
-  CLASS_HOME_PREFIX,
-  TEACHER_HOME_PREFIX,
-  CLASS_HOME_KIND,
-  CLASS_PLAN_TITLE_MAX_LENGTH,
-  CLASS_NAME_MAX_LENGTH,
-  LESSON_NAME_MAX_LENGTH,
-  cleanLessonName,
-  CLASS_GAME_MAX_QUESTIONS,
-  CLASS_GAME_MAX_PARAGRAPHS,
-  CLASS_GAME_MAX_VIDEOS,
-  CLASS_GAME_MAX_TEXT_LENGTH,
-  ClassPlanSchema,
-  ClassGameSchema,
-  ClassGameSnapshotSchema,
-  ClassGameQuestionSchema,
-  ClassGameParagraphSchema,
-  ClassGameSettingsSchema,
-  classHomeIdOf,
-  teacherHomeIdOf,
-  isHomeId,
-  isClassHome,
-  isClassLesson,
-  cleanClassName,
+	CLASS_PLANS_COLLECTION,
+	CLASS_GAMES_SUBCOLLECTION,
+	CLASS_HOME_PREFIX,
+	TEACHER_HOME_PREFIX,
+	CLASS_HOME_KIND,
+	CLASS_PLAN_TITLE_MAX_LENGTH,
+	CLASS_NAME_MAX_LENGTH,
+	LESSON_NAME_MAX_LENGTH,
+	cleanLessonName,
+	CLASS_GAME_MAX_QUESTIONS,
+	CLASS_GAME_MAX_PARAGRAPHS,
+	CLASS_GAME_MAX_VIDEOS,
+	CLASS_GAME_MAX_STEPS,
+	CLASS_GAME_MAX_TEXT_LENGTH,
+	ClassGameStepSchema,
+	ClassPlanSchema,
+	CLASS_PLAN_COVERS_PER_DAY,
+	ClassGameSchema,
+	ClassGameSnapshotSchema,
+	ClassGameQuestionSchema,
+	ClassGameParagraphSchema,
+	ClassGameSettingsSchema,
+	classHomeIdOf,
+	teacherHomeIdOf,
+	isHomeId,
+	isClassHome,
+	isClassLesson,
+	cleanClassName,
+	cleanExtraTitle,
+	composeLessonName,
+	lessonNameBase,
+	LESSON_EXTRA_TITLE_MAX_LENGTH,
+	COMPOSED_LESSON_NAME_MAX_LENGTH,
+	LESSON_NAME_SEPARATOR,
 } from './models/classroom/classPlanModel';
 export type {
-  ClassPlan,
-  ClassGame,
-  ClassGameSnapshot,
-  ClassGameQuestion,
-  ClassGameParagraph,
-  ClassLessonLink,
-  ClassHomeLink,
-  ClassHomeKind,
+	ClassPlan,
+	ClassGame,
+	ClassGameSnapshot,
+	ClassGameQuestion,
+	ClassGameParagraph,
+	ClassGameStep,
+	ClassLessonLink,
+	ClassHomeLink,
+	ClassHomeKind,
 } from './models/classroom/classPlanModel';
 export {
-  LESSON_STEPS,
-  flattenLines,
-  compareByManualOrder,
-  isPlanQuestion,
-  isIntroParagraph,
-  snapshotFromLesson,
-  checkSnapshot,
-  lessonFromSnapshot,
+	LESSON_STEPS,
+	NEEDS_LESSON_STEPS,
+	flattenLines,
+	compareByManualOrder,
+	isPlanQuestion,
+	isIntroParagraph,
+	snapshotFromLesson,
+	checkSnapshot,
+	lessonFromSnapshot,
 } from './models/classroom/classGameSnapshot';
 export type {
-  SnapshotProblem,
-  LessonFromSnapshotInput,
-  LessonStatements,
+	SnapshotProblem,
+	LessonFromSnapshotInput,
+	LessonStatements,
 } from './models/classroom/classGameSnapshot';
+// join-class needs game: plan, clock, seating, dealing, scoring (pure; see models/classroom/needs)
+export * from './models/classroom/needs';
 export {
-  MOVE_ON_PRESSES,
-  MOVE_ON_SMALL_TABLE,
-  moveOnNeeded,
-  moveOnPressers,
-  moveOnReached,
+	MOVE_ON_PRESSES,
+	MOVE_ON_SMALL_TABLE,
+	moveOnNeeded,
+	moveOnPressers,
+	moveOnReached,
 } from './models/classroom/moveOnLogic';
 export type {
-  SupportSubscription,
-  CampSupport,
-  SupportVerdict,
-  SupportBySide,
-  LessonStatusChange,
+	SupportSubscription,
+	CampSupport,
+	SupportVerdict,
+	SupportBySide,
+	LessonStatusChange,
 } from './models/classroom/classroomLogic';
 export type {
-  ClassAssignTablesRequest,
-  ClassAssignTablesResponse,
-  ClassMoveStudentRequest,
-  ClassMoveStudentResponse,
-  ClassAddNoDeviceRequest,
-  ClassAddNoDeviceResponse,
-  ClassRequestRenameRequest,
-  ClassRequestRenameResponse,
-  ClassTableAction,
-  ClassTableStepRequest,
-  ClassTableStepResponse,
-  ClassAllTablesToRequest,
-  ClassAllTablesToResponse,
-  ClassFreezeBallotRequest,
-  ClassFreezeBallotResponse,
-  ClassCloseBallotRequest,
-  ClassCloseBallotResponse,
-  ClassPauseBallotRequest,
-  ClassPauseBallotResponse,
-  ClassEnterTableTalkRequest,
-  ClassEnterTableTalkResponse,
-  ClassResetTurnsRequest,
-  ClassResetTurnsResponse,
-  ClassResetVoteRequest,
-  ClassResetVoteResponse,
-  ClassSetItemHiddenRequest,
-  ClassSetItemHiddenResponse,
-  ClassPostReplyRequest,
-  ClassPostReplyResponse,
-  ClassPostProposalRequest,
-  ClassCastVoteForRequest,
-  ClassCastVoteForResponse,
-  ClassPostProposalResponse,
-  ClassEditProposalRequest,
-  ClassEditProposalResponse,
-  ClassCloneLessonRequest,
-  ClassStartLessonRequest,
-  ClassStartLessonResponse,
-  ClassSnapshotGameRequest,
-  ClassSnapshotGameResponse,
-  ClassCloneLessonResponse,
-  ClassSetLessonStatusRequest,
-  ClassSetLessonStatusResponse,
-  ClassSetLessonRemovedRequest,
-  ClassSetLessonRemovedResponse,
-  LessonStatusAction,
+	ClassAssignTablesRequest,
+	ClassAssignTablesResponse,
+	ClassMoveStudentRequest,
+	ClassMoveStudentResponse,
+	ClassAddNoDeviceRequest,
+	ClassAddNoDeviceResponse,
+	ClassRequestRenameRequest,
+	ClassRequestRenameResponse,
+	ClassTableAction,
+	ClassTableStepRequest,
+	ClassTableStepResponse,
+	ClassAllTablesToRequest,
+	ClassAllTablesToResponse,
+	ClassFreezeBallotRequest,
+	ClassFreezeBallotResponse,
+	ClassCloseBallotRequest,
+	ClassCloseBallotResponse,
+	ClassPauseBallotRequest,
+	ClassPauseBallotResponse,
+	ClassEnterTableTalkRequest,
+	ClassEnterTableTalkResponse,
+	ClassResetTurnsRequest,
+	ClassResetTurnsResponse,
+	ClassResetVoteRequest,
+	ClassResetVoteResponse,
+	ClassSetItemHiddenRequest,
+	ClassSetItemHiddenResponse,
+	ClassPostReplyRequest,
+	ClassPostReplyResponse,
+	ClassPostProposalRequest,
+	ClassCastVoteForRequest,
+	ClassCastVoteForResponse,
+	ClassPostProposalResponse,
+	ClassEditProposalRequest,
+	ClassEditProposalResponse,
+	ClassCloneLessonRequest,
+	ClassStartLessonRequest,
+	ClassStartLessonResponse,
+	ClassSnapshotGameRequest,
+	ClassSnapshotGameResponse,
+	ClassCloneLessonResponse,
+	ClassSetLessonStatusRequest,
+	ClassSetLessonStatusResponse,
+	ClassSetLessonRemovedRequest,
+	ClassSetLessonRemovedResponse,
+	ClassPlanCoverAction,
+	ClassPlanCoverRequest,
+	ClassPlanCoverResponse,
+	ClassDeleteRemovedRequest,
+	ClassDeleteRemovedResponse,
+	ClassDeleteRefusal,
+	LessonStatusAction,
 } from './models/classroom/classroomCallables';
+export { CLASS_DELETE_REFUSALS } from './models/classroom/classroomCallables';
 
 // Tables (שולחנות): shared table-assignment model and callables contract
 export {
-  TABLE_ASSIGNMENT_MIN_KNOWN_POSITIONS,
-  TableAssignmentClosenessSchema,
-  tableAssignmentCloseness,
+	TABLE_ASSIGNMENT_MIN_KNOWN_POSITIONS,
+	TableAssignmentClosenessSchema,
+	tableAssignmentCloseness,
 } from './models/tableAssignment/tableAssignmentCloseness';
 export type { TableAssignmentCloseness } from './models/tableAssignment/tableAssignmentCloseness';
 export {
-  TABLE_ASSIGNMENT_TABLE_SIZE_DEFAULT,
-  TABLE_ASSIGNMENT_BALANCE_TOLERANCE_DEFAULT,
-  TABLE_ASSIGNMENT_MAX_PREFERENCES,
-  TABLE_ASSIGNMENT_TABLE_SIZE_MIN,
-  TABLE_ASSIGNMENT_TABLE_SIZE_STORED_MIN,
-  TABLE_ASSIGNMENT_MAX_TABLES_PER_TOPIC,
-  TABLE_ASSIGNMENT_TABLE_SIZE_MAX,
-  TABLE_ASSIGNMENT_TITLE_MAX_LENGTH,
-  TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH,
-  TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH,
-  TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH,
-  TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH,
-  TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES,
-  TABLE_ASSIGNMENT_EXPLANATION_STORAGE_PREFIX,
-  TableAssignmentExplanationPageSchema,
-  TABLE_ASSIGNMENT_EVENT_DATE_PATTERN,
-  TABLE_ASSIGNMENT_EVENT_TIME_PATTERN,
-  TableAssignmentEventSchema,
-  TableAssignmentStatusSchema,
-  TableAssignmentModeSchema,
-  TableAssignmentPositionQuestionSchema,
-  TableAssignmentSettingsSchema,
-  TableAssignmentSchema,
-  TableAssignmentTopicSchema,
-  TableAssignmentPreferencesSchema,
-  TableAssignmentParticipantSchema,
-  TableAssignmentRosterEntrySchema,
-  TableAssignmentCounterSchema,
-  TableAssignmentRunStatusSchema,
-  TableAssignmentTableStatsSchema,
-  TableAssignmentRunTableSchema,
-  TableAssignmentMetricsSchema,
-  TableAssignmentRunSchema,
-  tableAssignmentParticipantId,
-  tableAssignmentNameKey,
-  TABLE_ASSIGNMENT_STRICTNESS,
-  TABLE_ASSIGNMENT_POSITION_STOPS,
-  TABLE_ASSIGNMENT_TOPIC_COUNTS,
-  TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT,
-  tableAssignmentTopicCountOf,
-  isTableAssignmentSplitByTopic,
-  tableAssignmentTableSizes,
+	TABLE_ASSIGNMENT_TABLE_SIZE_DEFAULT,
+	TABLE_ASSIGNMENT_BALANCE_TOLERANCE_DEFAULT,
+	TABLE_ASSIGNMENT_MAX_PREFERENCES,
+	TABLE_ASSIGNMENT_TABLE_SIZE_MIN,
+	TABLE_ASSIGNMENT_TABLE_SIZE_STORED_MIN,
+	TABLE_ASSIGNMENT_MAX_TABLES_PER_TOPIC,
+	TABLE_ASSIGNMENT_TABLE_SIZE_MAX,
+	TABLE_ASSIGNMENT_TITLE_MAX_LENGTH,
+	TABLE_ASSIGNMENT_DESCRIPTION_MAX_LENGTH,
+	TABLE_ASSIGNMENT_FULL_NAME_MAX_LENGTH,
+	TABLE_ASSIGNMENT_EVENT_PLACE_MAX_LENGTH,
+	TABLE_ASSIGNMENT_EXPLANATION_CONTENT_MAX_LENGTH,
+	TABLE_ASSIGNMENT_EXPLANATION_IMAGE_MAX_BYTES,
+	TABLE_ASSIGNMENT_EXPLANATION_STORAGE_PREFIX,
+	TableAssignmentExplanationPageSchema,
+	TABLE_ASSIGNMENT_EVENT_DATE_PATTERN,
+	TABLE_ASSIGNMENT_EVENT_TIME_PATTERN,
+	TableAssignmentEventSchema,
+	TableAssignmentStatusSchema,
+	TableAssignmentModeSchema,
+	TableAssignmentPositionQuestionSchema,
+	TableAssignmentSettingsSchema,
+	TableAssignmentSchema,
+	TableAssignmentTopicSchema,
+	TableAssignmentPreferencesSchema,
+	TableAssignmentParticipantSchema,
+	TableAssignmentRosterEntrySchema,
+	TableAssignmentCounterSchema,
+	TableAssignmentRunStatusSchema,
+	TableAssignmentTableStatsSchema,
+	TableAssignmentRunTableSchema,
+	TableAssignmentMetricsSchema,
+	TableAssignmentRunSchema,
+	tableAssignmentParticipantId,
+	tableAssignmentNameKey,
+	TABLE_ASSIGNMENT_STRICTNESS,
+	TABLE_ASSIGNMENT_POSITION_STOPS,
+	TABLE_ASSIGNMENT_TOPIC_COUNTS,
+	TABLE_ASSIGNMENT_TOPIC_COUNT_DEFAULT,
+	tableAssignmentTopicCountOf,
+	isTableAssignmentSplitByTopic,
+	tableAssignmentTableSizes,
+	tableAssignmentLeadOf,
+	tableAssignmentHasArrival,
+	isTableAssignmentArrivalOpen,
+	tableAssignmentSeatingPool,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
-  TableAssignmentStatus,
-  TableAssignmentMode,
-  TableAssignmentPositionQuestion,
-  TableAssignmentEvent,
-  TableAssignmentExplanationPage,
-  TableAssignmentSettings,
-  TableAssignment,
-  TableAssignmentTopic,
-  TableAssignmentParticipant,
-  TableAssignmentRosterEntry,
-  TableAssignmentCounter,
-  TableAssignmentRunStatus,
-  TableAssignmentTableStats,
-  TableAssignmentRunTable,
-  TableAssignmentMetrics,
-  TableAssignmentRun,
-  TableAssignmentTopicCount,
+	TableAssignmentStatus,
+	TableAssignmentMode,
+	TableAssignmentPositionQuestion,
+	TableAssignmentEvent,
+	TableAssignmentExplanationPage,
+	TableAssignmentSettings,
+	TableAssignment,
+	TableAssignmentTopic,
+	TableAssignmentParticipant,
+	TableAssignmentRosterEntry,
+	TableAssignmentCounter,
+	TableAssignmentRunStatus,
+	TableAssignmentTableStats,
+	TableAssignmentRunTable,
+	TableAssignmentMetrics,
+	TableAssignmentRun,
+	TableAssignmentTopicCount,
+	TableLeadCandidate,
 } from './models/tableAssignment/tableAssignmentModel';
 export type {
-  TablesCreateSessionRequest,
-  TablesCreateSessionResponse,
-  TablesTopicInput,
-  TablesSaveTopicsRequest,
-  TablesSaveTopicsResponse,
-  TablesSaveSettingsRequest,
-  TablesSaveSettingsResponse,
-  TablesSetStatusRequest,
-  TablesSetStatusResponse,
-  TablesNameMatch,
-  TablesRegisterRequest,
-  TablesRegisterResponse,
-  TablesCancelRegistrationRequest,
-  TablesCancelRegistrationResponse,
-  TablesRemoveParticipantRequest,
-  TablesRemoveParticipantResponse,
-  TablesRemoveParticipantsRequest,
-  TablesRemoveParticipantsFailure,
-  TablesRemoveParticipantsResponse,
-  TablesFixDetailsTopic,
-  TablesFixDetailsRequest,
-  TablesFixDetailsResponse,
-  TablesSavePreferencesRequest,
-  TablesSavePreferencesResponse,
-  TablesJoinTableRequest,
-  TablesJoinTableResponse,
-  TablesComputePreviewRequest,
-  TablesComputePreviewResponse,
-  TablesPublishRunRequest,
-  TablesPublishRunResponse,
-  TablesDeleteSessionRequest,
-  TablesDeleteSessionResponse,
-  TablesSeatLinkRequest,
-  TablesSeatLinkResponse,
-  TablesChoicesRequest,
-  TablesChoicesResponse,
-  TablesChoicesCounts,
-  TablesChoicesWithheld,
-  TablesTopicDemand,
+	TablesCreateSessionRequest,
+	TablesCreateSessionResponse,
+	TablesTopicInput,
+	TablesSaveTopicsRequest,
+	TablesSaveTopicsResponse,
+	TablesSaveSettingsRequest,
+	TablesSaveSettingsResponse,
+	TablesSetStatusRequest,
+	TablesSetStatusResponse,
+	TablesNameMatch,
+	TablesRegisterRequest,
+	TablesRegisterResponse,
+	TablesCancelRegistrationRequest,
+	TablesCancelRegistrationResponse,
+	TablesRemoveParticipantRequest,
+	TablesRemoveParticipantResponse,
+	TablesRemoveParticipantsRequest,
+	TablesRemoveParticipantsFailure,
+	TablesRemoveParticipantsResponse,
+	TablesOpenArrivalRequest,
+	TablesOpenArrivalResponse,
+	TablesArriveRequest,
+	TablesArriveResponse,
+	TablesMarkArrivalRequest,
+	TablesMarkArrivalResponse,
+	TablesMarkLeadRequest,
+	TablesMarkLeadResponse,
+	TablesFixDetailsTopic,
+	TablesFixDetailsRequest,
+	TablesFixDetailsResponse,
+	TablesSavePreferencesRequest,
+	TablesSavePreferencesResponse,
+	TablesJoinTableRequest,
+	TablesJoinTableResponse,
+	TablesComputePreviewRequest,
+	TablesComputePreviewResponse,
+	TablesPublishRunRequest,
+	TablesPublishRunResponse,
+	TablesDeleteSessionRequest,
+	TablesDeleteSessionResponse,
+	TablesSeatLinkRequest,
+	TablesSeatLinkResponse,
+	TablesChoicesRequest,
+	TablesChoicesResponse,
+	TablesChoicesCounts,
+	TablesChoicesWithheld,
+	TablesTopicDemand,
 } from './models/tableAssignment/tableAssignmentCallables';
 export { TABLE_ASSIGNMENT_REMOVE_BATCH_MAX } from './models/tableAssignment/tableAssignmentCallables';
 
 // Theme rebuild ("Re-theme with AI") callable contract
 export type {
-  ThemeRebuildMode,
-  ThemeRebuildRequest,
-  ThemeRebuildPreviewTheme,
-  ThemeRebuildPreviewResponse,
-  ThemeRebuildApplyResponse,
-  ThemeRebuildResponse,
-  ThemeRebuildFailureReason,
+	ThemeRebuildMode,
+	ThemeRebuildRequest,
+	ThemeRebuildPreviewTheme,
+	ThemeRebuildPreviewResponse,
+	ThemeRebuildApplyResponse,
+	ThemeRebuildResponse,
+	ThemeRebuildFailureReason,
 } from './models/themeRebuild/themeRebuildCallables';
 export { THEME_SOURCE_LLM_REBUILD } from './models/themeRebuild/themeRebuildCallables';
 
 // Statement data export (shared by the main app and the fullExport callable)
-export {
-	isDerivedStatement,
-	resolveDerivedPipeline,
-} from './utils/derivedStatement';
+export { isDerivedStatement, resolveDerivedPipeline } from './utils/derivedStatement';
 export type { DerivedPipeline } from './utils/derivedStatement';
 
 // Adaptive answer sampling (shared by MC and the main app's getAnswerBatch)
@@ -1530,11 +1571,9 @@ export {
 	expandEvaluatedIds,
 	isSynthesisCluster,
 } from './utils/sampling/synthesisMembership';
+export { combinedAnswerByOriginal, foldVotes, resolveVotedAnswer } from './utils/combinedAnswers';
 export { ANSWER_BATCH, isAnswerBatchQuestion } from './utils/sampling/answerBatch';
-export type {
-	GetAnswerBatchRequest,
-	GetAnswerBatchResponse,
-} from './utils/sampling/answerBatch';
+export type { GetAnswerBatchRequest, GetAnswerBatchResponse } from './utils/sampling/answerBatch';
 export {
 	computeOtherIdeas,
 	isTheme,
@@ -1574,10 +1613,12 @@ export {
 	inheritedAccessScope,
 	readScopesOf,
 	readScopesOfRoot,
-} from "./models/statement/accessScope";
-export type { AccessScopeLevel, AccessScopeParent } from "./models/statement/accessScope";
-export { childTopParentId } from "./models/statement/treeFields";
-export type { TreeParent } from "./models/statement/treeFields";
+} from './models/statement/accessScope';
+export type { AccessScopeLevel, AccessScopeParent } from './models/statement/accessScope';
+export { isContainer } from './models/statement/container';
+export type { ContainerFields } from './models/statement/container';
+export { childTopParentId } from './models/statement/treeFields';
+export type { TreeParent } from './models/statement/treeFields';
 
 // Join cascade delete callable contract (fn_joinDeleteStatementTree)
 export {

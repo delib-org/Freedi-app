@@ -51,8 +51,16 @@ export interface ClassLessonEntry {
 	link: LessonLink;
 	/** When the lesson statement was made (ms); orders a game's lessons, newest first. */
 	createdAt: number;
+	/** The game's kind (`classGameKind`); absent for today's game. A needs game's ended row opens on its results. */
+	gameKind?: string;
 	/** When the teacher removed the lesson from her lists (ms); absent = on the lists. */
 	removedAt?: number;
+	/** Who made the lesson (`creatorId`); only that teacher may delete it for good. */
+	creatorId?: string;
+	/** An old game that belongs to no plan (`markPlanless`): a plan can be made of it. */
+	planless?: boolean;
+	/** The server began deleting it for good (ms) and did not finish: only "delete" is offered. */
+	deletingAt?: number;
 }
 
 /** Firestore `in` queries take at most 30 ids; a teacher rarely has more than one chunk. */
@@ -178,6 +186,13 @@ function entryOf(
 		stepCount: planStepKeys(plan).length,
 		link: linkOf(source),
 		createdAt: source.createdAt ?? opened,
+		...(source.statementSettings?.classGameKind
+			? { gameKind: source.statementSettings.classGameKind }
+			: {}),
+		...(source.creatorId ? { creatorId: source.creatorId } : {}),
+		...(typeof source.statementSettings?.lessonDeletingAt === 'number'
+			? { deletingAt: source.statementSettings.lessonDeletingAt }
+			: {}),
 		...(typeof source.statementSettings?.lessonRemovedAt === 'number'
 			? { removedAt: source.statementSettings.lessonRemovedAt }
 			: {}),

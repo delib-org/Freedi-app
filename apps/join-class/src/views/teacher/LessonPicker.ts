@@ -1,11 +1,20 @@
 import m from 'mithril';
+import type { ClassGame } from '@freedi/shared-types';
+import { iconLabel } from './ConsoleIcon';
 import { t } from '@/lib/i18n';
 import { getUserState } from '@/lib/user';
 import { loadGames } from '@/lib/classPlans';
 import type { PlanRow } from '@/lib/planTree';
 import { captureException } from '@/lib/sentry';
-import { filterLessons } from './homeHelpers';
-import { ClassForm, closeClassForm, openClassForm } from './ClassForm';
+import { minutesText } from '@/lib/classroom/needsPlanTime';
+import { filterLessons, sameName } from './homeHelpers';
+import { ClassForm } from './ClassForm';
+import { closeClassForm, openClassForm, preferClass } from './classFormState';
+import { coverUrlOfPlan } from '@/lib/planCovers';
+import { renderCover } from './gameCover';
+import { renderPlanChips } from './PlanCard';
+import type { PlanKind } from './planKinds';
+import { planFactsOf } from './planRowFacts';
 import { renderCreate, resetCreate, startCreate } from './HomeCreate';
 import {
 	IDLE_PICKER,
@@ -14,6 +23,7 @@ import {
 	countsKnown,
 	listablePlans,
 	needsFilter,
+	openAt,
 	openPicker,
 	pickGame,
 	pickPlan,
@@ -36,17 +46,21 @@ import {
 export interface PickerSource {
 	rows: readonly PlanRow[];
 	countOf: GameCountOf;
+	/** The kind of game a plan holds, once its games are read. */
+	kindOf: (planId: string) => PlanKind | undefined;
 }
 
 let step: PickerStep = IDLE_PICKER;
 let games: PickerGame[] = [];
+/** The same activities as they were just read, for what the class step says about the one chosen. */
+let readGames: ClassGame[] = [];
 let filterText = '';
 /** The plan whose games are being read. */
 let loadingPlanId: string | null = null;
 let loadFailed = false;
 /** A games read belongs to the round it started in; a step change or close makes it stale. */
 const reads = createReadGuard();
-let source: PickerSource = { rows: [], countOf: () => undefined };
+let source: PickerSource = { rows: [], countOf: () => undefined, kindOf: () => undefined };
 
 export function isPickerOpen(): boolean {
 	return step.kind !== 'idle';
@@ -74,9 +88,14 @@ function apply(move: PickerMove): void {
 	if (leaving.kind === 'name' && next.kind !== 'name') resetCreate();
 	if (next.kind === 'name' && leaving.kind !== 'name') startCreate(() => back());
 	if (next.kind === 'class') {
-		openClassForm(next.gameId, games.find((g) => g.gameId === next.gameId)?.title ?? '');
+		openClassForm(
+			next.gameId,
+			games.find((g) => g.gameId === next.gameId)?.title ?? '',
+			next.planId,
+		);
 	}
 	if (next.kind === 'idle') {
+		preferClass(undefined);
 		filterText = '';
 		games = [];
 	}
@@ -85,8 +104,41 @@ function apply(move: PickerMove): void {
 	focusTarget(move);
 }
 
-export function openLessonPicker(next: PickerSource): void {
+/** The plan, and which of its activities, that the teacher just finished planning. */
+export interface PlanToStart {
+	planId: string;
+	gameId?: string;
+}
+
+/** The plan is there; its activities are read, then "which class?" opens for the one asked for. */
+async function openForPlan({ planId, gameId }: PlanToStart, uid: string): Promise<void> {
+	loadingPlanId = planId;
+	const token = reads.begin();
+	try {
+		const list = await loadGames(planId, uid);
+		if (!reads.isCurrent(token)) return;
+		readGames = list;
+		games = pickerGames(list);
+		loadingPlanId = null;
+		apply(openAt(planId, games, gameId));
+	} catch (err) {
+		captureException(err, { operation: 'lessonPicker.openForPlan', planId });
+		if (!reads.isCurrent(token)) return;
+		loadingPlanId = null;
+		apply(openAt(planId, []));
+		loadFailed = true;
+		m.redraw();
+	}
+}
+
+export function openLessonPicker(next: PickerSource, plan?: PlanToStart): void {
 	source = next;
+	const uid = getUserState().user?.uid;
+	if (plan && uid && next.rows.some((row) => row.doc && row.planId === plan.planId)) {
+		void openForPlan(plan, uid);
+
+		return;
+	}
 	const listable = listablePlans(next.rows, next.countOf).length;
 	apply(openPicker(step, listable, countsKnown(next.rows, next.countOf)));
 }
@@ -101,6 +153,7 @@ export function closeLessonPicker(): void {
 	reads.begin();
 	if (step.kind === 'class') closeClassForm();
 	if (step.kind === 'name') resetCreate();
+	preferClass(undefined);
 	step = IDLE_PICKER;
 	games = [];
 	filterText = '';
@@ -119,6 +172,7 @@ async function choosePlan(row: PlanRow): Promise<void> {
 		const list = await loadGames(row.planId, uid);
 		// the teacher went back or closed while the read ran: the answer is not theirs any more
 		if (!reads.isCurrent(token)) return;
+		readGames = list;
 		games = pickerGames(list);
 		loadingPlanId = null;
 		const move = pickPlan(step, row.planId, games);
@@ -173,17 +227,26 @@ function lead(key: string): m.Vnode {
 	return m('p.teacher-home__lead', { id: 'picker-lead', tabindex: -1 }, t(key));
 }
 
-function option(
-	label: string,
-	attrs: Record<string, string>,
-	onpick: () => void,
-	busy = false,
-): m.Vnode {
+interface Option {
+	label: string;
+	attrs: Record<string, string>;
+	kind: PlanKind | undefined;
+	onpick: () => void;
+	busy?: boolean;
+	/** The plan's AI picture, when it has one (Trello uN2nIiDM). */
+	picture?: string;
+}
+
+/** One game to choose, with the same cover it has on its card. */
+function option({ label, attrs, kind, onpick, busy = false, picture }: Option): m.Vnode {
 	return m('li', { key: attrs['data-id'] }, [
 		m(
-			'button.btn.btn--secondary.lesson-picker__option',
+			'button.lesson-picker__option',
 			{ type: 'button', ...attrs, disabled: busy, onclick: onpick },
-			m('bdi', { dir: 'auto' }, label),
+			[
+				kind ? renderCover(kind, 'small', { url: picture }) : null,
+				m('bdi.lesson-picker__name', { dir: 'auto' }, label),
+			],
 		),
 	]);
 }
@@ -207,21 +270,23 @@ function renderPlanStep(): m.Vnode {
 		m(
 			'ul.lesson-picker__list',
 			shown.map((row) =>
-				option(
-					row.title,
-					{ 'data-action': 'pick-plan', 'data-id': row.planId },
-					() => void choosePlan(row),
-					loadingPlanId !== null,
-				),
+				option({
+					label: row.title,
+					attrs: { 'data-action': 'pick-plan', 'data-id': row.planId },
+					kind: source.kindOf(row.planId),
+					picture: coverUrlOfPlan(row.planId),
+					onpick: () => void choosePlan(row),
+					busy: loadingPlanId !== null,
+				}),
 			),
 		),
 		known ? null : m('p.teacher-home__help', { role: 'status' }, t('plan.loading')),
 		renderFailure(),
 		m('.lesson-picker__actions', [
 			m(
-				'button.btn.btn--secondary',
+				'button.btn.btn--secondary.btn--icon',
 				{ type: 'button', 'data-action': 'picker-new-plan', onclick: () => addPlan() },
-				t('teacher.new'),
+				iconLabel('plus', t('teacher.new')),
 			),
 			m(
 				'button.btn.btn--tertiary',
@@ -232,15 +297,26 @@ function renderPlanStep(): m.Vnode {
 	]);
 }
 
+/** A game wears its plan's picture, as on its card in "משחקים". */
+function planPictureOfGame(gameId: string): string | undefined {
+	const planId = readGames.find((g) => g.gameId === gameId)?.planId;
+
+	return planId ? coverUrlOfPlan(planId) : undefined;
+}
+
 function renderGameStep(): m.Vnode {
 	return m('.lesson-picker.teacher-home__form', { key: 'game' }, [
 		lead('teacher.lesson.game_label'),
 		m(
 			'ul.lesson-picker__list',
 			games.map((g) =>
-				option(g.title, { 'data-action': 'pick-game', 'data-id': g.gameId }, () =>
-					chooseGame(g.gameId),
-				),
+				option({
+					label: g.title,
+					attrs: { 'data-action': 'pick-game', 'data-id': g.gameId },
+					kind: g.kind,
+					picture: planPictureOfGame(g.gameId),
+					onpick: () => chooseGame(g.gameId),
+				}),
 			),
 		),
 		m('.lesson-picker__actions', [
@@ -250,6 +326,33 @@ function renderGameStep(): m.Vnode {
 				t('teacher.new.cancel'),
 			),
 		]),
+	]);
+}
+
+/** What is about to be played, with "עם איזו כיתה משחקים?" beside it (board 5). */
+function renderClassStep(planId: string, gameId: string): m.Vnode {
+	const planTitle = source.rows.find((row) => row.planId === planId)?.title ?? '';
+	const game = readGames.find((g) => g.gameId === gameId);
+	const facts = planFactsOf(planTitle, game ? [game] : undefined);
+	const activity = games.find((g) => g.gameId === gameId)?.title ?? '';
+	const minutes = facts?.totalSeconds
+		? t('plan.steps.minutes', { n: minutesText(facts.totalSeconds) })
+		: '';
+
+	return m('.start-game', { key: 'class', 'data-start-plan': planId }, [
+		m('.plan-head', [
+			renderCover(facts?.kind ?? source.kindOf(planId) ?? 'classic', 'large', {
+				url: coverUrlOfPlan(planId),
+			}),
+			m('.plan-head__body', [
+				m('h2.plan-head__title', { id: 'picker-lead', tabindex: -1, dir: 'auto' }, planTitle),
+				activity === '' || sameName(activity, planTitle)
+					? null
+					: m('p.plan-head__activity', t('classPlan.single_game', { name: activity })),
+				renderPlanChips(facts, minutes),
+			]),
+		]),
+		m('.start-game__form', m(ClassForm, { planId, gameId, onBack: () => back() })),
 	]);
 }
 
@@ -263,7 +366,7 @@ export function renderPicker(): m.Children {
 		case 'name':
 			return renderCreate(false);
 		case 'class':
-			return m(ClassForm, { planId: step.planId, gameId: step.gameId, onBack: () => back() });
+			return renderClassStep(step.planId, step.gameId);
 		default:
 			return null;
 	}

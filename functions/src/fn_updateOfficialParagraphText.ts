@@ -41,7 +41,6 @@ interface StatementWithSuggestionSettings extends Statement {
 export const fn_updateOfficialParagraphText = onDocumentUpdated(
 	{
 		document: `${Collections.statements}/{statementId}`,
-		memory: '256MiB',
 	},
 	async (event) => {
 		const statementId = event.params.statementId;

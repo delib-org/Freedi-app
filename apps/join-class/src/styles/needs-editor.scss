@@ -1,0 +1,671 @@
+// =============================================================================
+// Planning a needs game: four steps, one question a screen, the students' screen beside it
+// (docs/ia/join-class-game-planning.md 7.1). Layout, and the plain drawing high contrast shows;
+// the designed look is in mulberry/_needs-editor.scss and _needs-times.scss.
+// Imported by views/teacher/needsEditor/NeedsEditor.ts.
+// =============================================================================
+
+.plan--needs .plan__body {
+	padding-block-end: 24px;
+}
+
+.needs-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+
+	&__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px 32px;
+	}
+
+	&__name {
+		flex: 1 1 220px;
+		min-inline-size: 0;
+	}
+
+	&__kind,
+	&__plan,
+	&__title,
+	&__lead,
+	&__aside {
+		margin: 0;
+	}
+
+	&__kind,
+	&__lead,
+	&__aside {
+		color: var(--text-secondary);
+	}
+
+	&__plan {
+		font-size: 1.75rem;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
+	&__grid {
+		display: grid;
+		gap: 28px;
+		align-items: start;
+
+		@media (min-width: 1100px) {
+			grid-template-columns: minmax(0, 1fr) 372px;
+		}
+	}
+
+	&__card {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		min-inline-size: 0;
+		padding: clamp(18px, 3vw, 38px);
+		border: 1px solid var(--border-medium);
+		border-radius: var(--radius-lg);
+		background: var(--bg-card);
+
+		.plan-card__handle {
+			display: none;
+		}
+	}
+
+	&__title {
+		font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+		line-height: 1.15;
+
+		&:focus {
+			outline: none;
+		}
+	}
+
+	&__lead {
+		margin-block-start: -12px;
+		font-size: 1.125rem;
+	}
+}
+
+// ---- the four steps ------------------------------------------------------------------------------
+.step-tabs {
+	min-inline-size: 0;
+
+	&__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-block-size: 52px;
+		padding: 4px 18px 4px 8px;
+		border: 1px solid var(--border-medium);
+		border-radius: var(--radius-full);
+		background: var(--bg-card);
+		color: var(--text-primary);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		[dir='rtl'] & {
+			padding: 4px 8px 4px 18px;
+		}
+
+		&[aria-current] {
+			border: 3px solid var(--border-strong);
+			font-weight: 700;
+		}
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__mark {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		inline-size: 36px;
+		block-size: 36px;
+		border: 1px solid currentColor;
+		border-radius: 50%;
+		font-weight: 700;
+	}
+
+	&__missing::before {
+		content: '· ';
+	}
+
+	// Phone: four equal cells, the mark over the name.
+	@media (max-width: 599px) {
+		inline-size: 100%;
+
+		&__list {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 6px;
+		}
+
+		&__tab,
+		[dir='rtl'] &__tab {
+			flex-direction: column;
+			gap: 2px;
+			inline-size: 100%;
+			block-size: 100%;
+			padding: 8px 2px;
+			border-radius: 18px;
+			font-size: 0.9375rem;
+		}
+
+		&__mark {
+			inline-size: 32px;
+			block-size: 32px;
+		}
+
+		&__missing {
+			font-size: 0.8125rem;
+
+			&::before {
+				content: none;
+			}
+		}
+	}
+}
+
+// ---- step 1: ideas for an empty page ------------------------------------------------------------------
+.needs-ideas {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+
+	&__title {
+		margin: 0;
+		color: var(--text-secondary);
+	}
+
+	&__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	&__idea {
+		min-block-size: 48px;
+		padding: 8px 20px;
+		border: 1px solid var(--border-medium);
+		border-radius: 24px;
+		background: var(--bg-card);
+		color: var(--text-primary);
+		font: inherit;
+		font-weight: 600;
+		text-align: start;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 2px;
+		}
+	}
+}
+
+// ---- step 2: the question, the two sides --------------------------------------------------------------
+.needs-field {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+
+	&__label {
+		font-weight: 700;
+	}
+}
+
+.needs-sides {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+	gap: 18px;
+}
+
+.needs-side {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 18px;
+	border: 1px solid var(--border-medium);
+	border-radius: 22px;
+
+	&__label {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		font-size: 1.25rem;
+		font-weight: 700;
+	}
+
+	&__mark {
+		flex: none;
+		inline-size: 34px;
+		block-size: 34px;
+		border: 3px solid currentColor;
+		border-radius: 50%;
+	}
+
+	&--b &__mark {
+		border-radius: 22%;
+	}
+}
+
+.needs-editor__card :is(.plan-card__text, .needs-side .plan-card__text) {
+	border-color: var(--border-medium);
+}
+
+// ---- step 3: two places for a video ------------------------------------------------------------------------
+.needs-videos .plan-videos {
+	margin: 0;
+	gap: 14px;
+}
+
+.needs-videos .plan__add {
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	min-block-size: 160px;
+}
+
+.needs-videos__play {
+	display: grid;
+	place-items: center;
+	inline-size: 56px;
+	block-size: 56px;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+
+	// physical sides: a play mark points right in every language
+	&::before {
+		content: '';
+		margin-left: 4px;
+		border-top: 10px solid transparent;
+		border-bottom: 10px solid transparent;
+		border-left: 16px solid currentColor;
+	}
+}
+
+.needs-videos__hint {
+	color: var(--text-secondary);
+	font-weight: 400;
+}
+
+// The link gets the whole width of a phone; its remove button goes under it.
+@media (max-width: 599px) {
+	.needs-videos .intro-video {
+		flex-wrap: wrap;
+	}
+}
+
+// ---- step 4: the whole length, a bar of nine steps, the chosen one's times ------------------------------------
+.needs-total {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 16px;
+
+	&__words {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 16px;
+		margin: 0;
+	}
+
+	&__time {
+		font-size: clamp(2rem, 4vw, 2.75rem);
+		line-height: 1.2;
+	}
+
+	&__fit {
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+}
+
+.time-bar {
+	display: flex;
+	gap: 10px;
+
+	&__step {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex: var(--seconds) 1 0;
+		min-inline-size: 38px;
+		block-size: 60px;
+		padding: 0;
+		border: 1px solid var(--border-strong);
+		border-radius: 14px;
+		background: var(--bg-card);
+		color: var(--text-primary);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+
+		&[aria-pressed='true'] {
+			border-width: 4px;
+		}
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 3px;
+		}
+	}
+
+	&__number {
+		font-size: 1.25rem;
+	}
+
+	&__name {
+		display: none;
+	}
+
+	// Narrow: the widths would say nothing, so every step gets the same cell and its name.
+	@media (max-width: 767px) {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 10px;
+
+		&__step {
+			align-content: center;
+			gap: 2px;
+			block-size: auto;
+			min-block-size: 74px;
+			padding: 6px 4px;
+		}
+
+		&__name {
+			display: block;
+			font-size: 0.875rem;
+			line-height: 1.2;
+			overflow-wrap: anywhere;
+		}
+	}
+}
+
+.time-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: clamp(14px, 2vw, 22px);
+	border: 1px solid var(--border-medium);
+	border-radius: 22px;
+
+	&__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4px 16px;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: 1.5rem;
+	}
+
+	&__length {
+		font-size: 1.5rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__note-toggle {
+		inline-size: fit-content;
+		min-block-size: 44px;
+		align-content: center;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 2px;
+		}
+	}
+}
+
+.time-setting {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 18px;
+	padding: 14px 18px;
+	border: 1px solid var(--border-light);
+	border-radius: 18px;
+	background: var(--bg-card);
+
+	&__words {
+		flex: 1 1 220px;
+		min-inline-size: 0;
+	}
+
+	&__label,
+	&__help {
+		margin: 0;
+	}
+
+	&__label {
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+
+	&__help {
+		color: var(--text-secondary);
+		text-wrap: pretty;
+	}
+}
+
+.needs-rules {
+	&__line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 12px;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: 1rem;
+		font-weight: 400;
+	}
+
+	&__panel {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+		padding-block-start: 14px;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+}
+
+.plan-rules {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	gap: 16px;
+}
+
+.needs-left {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px 20px;
+	border: 1px solid var(--border-strong);
+	border-radius: 20px;
+
+	&__lead {
+		margin: 0;
+		font-weight: 700;
+	}
+
+	&__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__gap {
+		min-block-size: 44px;
+		padding-inline: 18px;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-full);
+		background: var(--bg-card);
+		color: var(--text-primary);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 2px;
+		}
+	}
+}
+
+// ---- the students' screen beside the question ---------------------------------------------------------------------
+.needs-preview {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+
+	&__title,
+	&__label {
+		margin: 0;
+	}
+
+	&__title {
+		font-weight: 700;
+	}
+
+	&__label {
+		color: var(--text-secondary);
+		font-size: 0.9375rem;
+	}
+
+	&__toggle {
+		display: none;
+	}
+
+	&__picture {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		inline-size: 100%;
+	}
+
+	// Beside the question there is room for it; under the question it is folded until asked for.
+	@media (max-width: 1099px) {
+		&__title {
+			display: none;
+		}
+
+		&__toggle {
+			display: inline-flex;
+		}
+
+		&__body:not(&__body--open) {
+			display: none;
+		}
+
+		&__body {
+			inline-size: 100%;
+		}
+	}
+}
+
+@media (min-width: 1100px) {
+	.needs-editor__side {
+		position: sticky;
+		inset-block-start: 84px;
+	}
+}
+
+// ---- the bottom: back, save and leave, where we are, on ----------------------------------------------------------------
+.needs-editor-bar {
+	position: sticky;
+	inset-block-end: 12px;
+	z-index: 10;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	margin-block-end: env(safe-area-inset-bottom);
+	padding: 12px 16px;
+	border: 1px solid var(--border-medium);
+	border-radius: 28px;
+	background: var(--bg-card);
+
+	&__saved {
+		margin: 0;
+		color: var(--text-secondary);
+		font-size: 0.9375rem;
+
+		&--failed {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			color: var(--danger);
+			font-weight: 700;
+		}
+	}
+
+	&__place {
+		margin-inline-start: auto;
+		color: var(--text-secondary);
+	}
+
+	@media (max-width: 899px) {
+		&__place {
+			display: none;
+		}
+
+		> .btn:last-child {
+			margin-inline-start: auto;
+		}
+	}
+
+	@media (max-width: 599px) {
+		gap: 8px 6px;
+		padding: 10px;
+
+		&__saved:not(&__saved--failed) {
+			display: none;
+		}
+
+		&__saved--failed {
+			order: -1;
+			flex: 1 1 100%;
+		}
+
+		> .btn {
+			padding-inline: 12px;
+			font-size: 1.0625rem;
+		}
+
+		> .btn:last-child {
+			flex: 1 1 auto;
+		}
+	}
+}

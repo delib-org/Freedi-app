@@ -1,0 +1,181 @@
+// =============================================================================
+// Mulberry: the cover of a game (views/teacher/gameCover.ts), drawn in CSS. The needs game has the
+// students' three shapes on their night sky, today's game two people talking on plum, the roles and
+// budget game its coins. Decoration: the kind is always also written.
+// =============================================================================
+
+@use '../look-scope' as *;
+
+#{$mulberry} .game-cover {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	block-size: var(--cover-size, 120px);
+	overflow: hidden;
+	border-radius: 20px;
+
+	--shape: 54px;
+}
+
+#{$mulberry} .game-cover--small {
+	--cover-size: 84px;
+	--shape: 40px;
+	gap: 12px;
+}
+
+// On a card the tools stand in the cover's corner: the shapes make room for them.
+#{$mulberry} .game-card .game-cover {
+	padding-inline-end: 52px;
+}
+
+#{$mulberry} .plan-row .game-cover {
+	padding-inline-end: 100px;
+}
+
+@media (max-width: 1199px) {
+	#{$mulberry} .plan-row .game-cover {
+		--shape: 38px;
+		gap: 9px;
+	}
+}
+
+#{$mulberry} .game-cover--large {
+	--cover-size: 160px;
+	--shape: 66px;
+	gap: 20px;
+}
+
+// A few stars on the night cover, so it is a sky and not a plain blue.
+#{$mulberry} .game-cover--needs {
+	background:
+		radial-gradient(circle at 12% 24%, var(--cover-star) 0 1.5px, transparent 2.5px),
+		radial-gradient(circle at 24% 70%, var(--cover-star) 0 1px, transparent 2px),
+		radial-gradient(circle at 78% 18%, var(--cover-star) 0 1px, transparent 2px),
+		radial-gradient(circle at 90% 58%, var(--cover-star) 0 1.5px, transparent 2.5px),
+		radial-gradient(circle at 66% 84%, var(--cover-star) 0 1px, transparent 2px),
+		var(--cover-needs);
+}
+
+#{$mulberry} .game-cover--classic {
+	background: var(--cover-classic);
+}
+
+#{$mulberry} .game-cover--budget {
+	background: var(--cover-budget);
+}
+
+#{$mulberry} .game-cover__shape {
+	flex: none;
+	inline-size: var(--shape);
+	block-size: var(--shape);
+}
+
+#{$mulberry} .game-cover__shape--orb {
+	border-radius: 50%;
+	background: var(--shape-orb);
+	box-shadow: var(--shape-orb-glow);
+}
+
+#{$mulberry} .game-cover__shape--square {
+	border-radius: 22%;
+	background: var(--shape-square);
+	box-shadow: var(--shape-square-glow);
+}
+
+#{$mulberry} .game-cover__shape--diamond {
+	inline-size: calc(var(--shape) * 0.82);
+	block-size: calc(var(--shape) * 0.82);
+	margin-inline: calc(var(--shape) * 0.14);
+	border-radius: 18%;
+	background: var(--shape-diamond);
+	box-shadow: var(--shape-diamond-glow);
+	transform: rotate(45deg);
+}
+
+#{$mulberry} .game-cover__shape--speech-a {
+	inline-size: calc(var(--shape) * 1.15);
+	block-size: calc(var(--shape) * 0.82);
+	margin-block-end: calc(var(--shape) * 0.3);
+	border-radius: 14px;
+	border-end-start-radius: 4px;
+	background: var(--shape-speech-a);
+}
+
+#{$mulberry} .game-cover__shape--speech-b {
+	inline-size: calc(var(--shape) * 0.95);
+	block-size: calc(var(--shape) * 0.7);
+	margin-block-start: calc(var(--shape) * 0.45);
+	border-radius: 14px;
+	border-end-end-radius: 4px;
+	background: var(--shape-speech-b);
+}
+
+#{$mulberry} :is(.game-cover__shape--coin-l, .game-cover__shape--coin-m, .game-cover__shape--coin-s) {
+	border-radius: 50%;
+	background: var(--shape-coin);
+	box-shadow: var(--shape-coin-lip);
+}
+
+#{$mulberry} .game-cover__shape--coin-l {
+	inline-size: calc(var(--shape) * 1.1);
+	block-size: calc(var(--shape) * 1.1);
+}
+
+#{$mulberry} .game-cover__shape--coin-m {
+	inline-size: calc(var(--shape) * 0.82);
+	block-size: calc(var(--shape) * 0.82);
+}
+
+#{$mulberry} .game-cover__shape--coin-s {
+	inline-size: calc(var(--shape) * 0.56);
+	block-size: calc(var(--shape) * 0.56);
+}
+
+// An AI picture (made from the plan's question) fills the cover; the shapes give way to it.
+#{$mulberry} .game-cover__picture {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+// While the picture is being made, a slow light sweeps over the cover. Without motion it only dims.
+#{$mulberry} .game-cover--busy::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(105deg, transparent 30%, var(--cover-star) 50%, transparent 70%);
+	background-size: 250% 100%;
+	opacity: 0.45;
+	animation: cover-paint-sweep 1.6s linear infinite;
+}
+
+#{$mulberry} .game-cover--busy .game-cover__picture {
+	opacity: 0.55;
+}
+
+#{$mulberry} .plan-row__cover-status {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: var(--font-size-sm);
+}
+
+@keyframes cover-paint-sweep {
+	from {
+		background-position: 150% 0;
+	}
+
+	to {
+		background-position: -50% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#{$mulberry} .game-cover--busy::after {
+		animation: none;
+	}
+}

@@ -18,6 +18,8 @@ import type {
 	StatementSubscription,
 	TableAssignmentRun,
 } from '@freedi/shared-types';
+import { logError } from '../../utils/errorHandling';
+import { markRegistrationArrived } from '../../tableAssignment/arrival';
 import { subscriptionDocId, subscriptionRef, tableRef } from '../classroomAccess';
 import { ClassroomError } from '../classroomErrors';
 import { lessonStepOf } from '../lessonStatusGuard';
@@ -201,6 +203,38 @@ export async function arriveOnRegistration(
 	firestore: Firestore,
 	input: ArrivalInput,
 ): Promise<ClassArrival> {
+	const arrival = await seatRegistration(firestore, input);
+
+	await markArrivedInTables(firestore, input);
+
+	return arrival;
+}
+
+/**
+ * Entering Class by the personal link or by name is arriving at the event
+ * (bridge D13): the registration is marked in Tables too. The person is in the
+ * lesson either way, so a failure is logged and never refuses the entry.
+ */
+async function markArrivedInTables(firestore: Firestore, input: ArrivalInput): Promise<void> {
+	const { connected, registrationUid, callerUid, now } = input;
+
+	try {
+		await markRegistrationArrived(
+			firestore,
+			connected.session.tableAssignmentId,
+			registrationUid,
+			now,
+		);
+	} catch (error) {
+		logError(error, {
+			operation: 'classroom.arriveOnRegistration.markArrived',
+			userId: callerUid,
+			statementId: connected.main.statementId,
+		});
+	}
+}
+
+async function seatRegistration(firestore: Firestore, input: ArrivalInput): Promise<ClassArrival> {
 	const { connected, registrationUid, fullName, callerUid, now } = input;
 	const { main, registration } = connected;
 	const mainId = main.statementId;

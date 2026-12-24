@@ -4,6 +4,8 @@ Status: agreed (2026-12-06; three facts still owed by Tal, §9 Q8)
 Date: 2026-12-06
 Supersedes: nothing in `docs/ia/`. It replaces Studio's "question → flat list of activities" structure (`OrgQuestions`, `QuestionDashboard`). The Agora workspace of `studio-teacher-approval.md` is untouched; its note that "board" means an organization's question board is retired here (§3).
 
+Sign-in and the first screens (how a process is explained to a newcomer): `studio-first-screen.md`.
+
 Phases, marked on every node and screen: **[P1]** the process map, no automation (fully specified here). **[P2]** "close a stage and continue", help built on sources. **[P3]** save a process as a reusable plan, and the AI planner speaks this vocabulary. P2 and P3 are placed in the structure so P1 does not have to move later; they are not designed in detail.
 
 ## 1. Audiences

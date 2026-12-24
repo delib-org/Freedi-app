@@ -121,32 +121,6 @@ export default function AdminAgora() {
 				)}
 			</div>
 
-			<section className={styles.kpis} aria-label={t('Activity')}>
-				<div className={styles.kpiHeader}>
-					<h2 className={styles.sectionTitle}>{t('Activity')}</h2>
-					<SegmentedControl
-						ariaLabel={t('Period')}
-						segments={[
-							{ id: 'day', label: t('Today') },
-							{ id: 'month', label: t('This month') },
-							{ id: 'year', label: t('This year') },
-						]}
-						activeId={period}
-						onChange={(id) => setPeriod(id as PeriodId)}
-					/>
-				</div>
-				<div className={styles.kpiGrid}>
-					<ProgressStat value={stats?.gamesFinished ?? 0} label={t('Games finished')} />
-					<ProgressStat value={stats?.classesPlayed ?? 0} label={t('Classes played')} accent />
-					<ProgressStat value={stats?.studentsReached ?? 0} label={t('Students reached')} />
-				</div>
-				<OutcomeRow stats={stats} />
-				<h3 className={styles.sectionTitle}>{t('Favourite looks')}</h3>
-				<LooksRow stats={stats} />
-			</section>
-
-			<SystemTrends enabled={isSystemAdmin} />
-
 			<section aria-label={t('Schools')}>
 				<h2 className={styles.sectionTitle}>{t('Schools')}</h2>
 
@@ -193,6 +167,32 @@ export default function AdminAgora() {
 					</table>
 				)}
 			</section>
+
+			<section className={styles.kpis} aria-label={t('Activity')}>
+				<div className={styles.kpiHeader}>
+					<h2 className={styles.sectionTitle}>{t('Activity')}</h2>
+					<SegmentedControl
+						ariaLabel={t('Period')}
+						segments={[
+							{ id: 'day', label: t('Today') },
+							{ id: 'month', label: t('This month') },
+							{ id: 'year', label: t('This year') },
+						]}
+						activeId={period}
+						onChange={(id) => setPeriod(id as PeriodId)}
+					/>
+				</div>
+				<div className={styles.kpiGrid}>
+					<ProgressStat value={stats?.gamesFinished ?? 0} label={t('Games finished')} />
+					<ProgressStat value={stats?.classesPlayed ?? 0} label={t('Classes played')} accent />
+					<ProgressStat value={stats?.studentsReached ?? 0} label={t('Students reached')} />
+				</div>
+				<OutcomeRow stats={stats} />
+				<h3 className={styles.sectionTitle}>{t('Favourite looks')}</h3>
+				<LooksRow stats={stats} />
+			</section>
+
+			<SystemTrends enabled={isSystemAdmin} />
 
 			{showModal && <OpenSchoolModal onClose={closeModal} />}
 		</StudioPage>

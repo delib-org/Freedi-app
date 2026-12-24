@@ -3,6 +3,8 @@
  * Handles user identification without authentication
  */
 
+import { readStorage, writeStorage } from './safeStorage';
+
 const USER_ID_KEY = 'anonymousUserId';
 
 /**
@@ -10,29 +12,6 @@ const USER_ID_KEY = 'anonymousUserId';
  */
 export function generateAnonymousUserId(): string {
   return `anon_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
-}
-
-// In-memory fallback for contexts where both localStorage and cookies are blocked
-// (e.g., sandboxed iframes, privacy modes). Ensures getOrCreateAnonymousUser()
-// returns a stable id within the same page load.
-let inMemoryAnonymousUserId: string | null = null;
-
-function safeLocalStorageGet(key: string): string | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
-  } catch {
-    return null;
-  }
-}
-
-function safeLocalStorageSet(key: string, value: string): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(key, value);
-    }
-  } catch {
-    // localStorage blocked (private mode, sandboxed iframe, cookies disabled)
-  }
 }
 
 function readUserIdCookie(): string | null {
@@ -57,20 +36,17 @@ export function getOrCreateAnonymousUser(): string {
     throw new Error('getOrCreateAnonymousUser can only be called on client-side');
   }
 
-  const storedId = safeLocalStorageGet(USER_ID_KEY);
+  const storedId = readStorage(USER_ID_KEY);
   if (storedId) return storedId;
 
   const cookieId = readUserIdCookie();
   if (cookieId) {
-    safeLocalStorageSet(USER_ID_KEY, cookieId);
+    writeStorage(USER_ID_KEY, cookieId);
     return cookieId;
   }
 
-  if (inMemoryAnonymousUserId) return inMemoryAnonymousUserId;
-
   const newId = generateAnonymousUserId();
-  inMemoryAnonymousUserId = newId;
-  safeLocalStorageSet(USER_ID_KEY, newId);
+  writeStorage(USER_ID_KEY, newId);
 
   return newId;
 }

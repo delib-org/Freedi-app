@@ -102,6 +102,26 @@ describe('fn_studioSurveyStats', () => {
 		expect(r[SURVEY]).toEqual({ entered: 1, responded: 1, completed: 1 });
 	});
 
+	it('leaves the survey creator out, as the MC admin screens do', async () => {
+		db.seed(Collections.surveys, SURVEY, { surveyId: SURVEY, creatorId: 'maker' });
+		seedProgress({ isCompleted: true, userId: 'maker' });
+		seedProgress({ isCompleted: true, userId: 'resident' });
+
+		const r = await stats(makeRequest({ organizationId: ORG, surveyIds: [SURVEY] }, alice));
+
+		expect(r[SURVEY]).toEqual({ entered: 1, responded: 1, completed: 1 });
+	});
+
+	it('leaves the pilot out, as the MC admin screens do', async () => {
+		db.seed(Collections.surveys, SURVEY, { surveyId: SURVEY, creatorId: 'maker', liveSince: 100 });
+		seedProgress({ isCompleted: true, userId: 'pilot', startedAt: 99 });
+		seedProgress({ isCompleted: true, userId: 'resident', startedAt: 100 });
+
+		const r = await stats(makeRequest({ organizationId: ORG, surveyIds: [SURVEY] }, alice));
+
+		expect(r[SURVEY]).toEqual({ entered: 1, responded: 1, completed: 1 });
+	});
+
 	it('reports zeroes for a survey nobody has opened', async () => {
 		const r = await stats(makeRequest({ organizationId: ORG, surveyIds: [SURVEY] }, alice));
 

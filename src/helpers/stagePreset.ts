@@ -1,6 +1,7 @@
 import { EvaluationUI, QuestionStep, Statement } from '@freedi/shared-types';
 import { QuestionStageIndex, STAGE_DECIDED, STAGE_TO_STEP, STAGE_VOTING } from './questionStage';
 import { isLiveResultsOn } from './liveResults';
+import { isVotingQuestion } from './ballot';
 
 /**
  * What a host's stage pick lets participants do. The host can still flip each
@@ -39,6 +40,7 @@ function stageEvaluationUI(
 /** Dot-path fields, so the rest of each settings map survives the write. */
 export type StagePresetFields = {
 	'questionSettings.currentStep': QuestionStep;
+	'questionSettings.votingStartedAt'?: number;
 	'statementSettings.enableAddEvaluationOption': boolean;
 	'statementSettings.enableAddVotingOption': boolean;
 	'statementSettings.enableEvaluation': boolean;
@@ -50,12 +52,18 @@ export type StagePresetFields = {
 export function applyStagePreset(
 	statement: Statement,
 	stage: QuestionStageIndex,
+	now: number = Date.now(),
 ): StagePresetFields {
 	const preset = stagePreset(stage);
 	const evaluationUI = stageEvaluationUI(stage, statement.evaluationSettings?.evaluationUI);
+	// Restoring the preset mid-vote must not restart the vote's clock.
+	const opensVoting =
+		stage === STAGE_VOTING &&
+		!(isVotingQuestion(statement) && statement.questionSettings?.votingStartedAt);
 
 	return {
 		'questionSettings.currentStep': STAGE_TO_STEP[stage],
+		...(opensVoting ? { 'questionSettings.votingStartedAt': now } : {}),
 		'statementSettings.enableAddEvaluationOption': preset.addAnswers,
 		'statementSettings.enableAddVotingOption': preset.addAnswers,
 		'statementSettings.enableEvaluation': preset.rate,

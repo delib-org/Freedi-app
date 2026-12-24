@@ -14,16 +14,11 @@ import { UserDemographicQuestionType } from '@freedi/shared-types';
 import {
   DndContext,
   closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
   DragEndEvent,
 } from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -35,6 +30,7 @@ import QuestionOptionsBlock from './QuestionOptionsBlock';
 import QuestionSettingsPanel from './QuestionSettingsPanel';
 import SynthesisStatusBadge, { resolveSynthesisBadgeState } from './SynthesisStatusBadge';
 import styles from './Admin.module.scss';
+import { useReorderSensors } from './useReorderSensors';
 import { buildUnifiedFlow, recalculatePositions } from './flowEditorOrder';
 import type { FlowItemData } from './flowEditorOrder';
 import { readLiveSynthFromSettings } from './liveSynthSettings';
@@ -365,12 +361,7 @@ export default function UnifiedFlowEditor({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [cardsFocus, setCardsFocus] = useState<{ id: string; request: number } | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
+  const sensors = useReorderSensors();
 
   const flow = useMemo(
     () => buildUnifiedFlow(questions, demographicPages, explanationPages),

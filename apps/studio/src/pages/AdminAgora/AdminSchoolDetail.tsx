@@ -16,7 +16,11 @@ import { useGrace } from '../_shared/useGrace';
 import OpenClassModal from './OpenClassModal';
 import SchoolSupervisors, { type TeacherOption } from './SchoolSupervisors';
 import TeachersTable from './sections/TeachersTable';
+import TeachThisClass from './sections/TeachThisClass';
 import SchoolTeachers from './sections/SchoolTeachers';
+import WaitingRequests from './sections/WaitingRequests';
+import ClassActions from './sections/ClassActions';
+import ArchivedClasses from './sections/ArchivedClasses';
 import { LoadError, PrivacyNote, TruncatedNote } from './sections/LoadState';
 import SignUpLink from '../AccessRequests/SignUpLink';
 import styles from './AdminAgora.module.scss';
@@ -49,7 +53,9 @@ function AssignTeacher({ agoraClass }: { agoraClass: AgoraClass }) {
 			setEmail('');
 		} catch (err) {
 			logError(err, { operation: 'AdminSchoolDetail.assignTeacher' });
-			setError(t('Could not assign — the teacher must sign in to Agora with Google once first.'));
+			setError(
+				t('Could not assign — the teacher must sign in to WizCol Class with Google once first.'),
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -155,6 +161,9 @@ export default function AdminSchoolDetail() {
 	const activeClasses = classes
 		.filter((agoraClass) => agoraClass.status === 'active')
 		.sort((a, b) => a.name.localeCompare(b.name));
+	const archivedClasses = classes
+		.filter((agoraClass) => agoraClass.status === 'archived')
+		.sort((a, b) => a.name.localeCompare(b.name));
 
 	return (
 		<StudioPage
@@ -163,12 +172,13 @@ export default function AdminSchoolDetail() {
 			actions={
 				<>
 					<Button text={t('Refresh')} variant="secondary" onClick={refreshConsole} />
-					<Button text={`+ ${t('Open class')}`} variant="primary" onClick={openModal} />
+					<Button text={`+ ${t('New class')}`} variant="primary" onClick={openModal} />
 				</>
 			}
 		>
 			{school.city && <p className={styles.meta}>{school.city}</p>}
 
+			<WaitingRequests schoolId={school.schoolId} onApproved={refreshConsole} />
 			<SchoolTeachers school={school} names={teacherNames} onChanged={refreshConsole} />
 			<SignUpLink schoolId={school.schoolId} />
 			<SchoolSupervisors
@@ -213,7 +223,7 @@ export default function AdminSchoolDetail() {
 					<EmptyState
 						icon="🎓"
 						title={t('No classes yet')}
-						action={<Button text={`+ ${t('Open class')}`} variant="primary" onClick={openModal} />}
+						action={<Button text={`+ ${t('New class')}`} variant="primary" onClick={openModal} />}
 					/>
 				)}
 
@@ -234,6 +244,12 @@ export default function AdminSchoolDetail() {
 											</Link>
 										</h3>
 										<code className={styles.classCode}>{agoraClass.classCode}</code>
+										<ClassActions
+											classId={agoraClass.classId}
+											name={agoraClass.name}
+											gradeLevel={agoraClass.gradeLevel}
+											onChanged={refreshConsole}
+										/>
 									</div>
 									<p className={styles.meta}>
 										{tWithParams('{{count}} students on the roster', {
@@ -276,12 +292,18 @@ export default function AdminSchoolDetail() {
 											mini
 										/>
 									)}
+									<TeachThisClass
+										classId={agoraClass.classId}
+										teacherIds={agoraClass.teacherIds}
+										onChanged={refreshConsole}
+									/>
 									<AssignTeacher agoraClass={agoraClass} />
 								</li>
 							);
 						})}
 					</ul>
 				)}
+				<ArchivedClasses classes={archivedClasses} onChanged={refreshConsole} />
 			</section>
 
 			{showModal && schoolId && <OpenClassModal schoolId={schoolId} onClose={closeModal} />}

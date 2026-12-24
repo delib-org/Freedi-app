@@ -22,6 +22,7 @@ import { db } from '../index';
 import { logError } from '../utils/errorHandling';
 import {
 	candidateStatus,
+	coveredBySynthesis,
 	diffChosen,
 	planCandidates,
 	resultsUnchanged,
@@ -98,8 +99,9 @@ export async function updateParentStatementWithChosenOptions(
 		// Use defaultResultsSettings if parent has no resultsSettings configured
 		const resultsSettings = parentStatement.resultsSettings || defaultResultsSettings;
 
-		const options = await loadCandidates(parentId, planCandidates(resultsSettings));
-		const chosen = selectChosenOptions(options, resultsSettings);
+		const covered = await loadCoveredBySynthesis(parentId);
+		const options = await loadCandidates(parentId, planCandidates(resultsSettings), covered);
+		const chosen = selectChosenOptions(options, resultsSettings, covered);
 		const currentlyChosenIds = await loadCurrentlyChosenIds(parentId);
 
 		await applyChosenDiff(diffChosen(currentlyChosenIds, chosen));
@@ -128,6 +130,20 @@ function optionsOf(parentId: string): Query {
 		.where('statementType', '==', StatementType.option);
 }
 
+/**
+ * Ids of the answers the question's AI proposals stand in for. Read apart from
+ * the candidates: a proposal can rank far below the answers it covers.
+ */
+async function loadCoveredBySynthesis(parentId: string): Promise<Set<string>> {
+	const snapshot = await db
+		.collection(Collections.statements)
+		.where('parentId', '==', parentId)
+		.where('isCluster', '==', true)
+		.get();
+
+	return coveredBySynthesis(snapshot.docs.map((doc) => doc.data() as Statement));
+}
+
 function byDocumentId(a: Statement, b: Statement): number {
 	return a.statementId < b.statementId ? -1 : 1;
 }
@@ -142,11 +158,12 @@ function byDocumentId(a: Statement, b: Statement): number {
 async function loadCandidates(
 	parentId: string,
 	plan: CandidatePlan | undefined,
+	covered: ReadonlySet<string>,
 ): Promise<Statement[]> {
 	if (!plan) return loadAllOptions(parentId);
 
 	try {
-		return await loadFromConsensusIndex(parentId, plan);
+		return await loadFromConsensusIndex(parentId, plan, covered);
 	} catch (error) {
 		// A missing or still-building index must not stop results from updating.
 		logError(error, { operation: 'evaluation.loadCandidates', metadata: { parentId } });
@@ -155,7 +172,11 @@ async function loadCandidates(
 	}
 }
 
-async function loadFromConsensusIndex(parentId: string, plan: CandidatePlan): Promise<Statement[]> {
+async function loadFromConsensusIndex(
+	parentId: string,
+	plan: CandidatePlan,
+	covered: ReadonlySet<string>,
+): Promise<Statement[]> {
 	const pageSize =
 		'top' in plan
 			? Math.max(plan.top * CANDIDATE_PAGE_MULTIPLIER, MIN_CANDIDATE_PAGE)
@@ -169,7 +190,7 @@ async function loadFromConsensusIndex(parentId: string, plan: CandidatePlan): Pr
 		const snapshot = await page.get();
 
 		fetched.push(...snapshot.docs.map((doc) => doc.data() as Statement));
-		const status = candidateStatus(fetched, plan, snapshot.size < pageSize);
+		const status = candidateStatus(fetched, plan, snapshot.size < pageSize, covered);
 		if (status === 'complete') return fetched.sort(byDocumentId);
 		if (status === 'readAll') return loadAllOptions(parentId);
 

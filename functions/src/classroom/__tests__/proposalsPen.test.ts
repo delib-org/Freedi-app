@@ -83,8 +83,8 @@ describe('classPostProposal with the pen', () => {
 		await expect(send(fake, 'a', 'p1')).rejects.toMatchObject({ reason: 'no-pen' });
 	});
 
-	it('refuses a student outside the Proposals step, pen or not (class pentest L-5)', async () => {
-		for (const step of ['tableTalk', 'allProposals', 'vote']) {
+	it('refuses a student at a step with no proposal box, pen or not (class pentest L-5)', async () => {
+		for (const step of ['tableTalk', 'vote']) {
 			const fake = seed({ writerUid: 'a' });
 			fake.seed(`statements/${MAIN}`, {
 				...fake.read(`statements/${MAIN}`),
@@ -93,6 +93,21 @@ describe('classPostProposal with the pen', () => {
 			await expect(send(fake, 'a', 'p1')).rejects.toMatchObject({ reason: 'not-writing' });
 			expect(fake.read('statements/p1')).toBeUndefined();
 		}
+	});
+
+	it('accepts a student at All proposals without the pen, once, whatever step the table was left at', async () => {
+		const fake = seed({ step: 'talk' });
+		fake.seed(`statements/${MAIN}`, {
+			...fake.read(`statements/${MAIN}`),
+			statementSettings: { lessonPlan: { steps: ['allProposals'], stepIndex: 0 } },
+		});
+		await expect(send(fake, 'a', 'p1')).resolves.toEqual({ ok: true, proposalId: 'p1' });
+		expect(fake.read('statements/p1')).toMatchObject({
+			creatorId: 'a',
+			classTable: { tableId: TABLE },
+		});
+		await expect(send(fake, 'a', 'p2')).rejects.toMatchObject({ reason: 'already-proposed' });
+		expect((fake.read(`classTables/${TABLE}`) as ClassTable).step).toBe('talk');
 	});
 
 	it('still lets the teacher write for a student at another step', async () => {

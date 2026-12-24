@@ -9,8 +9,8 @@ import { offersEntry } from '@/logic/enterDiscussion';
 import { canEditPreferences } from '@/logic/nextAction';
 import { isOneTopic } from '@/logic/steps';
 import { chosenCountOf, chosenTopicId, isSplitSession } from '@/logic/topicPicker';
-import { choiceOutcome, matesAtChosenTable, matesOfRunTable } from '@/logic/myTable';
-import type { ChoiceOutcome } from '@/logic/myTable';
+import { choiceOutcome, matesAtChosenTable, matesOfRunTable, tableLeadView } from '@/logic/myTable';
+import type { ChoiceOutcome, TableLeadView } from '@/logic/myTable';
 import { ParticipantFrame } from '@/components/ParticipantFrame';
 import type { ParticipantContext } from '@/components/ParticipantFrame';
 import { EnterDiscussion } from '@/components/EnterDiscussion';
@@ -30,6 +30,20 @@ interface Seat {
 	/** Everyone at the table, the person included. */
 	seatCount: number;
 	mates: string[];
+	/** Who leads this table; none in an older free session. */
+	lead?: TableLeadView;
+}
+
+function leadLine(lead: TableLeadView | undefined): m.Vnode | null {
+	if (!lead || lead.kind === 'none') return null;
+
+	return m(
+		'p.my-table__lead',
+		{ role: 'status', dir: 'auto' },
+		lead.kind === 'self'
+			? t('tableAssignment.myTable.youLead')
+			: t('tableAssignment.myTable.lead', { name: lead.name }),
+	);
 }
 
 function pill(outcome: ChoiceOutcome): m.Vnode | null {
@@ -78,6 +92,7 @@ function seatScreen(
 				? m('p.my-table__note', t('tableAssignment.myTable.outsideNote'))
 				: null,
 		]),
+		leadLine(seat.lead),
 		m(EventNote, { session }),
 		m(ExplanationLink, { session }),
 		matesCard(seat.mates),
@@ -269,6 +284,11 @@ const MyTableBody: m.ClosureComponent<{ context: ParticipantContext }> = (initia
 				outcome: split ? { kind: 'none' } : choiceOutcome(me.preferences, table.topicId),
 				seatCount: table.memberUids.length,
 				mates: matesOfRunTable(table.memberUids, uid, namesOnceReadable()),
+				lead: tableLeadView(table.memberUids, uid, namesOnceReadable(), {
+					uid,
+					registeredAt: me.registeredAt,
+					canLeadTable: me.canLeadTable,
+				}),
 			},
 			session,
 			offersEntry(session) ? m(EnterDiscussion, { sessionId }) : null,

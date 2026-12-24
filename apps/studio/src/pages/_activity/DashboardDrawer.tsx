@@ -29,6 +29,8 @@ export interface DashboardDrawerProps {
 	qId: string;
 	/** Where the live run view of this activity is (Join sessions only). The caller builds the path. */
 	runHref?: string;
+	/** Where the results of this activity are (any activity with answers). The caller builds the path. */
+	resultsHref?: string;
 	/** Full URL the survey setup page sends the consultant back to. */
 	returnTo: string;
 	/** Children of the top can be moved among their siblings; linked activities cannot. */
@@ -48,6 +50,7 @@ export interface DashboardDrawerProps {
 const DashboardDrawer: FC<DashboardDrawerProps> = ({
 	qId,
 	runHref,
+	resultsHref,
 	returnTo,
 	canReorder = true,
 	activity,
@@ -150,6 +153,7 @@ const DashboardDrawer: FC<DashboardDrawerProps> = ({
 			onMove={canReorder ? handleMove : undefined}
 			onArchive={() => onArchiveRequest(id)}
 			runHref={runHref}
+			resultsHref={resultsHref}
 			setupSurveyHref={setupSurveyHref}
 			nextScheduled={nextScheduled}
 			readOnly={!canManage}

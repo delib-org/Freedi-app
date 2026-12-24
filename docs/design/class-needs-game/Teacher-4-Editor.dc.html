@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מורה: תכנון המשחק</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Fredoka:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+.pg{box-sizing:border-box;width:1440px;background:#FBF6FA;color:#2A1F3D;font-family:'Assistant','Arial Hebrew',Arial,sans-serif;font-size:18px;line-height:1.5}
+.in{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:20px 48px 56px;display:flex;flex-direction:column;gap:30px}
+.f{font-family:'Fredoka','Rubik','Arial Hebrew',Arial,sans-serif}
+h1{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:44px;line-height:1.15}
+h2{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:600;font-size:24px}
+h3{margin:0;font-family:'Fredoka','Rubik',sans-serif;font-weight:700;font-size:24px;line-height:1.2}
+p{margin:0}
+.mut{color:#6B6079;font-size:16px}
+.card{box-sizing:border-box;background:#fff;border-radius:26px;box-shadow:0 2px 0 #EADFEA,0 14px 34px rgba(74,35,90,.09);padding:24px 26px}
+.row{display:flex;align-items:center;gap:16px}
+.col{display:flex;flex-direction:column;gap:12px}
+.bp,.bs,.bt,.bg{box-sizing:border-box;height:52px;padding:0 26px;border-radius:999px;font-family:'Fredoka','Assistant',sans-serif;font-size:19px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:0}
+.bp{background:#7B2D6E;color:#fff;box-shadow:0 4px 0 #4F1B45}
+.bg{background:linear-gradient(180deg,#FFE066,#FFB627);color:#4A1A00;box-shadow:0 4px 0 #C25E00}
+.bs{background:#fff;color:#2A1F3D;box-shadow:inset 0 0 0 2px #C9B8CF}
+.bt{background:transparent;color:#7B2D6E;padding:0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:#F4EAF2;color:#7B2D6E;font-size:15px;font-weight:700;white-space:nowrap}
+.ok{background:#DDF5E6;color:#17603A}.soft{background:#FFF1C9;color:#6B4A00}.gray{background:#EEEAF1;color:#5A5066}
+.tab{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:999px;font-size:19px;font-weight:600;color:#5A5066;border:0;background:transparent;font-family:'Fredoka','Assistant',sans-serif;cursor:pointer}
+.tab.on{background:#7B2D6E;color:#fff}
+.fld{box-sizing:border-box;width:100%;min-height:56px;padding:14px 18px;border:2px solid #D9CBDD;border-radius:18px;background:#fff;font-family:inherit;font-size:20px;color:#2A1F3D;resize:none}
+.lbl{font-size:16px;font-weight:700}
+.cover{position:relative;overflow:hidden;border-radius:20px;height:120px}
+.cA{background:linear-gradient(160deg,#1A0F55,#3B2CC4 60%,#5B7BFF)}
+.cB{background:linear-gradient(160deg,#0B5D4B,#17A27C 60%,#7BE0B0)}
+.cC{background:linear-gradient(160deg,#5A1F52,#A3408F 60%,#F08BC8)}
+.sky{color:#fff;background:radial-gradient(circle at 12% 9%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 70% 14%,#BFD4FF 0 1px,transparent 2px),radial-gradient(circle at 88% 40%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#170A45 0%,#2A1C8F 55%,#3F5BD8 100%)}
+.sq{box-sizing:border-box;width:44px;height:44px;border-radius:50%;border:0;background:#F4EAF2;color:#7B2D6E;font-size:24px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
+</style>
+</helmet>
+<main dir="rtl" lang="he" class="pg" style="min-height:940px">
+  <div class="in">
+<header class="row" style="padding-bottom:6px">
+      <span class="f" style="font-size:24px;font-weight:700;color:#7B2D6E">WizCol Class</span>
+      <nav class="row" style="gap:6px;margin-inline-start:24px;background:#fff;border-radius:999px;padding:5px;box-shadow:0 2px 0 #EADFEA" aria-label="ניווט ראשי"><button type="button" class="tab">משחקים</button><button type="button" class="tab on" aria-current="page">תכנון משחק</button></nav>
+      <span style="flex-grow:1"></span>
+      <span class="mut">שלום, [שם המורה]</span>
+      <button type="button" class="bt">התנתקות</button>
+    </header>
+    <div class="row" style="background:#FFF6D6;border:1px dashed #C9A227;border-radius:14px;padding:8px 16px;font-size:15px" role="group" aria-label="מתג של הלוח, לא של האפליקציה">
+      <span style="font-weight:700">מתג של הלוח בלבד:</span><span>אותו מסך לשני סוגי המשחק.</span><span style="flex-grow:1"></span>
+      <button type="button" class="{{kA}}" aria-pressed="{{isA}}" onClick="{{setA}}" style="height:38px;font-size:16px;box-shadow:none">צרכים מהתלמידים</button>
+      <button type="button" class="{{kB}}" aria-pressed="{{isB}}" onClick="{{setB}}" style="height:38px;font-size:16px;box-shadow:none">תפקידים ותקציב (בהמשך)</button>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="col" style="gap:2px"><span class="mut">{{kindName}}</span><h2 style="font-size:28px">{{planName}}</h2></div>
+      <div class="row" style="gap:8px" role="group" aria-label="הצעדים">
+        <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4">
+          <button type="button" onClick="{{tb.go}}" aria-current="{{tb.cur}}" class="f" style="height:52px;padding:0 20px 0 8px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:18px;font-weight:600;background:{{tb.bg}};color:{{tb.ink}};box-shadow:{{tb.sh}}"><span style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:{{tb.dot}};color:{{tb.dotInk}};font-weight:700">{{tb.mark}}</span>{{tb.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:stretch">
+      <section class="card col" style="gap:20px;padding:34px 38px;min-height:600px">
+
+        <sc-if value="{{t0}}" hint-placeholder-val="{{ true }}">
+          <h1 style="font-size:40px">על איזו שאלה הכיתה תשחק?</h1>
+          <p class="mut" style="font-size:18px">שאלה אמיתית מהחיים שלהם, שאין לה תשובה אחת.</p>
+          <textarea class="fld" rows="3" value="{{q}}" onChange="{{onQ}}" aria-label="השאלה" style="font-size:24px;font-family:'Fredoka','Assistant',sans-serif"></textarea>
+          <div class="col" style="gap:8px"><span class="lbl">צריכים רעיון? לוחצים ומשנים:</span>
+            <div class="row" style="flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ideas}}" as="id" hint-placeholder-count="3"><button type="button" class="bs" onClick="{{id.use}}" style="height:44px;font-size:17px;font-family:inherit">{{id.text}}</button></sc-for>
+            </div></div>
+        </sc-if>
+
+        <sc-if value="{{t1A}}" hint-placeholder-val="{{ false }}">
+          <h1 style="font-size:40px">מה שני הצדדים?</h1>
+          <p class="mut" style="font-size:18px">כל תלמיד יסמן כמה הוא קרוב לכל צד, ולפי זה נערבב את הקבוצות.</p>
+          <label class="col" style="gap:6px"><span class="lbl">השאלה שבוחרים בה צד</span><input class="fld" value="{{sideQ}}" onChange="{{onSideQ}}"></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+            <label class="col" style="gap:8px;padding:18px;border-radius:22px;background:#E6F7FF"><span class="row" style="gap:10px"><span style="width:34px;height:34px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><span class="lbl" style="font-size:19px">צד א׳ אומר</span></span><textarea class="fld" rows="2" value="{{sideA}}" onChange="{{onSideA}}"></textarea></label>
+            <label class="col" style="gap:8px;padding:18px;border-radius:22px;background:#FFF3D6"><span class="row" style="gap:10px"><span style="width:34px;height:34px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span><span class="lbl" style="font-size:19px">צד ב׳ אומר</span></span><textarea class="fld" rows="2" value="{{sideB}}" onChange="{{onSideB}}"></textarea></label>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{t1B}}" hint-placeholder-val="{{ false }}">
+          <h1 style="font-size:40px">מי התפקידים?</h1>
+          <p class="mut" style="font-size:18px">בכל קבוצה ישב נציג מכל תפקיד. כותבים סכום, ואנחנו מחשבים כמה זה לאדם (10 מיליון תושבים). המספרים כאן לדוגמה.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <sc-for list="{{roles}}" as="r" hint-placeholder-count="4">
+              <div class="col" style="gap:6px;padding:18px;border-radius:22px;background:{{r.bg}}">
+                <div class="f" style="font-size:22px;font-weight:700">{{r.name}}</div><div>{{r.need}}</div>
+                <div class="row" style="gap:10px;margin-top:4px"><span class="f" style="font-size:26px;font-weight:700">{{r.amount}}</span><span class="mut">מיליארד ש״ח</span><span class="chip" style="margin-inline-start:auto;background:#fff">{{r.per}} לאדם</span></div>
+              </div>
+            </sc-for>
+          </div>
+          <div class="row"><button type="button" class="bs">תפקיד נוסף</button><span class="mut">הבקשות: 250 מיליארד. התקציב: 220. יש יותר בקשות מכסף, וזה המשחק.</span></div>
+        </sc-if>
+
+        <sc-if value="{{t2}}" hint-placeholder-val="{{ false }}">
+          <h1 style="font-size:40px">איזה סרטון פותח את המשחק?</h1>
+          <p class="mut" style="font-size:18px">סרטון קצר שמציג את הסיפור. אפשר גם שניים, אחד לכל צד.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+            <div class="col" style="align-items:center;justify-content:center;gap:10px;height:220px;border-radius:24px;border:3px dashed #B99BCF;background:#FBF3FA;text-align:center"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#7B2D6E"/><path d="M23 18l15 10-15 10z" fill="#fff"/></svg><div class="f" style="font-size:22px;font-weight:600">גוררים לכאן סרטון</div><div class="mut">או מדביקים קישור מיוטיוב</div></div>
+            <div class="col" style="align-items:center;justify-content:center;gap:10px;height:220px;border-radius:24px;border:3px dashed #E3D2E0;text-align:center;color:#6B6079"><div class="f" style="font-size:20px;font-weight:600">סרטון שני</div><div class="mut">רק אם רוצים</div></div>
+          </div>
+          <p class="mut">אין סרטון עכשיו? ממשיכים הלאה, ומוסיפים לפני שמשחקים.</p>
+        </sc-if>
+
+        <sc-if value="{{t3}}" hint-placeholder-val="{{ false }}">
+          <h1 style="font-size:40px">הזמנים כבר מוכנים</h1>
+          <div class="row" style="gap:14px"><span class="f" style="font-size:44px;font-weight:700;color:{{fitInk}}">{{total}}</span><span style="font-size:20px;font-weight:600;color:{{fitInk}}">{{fitText}}</span><button type="button" class="bt" style="margin-inline-start:auto" onClick="{{reset}}">חזרה לזמנים המוצעים</button></div>
+          <div class="row" style="gap:4px;height:64px" role="group" aria-label="שלבי המשחק לפי אורך">
+            <sc-for list="{{steps}}" as="st" hint-placeholder-count="9">
+              <button type="button" onClick="{{st.pick}}" aria-label="{{st.aria}}" aria-pressed="{{st.on}}" class="f" style="flex:{{st.flex}};min-width:34px;height:{{st.h}};border:0;border-radius:14px;cursor:pointer;background:{{st.bg}};color:#fff;font-size:20px;font-weight:700;box-shadow:{{st.sh}}">{{st.no}}</button>
+            </sc-for>
+          </div>
+          <div class="col" style="padding:18px 22px;border-radius:22px;background:#F7F0F6;gap:12px">
+            <div class="row"><div style="flex:1"><div class="f" style="font-size:24px;font-weight:700">שלב {{selNo}}: {{selName}}</div><div class="mut">{{selNote}}</div></div><span class="f" dir="ltr" style="font-size:32px;font-weight:700">{{selLen}}</span></div>
+            <sc-for list="{{parts}}" as="pt" hint-placeholder-count="2">
+              <div class="row" style="background:#fff;border-radius:18px;padding:12px 16px;gap:14px">
+                <div style="flex:1"><div style="font-weight:700;font-size:19px">{{pt.name}}</div><div class="mut">{{pt.note}}</div></div>
+                <button type="button" class="sq" onClick="{{pt.less}}" aria-label="{{pt.lessAria}}">−</button>
+                <span class="f" dir="ltr" style="width:74px;text-align:center;font-size:28px;font-weight:700">{{pt.len}}</span>
+                <button type="button" class="sq" onClick="{{pt.more}}" aria-label="{{pt.moreAria}}">+</button>
+              </div>
+            </sc-for>
+          </div>
+          <div class="row" style="gap:12px;flex-wrap:wrap"><span class="lbl">כללים, אפשר להשאיר כך:</span><span class="chip">{{rule1}}</span><span class="chip">{{rule2}}</span><span class="chip">יעד הכיתה: 80%</span><button type="button" class="bt">שינוי</button></div>
+          <div class="row" style="padding:14px 18px;border-radius:18px;background:#FFF1C9;color:#6B4A00;gap:12px"><span style="flex:1"><b>כמעט מוכן.</b> כדי לשחק עם כיתה חסר עוד סרטון פתיחה, בצעד 3.</span><button type="button" class="bs" onClick="{{toVideo}}" style="height:44px;font-size:17px">מוסיפים סרטון</button></div>
+        </sc-if>
+
+        <div class="row" style="margin-top:auto;padding-top:10px">
+          <button type="button" class="bs" onClick="{{prev}}" disabled="{{isFirst}}" style="opacity:{{prevOp}}">הקודם</button>
+          <button type="button" class="bs" aria-label="שמירה וסיום, חזרה לתכנון משחק">שמירה וסיום</button>
+          <span class="mut" style="margin-inline:auto;white-space:nowrap;font-size:15px">{{hint}}</span>
+          <button type="button" class="bg" onClick="{{next}}" style="height:60px;font-size:21px;padding:0 28px">{{nextLabel}}</button>
+        </div>
+      </section>
+
+      <aside class="col" style="gap:10px;align-items:center" aria-label="כך התלמידים יראו את זה">
+        <span class="chip">כך התלמידים יראו את זה</span>
+        <div class="sky" style="box-sizing:border-box;width:330px;height:600px;border-radius:44px;border:8px solid #120B38;padding:26px 20px;display:flex;flex-direction:column;gap:14px;font-family:'Fredoka','Assistant',sans-serif">
+          <div class="row" style="justify-content:space-between;font-size:15px;color:#BFD4FF"><span>{{pvTitle}}</span><span dir="ltr">{{pvClock}}</span></div>
+          <sc-if value="{{pv0}}" hint-placeholder-val="{{ true }}">
+            <div style="background:linear-gradient(180deg,#fff,#E6E3FF);color:#1E1560;border-radius:24px;padding:20px;box-shadow:0 5px 0 #6F66D9;margin-top:30px"><div style="font-size:15px;color:#4B4580">השאלה של היום</div><div style="font-size:25px;font-weight:700;line-height:1.3">{{q}}</div></div>
+            <div style="text-align:center;font-size:17px;color:#DDE6FF">הביטו במסך: הסרטון מתחיל</div>
+          </sc-if>
+          <sc-if value="{{pv1A}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:23px;font-weight:700;line-height:1.25;text-align:center;margin-top:8px">{{sideQ}}</div>
+            <div class="row" style="gap:10px;background:rgba(255,255,255,.12);border-radius:20px;padding:14px"><span style="width:36px;height:36px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><div><div style="font-weight:700">צד א׳</div><div style="font-size:16px">{{sideA}}</div></div></div>
+            <div class="row" style="gap:10px;background:rgba(255,255,255,.12);border-radius:20px;padding:14px"><span style="width:36px;height:36px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span><div><div style="font-weight:700">צד ב׳</div><div style="font-size:16px">{{sideB}}</div></div></div>
+            <div class="row" style="justify-content:space-between;background:rgba(10,5,50,.5);border-radius:999px;padding:12px 18px;margin-top:auto"><span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#D4FAFF 0%,#2FC8FF 48%,#1267D6 100%);box-shadow:0 0 12px rgba(47,200,255,.7)" aria-hidden="true"></span><span style="width:12px;height:12px;border-radius:50%;background:#8FA3E8"></span><span style="width:34px;height:34px;border-radius:50%;background:#FFD23F;box-shadow:0 0 0 5px rgba(255,210,63,.3)"></span><span style="width:12px;height:12px;border-radius:50%;background:#8FA3E8"></span><span style="width:22px;height:22px;border-radius:22%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#FFF3C4 0%,#FFC23F 50%,#E8830C 100%);box-shadow:0 0 12px rgba(255,165,31,.7)" aria-hidden="true"></span></div>
+            <div class="bg" style="height:54px;cursor:default">אישור</div>
+          </sc-if>
+          <sc-if value="{{pv1B}}" hint-placeholder-val="{{ false }}">
+            <div style="text-align:center;font-size:17px;color:#DDE6FF;margin-top:10px">התפקיד שלך</div>
+            <div style="background:linear-gradient(180deg,#FFE066,#FFB627);color:#4A1A00;border-radius:24px;padding:22px;box-shadow:0 5px 0 #C25E00;text-align:center"><div style="font-size:30px;font-weight:700">משרד הבריאות</div><div style="font-size:17px">לקצר תורים ולהוסיף מיטות</div><div style="font-size:44px;font-weight:700;margin-top:10px">40 מיליארד</div><div style="font-size:19px;font-weight:600">4,000 ש״ח לאדם בשנה</div></div>
+            <div style="text-align:center;font-size:16px;color:#DDE6FF">בקבוצה שלך: נציג מכל תפקיד</div>
+          </sc-if>
+          <sc-if value="{{pv2}}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top:60px;text-align:center"><svg width="90" height="90" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="rgba(255,255,255,.16)"/><path d="M23 18l15 10-15 10z" fill="#fff"/></svg><div style="font-size:26px;font-weight:700;margin-top:12px">הביטו במסך</div><div style="font-size:17px;color:#DDE6FF">הסרטון מוקרן לכל הכיתה</div></div>
+          </sc-if>
+          <sc-if value="{{pv3}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:21px;font-weight:700;text-align:center;margin-top:10px">{{selName}}</div>
+            <sc-for list="{{pvParts}}" as="pp" hint-placeholder-count="2">
+              <div style="background:{{pp.bg}};color:{{pp.ink}};border-radius:24px;padding:16px 20px;box-shadow:{{pp.sh}};text-align:center"><div style="font-size:17px;font-weight:600">{{pp.title}}</div><div dir="ltr" style="font-size:52px;font-weight:700;line-height:1.1">{{pp.len}}</div><div style="font-size:15px">{{pp.sub}}</div></div>
+            </sc-for>
+            <div style="text-align:center;font-size:16px;color:#DDE6FF">{{pvNote}}</div>
+          </sc-if>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  state = { kind: "A", tab: 0, sel: 4, speak: 60, secs: [120, 240, 90, 120, 90, 150, 480, 300, 300],
+    q: "איך מחלקים את המגרש בהפסקה כך שגם שכבת ז׳ וגם שכבת ח׳ ייהנו ממנו?",
+    sideQ: "מי צריך לקבל את המגרש בהפסקה?", sideA: "מי שמגיע ראשון, משחק", sideB: "תורנות קבועה לכל שכבה" };
+  renderVals() {
+    const s = this.state, A = s.kind === "A", tab = s.tab, BASE = [120, 240, 90, 120, 90, 150, 480, 300, 300];
+    const fmt = (x) => Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0");
+    const mins = (x) => String(Math.round(x / 6) / 10);
+    const namesA = ["מצטרפים", "סרטון פתיחה", "בוחרים צד", "מתיישבים בקבוצות", "צרכים", "בוחרים 3 צרכים מתוך 10", "הצעת הקבוצה", "משווים הצעות", "תוצאות ושיחה"];
+    const namesB = ["מצטרפים", "סרטון פתיחה", "מקבלים תפקיד", "מתיישבים בקבוצות", "צרכי התפקידים", "בוחרים 3 צרכים", "מחלקים את התקציב", "משווים הצעות", "תוצאות ושיחה"];
+    const names = A ? namesA : namesB, size = A ? 3 : 4, talk = size * s.speak;
+    const full = s.secs.map((x, i) => (i === 4 || i === 6) ? x + talk : x);
+    const sum = full.reduce((a, b) => a + b, 0), m = sum / 60, fit = m >= 35 && m <= 40;
+    const COL = ["#8E7CC3", "#5B7BFF", "#2FA8E0", "#17A27C", "#E8830C", "#D9569A", "#7B2D6E", "#3B2CC4", "#C2700F"];
+    const bump = (i, d) => () => this.setState({ secs: s.secs.map((x, j) => j === i ? Math.max(30, x + d) : x) });
+    const steps = full.map((x, i) => ({ no: i + 1, flex: String(x), bg: COL[i], on: i === s.sel,
+      h: i === s.sel ? "64px" : "50px", sh: i === s.sel ? "0 0 0 4px #FFD23F" : "none",
+      aria: "שלב " + (i + 1) + ": " + names[i] + ", " + fmt(x), pick: () => this.setState({ sel: i }) }));
+    const round = s.sel === 4 || s.sel === 6;
+    const writeName = s.sel === 4 ? "זמן לכתוב את הצורך" : (A ? "זמן לכתוב את ההצעה יחד" : "זמן לחלק את התקציב יחד");
+    const part = (name, note, len, less, more) => ({ name, note, len: fmt(len), less, more, lessAria: "פחות: " + name, moreAria: "יותר: " + name });
+    const speakSet = (d) => () => this.setState({ speak: Math.max(30, Math.min(180, s.speak + d)) });
+    const parts = round ? [
+      part("זמן דיבור לכל תלמיד", size + " תלמידים בקבוצה, אז הסבב כולו " + fmt(talk) + ". אותו זמן גם בשלב " + (s.sel === 4 ? 7 : 5) + ".", s.speak, speakSet(-15), speakSet(15)),
+      part(writeName, s.sel === 4 ? "כל תלמיד כותב לבד, בטלפון שלו." : "כותב אחד, כולם רואים ומציעים.", s.secs[s.sel], bump(s.sel, -30), bump(s.sel, 30))
+    ] : [part("אורך השלב", s.sel === 1 ? "כדאי שיתאים לאורך הסרטון." : "לוחצים על שלב אחר בפס כדי לשנות אותו.", s.secs[s.sel], bump(s.sel, -30), bump(s.sel, 30))];
+    const W = { bg: "linear-gradient(180deg,#fff,#E6E3FF)", ink: "#1E1560", sh: "0 5px 0 #6F66D9" }, G = { bg: "linear-gradient(180deg,#FFE066,#FFB627)", ink: "#4A1A00", sh: "0 5px 0 #C25E00" };
+    const pvParts = round ? [
+      { ...G, title: "התור שלך לדבר", len: fmt(s.speak), sub: "שעון אישי. אף אחד לא קוטע." },
+      { ...W, title: s.sel === 4 ? "ואז כותבים צורך" : "ואז כותבים יחד", len: fmt(s.secs[s.sel]), sub: s.sel === 4 ? "כל אחד בטלפון שלו" : "הצעה אחת לקבוצה" }
+    ] : [{ ...W, title: "נשארו", len: fmt(full[s.sel]), sub: "" }];
+    const tabNames = ["השאלה", A ? "הצדדים" : "התפקידים", "סרטון", "זמנים"];
+    const done = [true, true, false, true];
+    const tabs = tabNames.map((name, i) => ({ cur: i === tab ? "step" : "false", go: () => this.setState({ tab: i }),
+      bg: i === tab ? "#7B2D6E" : "#FFFFFF", ink: i === tab ? "#FFFFFF" : "#2A1F3D", sh: i === tab ? "0 4px 0 #4F1B45" : "0 2px 0 #EADFEA",
+      dot: i === tab ? "#FFD23F" : (done[i] ? "#DDF5E6" : "#F4EAF2"), dotInk: i === tab ? "#4A1A00" : (done[i] ? "#17603A" : "#7B2D6E"),
+      mark: String(i + 1), name: done[i] ? name : name + " · חסר" }));
+    const ideas = ["איך מחלקים את המגרש בהפסקה?", "מה עושים עם הטלפונים בזמן שיעור?", "לאן נוסעים בטיול השנתי?"].map((text) => ({ text, use: () => this.setState({ q: text }) }));
+    const RB = ["#E6F7FF", "#FFE9E4", "#EAF7E6", "#FFF3D6"];
+    const roles = [["משרד הבריאות", "לקצר תורים ולהוסיף מיטות", 40], ["משרד הביטחון", "לשמור על כוח אדם וציוד", 100], ["משרד החינוך", "להקטין כיתות", 80], ["משק בית שמשלם מיסים", "לשלם פחות מס ולסגור את החודש", 30]]
+      .map(([name, need, amount], i) => ({ name, need, amount: String(amount), per: (amount * 100).toLocaleString("en-US") + " ש״ח", bg: RB[i] }));
+    return {
+      isA: A, isB: !A, kA: A ? "bp" : "bs", kB: A ? "bs" : "bp",
+      setA: () => this.setState({ kind: "A" }), setB: () => this.setState({ kind: "B" }),
+      planName: A ? "מגרש אחד, שתי שכבות" : "יוקר המחיה: מחלקים את התקציב", kindName: A ? "צרכים מהתלמידים" : "תפקידים ותקציב",
+      tabs, t0: tab === 0, t1A: tab === 1 && A, t1B: tab === 1 && !A, t2: tab === 2, t3: tab === 3,
+      pv0: tab === 0, pv1A: tab === 1 && A, pv1B: tab === 1 && !A, pv2: tab === 2, pv3: tab === 3,
+      pvTitle: ["סרטון פתיחה", A ? "בוחרים צד" : "מקבלים תפקיד", "סרטון פתיחה", "שלב " + (s.sel + 1) + " מתוך 9"][tab], pvClock: tab === 3 ? fmt(full[s.sel]) : "1:30",
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }), ideas,
+      sideQ: s.sideQ, onSideQ: (e) => this.setState({ sideQ: e.target.value }),
+      sideA: s.sideA, onSideA: (e) => this.setState({ sideA: e.target.value }),
+      sideB: s.sideB, onSideB: (e) => this.setState({ sideB: e.target.value }),
+      roles, steps, reset: () => this.setState({ secs: BASE }),
+      total: mins(sum) + " דקות", fitInk: fit ? "#17603A" : "#8A4A12",
+      fitText: fit ? "נכנס בדיוק לשיעור" : (m > 40 ? "קצת ארוך לשיעור של 40 דקות" : "קצר משיעור, יש מקום להוסיף"),
+      selNo: s.sel + 1, selName: names[s.sel], selLen: fmt(full[s.sel]),
+      selNote: round ? "קודם כל אחד מדבר, ואז כותבים. סך הכול:" : "סך הכול:",
+      parts, pvParts, pvNote: round ? "השעון עובר לבד מתלמיד לתלמיד, ואז לכתיבה." : "השעון מופיע בכל טלפון ועל המסך. בסוף הזמן עוברים לבד לשלב הבא.",
+      rule1: A ? "3 תלמידים בקבוצה" : "4 תלמידים בקבוצה", rule2: A ? "עד 45 מילים להצעה" : "תקציב: 220 מיליארד",
+      isFirst: tab === 0, prevOp: tab === 0 ? "0.4" : "1", prev: () => this.setState({ tab: Math.max(0, tab - 1) }),
+      next: () => this.setState({ tab: Math.min(3, tab + 1) }),
+      nextLabel: tab === 3 ? "משחק עם כיתה" : "הבא",
+      hint: "צעד " + (tab + 1) + " מתוך 4", toVideo: () => this.setState({ tab: 2 })
+    };
+  }
+}
+</script>
+</body>
+</html>

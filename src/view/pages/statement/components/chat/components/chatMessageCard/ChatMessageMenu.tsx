@@ -12,6 +12,7 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useRouteTargets } from '@/controllers/statementRouter/useRouteTargets';
 import Menu from '@/view/components/menu/Menu';
 import MenuOption from '@/view/components/menu/MenuOption';
+import AnswerFollowRow from '@/view/components/notifications/AnswerFollowRow';
 import RoutePicker from '@/view/components/statementRouter/RoutePicker/RoutePicker';
 import { Statement, StatementType } from '@freedi/shared-types';
 import { logError } from '@/utils/errorHandling';
@@ -71,6 +72,9 @@ const ChatMessageMenu: FC<ChatMessageMenuProps> = ({
 				isCardMenu={true}
 				isChatMenu={true}
 			>
+				{isAuthorized && isOption && (
+					<AnswerFollowRow answer={statement} onLeave={() => setIsCardMenuOpen(false)} />
+				)}
 				{isAuthorized && (
 					<MenuOption
 						label={t('Edit Text')}

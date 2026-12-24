@@ -71,8 +71,12 @@ export async function loadMain(db: Firestore, mainId: string): Promise<Statement
 	return main;
 }
 
-function isCreatorOf(main: Statement, uid: string): boolean {
-	return main.creatorId === uid || main.creator?.uid === uid;
+/**
+ * True when `uid` made the lesson. Only `creatorId` counts: the `creator` map is what the
+ * lesson shows, not who holds it (Trello nByIxR1y).
+ */
+export function isCreatorOf(main: Statement, uid: string): boolean {
+	return main.creatorId === uid;
 }
 
 function hasAdminRole(sub: { exists: boolean; data: () => unknown }): boolean {

@@ -8,8 +8,10 @@ export const ALLOWED_ORIGINS = [
 	'https://wizcol-app.web.app',
 	'https://wizcol-app.firebaseapp.com',
 	// Production — per-app hosting targets (see .firebaserc)
+	'https://join.wizcol.com',
 	'https://wizcol-join.web.app',
 	'https://wizcol-join.firebaseapp.com',
+	'https://mc.wizcol.com',
 	'https://sign-wizcol.web.app',
 	'https://sign.wizcol.com',
 	'https://sign-wizcol.firebaseapp.com',

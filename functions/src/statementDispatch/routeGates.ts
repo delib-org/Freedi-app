@@ -1,5 +1,6 @@
 import { Statement, StatementType } from '@freedi/shared-types';
 import { computeMembershipEvents } from '../engagement/joinForm/joinSheetMath';
+import { becameContainer } from '../utils/nearestContainer';
 
 /**
  * Pure checks deciding which handlers a statement write reaches.
@@ -74,4 +75,6 @@ export const STATEMENT_GATES = {
 		Boolean(after?.questionSettings?.massConsensusSurveyId) &&
 		before?.statementSettings?.questionStatus !== after?.statementSettings?.questionStatus,
 	onVoteUpdate: ({ after }: StatementChange) => Boolean(after?.evidence),
+	onStatementBecameContainer: ({ before, after }: StatementChange) =>
+		becameContainer(before, after),
 } satisfies Record<string, StatementGate>;

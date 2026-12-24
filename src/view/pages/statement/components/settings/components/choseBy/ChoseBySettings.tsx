@@ -10,6 +10,7 @@ import { CutoffBy, ResultsBy, Statement } from '@freedi/shared-types';
 import { updateResultSettingsToDB } from '@/controllers/db/statements/setResultSettings';
 import { statementSelector } from '@/redux/statements/statementsSlice';
 import SectionTitle from '../sectionTitle/SectionTitle';
+import { CONCEPT_ICONS } from '@/view/components/icons/conceptIcons';
 import { formatRangeValue, getRangeConfig, toDisplayValue } from './resultsRangeConfig';
 
 interface RangeProps {
@@ -90,44 +91,44 @@ const ChoseBySettings: FC<StatementSettingsProps> = ({ statement: _statement }) 
 
 	return (
 		<div className={styles.choseBy}>
-			<SectionTitle title={t('Options Selection Criteria')} />
+			<SectionTitle title={t('Top answers')} icon={CONCEPT_ICONS.topAnswers} />
 			<section>
-				<h3 className="title">{t('How to evaluate and select top options')}</h3>
+				<h3 className="title">{t('Score answers by')}</h3>
 				<RadioButtonWithLabel
 					id={ResultsBy.consensus}
 					name="resultsBy"
-					labelText={t('By Consensus')}
+					labelText={t('Agreement score')}
 					checked={resultsSettings?.resultsBy === ResultsBy.consensus}
 					onChange={handleEvaluationChange}
 				/>
 				<RadioButtonWithLabel
 					id={ResultsBy.mostLiked}
 					name="resultsBy"
-					labelText={t('By most liked')}
+					labelText={t('Most liked')}
 					checked={resultsSettings?.resultsBy === ResultsBy.mostLiked}
 					onChange={handleEvaluationChange}
 				/>
 				<RadioButtonWithLabel
 					id={ResultsBy.averageLikesDislikes}
 					name="resultsBy"
-					labelText={t('By sum liked - disliked')}
+					labelText={t('Liked minus disliked')}
 					checked={resultsSettings?.resultsBy === ResultsBy.averageLikesDislikes}
 					onChange={handleEvaluationChange}
 				/>
 			</section>
 			<section>
-				<h3 className="title">{t('Method of selecting leading options')}</h3>
+				<h3 className="title">{t('Which answers count as top')}</h3>
 				<RadioButtonWithLabel
 					id={CutoffBy.topOptions}
 					name="cutoffBy"
-					labelText={`${t('Top results')}`}
+					labelText={t('The top few')}
 					checked={resultsSettings.cutoffBy === CutoffBy.topOptions}
 					onChange={handleCutoffChange}
 				/>
 				<RadioButtonWithLabel
 					id={CutoffBy.aboveThreshold}
 					name="cutoffBy"
-					labelText={`${t('Above specific value')}`}
+					labelText={t('Above a score')}
 					checked={resultsSettings.cutoffBy === CutoffBy.aboveThreshold}
 					onChange={handleCutoffChange}
 				/>
@@ -164,7 +165,7 @@ function TopOptionsRange({ statement: statement, handleRangeChange }: ComponentR
 	return (
 		<>
 			<div className="title">
-				{t('Top options to be selected')}: {value}
+				{t('Number of answers')}: {value}
 			</div>
 			<div className={styles.range}>
 				<span>{rangeProps.minValue}</span>
@@ -200,7 +201,7 @@ function AboveThresholdRange({ statement, handleRangeChange }: ComponentRangePro
 	return (
 		<>
 			<div className="title">
-				{t('The score to be considered as a top option')}: {formatDisplayValue(displayValue)}
+				{t('Minimum score')}: {formatDisplayValue(displayValue)}
 			</div>
 			<div className={styles.range}>
 				<span>{formatDisplayValue(rangeConfig.min)}</span>

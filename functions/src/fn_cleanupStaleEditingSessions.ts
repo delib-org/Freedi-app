@@ -34,7 +34,6 @@ export const fn_cleanupStaleEditingSessions = onSchedule(
 		schedule: '*/15 * * * *', // Every 15 minutes
 		timeZone: 'UTC',
 		retryCount: 3,
-		memory: '256MiB',
 	},
 	async (): Promise<void> => {
 		try {
@@ -171,37 +170,32 @@ interface CleanupSessionData {
  * Helper function to manually cleanup a specific session
  * Useful for admin tools or testing
  */
-export const cleanupSession = onCall(
-	{
-		memory: '256MiB',
-	},
-	async (request: CallableRequest<CleanupSessionData>) => {
-		const { sessionId } = request.data;
+export const cleanupSession = onCall({}, async (request: CallableRequest<CleanupSessionData>) => {
+	const { sessionId } = request.data;
 
-		if (!request.auth) {
-			throw new HttpsError('unauthenticated', 'User must be authenticated');
-		}
+	if (!request.auth) {
+		throw new HttpsError('unauthenticated', 'User must be authenticated');
+	}
 
-		if (!sessionId) {
-			throw new HttpsError('invalid-argument', 'sessionId is required');
-		}
+	if (!sessionId) {
+		throw new HttpsError('invalid-argument', 'sessionId is required');
+	}
 
-		try {
-			const sessionsRef = rtdb.ref('liveEditing/sessions');
-			await sessionsRef.child(sessionId).remove();
+	try {
+		const sessionsRef = rtdb.ref('liveEditing/sessions');
+		await sessionsRef.child(sessionId).remove();
 
-			logger.info('[cleanupSession] Manually cleaned up session', {
-				sessionId,
-				userId: request.auth.uid,
-			});
+		logger.info('[cleanupSession] Manually cleaned up session', {
+			sessionId,
+			userId: request.auth.uid,
+		});
 
-			return { success: true, sessionId };
-		} catch (error) {
-			logger.error('[cleanupSession] Error', error, { sessionId });
-			throw new HttpsError('internal', 'Failed to cleanup session');
-		}
-	},
-);
+		return { success: true, sessionId };
+	} catch (error) {
+		logger.error('[cleanupSession] Error', error, { sessionId });
+		throw new HttpsError('internal', 'Failed to cleanup session');
+	}
+});
 
 interface CleanupDocumentSessionsData {
 	documentId: string;
@@ -212,9 +206,7 @@ interface CleanupDocumentSessionsData {
  * Useful when a document is deleted
  */
 export const cleanupDocumentSessions = onCall(
-	{
-		memory: '256MiB',
-	},
+	{},
 	async (request: CallableRequest<CleanupDocumentSessionsData>) => {
 		const { documentId } = request.data;
 

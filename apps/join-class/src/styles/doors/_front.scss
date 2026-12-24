@@ -1,0 +1,212 @@
+// -----------------------------------------------------------------------------
+// The front door (/): the sign, the student's door (the class code, the page's
+// one main action) and the teacher's door. On a phone the teacher's door stands
+// on the ground at the foot of the sky; on a wide or a low screen it moves to
+// the top corner, where a sign-in is looked for, and the ground stays as scenery.
+// -----------------------------------------------------------------------------
+@use '../night/mixins' as *;
+
+.front-door {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--space-md), 1fr) auto auto minmax(var(--space-lg), 1.4fr) auto auto;
+  justify-items: center;
+  row-gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.front-door > .door-sign {
+  grid-row: 2;
+}
+
+// ---- the student's door -----------------------------------------------------------
+.front-door__student {
+  position: relative;
+  grid-row: 3;
+  display: grid;
+  row-gap: var(--space-md);
+  inline-size: min(100% - 2 * var(--space-md), var(--doors-column));
+  margin-block-start: var(--space-lg);
+}
+
+.front-door__ask {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.front-door__student > .door__enter {
+  margin-block-start: var(--space-xs);
+}
+
+#{$night} .front-door__ask {
+  font-size: clamp(1.375rem, 7vw, 2rem);
+  @include on-sky(var(--night-text-shadow-strong));
+}
+
+// Clear of the two tabs that float at the screen's edges, on the narrowest phone too.
+.front-door .door__error {
+  padding-inline: var(--space-lg);
+  text-wrap: balance;
+}
+
+#{$night} .front-door .door__error-title {
+  font-size: 1.125rem;
+  text-shadow: var(--night-text-shadow);
+}
+
+#{$night} .front-door .door__error-body {
+  font-size: 1rem;
+  color: var(--night-on-sky);
+}
+
+// ---- the teacher's door -----------------------------------------------------------
+.front-door__teacher {
+  position: relative;
+  grid-row: 6;
+  display: grid;
+  justify-items: center;
+  inline-size: 100%;
+  padding: var(--space-sm) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--paper-line);
+}
+
+.front-door__start {
+  inline-size: min(100%, var(--doors-column));
+  min-block-size: 56px;
+  font-size: var(--font-size-lg);
+  text-decoration: none;
+}
+
+.front-door__teacher-mark {
+  flex: none;
+  inline-size: 26px;
+  block-size: 26px;
+  fill: currentColor;
+}
+
+// The ridge and the ground under it.
+#{$night} .front-door::after {
+  content: '';
+  grid-row: 5;
+  inline-size: 100%;
+  block-size: var(--doors-ridge-height);
+  background: var(--night-ridge-image) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+#{$night} .front-door__teacher {
+  border: 0;
+  background: var(--night-ground);
+}
+
+#{$night} .front-door__start {
+  font-size: 1.25rem;
+}
+
+// ---- wide, or low and wide (a phone on its side): the teacher's door in the corner --
+@mixin teacher-in-corner {
+  .front-door__teacher {
+    // An absolute grid child with a grid line is placed inside that area; `auto` gives it the page.
+    grid-area: auto;
+    position: absolute;
+    inset-block-start: var(--space-md);
+    inset-inline-end: var(--space-lg);
+    inline-size: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  #{$night} .front-door__teacher {
+    background: transparent;
+  }
+
+  .front-door__start {
+    inline-size: auto;
+    padding-inline: var(--space-lg);
+  }
+}
+
+@media (min-width: 900px) {
+  @include teacher-in-corner;
+
+  .front-door__student {
+    row-gap: var(--space-lg);
+    margin-block-start: var(--space-xl);
+  }
+
+  .front-door .code-box {
+    --tile-gap: 12px;
+    --tile-height: 84px;
+    --tile-digit: 2.75rem;
+  }
+
+  #{$night} .front-door__ask {
+    font-size: 2.25rem;
+  }
+
+  // No ground zone under the ridge here: the long ridge is the foot of the page.
+  #{$night} .front-door::after {
+    background-image: var(--doors-ridge-wide);
+  }
+}
+
+// A phone on its side: the sign beside the code, nothing to scroll.
+@media (max-height: 520px) and (min-width: 560px) {
+  @include teacher-in-corner;
+
+  .front-door {
+    grid-template-columns: auto minmax(0, var(--doors-column));
+    grid-template-rows: minmax(var(--space-sm), 1fr) auto minmax(var(--space-sm), 1fr);
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--space-xl);
+  }
+
+  .front-door > .door-sign,
+  .front-door__student {
+    grid-row: 2;
+  }
+
+  .front-door__student {
+    inline-size: 100%;
+    margin-block-start: var(--space-xl);
+    row-gap: var(--space-sm);
+  }
+
+  .front-door .code-box {
+    --tile-height: 64px;
+  }
+
+  #{$night} .front-door::after {
+    display: none;
+  }
+}
+
+// A short phone: the sign gives its room to the two doors.
+@media (max-height: 620px) and (max-width: 559px) {
+  .front-door {
+    --doors-sign-width: 132px;
+  }
+
+  .front-door__student {
+    row-gap: var(--space-sm);
+    margin-block-start: var(--space-md);
+  }
+
+  #{$night} .front-door::after {
+    block-size: 32px;
+  }
+
+  // No open sky is left between the two doors for it.
+  #{$night} .front-door .door-sky__orb--5 {
+    display: none;
+  }
+
+  .front-door__teacher {
+    padding-block-end: calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+  }
+}

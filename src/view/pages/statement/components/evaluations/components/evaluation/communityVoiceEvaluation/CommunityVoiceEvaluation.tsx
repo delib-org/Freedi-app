@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+import { FC, ReactNode, useState, useEffect } from 'react';
 import styles from './CommunityVoiceEvaluation.module.scss';
 import { communityVoiceOptions, CommunityVoiceOption } from './CommunityVoiceEvaluationModel';
 import { setEvaluationToDB } from '@/controllers/db/evaluation/setEvaluation';
@@ -15,6 +15,7 @@ import { ResultsStrip } from '@/view/components/atomic/molecules/ResultsStrip';
 import { EvaluationCircle, EvaluationCircleRow } from '../shared/EvaluationCircle';
 import type { EvaluationVariant } from '../Evaluation';
 import ScoreRevealHint from '../shared/ScoreRevealHint';
+import CardEvaluationLayout from '../shared/CardEvaluationLayout';
 import { useCardAnswerScoreGate } from '../../../../questionScreen/useAnswerScoreGate';
 
 interface CommunityVoiceEvaluationProps {
@@ -22,12 +23,18 @@ interface CommunityVoiceEvaluationProps {
 	enableEvaluation?: boolean;
 	/** 'card' = Join's look: centered filled circles, results as chips. */
 	variant?: EvaluationVariant;
+	/** Footer layout (card only): see CardEvaluationLayout. */
+	compact?: boolean;
+	/** With `compact`: the host's action row; the caller must not render it again. */
+	footerSlot?: ReactNode;
 }
 
 const CommunityVoiceEvaluation: FC<CommunityVoiceEvaluationProps> = ({
 	statement,
 	enableEvaluation = true,
 	variant = 'default',
+	compact = false,
+	footerSlot,
 }) => {
 	const { learning, t } = useUserConfig();
 
@@ -43,23 +50,30 @@ const CommunityVoiceEvaluation: FC<CommunityVoiceEvaluationProps> = ({
 
 	if (isCard) {
 		return (
-			<div className={styles.cardEvaluation}>
-				<EvaluationCircleRow hasSelection={Boolean(evaluationScore)} label={t('Rating scale')}>
-					{communityVoiceOptions.map((option) => (
-						<VoiceOptionButton
-							key={option.id}
-							option={option}
-							evaluationScore={evaluationScore}
-							statement={statement}
-							enableEvaluation={enableEvaluation}
-							showLabels={false}
-							variant={variant}
-						/>
-					))}
-				</EvaluationCircleRow>
-				{showEvaluation && <ResultsStrip statement={statement} variant="chips" />}
-				{showRevealHint && <ScoreRevealHint />}
-			</div>
+			<CardEvaluationLayout
+				compact={compact}
+				footerSlot={footerSlot}
+				wrapOnPhone
+				faces={
+					<EvaluationCircleRow hasSelection={Boolean(evaluationScore)} label={t('Rating scale')}>
+						{communityVoiceOptions.map((option) => (
+							<VoiceOptionButton
+								key={option.id}
+								option={option}
+								evaluationScore={evaluationScore}
+								statement={statement}
+								enableEvaluation={enableEvaluation}
+								showLabels={false}
+								variant={variant}
+							/>
+						))}
+					</EvaluationCircleRow>
+				}
+				results={
+					showEvaluation && <ResultsStrip statement={statement} variant="chips" inline={compact} />
+				}
+				hint={showRevealHint && <ScoreRevealHint />}
+			/>
 		);
 	}
 

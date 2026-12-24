@@ -16,6 +16,7 @@ import {
   upsertEvaluation,
   userEvaluationDocId,
 } from '@/lib/firebase/evaluations/evaluationWrites';
+import { releaseTestParticipantById } from '@/lib/firebase/surveys';
 import type { Firestore } from 'firebase-admin/firestore';
 
 /**
@@ -109,7 +110,7 @@ export async function POST(
 
     const { userId, displayName } = participant;
     const body = await request.json();
-    const { solutionText, existingStatementId } = body;
+    const { solutionText, existingStatementId, surveyId } = body;
 
     // Validate solution text
     if (!solutionText || typeof solutionText !== 'string') {
@@ -165,13 +166,16 @@ export async function POST(
 
     // If user selected an existing solution, create evaluation instead
     if (existingStatementId) {
-      return await handleExistingSolution(
+      const response = await handleExistingSolution(
         db,
         existingStatementId,
         questionId,
         userId,
         displayName,
       );
+      if (response.ok) await releaseTestParticipantById(surveyId, userId, questionId);
+
+      return response;
     }
 
     // "Admin options only": a new option is refused here, while the +1 on an
@@ -287,6 +291,7 @@ export async function POST(
     });
 
     await writeBatch.commit();
+    await releaseTestParticipantById(surveyId, userId, questionId);
 
     // Research logging — check question's own settings or top parent's
     const topParentId = questionData?.topParentId || questionId;

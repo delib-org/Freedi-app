@@ -1,0 +1,56 @@
+.field {
+  margin-block-end: 1rem;
+}
+
+.label {
+  display: block;
+  margin-block-end: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.input,
+.saveButton {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.input {
+  border: 1px solid var(--border-light);
+  background: var(--mc-surface);
+  color: var(--text-body);
+}
+
+.saveButton {
+  border: none;
+  background: var(--btn-primary);
+  color: white;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.hint,
+.error {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-body);
+}
+
+.error {
+  color: var(--mc-danger-text, var(--disagree));
+}

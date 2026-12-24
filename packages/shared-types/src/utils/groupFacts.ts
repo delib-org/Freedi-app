@@ -30,11 +30,17 @@ export const GROUP_SIZE = {
 	SAMPLE_MAX_SHARE: 0.2,
 } as const;
 
-/** Average-rating bands, on the stored -1..1 scale. */
+/**
+ * Average-rating bands, on the stored -1..1 scale. Open groups rate generously:
+ * among 30 raters an average of 0.72 gives a consensus score of only about 0.49
+ * and shows in the app as partial agreement, so "high" starts above that.
+ * "Very high" is kept for near-unanimous maximum ratings.
+ */
 export const RATING_LEVEL = {
-	VERY_HIGH_MIN: 0.75,
-	HIGH_MIN: 0.4,
-	MODERATE_MIN: 0.1,
+	VERY_HIGH_MIN: 0.9,
+	HIGH_MIN: 0.75,
+	MODERATE_MIN: 0.4,
+	LOW_MIN: 0.1,
 	MIXED_MIN: -0.1,
 } as const;
 
@@ -121,6 +127,7 @@ function ratingLevel(averageEvaluation: number): string {
 	if (averageEvaluation >= RATING_LEVEL.VERY_HIGH_MIN) return 'very high';
 	if (averageEvaluation >= RATING_LEVEL.HIGH_MIN) return 'high';
 	if (averageEvaluation >= RATING_LEVEL.MODERATE_MIN) return 'moderate';
+	if (averageEvaluation >= RATING_LEVEL.LOW_MIN) return 'low';
 	if (averageEvaluation >= RATING_LEVEL.MIXED_MIN) return 'mixed';
 
 	return 'negative';
@@ -237,7 +244,7 @@ export const SCORE_STAYS_INTERNAL_RULE =
 
 /** Group size limits how far a result reaches, never how strongly people agree. */
 export const STRENGTH_FROM_RATINGS_RULE =
-	'- Judge the strength of agreement from the average rating: when everyone who rated gave a high or very high rating, that is strong (or unanimous) agreement AMONG THOSE WHO RATED. Never call it "medium", "moderate" or "partial" because the group is small. Group size limits how far the result reaches, not how strongly the raters agree.';
+	'- Judge the strength of agreement from the average rating. The level in parentheses after each average (very high, high, moderate, low, mixed, negative) is already calibrated: describe each answer with that level, never a stronger one. A moderate level is support with reservations, not high agreement. When everyone who rated gave a high or very high rating, that is strong (or unanimous) agreement AMONG THOSE WHO RATED. Never call it "medium", "moderate" or "partial" because the group is small. Group size limits how far the result reaches, not how strongly the raters agree.';
 
 /**
  * The two rules every AI text built on ratings must keep, whatever its genre:

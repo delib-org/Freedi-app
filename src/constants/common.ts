@@ -92,20 +92,18 @@ export const UI = {
 	POPOVER_VIEWPORT_MARGIN: 8,
 	POPOVER_ARROW_INSET: 16,
 	TOOLTIP_DELAY: 500,
+	// How long "You now follow this answer" stays after a first reply.
+	FIRST_REPLY_LINE_DURATION: 12000,
 	// Minimum gap between two animated list reorders. Live evaluation updates
 	// can reshuffle a consensus ranking many times a second; coalescing them
 	// keeps the FLIP glide followable and stops the measure-storm that used to
 	// freeze mobile during active deliberation.
 	REORDER_THROTTLE_DELAY: 1200,
 	// Minimum gap between two "mark discussion as read" writes while a
-	// discussion stays open. Each write to a subscription doc also fires
-	// three Cloud Functions triggers.
+	// discussion stays open. For a space it is a write to a subscription doc,
+	// which also fires three Cloud Functions triggers.
 	READ_MARK_THROTTLE_MS: 30 * 1000,
-	// Most subscription docs one discussion tree fetch brings in for unread numbers.
-	UNREAD_TREE_SUBSCRIPTIONS_PAGE: 100,
-	// Pages one tree fetch may read (page x pages = hard cap, then it is logged).
-	UNREAD_TREE_SUBSCRIPTIONS_MAX_PAGES: 10,
-	// A mark-as-read that found no subscription doc yet is retried this often, this many times.
+	// Marking a space read before its subscription doc exists is retried this often, this many times.
 	READ_MARK_RETRY_MS: 3 * 1000,
 	READ_MARK_MAX_RETRIES: 5,
 	// How long a toast carrying Undo stays (UX main-people-settings §4.8);
@@ -286,6 +284,13 @@ export const RATE_VIEW = {
 	/** Times to ask again when the sampler says there is more but gives nothing new */
 	EMPTY_BATCH_RETRIES: 3,
 	EMPTY_BATCH_RETRY_MS: 1500,
+} as const;
+
+export const BALLOT = {
+	/** Paged-in answers a ballot keeps live; beyond this a hide shows after a refresh */
+	MAX_LIVE_PAGED: 90,
+	/** The server's limit on answers per "combine similar answers" request */
+	MAX_COMBINE: 200,
 } as const;
 
 export const RANKED_ANSWERS = {

@@ -15,8 +15,8 @@ jest.mock('react-redux', () => ({
 }));
 jest.mock('@/redux/statements/statementsSlice', () => ({
 	questionsSelector: () => () => mockQuestions,
-	statementSubscriptionSelector: () => () => (mockRole ? { role: mockRole } : undefined),
 }));
+jest.mock('@/controllers/hooks/useHostRole', () => ({ useHostRole: () => mockRole }));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));

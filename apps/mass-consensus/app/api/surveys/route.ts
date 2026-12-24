@@ -59,8 +59,7 @@ export async function GET(request: NextRequest) {
     );
 
     // Batch-fetch stats for all surveys in a single query (avoids N+1 problem)
-    const surveyIds = surveys.map((s) => s.surveyId);
-    const stats = await getBatchSurveyStats(surveyIds);
+    const stats = await getBatchSurveyStats(surveys);
 
     return NextResponse.json({
       surveys,

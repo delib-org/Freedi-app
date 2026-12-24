@@ -6,7 +6,14 @@ import { OpenAskQuestionContext } from '@/controllers/hooks/useOpenAskQuestion';
 
 let mockUser: { uid: string } | null = { uid: 'u1' };
 
-jest.mock('react-router', () => ({ useNavigate: () => jest.fn() }));
+jest.mock('@/view/components/notifications/AnswerFollowRow', () => ({
+	__esModule: true,
+	default: () => null,
+}));
+jest.mock('react-router', () => ({
+	useNavigate: () => jest.fn(),
+	useLocation: () => ({ pathname: '/statement/s1', search: '', state: null }),
+}));
 jest.mock('@/controllers/hooks/useTranslation', () => ({
 	useTranslation: () => ({ t: (key: string) => key, currentLanguage: 'en' }),
 }));
@@ -17,6 +24,7 @@ jest.mock('@/controllers/hooks/reduxHooks', () => ({
 jest.mock('@/redux/creator/creatorSlice', () => ({ creatorSelector: () => mockUser }));
 jest.mock('@/redux/statements/statementsSlice', () => ({
 	statementSelector: () => () => undefined,
+	statementSubsSelector: () => () => [],
 }));
 jest.mock('@/view/components/approveMembers/WaitingList', () => ({
 	__esModule: true,

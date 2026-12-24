@@ -26,7 +26,7 @@ interface ResponseData {
 }
 
 export const backupSurveyCallable = onCall<RequestData, Promise<ResponseData>>(
-	{ region: functionConfig.region, memory: '256MiB', timeoutSeconds: 60 },
+	{ region: functionConfig.region, timeoutSeconds: 60 },
 	async (req: CallableRequest<RequestData>) => {
 		if (!req.auth?.uid) {
 			throw new HttpsError('unauthenticated', 'Sign in to request a backup.');

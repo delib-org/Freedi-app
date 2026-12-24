@@ -53,6 +53,16 @@ export function gameChipsOf(games: readonly GameChipSource[] | undefined): GameC
 		.map((game) => ({ id: game.gameId, title: game.title.trim() }));
 }
 
+/**
+ * The game names a plan card shows: only when they say something the plan's name does not
+ * (two games or more, or one game with another name). A first game is named after its plan.
+ */
+export function gamesWorthNaming(titles: readonly string[], planTitle: string): string[] {
+	if (titles.length === 1 && titles[0] === planTitle.trim()) return [];
+
+	return [...titles];
+}
+
 /** Case- and niqqud-insensitive name match (Hebrew points and Arabic marks are stripped). */
 export function foldForSearch(text: string): string {
 	return text
@@ -69,4 +79,11 @@ export function filterLessons<T extends { title: string }>(
 	if (!needle) return [...lessons];
 
 	return lessons.filter((lesson) => foldForSearch(lesson.title).includes(needle));
+}
+
+/** Same name, whatever the spaces and letter case: saying both would only repeat it. */
+export function sameName(a: string, b: string): boolean {
+	const clean = (value: string): string => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+	return clean(a) === clean(b);
 }

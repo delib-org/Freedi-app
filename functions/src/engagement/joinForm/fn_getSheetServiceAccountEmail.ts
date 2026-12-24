@@ -18,7 +18,7 @@ interface Result {
  * import graph tiny so the cold-start stays well within budget.
  */
 export const getSheetServiceAccountEmail = onCall(
-	{ memory: '256MiB', region: functionConfig.region },
+	{ region: functionConfig.region },
 	async (request: CallableRequest<unknown>): Promise<Result> => {
 		if (!request.auth) {
 			throw new HttpsError('unauthenticated', 'User must be authenticated');

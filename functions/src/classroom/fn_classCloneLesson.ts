@@ -1,6 +1,6 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
-import type { Firestore } from 'firebase-admin/firestore';
-import { functionConfig } from '@freedi/shared-types';
+import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
+import { Collections, functionConfig } from '@freedi/shared-types';
 import type {
 	ClassCloneLessonRequest,
 	ClassCloneLessonResponse,
@@ -14,7 +14,8 @@ import { enforceCallableRateLimit } from '../utils/rateLimit';
 import { isWorkspaceAdmin, loadMain, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { teacherHomeTarget } from './classHome';
-import { actorUserOf, requireTeacherAccount } from './classPlanAccess';
+import { actorUserOf, gameRef, planRef, requireTeacherAccount } from './classPlanAccess';
+import { assertNotBeingDeleted } from './deleteRemoved/lessonGate';
 import { isLesson, lessonSnapshot } from './cloneLesson';
 import { loadLessonChildren } from './gameWrites';
 import { startLessonUnderHome } from './startLesson';
@@ -67,6 +68,17 @@ function actorOf(source: Statement, actor: User): User {
 	return actor;
 }
 
+/** The plan and game the copy would name: refused while either is being deleted. */
+function guardRefsOf(firestore: Firestore, source: Statement): DocumentReference[] {
+	const link = source.statementSettings?.classLesson;
+	if (!link?.planId) return [];
+
+	return [
+		planRef(firestore, link.planId),
+		...(link.gameId ? [gameRef(firestore, link.planId, link.gameId)] : []),
+	];
+}
+
 export interface CloneLessonDeps extends StartLessonDeps {
 	/** Overrides CLONE_UNDER_HOME (tests). */
 	underHome?: boolean;
@@ -95,6 +107,8 @@ export async function cloneLesson(
 		throw new ClassroomError('permission-denied', 'You can only copy your own lessons');
 	}
 	if (!isLesson(source)) throw new ClassroomError('failed-precondition', 'This is not a lesson');
+	// A lesson being deleted for good is not copied (its plan and game are guarded below).
+	assertNotBeingDeleted(source);
 
 	const snapshot = lessonSnapshot(source, await loadLessonChildren(firestore, sourceId));
 	const creator = actorOf(source, actorUser);
@@ -109,6 +123,8 @@ export async function cloneLesson(
 			// A top-level copy stays an OLD lesson (no link), exactly as before; the
 			// migration gives it a plan and a home later.
 			classLesson: underHome ? linkOf(source) : undefined,
+			guardRefs: guardRefsOf(firestore, source),
+			sourceRef: firestore.collection(Collections.statements).doc(sourceId),
 			sourceLesson: { id: sourceId, title: source.statement },
 			isRetryOf: (found: Statement) =>
 				found.creatorId === actorUser.uid && found.sourceLessonId === sourceId,

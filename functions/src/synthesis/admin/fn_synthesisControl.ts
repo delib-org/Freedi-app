@@ -38,7 +38,6 @@ async function loadProgressForControl(questionId: string): Promise<ProgressDoc> 
 export const synthesisPause = onCall<ControlRequest>(
 	{
 		timeoutSeconds: 30,
-		memory: '256MiB',
 		region: functionConfig.region,
 		cors: [...ALLOWED_ORIGINS],
 	},
@@ -70,7 +69,6 @@ export const synthesisPause = onCall<ControlRequest>(
 export const synthesisResume = onCall<ControlRequest>(
 	{
 		timeoutSeconds: 30,
-		memory: '256MiB',
 		region: functionConfig.region,
 		cors: [...ALLOWED_ORIGINS],
 	},

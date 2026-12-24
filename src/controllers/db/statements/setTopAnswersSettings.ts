@@ -40,14 +40,16 @@ export function buildResultsSettings(
 }
 
 /**
- * Which rank-by segment is active for a question. A saved manual order wins
- * over `defaultSortType` — the same precedence the join list applies when it
- * builds the option order.
+ * The order the answer list opens in, as the "Answer order" setting shows it.
+ * A saved Host's order wins over `defaultSortType`, the same precedence the
+ * list applies. With nothing stored the list opens newest first
+ * (`SuggestionCards`, its sort chip and Advanced settings all agree), so that
+ * is what the setting shows. Display only: nothing is written.
  */
 export function getActiveRankBy(statement: Statement | undefined): RankBy {
 	if (statement?.statementSettings?.manualOptionOrder?.length) return 'manual';
 
-	return statement?.statementSettings?.defaultSortType ?? SortType.accepted;
+	return statement?.statementSettings?.defaultSortType ?? SortType.newest;
 }
 
 /**

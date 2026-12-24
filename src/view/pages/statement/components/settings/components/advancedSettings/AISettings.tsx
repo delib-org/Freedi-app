@@ -18,13 +18,12 @@ import {
 	Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
-import { useAppSelector } from '@/controllers/hooks/reduxHooks';
-import { statementSubscriptionSelector } from '@/redux/statements/statementsSlice';
 import { isPhrasingHelpEnabled } from '@/helpers/phrasingHelpSetting';
 import styles from './EnhancedAdvancedSettings.module.scss';
 import ToggleSwitch from './ToggleSwitch';
 import GroupingSettings from './GroupingSettings';
 import MapControlCard from './MapControlCard';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 interface AISettingsProps {
 	statement: Statement;
@@ -72,8 +71,8 @@ const AISettings: FC<AISettingsProps> = ({
 	part = 'all',
 }) => {
 	const { t } = useTranslation();
-	const subscription = useAppSelector(statementSubscriptionSelector(statement.statementId));
-	const isAdminOrCreator = subscription?.role === Role.admin || subscription?.role === Role.creator;
+	const role = useHostRole(statement.statementId);
+	const isAdminOrCreator = role === Role.admin || role === Role.creator;
 	const isQuestion = statement.statementType === StatementType.question;
 	const showAi = part !== 'clustering';
 	const showClustering = part !== 'ai';

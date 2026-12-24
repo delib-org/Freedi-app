@@ -3,8 +3,9 @@ import { ResultsBy } from '@freedi/shared-types';
 /**
  * How the cutoff threshold is presented versus how it is stored.
  *
- * Consensus is stored as a fraction (-1…1) but read by humans as a percentage,
- * so the slider needs a conversion on the way in and out. The other metrics are
+ * Consensus is stored as a fraction (-1…1) but read as a whole number from
+ * -100 to 100, with no "%": an agreement score is not a share of people
+ * (IA spec main-question-clarity §3.3). The slider converts on the way in and out. The other metrics are
  * raw counts and pass through unchanged. Shared by the settings screen's
  * `ChoseBySettings` and the Top Answers admin panel so the two can never
  * disagree about what a given stored number means.
@@ -27,7 +28,7 @@ export function getRangeConfig(resultsBy: ResultsBy): RangeConfig {
 				min: -100,
 				max: 100,
 				step: 5,
-				suffix: '%',
+				suffix: '',
 				convert: (v: number) => v / 100,
 				reverse: (v: number) => v * 100,
 			};
@@ -54,14 +55,14 @@ export function getRangeConfig(resultsBy: ResultsBy): RangeConfig {
 				min: -100,
 				max: 100,
 				step: 5,
-				suffix: '%',
+				suffix: '',
 				convert: (v: number) => v / 100,
 				reverse: (v: number) => v * 100,
 			};
 	}
 }
 
-/** Render a slider value with its metric's suffix (e.g. `55%` or `12`). */
+/** Render a slider value with its metric's suffix, if it has one. */
 export function formatRangeValue(config: RangeConfig, value: number): string {
 	return config.suffix ? `${value}${config.suffix}` : String(value);
 }

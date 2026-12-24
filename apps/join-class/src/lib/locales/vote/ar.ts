@@ -30,7 +30,7 @@ const vote: Record<string, string> = {
 	'summary.no_vote': 'لم يُجرَ تصويت',
 	'summary.most_agreed': 'الاقتراح الأكثر اتفاقًا عليه',
 	'summary.tie_by_ratings': 'تعادل. حُسم بحسب التقييمات',
-	'summary.by_side_explain': 'مدى تأييد كل طرف للقرار، بحسب الطرف الذي اخترتموه في بداية الدرس',
+	'summary.by_side_explain': 'مدى تأييد كل طرف للقرار، بحسب الطرف الذي اخترتموه في بداية اللعبة',
 	'summary.winner': 'الاقتراح المختار',
 	'console.close_and_go_body': 'بعد الإغلاق لا يمكن تغيير الأصوات.',
 	'console.all_voted': 'صوّت الجميع',

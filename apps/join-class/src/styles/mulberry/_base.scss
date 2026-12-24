@@ -116,6 +116,11 @@
   font-weight: 700;
 }
 
+// The accessibility tab rests at this edge: the way home starts beside it, not under it.
+#{$mulberry} :is(.plan, .teacher-home) > .back-bar {
+  padding-inline-start: 46px;
+}
+
 @include laptop {
   #{$mulberry} .back-bar {
     padding-inline: 24px;
@@ -125,7 +130,7 @@
     margin-inline: -48px;
     margin-block-start: -24px;
     inline-size: calc(100% + 96px);
-    padding-inline: 40px;
+    padding-inline: 48px;
   }
 }
 
@@ -154,21 +159,6 @@
   border-color: var(--mul-primary);
   background: var(--mul-primary);
   color: var(--mul-on-primary);
-}
-
-// ---- remove, restore -------------------------------------------------------------------
-#{$mulberry} .remove-control__remove,
-#{$mulberry} .remove-control__remove:hover:not(:disabled) {
-  color: var(--mul-ink-soft);
-  font-weight: 600;
-}
-
-#{$mulberry} .remove-control__done,
-#{$mulberry} .remove-control__strip {
-  border: 1px solid var(--mul-line);
-  border-radius: var(--mul-radius-control);
-  background: var(--mul-blush);
-  color: var(--mul-ink-mid);
 }
 
 // ---- loading -----------------------------------------------------------------------------

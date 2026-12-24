@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from 'react';
-import { ArrowUpRight, FileSignature } from 'lucide-react';
+import { ArrowUpRight, FileSignature, ImagePlus, RefreshCw, Undo2 } from 'lucide-react';
 import DeleteIcon from '@/assets/icons/delete.svg?react';
 import DocumentIcon from '@/assets/icons/document.svg?react';
 import EditIcon from '@/assets/icons/editIcon.svg?react';
@@ -16,6 +16,7 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useRouteTargets } from '@/controllers/statementRouter/useRouteTargets';
 import Menu from '@/view/components/menu/Menu';
 import MenuOption from '@/view/components/menu/MenuOption';
+import AnswerFollowRow from '@/view/components/notifications/AnswerFollowRow';
 import RoutePicker from '@/view/components/statementRouter/RoutePicker/RoutePicker';
 import { Statement, StatementType } from '@freedi/shared-types';
 import { useSelector } from 'react-redux';
@@ -33,6 +34,12 @@ interface Props {
 	setIsEdit: (isEdit: boolean) => void;
 	handleSetOption: () => void;
 	onIntegrate?: () => void;
+	/** Admin-only: opens the image upload. Leave out when the answer has an image. */
+	onAddImage?: () => void;
+	/** Admin-only, AI proposals: redraft the proposal from its source answers. */
+	onRegenerateProposal?: () => void;
+	/** Admin-only, AI proposals: restore the source answers and hide the proposal. */
+	onReverseSynthesis?: () => void;
 }
 
 const SolutionMenu: FC<Props> = ({
@@ -46,6 +53,9 @@ const SolutionMenu: FC<Props> = ({
 	setIsEdit,
 	handleSetOption,
 	onIntegrate,
+	onAddImage,
+	onRegenerateProposal,
+	onReverseSynthesis,
 }) => {
 	const { t } = useTranslation();
 	const user = useSelector(creatorSelector);
@@ -86,6 +96,9 @@ const SolutionMenu: FC<Props> = ({
 				isCardMenu={true}
 				isNavMenu={false}
 			>
+				{isOption && (
+					<AnswerFollowRow answer={statement} onLeave={() => setIsCardMenuOpen(false)} />
+				)}
 				{signLink && (
 					<MenuOption
 						label={t('Open in Sign')}
@@ -154,6 +167,16 @@ const SolutionMenu: FC<Props> = ({
 						}}
 					/>
 				)}
+				{isAdmin && onAddImage && (
+					<MenuOption
+						label={t('Add Image')}
+						icon={<ImagePlus size={20} />}
+						onOptionClick={() => {
+							onAddImage();
+							setIsCardMenuOpen(false);
+						}}
+					/>
+				)}
 				{isAdmin && onIntegrate && (
 					<MenuOption
 						label={t('Integrate Similar')}
@@ -161,6 +184,26 @@ const SolutionMenu: FC<Props> = ({
 						onOptionClick={() => {
 							onIntegrate();
 							setIsCardMenuOpen(false);
+						}}
+					/>
+				)}
+				{isAdmin && onRegenerateProposal && (
+					<MenuOption
+						label={t('Regenerate proposal (admin)')}
+						icon={<RefreshCw size={20} />}
+						onOptionClick={() => {
+							setIsCardMenuOpen(false);
+							onRegenerateProposal();
+						}}
+					/>
+				)}
+				{isAdmin && onReverseSynthesis && (
+					<MenuOption
+						label={t('Reverse synthesis (admin)')}
+						icon={<Undo2 size={20} />}
+						onOptionClick={() => {
+							setIsCardMenuOpen(false);
+							onReverseSynthesis();
 						}}
 					/>
 				)}

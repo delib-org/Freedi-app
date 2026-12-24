@@ -1,0 +1,78 @@
+.actions {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	flex-shrink: 0;
+}
+
+.iconButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	padding: 0;
+	font-size: 1.125rem;
+	line-height: 1;
+	color: var(--text-body);
+	background: transparent;
+	border: 1px solid var(--border-light);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+
+	&:hover,
+	&:focus-visible {
+		background: var(--card-default);
+	}
+
+	&--danger {
+		color: var(--danger);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.archived {
+	margin-block-start: var(--space-md);
+}
+
+.archivedSummary {
+	cursor: pointer;
+	color: var(--text-meta);
+	min-block-size: 44px;
+	display: flex;
+	align-items: center;
+}
+
+.archivedList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.archivedRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-sm);
+	padding: var(--space-sm);
+	border: 1px solid var(--border-light);
+	border-radius: var(--radius-sm);
+}
+
+.archivedName {
+	margin: 0;
+	color: var(--text-body);
+}
+
+.error {
+	margin: 0;
+	color: var(--danger);
+	font-size: 0.875rem;
+}

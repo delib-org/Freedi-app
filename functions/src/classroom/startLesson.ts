@@ -1,9 +1,12 @@
-import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
 import { Collections, getRandomUID, isHomeId } from '@freedi/shared-types';
 import type { ClassGameSnapshot, ClassLessonLink, Statement, User } from '@freedi/shared-types';
 import { logError } from '../utils/errorHandling';
 import { ClassroomError } from './classroomErrors';
 import { publicUser } from './creatorPublic';
+import { assertSourceStands } from './deleteRemoved/lessonGate';
+import { newGame } from './needs/engine/newGame';
+import { needsGameRef } from './needs/engine/gameRef';
 import { asTopLevelLesson, buildLessonFromSnapshot, generateClassCode } from './cloneLesson';
 import {
 	readHomeAdmins,
@@ -20,7 +23,8 @@ import type { HomeTarget, ResolveUsers } from './classHome';
  * transaction that ensures the home and re-syncs its admins, builds the lesson
  * and its questions and paragraphs from a snapshot under the home, and claims a
  * free class code. So there is never a lesson without a code or a home. A retry
- * with the same `newMainId` returns the lesson it made.
+ * with the same `newMainId` returns the lesson it made. A needs game gets its game
+ * doc in the same transaction, so there is never such a lesson without its clock.
  *
  * `target: null` makes an OLD-STYLE top-level lesson (classCloneLesson while
  * CLONE_UNDER_HOME is false): no home, no admins, parentId 'top'.
@@ -60,6 +64,13 @@ export interface StartLessonInput {
 	 * the same homeId.
 	 */
 	refreshTarget?: (tx: Transaction) => Promise<HomeTarget>;
+	/**
+	 * Documents (the plan and the game) read inside the transaction: if one carries `deletingAt`
+	 * the start is refused, so a lesson cannot begin from a plan or game being deleted for good.
+	 */
+	guardRefs?: DocumentReference[];
+	/** The lesson being copied, read again inside the transaction: gone or being deleted = refused. */
+	sourceRef?: DocumentReference;
 }
 
 export interface StartLessonResult {
@@ -134,6 +145,17 @@ export async function startLessonUnderHome(
 			throw new ClassroomError('already-exists', 'That lesson id is taken');
 		}
 
+		for (const guard of input.guardRefs ?? []) {
+			const guarded = (await tx.get(guard)).data() as { deletingAt?: unknown } | undefined;
+			if (typeof guarded?.deletingAt === 'number') {
+				throw new ClassroomError(
+					'failed-precondition',
+					'That plan is being deleted',
+					'being-deleted',
+				);
+			}
+		}
+		if (input.sourceRef) await assertSourceStands(tx, input.sourceRef);
 		const fresh = target && input.refreshTarget ? await input.refreshTarget(tx) : target;
 		if (fresh && target && fresh.homeId !== target.homeId) {
 			throw new ClassroomError('aborted', 'The class changed, try again');
@@ -184,6 +206,8 @@ export async function startLessonUnderHome(
 		});
 		const lesson = target ? built : asTopLevelLesson(built);
 		tx.create(mainRef, lesson.main);
+		const game = newGame(newMainId, input.snapshot, at);
+		if (game) tx.create(needsGameRef(firestore, newMainId), game);
 		for (const child of [...lesson.questions, ...lesson.paragraphs]) {
 			tx.create(statements.doc(child.statementId), child);
 		}

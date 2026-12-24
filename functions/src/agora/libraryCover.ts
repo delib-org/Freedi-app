@@ -111,12 +111,13 @@ export function isAiCoverUrl(url: string): boolean {
 
 /** The image model, the size and the quality used, and what that costs — one place to change them */
 export const COVER_IMAGE = {
-	MODEL: process.env.AGORA_COVER_IMAGE_MODEL || 'gpt-image-1-mini',
+	MODEL: process.env.AGORA_COVER_IMAGE_MODEL || 'gpt-image-2.6-flare',
 	SIZE: '1536x1024',
 	QUALITY: 'medium',
 	/**
-	 * Approximate list price in USD for one 1536x1024 medium image on gpt-image-1-mini.
-	 * Recorded from OpenAI's published pricing at design time; not fetched live.
+	 * Approximate cost in USD of one 1536x1024 medium image on gpt-image-2.6-flare:
+	 * 1,132 output tokens measured on a real call (Dec 2026) at the list price of
+	 * $30 per 1M. Not fetched live.
 	 */
-	APPROX_COST_USD: 0.015,
+	APPROX_COST_USD: 0.034,
 } as const;

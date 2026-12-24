@@ -1,0 +1,156 @@
+import m from 'mithril';
+import type { ClassNeedsGame, ClassTable } from '@freedi/shared-types';
+import '@/styles/needs/groups.scss';
+import { classState } from '@/lib/classroom/classState';
+import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers';
+import { t } from '@/lib/i18n';
+import { groupName, membersOf } from '@/lib/needs/groups';
+import type { GroupMember } from '@/lib/needs/groups';
+import { proposalOf } from '@/lib/needs/groupProposals';
+import { Sheet, sheetClose, sheetTitle } from './Sheet';
+import { freePen, hideLabelKey, hideProposal, isChangingGroups, moveToGroup } from './gameActions';
+
+/**
+ * One group for the teacher: who sits in it, a move to another group, a student who has none,
+ * and a pen whose holder left. It opens over the stage, so it says nothing the class may not
+ * read.
+ */
+
+const TITLE_ID = 'needs-sheet-title';
+
+export interface GroupSheetAttrs {
+	game: ClassNeedsGame;
+	/** The group's table, or null while the sheet is closed. */
+	tableN: number | null;
+	onClose: () => void;
+}
+
+const titleOf = (table: ClassTable): string =>
+	`${groupName(table.nameIndex ?? 0)} · ${t('table.number', { n: table.n })}`;
+
+interface Choice {
+	value: string;
+	label: string;
+}
+
+/** A list that acts on a choice and goes back to its first line. */
+function pickList(label: string, first: string, choices: Choice[], pick: (value: string) => void) {
+	return m(
+		'select.needs-sheet__select',
+		{
+			'aria-label': label,
+			disabled: isChangingGroups(),
+			onchange: (event: Event) => {
+				const list = event.target as HTMLSelectElement;
+				const { value } = list;
+				list.value = '';
+				if (value) pick(value);
+			},
+		},
+		[
+			m('option', { value: '' }, first),
+			choices.map(({ value, label: text }) => m('option', { value }, text)),
+		],
+	);
+}
+
+function memberRow(
+	member: GroupMember,
+	table: ClassTable,
+	mainId: string,
+	ended: boolean,
+): m.Vnode {
+	const others = classState.tables.filter(({ n }) => n !== table.n);
+	const writes = table.writerUid === member.uid;
+	const move = t('needs.sheet.move');
+
+	return m('li.needs-sheet__member', { key: member.uid }, [
+		m('span.needs-sheet__name', m('bdi', member.name)),
+		writes && !ended
+			? m(
+					'button.needs-button',
+					{
+						type: 'button',
+						disabled: isChangingGroups(),
+						onclick: () => void freePen(mainId, table.tableId),
+					},
+					t('needs.sheet.free_pen'),
+				)
+			: null,
+		ended || others.length === 0
+			? null
+			: pickList(
+					`${move}: ${member.name}`,
+					move,
+					others.map((other) => ({ value: other.tableId, label: titleOf(other) })),
+					(tableId) => void moveToGroup(mainId, member.uid, tableId),
+				),
+	]);
+}
+
+/** The text itself is on "what they wrote": the class may see this sheet. */
+export function hideButton({ mainId }: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
+	const proposal = proposalOf(tableId);
+	if (!proposal?.sent) return null;
+	const isHidden = proposal.hiddenAt !== undefined;
+
+	return m(
+		'button.needs-button',
+		{
+			type: 'button',
+			'data-testid': 'hide-proposal',
+			disabled: isChangingGroups(),
+			onclick: () => void hideProposal(mainId, tableId, !isHidden),
+		},
+		t(hideLabelKey(isHidden)),
+	);
+}
+
+function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefined): m.Children {
+	const ended = game.status === 'ended';
+	const students = rosterStudents(classState.roster);
+	const waiting = unplacedStudents(students, classState.tables);
+	const add = t('needs.sheet.add');
+
+	return [
+		sheetTitle(TITLE_ID, table ? titleOf(table) : t('needs.sheet.missing')),
+		table?.memberUids.length === 1
+			? m('p.needs-sheet__note', { role: 'status' }, t('console.table_alone'))
+			: null,
+		table
+			? m(
+					'ul.needs-sheet__members',
+					membersOf(table, classState.roster).map((member) =>
+						memberRow(member, table, game.mainId, ended),
+					),
+				)
+			: null,
+		table && !ended && waiting.length > 0
+			? pickList(
+					add,
+					add,
+					waiting.map(({ uid, name }) => ({ value: uid, label: name })),
+					(uid) => void moveToGroup(game.mainId, uid, table.tableId),
+				)
+			: null,
+		table && !ended ? hideButton(game, table) : null,
+		sheetClose(onClose),
+	];
+}
+
+export const GroupSheet: m.Component<GroupSheetAttrs> = {
+	view({ attrs }) {
+		const { tableN, onClose } = attrs;
+
+		return m(
+			Sheet,
+			{ open: tableN !== null, titleId: TITLE_ID, testId: 'needs-sheet', onClose },
+			tableN === null
+				? null
+				: contents(
+						attrs,
+						classState.tables.find(({ n }) => n === tableN),
+					),
+		);
+	},
+};

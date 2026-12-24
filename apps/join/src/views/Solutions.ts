@@ -374,7 +374,7 @@ export const Solutions: m.Component = {
 							],
 						)
 					: null,
-				question.statementSettings?.showJoining !== false
+				question.statementSettings?.showJoining === true
 					? m('.solutions__subtitle', [
 							m('span.solutions__subtitle-icon', '\u2728'),
 							m('span', buildSubtitleText(question)),

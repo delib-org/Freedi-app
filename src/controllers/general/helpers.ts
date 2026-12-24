@@ -1,10 +1,4 @@
-import {
-	StatementSubscription,
-	Statement,
-	Role,
-	StatementType,
-	QuestionType,
-} from '@freedi/shared-types';
+import { Statement, Role, StatementType, QuestionType } from '@freedi/shared-types';
 import { useAuthentication } from '../hooks/useAuthentication';
 import { EnhancedEvaluationThumb } from '@/types/evaluation';
 import { logError } from '@/utils/errorHandling';
@@ -14,7 +8,7 @@ export { APIEndPoint } from './apiEndpoint';
 
 export function isAuthorized(
 	statement: Statement | undefined,
-	statementSubscription: StatementSubscription | undefined,
+	role: Role | undefined,
 	parentStatementCreatorId?: string | undefined,
 	authorizedRoles?: Array<Role>,
 ) {
@@ -24,18 +18,11 @@ export function isAuthorized(
 		const { user } = useAuthentication();
 		if (!user) return false;
 
-		if (isUserCreator(user.uid, statement, parentStatementCreatorId, statementSubscription)) {
+		if (isUserCreator(user.uid, statement, parentStatementCreatorId)) {
 			return true;
 		}
 
-		if (
-			statementSubscription &&
-			isUserAuthorizedByRole(statementSubscription.role, authorizedRoles)
-		) {
-			return true;
-		}
-
-		return false;
+		return role !== undefined && isUserAuthorizedByRole(role, authorizedRoles);
 	} catch (error) {
 		logError(error, { operation: 'general.helpers.isAuthorized' });
 
@@ -47,13 +34,8 @@ function isUserCreator(
 	userId: string,
 	statement: Statement,
 	parentStatementCreatorId?: string,
-	statementSubscription?: StatementSubscription,
 ): boolean {
-	return (
-		statement.creator?.uid === userId ||
-		statement.creator?.uid === parentStatementCreatorId ||
-		statement.creator?.uid === statementSubscription?.userId
-	);
+	return statement.creator?.uid === userId || statement.creator?.uid === parentStatementCreatorId;
 }
 export function isChatMessage(statementType: StatementType): boolean {
 	if (statementType === StatementType.statement) return true;

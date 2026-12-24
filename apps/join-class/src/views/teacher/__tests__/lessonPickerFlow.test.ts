@@ -10,6 +10,7 @@ import {
 	listablePlans,
 	pickerGames,
 	needsFilter,
+	openAt,
 	openPicker,
 	pickGame,
 	pickPlan,
@@ -27,8 +28,8 @@ function row(planId: string, withDoc: boolean): PlanRow {
 	};
 }
 
-const one = [{ gameId: 'g1', title: 'one' }];
-const two = [...one, { gameId: 'g2', title: 'two' }];
+const one = [{ gameId: 'g1', title: 'one', kind: 'classic' as const }];
+const two = [...one, { gameId: 'g2', title: 'two', kind: 'classic' as const }];
 const planStep: PickerStep = { kind: 'plan' };
 
 describe('listablePlans', () => {
@@ -151,6 +152,31 @@ describe('pickPlan and pickGame', () => {
 	});
 });
 
+describe('openAt', () => {
+	it('opens the class form of the plan just planned', () => {
+		expect(openAt('p', one, 'g1').step).toEqual({
+			kind: 'class',
+			planId: 'p',
+			gameId: 'g1',
+			viaGames: false,
+		});
+	});
+
+	it('of a plan with several activities, takes the one asked for; without one, asks which', () => {
+		expect(openAt('p', two, 'g2').step).toMatchObject({
+			kind: 'class',
+			gameId: 'g2',
+			viaGames: true,
+		});
+		expect(openAt('p', two).step).toEqual({ kind: 'game', planId: 'p' });
+		expect(openAt('p', two, 'gone').step).toEqual({ kind: 'game', planId: 'p' });
+	});
+
+	it('falls back to the list of plans when the plan has nothing to play', () => {
+		expect(openAt('p', []).step).toEqual(planStep);
+	});
+});
+
 describe('chooseNewPlan', () => {
 	it('opens the name form with the list behind it', () => {
 		expect(chooseNewPlan(planStep)?.step).toEqual({ kind: 'name', fromList: true });
@@ -207,7 +233,9 @@ describe('pickerGames', () => {
 	});
 
 	it('leaves out a removed game, so it is neither shown nor startable', () => {
-		expect(pickerGames([game('a', 5), game('b')])).toEqual([{ gameId: 'b', title: 'game b' }]);
+		expect(pickerGames([game('a', 5), game('b')])).toEqual([
+			{ gameId: 'b', title: 'game b', kind: 'classic' as const },
+		]);
 	});
 
 	it('leaves a plan whose only game was removed with nothing to pick', () => {

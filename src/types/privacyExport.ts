@@ -64,6 +64,19 @@ export interface AnonymizedEvaluation {
 export interface OptionEvaluationSummary {
 	statementId: string;
 	statementText: string;
+	/** The question this option answers. */
+	parentId?: string;
+	createdAt?: number;
+	/** Consensus score C_p as stored and shown in the app; same value as the full export. */
+	consensus?: number;
+	/** The figures shown in the app: merged for a cluster, direct otherwise. */
+	numberOfEvaluators?: number;
+	numberOfProEvaluators?: number;
+	numberOfConEvaluators?: number;
+	/** Population standard deviation of those evaluations; absent without votes. */
+	standardDeviation?: number;
+	/** When the direct votes on this option were cast. */
+	activity?: ActivityOverTime;
 	/** Total number of evaluators */
 	totalEvaluators: number;
 	/** Average evaluation (-1 to 1) */
@@ -101,6 +114,7 @@ export interface OptionEvaluationSummary {
 	mergedSumEvaluations?: number;
 	mergedAgreement?: number;
 	mergedAgreementIndex?: number;
+	mergedStandardDeviation?: number;
 }
 
 /** How an option's stats were computed. */
@@ -158,9 +172,59 @@ export interface ParticipationSummary {
 	totalParticipants: number;
 }
 
-/**
- * Parent statement info for export
- */
+/** Evaluations first cast in [from, to), by at least k different people. ISO times, UTC. */
+export interface EvaluationPeriod {
+	from: string;
+	to: string;
+	evaluations: number;
+}
+
+/** Participant suggestions created in the hour that starts at `hour` (ISO, UTC). */
+export interface SuggestionHour {
+	hour: string;
+	suggestions: number;
+}
+
+/** Totals on each side of the one moment the admin asked about. */
+export interface ActivitySplit {
+	/** ISO, UTC. "After" includes this exact moment. */
+	at: string;
+	evaluationsBefore: number;
+	evaluationsAfter: number;
+	suggestionsBefore?: number;
+	suggestionsAfter?: number;
+}
+
+/** When activity came in: counts only, never a time per evaluation. */
+export interface ActivityOverTime {
+	totalEvaluations: number;
+	evaluationPeriods: EvaluationPeriod[];
+	/** True when there are evaluations but too few people to show any period. */
+	periodsWithheld: boolean;
+	suggestionsByHour?: SuggestionHour[];
+	/** Old suggestions with no creation time: in no hour and on no side of the split. */
+	suggestionsWithoutTime?: number;
+	split?: ActivitySplit;
+}
+
+/** One question of the exported tree: the exported question itself or a sub-question. */
+export interface QuestionSummary {
+	statementId: string;
+	parentId: string;
+	/** 0 for the exported question, 1 for its sub-questions, and so on. */
+	depth: number;
+	statementText: string;
+	createdAt: number;
+	hide: boolean;
+	/** Options directly under this question. */
+	optionCount: number;
+	/** Participation in this question alone, not in its sub-questions. */
+	participation: ParticipationSummary;
+	/** N used for this question's agreement values, when one is set. */
+	stakeholderCount?: number;
+	activity: ActivityOverTime;
+}
+
 export interface ExportParentStatement {
 	statementId: string;
 	statementText: string;
@@ -179,6 +243,8 @@ export interface PrivacyExportMetadata extends ExportMetadata {
 	totalEvaluators: number;
 	/** Total demographic respondents */
 	totalDemographicRespondents: number;
+	/** Questions covered: the exported one and all its sub-questions, at any depth. Server export only. */
+	questionCount?: number;
 	/** Memberless themes (pipeline leftovers) left out of the export. Server export only. */
 	skippedEmptyThemes?: number;
 	/** N, the question's stakeholder count, when one is set. */
@@ -197,6 +263,10 @@ export interface PrivacyPreservingExportData {
 	parentStatement: ExportParentStatement;
 	/** Participation funnel: entered → suggested → evaluated */
 	participation: ParticipationSummary;
+	/** Evaluations and suggestions over time, across all levels. Server export only. */
+	activity?: ActivityOverTime;
+	/** The question and each sub-question, with its own participation. Server export only. */
+	questions?: QuestionSummary[];
 	/** Demographic questions used */
 	demographicQuestions: ExportDemographicQuestion[];
 	/** How many users answered each demographic question */

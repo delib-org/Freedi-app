@@ -2,7 +2,7 @@
 
 const consoleUi: Record<string, string> = {
 	'console.step.waiting': 'Die Schüler kommen herein',
-	'console.settings_scope': 'Gilt nur für diese Stunde',
+	'console.settings_scope': 'Gilt nur für dieses Spiel',
 	'console.blocked.no_students': 'Noch keine Schüler zum Aufteilen',
 	'console.blocked.no_proposals': 'Es gibt noch keine Vorschläge zur Abstimmung',
 	'console.busy_closing': 'Wird geschlossen…',
@@ -27,7 +27,7 @@ const consoleUi: Record<string, string> = {
 		'Zum nächsten Schritt geht es nur mit dem großen Knopf, Schritt für Schritt.',
 	'console.next_action_label': 'Die nächste Aktion',
 	'console.more': 'Mehr',
-	'console.more_label': 'Mehr für die Stunde',
+	'console.more_label': 'Mehr für das Spiel',
 	'console.step_more': 'Mehr für diesen Schritt',
 	'console.ready': 'Weiter geht es',
 	'console.ready_live': 'Die Klasse ist bereit. Du kannst „{{label}}“ drücken',
@@ -49,7 +49,7 @@ const consoleUi: Record<string, string> = {
 	'console.status.seated_one': 'Alle sitzen · 1 Tisch',
 	'console.status.tables_done_one': '{{n}} von 1 Tisch ist fertig',
 	'console.status.tables_rating_one': '{{n}} von 1 Tisch bewertet',
-	'console.join.title': 'Der Stunde beitreten',
+	'console.join.title': 'Dem Spiel beitreten',
 	'console.join.how': 'Code scannen oder {{address}} öffnen und eingeben:',
 	'console.join.projector': 'Auf dem Beamer zeigen',
 	'console.status.need_question':

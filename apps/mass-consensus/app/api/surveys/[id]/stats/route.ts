@@ -49,7 +49,7 @@ export async function GET(
       ? survey.questions.map(q => ({ id: q.statementId, text: q.statement }))
       : undefined;
 
-    const stats = await getSurveyStats(surveyId, { includeTestData }, questionIds);
+    const stats = await getSurveyStats(survey, { includeTestData }, questionIds);
 
     return NextResponse.json(stats);
   } catch (error) {

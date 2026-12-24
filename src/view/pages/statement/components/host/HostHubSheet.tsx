@@ -14,8 +14,10 @@ import { useStatementSettingsHandlers } from '../settings/useStatementSettingsHa
 import { ALLOW_ADD_ANSWERS_KEYS } from '../settings/components/allowAddAnswers/AllowAddAnswersToggle';
 import { canParticipantsAddAnswers } from '../questionScreen/questionScreenLogic';
 import { QuestionStageIndex, STAGE_LABEL_KEYS, STAGE_TO_STEP } from '@/helpers/questionStage';
+import { isVotingQuestion } from '@/helpers/ballot';
 import { differsFromStagePreset } from '@/helpers/stagePreset';
 import { buildHostHubPath, HostHubSectionId } from './hostHubLogic';
+import BallotScopePicker from './BallotScopePicker';
 import styles from './HostHubSheet.module.scss';
 import { isLiveResultsOn } from '@/helpers/liveResults';
 
@@ -129,6 +131,10 @@ const HostHubSheet: FC<HostHubSheetProps> = ({
 						</button>
 					))}
 				</div>
+
+				{isVotingQuestion(statement) && (
+					<BallotScopePicker statement={statement} onStatus={setStatus} />
+				)}
 
 				{toggles.map((toggle) => (
 					<button

@@ -683,9 +683,9 @@ export const SolutionCard: m.Component<SolutionCardAttrs> = {
 				// controls so the admin owns navigation, but joining is a per-
 				// option commitment — not a navigation — so the admin's explicit
 				// "🤝 Show joining" toggle overrides displayOnly. The toggle
-				// defaults to ON; admin sets it false to collapse to a pure
-				// evaluation surface.
-				question?.statementSettings?.showJoining === false
+				// defaults to OFF (pure evaluation surface); the admin switches
+				// it on to show the join row.
+				question?.statementSettings?.showJoining !== true
 					? null
 					: m(
 							`.solution-card__actions${frozen ? '.solution-card__actions--frozen' : ''}`,

@@ -7,6 +7,7 @@ import { firstLoadThenListen } from '@/controllers/utils/firstLoadThenListen';
 import { logError } from '@/utils/errorHandling';
 import { normalizeStatementData, convertTimestampsToMillis } from '@/helpers/timestampHelpers';
 import { membersOfStatementQuery } from '@/controllers/db/membership/membersPage';
+import { dropStatementsDeletedOnServer } from './dropStatementsDeletedOnServer';
 
 // Redux Store
 import {
@@ -316,8 +317,10 @@ const listenToSubStatementsInScopes = (
 
 				// When using a limited query, "removed" events may be window shifts
 				// (doc pushed out of the limit window by a new doc), not actual deletions.
-				// Only treat as deletion if no additions occur in the same snapshot batch.
+				// A removal with no addition in the same batch is a deletion; one with an
+				// addition is checked against the server before its card is dropped.
 				const hasAdditions = numberOfOptions ? changes.some((c) => c.type === 'added') : false;
+				const removalsToConfirm: string[] = [];
 
 				changes.forEach((change) => {
 					// Normalize data to remove non-serializable values (like VectorValue embeddings)
@@ -328,12 +331,19 @@ const listenToSubStatementsInScopes = (
 					} else if (change.type === 'modified') {
 						dispatch(setStatement(statement));
 					} else if (change.type === 'removed') {
-						// Skip removal if it's likely a window shift (limited query + additions in same batch)
-						if (!hasAdditions) {
+						// With additions in the same batch it may be a window shift, or a
+						// real delete (a merge deletes and adds at once): ask the server.
+						if (hasAdditions) {
+							removalsToConfirm.push(statement.statementId);
+						} else {
 							dispatch(deleteStatement(statement.statementId));
 						}
 					}
 				});
+
+				if (removalsToConfirm.length > 0) {
+					void dropStatementsDeletedOnServer(removalsToConfirm);
+				}
 			}
 		};
 
@@ -467,11 +477,15 @@ export const listenToMembers =
 						}
 					});
 				},
-				(error) =>
+				(error) => {
+					// Expected for the author of an answer: only its hosts see who follows it.
+					if ((error as { code?: string })?.code === 'permission-denied') return;
 					logError(error, {
-						operation: 'statements.listenToStatements.unknown',
+						operation: 'statements.listenToStatements.listenToMembers',
+						statementId,
 						metadata: { message: 'Error in members listener:' },
-					}),
+					});
+				},
 				'query',
 			);
 		} catch (error) {

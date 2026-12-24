@@ -55,7 +55,10 @@ export function createPhasesSheet(handlers: PhasesSheetHandlers): PhasesSheet {
 	const doneBtn = button('sheet__done');
 
 	backBtn.append(icon(ICONS.back), backText);
-	backBtn.addEventListener('click', () => { view = 'edit'; render(); });
+	backBtn.addEventListener('click', () => {
+		view = 'edit';
+		render();
+	});
 	doneBtn.addEventListener('click', () => root.close());
 	header.append(backBtn, title, doneBtn);
 
@@ -88,9 +91,19 @@ export function createPhasesSheet(handlers: PhasesSheetHandlers): PhasesSheet {
 		render();
 		list.querySelector<HTMLInputElement>('li:last-child input')?.focus();
 	});
-	shareBtn.addEventListener('click', () => { view = 'share'; render(); });
-	clearBtn.addEventListener('click', () => { confirming = true; render(); confirmNo.focus(); });
-	confirmNo.addEventListener('click', () => { confirming = false; render(); });
+	shareBtn.addEventListener('click', () => {
+		view = 'share';
+		render();
+	});
+	clearBtn.addEventListener('click', () => {
+		confirming = true;
+		render();
+		confirmNo.focus();
+	});
+	confirmNo.addEventListener('click', () => {
+		confirming = false;
+		render();
+	});
 	confirmYes.addEventListener('click', () => {
 		phases = [];
 		confirming = false;
@@ -118,14 +131,20 @@ export function createPhasesSheet(handlers: PhasesSheetHandlers): PhasesSheet {
 	const currentUrl = (): string => shareUrl(window.location.origin, phases);
 
 	copyBtn.addEventListener('click', () => {
-		void navigator.clipboard?.writeText(currentUrl()).then(() => {
-			copyStatus.textContent = strings?.linkCopied ?? '';
-			window.clearTimeout(copiedTimer);
-			copiedTimer = window.setTimeout(() => { copyStatus.textContent = ''; }, COPIED_MS);
-		}).catch((error: unknown) => console.info('timer.share: copy refused', error));
+		void navigator.clipboard
+			?.writeText(currentUrl())
+			.then(() => {
+				copyStatus.textContent = strings?.linkCopied ?? '';
+				window.clearTimeout(copiedTimer);
+				copiedTimer = window.setTimeout(() => {
+					copyStatus.textContent = '';
+				}, COPIED_MS);
+			})
+			.catch((error: unknown) => console.info('timer.share: copy refused', error));
 	});
 	sendBtn.addEventListener('click', () => {
-		void navigator.share?.({ title: strings?.appName, url: currentUrl() })
+		void navigator
+			.share?.({ title: strings?.appName, url: currentUrl() })
 			.catch((error: unknown) => console.info('timer.share: share closed', error));
 	});
 
@@ -191,7 +210,9 @@ export function createPhasesSheet(handlers: PhasesSheetHandlers): PhasesSheet {
 		qrBox.setAttribute('aria-label', s.qrAlt);
 		// The SVG comes from our own URL through the qrcode library, never from user HTML.
 		void QRCode.toString(url, { type: 'svg', margin: QR_MARGIN_MODULES, errorCorrectionLevel: 'M' })
-			.then((svg) => { qrBox.innerHTML = svg; })
+			.then((svg) => {
+				qrBox.innerHTML = svg;
+			})
 			.catch((error: unknown) => console.info('timer.share: QR failed', error));
 	}
 

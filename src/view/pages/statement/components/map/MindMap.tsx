@@ -4,13 +4,9 @@ import AddStatementSheet from '../addStatement/AddStatementSheet';
 import MindElixirMap from './components/MindElixirMap';
 import { isAdmin } from '@/controllers/general/helpers';
 import { FilterType } from '@/controllers/general/sorting';
-import { useAppSelector } from '@/controllers/hooks/reduxHooks';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { useMapContext } from '@/controllers/hooks/useMap';
-import {
-	statementSelector,
-	statementSubscriptionSelector,
-} from '@/redux/statements/statementsSlice';
+import { statementSelector } from '@/redux/statements/statementsSlice';
 import { LoadAllBanner } from '@/view/components/atomic/molecules/LoadAllBanner';
 import { StatementType, Role } from '@freedi/shared-types';
 import { useQuestionScoreAccess } from '../questionScreen/useAnswerScoreGate';
@@ -23,6 +19,7 @@ import { pathToMine } from './mapHelpers/detailLevel';
 import MapDetailControl from './components/MapDetailControl';
 import { useFoldControls } from './mapHelpers/useFoldControls';
 import styles from './MindMap.module.scss';
+import { useHostRole } from '@/controllers/hooks/useHostRole';
 
 const MindMap: FC = () => {
 	// Add a render counter for debugging - remove in production
@@ -31,33 +28,15 @@ const MindMap: FC = () => {
 	const statement = useSelector(statementSelector(statementId));
 	const [statementParent, setStatementParent] = useState<typeof current>();
 
-	// Fix: Use statementId directly for subscription lookup
-	// The subscription should be based on the current statement, not the root
-	const subscriptionStatementId = statementId;
-
-	const userSubscription = useAppSelector(
-		subscriptionStatementId
-			? statementSubscriptionSelector(subscriptionStatementId)
-			: () => undefined,
-	);
-
-	// Also try to get subscription from root if current doesn't have one
-	const rootStatementId = statement?.topParentId ?? statement?.statementId;
-	const rootSubscription = useAppSelector(
-		rootStatementId && !userSubscription
-			? statementSubscriptionSelector(rootStatementId)
-			: () => undefined,
-	);
-
-	// Use whichever subscription is available
-	const effectiveSubscription = userSubscription || rootSubscription;
+	const ownRole = useHostRole(statementId);
+	const rootRole = useHostRole(statement?.topParentId ?? statement?.statementId);
 
 	// Use the fixed hook
 	const { results, flat } = useMindMap();
 
 	const hasClusters = !flat;
 
-	const role = effectiveSubscription ? effectiveSubscription.role : Role.member;
+	const role = ownRole ?? rootRole ?? Role.member;
 	const _isAdmin = isAdmin(role);
 
 	// One altitude for the whole map (themes / ideas / everything), remembered

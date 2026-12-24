@@ -234,6 +234,11 @@ export const MapSettingsSchema = object({
 	minConsensus: optional(number()), // threshold when filterMetric === 'consensus', range [-1,1]
 	minAverageEvaluation: optional(number()), // threshold when filterMetric === 'average', range [-1,1]
 	allowViewerFilter: optional(boolean()), // admin lets non-admin viewers adjust the filter
+	// Show only this many top answers (ranked by resultsSettings.resultsBy). Above 0 = on, and
+	// then filterMetric is stored as 'none' so builds that predate this field show everything.
+	// A separate number rather than a new filterMetric value: an unknown picklist value makes
+	// older clients and functions fail to parse the whole Statement.
+	topAnswersLimit: optional(number()),
 });
 export type MapSettings = InferOutput<typeof MapSettingsSchema>;
 
@@ -341,11 +346,10 @@ export const StatementSettingsSchema = object({
 	minJoinMembers: optional(number()), // Minimum members per option (for visual indicator)
 	maxJoinMembers: optional(number()), // Maximum members per option (for visual indicator + split trigger)
 	showEvaluation: optional(boolean()),
-	// Join app: when undefined or true, every option card renders the join
-	// row (Activist / Organizer buttons, or single Join when dualRoleJoin
-	// is explicitly false). Set false to hide all join buttons — admins use
-	// this for a pure-evaluation round. Default ON ("opt-out") so a fresh
-	// question keeps the join experience the participant expects.
+	// Join app: when true, every option card renders the join row (Activist /
+	// Organizer buttons, or single Join when dualRoleJoin is explicitly
+	// false). Default OFF (undefined/false): a fresh question is a pure
+	// evaluation round until the facilitator switches joining on.
 	showJoining: optional(boolean()),
 	// Join app: when true, every option card renders the results strip
 	// (consensus / average / evaluators) regardless of whether the 5-face
@@ -428,19 +432,26 @@ export const StatementSettingsSchema = object({
 	// palette tuned for legibility (system prefers-color-scheme still drives
 	// light vs dark). Default = serious (current earth-tone palette).
 	themeStyle: optional(enum_(ThemeStyle)),
+	// Join app: projector presentation theme (white, black, huge type). A
+	// separate flag rather than a ThemeStyle value on purpose: older deployed
+	// builds parse StatementSchema with a closed enum, and an unknown enum value
+	// would fail the whole parse. When true it wins over `themeStyle`.
+	projectorTheme: optional(boolean()),
 	// Join app: facilitator-controlled lifecycle gate. Default (undefined) is
 	// treated as 'live'. 'frozen' blocks joining/un-joining/evaluation while
 	// still showing the question; 'closed' replaces the question with a
 	// "This question is closed" screen.
 	questionStatus: optional(QuestionStatusSchema),
-	// Join app: when true, participants (not just admins) may navigate the hub
-	// on their own — sub-question cards become clickable and a Back button
-	// appears inside each question. Default (undefined/false) keeps the
-	// facilitator-led flow where `powerFollowMe` is the only way to move.
+	// Join app: participants (not just admins) may navigate the hub on their
+	// own — sub-question cards are clickable and a Back button appears inside
+	// each question. On by default (undefined/true); only an explicit false
+	// gives the facilitator-led flow where `powerFollowMe` is the only way to move.
 	// Hub-scoped — only honoured on the main (top-parent) statement.
 	allowParticipantNavigation: optional(boolean()),
 	// join-class: the lesson's step plan + current step. Main (workspace) statement only.
 	lessonPlan: optional(LessonPlanSchema),
+	// join-class: which game this lesson is. Absent = today's game; 'needs' = the needs game. A plain string, not a picklist (strict-parse trap). Main statement only.
+	classGameKind: optional(string()),
 	// join-class: 6-digit join code of the workspace (classCodes/{code}). Main statement only.
 	classCode: optional(string()),
 	// join-class: role of a sub-question in the lesson (guiding | challenge).
@@ -489,12 +500,18 @@ export const StatementSettingsSchema = object({
 			classId: optional(nullable(string())),
 			className: string(),
 			lessonName: optional(string()),
+			// The extra title inside a composed lessonName ('' = none); see ClassLessonLink.
+			extraTitle: optional(string()),
 		}),
 	),
 	// join-class: when the teacher removed this lesson from her lists (ms). Present = removed,
 	// restore deletes it. Written only by classSetLessonRemoved; reopen clears it. A number on
 	// purpose (strict-parse trap). Main statement only.
 	lessonRemovedAt: optional(number()),
+	// join-class: the server began deleting this lesson for good (ms). While set, the lesson
+	// cannot be restored, reopened or moved. Written only by classDeleteRemoved; it only ever
+	// adds refusals, so a client that clears or forges it cannot make a delete go through.
+	lessonDeletingAt: optional(number()),
 	// join-class: this top-level group statement is a HOME holding lessons: kind 'class'
 	// (id jcClass_{classId}) or 'teacher' (id jcTeacher_{uid}). Written only by the server.
 	// Students never get() a home (firestore.rules). `kind` is a plain string on purpose.

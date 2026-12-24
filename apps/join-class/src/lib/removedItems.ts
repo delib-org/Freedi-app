@@ -4,15 +4,18 @@ import { isRemoved } from './planTree';
 
 /**
  * What "הוסרו" lists (docs/ia/join-class-remove-lessons.md 4, 8): removed plans, removed games
- * of plans still on the lists, and removed lessons of plans still on the lists. A removed
- * plan hides its games and lessons (they are reached through the plan). Most recently
- * removed first inside each group.
+ * of plans still on the lists, and every removed lesson (also one of a removed plan: it has to
+ * be deleted before its plan can be). A removed plan hides its games and its lessons that are
+ * not removed (they are reached through the plan). Most recently removed first inside each
+ * group.
  */
 
 export interface RemovedPlan {
 	planId: string;
 	title: string;
 	removedAt: number;
+	/** The delete began and did not finish (ms). */
+	deletingAt?: number;
 }
 
 export interface RemovedGame {
@@ -21,6 +24,7 @@ export interface RemovedGame {
 	title: string;
 	planTitle: string;
 	removedAt: number;
+	deletingAt?: number;
 }
 
 export interface RemovedLesson {
@@ -50,9 +54,12 @@ export function buildRemoved(
 	for (const games of gamesByPlan.values())
 		for (const g of games) gameTitles.set(g.gameId, g.title);
 
-	const plans = planDocs
-		.filter(isRemoved)
-		.map((p) => ({ planId: p.planId, title: p.title, removedAt: p.removedAt ?? 0 }));
+	const plans = planDocs.filter(isRemoved).map((p) => ({
+		planId: p.planId,
+		title: p.title,
+		removedAt: p.removedAt ?? 0,
+		...(typeof p.deletingAt === 'number' ? { deletingAt: p.deletingAt } : {}),
+	}));
 
 	const games: RemovedGame[] = [];
 	for (const [planId, list] of gamesByPlan) {
@@ -64,12 +71,15 @@ export function buildRemoved(
 				title: g.title,
 				planTitle: planTitles.get(planId) ?? '',
 				removedAt: g.removedAt ?? 0,
+				...(typeof g.deletingAt === 'number' ? { deletingAt: g.deletingAt } : {}),
 			});
 		}
 	}
 
 	const lessons = entries
-		.filter((e) => isRemoved(e) && !removedPlanIds.has(e.link.planId))
+		// A removed lesson is listed even when its plan is removed too: it has to be deleted here
+		// before the plan can be (docs/ia/join-class-remove-lessons.md 11).
+		.filter((e) => isRemoved(e))
 		.map((entry) => ({
 			entry,
 			planTitle: planTitles.get(entry.link.planId) ?? entry.title,
@@ -82,6 +92,16 @@ export function buildRemoved(
 		games: games.sort(newestRemovedFirst),
 		lessons: lessons.sort(newestRemovedFirst),
 	};
+}
+
+/** What "תכנון משחק" keeps in its archive: plans and activities. */
+export function removedPlanning(items: RemovedItems): RemovedItems {
+	return { ...items, lessons: [] };
+}
+
+/** What "משחקים" keeps in its archive: games (the classes are added by the page). */
+export function removedPlayed(items: RemovedItems): RemovedItems {
+	return { ...items, plans: [], games: [] };
 }
 
 /** How many items "הוסרו" holds (its count, and whether it shows at all). */

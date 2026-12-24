@@ -31,7 +31,7 @@ const vote: Record<string, string> = {
 	'summary.most_agreed': 'The most agreed proposal',
 	'summary.tie_by_ratings': 'A tie, decided by the ratings',
 	'summary.by_side_explain':
-		'How much each side supports the decision, by the side you picked at the start of the lesson',
+		'How much each side supports the decision, by the side you picked at the start of the game',
 	'summary.winner': 'The chosen proposal',
 	'console.close_and_go_body': 'After closing, votes can no longer be changed.',
 	'console.all_voted': 'Everyone has voted',

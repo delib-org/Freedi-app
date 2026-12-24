@@ -4,7 +4,8 @@
  * Supports what functions/src/classroom and the class-lesson migration use:
  * collection().doc() (and doc().collection() for subcollections), where()
  * queries with ==, in, array-contains and range ops on dotted fields,
- * orderBy / limit / startAfter, get/create/set (with { merge })/update,
+ * orderBy / limit / startAfter, get/create/set (with { merge } or
+ * { mergeFields })/update,
  * getAll, batch and runTransaction (reads then writes, applied at the end).
  * FieldValue.delete() comes from jest.setup.ts's mock as `{ _delete: true }`
  * and FieldValue.increment(n) as `{ _increment: n }` (applied by update and
@@ -17,6 +18,11 @@ import type { Firestore } from 'firebase-admin/firestore';
 type Data = Record<string, unknown>;
 type Filter = [string, unknown, string?];
 
+interface SetOptions {
+	merge?: boolean;
+	mergeFields?: string[];
+}
+
 interface FakeRef {
 	kind: 'doc';
 	path: string;
@@ -24,10 +30,11 @@ interface FakeRef {
 	collection: string;
 	get: () => Promise<FakeSnap>;
 	create: (data: Data) => Promise<void>;
-	set: (data: Data, options?: { merge?: boolean }) => Promise<void>;
+	set: (data: Data, options?: SetOptions) => Promise<void>;
 	update: (data: Data) => Promise<void>;
 	delete: () => Promise<void>;
 	collectionOf: (name: string) => FakeCollection;
+	listCollections: () => Promise<FakeCollection[]>;
 }
 
 interface FakeSnap {
@@ -49,6 +56,7 @@ interface FakeQuery {
 }
 
 interface FakeCollection {
+	path?: string;
 	doc: (id: string) => unknown;
 	where: (field: string, op: string, value: unknown) => FakeQuery;
 	orderBy: (field: string) => FakeQuery;
@@ -91,6 +99,14 @@ function incrementOf(v: unknown): number | undefined {
 	return typeof v === 'object' && v !== null
 		? (v as { _increment?: number })._increment
 		: undefined;
+}
+
+/** `set` with `mergeFields`: the named fields are replaced whole, the others stay. */
+function replaceFields(target: Data, patch: Data, fields: readonly string[]): Data {
+	return applyUpdate(
+		target,
+		Object.fromEntries(fields.filter((f) => f in patch).map((f) => [f, patch[f]])),
+	);
 }
 
 function deepMerge(target: Data, patch: Data): Data {
@@ -205,6 +221,12 @@ export class FakeFirestore {
 			);
 	}
 
+	private setDoc(path: string, data: Data, options?: SetOptions): void {
+		if (options?.mergeFields) {
+			this.docs.set(path, replaceFields(this.docs.get(path) ?? {}, data, options.mergeFields));
+		} else this.write(path, options?.merge ? 'merge' : 'set', data);
+	}
+
 	doc(collection: string, id: string): FakeRef {
 		const path = `${collection}/${id}`;
 		const ref: FakeRef = {
@@ -214,10 +236,18 @@ export class FakeFirestore {
 			collection,
 			get: async () => this.snap(ref),
 			create: async (data) => this.write(path, 'create', data),
-			set: async (data, options) => this.write(path, options?.merge ? 'merge' : 'set', data),
+			set: async (data, options) => this.setDoc(path, data, options),
 			update: async (data) => this.write(path, 'update', data),
 			delete: async () => this.write(path, 'delete'),
 			collectionOf: (name) => this.collectionApi(`${path}/${name}`),
+			listCollections: async () => {
+				const names = new Set<string>();
+				for (const key of this.docs.keys()) {
+					if (key.startsWith(`${path}/`)) names.add(key.slice(path.length + 1).split('/')[0]);
+				}
+
+				return [...names].map((n) => this.collectionApi(`${path}/${n}`));
+			},
 		};
 
 		return ref;
@@ -267,6 +297,7 @@ export class FakeFirestore {
 
 	private collectionApi(name: string): FakeCollection {
 		return {
+			path: name,
 			doc: (id: string) => {
 				const ref = this.doc(name, id);
 
@@ -284,8 +315,8 @@ export class FakeFirestore {
 		type Op = () => void;
 		const makeWriter = (ops: Op[]) => ({
 			create: (ref: FakeRef, data: Data) => ops.push(() => this.write(ref.path, 'create', data)),
-			set: (ref: FakeRef, data: Data, options?: { merge?: boolean }) =>
-				ops.push(() => this.write(ref.path, options?.merge ? 'merge' : 'set', data)),
+			set: (ref: FakeRef, data: Data, options?: SetOptions) =>
+				ops.push(() => this.setDoc(ref.path, data, options)),
 			update: (ref: FakeRef, data: Data) => ops.push(() => this.write(ref.path, 'update', data)),
 			delete: (ref: FakeRef) => ops.push(() => this.write(ref.path, 'delete')),
 		});

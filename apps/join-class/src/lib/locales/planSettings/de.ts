@@ -1,27 +1,23 @@
-// German strings of the game settings screen. Spread LAST into ../de.ts.
+// German strings of the settings screen of an activity and of one game. Spread LAST into ../de.ts.
 
 const planSettings: Record<string, string> = {
-	'plan.title_game': 'Das Spiel vorbereiten',
-	'plan.title_lesson': 'Diese Stunde vorbereiten',
+	'plan.title_game': 'Das Spiel planen',
+	'plan.title_lesson': 'Dieses Spiel planen',
 	'plan.help': 'Nur die Frage ist Pflicht. Alles andere können Sie überspringen.',
 	'plan.game_note':
-		'Änderungen hier gelten für neue Stunden. Eine Stunde, die Sie schon geöffnet haben, bleibt, wie sie ist.',
-	'plan.part.question': '1. Die Frage',
-	'plan.part.sides': '2. Die zwei Seiten',
-	'plan.part.talk': '3. Gespräch an den Tischen',
-	'plan.part.look': '4. Sprache und Aussehen',
+		'Änderungen hier gelten für neue Spiele. Ein Spiel, das Sie schon geöffnet haben, bleibt, wie es ist.',
+	'plan.part.question': 'Die Frage',
+	'plan.part.sides': 'Die zwei Seiten',
+	'plan.part.talk': 'Gespräch an den Tischen',
+	'plan.part.look': 'Sprache und Aussehen',
 	'plan.part.optional': 'Freiwillig',
 	'plan.part.missing': 'Fehlt',
 	'plan.more': 'Weitere Optionen',
 	'plan.index.aria': 'Teile dieser Seite',
-	'plan.index.question': '1 Die Frage',
-	'plan.index.sides': '2 Die zwei Seiten',
-	'plan.index.talk': '3 Gespräch an den Tischen',
-	'plan.index.look': '4 Sprache und Aussehen',
 	'plan.challenge.help': 'Die Klasse schreibt Vorschläge zu dieser Frage und stimmt am Ende ab.',
 	'plan.challenge.placeholder': 'z. B. Wie stoppen wir Ausgrenzung in der Klasse?',
 	'plan.challenge.missing_title': 'Die Frage zur Lösung fehlt',
-	'plan.challenge.missing': 'Ohne sie kann keine Stunde starten.',
+	'plan.challenge.missing': 'Ohne sie kann kein Spiel starten.',
 	'plan.challenge.missing_action': 'Frage schreiben',
 	'plan.intro.add': '+ Einführung: Text oder Video',
 	'plan.intro.help': 'Das sehen die Lernenden zuerst.',
@@ -30,7 +26,6 @@ const planSettings: Record<string, string> = {
 	'plan.sides.help':
 		'Zuerst wählt jede Person eine Seite. So sitzen an jedem Tisch Lernende beider Seiten.',
 	'plan.sides.empty_note': 'Bleibt es leer, sehen die Lernenden nur „Seite A“ und „Seite B“.',
-	'plan.sides.question_default': 'Die übliche Frage',
 	'plan.details.claim_a': 'Was Seite A sagt',
 	'plan.details.claim_b': 'Was Seite B sagt',
 	'plan.details.claim_a.placeholder': 'z. B. Wir sollten es einer Lehrkraft sagen',
@@ -57,15 +52,19 @@ const planSettings: Record<string, string> = {
 	'plan.proposal_limit': 'Wie viele Vorschläge jede Person sendet',
 	'plan.proposal_limit_help': 'In den meisten Klassen: einer.',
 	'console.proposal_limit_unlimited': 'Beliebig viele',
-	'plan.details.language': 'In welcher Sprache die Lernenden das Spiel sehen',
+	'plan.details.language': 'In welcher Sprache die Lernenden die Aktivität sehen',
+	'plan.details.language_lesson': 'In welcher Sprache die Lernenden das Spiel sehen',
 	'plan.details.language.device': 'Jede Person wählt selbst',
 	'plan.look': 'So sehen die Bildschirme aus',
 	'plan.look_help': 'Das sehen die Lernenden und der Beamer.',
-	'console.look.game': 'Bunt, wie ein Spiel',
+	'console.look.game': 'Bunt und verspielt',
 	'console.look.solid': 'Ruhig und schlicht',
 	'plan.save': 'Speichern',
 	'plan.saved': 'Alles gespeichert',
-	'teacher.row.plan': 'Das Spiel vorbereiten',
+	// The side question on the console, at "Choosing a side".
+	'console.side_question.write': 'Frage schreiben',
+	'console.side_question.change': 'Frage ändern',
+	'console.side_question.save': 'Speichern',
 };
 
 export default planSettings;

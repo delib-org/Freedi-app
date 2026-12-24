@@ -6,7 +6,7 @@ import { CLASS_APP_URL, TABLES_APP_URL } from '@/config';
  * URLs come from `config.ts` and can be passed in for tests.
  *
  *   Tables  host `/host/sessions/:id` · participant `/sessions/:id`
- *   Class   teacher `/t/:mid` · student `/m/:mid`
+ *   Class   teacher `/t/:mid` · student `/m/:mid` · a teacher's lesson plans `/t`
  */
 
 export interface ActivityLinkPair {
@@ -30,6 +30,11 @@ export function tablesLinks(
 		admin: join(base, `/host/sessions/${id}`),
 		participant: join(base, `/sessions/${id}`),
 	};
+}
+
+/** A teacher's lesson plans in Class, where lessons with their classes start. */
+export function classHomeUrl(base: string = CLASS_APP_URL): string {
+	return join(base, '/t');
 }
 
 export function classLinks(lessonId: string, base: string = CLASS_APP_URL): ActivityLinkPair {

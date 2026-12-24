@@ -85,6 +85,16 @@ const en: Record<string, string> = {
 	'tableAssignment.preview.recompute': 'Compute again',
 	'tableAssignment.preview.computing': 'Computing…',
 	'tableAssignment.preview.empty': 'No assignment has been computed yet.',
+	'tableAssignment.live.trial': 'Try a split',
+	'tableAssignment.live.trialNote':
+		'Registration stays open. Only you see the trial, and it is never published.',
+	'tableAssignment.preview.trial': 'Trial split. Registration is still open and nobody sees this.',
+	'tableAssignment.preview.trialNote':
+		'This is only a trial and cannot be published. To publish, close registration on the live screen.',
+	'tableAssignment.preview.trialOld':
+		'This was a trial from before registration closed. Compute the real split now.',
+	'tableAssignment.error.trialRun':
+		'A trial split is never published. Compute a new split and publish that.',
 	'tableAssignment.preview.closeFirst': 'Close registration first, then compute.',
 	'tableAssignment.preview.publish': 'Publish the assignment',
 	'tableAssignment.preview.alreadyPublished': 'This assignment is already published.',
@@ -154,11 +164,11 @@ const en: Record<string, string> = {
 	'tableAssignment.a11y.smallerMark': 'A−',
 	'tableAssignment.a11y.largerMark': 'A+',
 	'tableAssignment.a11y.reset': 'Reset',
-	'tableAssignment.home.count.one': '1 person is already here',
-	'tableAssignment.home.count.two': '{{count}} people are already here',
-	'tableAssignment.home.count.few': '{{count}} people are already here',
-	'tableAssignment.home.count.many': '{{count}} people are already here',
-	'tableAssignment.home.count.other': '{{count}} people are already here',
+	'tableAssignment.home.count.one': '1 person has already registered',
+	'tableAssignment.home.count.two': '{{count}} people have already registered',
+	'tableAssignment.home.count.few': '{{count}} people have already registered',
+	'tableAssignment.home.count.many': '{{count}} people have already registered',
+	'tableAssignment.home.count.other': '{{count}} people have already registered',
 	'tableAssignment.home.intro.ranked':
 		'Today we will sit at small tables. Each table will be a small picture of the whole room, so that we also hear people who think differently.',
 	'tableAssignment.home.intro.direct':
@@ -598,6 +608,60 @@ const en: Record<string, string> = {
 	'tableAssignment.home.intro.split':
 		'Today we sit at small tables. Choose a topic, and your table number appears when registration closes.',
 	'tableAssignment.home.stepsHint.1': 'One short step, about a minute',
+	'tableAssignment.tableLead': 'Table lead',
+	'tableAssignment.tableLead.volunteer': 'I can lead a table',
+	'tableAssignment.tableLead.volunteer.hint':
+		'Open the conversation and make sure everyone is heard. Optional.',
+	'tableAssignment.tableLead.volunteered': 'Volunteered to lead',
+	'tableAssignment.tableLead.markAdd': 'Add as table lead',
+	'tableAssignment.tableLead.markRemove': 'Remove from table leads',
+	'tableAssignment.tableLead.markAdd.aria': 'Add {{name}} as a table lead',
+	'tableAssignment.tableLead.markRemove.aria': 'Remove {{name}} from table leads',
+	'tableAssignment.tableLead.coverage': '{{leads}} of {{tables}} tables have a lead',
+	'tableAssignment.tableLead.count.one': '1 person volunteered to lead',
+	'tableAssignment.tableLead.count.two': '{{count}} people volunteered to lead',
+	'tableAssignment.tableLead.count.few': '{{count}} people volunteered to lead',
+	'tableAssignment.tableLead.count.many': '{{count}} people volunteered to lead',
+	'tableAssignment.tableLead.count.other': '{{count}} people volunteered to lead',
+	'tableAssignment.myTable.youLead': 'You lead this table',
+	'tableAssignment.myTable.lead': 'Table lead: {{name}}',
+	'tableAssignment.participants.filter': 'Filter the list',
+	'tableAssignment.participants.filter.all': 'Everyone',
+	'tableAssignment.count.volunteered': 'Volunteered to lead',
+	'tableAssignment.arrival.open': 'Open arrival',
+	'tableAssignment.arrival.openNote':
+		'From now on everyone registered can tap "I\'m here", and only people who arrived are seated.',
+	'tableAssignment.arrival.arrange': 'Arrange tables',
+	'tableAssignment.arrival.hereCount': '{{here}} here, {{notYet}} not yet',
+	'tableAssignment.arrival.pill': 'Arrival open',
+	'tableAssignment.arrange.nobody':
+		'Nobody has said they are here yet. You can mark people by hand in Manage people.',
+	'tableAssignment.arrival.here': 'Here',
+	'tableAssignment.arrival.notHere': 'Not here yet',
+	'tableAssignment.arrival.didNotCome': 'Did not come',
+	'tableAssignment.arrival.mark': 'Mark as here',
+	'tableAssignment.arrival.unmark': 'Undo mark',
+	'tableAssignment.arrival.mark.aria': 'Mark as here: {{name}}',
+	'tableAssignment.arrival.unmark.aria': 'Undo arrival mark: {{name}}',
+	'tableAssignment.arrival.didNotComeCount': 'Did not come: {{count}}',
+	'tableAssignment.count.here': 'Arrived',
+	'tableAssignment.count.notHere': 'Not here yet',
+	'tableAssignment.count.didNotCome': 'Did not come',
+	'tableAssignment.participants.filter.here': 'Here',
+	'tableAssignment.participants.filter.notYet': 'Not here yet',
+	'tableAssignment.participants.filter.volunteered': 'Volunteered to lead',
+	'tableAssignment.arrival.title': 'Welcome, {{name}}',
+	'tableAssignment.arrival.lead':
+		'When you are at the event, tap "I\'m here" to be included in the table seating.',
+	'tableAssignment.arrival.lateLead':
+		'Seating has started. Tap "I\'m here" and we will find you a place.',
+	'tableAssignment.arrival.imHere': "I'm here",
+	'tableAssignment.arrival.waitingHere': 'Great, you are here. Wait for the tables',
+	'tableAssignment.stage.arranging':
+		'The host is arranging the tables now. It will be ready in a moment.',
+	'tableAssignment.waiting.step.arrival': 'Confirming arrival',
+	'tableAssignment.waiting.step.arranging': 'The host arranges the tables',
+	'tableAssignment.roomScreen.scan.arrival': 'Scan the code and tap "I\'m here"',
 };
 
 export default en;

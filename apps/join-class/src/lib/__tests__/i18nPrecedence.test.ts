@@ -1,13 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Language precedence (Trello 7V73MGVR): the teacher's lock for the lesson,
- * then ?lang=, then the student's own saved choice, then Hebrew. The phone's
+ * Language precedence (Trello nHsk05BA): ?lang=, then the student's own saved
+ * choice, then the language the teacher set for the lesson, then Hebrew. The phone's
  * language plays no part. i18n.ts keeps module state, so each test loads a
  * fresh copy against a stubbed browser.
  */
 
 vi.mock('@/lib/deferWork', () => ({ afterLoad: (): void => undefined }));
+
+// Mithril keeps the requestAnimationFrame it finds when it first loads. Node has
+// none, so a redraw after a language change would throw outside any test.
+vi.hoisted(() => {
+	globalThis.requestAnimationFrame = (callback: FrameRequestCallback): number => {
+		setTimeout(() => callback(0), 0);
+
+		return 0;
+	};
+});
 
 const STORAGE_KEY = 'freedi_joinclass_lang';
 
@@ -97,59 +107,60 @@ describe('language precedence', () => {
 		expect(i18n.getLang()).toBe('nl');
 	});
 
-	it("lets the teacher's lock win over a saved choice and ?lang=, and hides the choice", async () => {
-		stubBrowser({ search: '?lang=nl', saved: 'ar' });
-		const i18n = await freshI18n();
-		await i18n.initI18n();
-		i18n.applyStatementLanguage('en', true);
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
-
-		expect(i18n.isLanguageForced()).toBe(true);
-	});
-
-	it('ignores a language switch while locked', async () => {
-		const { storage } = stubBrowser({ saved: 'ar' });
-		const i18n = await freshI18n();
-		await i18n.initI18n();
-		i18n.applyStatementLanguage('en', true);
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
-		i18n.setLang('de');
-
-		expect(i18n.getLang()).toBe('en');
-		expect(storage.get(STORAGE_KEY)).toBe('ar');
-	});
-
-	it("restores the student's own choice when the lock is removed", async () => {
-		stubBrowser({ saved: 'ar' });
-		const i18n = await freshI18n();
-		await i18n.initI18n();
-		i18n.applyStatementLanguage('en', true);
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
-		i18n.releaseForcedLanguage();
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('ar'));
-
-		expect(i18n.isLanguageForced()).toBe(false);
-	});
-
-	it('goes back to Hebrew when the lock is removed and the student chose nothing', async () => {
+	it("follows the teacher's language on a phone whose student chose nothing", async () => {
 		stubBrowser({});
 		const i18n = await freshI18n();
 		await i18n.initI18n();
-		i18n.applyStatementLanguage('en', true);
+		i18n.applyStatementLanguage('en');
 		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
-		i18n.releaseForcedLanguage();
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('he'));
+		i18n.applyStatementLanguage('es');
+		await vi.waitFor(() => expect(i18n.getLang()).toBe('es'));
 	});
 
-	it('restores the own choice when the lesson keeps its language but drops force', async () => {
+	it("keeps the student's own choice when the teacher sets or changes the language", async () => {
 		stubBrowser({ saved: 'ar' });
 		const i18n = await freshI18n();
 		await i18n.initI18n();
-		i18n.applyStatementLanguage('en', true);
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
-		i18n.applyStatementLanguage('en', false);
-		await vi.waitFor(() => expect(i18n.getLang()).toBe('ar'));
 
-		expect(i18n.isLanguageForced()).toBe(false);
+		expect(i18n.applyStatementLanguage('en')).toBe(false);
+		expect(i18n.applyStatementLanguage('es')).toBe(false);
+		expect(i18n.getLang()).toBe('ar');
+	});
+
+	it("lets a student change the teacher's language for themselves, for good", async () => {
+		const { storage } = stubBrowser({});
+		const i18n = await freshI18n();
+		await i18n.initI18n();
+		i18n.applyStatementLanguage('en');
+		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
+		i18n.setLang('de');
+		await vi.waitFor(() => expect(i18n.getLang()).toBe('de'));
+		i18n.applyStatementLanguage('en');
+		await new Promise((done) => setTimeout(done, 20));
+
+		expect(i18n.getLang()).toBe('de');
+		expect(storage.get(STORAGE_KEY)).toBe('de');
+	});
+
+	it("keeps the teacher's language when the lesson is read before the words came", async () => {
+		stubBrowser({});
+		const i18n = await freshI18n();
+		const boot = i18n.initI18n();
+		i18n.applyStatementLanguage('en');
+		await boot;
+		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
+		await new Promise((done) => setTimeout(done, 20));
+
+		expect(i18n.getLang()).toBe('en');
+	});
+
+	it('goes back to Hebrew when the teacher takes the language away', async () => {
+		stubBrowser({});
+		const i18n = await freshI18n();
+		await i18n.initI18n();
+		i18n.applyStatementLanguage('en');
+		await vi.waitFor(() => expect(i18n.getLang()).toBe('en'));
+		i18n.releaseLessonLanguage();
+		await vi.waitFor(() => expect(i18n.getLang()).toBe('he'));
 	});
 });

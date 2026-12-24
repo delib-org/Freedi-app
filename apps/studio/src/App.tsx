@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import OrgMemberGate from '@/org/OrgMemberGate';
 import { OrgProvider } from '@/org/OrgContext';
 import { useDocumentDirection } from '@/hooks/useDocumentDirection';
+import { usePreloadLazyChunks } from '@/hooks/usePreloadLazyChunks';
 import { ToastUndoHost } from '@/components/atomic/molecules/ToastUndo';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
@@ -31,15 +32,16 @@ import EventDashboard from '@/pages/EventDashboard';
 // Heavy per-process screens load on demand.
 const Process = lazyWithRetry(() => import('@/pages/Process'), 'Process');
 const Stage = lazyWithRetry(() => import('@/pages/Stage'), 'Stage');
-const SurveyResults = lazyWithRetry(
-	() => import('@/pages/SurveyResults/SurveyResults'),
-	'SurveyResults',
+const ActivityResults = lazyWithRetry(
+	() => import('@/pages/ActivityResults/ActivityResults'),
+	'ActivityResults',
 );
 const RunView = lazyWithRetry(() => import('@/pages/RunView/RunView'), 'RunView');
 const PlanWithAI = lazyWithRetry(() => import('@/pages/PlanWithAI/PlanWithAI'), 'PlanWithAI');
 
 export default function App() {
 	const { user, loading } = useAuth();
+	usePreloadLazyChunks(Boolean(user));
 	const { t } = useTranslation();
 	const location = useLocation();
 	useDocumentDirection();
@@ -49,12 +51,13 @@ export default function App() {
 	}
 
 	if (!user) {
+		const isInvite = location.pathname === '/invite';
+
 		// The URL (e.g. /invite?token=…) is untouched, so the flow resumes after sign-in.
 		return (
 			<Login
-				message={
-					location.pathname === '/invite' ? t('Sign in to accept your invitation') : undefined
-				}
+				message={isInvite ? t('Sign in to accept your invitation') : undefined}
+				messageHint={isInvite ? t('Use the email address the invitation was sent to.') : undefined}
 			/>
 		);
 	}
@@ -77,7 +80,7 @@ export default function App() {
 							<Route path="/orgs/:orgId/processes/:processId/stages/:stageId" element={<Stage />} />
 							<Route
 								path="/orgs/:orgId/processes/:processId/results/:aId"
-								element={<SurveyResults />}
+								element={<ActivityResults />}
 							/>
 							<Route path="/orgs/:orgId/processes/:processId/plan" element={<PlanWithAI />} />
 							<Route path="/orgs/:orgId/processes/:processId/run/:aId" element={<RunView />} />

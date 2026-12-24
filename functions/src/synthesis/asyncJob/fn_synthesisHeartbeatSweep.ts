@@ -36,7 +36,6 @@ export const fn_synthesisHeartbeatSweep = onSchedule(
 		timeZone: 'UTC',
 		...functionConfig,
 		timeoutSeconds: 120,
-		memory: '256MiB',
 	},
 	async () => {
 		// We sweep regardless of the flag, so a deploy that flips the flag

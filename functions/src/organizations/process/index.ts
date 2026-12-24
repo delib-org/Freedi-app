@@ -5,3 +5,4 @@ export { fn_studioProcessStageRemove } from './fn_studioProcessStageRemove';
 export { fn_studioProcessResolveRef } from './fn_studioProcessResolveRef';
 export { fn_studioProcessLinkActivity } from './fn_studioProcessLinkActivity';
 export { fn_studioProcessUnlinkActivity } from './fn_studioProcessUnlinkActivity';
+export { fn_studioActivityExport } from './fn_studioActivityExport';

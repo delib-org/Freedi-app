@@ -1,14 +1,27 @@
 import m from 'mithril';
 import '@/styles/teacher.scss';
 import '@/styles/mulberry/index.scss';
+import type { ClassGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { getGame, getPlanMain } from './planSource';
-import { renderRemovedStrip, resetRemoveState } from './RemoveControl';
+import { renderArchiveAnnouncer, renderArchivedStrip, resetArchiveState } from './ArchiveControl';
 import { TeacherBackBar, type TeacherBackBarAttrs } from './TeacherBackBar';
 import { createLeaveGuard } from './leaveGuard';
-import { lessonNameOf, planPathOf } from '@/lib/lessonLinks';
-import { ClassForm, closeClassForm, isClassFormOpen } from './ClassForm';
+import { classNameOf, lessonNameOf } from '@/lib/lessonLinks';
+import { ConfirmDialog } from './ConfirmDialog';
+import { resetDeleteState } from './DeleteControl';
+import {
+	closeEditorPlan,
+	editorBack,
+	editorPlan,
+	openEditorPlan,
+	renderPlanArchivedStrip,
+	wasPlanDeleted,
+} from './editorPlan';
+import { closeMenu } from './foldedMenu';
+import { resetPlanRename } from './planRename';
+import { PLANNING_PATH } from './TeacherDoors';
 import { NotYourLesson } from './NotYourLesson';
 import { WizColFooter } from '@/components/WizColFooter';
 import {
@@ -29,7 +42,10 @@ import {
 import { PlanChallengeWarning } from './PlanChallengeWarning';
 import { renderPlanBar } from './planBar';
 import { renderPlanHeader } from './planHeader';
-import { renderIndex, resetPlanParts } from './planParts';
+import { goToPart, renderIndex, resetPlanParts } from './planParts';
+import { NeedsEditor } from './needsEditor/NeedsEditor';
+import { PART_IDS, PLAN_KIND, kindOf, type PartId } from './planKinds';
+import { planStateOf } from './planReadinessView';
 import { renderQuestionPart } from './PlanPartQuestion';
 import { renderSidesPart } from './PlanSides';
 import { renderTalkPart } from './PlanPartTalk';
@@ -61,7 +77,6 @@ function renderBody(mainId: string, game: { planId: string; gameId: string } | n
 		]);
 	}
 	const { challenge, guiding } = getPlan();
-
 	// A draft may be saved without it, but the lesson cannot start (the console refuses).
 	const missing = !challenge && getCreatingChallenge() === null;
 
@@ -78,6 +93,37 @@ function renderBody(mainId: string, game: { planId: string; gameId: string } | n
 	];
 }
 
+/** A needs game is prepared in four steps of its own, a screen each. */
+function renderNeeds(game: ClassGame): m.Children {
+	const planTitle = editorPlan()?.title ?? getGamePlanTitle();
+
+	return m(NeedsEditor, { game, planTitle, state: planStateOf(planTitle, game.snapshot) });
+}
+
+/** Today's game (and a lesson's own questions): the four parts on one page. */
+function renderClassic(mid: string, game: { planId: string; gameId: string } | null): m.Children {
+	const ready = getLoad() === 'ready';
+	const questionMissing = ready && !getPlan().challenge && getCreatingChallenge() === null;
+	if (ready) openPartFromRoute();
+
+	return [
+		renderPlanHeader(ready, renderIndex(new Set<PartId>(questionMissing ? ['question'] : []))),
+		renderBody(mid, game),
+		ready ? renderPlanBar(mid) : null,
+	];
+}
+
+function renderArchivedGame(game: ClassGame | null): m.Children {
+	if (typeof game?.removedAt !== 'number') return null;
+	const { planId, gameId } = game;
+
+	return renderArchivedStrip(
+		'game.archived',
+		{ kind: 'game', planId, gameId },
+		getTitle() || t('plan.title_game'),
+	);
+}
+
 /** The route names a game (`/t/plans/:planId/games/:gameId`) rather than a lesson. */
 function routeGame(): { planId: string; gameId: string } | null {
 	const planId = m.route.param('planId');
@@ -87,18 +133,19 @@ function routeGame(): { planId: string; gameId: string } | null {
 }
 
 /**
- * One level up: a game goes to its plan (named after the plan); a lesson's own questions
- * go to the lesson's console (named after the lesson, as the teacher called it).
+ * One level up: a plan's editor goes to the planning it belongs to; a lesson's own questions go
+ * to the lesson's console (named after the lesson, as the teacher called it).
  */
-function backTarget(
-	game: { planId: string; gameId: string } | null,
-	mid: string,
-	planTitle: string,
-): TeacherBackBarAttrs {
-	if (game) return { href: planPathOf(game.planId), label: planTitle || t('classPlan.parent') };
+function backTarget(isGame: boolean, mid: string): TeacherBackBarAttrs {
+	if (isGame) return editorBack();
 	const main = getPlanMain();
 
-	return { href: `/t/${mid}`, label: main ? lessonNameOf(main) : t('plan.back') };
+	return {
+		href: `/t/${mid}`,
+		label: main ? lessonNameOf(main) : t('plan.back'),
+		// a game belongs to no class; a lesson's own questions name the lesson's class
+		lessonClass: main ? classNameOf(main) : undefined,
+	};
 }
 
 // Both bar links save what is being typed before they leave (IA 14.5).
@@ -108,15 +155,30 @@ const leaveGuard = createLeaveGuard({
 	navigate: (href) => m.route.set(href),
 });
 
+/** The last `?focus=<part>` this screen opened: a gap's link sets it, the part is brought into view once. */
+let openedFocus = '';
+
+function openPartFromRoute(): void {
+	const focus = m.route.param('focus') ?? '';
+	if (focus === openedFocus) return;
+	openedFocus = focus;
+	const part = (PART_IDS as readonly string[]).includes(focus) ? (focus as PartId) : null;
+	if (part) window.setTimeout(() => goToPart(part), 0);
+}
+
 export const PlanScreen: m.Component = {
 	oninit() {
 		leaveGuard.reset();
-		resetRemoveState();
+		openedFocus = '';
+		resetArchiveState();
 		resetPlanParts();
 		setFollowLessonLanguage(false);
-		closeClassForm();
+		resetDeleteState();
+		resetPlanRename();
+		closeMenu();
 		const game = routeGame();
 		if (game) {
+			openEditorPlan(game.planId);
 			void openGame(game.planId, game.gameId);
 
 			return;
@@ -132,38 +194,35 @@ export const PlanScreen: m.Component = {
 
 	onremove() {
 		teardownPlan();
-		closeClassForm();
+		closeEditorPlan();
+		closeMenu();
 	},
 
 	view() {
 		const game = routeGame();
 		const mid = game ? game.gameId : (m.route.param('mid') ?? getMainId());
-		if (getLoad() === 'denied') return m(NotYourLesson);
-		const ready = getLoad() === 'ready';
-		const planTitle = getGamePlanTitle();
-		const questionMissing = ready && !getPlan().challenge && getCreatingChallenge() === null;
+		if (game && wasPlanDeleted()) {
+			m.route.set(PLANNING_PATH);
 
-		return m('.plan', [
+			return null;
+		}
+		if (getLoad() === 'denied') return m(NotYourLesson);
+		const loaded = getLoad() === 'ready' ? getGame() : null;
+		const needs = loaded !== null && kindOf(loaded.snapshot) === PLAN_KIND.needs;
+
+		return m('.plan', { class: needs ? 'plan--needs' : '' }, [
 			m(TeacherBackBar, {
-				...backTarget(game, mid, planTitle),
+				...backTarget(game !== null, mid),
 				onLeave: (href) => void leaveGuard.leave(href),
 			}),
-			renderPlanHeader(ready, renderIndex(questionMissing)),
 			m('main.plan__body', [
-				game && ready && typeof getGame()?.removedAt === 'number'
-					? renderRemovedStrip(
-							'game.removed',
-							{ kind: 'game', planId: game.planId, gameId: game.gameId },
-							getTitle() || t('plan.title_game'),
-						)
-					: null,
-				game && ready && isClassFormOpen(game.gameId)
-					? m(ClassForm, { planId: game.planId, gameId: game.gameId })
-					: null,
-				renderBody(mid, game),
+				renderPlanArchivedStrip(),
+				renderArchivedGame(loaded),
+				needs && loaded ? renderNeeds(loaded) : renderClassic(mid, game),
 			]),
-			ready ? renderPlanBar(mid) : null,
 			m('.visually-hidden', { role: 'status', 'aria-live': 'polite' }, getAnnouncement()),
+			renderArchiveAnnouncer(),
+			m(ConfirmDialog),
 			m(WizColFooter),
 		]);
 	},

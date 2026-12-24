@@ -1,10 +1,16 @@
-import { getDoc, updateDoc } from 'firebase/firestore';
-import { Creator, Role, Statement, StatementSubscription } from '@freedi/shared-types';
+import { deleteField, getDoc } from 'firebase/firestore';
+import {
+	Creator,
+	QuestionNotifyLevel,
+	questionNotifyLevelOf,
+	Statement,
+	StatementSubscription,
+} from '@freedi/shared-types';
 import { getStatementSubscriptionId } from '@/controllers/general/helpers';
 import { createSubscriptionRef, getCurrentTimestamp } from '@/utils/firebaseUtils';
 import { logError } from '@/utils/errorHandling';
 import { notificationService } from '@/services/notificationService';
-import { setStatementSubscriptionToDB, updateNotificationPreferences } from './setSubscriptions';
+import { enableChannelsFor, saveOnOwnSubscription } from './ownSubscription';
 
 /**
  * The two things a person can hear about on a question they answered
@@ -56,78 +62,24 @@ export async function readAnswerNotifyState(
 	const data = snap.data() as StatementSubscription;
 
 	return {
-		asked: typeof data.notifyPromptClosedAt === 'number',
+		// Quiet chosen in My subscriptions leaves no marker, and is an answer too.
+		asked:
+			typeof data.notifyPromptClosedAt === 'number' ||
+			questionNotifyLevelOf(data) === QuestionNotifyLevel.quiet,
 		replies: data.notifyOnReplies,
 		newAnswers: data.notifyOnNewAnswers,
 	};
 }
 
 /**
- * setStatementSubscriptionToDB returns early when the document exists, so it
- * only creates here; the choices themselves are always written with updateDoc.
+ * "Not now", close, Esc, backdrop: the marker, and no choices on a record that
+ * was there. Without one, the marker creates it, marked as not chosen.
  */
-async function ensureQuestionSubscription(question: Statement, creator: Creator): Promise<string> {
-	await setStatementSubscriptionToDB({ statement: question, creator, role: Role.member });
-	const subId = getStatementSubscriptionId(question.statementId, creator.uid);
-	if (!subId) throw new Error('Could not build the question subscription id');
-
-	return subId;
-}
-
-async function writeToQuestionSubscription(
-	question: Statement,
-	creator: Creator,
-	fields: Partial<Pick<StatementSubscription, AnswerNotifyKey | 'notifyPromptClosedAt'>>,
-): Promise<void> {
-	const subId = await ensureQuestionSubscription(question, creator);
-	await updateDoc(createSubscriptionRef(subId), {
-		...fields,
-		statementId: question.statementId, // satisfies the subscription rules
-		lastUpdate: getCurrentTimestamp(),
-	});
-}
-
-/**
- * A yes switches in-app on for the matching subscription if it was off and,
- * once permission is granted, registers push and this device's token. It never
- * switches a channel off.
- */
-async function enableChannelsFor(statement: Statement, creator: Creator): Promise<void> {
-	const { statementId } = statement;
-	const subId = getStatementSubscriptionId(statementId, creator.uid);
-	if (!subId) return;
-
-	let snap = await getDoc(createSubscriptionRef(subId));
-	if (!snap.exists()) {
-		// The answer's own subscription is written in the background after publish;
-		// if it has not landed yet, write it here instead of losing the choice.
-		await setStatementSubscriptionToDB({
-			statement,
-			creator,
-			role: Role.member,
-			getInAppNotification: true,
-			...notificationService.getPushSubscriptionFields(),
-		});
-		snap = await getDoc(createSubscriptionRef(subId));
-		if (!snap.exists()) return;
-	}
-
-	const data = snap.data() as StatementSubscription;
-	const granted = notificationService.safeGetPermission() === 'granted';
-	const patch: { getInAppNotification?: boolean; getPushNotification?: boolean } = {};
-	if (data.getInAppNotification === false) patch.getInAppNotification = true;
-	if (granted && data.getPushNotification !== true) patch.getPushNotification = true;
-	if (Object.keys(patch).length > 0) {
-		await updateNotificationPreferences(statementId, creator.uid, patch);
-	}
-	if (granted) {
-		await notificationService.registerForStatementNotifications(creator.uid, null, statementId);
-	}
-}
-
-/** "Not now", close, Esc, backdrop: the marker only. Choices stay absent. */
 export async function markAnswerPromptClosed(question: Statement, creator: Creator): Promise<void> {
-	await writeToQuestionSubscription(question, creator, {
+	const subId = getStatementSubscriptionId(question.statementId, creator.uid);
+	const hasRecord = !!subId && (await getDoc(createSubscriptionRef(subId))).exists();
+	await saveOnOwnSubscription(question, creator, {
+		...(hasRecord ? {} : { notifyNotChosen: true }),
 		notifyPromptClosedAt: getCurrentTimestamp(),
 	});
 }
@@ -155,9 +107,10 @@ export async function saveAnswerNotifyChoices({
 	const permissionAnswer = shouldAskBrowser ? notificationService.requestPermission() : null;
 
 	try {
-		await writeToQuestionSubscription(question, creator, {
+		await saveOnOwnSubscription(question, creator, {
 			notifyOnReplies: replies,
 			notifyOnNewAnswers: newAnswers,
+			notifyNotChosen: deleteField(),
 			notifyPromptClosedAt: getCurrentTimestamp(),
 		});
 
@@ -192,8 +145,9 @@ export async function setAnswerNotifyChoice(
 	value: boolean,
 ): Promise<void> {
 	try {
-		await writeToQuestionSubscription(question, creator, {
+		await saveOnOwnSubscription(question, creator, {
 			[key]: value,
+			notifyNotChosen: deleteField(),
 			notifyPromptClosedAt: getCurrentTimestamp(),
 		});
 		if (value && key === 'notifyOnNewAnswers') await enableChannelsFor(question, creator);

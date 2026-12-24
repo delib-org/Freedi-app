@@ -26,8 +26,8 @@ jest.mock('@/controllers/hooks/reduxHooks', () => ({
 jest.mock('@/redux/creator/creatorSlice', () => ({
 	creatorSelector: (state: FakeState) => state.creator,
 }));
-jest.mock('@/redux/statements/statementsSlice', () => ({
-	statementSubscriptionSelector: () => (state: FakeState) => state.selfSubscription,
+jest.mock('@/controllers/hooks/useHostRole', () => ({
+	useHostRole: () => fakeState.selfSubscription?.role,
 }));
 
 const mockedUpdateRole = updateMemberRole as jest.MockedFunction<typeof updateMemberRole>;

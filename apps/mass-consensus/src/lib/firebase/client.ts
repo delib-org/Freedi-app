@@ -21,6 +21,7 @@ import {
   connectAuthEmulator,
 } from 'firebase/auth';
 import { logError } from '../utils/errorHandling';
+import { removeStorage } from '../utils/safeStorage';
 import { isUserCancelledAuthError, isPopupBlockedAuthError } from './authErrors';
 import { CLIENT_EMULATORS, isClientEmulatorMode } from './clientEmulators';
 import { popupResolver, warmPopupResolver } from './popupResolver';
@@ -98,7 +99,8 @@ export function warmGoogleSignIn(): Promise<unknown> {
 export async function signInWithGoogle(): Promise<User | null> {
   try {
     const result = await signInWithPopup(auth, googleProvider, popupResolver);
-    console.info('[Firebase] Sign in successful:', result.user.email);
+    // No email here: Sentry keeps console lines with every later error.
+    console.info('[Firebase] Sign in successful');
     return result.user;
   } catch (error) {
     if (isUserCancelledAuthError(error)) {
@@ -162,7 +164,7 @@ export async function signOutUser(): Promise<void> {
     await signOut(auth);
     clearTokenCache();
     // Clear the key older builds persisted, so a downgrade can't resurrect it.
-    localStorage.removeItem('firebase_token');
+    removeStorage('firebase_token');
   } catch (error) {
     logError(error, { operation: 'firebaseClient.signOutUser' });
     throw error;

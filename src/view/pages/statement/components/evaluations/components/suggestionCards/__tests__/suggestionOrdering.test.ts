@@ -1,5 +1,11 @@
 import { SortType, Statement } from '@freedi/shared-types';
-import { applyManualOrder, includeAnswer, pinFirst, sortStatements } from '../suggestionOrdering';
+import {
+	applyManualOrder,
+	includeAnswer,
+	orderAnswers,
+	pinFirst,
+	sortStatements,
+} from '../suggestionOrdering';
 
 describe('includeAnswer', () => {
 	const list = ['a', 'b'].map((id) => ({ statementId: id }) as Statement);
@@ -135,5 +141,58 @@ describe('sortStatements', () => {
 		sortStatements(options, SortType.newest, 0);
 
 		expect(options.map((o) => o.statementId)).toEqual(['old', 'new']);
+	});
+});
+
+describe('orderAnswers', () => {
+	// AI proposals used to skip this step, so the top of the list never moved
+	// when the reader changed the sort (Trello 2OMkzotf).
+	const options = [
+		option('old', { createdAt: 1 }),
+		option('new', { createdAt: 3 }),
+		option('mid', { createdAt: 2 }),
+	];
+
+	it('ranks by the chosen sort when there is no manual order', () => {
+		const ordered = orderAnswers(options, { sort: SortType.newest, randomSeed: 0 });
+
+		expect(ordered.map((o) => o.statementId)).toEqual(['new', 'mid', 'old']);
+	});
+
+	it('gives a different order for a different sort', () => {
+		const rated = options.map((o) =>
+			option(o.statementId, {
+				createdAt: o.createdAt,
+				evaluation: {
+					averageEvaluation: o.statementId === 'old' ? 0.9 : 0.1,
+				} as Statement['evaluation'],
+			}),
+		);
+
+		const newest = orderAnswers(rated, { sort: SortType.newest, randomSeed: 0 });
+		const byAverage = orderAnswers(rated, { sort: SortType.averageEvaluation, randomSeed: 0 });
+
+		expect(newest[0].statementId).toBe('new');
+		expect(byAverage[0].statementId).toBe('old');
+	});
+
+	it('lets a saved manual order win over the sort', () => {
+		const ordered = orderAnswers(options, {
+			sort: SortType.newest,
+			randomSeed: 0,
+			manualOrder: ['old', 'mid'],
+		});
+
+		expect(ordered.map((o) => o.statementId)).toEqual(['old', 'mid', 'new']);
+	});
+
+	it('falls back to the sort when the manual order is empty', () => {
+		const ordered = orderAnswers(options, {
+			sort: SortType.newest,
+			randomSeed: 0,
+			manualOrder: [],
+		});
+
+		expect(ordered.map((o) => o.statementId)).toEqual(['new', 'mid', 'old']);
 	});
 });

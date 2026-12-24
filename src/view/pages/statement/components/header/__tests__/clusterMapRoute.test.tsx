@@ -1,13 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Statement, StatementType } from '@freedi/shared-types';
 import QuestionHeaderBar from '../QuestionHeaderBar';
-import StatementTopNav from '../../nav/top/StatementTopNav';
 
 const mockNavigate = jest.fn();
 const EXPECTED_PATH = '/statement-screen/s1/cluster-board';
 
+jest.mock('@/view/components/notifications/AnswerFollowRow', () => ({
+	__esModule: true,
+	default: () => null,
+}));
 jest.mock('react-router', () => ({
 	useNavigate: () => mockNavigate,
+	useLocation: () => ({ pathname: '/statement/s1', search: '', state: null }),
 	useParams: () => ({}),
 }));
 jest.mock('react-redux', () => ({ useSelector: () => undefined }));
@@ -29,6 +33,7 @@ jest.mock('@/redux/creator/creatorSlice', () => ({ creatorSelector: jest.fn() })
 jest.mock('@/redux/statements/statementsSlice', () => ({
 	statementSelector: () => jest.fn(),
 	statementSubscriptionSelector: () => jest.fn(),
+	statementSubsSelector: () => () => [],
 }));
 jest.mock('@/view/components/approveMembers/WaitingList', () => ({
 	__esModule: true,
@@ -43,7 +48,6 @@ jest.mock('@/view/components/notifications/NotificationSettingsButton', () => ({
 	default: () => null,
 }));
 jest.mock('../Back', () => ({ __esModule: true, default: () => null }));
-jest.mock('../../nav/top/navButtons/NavButtons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/view/components/atomic/organisms/BottomNav/bottomNavModel', () => ({
 	HOME_PATH: '/home',
 }));
@@ -80,23 +84,6 @@ describe('Topics map from the header menu', () => {
 				onLogout={noop}
 				isMenuOpen
 				setIsMenuOpen={noop}
-			/>,
-		);
-		fireEvent.click(screen.getByText('Topics map'));
-
-		expect(mockNavigate).toHaveBeenCalledWith(EXPECTED_PATH);
-	});
-
-	it('StatementTopNav opens the screen with the back button, not the share URL', () => {
-		render(
-			<StatementTopNav
-				statement={statement}
-				handleShare={noop}
-				handleFollowMe={noop}
-				handleInvitePanel={noop}
-				handleLogout={noop}
-				setIsHeaderMenuOpen={noop}
-				isHeaderMenuOpen
 			/>,
 		);
 		fireEvent.click(screen.getByText('Topics map'));

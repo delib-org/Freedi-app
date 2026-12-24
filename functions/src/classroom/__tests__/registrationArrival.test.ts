@@ -74,6 +74,19 @@ describe('classSeatByCode (the personal link)', () => {
 		expect(arrivedCount(fake)).toBe(1);
 	});
 
+	it('counts as arriving at the event: the registration is marked in Tables too', async () => {
+		const fake = await copiedRoom();
+		const code = await codeOf(fake, 'r1');
+
+		await seatByCode(fake.asFirestore(), 'phone-1', { seatCode: code }, NOW + 8);
+
+		expect(fake.read(`tableAssignmentParticipants/${SID}_r1`)).toMatchObject({
+			arrivedAt: NOW + 8,
+		});
+		expect(fake.read(`tableAssignmentRoster/${SID}_r1`)).toMatchObject({ arrivedAt: NOW + 8 });
+		expect(fake.read(`tableAssignmentRoster/${SID}_r2`)).not.toHaveProperty('arrivedAt');
+	});
+
 	it('is reusable: the same device again keeps its seat and counts once', async () => {
 		const fake = await copiedRoom();
 		const code = await codeOf(fake, 'r1');

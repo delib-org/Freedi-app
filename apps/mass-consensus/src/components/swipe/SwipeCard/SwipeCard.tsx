@@ -56,6 +56,8 @@ export interface SwipeCardProps {
   onCommentClick?: () => void;
   /** Present only for admins: opens the card image sheet. */
   onImageEditClick?: () => void;
+  /** Play swipe and button sounds. Off when the survey admin silenced sound effects. */
+  soundEffects?: boolean;
 }
 
 
@@ -70,8 +72,12 @@ export default function SwipeCard({
   programmaticThrow,
   onCommentClick,
   onImageEditClick,
+  soundEffects = true,
 }: SwipeCardProps) {
   const { t, tWithParams } = useTranslation();
+  const playWhoosh = useCallback(() => {
+    if (soundEffects) playWhooshSound();
+  }, [soundEffects]);
   const imageUrl = statement.imagesURL?.main;
   // The text under the title: embedded paragraphs, or the cached preview of
   // paragraph child statements. Skipped when it only repeats the title.
@@ -300,7 +306,7 @@ export default function SwipeCard({
           isThrowingRef.current = true;
           setIsThrowing(true);
           setThrowDirection('up');
-          playWhooshSound();
+          playWhoosh();
           setTimeout(() => onSwipe(rating), SWIPE.SWIPE_DURATION);
         }
       } else {
@@ -327,7 +333,7 @@ export default function SwipeCard({
           isThrowingRef.current = true;
           setIsThrowing(true);
           setThrowDirection(direction);
-          playWhooshSound();
+          playWhoosh();
           setTimeout(() => onSwipe(rating), SWIPE.SWIPE_DURATION);
         }
       } else {
@@ -335,7 +341,7 @@ export default function SwipeCard({
         resetDragState();
       }
     }
-  }, [dragStart, dragY, dragX, dragStartZone, isVerticalDrag, isThrowing, onSwipe, resetDragState, isLearningMode, scale, centerZone]);
+  }, [dragStart, dragY, dragX, dragStartZone, isVerticalDrag, isThrowing, onSwipe, resetDragState, isLearningMode, scale, centerZone, playWhoosh]);
 
   // Handle confirmation - user confirms their rating
   const handleConfirm = useCallback(() => {
@@ -345,13 +351,13 @@ export default function SwipeCard({
     isThrowingRef.current = true;
     setIsThrowing(true);
     setThrowDirection(pendingDirection);
-    playWhooshSound();
+    playWhoosh();
     setTimeout(() => {
       onSwipe(pendingRating);
       setPendingRating(null);
       setPendingDirection(null);
     }, SWIPE.SWIPE_DURATION);
-  }, [pendingRating, pendingDirection, onSwipe]);
+  }, [pendingRating, pendingDirection, onSwipe, playWhoosh]);
 
   // Handle cancel - user wants to change their mind
   const handleCancel = useCallback(() => {
@@ -370,13 +376,13 @@ export default function SwipeCard({
       setThrowDirection(direction);
       setIsThrowing(true);
 
-      playWhooshSound();
+      playWhoosh();
 
       setTimeout(() => {
         onSwipe(rating);
       }, SWIPE.SWIPE_DURATION);
     }
-  }, [programmaticThrow, isThrowing, isEntering, onSwipe]);
+  }, [programmaticThrow, isThrowing, isEntering, onSwipe, playWhoosh]);
 
   // Setup touch event listeners with passive: false to allow preventDefault
   useEffect(() => {
@@ -586,6 +592,7 @@ export default function SwipeCard({
                 onClick={onRate}
                 disabled={isThrowing || isEntering}
                 isSelected={selectedRating === entry.value}
+                soundEffects={soundEffects}
               />
             </div>
           ))}

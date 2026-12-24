@@ -13,6 +13,7 @@ export enum Collections {
     accessScopeJobs = 'accessScopeJobs',
     userFeed = 'userFeed', // server-written per-user home feed: one doc per (user, top-level discussion), ordered by lastActivity
     userFeedThrottle = 'userFeedThrottle', // server-only: last activity fan-out per discussion (coalesces userFeed writes)
+    readMarks = 'readMarks', // what one person has read in one space: one owner-only doc per (user, top-level statement)
     massConsensus = 'massConsensus',
     massConsensusMembers = 'massConsensusMembers',
     massConsensusProcesses = 'massConsensusProcesses',
@@ -157,6 +158,9 @@ export enum Collections {
     // volunteered, so no client may read them.
     odysseyFeedback = 'odysseyFeedback',
     odysseyRateLimits = 'odysseyRateLimits',
+
+    // Feedback tab (submitAppFeedback). Server only: holds phone numbers and addresses.
+    appFeedback = 'appFeedback',
 
     // WizCol Studio — consultant organizations (Cloud-Function-only writes)
     organizations = 'organizations',

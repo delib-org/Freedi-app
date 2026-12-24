@@ -1,5 +1,7 @@
 # join-class: Lesson plans, games and lessons — IA spec
 
+> Words on the screen changed on 2026-12-17: a run with a class is "משחק" / game (code: `lesson`), a part of a plan is "פעילות" / activity (code: `game`). The glossary is at the top of join-class-teacher-home.md. Code "game" is not the screen's "משחק".
+
 Status: agreed (Tal, 2026-10-29; v2 applies Tal's model decisions; the defaults in §11 were taken without asking)
 Date: 2026-10-29
 Card: Trello mqqqRWqT, "Lesson type vs game. Need a hierarchical system with names that fit a school."
@@ -126,6 +128,8 @@ Code-only names, accepted:
 - The class and teacher homes appear in the main Freedi app for their teachers as groups. That is not part of join-class navigation.
 
 ## 5. Navigation model
+
+> **Superseded 2026-12-16** by [join-class-teacher-home.md](join-class-teacher-home.md): the home `/t` is now: toolbar (lesson with a class, new lesson plan), recent lessons, classes (each opens `/t/classes/:classId`), lesson plans, archive. "Open now" became "recent lessons", which also lists ended ones from the last 7 days.
 - **Global:** the header on `/t`. Nothing new.
 - **Home `/t`, in order:**
   1. "+ מערך שיעור חדש".
@@ -156,6 +160,8 @@ Code-only names, accepted:
 | Student lesson | `/m/:mid` | changed only for a home id | — | — | — | home → `lesson.not_lesson` | — | — |
 
 ## 8. Findability
+
+> **Superseded 2026-12-16** by [join-class-teacher-home.md](join-class-teacher-home.md): find a lesson by when (recent lessons) or by class (`/t/classes/:classId`); a plan screen filters its lessons with class pills.
 - Home plans: by last activity; name filter above 10 plans.
 - Plan screen: games in `order`; lessons newest first; class filter at 2 or more classes.
 - "פתוחים עכשיו": the last 7 days only, so walk-away lessons do not pile up.
@@ -340,6 +346,8 @@ The bar is not a breadcrumb. It has two fixed items, home and parent, and no mid
 
 ### 14.2 Every teacher route
 
+> Changed 2026-12-21 (`join-class-game-planning.md` §5): a game goes back to `/t`; an editor to `/t/plans`, or to its plan's list of activities; that list to `/t/plans`.
+
 | Route | Screen | Bar | Home goes to | Back goes to | Back label |
 |---|---|---|---|---|---|
 | `/t` | `TeacherHome` | No, this is the destination | — | — | — |
@@ -477,3 +485,20 @@ It is already one component (`TeacherBackBar`) with four callers. Items 1 to 5 a
 None.
 
 **Assumption:** the 2026-10-29 name "מערכי השיעור שלי" stands. If Tal prefers a "lessons" name for `/t`, the title and §3 change in all 7 locale files, and the screen's structure would no longer match its name.
+
+### 14.11 The class on the bar (2026-12-16, Trello y6tTA2X2)
+The teacher sees at the top which class she is in. The bar carries it, so every screen of one lesson shows it with no scrolling, on a phone too.
+
+| Screen | Class line |
+|---|---|
+| `/t/:mid`, `?view=texts` (console) | Yes, once the lesson is loaded |
+| `/t/:mid/plan`, `?focus=challenge` (lesson questions) | Yes |
+| `/t/:mid/registration` | Yes |
+| `/t/:mid/table/:n` (console + table sheet) | Once, on the sheet's own bar. The console bar behind it leaves the class out |
+| `/t`, plan overview, game screen, projector, `NotYourLesson` | No: they belong to no class, or have no bar |
+
+- **One component, one attribute.** `TeacherBackBar` takes `lessonClass`: absent = no line, a string = the line. The screens pass `classNameOf(lesson)` (`statementSettings.classLesson.className`, trimmed).
+- **Label:** "Class: X" (`teacher.back.class`). A blank class, and an old lesson, read "no class" (`teacher.lesson.class_none`), never an empty line. Until the lesson loads nothing is shown, so there is no wrong "no class" flash.
+- **Calm at 344 px:** a second line under the home and back row, never beside them. The name sits in a `bdi` with `dir="auto"` and is cut with an ellipsis; the full name is the line's `title`. The group has an `aria-label` with the same words, so a screen reader hears "Class: X" once.
+- **Not twice:** the plan screen of a lesson used to say "Game: … · Class: …" under its title. It now names the game only (`plan.lesson_game`); the class is on the bar above.
+- The lesson's own name often contains the class name. That is allowed: the name is the title, the class line is the bar.

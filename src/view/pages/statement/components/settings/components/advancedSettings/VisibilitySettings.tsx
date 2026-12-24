@@ -1,19 +1,13 @@
 import { FC } from 'react';
 import { Statement, StatementSettings, SortType } from '@freedi/shared-types';
-import {
-	EyeOff,
-	GitBranch,
-	Radio,
-	FileText,
-	ExternalLink,
-	Layout,
-	TreePine,
-	ArrowUpDown,
-} from 'lucide-react';
+import { EyeOff, GitBranch, Radio, FileText, ExternalLink, Layout, TreePine } from 'lucide-react';
+import { CONCEPT_ICONS } from '@/view/components/icons/conceptIcons';
 import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { getSignDocumentUrl } from '@/utils/urlHelpers';
 import styles from './EnhancedAdvancedSettings.module.scss';
 import ToggleSwitch from './ToggleSwitch';
+
+const OrderIcon = CONCEPT_ICONS.order;
 
 const DEFAULT_VIEW_OPTIONS = [
 	{ value: 'chat', labelKey: 'Chat' },
@@ -22,11 +16,11 @@ const DEFAULT_VIEW_OPTIONS = [
 ] as const;
 
 const DEFAULT_SORT_OPTIONS = [
-	{ value: SortType.newest, labelKey: 'Newest First' },
-	{ value: SortType.accepted, labelKey: 'Highest Consensus' },
-	{ value: SortType.mostUpdated, labelKey: 'Most Recently Updated' },
+	{ value: SortType.newest, labelKey: 'Newest first' },
+	{ value: SortType.accepted, labelKey: 'By agreement' },
+	{ value: SortType.mostUpdated, labelKey: 'Most updated' },
 	{ value: SortType.random, labelKey: 'Random' },
-	{ value: SortType.backendOrder, labelKey: 'Backend Order' },
+	{ value: SortType.backendOrder, labelKey: 'answerSettings.backendOrder' },
 ] as const;
 
 interface VisibilitySettingsProps {
@@ -107,11 +101,11 @@ const VisibilitySettings: FC<VisibilitySettingsProps> = ({
 			<div className={styles.toggleItem}>
 				<div className={styles.toggleContent}>
 					<div className={styles.toggleIcon}>
-						<ArrowUpDown size={18} />
+						<OrderIcon size={18} />
 					</div>
 					<div className={styles.toggleInfo}>
 						<div className={styles.toggleHeader}>
-							<span className={styles.toggleLabel}>{t('Default Sort Order for Options')}</span>
+							<span className={styles.toggleLabel}>{t('Answer order')}</span>
 						</div>
 						<p className={styles.toggleDescription}>
 							{t('Choose how options are sorted when first displayed')}

@@ -13,6 +13,7 @@ import type {
 	TableAssignmentTopic,
 } from '@freedi/shared-types';
 import { ENGINE_SEED_RANGE } from './constants';
+import { seatingPool } from './arrival';
 import { splitRunFields } from './runPrivacy';
 import {
 	newId,
@@ -42,6 +43,7 @@ function engineParticipant(p: TableAssignmentParticipant): Participant {
 		id: p.uid,
 		side: p.position === undefined ? undefined : [p.position],
 		preferences: p.preferences.slice(0, 1),
+		...(p.canLeadTable ? { canLead: true } : {}),
 	};
 }
 
@@ -64,8 +66,14 @@ export async function closeAndPublishSplit(
 	]);
 	const topics = sortTopics(topicsSnap.docs.map((d) => d.data() as TableAssignmentTopic));
 	// By uid, so the same seed gives the same room whatever order the query returned.
-	const participants = participantsSnap.docs
-		.map((d) => d.data() as TableAssignmentParticipant)
+	const arrived = seatingPool(
+		session,
+		participantsSnap.docs.map((d) => d.data() as TableAssignmentParticipant),
+	);
+	if (session.arrivalOpenedAt !== undefined && arrived.length === 0) {
+		throw new TablesError('failed-precondition', 'Nobody has arrived yet', 'nobody-arrived');
+	}
+	const participants = arrived
 		.sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0))
 		.map(engineParticipant);
 
@@ -106,6 +114,7 @@ export async function closeAndPublishSplit(
 	tx.update(sessionRef(firestore, sessionId), {
 		status: 'published',
 		publishedRunId: runId,
+		arrangedAt: now,
 		lastUpdate: now,
 	});
 

@@ -8,6 +8,7 @@ import { useTranslation } from '@/controllers/hooks/useTranslation';
 import { StatementContext } from '../../../StatementCont';
 import { Statement, EvaluationUI } from '@freedi/shared-types';
 import Clustering from '../../clustering/Clustering';
+import { isVotingQuestion } from '@/helpers/ballot';
 import { statementOptionsSelector } from '@/redux/statements/statementsSlice';
 import { Lightbulb, Plus, MessageSquare } from 'lucide-react';
 
@@ -25,7 +26,10 @@ const StagePage = ({ showBottomNav = true, canAddAnswer = true }: Props) => {
 		[statement?.statementId],
 	);
 	const options = useSelector(optionsSelect);
-	const hasAnswers = options.length > 0;
+	// The store holds only the newest children, so a busy discussion can leave no
+	// answer in it. The ballot loads its own; it only has to be mounted.
+	const ballotHasAnswers = isVotingQuestion(statement) && (statement?.numberOfOptions ?? 0) > 0;
+	const hasAnswers = options.length > 0 || ballotHasAnswers;
 
 	useEffect(() => {
 		const updateHeight = () => {

@@ -318,6 +318,19 @@ export interface SurveyStatsRequest {
 	surveyIds: string[];
 }
 
+/** Who took part in a Sign document (`fn_studioSignStats`). */
+export interface StudioSignStats {
+	signed: number;
+	rejected: number;
+	/** Distinct people who wrote at least one visible comment. */
+	commenters: number;
+}
+
+export interface SignStatsRequest {
+	organizationId: string;
+	documentIds: string[];
+}
+
 export interface UnlinkOrgStatementRequest {
 	organizationId: string;
 	statementId: string;
@@ -373,6 +386,10 @@ export const unlinkOrgStatement = callable<UnlinkOrgStatementRequest, { removed:
 
 export const studioSurveyStats = callable<SurveyStatsRequest, Record<string, StudioSurveyStats>>(
 	'fn_studioSurveyStats',
+);
+
+export const studioSignStats = callable<SignStatsRequest, Record<string, StudioSignStats>>(
+	'fn_studioSignStats',
 );
 
 export const nudgeQuestionSubscribers = callable<NudgeRequest, NudgeResult>(

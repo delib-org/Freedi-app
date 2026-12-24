@@ -36,6 +36,8 @@ export interface RatingButtonProps {
   size?: 'small' | 'medium' | 'large';
   isSelected?: boolean;
   className?: string;
+  /** Play the click sound on press. Off when the survey admin silenced sound effects. */
+  soundEffects?: boolean;
 }
 
 export default function RatingButton({
@@ -46,13 +48,14 @@ export default function RatingButton({
   size = 'medium',
   isSelected = false,
   className,
+  soundEffects = true,
 }: RatingButtonProps) {
   const { t } = useTranslation();
   const entry = getEvaluationEntry(rating, ratingMode);
 
   const handleClick = () => {
     if (disabled) return;
-    playClickSound();
+    if (soundEffects) playClickSound();
     onClick(rating);
   };
 

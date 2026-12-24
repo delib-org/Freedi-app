@@ -108,6 +108,13 @@ export const fn_studioSurveyStats = onCall(
 		});
 		if (ids.length === 0) return stats;
 
+		// Neither the survey's creator nor anyone from its pilot (before
+		// `liveSince`) is a participant, as in MC's `isCountedProgress`.
+		const surveyDocs = await Promise.all(
+			ids.map((id) => db.collection(Collections.surveys).doc(id).get()),
+		);
+		const surveyById = new Map(surveyDocs.map((doc) => [doc.id, doc.data()]));
+
 		await Promise.all(
 			chunk(ids, IN_CHUNK).map(async (group) => {
 				const snap = await db
@@ -120,6 +127,9 @@ export const fn_studioSurveyStats = onCall(
 					if (data.isTestData === true) return;
 					const bucket = stats[data.surveyId as string];
 					if (!bucket) return;
+					const survey = surveyById.get(data.surveyId as string);
+					if (survey?.creatorId && data.userId === survey.creatorId) return;
+					if (survey?.liveSince !== undefined && (data.startedAt ?? 0) < survey.liveSince) return;
 					bucket.entered += 1;
 					if (hasFlowEngagement(data)) bucket.responded += 1;
 					if (data.isCompleted === true) bucket.completed += 1;

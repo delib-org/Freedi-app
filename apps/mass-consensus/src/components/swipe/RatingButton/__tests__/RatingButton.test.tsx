@@ -11,6 +11,7 @@
 import { render, fireEvent, screen } from '@testing-library/react';
 import RatingButton from '../RatingButton';
 import { RATING } from '@/constants/common';
+import { playClickSound } from '../../SwipeCard/soundEffects';
 
 // Mock sound effects
 jest.mock('../../SwipeCard/soundEffects', () => ({
@@ -193,6 +194,28 @@ describe('RatingButton', () => {
       render(<RatingButton rating={-1} ratingMode="three-point" onClick={onClick} />);
       fireEvent.click(screen.getByRole('button'));
       expect(onClick).toHaveBeenCalledWith(-1);
+    });
+  });
+
+  describe('sound effects', () => {
+    beforeEach(() => {
+      jest.mocked(playClickSound).mockClear();
+    });
+
+    it('clicks by default', () => {
+      render(<RatingButton rating={RATING.AGREE} onClick={jest.fn()} />);
+      fireEvent.click(screen.getByRole('button'));
+
+      expect(playClickSound).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays silent when sound effects are off, and still rates', () => {
+      const onClick = jest.fn();
+      render(<RatingButton rating={RATING.AGREE} onClick={onClick} soundEffects={false} />);
+      fireEvent.click(screen.getByRole('button'));
+
+      expect(playClickSound).not.toHaveBeenCalled();
+      expect(onClick).toHaveBeenCalledWith(RATING.AGREE);
     });
   });
 });

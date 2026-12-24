@@ -32,6 +32,8 @@ export interface StageActivityBoardProps {
 	loading?: boolean;
 	readOnly?: boolean;
 	actionsFor: (item: StageActivityView) => PopMenuItem[];
+	/** The buttons shown on each row (results, the live run). */
+	quickActionsFor?: (item: StageActivityView) => PopMenuItem[];
 	onSelect: (activityId: string) => void;
 	onRemove?: (activityId: string) => void;
 	/** Labels being edited (all rows at once), keyed by activity id. Absent = not editing. */
@@ -50,6 +52,7 @@ const StageActivityBoard: React.FC<StageActivityBoardProps> = ({
 	loading = false,
 	readOnly = false,
 	actionsFor,
+	quickActionsFor,
 	onSelect,
 	onRemove,
 	labelDraft,
@@ -125,6 +128,7 @@ const StageActivityBoard: React.FC<StageActivityBoardProps> = ({
 						item={item}
 						selected={item.activityId === selectedId}
 						actions={actionsFor(item)}
+						quickActions={quickActionsFor?.(item)}
 						onSelect={onSelect}
 						onRemove={onRemove}
 						readOnly={readOnly}

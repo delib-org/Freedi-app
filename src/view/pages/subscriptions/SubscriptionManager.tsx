@@ -4,21 +4,28 @@ import { topSubscriptionsSelector } from '@/redux/statements/statementsSlice';
 import Back from '@/view/pages/statement/components/header/Back';
 import BranchBell from '@/view/components/atomic/atoms/BranchBell/BranchBell';
 import { useBranchBell } from '@/controllers/hooks/useBranchBell';
-import type { StatementSubscription } from '@freedi/shared-types';
+import { StatementType, type StatementSubscription } from '@freedi/shared-types';
 
 interface SubscriptionRowProps {
 	subscription: StatementSubscription;
 }
 
 const SubscriptionRow = ({ subscription }: SubscriptionRowProps) => {
+	const { t } = useTranslation();
 	const { state: bellState, onFrequencyChange } = useBranchBell(subscription.statement.statementId);
+	const isQuestion = subscription.statement.statementType === StatementType.question;
 
 	return (
 		<div className="subscription-manager__item">
 			<div className="subscription-manager__info">
 				<span className="subscription-manager__title">{subscription.statement.statement}</span>
 			</div>
-			<BranchBell state={bellState} size="medium" onFrequencyChange={onFrequencyChange} />
+			<BranchBell
+				state={bellState}
+				size="medium"
+				onFrequencyChange={onFrequencyChange}
+				silenceLabel={isQuestion ? t('notify.level.quiet') : undefined}
+			/>
 		</div>
 	);
 };
