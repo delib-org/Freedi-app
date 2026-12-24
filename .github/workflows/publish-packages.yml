@@ -1,0 +1,77 @@
+# Publishes the shared data-model packages to npm, so apps outside this
+# monorepo (delib-org/discussion) use the same types and scoring engine.
+#
+# Release: bump "version" in the package's package.json, merge, then push a tag
+#   git tag shared-types-v1.0.3 && git push origin shared-types-v1.0.3
+#   git tag evidence-v1.0.1     && git push origin evidence-v1.0.1
+# or run this workflow by hand and pick the package.
+#
+# Needs the repository secret NPM_TOKEN (an npm automation token with
+# publish rights on the @freedi scope).
+name: Publish shared packages
+
+on:
+  push:
+    tags:
+      - 'shared-types-v*'
+      - 'evidence-v*'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package to publish'
+        required: true
+        type: choice
+        options:
+          - shared-types
+          - evidence
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Pick the package
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            PKG="${{ inputs.package }}"
+          else
+            PKG="${GITHUB_REF_NAME%-v*}"
+          fi
+          echo "dir=packages/$PKG" >> "$GITHUB_OUTPUT"
+
+      - name: Check the tag matches package.json
+        if: github.event_name == 'push'
+        working-directory: ${{ steps.pick.outputs.dir }}
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME##*-v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $PKG_VERSION"
+            exit 1
+          fi
+
+      # The packages are npm workspaces of the root: they build with the
+      # root's installed TypeScript, not on their own.
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Build
+        working-directory: ${{ steps.pick.outputs.dir }}
+        run: npm run build
+
+      - name: Publish
+        working-directory: ${{ steps.pick.outputs.dir }}
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
