@@ -436,6 +436,17 @@ describe('the group’s proposal', () => {
 		expect(alerts()).toBe('');
 	});
 
+	it('says so also about a text that was checked before', async () => {
+		open();
+		mine('Take turns');
+		answered('Take turns');
+		const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		await click('ours-check');
+		mounted.redraw();
+		expect(alerts()).toContain(t('needs.net.offline'));
+		online.mockRestore();
+	});
+
 	it('goes on without a check when none came', async () => {
 		open();
 		mine('Take turns');

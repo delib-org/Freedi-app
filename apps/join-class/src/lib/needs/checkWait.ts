@@ -65,12 +65,12 @@ export function createCheckWait(mainId: string): CheckWait {
 		problem: () => problem,
 		press(call, answeredAt) {
 			if (waitingFor !== null) return;
+			before = answeredAt;
 			if (isOffline()) {
 				problem = PROBLEM.offline;
 
 				return;
 			}
-			before = answeredAt;
 			problem = null;
 			calls += 1;
 			const mine = calls;
