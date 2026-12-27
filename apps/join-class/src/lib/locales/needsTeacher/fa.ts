@@ -154,6 +154,15 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'همه انتخاب کردند',
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
+	'needs.stage.open_groups': 'یک دانش‌آموز گروه باز می‌کند. بقیه کد را از تلفن او اسکن می‌کنند.',
+	'needs.stage.group_size': 'حداکثر {{n}} دانش‌آموز در هر گروه',
+	'needs.stage.none_count': '{{n}} نفر هنوز بی‌گروه',
+	'needs.peek.tables.body_students':
+		'سر هر میز یک دانش‌آموز گروه باز می‌کند و بقیه کد را اسکن می‌کنند. هر کس بماند با پایان زمان اضافه می‌شود.',
+	'needs.peek.side.body_students': 'هر کس به‌تنهایی جایگاهش را مشخص می‌کند.',
+	'needs.peek.back.tables_students': 'گروه‌ها می‌مانند و دوباره می‌شود پیوست یا خارج شد.',
+	'needs.again.body_students':
+		'رایانه همه را به گروه‌های تازه تقسیم می‌کند. گروه‌هایی که دانش‌آموزان باز کرده‌اند لغو می‌شوند.',
 };
 
 export default words;

@@ -138,6 +138,23 @@ const words: Record<string, string> = {
 	'needs.ours.match': '{{p}}٪ هماهنگی با نیازهای کلاس',
 	'needs.ours.yes': 'پاسخ دارد',
 	'needs.ours.not_yet': 'هنوز نه',
+	'needs.group.open': 'باز کردن گروه',
+	'needs.group.opening': 'در حال باز کردن گروه',
+	'needs.group.join': 'پیوستن به گروه',
+	'needs.group.leave': 'خروج از گروه',
+	'needs.group.code': 'کد گروه',
+	'needs.group.how': 'یکی از شما گروه باز می‌کند. بقیه کد را از تلفن او اسکن می‌کنند.',
+	'needs.group.scan': 'برای پیوستن: دوربین تلفن را باز کنید و رو به کد بگیرید',
+	'needs.group.type_code': 'نمی‌توانید اسکن کنید؟ کد گروه را تایپ کنید',
+	'needs.group.leftover': 'هر کس بی‌گروه بماند، با پایان زمان به گروهی اضافه می‌شود',
+	'needs.group.show_code': 'کد را به کسانی که کنارتان نشسته‌اند نشان دهید',
+	'needs.group.count': '{{n}} از {{max}} نفر در گروه',
+	'needs.group.alone': 'هنوز کسی نپیوسته است',
+	'needs.group.is_full': 'گروه پر است',
+	'needs.group.refused_full': 'این گروه پر است. به گروه دیگری بپیوندید یا گروه باز کنید',
+	'needs.group.refused_not_found': 'گروهی با این کد پیدا نکردیم. آن را بررسی کنید یا گروه باز کنید',
+	'needs.group.refused_over': 'گروه‌بندی تمام شد',
+	'needs.group.qr_aria': 'کد QR برای پیوستن به گروه شما',
 };
 
 export default words;

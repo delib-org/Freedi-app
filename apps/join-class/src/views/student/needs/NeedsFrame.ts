@@ -10,7 +10,8 @@ import { UpdateLine } from '@/components/UpdateLine';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
-import { groupName, groupOf } from '@/lib/needs/groups';
+import { groupName, groupOf, showsGroupNumber } from '@/lib/needs/groups';
+import { groupPress } from '@/lib/needs/groupPress';
 import { challengeOf, progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { getCustomDisplayName } from '@/lib/store';
 
@@ -50,14 +51,12 @@ function badge(game: ClassNeedsGame | null): m.Children {
 	const group = groupOf(game, classState.mySubscription?.tableId);
 	if (!name && !group) return null;
 
+	const place =
+		game && group && showsGroupNumber(game) ? ` · ${t('table.number', { n: group.n })}` : '';
+
 	return m('.needs-badge', { 'data-testid': 'needs-badge' }, [
 		name ? m('span.needs-badge__name', { dir: 'auto' }, name) : null,
-		group
-			? m(
-					'span.needs-badge__group',
-					`${groupName(group.nameIndex)} · ${t('table.number', { n: group.n })}`,
-				)
-			: null,
+		group ? m('span.needs-badge__group', `${groupName(group.nameIndex)}${place}`) : null,
 	]);
 }
 
@@ -106,6 +105,10 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 				instruction ? m('h1.frame__instruction', { tabindex: -1, dir: 'auto' }, instruction) : null,
 				children,
 			]),
+			// What the server answered to a press about groups, above the buttons.
+			groupPress.notice
+				? m('p.needs-net', { role: 'alert', 'data-testid': 'needs-notice' }, t(groupPress.notice))
+				: null,
 			action ? m('footer.frame__action', action) : null,
 		]);
 	},

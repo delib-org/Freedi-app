@@ -159,6 +159,17 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Alle haben gewählt',
 	'needs.more.language': 'Sprache der Klasse',
 	'needs.more.language_own': 'Jede Person wählt selbst',
+	'needs.stage.open_groups':
+		'Eine Person eröffnet eine Gruppe. Die anderen scannen den Code von ihrem Handy.',
+	'needs.stage.group_size': 'Bis zu {{n}} pro Gruppe',
+	'needs.stage.none_count': '{{n}} noch ohne Gruppe',
+	'needs.peek.tables.body_students':
+		'An jedem Tisch eröffnet eine Person eine Gruppe und die anderen scannen den Code. Wer übrig bleibt, wird am Ende der Zeit zugeteilt.',
+	'needs.peek.side.body_students': 'Alle markieren für sich, wo sie stehen.',
+	'needs.peek.back.tables_students':
+		'Die Gruppen bleiben, und man kann wieder beitreten und austreten.',
+	'needs.again.body_students':
+		'Der Computer teilt alle in neue Gruppen ein. Die von den Schülern eröffneten Gruppen werden aufgelöst.',
 };
 
 export default words;

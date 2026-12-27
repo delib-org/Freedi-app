@@ -140,6 +140,24 @@ const words: Record<string, string> = {
 	'needs.ours.match': '{{p}}% overeenkomst met de behoeften van de klas',
 	'needs.ours.yes': 'Beantwoord',
 	'needs.ours.not_yet': 'Nog niet',
+	'needs.group.open': 'Een groep openen',
+	'needs.group.opening': 'Groep wordt geopend',
+	'needs.group.join': 'Bij de groep komen',
+	'needs.group.leave': 'De groep verlaten',
+	'needs.group.code': 'Groepscode',
+	'needs.group.how': 'Eén van jullie opent een groep. De anderen scannen de code van die telefoon.',
+	'needs.group.scan': 'Meedoen: open de camera van je telefoon en richt die op de code',
+	'needs.group.type_code': 'Lukt scannen niet? Typ de groepscode',
+	'needs.group.leftover': 'Wie aan het eind van de tijd nog geen groep heeft, komt er in een',
+	'needs.group.show_code': 'Laat de code zien aan wie bij je zit',
+	'needs.group.count': '{{n}} van {{max}} in de groep',
+	'needs.group.alone': 'Er is nog niemand bij',
+	'needs.group.is_full': 'De groep is vol',
+	'needs.group.refused_full': 'Deze groep is vol. Kom bij een andere groep of open er een',
+	'needs.group.refused_not_found':
+		'We vonden geen groep met deze code. Controleer hem of open een groep',
+	'needs.group.refused_over': 'De groepsindeling is afgelopen',
+	'needs.group.qr_aria': 'QR-code om bij je groep te komen',
 };
 
 export default words;

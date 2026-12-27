@@ -318,6 +318,9 @@ const fa: Record<string, string> = {
 	'app.update': 'نسخه جدیدی آماده است',
 	'app.refresh': 'بازآوری',
 	'app.refreshing': 'در حال بازآوری…',
+	'opening.name_group': 'نام خود را بنویسید و به گروه بپیوندید',
+	'opening.name_elsewhere':
+		'قبلاً در صفحه دیگری وارد بازی شده‌اید؟ به آن برگردید و کد گروه را همان‌جا تایپ کنید',
 };
 
 export default fa;

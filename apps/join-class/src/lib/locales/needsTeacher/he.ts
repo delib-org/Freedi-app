@@ -146,6 +146,14 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'כולם בחרו',
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
+	'needs.stage.open_groups': 'תלמיד אחד פותח קבוצה. האחרים סורקים את הקוד מהטלפון שלו.',
+	'needs.stage.group_size': 'עד {{n}} תלמידים בקבוצה',
+	'needs.stage.none_count': '{{n}} עוד בלי קבוצה',
+	'needs.peek.tables.body_students':
+		'תלמיד אחד בכל שולחן פותח קבוצה והאחרים סורקים את הקוד. מי שנשאר מצורף בסוף הזמן.',
+	'needs.peek.side.body_students': 'כל אחד מסמן לבד איפה הוא עומד.',
+	'needs.peek.back.tables_students': 'הקבוצות נשמרות, ואפשר שוב להצטרף ולצאת.',
+	'needs.again.body_students': 'המחשב יחלק את כולם לקבוצות חדשות. הקבוצות שהתלמידים פתחו יתבטלו.',
 };
 
 export default words;

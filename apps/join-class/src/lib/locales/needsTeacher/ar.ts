@@ -148,6 +148,15 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'الجميع اختاروا',
 	'needs.more.language': 'لغة الصف',
 	'needs.more.language_own': 'كل طالب يختار بنفسه',
+	'needs.stage.open_groups': 'طالب واحد يفتح مجموعة، والباقون يمسحون الرمز من هاتفه.',
+	'needs.stage.group_size': 'حتى {{n}} طلاب في المجموعة',
+	'needs.stage.none_count': '{{n}} بدون مجموعة بعد',
+	'needs.peek.tables.body_students':
+		'طالب واحد على كل طاولة يفتح مجموعة والباقون يمسحون الرمز. من يبقى يُضمّ عند انتهاء الوقت.',
+	'needs.peek.side.body_students': 'يحدد كل واحد موقفه بمفرده.',
+	'needs.peek.back.tables_students': 'تبقى المجموعات كما هي، ويمكن الانضمام والخروج من جديد.',
+	'needs.again.body_students':
+		'سيقسّم الحاسوب الجميع إلى مجموعات جديدة، وتُلغى المجموعات التي فتحها الطلاب.',
 };
 
 export default words;

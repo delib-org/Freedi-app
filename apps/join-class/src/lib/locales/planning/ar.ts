@@ -129,6 +129,11 @@ const planning: Record<string, string> = {
 	'teacher.lesson.open_for': 'التالي: الرمز لطلاب {{class}}',
 	'teacher.lesson.code_hint': 'ستعرض الشاشة التالية رمزًا و-QR للانضمام.',
 	'teacher.lesson.clock_hint': 'تبدأ الساعة فقط عند الضغط على «{{button}}».',
+	'plan.rules.groups_by': 'كيف ينقسم الصف إلى مجموعات',
+	'plan.rules.groups_by_computer': 'الحاسوب يقسّم',
+	'plan.rules.groups_by_students': 'الطلاب يفتحون المجموعات',
+	'plan.rules.groups_by_help':
+		'طالب واحد يفتح مجموعة ويعرض رمز QR، والباقون يمسحونه. قد يكون في المجموعة آراء مختلفة أقل.',
 };
 
 export default planning;

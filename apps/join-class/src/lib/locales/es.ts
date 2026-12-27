@@ -319,6 +319,9 @@ const es: Record<string, string> = {
 	'app.update': 'Hay una versión nueva',
 	'app.refresh': 'Actualizar',
 	'app.refreshing': 'Actualizando…',
+	'opening.name_group': 'Escribe tu nombre y únete al grupo',
+	'opening.name_elsewhere':
+		'¿Ya estás en el juego en otra página? Vuelve a ella y escribe allí el código del grupo',
 };
 
 export default es;

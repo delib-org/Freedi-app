@@ -132,6 +132,23 @@ const words: Record<string, string> = {
 	'needs.ours.match': 'توافق بنسبة {{p}}% مع حاجات الصف',
 	'needs.ours.yes': 'تمت تلبيتها',
 	'needs.ours.not_yet': 'ليس بعد',
+	'needs.group.open': 'فتح مجموعة',
+	'needs.group.opening': 'نفتح مجموعة',
+	'needs.group.join': 'الانضمام إلى المجموعة',
+	'needs.group.leave': 'الخروج من المجموعة',
+	'needs.group.code': 'رمز المجموعة',
+	'needs.group.how': 'واحد منكم يفتح مجموعة، والباقون يمسحون الرمز من هاتفه.',
+	'needs.group.scan': 'للانضمام: افتحوا كاميرا الهاتف ووجّهوها إلى الرمز',
+	'needs.group.type_code': 'لا تستطيعون المسح؟ اكتبوا رمز المجموعة',
+	'needs.group.leftover': 'من يبقى بدون مجموعة سيُضمّ إلى مجموعة عند انتهاء الوقت',
+	'needs.group.show_code': 'أروا الرمز لمن يجلس معكم',
+	'needs.group.count': '{{n}} من {{max}} في المجموعة',
+	'needs.group.alone': 'لم ينضم أحد بعد',
+	'needs.group.is_full': 'المجموعة ممتلئة',
+	'needs.group.refused_full': 'هذه المجموعة ممتلئة. انضموا إلى مجموعة أخرى أو افتحوا مجموعة',
+	'needs.group.refused_not_found': 'لم نجد مجموعة بهذا الرمز. تأكدوا منه، أو افتحوا مجموعة',
+	'needs.group.refused_over': 'انتهى التقسيم إلى مجموعات',
+	'needs.group.qr_aria': 'رمز QR للانضمام إلى مجموعتكم',
 };
 
 export default words;

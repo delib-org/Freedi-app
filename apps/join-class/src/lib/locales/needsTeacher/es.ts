@@ -160,6 +160,16 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Todos han elegido',
 	'needs.more.language': 'Idioma de la clase',
 	'needs.more.language_own': 'Cada estudiante elige',
+	'needs.stage.open_groups':
+		'Un estudiante abre un grupo. Los demás escanean el código desde su teléfono.',
+	'needs.stage.group_size': 'Hasta {{n}} estudiantes por grupo',
+	'needs.stage.none_count': '{{n}} todavía sin grupo',
+	'needs.peek.tables.body_students':
+		'En cada mesa un estudiante abre un grupo y los demás escanean el código. Quien quede fuera entra en uno cuando acabe el tiempo.',
+	'needs.peek.side.body_students': 'Cada quien marca a solas su posición.',
+	'needs.peek.back.tables_students': 'Los grupos se conservan, y se puede volver a entrar y salir.',
+	'needs.again.body_students':
+		'El ordenador repartirá a todos en grupos nuevos. Los grupos que abrieron los estudiantes se cancelarán.',
 };
 
 export default words;

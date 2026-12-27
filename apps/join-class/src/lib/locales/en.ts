@@ -319,6 +319,9 @@ const en: Record<string, string> = {
 	'app.update': 'A new version is out',
 	'app.refresh': 'Refresh',
 	'app.refreshing': 'Refreshing…',
+	'opening.name_group': 'Write your name and join the group',
+	'opening.name_elsewhere':
+		'Already in the game on another page? Go back to it and type the group code there',
 };
 
 export default en;
