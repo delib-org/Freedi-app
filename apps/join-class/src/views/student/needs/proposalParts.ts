@@ -112,6 +112,8 @@ export interface ProposalCheckAttrs {
 	onCheck?: () => void;
 	/** The time is over: nothing is checked any more. */
 	over: boolean;
+	/** A game that rates: the class's faces decide, so the AI's percent is not shown. */
+	plain?: boolean;
 }
 
 /** The answer comes under the button, where a small phone does not show it. */
@@ -120,7 +122,7 @@ function showAnswer({ dom }: m.VnodeDOM): void {
 	dom.scrollIntoView?.({ block: 'end', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-function checked(view: CheckView, { needs, over }: ProposalCheckAttrs): m.Children {
+function checked(view: CheckView, { needs, over, plain }: ProposalCheckAttrs): m.Children {
 	const attrs = {
 		role: 'status',
 		'data-testid': 'ours-coverage',
@@ -131,12 +133,18 @@ function checked(view: CheckView, { needs, over }: ProposalCheckAttrs): m.Childr
 	}
 
 	return m('.needs-check__result', attrs, [
+		plain
+			? null
+			: m(
+					'p.needs-check__match',
+					{ 'data-testid': 'ours-match' },
+					t('needs.ours.match', { p: percent(view.share) }),
+				),
 		m(
-			'p.needs-check__match',
-			{ 'data-testid': 'ours-match' },
-			t('needs.ours.match', { p: percent(view.share) }),
+			'p',
+			{ class: plain ? 'needs-check__count' : '', 'data-testid': 'ours-answers' },
+			t('needs.ours.answers', { n: view.answered.length, total: needs.length }),
 		),
-		m('p', t('needs.ours.answers', { n: view.answered.length, total: needs.length })),
 	]);
 }
 

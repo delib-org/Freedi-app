@@ -1,0 +1,84 @@
+// =============================================================================
+// Needs game — the agreement score of one proposal (Results, phone and teacher):
+// the number, a line from -100 to 100 with 0 in the middle, and how many rated.
+// Inherits its ink, so it sits on any card.
+// =============================================================================
+
+.needs-score {
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	inline-size: 100%;
+
+	p {
+		margin: 0;
+		color: inherit;
+	}
+
+	&__number {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+	}
+
+	&__label {
+		font-size: var(--font-size-base);
+		font-weight: 600;
+	}
+
+	&__value {
+		font-size: 44px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.05;
+	}
+
+	&__none {
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+	}
+
+	&__rated {
+		font-size: var(--font-size-base);
+		font-weight: 600;
+	}
+
+	// 0 is the mark in the middle. The fill grows from it: toward the end of the
+	// line for a score above 0, toward its start (hatched, not only by side) below.
+	&__line {
+		position: relative;
+		box-sizing: border-box;
+		inline-size: 100%;
+		max-inline-size: 320px;
+		block-size: 14px;
+		border: 2px solid currentColor;
+		border-radius: 999px;
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset-block: -5px;
+			inset-inline-start: calc(50% - 1px);
+			inline-size: 2px;
+			background: currentColor;
+		}
+
+		span {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: 50%;
+			inline-size: calc(var(--amount) * 50%);
+			border-start-end-radius: 999px;
+			border-end-end-radius: 999px;
+			background: currentColor;
+		}
+
+		&--minus span {
+			inset-inline: auto 50%;
+			border-radius: 0;
+			border-start-start-radius: 999px;
+			border-end-start-radius: 999px;
+			background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px);
+		}
+	}
+}

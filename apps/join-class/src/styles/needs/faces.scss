@@ -1,0 +1,57 @@
+// =============================================================================
+// Needs game — how the five faces split for one proposal (Results, on the phone
+// and on the teacher's screen). Inherits its ink; the faces keep their colours.
+// =============================================================================
+
+.needs-faces {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	align-items: end;
+	gap: 6px;
+	inline-size: 100%;
+	max-inline-size: 320px;
+	margin: 0;
+	margin-inline: auto;
+	padding: 0;
+	list-style: none;
+
+	&__face {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+	}
+
+	&__bar {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		inline-size: 100%;
+		block-size: 44px;
+
+		span {
+			display: block;
+			inline-size: 60%;
+			max-inline-size: 30px;
+			// A face nobody gave still has a line, so the row reads as five columns.
+			block-size: max(3px, calc(var(--share) * 100%));
+			border-radius: 6px 6px 0 0;
+			background: var(--face);
+		}
+	}
+
+	&__img {
+		box-sizing: border-box;
+		inline-size: 32px;
+		block-size: 32px;
+		padding: 3px;
+		border-radius: 50%;
+		background: var(--face);
+	}
+
+	&__count {
+		font-size: var(--font-size-lg);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+}

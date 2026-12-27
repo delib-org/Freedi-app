@@ -1,0 +1,77 @@
+import m from 'mithril';
+import type { ClassNeedsGame, GameGroup, NeedsConsensus, NeedsResults } from '@freedi/shared-types';
+import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBlock';
+import { t } from '@/lib/i18n';
+import { consensusView, ownResult } from '@/lib/needs/consensusView';
+import type { ConsensusView, ScoredProposal } from '@/lib/needs/consensusView';
+import { groupName } from '@/lib/needs/groups';
+
+/**
+ * Step 9 (S9) of a game that rates: what the class agreed on, then how this group's own
+ * proposal did. No places: a winning proposal, the leading ones as equals, or no agreement yet.
+ */
+
+/** A proposal the whole class looks at: who wrote it, the text, its score. */
+function topProposal(proposal: ScoredProposal): m.Vnode {
+	return m('li.needs-top', { key: proposal.tableId, 'data-testid': 'result-top' }, [
+		m('p.needs-top__group', proposal.group),
+		m('p.needs-result__text', { dir: 'auto' }, proposal.text),
+		proposal.score === null ? null : scoreNumber(proposal.score),
+		ratedLine(proposal),
+	]);
+}
+
+function classResult({ outcome, top }: ConsensusView): m.Vnode {
+	const titles = {
+		winner: 'needs.results.winner',
+		leading: 'needs.results.leading',
+		none: 'needs.results.none',
+		unranked: 'needs.results.too_few',
+	} as const;
+	const attrs = { 'data-testid': 'result-class', 'data-outcome': outcome };
+	if (top.length === 0) {
+		return m('section.needs-result', attrs, m('h2.needs-result__big', t(titles[outcome])));
+	}
+
+	return m('section.needs-result', attrs, [
+		m('h2.needs-result__small', t(titles[outcome])),
+		m('ul.needs-tops', top.map(topProposal)),
+	]);
+}
+
+/** Our own proposal: the full picture, with how the faces split. */
+function ourResult(view: ConsensusView, { tableId, nameIndex }: GameGroup): m.Vnode {
+	const mine = ownResult(view, tableId);
+	const title = m('h2.needs-result__small', t('needs.ours.title', { group: groupName(nameIndex) }));
+	if (!mine) {
+		return m('section.needs-result', { 'data-testid': 'result-ours' }, [
+			title,
+			m('p.needs-result__line', t('needs.rate.ours_out')),
+		]);
+	}
+	const isTop = view.top.includes(mine);
+	const praise = view.outcome === 'winner' ? 'needs.results.won' : 'needs.results.ours_leading';
+
+	return m('section.needs-result', { 'data-testid': 'result-ours' }, [
+		title,
+		isTop ? m('p.needs-result__praise', { 'data-testid': 'result-praise' }, t(praise)) : null,
+		scoreBlock(mine),
+	]);
+}
+
+function talk(): m.Vnode {
+	return m('section.needs-panel', { 'data-testid': 'result-talk' }, [
+		m('h2.needs-result__small', t('needs.results.talk_title')),
+		m('p.needs-result__line', t('needs.results.talk_agree')),
+	]);
+}
+
+export function consensusResults(
+	game: ClassNeedsGame & { results: NeedsResults },
+	consensus: NeedsConsensus,
+	group: GameGroup | null,
+): m.Vnode {
+	const view = consensusView(game, consensus);
+
+	return m('.needs-results', [classResult(view), group ? ourResult(view, group) : null, talk()]);
+}

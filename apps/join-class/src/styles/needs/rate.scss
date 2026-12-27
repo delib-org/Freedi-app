@@ -1,0 +1,197 @@
+// =============================================================================
+// Needs game — rating the proposals on the phone (step 8): "what matters to
+// me", the list of proposals with five faces each, which need a proposal
+// misses, and the proposals that already have a face, folded.
+// The card and the faces are those of the lesson's own rating (.text-card,
+// .rate-faces), so a student meets one way to rate.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+@use '../student-c3-rate';
+@use '../night/c3-rate';
+
+.needs-rate-list {
+	display: grid;
+	gap: 18px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.needs-frame .frame__content > :is(.needs-mine, .needs-rate-list, .needs-rated, .needs-panel) + * {
+	margin-block-start: 18px;
+}
+
+.needs-rate-card {
+	margin-block-end: 0;
+
+	&__changed {
+		margin: 0;
+		font-size: var(--font-size-base);
+		font-weight: 700;
+	}
+
+	// The proposal was not read yet: the faces rest, and a line says why.
+	&--reading .evaluation {
+		opacity: 0.4;
+	}
+
+	&__read {
+		display: grid;
+		gap: 6px;
+		margin: 8px 0 0;
+		font-size: var(--font-size-base);
+		font-weight: 600;
+		text-align: center;
+	}
+
+	&__read-bar {
+		display: block;
+		overflow: hidden;
+		block-size: 6px;
+		border-radius: 999px;
+		background: var(--paper-line);
+
+		span {
+			display: block;
+			inline-size: calc(var(--share) * 100%);
+			block-size: 100%;
+			background: currentColor;
+			transition: inline-size 0.25s linear;
+		}
+	}
+}
+
+// ---- which need the proposal misses -------------------------------------------------
+.needs-missing {
+	display: grid;
+	gap: 10px;
+
+	&__ask,
+	&__choice {
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: 48px;
+		padding: 8px 16px;
+		border: 1px solid currentColor;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: var(--font-size-base);
+		font-weight: 600;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+		cursor: pointer;
+	}
+
+	&__ask {
+		border-radius: 999px;
+		text-align: center;
+
+		&--picked {
+			font-weight: 700;
+		}
+	}
+
+	&__choices {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__choice {
+		border-radius: 16px;
+		text-align: start;
+
+		&[aria-pressed='true'] {
+			border-width: 3px;
+			font-weight: 700;
+		}
+	}
+}
+
+// ---- what matters to me, and the proposals that have a face -----------------------------
+.needs-mine,
+.needs-rated {
+	border: 1px solid var(--paper-line);
+	border-radius: 20px;
+
+	&__title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-block-size: 48px;
+		padding: 4px 18px;
+		font-size: var(--font-size-lg);
+		font-weight: 700;
+		cursor: pointer;
+		list-style: none;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		&::after {
+			content: '';
+			flex: none;
+			inline-size: 9px;
+			block-size: 9px;
+			border-block-end: 3px solid currentColor;
+			border-inline-end: 3px solid currentColor;
+			transform: translateY(-2px) rotate(45deg);
+			transition: transform 0.32s ease-in-out;
+		}
+	}
+
+	&[open] > summary::after {
+		transform: translateY(2px) rotate(225deg);
+	}
+}
+
+.needs-mine__needs {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding: 0 18px 14px;
+	padding-inline-start: 42px;
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.needs-rated > .needs-rate-list {
+	padding: 4px 12px 14px;
+}
+
+#{$night} :is(.needs-mine, .needs-rated) {
+	@include night.night-panel;
+}
+
+#{$night} .needs-rate-card__read-bar {
+	background: var(--night-card-line);
+}
+
+// On the white card a white pill would not read as a button: a line around it does.
+#{$night} .needs-missing :is(.needs-missing__ask, .needs-missing__choice) {
+	border: 2px solid var(--night-card-line);
+	background: var(--night-secondary);
+	color: var(--night-secondary-ink);
+}
+
+#{$night} .needs-missing .needs-missing__choice[aria-pressed='true'],
+#{$night} .needs-missing .needs-missing__ask--picked {
+	background: var(--night-primary-pill);
+	color: var(--night-primary-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-rate-card__read-bar span,
+	:is(.needs-mine, .needs-rated) > summary::after {
+		transition: none;
+	}
+}

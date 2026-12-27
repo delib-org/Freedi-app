@@ -3,8 +3,10 @@ import type { ClassNeedsGame, GameGroup, NeedsResults } from '@freedi/shared-typ
 import '@/styles/needs/results.scss';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
+import { consensusOf } from '@/lib/needs/consensusView';
 import { groupName, groupOf } from '@/lib/needs/groups';
 import { groupNames, needsWonBy, talkNeedOf } from '@/lib/needs/resultsView';
+import { consensusResults } from '../consensusResults';
 import { NeedsFrame } from '../NeedsFrame';
 import type { NeedsStepAttrs } from '../stepScreen';
 
@@ -73,6 +75,10 @@ export const Results: m.Component<NeedsStepAttrs> = {
 			);
 		}
 		const group = groupOf(game, classState.mySubscription?.tableId);
+		const consensus = consensusOf(results);
+		if (consensus) {
+			return m(NeedsFrame, { game }, consensusResults({ ...game, results }, consensus, group));
+		}
 
 		return m(
 			NeedsFrame,
