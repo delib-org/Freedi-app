@@ -198,6 +198,50 @@
 	gap: max(6px, calc(8 * var(--u)));
 }
 
+// Every group's proposal, opened one by one.
+.needs-proposals {
+	grid-column: 1 / -1;
+	display: grid;
+	justify-items: center;
+
+	&__list {
+		display: grid;
+		gap: 8px;
+		inline-size: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+}
+
+.needs-proposal {
+	padding: 10px 14px;
+	border: 2px solid currentColor;
+	border-radius: 14px;
+	text-align: start;
+
+	&__summary {
+		min-block-size: 32px;
+		cursor: pointer;
+		font-size: 19px;
+	}
+
+	&__text {
+		margin: 10px 0;
+		color: inherit;
+		font-size: 19px;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+
+	&__count,
+	&__unchecked {
+		margin: 0 0 10px;
+		color: inherit;
+		font-weight: 600;
+	}
+}
+
 .needs-texts__proposal {
 	display: grid;
 	justify-items: start;

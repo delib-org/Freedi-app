@@ -183,6 +183,45 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		classState.tables = [];
 	});
 
+	it('opens at the results every group’s proposal with what it answers and does not', () => {
+		HTMLDialogElement.prototype.showModal = function open() {
+			this.open = true;
+		};
+		groupProposals.all = [
+			proposal('t1', { n1: 1 }),
+			proposal('t2', {}, { check: undefined }),
+			proposal('t3', { n2: 1 }, { hiddenAt: 5 }),
+		];
+		const results = {
+			basis: 'comparison',
+			order: [],
+			winnerIds: ['t2'],
+			champions: {},
+			goal: { share: 0.8, best: 0.75, reached: false },
+			computedAt: 1,
+			needsVersion: 1,
+		};
+		stage(8, 1, { results });
+		expect(all('group-proposal')).toHaveLength(0);
+		all('all-proposals')[0].click();
+		mounted.redraw();
+		const [first, second] = all('group-proposal');
+		expect(all('group-proposal')).toHaveLength(2);
+		expect(first.textContent).toContain('Plan t1');
+		expect(first.textContent).toContain(t('needs.ours.answers', { n: 1, total: 2 }));
+		expect(first.querySelector('[data-testid="needs-answered"]')?.textContent).toContain('Rest');
+		expect(first.querySelector('[data-testid="needs-unanswered"]')?.textContent).toContain(
+			'Quiet',
+		);
+		expect(second.textContent).toContain(t('needs.stage.not_checked'));
+		expect(second.textContent).not.toContain(t('needs.ours.answers', { n: 0, total: 2 }));
+	});
+
+	it('links no group to its proposal before the results', () => {
+		stage(6, 1);
+		expect(all('all-proposals')).toHaveLength(0);
+	});
+
 	it('says when there is nothing to compare', () => {
 		stage(7, 0, { work: { key: 'k', status: 'failed', startedAt: 1 } } as never);
 		expect(said('stage-dealing')).toBe(t('needs.compare.too_few'));

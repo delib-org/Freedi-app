@@ -164,6 +164,8 @@ const words: Record<string, string> = {
 	'needs.stage.all_compared': 'Alle haben fertig verglichen',
 	'needs.stage.all_chose': 'Alle haben gewählt',
 	'needs.stage.all_sent': 'Alle Gruppen haben einen Vorschlag geschickt',
+	'needs.stage.all_proposals': 'Vorschläge aller Gruppen ({{n}})',
+	'needs.stage.not_checked': 'Dieser Vorschlag wurde nicht mit den Bedürfnissen abgeglichen',
 };
 
 export default words;

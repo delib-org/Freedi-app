@@ -138,6 +138,7 @@ const words: Record<string, string> = {
 	'needs.ours.match': '{{p}}٪ هماهنگی با نیازهای کلاس',
 	'needs.ours.yes': 'پاسخ دارد',
 	'needs.ours.not_yet': 'هنوز نه',
+	'needs.results.unanswered': 'بی‌پاسخ',
 };
 
 export default words;

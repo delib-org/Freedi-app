@@ -7,6 +7,7 @@ import { hasFailedWork } from '@/lib/needs/gameState';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { percent, sentText } from '@/lib/needs/proposalView';
 import { groupNames, talkNeedOf, topNeeds } from '@/lib/needs/resultsView';
+import { AllProposals } from './AllProposals';
 import { membersLine } from './groupMembers';
 import { meter } from './ProposalStage';
 import type { StageAttrs } from './stages';
@@ -98,6 +99,7 @@ export const ResultsStage: m.Component<StageAttrs> = {
 		return m('.needs-split', [
 			m('.needs-split__side', [winner(game, results), goal(results)]),
 			m('.needs-split__side', [champions(game, results), talk(game, results)]),
+			m(AllProposals, { game }),
 		]);
 	},
 };

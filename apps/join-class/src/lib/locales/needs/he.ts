@@ -132,6 +132,7 @@ const words: Record<string, string> = {
 	'needs.ours.match': 'התאמה של {{p}}% לצרכי הכיתה',
 	'needs.ours.yes': 'יש מענה',
 	'needs.ours.not_yet': 'עדיין לא',
+	'needs.results.unanswered': 'בלי מענה',
 };
 
 export default words;

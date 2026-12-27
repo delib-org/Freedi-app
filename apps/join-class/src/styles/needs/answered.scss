@@ -1,0 +1,26 @@
+// =============================================================================
+// Needs game — the needs a proposal answers and those it does not, on a phone
+// and on the teacher's screen. It takes the colour of the card around it.
+// =============================================================================
+
+.needs-met {
+	display: grid;
+	gap: 12px;
+	inline-size: 100%;
+	text-align: start;
+
+	&__title {
+		margin: 0;
+		color: inherit;
+		font-weight: 700;
+	}
+
+	&__list {
+		display: grid;
+		gap: 4px;
+		margin: 6px 0 0;
+		padding-inline-start: 1.3em;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+}

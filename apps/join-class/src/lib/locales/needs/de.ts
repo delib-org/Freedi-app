@@ -143,6 +143,7 @@ const words: Record<string, string> = {
 	'needs.ours.match': '{{p}}% Übereinstimmung mit den Bedürfnissen der Klasse',
 	'needs.ours.yes': 'Erfüllt',
 	'needs.ours.not_yet': 'Noch nicht',
+	'needs.results.unanswered': 'Nicht beantwortet',
 };
 
 export default words;

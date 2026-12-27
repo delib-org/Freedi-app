@@ -159,6 +159,8 @@ const words: Record<string, string> = {
 	'needs.stage.all_compared': 'همه مقایسه را تمام کردند',
 	'needs.stage.all_chose': 'همه جای خود را انتخاب کردند',
 	'needs.stage.all_sent': 'همه گروه‌ها پیشنهاد فرستادند',
+	'needs.stage.all_proposals': 'پیشنهاد همه گروه‌ها ({{n}})',
+	'needs.stage.not_checked': 'این پیشنهاد با نیازها بررسی نشد',
 };
 
 export default words;
