@@ -157,7 +157,7 @@ One scheme per level: `/t` is organised by **games** (by time, then by class); `
 - **Local (editor):** the steps with what is missing on each, the live preview, and a bar with the save state. On the last step of a ready plan the bar has "משחק עם כיתה"; of a plan that lacks something, "ממשיכים לתכנן" to the first missing field; of an archived plan, neither.
 - **Contextual:** a game row names its plan; for the owner the name opens the editor. A plan's card says how many times it was played, as plain text. The gaps line links each gap to its field (`?focus=<field>`).
 - **Back paths:** editor → `/t/plans` (a plan with several activities: its list); that list → `/t/plans`; game screen → `/t`; class page → `/t`; "כל המשחקים" → `/t` ("רק האחרונים").
-- **After actions:** create → the editor of the new plan. "שמירה וסיום" → `/t/plans`. "משחק עם כיתה" at the end of the editor → `/t?start=<planId>&game=<gameId>`, the class form open. "פותחים את המשחק" → the game screen at step 1 with the code. "סיום המשחק" → stays on the results.
+- **After actions:** create → the editor of the new plan. "סיום ושמירה" → `/t/plans`. "משחק עם כיתה" at the end of the editor → `/t?start=<planId>&game=<gameId>`, the class form open. "פותחים את המשחק" → the game screen at step 1 with the code. "סיום המשחק" → stays on the results.
 - **Deep links and URL shape:** `/t`, `/t?all=1&class=<classId>&state=<state>&q=<text>`, `/t?for=<classId>` (exists), `/t?start=<planId>&game=<gameId>`, `/t/plans`, `/t/plans?new=1`, `/t/plans?new=1&example=<id>`, `/t/plans/:planId`, `/t/plans/:planId/games/:gameId[?view=preview][?focus=<field>]`, `/t/:mid`, `/t/:mid/plan`, `/t/classes/:classId`. `/t/plans` must be declared before `/t/:mid` (as the other `/t/plans/...` routes are).
 
 ## 6. Task flows
@@ -221,7 +221,9 @@ Required fields are marked ●. They are the gaps of §6.
 | | סך הכול + the fit line; חזרה לזמנים המוצעים | 37.5 דקות, fits | computed |
 | 5 שפה ומראה (closed) | שפת המשחק | not locked | `defaultLanguage`, `forceLanguage` |
 
-Not in the kind-A editor: introduction text, investigation questions, "students may add a question", turns, proposals per student, the look (this kind has one look). The class and the number of students belong to the start form, not to the plan.
+Not in the kind-A editor: introduction text, proposals per student, the look (this kind has one look). The class belongs to the start form, not to the plan.
+
+**Changed 2026-12-27 (Tal):** the number of students is set in planning (step "זמנים") and the start form opens with it, where it can still be changed (T7XB8TnY). Investigation questions are an optional step with a tab of their own: `join-class-discussion-questions.md` (J8tJDiTD). On the last step the gold button is "סיום ושמירה"; "משחק עם כיתה" stands beside it as a regular button (kf2q8rYZ).
 
 ### 7.2 Screens
 | Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
@@ -260,7 +262,7 @@ Sized for 30 plans and 100 past games.
 - Ready-made examples: "משחקי WizCol" (was "דוגמאות מוכנות"). They come first on the planning page.
 - The editor is four steps, one question per screen, with a live phone preview beside it: השאלה, הצדדים (kind B: התפקידים), סרטון, זמנים. The rules (students in a group, word limit, class goal) sit in the last step as defaults that can be left alone. This replaces the five numbered parts of section 7.1; the fields and where they are stored do not change.
 - Kind choice heading: "איזה משחק בא לכם?".
-- Every planning step has a "שמירה וסיום" button, beside "הקודם" at the bottom of the step. It saves and returns to "תכנון משחק", where the game shows as "מוכן לשחק" or "נשארו n צעדים". Work is still saved as the teacher types; the button is the visible way out (Tal, 2026-12-21).
+- Every planning step has a "סיום ושמירה" button, beside "הקודם" at the bottom of the step. It saves and returns to "תכנון משחק", where the game shows as "מוכן לשחק" or "נשארו n צעדים". Work is still saved as the teacher types; the button is the visible way out (Tal, 2026-12-21).
 - Timing step, round steps (5 צרכים, 7 הצעת הקבוצה): the teacher sees and sets two times separately, "זמן דיבור לכל תלמיד" (one setting for both steps, shown with the round total for the group size) and the writing time of that step ("זמן לכתוב את הצורך" / "זמן לכתוב את ההצעה יחד"). The phone preview shows both parts. Tal, 2026-12-21: the teacher must know how much time each student has, and students need time to enter their needs.
 - Row actions: "עריכה" (was "תכנון"), "הצצה" (was "תצוגה מקדימה").
 
