@@ -15,6 +15,9 @@ export interface PreviewTexts {
 	claimB: string;
 	videoTitle: string;
 	hasVideo: boolean;
+	/** The investigation questions, in the teacher's order. */
+	questions: readonly string[];
+	allowOwn: boolean;
 }
 
 /** The step of the game whose time is being set, and how long it is. */
@@ -27,6 +30,7 @@ export type PhoneScreen =
 	| { kind: 'lookUp' }
 	| { kind: 'side'; question: string; claimA: string; claimB: string }
 	| { kind: 'round'; words: 'talk' | 'ideas'; speakSeconds: number }
+	| { kind: 'choose'; questions: readonly string[]; allowOwn: boolean }
 	| { kind: 'lines'; lines: readonly string[] };
 
 /** The big screen, when this step is about what the whole class looks at. */
@@ -55,9 +59,14 @@ function sideScreen({ sideQuestion, claimA, claimB }: PreviewTexts): PhoneScreen
 	return { kind: 'side', question: sideQuestion, claimA, claimB };
 }
 
+function chooseScreen({ questions, allowOwn }: PreviewTexts): PhoneScreen {
+	return { kind: 'choose', questions, allowOwn };
+}
+
 function phoneAt(stepKey: string, texts: PreviewTexts, rules: GameRules): PhoneScreen {
 	const { speakSeconds } = rules;
 	if (stepKey === NEEDS_STEP_KEY.side) return sideScreen(texts);
+	if (stepKey === NEEDS_STEP_KEY.guiding) return chooseScreen(texts);
 	if (stepKey === NEEDS_STEP_KEY.needs) return { kind: 'round', words: 'talk', speakSeconds };
 	if (stepKey === NEEDS_STEP_KEY.groupProposal) {
 		return { kind: 'round', words: 'ideas', speakSeconds };
@@ -72,6 +81,8 @@ export function previewOf(
 	texts: PreviewTexts,
 	time: PreviewTime,
 	rules: GameRules,
+	/** Rounds of investigation questions; with none, the class goes on to its needs. */
+	questionRounds = 0,
 ): Preview {
 	const atOpening = (wall: WallScreen): Preview => ({
 		stepKey: NEEDS_STEP_KEY.opening,
@@ -87,6 +98,12 @@ export function previewOf(
 	}
 	if (step === 'sides') {
 		return { stepKey: NEEDS_STEP_KEY.side, seconds: null, phone: sideScreen(texts), wall: null };
+	}
+
+	if (step === 'questions') {
+		const stepKey = questionRounds > 0 ? NEEDS_STEP_KEY.guiding : NEEDS_STEP_KEY.needs;
+
+		return { stepKey, seconds: null, phone: phoneAt(stepKey, texts, rules), wall: null };
 	}
 
 	return { ...time, phone: phoneAt(time.stepKey, texts, rules), wall: null };

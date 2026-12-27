@@ -6,7 +6,6 @@ import { sideQuestionOf } from '@/lib/classroom/classSettings';
 import { t } from '@/lib/i18n';
 import { classNeedsStudent } from '@/lib/needs/api';
 import { picksOf } from '@/lib/needs/choiceStore';
-import { stepAt } from '@/lib/needs/gameState';
 import { myPicks, watchMyChoice } from '@/lib/needs/myDocs';
 import type { Mine } from '@/lib/needs/myDocs';
 import { captureException } from '@/lib/sentry';
@@ -46,12 +45,18 @@ interface LateState {
 /** The steps the class comes to with its picks made. At the pick itself everyone picks together. */
 const AFTER_THE_PICK: readonly string[] = ['groupProposal', 'compare'];
 
+function hasPicked({ plan, stepIndex }: ClassNeedsGame): boolean {
+	const type = plan.steps[stepIndex]?.type ?? '';
+	// The teacher decides where the questions come: before the needs, or after the pick.
+	if (type === 'guiding') {
+		return plan.steps.slice(0, stepIndex).some((step) => step.type === 'needsPick');
+	}
+
+	return AFTER_THE_PICK.includes(type);
+}
+
 function owesPicks(game: ClassNeedsGame, { choice }: LateState): boolean {
-	return (
-		game.needs.length > 0 &&
-		AFTER_THE_PICK.includes(stepAt(game)?.type ?? '') &&
-		myPicks(choice.value, game).length === 0
-	);
+	return game.needs.length > 0 && hasPicked(game) && myPicks(choice.value, game).length === 0;
 }
 
 function owesSide({ plan }: ClassNeedsGame): boolean {

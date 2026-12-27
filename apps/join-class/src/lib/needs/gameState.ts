@@ -9,6 +9,7 @@ const STEP_NAME_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.opening]: 'step.opening',
 	[NEEDS_STEP_KEY.side]: 'step.side',
 	[NEEDS_STEP_KEY.tables]: 'needs.step.tables',
+	[NEEDS_STEP_KEY.guiding]: 'step.tableTalk',
 	[NEEDS_STEP_KEY.needs]: 'step.needs',
 	[NEEDS_STEP_KEY.needsPick]: 'step.needsPick',
 	[NEEDS_STEP_KEY.groupProposal]: 'step.groupProposal',

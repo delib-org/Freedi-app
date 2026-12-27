@@ -14,6 +14,10 @@ vi.mock('../classSizeActions', () => ({ rememberUnsavedClassSize: vi.fn() }));
 const lessonApi = vi.hoisted(() => ({ startLesson: vi.fn(() => Promise.resolve('new-lesson')) }));
 vi.mock('@/lib/lesson', () => lessonApi);
 vi.mock('@/lib/classroom/classSizeApi', () => ({ writeClassSizeOnNewLesson: vi.fn() }));
+const planned = vi.hoisted(() => ({ game: null as unknown }));
+vi.mock('@/lib/classPlans', () => ({
+	loadGameWithTitle: () => new Promise((resolve) => setTimeout(() => resolve(planned.game), 0)),
+}));
 vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'teacher' } }) }));
 const classes = vi.hoisted(() => ({
 	loadTeacherClasses: vi.fn(
@@ -35,7 +39,13 @@ vi.mock('@/lib/teacherLibrary', () => ({
 }));
 
 import { ClassForm } from '../ClassForm';
-import { closeClassForm, openClassForm, preferClass, switchActivity } from '../classFormState';
+import {
+	closeClassForm,
+	openClassForm,
+	preferClass,
+	setStudentsText,
+	switchActivity,
+} from '../classFormState';
 
 const settle = async (): Promise<void> => {
 	await new Promise((r) => setTimeout(r, 0));
@@ -187,6 +197,37 @@ describe('ClassForm: which class?', () => {
 		fewer.click();
 		m.redraw.sync();
 		expect(count()).toBe('1');
+	});
+
+	describe('of a game planned for 28 students', () => {
+		beforeEach(() => {
+			planned.game = {
+				title: 'בריונות',
+				snapshot: { questions: [], paragraphs: [], introVideos: [], settings: { classSize: 28 } },
+			};
+		});
+		const count = (root: HTMLElement): HTMLInputElement =>
+			root.querySelector('#class-form-students') as HTMLInputElement;
+
+		it('starts with the number of the plan', async () => {
+			openClassForm('g1', 'בריונות', 'p1');
+			const root = mountForm();
+			await settle();
+			await settle();
+
+			expect(count(root).value).toBe('28');
+		});
+
+		it('keeps a number she typed before the plan was read', async () => {
+			openClassForm('g1', 'בריונות', 'p1');
+			const root = mountForm();
+			m.redraw.sync();
+			setStudentsText('31');
+			await settle();
+			await settle();
+
+			expect(count(root).value).toBe('31');
+		});
 	});
 
 	it('refuses to start with no class: says so, keeps the cursor in the field', async () => {

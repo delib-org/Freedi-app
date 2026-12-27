@@ -12,6 +12,8 @@ const words: Record<string, string> = {
 	'needs.bar.to_results': 'Go straight to results',
 	'needs.bar.mix': 'Mix the needs',
 	'needs.bar.open_write': 'Go on to writing',
+	'needs.bar.open_talk': 'Go on to the speaking round',
+	'needs.bar.next_question': 'To the next question',
 	'needs.bar.open_pick': 'Open the choice to the class',
 	'needs.bar.finish': 'End the game',
 	'needs.bar.failed': 'This step did not load. Go back a step or go on',
@@ -41,6 +43,8 @@ const words: Record<string, string> = {
 		'Those who think differently sit together, so the debate happens inside the group.',
 	'needs.peek.needs.body':
 		'A speaking round with a personal clock: a full minute each. Then everyone writes one need in their own words.',
+	'needs.peek.guiding.body':
+		'Each group chooses a question, and each student has time to speak about it.',
 	'needs.peek.needsPick.body':
 		'AI blends everything written into 10 needs in one wording. Each student picks 3 and ranks them.',
 	'needs.peek.groupProposal.body':
@@ -52,6 +56,7 @@ const words: Record<string, string> = {
 	'needs.peek.back.side': 'The groups stay as they are. Changing a side moves no one.',
 	'needs.peek.back.tables': 'The groups stay as they are.',
 	'needs.peek.back.needs': 'Needs and choices are kept, and writing opens again.',
+	'needs.peek.back.guiding': 'The rounds start again, and all the questions are free.',
 	'needs.peek.back.needsPick': 'Choices are kept and open for change. Points are counted again.',
 	'needs.peek.back.groupProposal':
 		'Proposals are kept. If a group sends a new version, the comparison starts again.',
@@ -70,6 +75,10 @@ const words: Record<string, string> = {
 	'needs.stage.talk_question': 'What do you need from the solution?',
 	'needs.stage.ideas_question': 'What solution would answer the needs?',
 	'needs.stage.speaking': 'The highlighted name is speaking now.',
+	'needs.stage.choose_question': 'Every group chooses one question',
+	'needs.stage.group_questions': 'What each group is talking about',
+	'needs.stage.choosing': 'Choosing a question',
+	'needs.stage.chose': 'Chose',
 	'needs.sheet.move': 'Move to another group',
 	'needs.sheet.add': 'Add someone without a group',
 	'needs.sheet.free_pen': 'Free the pen',
@@ -127,6 +136,7 @@ const words: Record<string, string> = {
 		'Everyone alone, on their own phone. You get proposals without names, and put the best one at each need.',
 	'needs.stage.compare_fair': 'Nobody gets the proposal of their own group.',
 	'needs.status.proposals': '{{k}} of {{n}} groups sent',
+	'needs.status.questions': '{{k}} of {{n}} groups chose',
 	'needs.status.compared': '{{k}} of {{n}} finished comparing',
 	'needs.results.reached': 'Reached: {{n}}%',
 	'needs.results.not_reached': 'We got to {{n}}%',
@@ -135,7 +145,9 @@ const words: Record<string, string> = {
 	'needs.results.talk_question': 'Why was it hard to answer:',
 	'needs.sheet.hide_proposal': 'Hide the proposal from the class',
 	'needs.sheet.show_proposal': 'Bring the proposal back',
+	'needs.sheet.hide_question': 'Hide the question',
 	'needs.texts.proposals': 'The groups’ proposals',
+	'needs.texts.questions': 'Questions the students wrote',
 	'needs.join.address': 'Go to',
 	'needs.late.close': 'Close the large code',
 	'needs.stage.not_yet': 'Still waiting for:',

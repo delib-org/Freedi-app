@@ -3,7 +3,9 @@ import {
 	NEEDS_GAME_STATUS,
 	NEEDS_STATE,
 	buildPlan,
+	guidingQuestionsOf,
 	idleClock,
+	questionRoundsOf,
 } from '@freedi/shared-types';
 import type { ClassGameSnapshot, ClassNeedsGame } from '@freedi/shared-types';
 import { ClassroomError } from '../../classroomErrors';
@@ -28,6 +30,15 @@ export function newGame(
 		kind: CLASS_GAME_KIND.needs,
 		plan,
 		question: snapshot.questions.find((q) => q.classRole === 'challenge')?.text ?? '',
+		...(questionRoundsOf(snapshot.settings) > 0
+			? {
+					guiding: {
+						questions: guidingQuestionsOf(snapshot),
+						allowOwn: snapshot.settings.allowOwnQuestions !== false,
+						visit: 0,
+					},
+				}
+			: {}),
 		stepIndex: 0,
 		partIndex: 0,
 		seq: 0,

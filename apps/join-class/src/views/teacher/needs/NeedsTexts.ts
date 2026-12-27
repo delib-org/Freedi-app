@@ -1,5 +1,5 @@
 import m from 'mithril';
-import type { ClassNeedsGame } from '@freedi/shared-types';
+import type { ClassNeedsGame, ClassOwnQuestion } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
 import { classState } from '@/lib/classroom/classState';
@@ -9,8 +9,10 @@ import { t } from '@/lib/i18n';
 import { groupName } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
+import { ownQuestions } from '@/lib/needs/ownQuestions';
 import { rawNeeds, sentencesOf } from '@/lib/needs/rawNeeds';
 import { hideButton } from './GroupSheet';
+import { hideQuestionButton, ownQuestionOf } from './groupQuestion';
 
 /**
  * "What they wrote" (`?view=texts`): every sentence with who wrote it, under the class need it
@@ -65,6 +67,46 @@ function proposals(game: ClassNeedsGame): m.Children {
 	]);
 }
 
+/** The button is there only while the question is on a group's table. */
+function questionLine(
+	game: ClassNeedsGame,
+	{ questionId, tableId, uid, text, uncheckedAt, hiddenAt }: ClassOwnQuestion,
+	names: Map<string, string>,
+): m.Vnode {
+	const table = classState.tables.find((other) => other.tableId === tableId);
+	const isOnTable = table !== undefined && ownQuestionOf(game, table) === questionId;
+
+	return m('li', { key: questionId }, [
+		m('strong', m('bdi', names.get(uid) || t('table.unnamed'))),
+		m('span.needs-texts__proposal', [
+			m('bdi', text),
+			uncheckedAt ? m('strong', t('needs.review.look')) : null,
+			hiddenAt ? m('strong', t('needs.stage.hidden')) : null,
+			isOnTable ? hideQuestionButton(game, table) : null,
+		]),
+	]);
+}
+
+function questions(game: ClassNeedsGame, names: Map<string, string>): m.Children {
+	const all = ownQuestions.all ?? [];
+	if (all.length === 0) return null;
+
+	return m(
+		'section.needs-texts__need.needs-texts__need--questions',
+		{ 'data-testid': 'texts-questions' },
+		[
+			m('h2.needs-texts__heading', t('needs.texts.questions')),
+			m(
+				'ul.needs-texts__lines',
+				all.map((question) => questionLine(game, question, names)),
+			),
+		],
+	);
+}
+
+/** What the language check may refuse in this game, by the kind of the flag. */
+const REFUSED_KINDS: readonly string[] = ['need', 'proposal', 'question'];
+
 export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 	view({ attrs: { game } }) {
 		const names = new Map(rosterStudents(classState.roster).map(({ uid, name }) => [uid, name]));
@@ -75,9 +117,10 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 				text: need.text,
 			}));
 		const refused = flagState.flags
-			.filter(({ kind }) => kind === 'need' || kind === 'proposal')
+			.filter(({ kind }) => REFUSED_KINDS.includes(kind))
 			.map(({ flagId, uid, text }) => ({ key: flagId, uid, text }));
-		const empty = rawNeeds.all?.length === 0 && refused.length === 0;
+		const empty =
+			rawNeeds.all?.length === 0 && refused.length === 0 && (ownQuestions.all ?? []).length === 0;
 
 		return m('main.needs-texts', { 'data-testid': 'needs-texts' }, [
 			m('header.needs-texts__header', [
@@ -96,6 +139,7 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 			m('p.needs-line', t('needs.texts.warning')),
 			rawNeeds.all === null ? m('p.needs-line', { role: 'status' }, t('plan.loading')) : null,
 			empty ? m('p.needs-line', t('needs.texts.none')) : null,
+			questions(game, names),
 			proposals(game),
 			game.needs.map(({ needId, text }) =>
 				section(`${needId.slice(1)}. ${text}`, linesOf(needId), names),

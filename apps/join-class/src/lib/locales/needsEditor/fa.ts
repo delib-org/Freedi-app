@@ -1,10 +1,11 @@
-// FA words of the needs game's editor: four steps with the students' screen beside them.
+// FA words of the needs game's editor: five steps with the students' screen beside them.
 
 const needsEditor: Record<string, string> = {
 	'needsEditor.steps': 'مرحله‌های برنامه‌ریزی',
 	'needsEditor.step.question': 'پرسش',
 	'needsEditor.step.sides': 'دو طرف',
 	'needsEditor.step.video': 'ویدئو',
+	'needsEditor.step.questions': 'پرسش‌های کاوشی',
 	'needsEditor.step.times': 'زمان‌ها',
 	'needsEditor.missing': 'ناقص',
 	'needsEditor.done': 'آماده',
@@ -31,6 +32,20 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.video.from': 'یک پیوند YouTube بچسبانید',
 	'needsEditor.video.second': 'ویدئوی دوم',
 	'needsEditor.video.later': 'الان ویدئو ندارید؟ ادامه دهید و پیش از بازی اضافه کنید.',
+	'needsEditor.questions.title': 'می‌خواهید اول دربارهٔ پرسش‌ها حرف بزنید؟',
+	'needsEditor.questions.lead':
+		'در هر دور هر گروه یک پرسش انتخاب می‌کند و همه دربارهٔ آن حرف می‌زنند.',
+	'needsEditor.questions.rounds': 'چند دور',
+	'needsEditor.questions.rounds_none': '۰ دور: بازی از این مرحله می‌گذرد',
+	'needsEditor.questions.more': 'یک دور بیشتر',
+	'needsEditor.questions.fewer': 'یک دور کمتر',
+	'needsEditor.questions.list': 'پرسش‌های شما',
+	'needsEditor.questions.own_help': 'خاموش: گروه‌ها فقط از پرسش‌های شما انتخاب می‌کنند.',
+	'needsEditor.questions.place': 'چه زمانی؟',
+	'needsEditor.questions.place_needs': 'پیش از نیازها',
+	'needsEditor.questions.place_proposal': 'پس از انتخاب نیازها، پیش از پیشنهاد گروه',
+	'needsEditor.questions.too_few':
+		'پرسش‌ها: {{k}}، دورها: {{n}}. پرسشی اضافه کنید، یا بگذارید دانش‌آموزان بنویسند.',
 	'needsEditor.times.title': 'زمان‌ها آماده‌اند',
 	'needsEditor.times.lead': 'می‌توانید همه را همین‌طور بگذارید. برای تغییر، روی یک مرحله بزنید.',
 	'needsEditor.times.bar': 'مرحله‌های بازی بر اساس مدتشان',
@@ -39,6 +54,10 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.speak': 'زمان صحبت هر دانش‌آموز',
 	'needsEditor.times.speak_help':
 		'{{size}} دانش‌آموز در گروه، پس کل دور {{total}} است. همین زمان در مرحلهٔ {{n}} هم هست.',
+	'needsEditor.times.speak_help_two':
+		'{{size}} دانش‌آموز در گروه، پس کل دور {{total}} است. همین زمان در مرحله‌های {{n}} و {{k}} هم هست.',
+	'needsEditor.times.ask': 'زمان انتخاب پرسش',
+	'needsEditor.times.ask_help': 'در هر دور. زمانی برای فکر کردن هم هست.',
 	'needsEditor.times.write_help.needs': 'هر دانش‌آموز تنها، در تلفن خودش می‌نویسد.',
 	'needsEditor.times.write_help.groupProposal': 'یکی می‌نویسد، همه می‌بینند و پیشنهاد می‌دهند.',
 	'needsEditor.times.video_help': 'بهتر است با مدت ویدئو هماهنگ باشد.',

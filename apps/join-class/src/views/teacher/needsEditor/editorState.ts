@@ -5,7 +5,7 @@ import { addVideoRow } from '../planIntroController';
 import { getGame } from '../planSource';
 import { firstStep, targetOf, type EditorStep, type EditorTarget } from './editorSteps';
 
-/** Which of the four steps is on the screen, and moving to a step or to the field of a missing thing. */
+/** Which of the steps is on the screen, and moving to a step or to the field of a missing thing. */
 
 export const STEP_TITLE_ID = 'needs-editor-title';
 
@@ -15,6 +15,7 @@ const FIELD_OF_GAP: Partial<Record<ReadinessGapKey, string>> = {
 	sideAClaim: '#needs-claim-a',
 	sideBClaim: '#needs-claim-b',
 	video1: '.intro-video__url',
+	guidingQuestions: '.needs-questions .plan__add',
 };
 
 let current: EditorStep | null = null;

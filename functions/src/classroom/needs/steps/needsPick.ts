@@ -64,4 +64,4 @@ export const needsClassNeeds: NonNullable<StepHandler['refusal']> = async (ctx) 
 	(await needsGroups(ctx)) ?? (ctx.game.needs.length > 0 ? null : NEEDS_REFUSAL.noClassNeeds);
 
 /** The picks are over: no phone writes one, so the points stand. */
-export const freezesNeeds: StepHandler['opens'] = () => ({ needsState: NEEDS_STATE.frozen });
+export const freezesNeeds = (): GameChange => ({ needsState: NEEDS_STATE.frozen });

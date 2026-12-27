@@ -8,6 +8,7 @@ import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess'
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { assertNotBeingDeleted } from '../deleteRemoved/lessonGate';
+import { hideQuestion } from './actions/groupQuestion';
 import { hideProposal } from './actions/hideProposal';
 import { mixAgain, pickNeedsByHand, writeMore } from './actions/makeNeedsAnew';
 import { moveStudent } from './actions/moveStudent';
@@ -48,6 +49,12 @@ function performInPlace(
 				firestore,
 				{ mainId, tableId: requireId(req.tableId, 'tableId'), now },
 				req.hidden === true,
+			);
+		case 'hideQuestion':
+			return hideQuestion(
+				firestore,
+				{ mainId, tableId: requireId(req.tableId, 'tableId'), now },
+				requireId(req.questionId, 'questionId'),
 			);
 		case 'editNeed': {
 			const change = { needId: requireId(req.needId, 'needId'), text: req.text };

@@ -33,12 +33,15 @@ const words: Record<string, string> = {
 	'needs.group.none_body': 'Die Lehrkraft sieht das. Gleich kommst du in eine Gruppe',
 	'needs.part.round': 'Sprechen',
 	'needs.part.write': 'Schreiben',
+	'needs.part.ask': 'Frage wählen',
 	'needs.round.talk': 'Sprechrunde',
 	'needs.round.ideas': 'Ideenrunde',
 	'needs.round.talk_prompt':
 		'Erzähl der Gruppe, was du von der Lösung brauchst. Niemand unterbricht.',
 	'needs.round.ideas_prompt':
 		'Erzähl der Gruppe, welche Lösung du vorschlägst. Niemand unterbricht.',
+	'needs.round.question_prompt':
+		'Erzähl deiner Gruppe, was du zu der Frage denkst. Niemand unterbricht.',
 	'needs.round.each': 'Je {{time}}',
 	'needs.round.in': 'Zuhören. Du bist dran in {{time}}',
 	'needs.round.spoke': 'Zuhören. Du hast schon gesprochen',
@@ -51,6 +54,15 @@ const words: Record<string, string> = {
 	'needs.round.state.now': 'Jetzt',
 	'needs.round.state.next': 'In {{time}}',
 	'needs.round.state.after': 'Nach der Runde',
+	'needs.questions.round': 'Runde {{n}} von {{max}}',
+	'needs.questions.lead': 'Wer zuerst tippt, wählt für die Gruppe',
+	'needs.questions.think': 'Das ist eure Frage. Überlegt, was ihr sagen wollt',
+	'needs.questions.taken': 'Jemand anderes in der Gruppe hat schon gewählt',
+	'needs.questions.auto': 'Es wurde keine Frage gewählt, also ist das eure',
+	'needs.questions.solo': 'Du bist allein in der Gruppe. Überlege, wie du antworten würdest',
+	'needs.questions.refused':
+		'Nicht gesendet: Einige Wörter können verletzen. Schreib die Frage mit anderen Worten.',
+	'needs.questions.replaced': 'Die Lehrkraft hat die Frage geändert',
 	'needs.late.title': 'Du kommst später dazu.',
 	'needs.late.lead': 'Beantworte eine Frage und komm in eine Gruppe.',
 	'needs.late.joining': 'Du kommst in eine Gruppe',

@@ -11,6 +11,8 @@ const TEXTS: PreviewTexts = {
 	claimB: 'מקום לכולם',
 	videoTitle: 'המגרש',
 	hasVideo: true,
+	questions: ['מה הכי חשוב לכם בהפסקה?'],
+	allowOwn: true,
 };
 const RULES = needsRulesOf(needsSnapshot().settings);
 const TIME = { stepKey: NEEDS_STEP_KEY.needs, seconds: 300 };
@@ -50,6 +52,20 @@ describe('what the students will see', () => {
 			words: 'talk',
 			speakSeconds: RULES.speakSeconds,
 		});
+	});
+
+	it('shows the list the group chooses from, once there are rounds', () => {
+		const preview = previewOf('questions', TEXTS, TIME, RULES, 1);
+
+		expect(preview.stepKey).toBe(NEEDS_STEP_KEY.guiding);
+		expect(preview.phone).toEqual({ kind: 'choose', questions: TEXTS.questions, allowOwn: true });
+	});
+
+	it('without rounds shows what the class does instead', () => {
+		const preview = previewOf('questions', TEXTS, TIME, RULES, 0);
+
+		expect(preview.stepKey).toBe(NEEDS_STEP_KEY.needs);
+		expect(preview.phone.kind).toBe('round');
 	});
 
 	it('has a screen for every step, in words the students really read', () => {

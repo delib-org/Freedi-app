@@ -1,11 +1,13 @@
-import { NEEDS_PART, NEEDS_STEP_KEY } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_STEP_KEY, guidingRoundOf } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
+import { classState } from '@/lib/classroom/classState';
 import { sideChosen } from '@/lib/classroom/rosterPrivacy';
 import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt, stepAt } from '@/lib/needs/gameState';
 import type { StageCounts } from '@/lib/needs/stageCounts';
+import { hasQuestion } from './groupQuestion';
 
 /** The class in numbers. Class totals only: no name, and no side, ever reaches the stage. */
 export interface ClassCounts {
@@ -42,6 +44,17 @@ function mixText(game: ClassNeedsGame): string {
 	if (!hasFailedWork(game)) return t('needs.mix.running');
 
 	return t(game.mix?.rawCount === 0 ? 'needs.mix.nobody' : 'needs.mix.failed');
+}
+
+/** The investigation questions: how many groups chose, or the round they talk in. */
+function guidingText(game: ClassNeedsGame): string | null {
+	const now = guidingRoundOf(game);
+	if (!now) return null;
+	if (!now.choosing) return t('needs.questions.round', { n: now.round + 1, max: now.max });
+	const groups = classState.tables.filter(({ memberUids }) => memberUids.length > 0);
+	const k = groups.filter((table) => hasQuestion(game, table)).length;
+
+	return t('needs.status.questions', { k, n: groups.length });
 }
 
 /** Steps 5 and 6: what came from the class so far. Null at every other moment. */
@@ -81,7 +94,7 @@ function proposalsText(game: ClassNeedsGame, counts: ClassCounts | null): string
 
 /** One line on the bar. `null` counts are not read yet and show as "…". */
 export function statusText(game: ClassNeedsGame, counts: ClassCounts | null): string {
-	const work = needsText(game, counts) ?? proposalsText(game, counts);
+	const work = guidingText(game) ?? needsText(game, counts) ?? proposalsText(game, counts);
 	if (work) return work;
 	if (hasFailedWork(game)) return t('needs.bar.failed');
 	if (!counts) return '…';

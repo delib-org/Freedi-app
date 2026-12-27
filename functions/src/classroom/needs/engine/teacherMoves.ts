@@ -84,9 +84,9 @@ export function pressClock(
 	});
 }
 
-/** Parts she may end early: one that waits for her, and a round once everyone has spoken. */
+/** Parts she may end early: one that waits for her, a round once everyone has spoken, the choice of a question. */
 const endsByTeacher = ({ key, until }: GamePlanPart): boolean =>
-	until === PART_UNTIL.teacher || key === NEEDS_PART.round;
+	until === PART_UNTIL.teacher || key === NEEDS_PART.round || key === NEEDS_PART.ask;
 
 /** Ends a part early and opens the next one of the same step. */
 export function openPart(

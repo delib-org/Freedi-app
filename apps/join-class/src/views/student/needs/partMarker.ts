@@ -3,13 +3,28 @@ import { NEEDS_PART } from '@freedi/shared-types';
 import '@/styles/needs/round.scss';
 import { t } from '@/lib/i18n';
 
-/** Where steps 5 and 7 stand: the round, then writing. */
-export function partMarker(partKey: string | undefined): m.Vnode {
+const PART_LABEL = {
+	[NEEDS_PART.ask]: 'needs.part.ask',
+	[NEEDS_PART.round]: 'needs.part.round',
+	[NEEDS_PART.write]: 'needs.part.write',
+} as const;
+
+type MarkedPart = keyof typeof PART_LABEL;
+
+const TALK_THEN_WRITE: readonly MarkedPart[] = [NEEDS_PART.round, NEEDS_PART.write];
+/** The parts of one round of the investigation questions. */
+export const CHOOSE_THEN_TALK: readonly MarkedPart[] = [NEEDS_PART.ask, NEEDS_PART.round];
+
+/** Where a step of two parts stands: by default the round, then writing. */
+export function partMarker(
+	partKey: string | undefined,
+	parts: readonly MarkedPart[] = TALK_THEN_WRITE,
+): m.Vnode {
 	const part = (key: string, label: string): m.Vnode =>
 		m('li.needs-parts__part', { 'aria-current': key === partKey ? 'step' : undefined }, t(label));
 
-	return m('ol.needs-parts', [
-		part(NEEDS_PART.round, 'needs.part.round'),
-		part(NEEDS_PART.write, 'needs.part.write'),
-	]);
+	return m(
+		'ol.needs-parts',
+		parts.map((key) => part(key, PART_LABEL[key])),
+	);
 }

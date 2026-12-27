@@ -5,6 +5,7 @@ import {
 	NEEDS_REFUSAL,
 	NEEDS_STEP_KEY,
 	PART_UNTIL,
+	guidingRoundOf,
 } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import { isBeforeStart, isLastStep, partAt, stepAt } from './gameState';
@@ -21,9 +22,22 @@ export interface Primary {
 	waits?: boolean;
 }
 
+/** Each round of questions: the groups choose, talk, and choose again until the last round. */
+function guidingPrimary(game: ClassNeedsGame): Primary | null {
+	const now = guidingRoundOf(game);
+	if (!now) return null;
+	if (now.choosing) return { move: 'openPart', labelKey: 'needs.bar.open_talk' };
+
+	return now.round + 1 < now.max
+		? { move: 'openPart', labelKey: 'needs.bar.next_question' }
+		: { move: 'next', labelKey: 'needs.bar.next' };
+}
+
 export function primaryOf(game: ClassNeedsGame): Primary {
 	if (isBeforeStart(game)) return { move: 'start', labelKey: 'needs.bar.start' };
 	if (isLastStep(game)) return { move: 'end', labelKey: 'needs.bar.finish' };
+	const guiding = guidingPrimary(game);
+	if (guiding) return guiding;
 	const step = stepAt(game)?.key;
 	const part = partAt(game);
 	// The class writes next: opening the next step from a round would skip what they came to do.
@@ -68,6 +82,7 @@ export function clockButtonOf(game: ClassNeedsGame): ClockButton | null {
 const BACK_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.side]: 'needs.peek.back.side',
 	[NEEDS_STEP_KEY.tables]: 'needs.peek.back.tables',
+	[NEEDS_STEP_KEY.guiding]: 'needs.peek.back.guiding',
 	[NEEDS_STEP_KEY.needs]: 'needs.peek.back.needs',
 	[NEEDS_STEP_KEY.needsPick]: 'needs.peek.back.needsPick',
 	[NEEDS_STEP_KEY.groupProposal]: 'needs.peek.back.groupProposal',
@@ -83,6 +98,7 @@ const BODY_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.opening]: 'needs.peek.opening.body',
 	[NEEDS_STEP_KEY.side]: 'needs.peek.side.body',
 	[NEEDS_STEP_KEY.tables]: 'needs.peek.tables.body',
+	[NEEDS_STEP_KEY.guiding]: 'needs.peek.guiding.body',
 	[NEEDS_STEP_KEY.needs]: 'needs.peek.needs.body',
 	[NEEDS_STEP_KEY.needsPick]: 'needs.peek.needsPick.body',
 	[NEEDS_STEP_KEY.groupProposal]: 'needs.peek.groupProposal.body',

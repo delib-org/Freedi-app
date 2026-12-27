@@ -28,6 +28,12 @@ export const NEEDS_REFUSAL = {
 	checkFailed: 'check-failed',
 	/** The class already has as many needs as fit. */
 	needsFull: 'needs-full',
+	/** Another member chose the group's question first. */
+	questionTaken: 'question-taken',
+	/** The group already talked about this question. */
+	questionUsed: 'question-used',
+	/** The teacher lets groups choose only from the planned questions. */
+	ownQuestionsOff: 'own-questions-off',
 } as const;
 
 export type NeedsRefusal = string;
@@ -57,6 +63,8 @@ export type ClassNeedsTeacherRequest =
 	| { action: 'writeMore'; mainId: string }
 	| { action: 'showVideo'; mainId: string; videoIndex: number }
 	| { action: 'hideProposal'; mainId: string; tableId: string; hidden: boolean }
+	/** A question a student wrote, off its group's table. `questionId`: the one she saw. */
+	| { action: 'hideQuestion'; mainId: string; tableId: string; questionId: string }
 	| { action: 'seatAgain'; mainId: string }
 	| { action: 'freePen'; mainId: string; tableId: string }
 	| { action: 'moveStudent'; mainId: string; uid: string; toTableId: string };
@@ -64,6 +72,9 @@ export type ClassNeedsTeacherRequest =
 export type ClassNeedsStudentRequest =
 	| ClassNeedsNudgeRequest
 	| { action: 'sendNeed'; mainId: string; text: string }
+	/** For the whole group, in the round the phone saw: a question of the teacher, or one of their own. */
+	| { action: 'chooseQuestion'; mainId: string; tableId: string; round: number; key: string }
+	| { action: 'askOwnQuestion'; mainId: string; tableId: string; round: number; text: string }
 	| { action: 'check'; mainId: string; tableId: string; body: ProposalBody }
 	| { action: 'send'; mainId: string; tableId: string; body: ProposalBody }
 	| { action: 'claimPen'; mainId: string; tableId: string }

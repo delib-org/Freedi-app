@@ -16,6 +16,7 @@ import {
 	savedSideQuestion,
 } from '../planDetails';
 import { openIntro, teardownIntro, titleKey, videoRows } from '../planIntroController';
+import { ownQuestionsOn } from '../planLessonSettings';
 import { rulesShown } from '../planNeedsSettings';
 import type { PlanState } from '../planReadinessView';
 import { renderEditorBar } from './EditorBar';
@@ -24,13 +25,14 @@ import { EDITOR_STEPS, stepOfGap, stepsMissing, type EditorStep } from './editor
 import { renderPreview } from './PhonePreview';
 import { previewOf, type PreviewTexts } from './previewModel';
 import { questionShown, renderQuestionStep } from './QuestionStep';
+import { questionTextsShown, renderQuestionsStep, roundsShown } from './QuestionsStep';
 import { resetRulesLine } from './RulesLine';
 import { renderSidesStep } from './SidesStep';
 import { renderTimesStep, resetTimes, rowShown } from './TimesStep';
 import { renderVideoStep } from './VideoStep';
 
 /**
- * Planning a needs game (planning IA 7.1, board 4): four steps, one question per screen, with
+ * Planning a needs game (planning IA 7.1, board 4): five steps, one question per screen, with
  * the students' screen beside it. Any step can be opened at any time; a step that lacks
  * something says so on its tab, and the last one lists what is left before the game can start.
  */
@@ -45,6 +47,7 @@ const STEP_VIEW: Record<EditorStep, () => m.Children> = {
 	question: () => renderQuestionStep(getPlan().challenge),
 	sides: renderSidesStep,
 	video: renderVideoStep,
+	questions: renderQuestionsStep,
 	times: renderTimesStep,
 };
 
@@ -62,11 +65,24 @@ function textsShown(): PreviewTexts {
 		claimB: fieldValue(CLAIM_B_KEY, savedSideClaim(CLAIM_B_KEY)),
 		videoTitle: video ? fieldValue(titleKey(video.id), video.saved?.title ?? '') : '',
 		hasVideo: Boolean(video?.saved),
+		questions: questionTextsShown(),
+		allowOwn: ownQuestionsOn(),
 	};
 }
 
+/** What a tab says of its step: something is missing, it may be skipped, or it is done. */
+function tabState(
+	id: EditorStep,
+	missing: ReadonlySet<EditorStep>,
+): 'missing' | 'optional' | 'done' {
+	if (missing.has(id)) return 'missing';
+
+	return id === 'questions' && roundsShown() === 0 ? 'optional' : 'done';
+}
+
 function renderTab(id: EditorStep, step: EditorStep, missing: ReadonlySet<EditorStep>): m.Vnode {
-	const lacks = missing.has(id);
+	const state = tabState(id, missing);
+	const isDone = state === 'done';
 	const number = EDITOR_STEPS.indexOf(id) + 1;
 
 	return m(
@@ -76,18 +92,15 @@ function renderTab(id: EditorStep, step: EditorStep, missing: ReadonlySet<Editor
 			'button.step-tabs__tab',
 			{
 				type: 'button',
-				class: lacks ? '' : 'step-tabs__tab--done',
+				class: isDone ? 'step-tabs__tab--done' : '',
 				'aria-current': id === step ? 'step' : undefined,
 				'data-step-tab': id,
 				onclick: () => goToStep(id),
 			},
 			[
-				m('span.step-tabs__mark', { 'aria-hidden': 'true' }, lacks || id === step ? number : '✓'),
+				m('span.step-tabs__mark', { 'aria-hidden': 'true' }, isDone && id !== step ? '✓' : number),
 				m('span.step-tabs__name', t(`needsEditor.step.${id}`)),
-				m(
-					`span.${lacks ? 'step-tabs__missing' : 'visually-hidden'}`,
-					t(lacks ? 'needsEditor.missing' : 'needsEditor.done'),
-				),
+				m(`span.${isDone ? 'visually-hidden' : `step-tabs__${state}`}`, t(`needsEditor.${state}`)),
 			],
 		),
 	);
@@ -150,8 +163,9 @@ function renderPreviewColumn(step: EditorStep): m.Vnode {
 	const preview = previewOf(
 		step,
 		textsShown(),
-		{ stepKey: row.key, seconds: row.seconds },
+		{ stepKey: row.key, seconds: row.askSeconds ?? row.seconds },
 		rulesShown(),
+		roundsShown(),
 	);
 
 	return m('aside.needs-preview', { 'aria-label': t('needsEditor.preview.title') }, [

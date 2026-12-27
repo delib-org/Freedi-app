@@ -1,11 +1,19 @@
-import { CLASS_GAME_KIND, buildNeedsPlan, clockForPart } from '@freedi/shared-types';
+import {
+	CLASS_GAME_KIND,
+	NEEDS_STEP_KEY,
+	buildNeedsPlan,
+	clockForPart,
+} from '@freedi/shared-types';
 import type { ClassGameSnapshot, ClassNeedsGame } from '@freedi/shared-types';
 
 export const FIXTURE_NOW = 1_800_000_000_000;
 
-const snapshot = {
-	settings: { classGameKind: CLASS_GAME_KIND.needs },
-} as unknown as ClassGameSnapshot;
+type Settings = ClassGameSnapshot['settings'];
+
+const planOf = (settings: Settings = {}): ClassNeedsGame['plan'] =>
+	buildNeedsPlan({
+		settings: { classGameKind: CLASS_GAME_KIND.needs, ...settings },
+	} as unknown as ClassGameSnapshot);
 
 /** Test helper: the default nine-step game standing at a step and a part. */
 export function gameAt(
@@ -13,7 +21,7 @@ export function gameAt(
 	partIndex = 0,
 	change: Partial<ClassNeedsGame> = {},
 ): ClassNeedsGame {
-	const plan = buildNeedsPlan(snapshot);
+	const plan = change.plan ?? planOf();
 	const part = plan.steps[stepIndex]?.parts[partIndex];
 
 	return {
@@ -34,4 +42,25 @@ export function gameAt(
 		updatedAt: FIXTURE_NOW,
 		...change,
 	};
+}
+
+export const FIXTURE_QUESTIONS = [
+	{ key: 'q1', text: 'What is fair?' },
+	{ key: 'q2', text: 'Who decides?' },
+];
+
+/** Test helper: a game with rounds of investigation questions, standing at a part of that step. */
+export function questionsGameAt(
+	partIndex: number,
+	settings: Settings = { questionRounds: 2 },
+	change: Partial<ClassNeedsGame> = {},
+): ClassNeedsGame {
+	const plan = planOf(settings);
+	const stepIndex = plan.steps.findIndex(({ key }) => key === NEEDS_STEP_KEY.guiding);
+
+	return gameAt(stepIndex, partIndex, {
+		plan,
+		guiding: { questions: FIXTURE_QUESTIONS, allowOwn: true, visit: 1 },
+		...change,
+	});
 }
