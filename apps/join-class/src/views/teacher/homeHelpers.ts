@@ -1,5 +1,8 @@
 import type { LessonStatus } from '@freedi/shared-types';
 
+/** A list of plans or archived items gets a name filter above this many. */
+export const PLAN_FILTER_FROM = 10;
+
 /**
  * Pure helpers of the teacher home: which words and which mark a lesson row
  * wears for its status (IA 13.6 / UX 13.D), and the name filter.

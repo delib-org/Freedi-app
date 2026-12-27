@@ -35,7 +35,7 @@ vi.mock('@/lib/teacherLibrary', () => ({
 }));
 
 import { ClassForm } from '../ClassForm';
-import { closeClassForm, openClassForm, preferClass } from '../classFormState';
+import { closeClassForm, openClassForm, preferClass, switchActivity } from '../classFormState';
 
 const settle = async (): Promise<void> => {
 	await new Promise((r) => setTimeout(r, 0));
@@ -69,7 +69,7 @@ function setLibrary(lessons: unknown[]): void {
 function mountForm(): HTMLElement {
 	const root = document.createElement('div');
 	document.body.appendChild(root);
-	m.mount(root, { view: () => m(ClassForm, { planId: 'p1', gameId: 'g1', onBack: () => {} }) });
+	m.mount(root, { view: () => m(ClassForm, { planId: 'p1', gameId: 'g1' }) });
 
 	return root;
 }
@@ -111,7 +111,6 @@ beforeEach(() => {
 		addEventListener: () => {},
 		removeEventListener: () => {},
 	})) as unknown as typeof window.matchMedia;
-	Element.prototype.scrollIntoView = () => {};
 	document.body.innerHTML = '';
 	closeClassForm();
 	preferClass(undefined);
@@ -200,6 +199,22 @@ describe('ClassForm: which class?', () => {
 			'teacher.lesson.class_invalid',
 		);
 		expect(document.activeElement).toBe(classField(root));
+	});
+
+	it('another activity of the plan keeps the class and the number she chose', async () => {
+		const root = await openForm();
+		root.querySelector<HTMLButtonElement>('[data-class="c2"]')?.click();
+		type(root.querySelector('#class-form-students') as HTMLInputElement, '27');
+		switchActivity('g2', 'צילום מסך', 'p1');
+		m.mount(root, { view: () => m(ClassForm, { planId: 'p1', gameId: 'g2' }) });
+		await settle();
+
+		expect(chosenClass(root)).toBe('ח׳1');
+		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+		await settle();
+		expect(lessonApi.startLesson).toHaveBeenCalledWith(
+			expect.objectContaining({ gameId: 'g2', classId: 'c2' }),
+		);
 	});
 
 	it('a typed name is a class of her own: no class id, the name and the extra title sent', async () => {

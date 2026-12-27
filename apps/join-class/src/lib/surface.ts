@@ -25,8 +25,8 @@ const STUDENT_ROOTS: ReadonlySet<string> = new Set(['c', 'seat', 'm']);
  */
 const LOGIN_ROOT = 'login';
 const TEACHER_ROOT = 't';
-/** `/t/plans/**` and `/t/classes/**` are list screens; every other `/t/<x>` is a lesson. */
-const LIST_SEGMENTS: ReadonlySet<string> = new Set(['plans', 'classes']);
+/** `/t/plans/**`, `/t/classes/**` and `/t/start/**` are not lessons; every other `/t/<x>` is a lesson. */
+const LIST_SEGMENTS: ReadonlySet<string> = new Set(['plans', 'classes', 'start']);
 const PROJECTOR_SEGMENT = 'screen';
 /** `/t/:mid/screen` has exactly this many segments. */
 const PROJECTOR_DEPTH = 3;

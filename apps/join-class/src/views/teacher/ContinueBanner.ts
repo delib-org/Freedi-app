@@ -67,7 +67,8 @@ export function renderContinueBanner(entry: ClassLessonEntry): m.Vnode {
 				m(
 					m.route.Link,
 					{
-						class: 'btn btn--gold',
+						// gold is for starting a new game, under this banner
+						class: 'btn btn--secondary',
 						href: `/t/${entry.id}`,
 						'data-action': 'open',
 						'aria-label': t('teacher.row.for', { action: t('teacher.row.continue'), name }),

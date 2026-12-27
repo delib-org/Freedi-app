@@ -125,17 +125,12 @@
 }
 
 // ---- game cards (home) and plan cards (planning) -------------------------------------------------
-.game-cards,
 .plan-rows {
 	display: grid;
 	gap: 18px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
-}
-
-.game-cards {
-	grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
 }
 
 .plan-rows {
@@ -165,62 +160,12 @@
 	}
 }
 
-.game-card {
-	&__head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0 12px;
-		inline-size: 100%;
-		// clear of the "more" button where there is no cover for it to sit on
-		padding-inline-end: 44px;
-	}
+.game-card__failure {
+	position: relative;
+	z-index: 1;
 
-	&__class {
-		margin: 0;
-		font-size: 1.75rem;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-
-	&__when {
-		color: var(--text-secondary);
-		font-size: 0.9375rem;
-	}
-
-	&__what {
-		margin: 0;
-		font-size: 1.125rem;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-
-	&__go {
-		align-self: stretch;
-		// at the foot of the card, whatever the card beside it holds
-		margin-block-start: auto;
-
-		// the whole card opens the game
-		&::after {
-			content: '';
-			position: absolute;
-			inset: 0;
-			border-radius: inherit;
-		}
-	}
-
-	.status-chip {
-		margin-block-end: 6px;
-	}
-
-	&__failure:empty {
+	&:empty {
 		display: none;
-	}
-
-	&__failure {
-		position: relative;
-		z-index: 1;
 	}
 }
 
@@ -232,6 +177,11 @@
 		font-size: 1.5rem;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
+	}
+
+	// no "more" button on the card: the name has the whole line
+	&__title--alone {
+		padding-inline-end: 0;
 	}
 
 	&__link {
@@ -397,6 +347,13 @@
 
 .teacher-home__class-summary {
 	color: var(--text-secondary);
+}
+
+// ---- the home's links beside a section's name ---------------------------------------------------
+.teacher-home__section-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
 }
 
 // ---- nothing planned yet ---------------------------------------------------------------------------

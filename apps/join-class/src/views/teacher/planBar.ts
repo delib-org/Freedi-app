@@ -8,7 +8,8 @@ import { isPlanArchived } from './editorPlan';
 
 async function play(game: ClassGame): Promise<void> {
 	await flushAll();
-	if (!hasAnyError()) m.route.set(startPathOf(game.planId, game.gameId));
+	if (!hasAnyError())
+		m.route.set(startPathOf(game.planId, { gameId: game.gameId, fromPlanning: true }));
 }
 
 function renderPlay(): m.Children {
@@ -26,7 +27,7 @@ function renderPlay(): m.Children {
 /**
  * The bar at the bottom: "All saved" (fields save on their own; pressing it saves
  * what is still being typed) and "To the lesson" (a lesson's own screen). A game that
- * has its question to solve ends in "משחק עם כיתה", which goes to "משחקים" with the class form open:
+ * has its question to solve ends in "מתחילים משחק", which goes to the start page:
  * the one way from planning to playing.
  */
 export function renderPlanBar(mainId: string): m.Vnode {

@@ -74,7 +74,7 @@ function renderWayOn({ step, planId, gameId, state, archived }: EditorBarAttrs):
 	return goldButton(
 		'play-plan',
 		t('teacher.lesson.new'),
-		() => void leaveTo(startPathOf(planId, gameId)),
+		() => void leaveTo(startPathOf(planId, { gameId, fromPlanning: true })),
 	);
 }
 

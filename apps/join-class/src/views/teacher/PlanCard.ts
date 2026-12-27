@@ -12,7 +12,7 @@ import { renderCover } from './gameCover';
 import { gameChipsOf, gamesWorthNaming } from './homeHelpers';
 import { stateWords } from './PlanStateLine';
 import { gapHref, type PlanState } from './planReadinessView';
-import { planFactsOf, playableGameIdOf, type PlanFacts } from './planRowFacts';
+import { isPlayable, planFactsOf, type PlanFacts } from './planRowFacts';
 import { PLAN_KIND } from './planKinds';
 import { renderPlanMenu, renderPlanMenuFailure } from './PlanMenu';
 import { isRenaming, renderRenameForm } from './planRename';
@@ -20,7 +20,7 @@ import { isRenaming, renderRenameForm } from './planRename';
 /**
  * A planned game, as a card on "תכנון משחק" (board 2; Tal, 2026-12-21: planning is for planning):
  * its cover, its name, its kind and whether it is ready. The card and "עריכה" open the editor, at
- * the first thing that is missing; a ready plan also has "משחק עם כיתה" (Trello 40exOw54). How
+ * the first thing that is missing; a ready plan also has "מתחילים משחק" (Trello 40exOw54). How
  * often it was played is a fact, not a way there.
  */
 
@@ -59,8 +59,12 @@ function missingText(state: PlanState): string {
 	return t('classPlan.almost', { list: state.lines.map((line) => t(line.labelKey)).join(', ') });
 }
 
-function detailText(row: PlanRow, facts: PlanFacts | null): string {
-	if (facts?.state && !facts.state.ready) return missingText(facts.state);
+/** What is missing, or how long it takes and how often it was played. */
+export function detailText(row: PlanRow, facts: PlanFacts | null, playable = true): string {
+	if (facts?.state && !facts.state.ready && facts.gameCount === 1) return missingText(facts.state);
+	if (facts && !facts.state && !playable) {
+		return t('classPlan.almost', { list: t('plan.challenge.title') });
+	}
 	const played = playedText(row.lessons.length);
 	if (!facts || facts.totalSeconds === null) return played;
 
@@ -68,7 +72,7 @@ function detailText(row: PlanRow, facts: PlanFacts | null): string {
 }
 
 /** The editor of the plan's one activity; with several, the page that lists them to edit. */
-function editPathOf(row: PlanRow, facts: PlanFacts | null): string {
+export function editPathOf(row: PlanRow, facts: PlanFacts | null): string {
 	if (!facts || facts.gameCount !== 1) return planPathOf(row.planId);
 	const gap = facts.state?.lines[0];
 
@@ -100,16 +104,16 @@ function renderEdit(row: PlanRow, href: string): m.Children {
 	);
 }
 
-/** "משחק עם כיתה" on a ready plan: to "משחקים" with the class form open, as at the editor's end. */
-function renderPlay(row: PlanRow, gameId: string | null): m.Children {
-	if (!gameId) return null;
+/** "מתחילים משחק" on a ready plan: to the start page, as at the editor's end. */
+function renderPlay(row: PlanRow, playable: boolean): m.Children {
+	if (!playable) return null;
 	const action = t('teacher.lesson.new');
 
 	return m(
 		m.route.Link,
 		{
 			class: 'btn btn--gold',
-			href: startPathOf(row.planId, gameId),
+			href: startPathOf(row.planId, { fromPlanning: true }),
 			'data-action': 'play-plan',
 			'aria-label': t('teacher.row.for', { action, name: row.title }),
 		},
@@ -146,7 +150,7 @@ export function renderPlanCard(
 				: null,
 			row.doc ? renderPlanMenuFailure(row.doc) : null,
 			m('.plan-row__actions', [
-				renderPlay(row, playableGameIdOf(row.title, games)),
+				renderPlay(row, isPlayable(row.title, games) === true),
 				renderEdit(row, href),
 			]),
 		]),

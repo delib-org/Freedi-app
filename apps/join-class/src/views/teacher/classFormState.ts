@@ -80,7 +80,7 @@ let form: FormState = closed();
 let stopLibrary: Unsubscribe | null = null;
 /**
  * The class she came from ("משחק עם כיתה" on a class screen): chosen already when the form
- * opens. undefined = none; null = "בלי כיתה". Kept while the picker is open.
+ * opens. undefined = none; null = "בלי כיתה". Kept while the start page is open.
  */
 let preferredClass: string | null | undefined;
 
@@ -158,7 +158,9 @@ export function refusesStart(state: PlanState | null): boolean {
 async function readGame(planId: string, gameId: string): Promise<void> {
 	const opened = form;
 	try {
-		opened.game = await loadGameWithTitle(planId, gameId);
+		const game = await loadGameWithTitle(planId, gameId);
+		// another activity was chosen while this one was read
+		if (opened.openGameId === gameId) opened.game = game;
 	} catch (err) {
 		captureException(err, { operation: 'classForm.readGame', planId, gameId });
 	} finally {
@@ -178,6 +180,18 @@ export function openClassForm(gameId: string, gameTitle: string, planId?: string
 	if (planId) void readGame(planId, gameId);
 	watchLessons();
 	void loadFormClasses();
+	m.redraw();
+}
+
+/** Another activity of the same plan: the class and the numbers she chose stay. */
+export function switchActivity(gameId: string, gameTitle: string, planId: string): void {
+	if (form.busy || form.openGameId === null || form.openGameId === gameId) return;
+	form.openGameId = gameId;
+	form.gameTitle = gameTitle;
+	form.game = null;
+	form.failure = null;
+	form.newMainId = getRandomUID();
+	void readGame(planId, gameId);
 	m.redraw();
 }
 

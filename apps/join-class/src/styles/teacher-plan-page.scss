@@ -130,46 +130,117 @@
 	}
 }
 
-// ---- the game about to be played, and "which class?" beside it ----------------------------------
+// ---- "מתחילים משחק" (/t/start/:planId): one narrow column, the plan, then the form -------------------
+// Two classes: the home's own width for this column is set later in the sheets.
+.teacher-home__body.start-game {
+	inline-size: 100%;
+	max-inline-size: 700px;
+	margin-inline: auto;
+}
+
+.start-game {
+	&__head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+
+	&__back {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-block-size: 44px;
+		color: var(--text-primary);
+		font-weight: 700;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+
+		&:focus-visible {
+			outline: var(--focus-ring-width) solid var(--focus-ring-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__chevron {
+		margin-block-start: -0.2em;
+		font-size: 1.75rem;
+		line-height: 1;
+
+		[dir='rtl'] & {
+			transform: scaleX(-1);
+		}
+	}
+
+	&__activities {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	&__notice {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+}
+
+.start-steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 22px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__step {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--text-secondary);
+
+		&--now {
+			color: var(--text-primary);
+			font-weight: 700;
+		}
+	}
+
+	&__mark {
+		display: inline-grid;
+		place-items: center;
+		inline-size: 30px;
+		block-size: 30px;
+		border: 1px solid var(--border-strong);
+		border-radius: 50%;
+		font-weight: 700;
+	}
+}
+
 .plan-head {
 	display: flex;
-	flex-direction: column;
+	align-items: center;
 	gap: 16px;
-	padding: 14px;
+	padding: 12px;
 	border: 1px solid var(--border-medium);
 	border-radius: var(--radius-lg);
 	background: var(--bg-card);
 
 	&__body {
 		display: flex;
+		flex: 1 1 0;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 14px;
-		padding: 0 10px 10px;
-	}
-}
-
-.plan-head__title,
-.plan-head__activity {
-	margin: 0;
-	overflow-wrap: anywhere;
-}
-
-.plan-head__title:focus-visible {
-	outline: none;
-}
-
-.start-game {
-	display: grid;
-	gap: 28px;
-	align-items: start;
-
-	> * {
+		gap: 8px;
 		min-inline-size: 0;
 	}
 
-	@media (min-width: 1024px) {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+	&__title {
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 }
 

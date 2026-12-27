@@ -127,12 +127,15 @@ i18nReady.then(() => {
 		'/teach/request': teacherRoute(() =>
 			import('@/views/teacher/AccessRequest').then((mod) => mod.AccessRequest),
 		),
-		// The planning door, the plan and class screens come before '/t/:mid...', which would take 'plans' for a lesson id.
+		// The planning door, the plan, class and start screens come before '/t/:mid...', which would take 'plans' for a lesson id.
 		'/t/plans': teacherRoute(() =>
 			import('@/views/teacher/PlansHome').then((mod) => mod.PlansHome),
 		),
 		'/t/plans/:planId': teacherRoute(() =>
 			import('@/views/teacher/PlanOverview').then((mod) => mod.PlanOverview),
+		),
+		'/t/start/:planId': teacherRoute(() =>
+			import('@/views/teacher/StartGame').then((mod) => mod.StartGame),
 		),
 		'/t/classes/:classId': teacherRoute(() =>
 			import('@/views/teacher/ClassLessons').then((mod) => mod.ClassLessons),

@@ -81,7 +81,24 @@ export function classPathOf(classId: string): string {
 	return `/t/classes/${encodeURIComponent(classId)}`;
 }
 
-/** "משחקים" with "עם איזו כיתה משחקים?" open for this activity: the one way from planning to playing. */
-export function startPathOf(planId: string, gameId: string): string {
-	return `/t?start=${planId}&game=${gameId}`;
+/** The value of `from` on the start page when the teacher came from "תכנון משחק": back returns there. */
+export const START_FROM_PLANNING = 'planning';
+
+export interface StartOptions {
+	/** The activity to start, of a plan with several. */
+	gameId?: string;
+	/** The class that is chosen when the page opens; `__none` for "no class". */
+	classId?: string;
+	fromPlanning?: boolean;
+}
+
+/** "מתחילים משחק" (docs/ia/join-class-start-from-plan.md): the one page where a plan becomes a game. */
+export function startPathOf(planId: string, options: StartOptions = {}): string {
+	const query = new URLSearchParams();
+	if (options.gameId) query.set('game', options.gameId);
+	if (options.classId) query.set('for', options.classId);
+	if (options.fromPlanning) query.set('from', START_FROM_PLANNING);
+	const asked = query.toString();
+
+	return `/t/start/${encodeURIComponent(planId)}${asked ? `?${asked}` : ''}`;
 }
