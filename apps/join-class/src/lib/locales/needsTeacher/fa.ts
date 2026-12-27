@@ -154,6 +154,11 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'همه انتخاب کردند',
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
+	'needs.waited.title': 'هنوز مشغول',
+	'needs.waited.less': 'نمایش کمتر',
+	'needs.waited.more': 'نمایش {{n}} نام دیگر',
+	'needs.waited.phone': 'گوشی هنوز آماده نیست',
+	'needs.stage.all_compared': 'همه مقایسه را تمام کردند',
 };
 
 export default words;

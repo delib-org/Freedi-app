@@ -158,6 +158,11 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Iedereen heeft gekozen',
 	'needs.more.language': 'Taal van de klas',
 	'needs.more.language_own': 'Elke leerling kiest zelf',
+	'needs.waited.title': 'Nog bezig',
+	'needs.waited.less': 'Minder tonen',
+	'needs.waited.more': 'Nog {{n}} namen tonen',
+	'needs.waited.phone': 'telefoon nog niet klaar',
+	'needs.stage.all_compared': 'Iedereen is klaar met vergelijken',
 };
 
 export default words;

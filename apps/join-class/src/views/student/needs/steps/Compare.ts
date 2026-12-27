@@ -35,6 +35,8 @@ import type { NeedsStepAttrs } from '../stepScreen';
  */
 
 const SAVE_PAUSE_MS = 300;
+/** The class places and this phone has no set: it listens again after each of these, then stops. */
+export const ASK_AGAIN_MS: readonly number[] = [4_000, 8_000, 16_000];
 
 interface CompareState {
 	/** What the student placed on this screen, or null while it shows what is saved. */
@@ -47,11 +49,41 @@ interface CompareState {
 	mine: Mine<ClassComparison>;
 	saver: LatestSaver<Placements>;
 	stopDrag: () => void;
+	/** How often this phone asked again for its set, and the wait that runs now. */
+	asks: number;
+	askTimer: ReturnType<typeof setTimeout> | null;
 }
 
 /** This student's set, once it is dealt for the needs the class has now. */
 function setOf({ mine }: CompareState, game: ClassNeedsGame): ClassComparison | null {
 	return isCompareOpen(game) && mine.value?.needsVersion === game.needsVersion ? mine.value : null;
+}
+
+function stopAsking(state: CompareState): void {
+	if (state.askTimer !== null) clearTimeout(state.askTimer);
+	state.askTimer = null;
+}
+
+/**
+ * The safety net of a listener that went quiet: a phone that still shows "handing out" some
+ * seconds after the placing began opens a new one.
+ */
+function askForSet(state: CompareState, game: ClassNeedsGame): void {
+	const isPlacing = isCompareOpen(game);
+	if (!isPlacing || setOf(state, game) || hasFailedWork(game)) {
+		stopAsking(state);
+		if (!isPlacing) state.asks = 0;
+
+		return;
+	}
+	if (state.askTimer !== null || state.asks >= ASK_AGAIN_MS.length) return;
+	state.askTimer = setTimeout(() => {
+		state.askTimer = null;
+		state.asks += 1;
+		state.mine.stop();
+		state.mine = watchMyComparison(game.mainId);
+		m.redraw();
+	}, ASK_AGAIN_MS[state.asks]);
 }
 
 function placedNow(state: CompareState, set: ClassComparison): Placements {
@@ -208,6 +240,8 @@ export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
 			status: 'idle',
 			mine: watchMyComparison(game.mainId),
 			stopDrag: () => undefined,
+			asks: 0,
+			askTimer: null,
 			saver: createLatestSaver<Placements>({
 				save: async (placements) => {
 					if (!state.mine.value) throw new Error('The dealt set is not here yet');
@@ -222,11 +256,13 @@ export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
 		});
 	},
 	onremove({ state }) {
+		stopAsking(state);
 		state.stopDrag();
 		state.saver.close();
 		state.mine.stop();
 	},
 	view({ attrs: { game }, state }) {
+		askForSet(state, game);
 		const set = setOf(state, game);
 		if (!set) return waiting(game);
 		const over = clockView(game.clock, serverNow()).mode === 'over';

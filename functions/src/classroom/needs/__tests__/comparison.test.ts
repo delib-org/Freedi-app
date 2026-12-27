@@ -288,6 +288,11 @@ it('the stage counts who compares and who is done, and nothing else', async () =
 		seq: world.game().seq,
 		picked: 0,
 		picking: 0,
-		comparing: { dealt: 12, done: 1 },
+		comparing: { dealt: 12, done: 1, waitingUids: expect.any(Array) },
 	});
+	const { comparing: counted } = await needsStage(world.firestore, TEACHER, { mainId: MAIN });
+	expect(counted?.waitingUids).toHaveLength(11);
+	expect(counted?.waitingUids).not.toContain('g1a');
+	// A student who placed only some of their needs is still waited for.
+	expect(counted?.waitingUids).toContain('g1b');
 });

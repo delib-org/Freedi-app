@@ -146,6 +146,11 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'כולם בחרו',
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
+	'needs.waited.title': 'עדיין עובדים',
+	'needs.waited.less': 'להציג פחות',
+	'needs.waited.more': 'להציג עוד {{n}} שמות',
+	'needs.waited.phone': 'הטלפון עוד לא מוכן',
+	'needs.stage.all_compared': 'כולם סיימו להשוות',
 };
 
 export default words;

@@ -9,6 +9,8 @@ vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));
 
+import { classState } from '@/lib/classroom/classState';
+import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 import { t } from '@/lib/i18n';
 import { gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { groupProposals } from '@/lib/needs/groupProposals';
@@ -118,6 +120,31 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		stage(7, 1);
 		await settle();
 		expect(said('stage-compared')).toBe(t('needs.status.compared', { k: 4, n: 9 }));
+	});
+
+	it('names those who have not finished comparing, and nothing they placed', async () => {
+		classState.rosterLoaded = true;
+		classState.roster = ['dana', 'omer'].map(
+			(uid) =>
+				({
+					userId: uid,
+					user: { displayName: `Name ${uid}` },
+					needsReadyAt: uid === 'dana' ? 1 : undefined,
+				}) as unknown as RosterSubscription,
+		);
+		api.classNeedsStage.mockResolvedValue({
+			seq: 1,
+			picked: 0,
+			picking: 0,
+			comparing: { dealt: 2, done: 1, waitingUids: ['omer'] },
+		});
+		stage(7, 1);
+		await settle();
+		expect(said('needs-not-yet')).toContain('Name omer');
+		expect(said('needs-not-yet')).toContain(t('needs.waited.phone'));
+		expect(said('needs-not-yet')).not.toContain('Name dana');
+		classState.rosterLoaded = false;
+		classState.roster = [];
 	});
 
 	it('says when there is nothing to compare', () => {

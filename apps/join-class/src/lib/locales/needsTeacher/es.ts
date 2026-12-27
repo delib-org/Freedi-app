@@ -160,6 +160,11 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Todos han elegido',
 	'needs.more.language': 'Idioma de la clase',
 	'needs.more.language_own': 'Cada estudiante elige',
+	'needs.waited.title': 'Todavía trabajando',
+	'needs.waited.less': 'Ver menos',
+	'needs.waited.more': 'Ver {{n}} nombres más',
+	'needs.waited.phone': 'el teléfono aún no está listo',
+	'needs.stage.all_compared': 'Todos terminaron de comparar',
 };
 
 export default words;
