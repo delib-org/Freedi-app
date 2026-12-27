@@ -3,10 +3,13 @@ import {
 	MIN_GOAL_SHARE,
 	MIN_PROPOSAL_WORDS,
 	NEEDS_DEFAULT_RULES,
+	NEEDS_DEFAULT_SECONDS,
+	NEEDS_STEP_KEY,
 	defaultNeedsSteps,
 	needsRulesOf,
+	questionRoundsOf,
 } from '@freedi/shared-types';
-import type { ClassGameSnapshot } from '@freedi/shared-types';
+import type { ClassGameSnapshot, QuestionsPlace } from '@freedi/shared-types';
 import { plannedClassSize } from './classSize';
 import { assertTextCap, cleaned } from './gameSnapshotEdit';
 
@@ -50,12 +53,15 @@ export interface NeedsRulesPatch {
 	goalShare?: number;
 	/** About how many students; not a rule of the game itself. */
 	classSize?: number;
+	/** Rounds of investigation questions; 0 = the game has none. */
+	questionRounds?: number;
+	questionsPlace?: QuestionsPlace;
 }
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.min(max, Math.max(min, value));
 
-/** Group size, speaking time, word limit, pen time and class goal. A value outside its bounds is brought inside. */
+/** The rules, the class size and the rounds of questions. A value outside its bounds is brought inside. */
 export function setNeedsRules(
 	snapshot: ClassGameSnapshot,
 	patch: NeedsRulesPatch,
@@ -72,6 +78,8 @@ export function setNeedsRules(
 	if (patch.goalShare !== undefined) next.goalShare = clamp(patch.goalShare, MIN_GOAL_SHARE, 1);
 
 	if (patch.classSize !== undefined) next.classSize = plannedClassSize(patch);
+	if (patch.questionRounds !== undefined) next.questionRounds = questionRoundsOf(patch);
+	if (patch.questionsPlace !== undefined) next.questionsPlace = patch.questionsPlace;
 
 	// the clamps of the plan itself decide the rest: what is stored is what the game will run
 	const rules = needsRulesOf(next);
@@ -82,15 +90,28 @@ export function setNeedsRules(
 	return cleaned({ ...snapshot, settings: next });
 }
 
+const guidingRow = (): Steps[number] => ({
+	key: NEEDS_STEP_KEY.guiding,
+	seconds: NEEDS_DEFAULT_SECONDS.guiding,
+});
+
 /** The saved rows, or the plan's defaults when none are saved yet. */
-function rowsOf(snapshot: ClassGameSnapshot): Steps {
+function savedRows(snapshot: ClassGameSnapshot): Steps {
 	return snapshot.steps && snapshot.steps.length > 0
 		? snapshot.steps
 		: defaultNeedsSteps(needsRulesOf(snapshot.settings));
 }
 
+/** The rows to change. The investigation questions get theirs when it is first changed: most games have none. */
+function rowsWith(snapshot: ClassGameSnapshot, key: string): Steps {
+	const rows = savedRows(snapshot);
+	const isNew = key === NEEDS_STEP_KEY.guiding && !rows.some((row) => row.key === key);
+
+	return isNew ? [...rows, guidingRow()] : rows;
+}
+
 export interface StepPatch {
-	/** The length of a step that is not a round step, in seconds. */
+	/** The length of a step that is not a round step, or the time to choose a question, in seconds. */
 	seconds?: number;
 	/** The writing time of a round step, in seconds. */
 	writeSeconds?: number;
@@ -105,7 +126,7 @@ export function setStep(
 	patch: StepPatch,
 ): ClassGameSnapshot {
 	assertTextCap(patch.teacherNote);
-	const steps = rowsOf(snapshot).map((row) => {
+	const steps = rowsWith(snapshot, key).map((row) => {
 		if (row.key !== key) return row;
 		const next = { ...row };
 		if (patch.seconds !== undefined) next.seconds = Math.round(patch.seconds);
@@ -123,8 +144,12 @@ export function setStep(
 
 /** "חזרה לזמנים המוצעים": every length back to the plan's defaults; the notes stay. */
 export function resetStepLengths(snapshot: ClassGameSnapshot): ClassGameSnapshot {
-	const notes = new Map(rowsOf(snapshot).map((row) => [row.key, row.teacherNote]));
-	const steps = defaultNeedsSteps(needsRulesOf(snapshot.settings)).map((row) => {
+	const notes = new Map(savedRows(snapshot).map((row) => [row.key, row.teacherNote]));
+	const suggested = [
+		...defaultNeedsSteps(needsRulesOf(snapshot.settings)),
+		...(notes.has(NEEDS_STEP_KEY.guiding) ? [guidingRow()] : []),
+	];
+	const steps = suggested.map((row) => {
 		const note = notes.get(row.key);
 
 		return note ? { ...row, teacherNote: note } : row;

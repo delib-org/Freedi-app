@@ -7,7 +7,8 @@
 @use '../look-scope' as *;
 @use 'mixins' as *;
 
-#{$mulberry} :is(.needs-editor__kind, .needs-editor__lead, .needs-editor__aside, .needs-ideas__title) {
+#{$mulberry}
+	:is(.needs-editor__kind, .needs-editor__lead, .needs-editor__aside, .needs-ideas__title) {
 	color: var(--mul-ink-soft);
 }
 
@@ -32,7 +33,7 @@
 	@include display(clamp(1.75rem, 3.4vw, 2.5rem), 700, 1.15);
 }
 
-// ---- the four steps -----------------------------------------------------------------------------------
+// ---- the steps -----------------------------------------------------------------------------------
 #{$mulberry} .step-tabs__tab {
 	border: 0;
 	background: var(--mul-surface);
@@ -58,6 +59,10 @@
 	color: var(--mul-chip-waiting-ink);
 }
 
+#{$mulberry} .step-tabs__optional {
+	color: var(--mul-ink-soft);
+}
+
 @media (hover: hover) {
 	#{$mulberry} .step-tabs__tab:hover:not([aria-current]) {
 		background: var(--mul-blush);
@@ -77,7 +82,7 @@
 	color: var(--mul-gold-ink);
 }
 
-#{$mulberry} .step-tabs__tab[aria-current] .step-tabs__missing {
+#{$mulberry} .step-tabs__tab[aria-current] :is(.step-tabs__missing, .step-tabs__optional) {
 	color: var(--mul-on-primary);
 }
 
@@ -194,6 +199,33 @@
 	border-radius: 22px;
 	background: var(--mul-panel);
 	box-shadow: none;
+}
+
+// ---- the investigation questions ------------------------------------------------------------------------------
+#{$mulberry} .needs-questions .plan-card {
+	border: 0;
+	border-radius: 22px;
+	background: var(--mul-panel);
+	box-shadow: none;
+}
+
+#{$mulberry} .needs-questions .plan-card--drop-target {
+	box-shadow: inset 0 0 0 2px var(--mul-primary-text);
+}
+
+#{$mulberry} .needs-questions .plan__add {
+	border: 3px dashed var(--mul-secondary-line);
+	border-radius: 22px;
+	background: transparent;
+	color: var(--mul-ink);
+	font-family: var(--mul-font-display);
+	font-weight: 600;
+}
+
+#{$mulberry} .needs-questions__few {
+	border: 0;
+	background: var(--mul-chip-waiting-bg);
+	color: var(--mul-chip-waiting-ink);
 }
 
 // ---- the students' screen --------------------------------------------------------------------------------------------

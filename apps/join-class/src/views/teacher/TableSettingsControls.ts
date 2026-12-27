@@ -25,6 +25,8 @@ export interface OwnQuestionsAttrs {
 	scope: SettingsScope;
 	on: boolean;
 	disabled?: boolean;
+	/** Other words under the switch than the scope's own. */
+	helpKey?: string;
 	/** The plan has no question and students cannot add one: a warning under the switch. */
 	showNoneWarning?: boolean;
 	onChange: (on: boolean) => void;
@@ -48,7 +50,11 @@ export const OwnQuestionsSwitch: m.Component<OwnQuestionsAttrs> = {
 				onchange: (e: Event) => attrs.onChange((e.target as HTMLInputElement).checked),
 			}),
 			m('label.table-settings__label', { for: id }, t(`${attrs.scope}.own_questions`)),
-			m('p.table-settings__help', { id: `${id}-help` }, t(`${attrs.scope}.own_questions_help`)),
+			m(
+				'p.table-settings__help',
+				{ id: `${id}-help` },
+				t(attrs.helpKey ?? `${attrs.scope}.own_questions_help`),
+			),
 			attrs.showNoneWarning && !attrs.on
 				? m(
 						'p.table-settings__warning',

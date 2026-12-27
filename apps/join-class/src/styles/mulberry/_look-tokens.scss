@@ -64,7 +64,7 @@
 	--mul-banner-chip: rgba(255, 255, 255, 0.16);
 	--mul-dot-rest: rgba(255, 255, 255, 0.34);
 
-	// ---- the editor: the two sides, the nine steps of the bar, the big screen ----
+	// ---- the editor: the two sides, the steps of the bar, the big screen ----
 	--mul-side-a-box: #e6f7ff;
 	--mul-side-b-box: #fff3d6;
 	--mul-panel: #f7f0f6;
@@ -81,6 +81,7 @@
 	--mul-step-7: #7b2d6e;
 	--mul-step-8: #3b2cc4;
 	--mul-step-9: #d17c17;
+	--mul-step-10: #8fb52f; // only a game with investigation questions has ten
 }
 
 @media (prefers-color-scheme: dark) {

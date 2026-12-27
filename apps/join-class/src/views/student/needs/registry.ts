@@ -21,6 +21,7 @@ export const isScreenKey = (key: string): key is ScreenKey => key === 'late' || 
 const LAZY: Partial<Record<ScreenKey, () => Promise<Screen>>> = {
 	mixKeyInput: () => import('./steps/MixKey').then((mod) => mod.MixKey),
 	seating: () => import('./steps/Group').then((mod) => mod.Group),
+	guiding: () => import('./steps/Guiding').then((mod) => mod.Guiding),
 	needsInput: () => import('./steps/MyNeed').then((mod) => mod.MyNeed),
 	needsPick: () => import('./steps/NeedsPick').then((mod) => mod.NeedsPick),
 	groupProposal: () => import('./steps/OurProposal').then((mod) => mod.OurProposal),

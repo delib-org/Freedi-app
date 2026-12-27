@@ -3,6 +3,7 @@ import { NEEDS_STEP_KEY } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import {
 	LENGTH_RANGE,
+	ROUND_STEP_KEYS,
 	SPEAK_RANGE,
 	clockText,
 	fitOf,
@@ -31,10 +32,10 @@ import { renderRulesLine } from './RulesLine';
 import { stepFrame } from './stepFrame';
 
 /**
- * Step 4, "זמנים" (planning IA 7.1, 9): how long the whole game takes, a bar with the nine steps
- * by their length, and the times of the chosen one. In the two round steps the speaking time of
- * each student is one setting for both, with what it makes of the whole round, apart from the
- * writing time. Everything already has a suggested value.
+ * The last step, "זמנים" (planning IA 7.1, 9): how long the whole game takes, a bar with the game's steps
+ * by their length, and the times of the chosen one. In the steps with a speaking round the time of
+ * each student is one setting for all of them, with what it makes of the whole round, apart from
+ * the time to write or to choose a question. Everything already has a suggested value.
  */
 
 const NOTE_MAX_LENGTH = 200;
@@ -159,35 +160,56 @@ function lengthSetting(row: StepRow): TimeSetting {
 	};
 }
 
-function roundSettings(row: StepRow): TimeSetting[] {
+/** The speaking time, and every other step that a change of it changes too. */
+function speakSetting(row: StepRow): TimeSetting {
 	const { tableSize, speakSeconds } = rulesShown();
-	const isNeeds = row.key === NEEDS_STEP_KEY.needs;
-	const other = stepRowsOf(snapshotShown()).find(
-		({ key }) => key === (isNeeds ? NEEDS_STEP_KEY.groupProposal : NEEDS_STEP_KEY.needs),
-	);
+	const [n, k] = stepRowsOf(snapshotShown())
+		.filter(({ key }) => key !== row.key && ROUND_STEP_KEYS.includes(key))
+		.map(({ number }) => number);
+	const total = clockText(row.roundSeconds ?? 0);
 
-	return [
-		{
-			id: 'speak',
-			label: t('needsEditor.times.speak'),
-			help: t('needsEditor.times.speak_help', {
-				size: tableSize,
-				total: clockText(row.roundSeconds ?? 0),
-				n: other?.number ?? 0,
-			}),
-			seconds: speakSeconds,
-			range: SPEAK_RANGE,
-			onChange: commitSpeakSeconds,
-		},
-		{
-			id: 'write',
-			label: t(`plan.steps.write.${row.key}`),
-			help: t(`needsEditor.times.write_help.${row.key}`),
-			seconds: row.writeSeconds ?? 0,
-			range: LENGTH_RANGE,
-			onChange: (writeSeconds) => commitStep(row.key, { writeSeconds }),
-		},
-	];
+	return {
+		id: 'speak',
+		label: t('needsEditor.times.speak'),
+		help:
+			k === undefined
+				? t('needsEditor.times.speak_help', { size: tableSize, total, n })
+				: t('needsEditor.times.speak_help_two', { size: tableSize, total, n, k }),
+		seconds: speakSeconds,
+		range: SPEAK_RANGE,
+		onChange: commitSpeakSeconds,
+	};
+}
+
+function askSetting(row: StepRow): TimeSetting {
+	return {
+		id: 'ask',
+		label: t('needsEditor.times.ask'),
+		help: t('needsEditor.times.ask_help'),
+		seconds: row.askSeconds ?? 0,
+		range: LENGTH_RANGE,
+		onChange: (seconds) => commitStep(row.key, { seconds }),
+	};
+}
+
+function writeSetting(row: StepRow): TimeSetting {
+	return {
+		id: 'write',
+		label: t(`plan.steps.write.${row.key}`),
+		help: t(`needsEditor.times.write_help.${row.key}`),
+		seconds: row.writeSeconds ?? 0,
+		range: LENGTH_RANGE,
+		onChange: (writeSeconds) => commitStep(row.key, { writeSeconds }),
+	};
+}
+
+/** In the order of the step: a question is chosen before the round, and writing comes after it. */
+function settingsOf(row: StepRow): TimeSetting[] {
+	if (row.lengthEditable) return [lengthSetting(row)];
+
+	return row.key === NEEDS_STEP_KEY.guiding
+		? [askSetting(row), speakSetting(row)]
+		: [speakSetting(row), writeSetting(row)];
 }
 
 /** What she wants to say or remember at this step. Only she sees it. */
@@ -224,7 +246,7 @@ function renderPanel(row: StepRow): m.Vnode {
 			),
 			m('bdi.time-panel__length', { dir: 'ltr' }, clockText(row.seconds)),
 		]),
-		(row.lengthEditable ? [lengthSetting(row)] : roundSettings(row)).map(timeSetting),
+		settingsOf(row).map(timeSetting),
 		m('.time-panel__more', [noteField(row)]),
 		fieldError(stepKey(row.key)),
 		fieldError(STEPS_KEY),

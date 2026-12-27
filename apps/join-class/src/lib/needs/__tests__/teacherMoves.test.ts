@@ -9,7 +9,7 @@ import {
 	refusalKey,
 	skipToResultsOf,
 } from '../teacherMoves';
-import { FIXTURE_NOW, gameAt } from './gameFixture';
+import { FIXTURE_NOW, gameAt, questionsGameAt } from './gameFixture';
 
 describe('primaryOf: the one big button', () => {
 	it('starts the game, and after that opens the next step', () => {
@@ -35,6 +35,16 @@ describe('primaryOf: the one big button', () => {
 				labelKey: 'needs.bar.open_write',
 			});
 		}
+	});
+
+	it('goes round after round through the questions, then on to the next step', () => {
+		const labels = [0, 1, 2, 3].map((part) => primaryOf(questionsGameAt(part)));
+		expect(labels).toEqual([
+			{ move: 'openPart', labelKey: 'needs.bar.open_talk' },
+			{ move: 'openPart', labelKey: 'needs.bar.next_question' },
+			{ move: 'openPart', labelKey: 'needs.bar.open_talk' },
+			{ move: 'next', labelKey: 'needs.bar.next' },
+		]);
 	});
 
 	it('ends the game at the last step', () => {

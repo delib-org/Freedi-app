@@ -1,10 +1,11 @@
-// HE words of the needs game's editor: four steps with the students' screen beside them.
+// HE words of the needs game's editor: five steps with the students' screen beside them.
 
 const needsEditor: Record<string, string> = {
 	'needsEditor.steps': 'השלבים של התכנון',
 	'needsEditor.step.question': 'השאלה',
 	'needsEditor.step.sides': 'הצדדים',
 	'needsEditor.step.video': 'סרטון',
+	'needsEditor.step.questions': 'שאלות חקירה',
 	'needsEditor.step.times': 'זמנים',
 	'needsEditor.missing': 'חסר',
 	'needsEditor.done': 'מוכן',
@@ -29,6 +30,19 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.video.from': 'מדביקים קישור מ־YouTube',
 	'needsEditor.video.second': 'סרטון שני',
 	'needsEditor.video.later': 'אין סרטון עכשיו? ממשיכים הלאה, ומוסיפים לפני שמשחקים.',
+	'needsEditor.questions.title': 'רוצים לדבר קודם על שאלות?',
+	'needsEditor.questions.lead': 'בכל סבב כל קבוצה בוחרת שאלה אחת, וכל אחד מדבר עליה.',
+	'needsEditor.questions.rounds': 'כמה סבבים',
+	'needsEditor.questions.rounds_none': '0 סבבים: המשחק מדלג על השלב הזה',
+	'needsEditor.questions.more': 'סבב אחד יותר',
+	'needsEditor.questions.fewer': 'סבב אחד פחות',
+	'needsEditor.questions.list': 'השאלות שלכם',
+	'needsEditor.questions.own_help': 'כבוי: הקבוצות בוחרות רק מהשאלות שלכם.',
+	'needsEditor.questions.place': 'מתי?',
+	'needsEditor.questions.place_needs': 'לפני הצרכים',
+	'needsEditor.questions.place_proposal': 'אחרי בחירת הצרכים, לפני הצעת הקבוצה',
+	'needsEditor.questions.too_few':
+		'שאלות: {{k}}, סבבים: {{n}}. הוסיפו שאלה, או תנו לתלמידים לכתוב.',
 	'needsEditor.times.title': 'הזמנים כבר מוכנים',
 	'needsEditor.times.lead': 'אפשר להשאיר הכול כך. מי שרוצה לשנות, לוחץ על שלב.',
 	'needsEditor.times.bar': 'שלבי המשחק לפי האורך שלהם',
@@ -37,6 +51,10 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.speak': 'זמן דיבור לכל תלמיד',
 	'needsEditor.times.speak_help':
 		'{{size}} תלמידים בקבוצה, אז הסבב כולו {{total}}. אותו זמן גם בשלב {{n}}.',
+	'needsEditor.times.speak_help_two':
+		'{{size}} תלמידים בקבוצה, אז הסבב כולו {{total}}. אותו זמן גם בשלבים {{n}} ו-{{k}}.',
+	'needsEditor.times.ask': 'זמן לבחירת שאלה',
+	'needsEditor.times.ask_help': 'בכל סבב. זה גם זמן לחשוב.',
 	'needsEditor.times.write_help.needs': 'כל תלמיד כותב לבד, בטלפון שלו.',
 	'needsEditor.times.write_help.groupProposal': 'כותב אחד, כולם רואים ומציעים.',
 	'needsEditor.times.video_help': 'כדאי שיתאים לאורך הסרטון.',

@@ -118,6 +118,20 @@ export function hideProposal(mainId: string, tableId: string, hidden: boolean): 
 	});
 }
 
+/** Takes a student's question off the group's table; the group gets another. There is no way back. */
+export function hideQuestion(
+	mainId: string,
+	tableId: string,
+	questionId: string,
+): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.sheet.hide_question'), {
+		action: 'hideQuestion',
+		mainId,
+		tableId,
+		questionId,
+	});
+}
+
 /** What the button beside a proposal does to it. */
 export const hideLabelKey = (isHidden: boolean): string =>
 	isHidden ? 'needs.sheet.show_proposal' : 'needs.sheet.hide_proposal';

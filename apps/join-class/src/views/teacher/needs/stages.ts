@@ -213,6 +213,7 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	if (type === 'groupProposal' && partAt(game)?.key === NEEDS_PART.write) return ProposalStage;
 	if (type === 'compare') return CompareStage;
 	if (type === 'results') return ResultsStage;
+	if (type === 'guiding') return GroupsStage;
 	if (type === 'seating' || type === 'needsInput' || type === 'groupProposal') return GroupsStage;
 	if (type === 'mixKeyInput') return MIX_KEY_STAGES[game.plan.seams.mixKey] ?? QuestionStage;
 

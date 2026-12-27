@@ -9,6 +9,7 @@ import { SLOW_AFTER_MS, needsStore, watchNeedsGame } from '@/lib/needs/gameListe
 import { stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { watchGroupProposals } from '@/lib/needs/groupProposals';
 import { stageCounts } from '@/lib/needs/stageCounts';
+import { watchOwnQuestions } from '@/lib/needs/ownQuestions';
 import { rawNeeds, watchRawNeeds } from '@/lib/needs/rawNeeds';
 import { applySurface, applySurfaceOf, overrideSurface } from '@/lib/surface';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -37,6 +38,8 @@ export interface GameScreenAttrs {
 
 interface GameScreenState {
 	stops: Array<() => void>;
+	/** The questions students write are read only in a game that has a place for them. */
+	readsQuestions: boolean;
 	seq: number | null;
 	largeQr: boolean;
 	/** The table whose group's sheet is open. */
@@ -70,11 +73,18 @@ function followStep(state: GameScreenState, game: ClassNeedsGame | null): void {
 	closePeekOnMove();
 }
 
+function readQuestions(state: GameScreenState, game: ClassNeedsGame): void {
+	if (!game.guiding || state.readsQuestions) return;
+	state.readsQuestions = true;
+	state.stops.push(watchOwnQuestions(game.mainId));
+}
+
 export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 	oninit({ attrs, state }) {
 		overrideSurface('projector');
 		applySurface(document.documentElement, 'projector');
 		state.seq = null;
+		state.readsQuestions = false;
 		state.largeQr = false;
 		state.groupN = attrs.sheetN ?? null;
 		state.stops = [
@@ -94,6 +104,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		const { game } = needsStore;
 		if (!game) return m('.needs-game', waitingForGame());
 		followStep(state, game);
+		readQuestions(state, game);
 		if (texts) return m('.needs-game', m(NeedsTexts, { game }));
 		const status = lessonStatusOfMain(main);
 		const held = status === 'paused' || status === 'ended';

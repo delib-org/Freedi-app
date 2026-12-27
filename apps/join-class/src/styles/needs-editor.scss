@@ -1,5 +1,5 @@
 // =============================================================================
-// Planning a needs game: four steps, one question a screen, the students' screen beside it
+// Planning a needs game: five steps, one question a screen, the students' screen beside it
 // (docs/ia/join-class-game-planning.md 7.1). Layout, and the plain drawing high contrast shows;
 // the designed look is in mulberry/_needs-editor.scss and _needs-times.scss.
 // Imported by views/teacher/needsEditor/NeedsEditor.ts.
@@ -25,6 +25,11 @@
 	&__name {
 		flex: 1 1 220px;
 		min-inline-size: 0;
+
+		// Beside five tabs the column is narrow, and only the round menu button shares the line.
+		.editor-plan__title {
+			max-inline-size: calc(100% - 56px);
+		}
 	}
 
 	&__kind,
@@ -87,7 +92,7 @@
 	}
 }
 
-// ---- the four steps ------------------------------------------------------------------------------
+// ---- the five steps ------------------------------------------------------------------------------
 .step-tabs {
 	min-inline-size: 0;
 
@@ -140,18 +145,19 @@
 		font-weight: 700;
 	}
 
-	&__missing::before {
+	&__missing::before,
+	&__optional::before {
 		content: '· ';
 	}
 
-	// Phone: four equal cells, the mark over the name.
+	// Phone: five equal cells, the mark over the name.
 	@media (max-width: 599px) {
 		inline-size: 100%;
 
 		&__list {
 			display: grid;
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: 6px;
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+			gap: 4px;
 		}
 
 		&__tab,
@@ -170,7 +176,8 @@
 			block-size: 32px;
 		}
 
-		&__missing {
+		&__missing,
+		&__optional {
 			font-size: 0.8125rem;
 
 			&::before {
@@ -307,9 +314,53 @@
 	.needs-videos .intro-video {
 		flex-wrap: wrap;
 	}
+
+	.needs-questions .plan-card {
+		flex-wrap: wrap;
+		justify-content: space-between;
+	}
+
+	.needs-questions .plan-card__main {
+		flex-basis: 100%;
+		order: -1;
+	}
 }
 
-// ---- step 4: the whole length, a bar of nine steps, the chosen one's times ------------------------------------
+// ---- step 4: the questions the groups talk about ------------------------------------------------------------
+.needs-questions {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+
+	&__title {
+		margin: 0;
+		font-size: 1.25rem;
+	}
+
+	.plan__list,
+	.plan__add {
+		margin: 0;
+	}
+
+	// The order is the teacher's, so here the handle is of use.
+	.plan-card .plan-card__handle {
+		display: inline-flex;
+	}
+
+	&__few {
+		margin: 0;
+		padding: 12px 18px;
+		border: 1px solid var(--border-strong);
+		border-radius: 18px;
+		font-weight: 700;
+	}
+
+	&__place legend {
+		font-size: 1.125rem;
+	}
+}
+
+// ---- step 5: the whole length, a bar of the game's steps, the chosen one's times ------------------------------------
 .needs-total {
 	display: flex;
 	flex-wrap: wrap;
