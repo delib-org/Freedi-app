@@ -1,6 +1,6 @@
 # Class: Needs game, rating with faces and the consensus score — IA spec
 
-Status: draft
+Status: agreed
 Date: 2026-12-27
 Supersedes: in `join-class-needs-game.md` only: step 8 (Compare), the Results content, the row for step 7 in §6.1, the rows for steps 7 and 8 in §6.5, and screens S8, S9. Everything else in that spec stands (steps 1 to 6, clock, bar, late path, loading rule, title rule, group = table).
 Brief: Tal, 2026-12-27, after a real class (31 students, 15 groups of two). Read in code: `packages/shared-types/src/models/classroom/needs/*`, `functions/src/classroom/needs/{steps,compare,proposals,actions,ai}`, `apps/join-class/src/lib/{needs,userEvaluations.ts}`, `lib/locales/{needs,needsTeacher,allProposals}/he.ts`, `packages/shared-types/src/utils/consensusCalculation.ts`, `apps/mass-consensus` (sets of 6, a "more" button, no numbers while rating).
@@ -258,13 +258,13 @@ The title rule and the loading rule of the base spec hold for every row.
 - **"מחכים לדירוג של:".** Names in the roster's order; only those who did not finish the first set, so the list shortens by itself.
 
 ## 9. Open questions and assumptions
-For Tal, most blocking first:
-- **Q1 Too close to call: the threshold.** A fixed gap (proposed 0.1 on the -1 to 1 scale)? Or the rule "the first's score must be above the second's plain average"?
-- **Q2 What a student can tell a group.** Proposed and written in this spec: one tap, "which need does this proposal miss?", no typing. Confirm? And: also allow one short written suggestion (through the game's language check, shown without names, at most 3 per group)? **Recommended: not in the first build.** Free text is where jokes come back, and 2 minutes are too short to read it.
-- **Q3 A divided class.** The shared score subtracts only the doubt from who did not rate. A proposal that half love and half hate can score like one that everybody finds "ok". With sets the doubt is real but about equal for all proposals, so it does not separate them. The formula is shared by all apps and is not changed here. Until Tal decides, Results always show the face split, so a divided proposal is visible.
-- **Q4 Class goal:** which score means "the class agrees" (proposed 0.3)?
-- **Q5 Need champions and the "hardest need" question are retired.** OK?
-- **Q6 The score on the big screen:** the word "ציון הסכמה"? Shown from -1 to 1, or from -100 to 100?
+All six questions were answered by Tal on 2026-12-27. None is open.
+- **Q1 Too close to call: the threshold.** Answered: a fixed gap of 0.1 on the stored scale (-1 to 1). A first that is not more than 0.1 ahead is one of the leading proposals.
+- **Q2 What a student can tell a group.** Answered: the one tap only, "which need does this proposal miss?". No written suggestions.
+- **Q3 A divided class.** Answered: showing the face split at Results is enough for now. The shared formula stays as it is.
+- **Q4 Class goal.** Answered: a score of 0.3 on the stored scale means "the class agrees".
+- **Q5 Need champions and the "hardest need" talk question.** Answered: retired for new games. Games that compared keep theirs.
+- **Q6 The score on the screens.** Answered: the name is "ציון הסכמה", shown from -100 to 100. The score is stored from -1 to 1; a screen multiplies by 100 and rounds. The thresholds (0.1, 0.3) stay in the stored scale, so on a screen they read 10 and 30.
 
 Assumptions: A1 set size exactly 5. A2 N = students who joined, minus the proposal's group. A3 enough ratings = a fifth of the class, at least 3. A4 a read time of about 3 seconds before a face counts. A5 same-face students are counted; the stage shows only how many. A6 the latest text counts at time-end when it can be sent; a text is never cut. A7 a failed entry check lets the text in. A8 the teacher's put-back beats the AI. A9 no number or letter on a proposal while rating. A10 the AI's need coverage stays on the group's phone as "עונה על n מתוך total צרכים", without a percent. A11 marks are taken only in part 1 and only after a face. A12 a panel needs at least 3 raters of that proposal. A13 step 8 is one circle with three parts, not three steps. A14 the planning screen's "יעד הכיתה" field (a percent today) changes meaning with Q4; that row of `join-class-game-planning.md` must be updated.
 
