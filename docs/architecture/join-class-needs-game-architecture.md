@@ -1025,6 +1025,12 @@ Built (2026-12-21), where it differs from or adds to the text above:
 - `scripts/e2e-lesson-plans.mjs` was outdated before this work (since `562be055b`) and was left alone; `e2e-classic-plan.mjs` checks that planning a classic game still works.
 - Browser test: `apps/join-class/scripts/e2e-needs-plan.mjs`.
 
+Built (2026-12-27), the optional investigation questions (`docs/ia/join-class-discussion-questions.md`):
+- A plan with `settings.questionRounds` of 1 to 3 has a tenth step, `guiding`, before the needs or before the group proposal (`questionsPlace`). With no rounds the plan is the nine steps as before. The editor has five steps.
+- Each round is two parts, `ask` and `round`. The group's choice is on its table (`ClassTable.guiding`), with no writer. When nobody chose, nothing is written: the phones, the stage and the server derive the same question with `groupQuestionOf`.
+- A student's own question is on the table without its writer; the writer is only in `classOwnQuestions`, which only the lesson's admins may list.
+- Browser test: `apps/join-class/scripts/e2e-needs-questions.mjs` (`--place=beforeProposal` for the later place).
+
 ### Phase 10 — Hardening and the pilot
 
 Scope: the back-move matrix of IA §6.5 as tests; pause and end; permanent delete of a needs game; the seven locales read by a native speaker for Hebrew and Arabic; accessibility pass (the clock's "מסיימים" not by colour alone, the tap path for Compare, focus on step change); `scripts/e2e-needs-30.mjs` with 30 scripted phones and the request log compared with §6; S7 on the real phone; a pilot checklist for the first class.
