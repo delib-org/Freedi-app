@@ -12,14 +12,15 @@ import {
 import { warmGooglePopup } from '@/lib/firebase';
 import { watchAppVersion } from '@/lib/appVersion';
 import { afterLoad } from '@/lib/deferWork';
-import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
-import { initI18n, loadTeacherWords } from '@/lib/i18n';
+import { initAuth, waitForAuthReady, getUserState } from '@/lib/user';
+import { initI18n } from '@/lib/i18n';
 import { applySurfaceOf } from '@/lib/surface';
 import { withSurface } from '@/lib/surfaceRoutes';
 import { mountAccessibilityWidget } from '@/components/AccessibilityWidget';
 import { MainHub } from '@/views/MainHub';
 import { ClassCode } from '@/views/ClassCode';
 import { frontDoorRoute, loginRoute, startDoorScreens } from '@/views/doorRoutes';
+import { teacherRoute } from '@/views/teacherRoute';
 import { SeatExchange } from '@/views/seat/SeatExchange';
 
 // The surface of the URL being opened, before anything renders: the page ground
@@ -60,29 +61,6 @@ waitForAuthReady().then(() => {
 	setSentryUser(getUserState().user?.uid ?? null);
 });
 m.route.prefix = '';
-
-/** Teacher routes: Google-signed-in only (anonymous goes to /login, which comes
- *  back to the requested path), and the screen's code is fetched only when a
- *  teacher opens it, so the student's first screen carries none of it. */
-function teacherRoute(load: () => Promise<m.ComponentTypes>): m.RouteResolver {
-	return {
-		onmatch(_args, requestedPath: string) {
-			// A teacher: the worker and the popup warm-up are wanted from here on, and a link from the front door arrives with no reload.
-			requestServiceWorker();
-			warmGooglePopup();
-
-			return waitForAuthReady().then(() => {
-				if (!isGoogleSignedIn()) {
-					m.route.set('/login', { next: requestedPath }, { replace: true });
-
-					return { view: () => null };
-				}
-
-				return Promise.all([load(), loadTeacherWords()]).then(([screen]) => screen);
-			});
-		},
-	};
-}
 
 /** The feedback tab is not part of the first paint, and the student entry has no room for it. */
 function mountFeedbackWhenIdle(): void {

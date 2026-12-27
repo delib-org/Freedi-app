@@ -44,10 +44,11 @@ async function readReleased(): Promise<string | null> {
 	}
 }
 
-export async function checkAppVersion(): Promise<void> {
+/** `now`: a screen's file is missing, so the answer is wanted even if it was asked a moment ago. */
+export async function checkAppVersion({ now: askNow = false } = {}): Promise<void> {
 	const now = Date.now();
 	if (appVersionState.outdated || document.visibilityState === 'hidden') return;
-	if (checkedAt !== null && now - checkedAt < MIN_BETWEEN_CHECKS_MS) return;
+	if (!askNow && checkedAt !== null && now - checkedAt < MIN_BETWEEN_CHECKS_MS) return;
 	checkedAt = now;
 	const released = await readReleased();
 	if (released === null || released === APP_VERSION) return;

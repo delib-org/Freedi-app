@@ -1,9 +1,10 @@
 import m from 'mithril';
 import { captureException } from '@/lib/sentry';
-import { loadDoorWords, t } from '@/lib/i18n';
+import { loadDoorWords } from '@/lib/i18n';
 import { isGoogleSignedIn, waitForAuthReady } from '@/lib/user';
 import { requestServiceWorker } from '@/lib/serviceWorker';
 import { warmGooglePopup } from '@/lib/firebase';
+import { ScreenUnavailable } from '@/views/ScreenUnavailable';
 
 /**
  * The routes of the two doors. Their screens, styles and words are fetched on
@@ -19,24 +20,6 @@ interface DoorRoutes {
 }
 
 export type DoorScreens = typeof import('@/views/doorScreens');
-
-/**
- * What a door shows when its chunk did not arrive (offline, or a file name from
- * before a deploy). Reloading fetches the current index.html, which names the
- * current chunks; routing again would ask for the same missing file.
- */
-export const DoorUnavailable: m.Component = {
-	view() {
-		return m('main.door', [
-			m('h1.door__title', { role: 'alert' }, t('lesson.code.offline')),
-			m(
-				'button.btn.btn--primary.door__enter',
-				{ type: 'button', onclick: () => window.location.reload() },
-				t('entry.retry'),
-			),
-		]);
-	},
-};
 
 /** The routes over one way of fetching the screens (the tests pass their own). */
 export function createDoorRoutes(fetchScreens: () => Promise<DoorScreens>): DoorRoutes {
@@ -58,7 +41,7 @@ export function createDoorRoutes(fetchScreens: () => Promise<DoorScreens>): Door
 		return loadDoorScreens().then(pick, (error: unknown) => {
 			captureException(error, { operation: 'doorRoutes.loadDoorScreens' });
 
-			return DoorUnavailable;
+			return ScreenUnavailable;
 		});
 	}
 

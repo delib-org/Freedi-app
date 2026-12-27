@@ -81,6 +81,17 @@ describe('a screen that runs an old release', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
+	it('asks again at once when a file of the screen is missing', async () => {
+		const app = await fresh();
+		released(app.APP_VERSION);
+		await app.checkAppVersion();
+		released('27.12.26-14:05');
+		await app.checkAppVersion();
+		expect(app.appVersionState.outdated).toBe(false);
+		await app.checkAppVersion({ now: true });
+		expect(app.appVersionState.outdated).toBe(true);
+	});
+
 	it('refreshes past its own worker, and leaves the push worker', async () => {
 		const own = { scope: 'https://class.test/', unregister: vi.fn(() => Promise.resolve(true)) };
 		const push = { ...own, scope: 'https://class.test/class-push/', unregister: vi.fn() };
