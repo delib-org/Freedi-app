@@ -58,7 +58,9 @@ export async function press(
 	const reached = await act(key, label, async () => {
 		const answer = await (key === MOVE_KEY ? answerOrMove(req, seq) : classNeedsTeacher(req));
 		allowed = answer.ok;
-		if (!answer.ok) refusal = { seq, reason: answer.reason, text: t(refusalKey(answer.reason)) };
+		if (answer.ok) return;
+		const text = t(refusalKey(answer.reason, needsStore.game ?? undefined));
+		refusal = { seq, reason: answer.reason, text };
 	});
 
 	return reached && allowed;

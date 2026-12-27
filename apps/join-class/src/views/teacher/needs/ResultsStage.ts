@@ -3,10 +3,12 @@ import type { ClassNeedsGame, NeedsResults } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
 import { t } from '@/lib/i18n';
+import { consensusOf } from '@/lib/needs/consensusView';
 import { hasFailedWork } from '@/lib/needs/gameState';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { percent, sentText } from '@/lib/needs/proposalView';
 import { groupNames, talkNeedOf, topNeeds } from '@/lib/needs/resultsView';
+import { consensusStage } from './ConsensusStage';
 import { meter } from './ProposalStage';
 import type { StageAttrs } from './stages';
 
@@ -79,6 +81,8 @@ export const ResultsStage: m.Component<StageAttrs> = {
 				t(hasFailedWork(game) ? 'needs.bar.failed' : 'needs.results.computing'),
 			);
 		}
+		const consensus = consensusOf(results);
+		if (consensus) return consensusStage({ ...game, results }, consensus);
 
 		return m('.needs-split', [
 			m('.needs-split__side', [winner(game, results), goal(results)]),

@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));
 
 import { t } from '@/lib/i18n';
-import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { compareGameAt } from '@/lib/needs/__tests__/gameFixture';
 import { groupProposals } from '@/lib/needs/groupProposals';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
@@ -59,7 +59,7 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 	};
 	const onGroup = vi.fn();
 	const stage = (step: number, part: number, change: Partial<ClassNeedsGame> = {}): void => {
-		game = gameAt(step, part, { ...GAME, ...change });
+		game = compareGameAt(step, part, { ...GAME, ...change });
 		needsStore.game = game;
 		mounted = mountSmoke(() =>
 			m(stageOf(game), {
@@ -145,7 +145,7 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 	});
 
 	it('lets the teacher read the proposals by group, and hide one', async () => {
-		game = gameAt(6, 1, GAME);
+		game = compareGameAt(6, 1, GAME);
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		expect(said('texts-proposals')).toContain('Plan t1');
 		all('hide-proposal')[0].click();

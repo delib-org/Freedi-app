@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { isReturned } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable } from '@freedi/shared-types';
 import '@/styles/needs/groups.scss';
 import { classState } from '@/lib/classroom/classState';
@@ -7,6 +8,7 @@ import { t } from '@/lib/i18n';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
+import { proposalFacts } from './proposalFacts';
 import { Sheet, sheetClose, sheetTitle } from './Sheet';
 import { hideQuestionButton, questionLine } from './groupQuestion';
 import { freePen, hideLabelKey, hideProposal, isChangingGroups, moveToGroup } from './gameActions';
@@ -93,7 +95,8 @@ function memberRow(
 export function hideButton({ mainId }: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
 	const proposal = proposalOf(tableId);
 	if (!proposal?.sent) return null;
-	const isHidden = proposal.hiddenAt !== undefined;
+	// The teacher's word beats the entry check's: a returned text is put back the same way.
+	const isHidden = proposal.hiddenAt !== undefined || isReturned(proposal);
 
 	return m(
 		'button.needs-button',
@@ -147,6 +150,7 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 			: null,
 		table ? questionRow(game, table) : null,
 		table && !ended ? hideQuestionButton(game, table) : null,
+		table ? proposalFacts(game, table.tableId) : null,
 		table && !ended ? hideButton(game, table) : null,
 		sheetClose(onClose),
 	];

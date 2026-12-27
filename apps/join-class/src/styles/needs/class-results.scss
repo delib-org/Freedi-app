@@ -183,6 +183,11 @@
 	gap: 10px;
 }
 
+.needs-texts__facts {
+	font-size: 16px;
+	font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.needs-meter span {
 		transition: none;

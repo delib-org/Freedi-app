@@ -16,6 +16,7 @@ import { CompareStage } from './CompareStage';
 import { GroupsStage } from './GroupsStage';
 import { NeedsPickStage, WriteStage } from './NeedsStages';
 import { ProposalStage } from './ProposalStage';
+import { RateStage } from './RateStage';
 import { ResultsStage } from './ResultsStage';
 import type { ClassCounts } from './statusLine';
 
@@ -221,6 +222,7 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	if (type === 'needsPick') return NeedsPickStage;
 	if (type === 'groupProposal' && partAt(game)?.key === NEEDS_PART.write) return ProposalStage;
 	if (type === 'compare') return CompareStage;
+	if (type === 'rate') return RateStage;
 	if (type === 'results') return ResultsStage;
 	if (type === 'guiding') return GroupsStage;
 	if (type === 'seating' || type === 'needsInput' || type === 'groupProposal') return GroupsStage;

@@ -1,0 +1,143 @@
+// =============================================================================
+// Needs game — step 9 on the teacher's screen in a game that rates: the winning
+// proposal or the leading ones as equals, each with its agreement score and how
+// the faces split, then the other proposals. Painted with the --ng-* set.
+// =============================================================================
+
+.needs-split--results {
+	align-items: start;
+}
+
+.needs-agreed {
+	display: grid;
+	gap: max(10px, calc(14 * var(--u)));
+
+	&__title {
+		margin: 0;
+		color: inherit;
+		font-size: max(26px, calc(36 * var(--u)));
+		font-weight: 700;
+		line-height: 1.2;
+		text-shadow: var(--ng-shadow);
+	}
+
+	&__cards {
+		display: grid;
+		gap: max(12px, calc(16 * var(--u)));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	// Leading proposals are equals: the same card, side by side when there is room.
+	&__cards--equals {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	}
+
+	&__card {
+		display: grid;
+		align-content: start;
+		justify-items: center;
+		gap: max(8px, calc(10 * var(--u)));
+		padding: max(16px, calc(20 * var(--u))) max(18px, calc(24 * var(--u)));
+		border-radius: max(18px, calc(24 * var(--u)));
+		background: var(--ng-card);
+		color: var(--ng-card-ink);
+		text-align: center;
+	}
+
+	&__group {
+		margin: 0;
+		font-size: max(24px, calc(32 * var(--u)));
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	&__text {
+		margin: 0;
+		font-size: max(18px, calc(22 * var(--u)));
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+
+	&__cards--equals &__group {
+		font-size: max(20px, calc(24 * var(--u)));
+	}
+
+	&__cards--equals &__text {
+		font-size: max(16px, calc(18 * var(--u)));
+	}
+}
+
+.needs-others {
+	display: grid;
+	gap: max(8px, calc(10 * var(--u)));
+
+	h2 {
+		margin: 0;
+		color: inherit;
+	}
+
+	&__rows {
+		display: grid;
+		gap: max(6px, calc(8 * var(--u)));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		display: flex;
+		align-items: center;
+		gap: max(10px, calc(14 * var(--u)));
+		padding: max(8px, calc(10 * var(--u))) max(14px, calc(18 * var(--u)));
+		border-radius: max(14px, calc(18 * var(--u)));
+		background: var(--ng-card);
+		color: var(--ng-card-ink);
+		text-align: start;
+	}
+
+	&__words {
+		flex: 1;
+		display: grid;
+		gap: 2px;
+		min-inline-size: 0;
+		font-size: max(16px, calc(18 * var(--u)));
+		line-height: 1.3;
+	}
+
+	&__text {
+		display: -webkit-box;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	&__numbers {
+		flex: none;
+		display: grid;
+		justify-items: end;
+		gap: 2px;
+		font-size: max(15px, calc(16 * var(--u)));
+
+		p {
+			margin: 0;
+			color: inherit;
+			font-size: inherit;
+			font-weight: 500;
+		}
+	}
+
+	&__score {
+		font-size: max(22px, calc(26 * var(--u)));
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+:root[data-high-contrast] :is(.needs-agreed__card, .needs-others__row),
+:root[data-look='solid'] :is(.needs-agreed__card, .needs-others__row) {
+	border: 2px solid currentColor;
+}

@@ -1,18 +1,23 @@
 import m from 'mithril';
-import type { ClassNeedsGame, ClassOwnQuestion } from '@freedi/shared-types';
+import { NEEDS_STEP_KEY, usesRating } from '@freedi/shared-types';
+import type { ClassNeedsGame, ClassOwnQuestion, GameGroup } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
 import { classState } from '@/lib/classroom/classState';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { flagState } from '@/lib/classroom/languageFlags';
 import { t } from '@/lib/i18n';
+import { consensusOf, scoreText } from '@/lib/needs/consensusView';
+import { stepAt } from '@/lib/needs/gameState';
 import { groupName } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
 import { ownQuestions } from '@/lib/needs/ownQuestions';
 import { rawNeeds, sentencesOf } from '@/lib/needs/rawNeeds';
+import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { hideButton } from './GroupSheet';
 import { hideQuestionButton, ownQuestionOf } from './groupQuestion';
+import { ratingsLine, stateLabel } from './proposalFacts';
 
 /**
  * "What they wrote" (`?view=texts`): every sentence with who wrote it, under the class need it
@@ -42,9 +47,39 @@ function section(title: string, lines: readonly Line[], names: Map<string, strin
 	]);
 }
 
+/** In a game that rates: the state, how many ratings, and from the results on the score. */
+function facts(game: ClassNeedsGame, tableId: string): m.Children {
+	if (!usesRating(game.plan)) return null;
+	const ratings = ratingsLine(game, tableId);
+	const result = consensusOf(game.results)?.proposals.find((one) => one.tableId === tableId);
+	// A signed number keeps its sign in front, in a line that runs right to left too.
+	const score = result?.ranked
+		? [`${t('needs.results.score')} `, m('bdi', { dir: 'ltr' }, scoreText(result.score ?? 0))]
+		: null;
+	const parts = [stateLabel(tableId), ratings, score].filter(Boolean);
+
+	return m(
+		'span.needs-texts__facts',
+		{ 'data-testid': 'texts-facts' },
+		parts.flatMap((part, i) => (i === 0 ? [part] : [' · ', part])),
+	);
+}
+
+/** While the class rates, the proposal that lags is on top; otherwise by table. */
+function inOrder(game: ClassNeedsGame, groups: readonly GameGroup[]): GameGroup[] {
+	const byTable = stageCounts.rating?.ratingsByTable;
+	if (stepAt(game)?.key !== NEEDS_STEP_KEY.rate || !byTable) return [...groups];
+	const ratingsOf = ({ tableId }: GameGroup): number => byTable[tableId] ?? Infinity;
+
+	return [...groups].sort((a, b) => ratingsOf(a) - ratingsOf(b));
+}
+
 /** Each group's proposal as it was sent; the teacher may take one out of the game. */
 function proposals(game: ClassNeedsGame): m.Children {
-	const sent = game.groups.filter(({ tableId }) => proposalOf(tableId)?.sent);
+	const sent = inOrder(
+		game,
+		game.groups.filter(({ tableId }) => proposalOf(tableId)?.sent),
+	);
 	if (sent.length === 0) return null;
 
 	return m('section.needs-texts__need', { 'data-testid': 'texts-proposals' }, [
@@ -58,6 +93,7 @@ function proposals(game: ClassNeedsGame): m.Children {
 					m('strong', groupName(group.nameIndex)),
 					m('span.needs-texts__proposal', [
 						m('bdi', sentText(proposal)),
+						facts(game, group.tableId),
 						proposal?.uncheckedAt ? m('strong', t('needs.review.look')) : null,
 						hideButton(game, group),
 					]),
@@ -107,7 +143,18 @@ function questions(game: ClassNeedsGame, names: Map<string, string>): m.Children
 /** What the language check may refuse in this game, by the kind of the flag. */
 const REFUSED_KINDS: readonly string[] = ['need', 'proposal', 'question'];
 
-export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
+interface TextsState {
+	stop: () => void;
+}
+
+export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
+	oninit({ attrs: { game }, state }) {
+		// The stage is not on screen here, so this page asks for the ratings' numbers itself.
+		state.stop = usesRating(game.plan) ? watchStageCounts(game.mainId) : () => undefined;
+	},
+	onremove({ state }) {
+		state.stop();
+	},
 	view({ attrs: { game } }) {
 		const names = new Map(rosterStudents(classState.roster).map(({ uid, name }) => [uid, name]));
 		const linesOf = (needId: string | null): Line[] =>

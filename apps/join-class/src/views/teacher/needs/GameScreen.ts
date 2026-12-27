@@ -115,6 +115,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 					sent: rawNeeds.all?.length ?? null,
 					picked: stageCounts.picked,
 					comparing: stageCounts.comparing,
+					rating: stageCounts.rating,
 				})
 			: null;
 		const stage = { main, game, counts, joinUrl, code, onGroup: (n: number) => (state.groupN = n) };

@@ -23,10 +23,10 @@ import type { StageAttrs } from './stages';
 
 const count = (): string => String(rawNeeds.all?.length ?? '…');
 
-const doneOf = (uids: readonly string[]): DoneView =>
+export const doneOf = (uids: readonly string[]): DoneView =>
 	whoDid(classState.rosterLoaded ? rosterStudents(classState.roster) : null, uids);
 
-const waitedNames = ({ missing }: DoneView): m.Vnode =>
+export const waitedNames = ({ missing }: DoneView): m.Vnode =>
 	m(
 		'ul.needs-waited__names',
 		missing.map((name) => m('li', m('bdi', name))),

@@ -21,7 +21,7 @@ const send = vi.hoisted(() =>
 vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher: send, classNeedsStudent: vi.fn() }));
 
 import { t } from '@/lib/i18n';
-import { FIXTURE_NOW, gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { FIXTURE_NOW, compareGameAt, gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -132,8 +132,8 @@ describe('the teacher’s bar', () => {
 	it.each([
 		[NEEDS_REFUSAL.noGroups, 'needs.refusal.no_groups'],
 		[NEEDS_REFUSAL.noClassNeeds, 'needs.refusal.no_class_needs'],
-		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_proposals'],
-		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_comparison'],
+		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_to_rate'],
+		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_rating'],
 	])('a step refused with %s says why, until the class moves', async (reason, key) => {
 		send.mockResolvedValue({ ok: false, reason });
 		show(gameAt(2));
@@ -146,9 +146,54 @@ describe('the teacher’s bar', () => {
 		expect(textOf('needs-status')).toBe(t('needs.status.seated', { k: 0, n: 28 }));
 	});
 
-	it('too few proposals to compare: the big button goes straight to the results', async () => {
+	it.each([
+		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_proposals'],
+		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_comparison'],
+	])('a game that compares keeps its own words for %s', async (reason, key) => {
+		send.mockResolvedValue({ ok: false, reason });
+		show(compareGameAt(2));
+		await press('needs-step-8');
+		await press('needs-peek-go');
+		expect(textOf('needs-status')).toBe(t(key));
+	});
+
+	it('too few proposals to rate: the big button goes straight to the results', async () => {
 		send.mockResolvedValue({ ok: false, reason: NEEDS_REFUSAL.tooFewProposals });
 		show(gameAt(6, 1, { seq: 4 }));
+		await press('needs-primary');
+		expect(textOf('needs-status')).toBe(t('needs.refusal.too_few_to_rate'));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.to_results'));
+	});
+
+	it.each([
+		[1, 'needs.bar.open_improve'],
+		[2, 'needs.bar.open_rate_again'],
+	])('inside the rating, part %i, the big button opens the next part', async (part, label) => {
+		send.mockResolvedValue({ ok: true, seq: 9 });
+		show(gameAt(7, part, { seq: 8 }));
+		expect(textOf('needs-primary')).toBe(t(label));
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledWith(expect.objectContaining({ action: 'openPart' }));
+	});
+
+	it('the last part of the rating opens the results, and handing out has nothing to press', () => {
+		show(gameAt(7, 3));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.next', { name: t('step.results') }));
+		show(gameAt(7, 0));
+		expect(
+			mounted.root.querySelector<HTMLButtonElement>('[data-testid="needs-primary"]')?.disabled,
+		).toBe(true);
+	});
+
+	it('says that there are too few proposals to rate', () => {
+		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 3 };
+		show(gameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
+		expect(textOf('needs-status')).toBe(t('needs.rate.too_few'));
+	});
+
+	it('too few proposals to compare: the big button goes straight to the results', async () => {
+		send.mockResolvedValue({ ok: false, reason: NEEDS_REFUSAL.tooFewProposals });
+		show(compareGameAt(6, 1, { seq: 4 }));
 		await press('needs-primary');
 		expect(textOf('needs-status')).toBe(t('needs.refusal.too_few_proposals'));
 		expect(textOf('needs-primary')).toBe(t('needs.bar.to_results'));
@@ -183,7 +228,7 @@ describe('the teacher’s bar', () => {
 
 	it('says when the server could not make a step', () => {
 		const work = { key: 'compare.dealing', status: 'failed', startedAt: 0, attempt: 3 };
-		show(gameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
+		show(compareGameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
 		expect(textOf('needs-status')).toBe(t('needs.compare.too_few'));
 	});
 });
