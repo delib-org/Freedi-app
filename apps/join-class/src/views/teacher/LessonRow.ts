@@ -96,6 +96,8 @@ export interface LessonRowOptions {
 	context?: m.Children;
 	/** Leave the class out (on the class's own screen). */
 	withoutClass?: boolean;
+	/** It is being played, or waits to start: the button says how to go on. */
+	current?: boolean;
 	/** The row's DOM marker, kept for the e2e scripts (`data-open-now`, `data-lesson`). */
 	marker?: string;
 }
@@ -117,7 +119,7 @@ export function renderLessonRow(entry: ClassLessonEntry, options: LessonRowOptio
 	const hasClass = entry.link.className.trim() !== '';
 	// With no class the lesson's own name leads; "בלי כיתה" moves down beside the date.
 	const whatLeads = !hasClass && showWhat && !options.withoutClass;
-	const goKey = goKeyOf(entry, false);
+	const goKey = goKeyOf(entry, options.current ?? false);
 
 	return m('li.teacher-home__row.lesson-row', attrs, [
 		m('.lesson-row__main', [

@@ -1,7 +1,7 @@
 # Class: starting a game from a game plan — IA spec
 
-Status: proposed, waiting for Tal (2026-12-27). Nothing is built.
-Would supersede: `join-class-teacher-home.md` §18 (order of the home) and `join-class-game-planning.md` §4 decision 4, where they differ.
+Status: built on `feat/class-start-game` (2026-12-27), after Tal chose the home mock-up. Not merged, not deployed.
+Supersedes: `join-class-teacher-home.md` §18 (order of the home) and `join-class-game-planning.md` §4 decision 4, where they differ.
 
 Tal: "The IA looks not clear enough for class for teachers"; what is unclear: "how to start a game with a game-plan".
 
@@ -20,7 +20,7 @@ Tal: "The IA looks not clear enough for class for teachers"; what is unclear: "h
 ```
 /t                       משחקים: "מה משחקים היום?"
    ממשיכים מכאן          the running game, if there is one (its button is not gold)
-   מתחילים משחק חדש      plan cards, the ready ones first; at most 3, then "כל התוכניות"
+   מתחילים משחק חדש      plan cards, the ready ones first; at most 6, then "כל התוכניות"
                          ready      -> [מתחילים משחק]          (gold: the only gold on the page)
                          unfinished -> [משלימים את התכנון]     (opens the first missing field)
                          [+ תוכנית משחק חדשה]

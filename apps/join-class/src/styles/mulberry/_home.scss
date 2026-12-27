@@ -61,7 +61,7 @@
   color: var(--mul-ink-soft);
 }
 
-#{$mulberry} :is(.teacher-home__games-list, .teacher-home__classes, .teacher-home__plans) {
+#{$mulberry} :is(.teacher-home__start, .teacher-home__games-list, .teacher-home__classes, .teacher-home__plans) {
   display: flex;
   flex-direction: column;
   gap: 14px;

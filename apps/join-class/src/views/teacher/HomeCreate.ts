@@ -22,9 +22,7 @@ import {
 import { captureException } from '@/lib/sentry';
 
 /**
- * The create area (docs/ia/join-class-lesson-plan.md 6): the same inline machine for two
- * jobs. On the teacher home (`plan` mode) it names a new lesson plan. On the plan screen
- * (`game` mode) it adds a game: "which questions?", the name forms and the pick lead. One
+ * The create area of the plan screen (docs/ia/join-class-lesson-plan.md 6). It adds an activity: "which questions?", the name forms and the pick lead. One
  * step at a time, driven by the pure machine in homeCreateFlow.ts. The list around it asks
  * `picking()` whether its rows show "בחירה".
  */
@@ -32,11 +30,8 @@ import { captureException } from '@/lib/sentry';
 const MAX_TITLE = 200;
 const NAME_SENTINEL = '\u0001';
 
-export type CreateMode = 'plan' | 'game';
-
 /** What the page does with the form: both resolve to the path to go to. */
 export interface CreateHooks {
-	mode: CreateMode;
 	/** The number of games/lessons a new game may copy from (0 = nothing to copy). */
 	sourceCount: () => number;
 	/** A blank game is possible (not on an old lesson that is only a plan so far). */
@@ -50,8 +45,6 @@ let flow: CreateFlow = IDLE_FLOW;
 let newTitle = '';
 let copyTitle = '';
 let copySourceTitle = '';
-/** Who opened the form wants to hear when it is cancelled (the lesson picker steps back). */
-let onCancelled: (() => void) | null = null;
 
 export function configureCreate(next: CreateHooks): void {
 	hooks = next;
@@ -62,18 +55,15 @@ export function resetCreate(): void {
 	newTitle = '';
 	copyTitle = '';
 	copySourceTitle = '';
-	onCancelled = null;
 }
 
 export function picking(): boolean {
 	return isPicking(flow);
 }
 
-const isPlanMode = (): boolean => hooks?.mode === 'plan';
-
-/** Plan mode has nothing to choose between; game mode asks when there is something to copy. */
+/** It asks where the questions come from only when there is something to copy. */
 function copyable(): number {
-	return isPlanMode() ? 0 : (hooks?.sourceCount() ?? 0);
+	return hooks?.sourceCount() ?? 0;
 }
 
 /** The step on screen: with nothing yet the name form is open from the start. */
@@ -129,13 +119,11 @@ function go(move: FlowMove): void {
 
 // ---- entry points the page wires up ---------------------------------------------
 
-/** `cancelled`: what to do after "ביטול" instead of returning focus to the "+" button. */
-export function startCreate(cancelled?: () => void): void {
+export function startCreate(): void {
 	if (flow.step.kind !== 'idle') return;
-	onCancelled = cancelled ?? null;
 	// An old lesson that is only a plan so far cannot get a blank game (the plan doc may only
 	// be made by the server, from the lesson): the only way in is "questions from another game".
-	if (!isPlanMode() && !(hooks?.blankAllowed() ?? true)) {
+	if (!(hooks?.blankAllowed() ?? true)) {
 		go(choosePrevious(openCreate(flow, 1).flow));
 
 		return;
@@ -158,21 +146,6 @@ export function pickRow(id: string, title: string): void {
 }
 
 function cancel(): void {
-	// a plan's only form goes straight back to the button; a game's goes one step back
-	if (isPlanMode() && !flow.busy) {
-		const handBack = onCancelled;
-		// the typed name is dropped; nothing was written
-		resetCreate();
-		if (handBack) {
-			handBack();
-
-			return;
-		}
-		m.redraw.sync();
-		applyFocus({ kind: 'newButton' });
-
-		return;
-	}
 	go(back(flow, copyable()));
 }
 
@@ -202,7 +175,7 @@ async function submit(e: Event): Promise<void> {
 		resetCreate();
 		m.route.set(path);
 	} catch (err) {
-		captureException(err, { operation: `homeCreate.${hooks.mode}` });
+		captureException(err, { operation: 'homeCreate.game' });
 		flow = failSubmit(flow, failureOf(err));
 		m.redraw.sync();
 		applyFocus({ kind: 'input' });
@@ -229,16 +202,10 @@ function renderNameForm(kind: 'new' | 'copy', emptyState: boolean): m.Vnode {
 	const inputId = isCopy ? 'teacher-copy-title' : 'teacher-new-title';
 	const error = errorText(isCopy);
 	const busy = flow.busy;
-	const plan = isPlanMode();
 	const describedBy = [isCopy ? 'teacher-copy-help' : '', error ? 'create-error' : '']
 		.filter(Boolean)
 		.join(' ');
-	const labelKey = isCopy
-		? 'teacher.copy.title_label'
-		: plan
-			? 'teacher.new.title_label'
-			: 'game.title_label';
-	const placeholderKey = plan ? 'teacher.new.placeholder' : 'game.placeholder';
+	const labelKey = isCopy ? 'teacher.copy.title_label' : 'game.title_label';
 
 	return m(
 		'form.teacher-home__form',
@@ -248,7 +215,6 @@ function renderNameForm(kind: 'new' | 'copy', emptyState: boolean): m.Vnode {
 			onsubmit: (e: Event) => void submit(e),
 		},
 		[
-			emptyState && plan ? m('p.teacher-home__lead', t('teacher.home.empty')) : null,
 			isCopy ? renderCopyLead() : null,
 			m('label.teacher-home__label', { for: inputId }, t(labelKey)),
 			m('input.teacher-home__input', {
@@ -256,7 +222,7 @@ function renderNameForm(kind: 'new' | 'copy', emptyState: boolean): m.Vnode {
 				type: 'text',
 				value: isCopy ? copyTitle : newTitle,
 				maxlength: MAX_TITLE,
-				placeholder: isCopy ? undefined : t(placeholderKey),
+				placeholder: isCopy ? undefined : t('game.placeholder'),
 				disabled: busy,
 				'aria-invalid': flow.error === 'invalid' ? 'true' : undefined,
 				'aria-describedby': describedBy || undefined,

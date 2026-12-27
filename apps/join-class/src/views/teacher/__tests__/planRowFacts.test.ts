@@ -3,7 +3,8 @@ import type { ClassGame } from '@freedi/shared-types';
 import { emptySnapshot } from '@/lib/classroom/gameSnapshotEdit';
 import { needsSnapshot } from '@/lib/classroom/needsSnapshotEdit';
 import { goKeyOf } from '../LessonRow';
-import { planFactsOf, playableGameIdOf } from '../planRowFacts';
+import { isPlayable, planFactsOf } from '../planRowFacts';
+import { firstActivity } from '../startActivities';
 
 vi.mock('@/lib/firebase', () => ({}));
 
@@ -77,7 +78,7 @@ describe('the main button of a game row', () => {
 	});
 });
 
-describe('a plan card that offers "משחק עם כיתה" (Trello 40exOw54)', () => {
+describe('a plan card that offers "מתחילים משחק" (Trello 40exOw54)', () => {
 	const challenge = { key: 'q', text: 'איך נחלק את המגרש?', order: 0, classRole: 'challenge' };
 	const readyNeeds = (): ClassGame['snapshot'] => {
 		const base = needsSnapshot();
@@ -91,29 +92,37 @@ describe('a plan card that offers "משחק עם כיתה" (Trello 40exOw54)', (
 		};
 	};
 
-	it('offers the game of a ready needs plan', () => {
-		expect(playableGameIdOf('משחק', [game(readyNeeds())])).toBe('g');
-	});
-
-	it('offers nothing while a needs plan still lacks something', () => {
-		expect(playableGameIdOf('משחק', [game(needsSnapshot())])).toBeNull();
+	it('offers a ready needs plan, and not one that still lacks something', () => {
+		expect(isPlayable('משחק', [game(readyNeeds())])).toBe(true);
+		expect(isPlayable('משחק', [game(needsSnapshot())])).toBe(false);
 	});
 
 	it("offers today's game once its question to solve is written", () => {
 		const blank = { ...challenge, text: '  ' };
 
-		expect(playableGameIdOf('משחק', [game({ ...emptySnapshot(), questions: [challenge] })])).toBe(
-			'g',
-		);
-		expect(playableGameIdOf('משחק', [game({ ...emptySnapshot(), questions: [blank] })])).toBeNull();
-		expect(playableGameIdOf('משחק', [game(emptySnapshot())])).toBeNull();
+		expect(isPlayable('משחק', [game({ ...emptySnapshot(), questions: [challenge] })])).toBe(true);
+		expect(isPlayable('משחק', [game({ ...emptySnapshot(), questions: [blank] })])).toBe(false);
+		expect(isPlayable('משחק', [game(emptySnapshot())])).toBe(false);
 	});
 
-	it('offers nothing with several games, an archived one, or none read yet', () => {
-		const second = { ...game(readyNeeds()), gameId: 'g2' };
+	it('offers a plan with several activities when one of them is ready', () => {
+		const second = { ...game(needsSnapshot()), gameId: 'g2' };
 
-		expect(playableGameIdOf('משחק', [game(readyNeeds()), second])).toBeNull();
-		expect(playableGameIdOf('משחק', [game(readyNeeds(), 5)])).toBeNull();
-		expect(playableGameIdOf('משחק', undefined)).toBeNull();
+		expect(isPlayable('משחק', [second, game(readyNeeds())])).toBe(true);
+	});
+
+	it('does not offer an archived activity, and does not say before they are read', () => {
+		expect(isPlayable('משחק', [game(readyNeeds(), 5)])).toBe(false);
+		expect(isPlayable('משחק', undefined)).toBeNull();
+	});
+
+	it('opens on the activity asked for, else on the first that is ready', () => {
+		const unready = { ...game(needsSnapshot()), gameId: 'g1' };
+		const ready = { ...game(readyNeeds()), gameId: 'g2' };
+
+		expect(firstActivity('משחק', [unready, ready])?.gameId).toBe('g2');
+		expect(firstActivity('משחק', [unready, ready], 'g1')?.gameId).toBe('g1');
+		expect(firstActivity('משחק', [unready], 'gone')?.gameId).toBe('g1');
+		expect(firstActivity('משחק', [])).toBeNull();
 	});
 });

@@ -1,5 +1,7 @@
 # Class: the teacher's home, classes and the archive — IA spec
 
+> The order of the home (§18) is replaced by `join-class-start-from-plan.md` (2026-12-27).
+
 Status: implemented (branch feat/class-teacher-ux), 2026-12-16; home simplified 2026-12-17 (branch feat/class-teacher-home-simple), see §12, which wins over §4, §7 and §8 where they differ
 Supersedes: join-class-lesson-plan.md §5 "Home /t, in order", §8 "Open now"; join-class-add-lesson.md "Placement on /t"; join-class-remove-lessons.md §3 labels (the word "הסרה"/"Remove" becomes "ארכיון"/"Archive"; behaviour unchanged)
 Reads with: join-class-lesson-plan.md (objects), join-class-remove-lessons.md (§2 rules, §11 permanent delete), join-class-teacher-console.md

@@ -13,7 +13,6 @@ import { gamePathOf } from '@/lib/lessonLinks';
 import { chosenOptionId, resolveClass } from './classChoice';
 import {
 	changeStudents,
-	closeClassForm,
 	focusClassField,
 	formOptions,
 	formState,
@@ -238,21 +237,6 @@ function renderClassesError(): m.Children {
 	]);
 }
 
-function cancelButton(onBack?: () => void): m.Vnode {
-	return m(
-		'button.btn.btn--tertiary',
-		{
-			type: 'button',
-			disabled: formState().busy,
-			onclick: () => {
-				closeClassForm();
-				onBack?.();
-			},
-		},
-		t('teacher.new.cancel'),
-	);
-}
-
 /** The plan lacks something: the form says what, with a way to each, instead of a start that cannot work. */
 function renderRefusal(attrs: ClassFormAttrs, state: PlanState): m.Vnode {
 	const { planId, gameId } = attrs;
@@ -272,7 +256,6 @@ function renderRefusal(attrs: ClassFormAttrs, state: PlanState): m.Vnode {
 				},
 				t('classPlan.continue'),
 			),
-			cancelButton(attrs.onBack),
 		]),
 	]);
 }
@@ -292,17 +275,9 @@ function startHint(game: GameToStart | null): string {
 	return `${code} ${t('teacher.lesson.clock_hint', { button: t('needs.bar.start') })}`;
 }
 
-/** Opened from a button far away: bring it into view. */
-function scrollToForm(dom: Element): void {
-	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	dom.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
-}
-
 export interface ClassFormAttrs {
 	planId: string;
 	gameId: string;
-	/** Called after the form closes by "ביטול": the caller steps back to what it showed before. */
-	onBack?: () => void;
 }
 
 export const ClassForm: m.Component<ClassFormAttrs> = {
@@ -321,7 +296,6 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 				novalidate: true,
 				'aria-labelledby': 'class-form-title',
 				'aria-busy': busy ? 'true' : undefined,
-				oncreate: (vn: m.VnodeDOM) => scrollToForm(vn.dom),
 				onsubmit: (e: Event) => {
 					e.preventDefault();
 					void submitClassForm(planId, gameId);
@@ -343,7 +317,6 @@ export const ClassForm: m.Component<ClassFormAttrs> = {
 						},
 						startWords(),
 					),
-					cancelButton(attrs.onBack),
 				]),
 				m('p.class-form__help', startHint(game)),
 				renderFailure(failure),

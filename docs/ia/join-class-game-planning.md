@@ -1,5 +1,7 @@
 # Class: Game planning ("תכנון משחק") and games ("משחקים") for the teacher — IA spec
 
+> How a plan starts a game (§4, decision 4) is replaced by `join-class-start-from-plan.md` (2026-12-27).
+
 Status: draft
 Date: 2026-12-21
 Supersedes: `join-class-teacher-home.md` §12 hierarchy lines "תוכניות המשחק" and "ארכיון" on `/t` (they move, §4); `join-class-lesson-settings.md` §4 only where a game kind changes the list of parts (§2.4). Nothing else.

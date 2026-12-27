@@ -5,7 +5,7 @@ const planning: Record<string, string> = {
 	'teacher.nav.aria': 'Spiele und Planung',
 	'teacher.nav.planning': 'Spiel planen',
 	'teacher.home.no_plans': 'Ihr habt noch kein Spiel geplant. Fangt mit der Planung an.',
-	'classPlan.new': 'Neues Spiel',
+	'classPlan.new': 'Neuer Spielplan',
 	'classPlan.kind.classic': 'Erkunden und abstimmen',
 	'classPlan.kind.needs': 'Bedürfnisse der Schüler',
 	'classPlan.kind.chosen': 'Gewählt',
@@ -71,9 +71,17 @@ const planning: Record<string, string> = {
 	'plan.steps.name.results': 'Ergebnisse',
 	'plan.finish': 'Speichern und fertig',
 	'teacher.row.results': 'Zu den Ergebnissen',
-	'teacher.home.heading': 'Welches Spiel spielen wir heute?',
-	'teacher.home.sub':
-		'Hier sind alle eure Spiele mit den Klassen. Kehrt zu einem Spiel zurück, seht Ergebnisse an oder beginnt ein neues.',
+	'teacher.home.start': 'Ein neues Spiel starten',
+	'teacher.home.all_plans': 'Alle Spielpläne ({{n}})',
+	'classPlan.finish': 'Planung abschließen',
+	'teacher.start.steps': 'Schritte zum Start',
+	'teacher.start.step_plan': 'Spielplan',
+	'teacher.start.step_class': 'Klasse',
+	'teacher.start.step_code': 'Code für die Klasse',
+	'teacher.start.not_found':
+		'Diesen Spielplan haben wir nicht gefunden. Vielleicht ist er im Archiv.',
+	'teacher.home.heading': 'Was spielen wir heute?',
+	'teacher.home.sub': 'Spielplan wählen, Klasse wählen und der Klasse den Code zeigen.',
 	'teacher.home.stopped_at': 'Ihr habt bei Schritt {{n}} von {{total}} angehalten',
 	'teacher.home.saved_note': 'Was die Schüler geschrieben haben, ist gespeichert',
 	'teacher.home.all': 'Alle Spiele ({{n}})',
@@ -96,7 +104,7 @@ const planning: Record<string, string> = {
 	'classPlan.heading': 'Ein Spiel planen',
 	'classPlan.sub':
 		'Ein paar kurze Fragen, und das Spiel ist fertig. Ihr könnt es mit jeder Klasse spielen, so oft ihr wollt.',
-	'classPlan.list_title': 'Von mir geplante Spiele',
+	'classPlan.list_title': 'Meine Spielpläne',
 	'classPlan.played_none': 'Noch nicht gespielt',
 	'classPlan.played_one': 'Einmal gespielt',
 	'classPlan.played': '{{n}}-mal gespielt',
@@ -114,9 +122,10 @@ const planning: Record<string, string> = {
 	'teacher.lesson.students_fewer': 'Ein Schüler weniger',
 	'teacher.lesson.groups': 'Etwa {{n}} Gruppen zu {{size}}',
 	'teacher.lesson.groups_one': 'Eine Gruppe zu {{size}}',
-	'teacher.lesson.open': 'Spiel öffnen',
-	'teacher.lesson.open_for': 'Spiel für {{class}} öffnen',
-	'teacher.lesson.code_hint': 'Ein Code und ein QR zum Mitmachen erscheinen.',
+	'teacher.lesson.open': 'Weiter: Code für die Klasse',
+	'teacher.lesson.open_for': 'Weiter: Code für {{class}}',
+	'teacher.lesson.code_hint':
+		'Auf dem nächsten Bildschirm erscheinen ein Code und ein QR zum Mitmachen.',
 	'teacher.lesson.clock_hint': 'Die Uhr startet erst, wenn ihr „{{button}}“ drückt.',
 };
 

@@ -120,7 +120,7 @@
   color: var(--error, var(--terra-700));
 }
 
-// ---- teacher home: section heads and the "+ שיעור עם כיתה" picker -------------------
+// ---- teacher home: section heads -------------------
 .teacher-home__section-head {
   display: flex;
   flex-wrap: wrap;
@@ -131,48 +131,4 @@
   > .teacher-home__section-title {
     margin-block-end: var(--space-sm);
   }
-}
-
-.lesson-picker__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lesson-picker__option {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  inline-size: 100%;
-  block-size: 100%;
-  min-block-size: var(--touch-target);
-  padding: 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 22px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-ring-color);
-    outline-offset: 2px;
-  }
-}
-
-.lesson-picker__name {
-  padding: 2px 6px 6px;
-  font-size: 1.125rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.lesson-picker__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
 }

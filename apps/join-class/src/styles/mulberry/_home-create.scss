@@ -1,7 +1,6 @@
 // =============================================================================
 // Mulberry: the create flows of the teacher home and the plan screen. The name
-// form of a new lesson plan or game, "a lesson with a class" (pick a plan, a
-// game, a class) and the inline class form. One white card, one step at a time.
+// form of a new activity and the class form. One white card, one step at a time.
 // =============================================================================
 
 @use '../look-scope' as *;
@@ -16,7 +15,6 @@
   box-shadow: var(--mul-card-shadow);
 }
 
-#{$mulberry} #picker-lead,
 #{$mulberry} .class-form--refused .class-form__lead {
   @include display(1.5rem, 700, 1.25);
 }
@@ -30,7 +28,6 @@
 }
 
 #{$mulberry} .teacher-home__form-actions,
-#{$mulberry} .lesson-picker__actions,
 #{$mulberry} .class-form__actions {
   align-items: center;
   gap: 12px;
@@ -38,22 +35,6 @@
 
 #{$mulberry} .teacher-home__choices {
   gap: 12px;
-}
-
-// The picker's options: the games' own covers and names.
-#{$mulberry} .lesson-picker__option {
-  border: 0;
-  background: var(--mul-panel);
-  color: var(--mul-ink);
-  transition: background-color 0.2s ease;
-}
-
-#{$mulberry} .lesson-picker__option:hover:not(:disabled) {
-  background: var(--mul-primary-tint);
-}
-
-#{$mulberry} .lesson-picker__name {
-  @include display(1.25rem, 600, 1.25);
 }
 
 @media (hover: hover) {

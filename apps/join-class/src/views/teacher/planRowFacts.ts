@@ -46,19 +46,19 @@ function hasChallenge(game: ClassGame): boolean {
 	);
 }
 
-/**
- * The game a plan card may start with a class (Trello 40exOw54), or null: a plan with one game that
- * is ready to play. A plan that is not ready shows only "עריכה" (Tal, 2026-12-22: hide, not grey).
- * With several games the plan's own page says which one, so the card offers none.
- */
-export function playableGameIdOf(
-	title: string,
-	games: readonly ClassGame[] | undefined,
-): string | null {
-	const facts = planFactsOf(title, games);
-	if (!facts || facts.gameCount !== 1) return null;
-	if (facts.state) return facts.state.ready ? facts.gameId : null;
-	const game = (games ?? []).find((g) => g.gameId === facts.gameId);
+/** A needs game that lacks nothing, or today's game with its question to solve written. */
+export function canPlay(title: string, game: ClassGame): boolean {
+	const state = planStateOf(title, game.snapshot);
 
-	return game && hasChallenge(game) ? facts.gameId : null;
+	return state.applies ? state.ready : hasChallenge(game);
+}
+
+/**
+ * Whether a plan can start a game with a class: one of its activities is ready (with several, the
+ * start page asks which). Null until its activities are read.
+ */
+export function isPlayable(title: string, games: readonly ClassGame[] | undefined): boolean | null {
+	if (!games) return null;
+
+	return games.some((game) => typeof game.removedAt !== 'number' && canPlay(title, game));
 }

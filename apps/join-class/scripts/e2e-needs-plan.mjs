@@ -156,7 +156,7 @@ async function plan(viewport, mobile, tag) {
 		(await page.locator('[data-action="continue-plan"]').count()) === 1 &&
 			(await page.locator('[data-action="play-plan"]').count()) === 0,
 	);
-	await page.goto(`${BASE}/t?start=${planId}&game=${gameId}`, { waitUntil: 'domcontentloaded' });
+	await page.goto(`${BASE}/t/start/${planId}?game=${gameId}`, { waitUntil: 'domcontentloaded' });
 	await page.locator('[data-testid="start-refused"]').waitFor();
 	const gaps = page.locator('[data-testid="start-refused"] .plan-state__link');
 	const refusedLinks = await gaps.allInnerTexts();

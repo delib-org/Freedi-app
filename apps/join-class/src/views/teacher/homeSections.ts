@@ -3,7 +3,7 @@ import { ALL_GAMES_PATH } from '@/lib/allGames';
 import { t } from '@/lib/i18n';
 import { classPathOf } from '@/lib/lessonLinks';
 import type { ClassLessonEntry } from '@/lib/joinSubscriptions';
-import { FILTER_NO_CLASS } from '@/lib/planTree';
+import { FILTER_NO_CLASS, type PlanRow } from '@/lib/planTree';
 import {
 	classGroups,
 	hasRealClass,
@@ -13,15 +13,64 @@ import {
 } from '@/lib/teacherHomeLists';
 import { canOpenClasses, deskClasses, renderNewClassButton, renderNewClassForm } from './ClassDesk';
 import { classCardsOf } from './classDeskLogic';
-import { renderGameCard } from './GameCard';
+import { iconLabel } from './ConsoleIcon';
+import { renderLessonRow } from './LessonRow';
+import { isPlayable } from './planRowFacts';
+import { gamesOfPlan } from './planGamesCache';
+import { renderStartCard } from './StartCard';
+import { PLANNING_PATH } from './TeacherDoors';
 
 /**
- * The lists of the teacher's home (docs/ia/join-class-teacher-home.md 4, 12): the games as cards,
- * and the classes as pills. Each is a section with a real heading, drawn only when it has
+ * The lists of the teacher's home (docs/ia/join-class-start-from-plan.md): the game plans to start
+ * from as cards, the games as rows, and the classes as pills. Each is a section with a real heading, drawn only when it has
  * something to show; a card or a pill is one link, with the card's other actions above it.
  */
 
-/** The cards of the home's games, with the way to all of them (`total`) when some are not here. */
+/** At most this many plans on the home; the rest are in "תכנון משחק". */
+export const START_PLANS_MAX = 6;
+
+/** The ready plans first; the order inside each part is kept. */
+export function startOrder(rows: readonly PlanRow[]): PlanRow[] {
+	const unfinished = (row: PlanRow): boolean =>
+		isPlayable(row.title, gamesOfPlan(row.planId)) === false;
+
+	return [...rows.filter((row) => !unfinished(row)), ...rows.filter(unfinished)];
+}
+
+/** "מתחילים משחק חדש": what she planned, each with the one button that starts it. */
+export function renderStartPlans(rows: readonly PlanRow[], classId?: string): m.Vnode {
+	return m('section.teacher-home__start', { 'aria-labelledby': 'start-title' }, [
+		m('.teacher-home__section-head', [
+			m('h2.teacher-home__section-title', { id: 'start-title' }, t('teacher.home.start')),
+			m('.teacher-home__section-links', [
+				rows.length > START_PLANS_MAX
+					? m(
+							m.route.Link,
+							{ class: 'btn btn--tertiary', href: PLANNING_PATH, 'data-action': 'all-plans' },
+							t('teacher.home.all_plans', { n: rows.length }),
+						)
+					: null,
+				m(
+					m.route.Link,
+					{
+						class: 'btn btn--tertiary btn--icon',
+						href: `${PLANNING_PATH}?new=1`,
+						'data-action': 'go-planning',
+					},
+					iconLabel('plus', t('classPlan.new')),
+				),
+			]),
+		]),
+		m(
+			'ul.plan-rows.start-plans',
+			startOrder(rows)
+				.slice(0, START_PLANS_MAX)
+				.map((row) => renderStartCard(row, gamesOfPlan(row.planId), classId)),
+		),
+	]);
+}
+
+/** The rows of the home's games, with the way to all of them (`total`) when some are not here. */
 export function renderGames(
 	games: HomeGames<ClassLessonEntry>,
 	now: number,
@@ -43,8 +92,12 @@ export function renderGames(
 		]),
 		games.cards.length > 0
 			? m(
-					'ul.game-cards',
-					games.cards.map((l) => renderGameCard(l, { current: isCurrent(l, now) })),
+					'ul.teacher-home__list.lesson-list',
+					games.cards.map((l) => {
+						const current = isCurrent(l, now);
+
+						return renderLessonRow(l, { current, marker: current ? 'open-now' : 'recent' });
+					}),
 				)
 			: m('p.teacher-home__empty', t('teacher.home.no_more')),
 	]);

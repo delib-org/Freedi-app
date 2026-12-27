@@ -192,10 +192,10 @@ describe('the end of the editor', () => {
 		await settle();
 	};
 
-	it('of a ready plan leads to "משחקים" with the class form open for it', async () => {
+	it('of a ready plan leads to the start page, whose way back is planning', async () => {
 		draw(ready);
 		await press('play-plan');
-		expect(m.route.set).toHaveBeenCalledWith('/t?start=p1&game=g1');
+		expect(m.route.set).toHaveBeenCalledWith('/t/start/p1?game=g1&from=planning');
 	});
 
 	it('stays when something could not be saved', async () => {

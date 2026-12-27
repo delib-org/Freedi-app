@@ -161,7 +161,6 @@ export const PlanOverview: m.Component = {
 		setFollowLessonLanguage(false);
 		reset();
 		configureCreate({
-			mode: 'game',
 			sourceCount: () => activeGames(games).length,
 			blankAllowed: () => true,
 			createNew: (title) => createBlankActivity(planId, title, games),

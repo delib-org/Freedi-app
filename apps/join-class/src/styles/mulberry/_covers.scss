@@ -35,6 +35,11 @@
 	padding-inline-end: 100px;
 }
 
+// No tools on the home's cards: the shapes stand in the middle.
+#{$mulberry} .start-plans .plan-row .game-cover {
+	padding-inline-end: 0;
+}
+
 @media (max-width: 1199px) {
 	#{$mulberry} .plan-row .game-cover {
 		--shape: 38px;
