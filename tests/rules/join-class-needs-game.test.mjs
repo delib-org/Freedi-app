@@ -216,6 +216,23 @@ describe('join-class needs game rules', () => {
 		await denied(updateDoc(proposal(S1), draft(S1)));
 	});
 
+	it('earlier versions of a draft: the pen holder keeps them, bounded like the draft', async () => {
+		await setGame({ stepIndex: 3 });
+		const full = Array.from({ length: 15 }, () => 'x'.repeat(600));
+		for (const history of [[], ['', 'Half a plan'], full]) {
+			await assertSucceeds(updateDoc(proposal(S1), draft(S1, 'ok', { history })));
+		}
+		for (const history of [[...full, 'x'], ['x'.repeat(601)], [...full.slice(1), 'x'.repeat(601)], [5], [{ a: 1 }], 'x']) {
+			await denied(updateDoc(proposal(S1), draft(S1, 'ok', { history })));
+		}
+		for (const uid of [S2, S3, TEACHER]) {
+			await denied(updateDoc(proposal(uid), draft(uid, 'ok', { history: ['x'] })));
+		}
+		await denied(updateDoc(proposal(S2), { history: [] }));
+		await assertSucceeds(getDoc(proposal(S2)));
+		await denied(getDoc(proposal(S3)));
+	});
+
 	it('a comparison: the owner places while the class compares, and nothing else', async () => {
 		const mine = doc(as(S1), 'classComparisons', ownId(S1));
 		await assertSucceeds(updateDoc(mine, { placements: { n1: 'k1' }, doneAt: T0 }));

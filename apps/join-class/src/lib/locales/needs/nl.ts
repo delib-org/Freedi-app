@@ -79,6 +79,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'Niet verstuurd: sommige woorden kunnen kwetsen. Schrijf de behoefte met andere woorden.',
 	'needs.write.failed': 'Niet verstuurd. Probeer het opnieuw',
+	'needs.undo': 'Ongedaan maken',
 	'needs.preparing.title': 'We maken de behoeften van de klas klaar',
 	'needs.preparing.teacher': 'We bekijken de behoeften van de klas met de leerkracht',
 	'needs.pick.lead':
@@ -106,6 +107,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Voorstel controleren',
 	'needs.ours.checking': 'Controleren…',
 	'needs.ours.check_failed': 'Controleren lukte niet. Je kunt zonder controle versturen',
+	'needs.ours.check_no_answer': 'Er kwam geen antwoord. Probeer het opnieuw',
 	'needs.ours.answers': 'Beantwoordt {{n}} van de {{total}} behoeften',
 	'needs.ours.stale': 'De tekst is veranderd. Controleer opnieuw',
 	'needs.ours.send': 'Ons voorstel versturen',

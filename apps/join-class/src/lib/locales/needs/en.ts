@@ -78,6 +78,7 @@ const words: Record<string, string> = {
 	'needs.write.retrying': 'Your sentence is safe on this phone. Sending again',
 	'needs.write.refused': 'Not sent: some of these words may hurt. Write the need in other words.',
 	'needs.write.failed': 'Not sent. Try again',
+	'needs.undo': 'Undo',
 	'needs.preparing.title': "Preparing the class's needs",
 	'needs.preparing.teacher': "Checking the class's needs with the teacher",
 	'needs.pick.lead':
@@ -105,6 +106,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Check the proposal',
 	'needs.ours.checking': 'Checking…',
 	'needs.ours.check_failed': 'We could not check. You can send without a check',
+	'needs.ours.check_no_answer': 'No answer came. Try again',
 	'needs.ours.answers': 'Answers {{n}} of {{total}} needs',
 	'needs.ours.stale': 'The text changed. Check again',
 	'needs.ours.send': 'Send our proposal',

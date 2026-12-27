@@ -77,6 +77,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'فرستاده نشد: بعضی کلمه‌ها ممکن است آزاردهنده باشند. نیاز را با کلمه‌های دیگر بنویس.',
 	'needs.write.failed': 'فرستاده نشد. دوباره تلاش کن',
+	'needs.undo': 'واگرد',
 	'needs.preparing.title': 'نیازهای کلاس را آماده می‌کنیم',
 	'needs.preparing.teacher': 'نیازهای کلاس را با معلم بررسی می‌کنیم',
 	'needs.pick.lead':
@@ -104,6 +105,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'بررسی پیشنهاد',
 	'needs.ours.checking': 'در حال بررسی…',
 	'needs.ours.check_failed': 'نتوانستیم بررسی کنیم. می‌توانید بدون بررسی بفرستید',
+	'needs.ours.check_no_answer': 'پاسخی نرسید. دوباره امتحان کنید',
 	'needs.ours.answers': 'به {{n}} از {{total}} نیاز پاسخ می‌دهد',
 	'needs.ours.stale': 'متن تغییر کرد. دوباره بررسی کنید',
 	'needs.ours.send': 'فرستادن پیشنهاد ما',

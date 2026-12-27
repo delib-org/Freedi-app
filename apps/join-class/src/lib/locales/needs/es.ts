@@ -78,6 +78,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'No se envió: hay palabras que pueden herir. Escribe la necesidad con otras palabras.',
 	'needs.write.failed': 'No se envió. Inténtalo otra vez',
+	'needs.undo': 'Deshacer',
 	'needs.preparing.title': 'Preparamos las necesidades de la clase',
 	'needs.preparing.teacher': 'Revisamos las necesidades de la clase con el docente',
 	'needs.pick.lead':
@@ -105,6 +106,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Revisar la propuesta',
 	'needs.ours.checking': 'Revisando…',
 	'needs.ours.check_failed': 'No pudimos revisarla. Podéis enviarla sin revisión',
+	'needs.ours.check_no_answer': 'No llegó respuesta. Inténtenlo de nuevo',
 	'needs.ours.answers': 'Responde a {{n}} de {{total}} necesidades',
 	'needs.ours.stale': 'El texto cambió. Revisadla otra vez',
 	'needs.ours.send': 'Enviar nuestra propuesta',
