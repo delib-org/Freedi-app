@@ -1091,6 +1091,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Who wrote a group's own question. The group reads the text on its table, never the writer.
+    match /classOwnQuestions/{questionId} {
+      allow get, list: if request.auth != null && resource != null && needsLessonAdmin(resource.data.mainId);
+      allow write: if false;
+    }
+
     // The three needs a student picked. `late` is the server's.
     match /classNeedChoices/{docId} {
       function needChoiceOk(d) {

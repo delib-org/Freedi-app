@@ -59,7 +59,20 @@ function renderHandle(q: Statement, ids: string[], position: number): m.Vnode {
 	);
 }
 
-export function renderGuidingCard(q: Statement, index: number, ids: string[]): m.Vnode {
+/** A needs game's questions wrap, so that a phone shows all of a question. */
+const WRAPPED_ROWS = 2;
+
+export interface GuidingCardOptions {
+	/** A needs game has no tips: one that a copied question carries is kept, and not shown. */
+	noHint?: boolean;
+}
+
+export function renderGuidingCard(
+	q: Statement,
+	index: number,
+	ids: string[],
+	{ noHint = false }: GuidingCardOptions = {},
+): m.Vnode {
 	const id = q.statementId;
 	const textKey = `${id}:text`;
 	const hintKey = `${id}:hint`;
@@ -91,20 +104,23 @@ export function renderGuidingCard(q: Statement, index: number, ids: string[]): m
 					placeholder: t('plan.question.placeholder'),
 					max: MAX_QUESTION_LENGTH,
 					className: 'plan-card__text',
+					rows: noHint ? WRAPPED_ROWS : undefined,
 					onValue: (v) => onInput(textKey, v, MAX_QUESTION_LENGTH),
 					onCommit: () => commitQuestionText(id, q.statement),
 					onEnter: enterAddsNext(() => commitQuestionText(id, q.statement)),
 				}),
-				field({
-					key: hintKey,
-					label: `${t('plan.question.label', { n: index + 1 })}: ${t('plan.hint.label')}`,
-					value: fieldValue(hintKey, hintOf(q)),
-					placeholder: t('plan.hint.placeholder'),
-					max: MAX_HINT_LENGTH,
-					className: 'plan-card__hint',
-					onValue: (v) => onInput(hintKey, v, MAX_HINT_LENGTH),
-					onCommit: () => commitQuestionHint(id, hintOf(q)),
-				}),
+				noHint
+					? null
+					: field({
+							key: hintKey,
+							label: `${t('plan.question.label', { n: index + 1 })}: ${t('plan.hint.label')}`,
+							value: fieldValue(hintKey, hintOf(q)),
+							placeholder: t('plan.hint.placeholder'),
+							max: MAX_HINT_LENGTH,
+							className: 'plan-card__hint',
+							onValue: (v) => onInput(hintKey, v, MAX_HINT_LENGTH),
+							onCommit: () => commitQuestionHint(id, hintOf(q)),
+						}),
 				fieldError(textKey),
 				fieldError(hintKey),
 				fieldError(`${id}:del`),

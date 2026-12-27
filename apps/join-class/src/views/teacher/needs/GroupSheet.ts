@@ -8,6 +8,7 @@ import { groupName, membersOf } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { Sheet, sheetClose, sheetTitle } from './Sheet';
+import { hideQuestionButton, questionLine } from './groupQuestion';
 import { freePen, hideLabelKey, hideProposal, isChangingGroups, moveToGroup } from './gameActions';
 
 /**
@@ -106,6 +107,17 @@ export function hideButton({ mainId }: ClassNeedsGame, { tableId }: Pick<ClassTa
 	);
 }
 
+/** What the group talks about: the same words as on its card, so nothing a student wrote. */
+function questionRow(game: ClassNeedsGame, table: ClassTable): m.Children {
+	const line = questionLine(game, table);
+	if (!line) return null;
+
+	return m('p.needs-sheet__question', { 'data-testid': 'sheet-question' }, [
+		m('strong', `${t('turn.question_label')}: `),
+		m('span', { dir: 'auto' }, line),
+	]);
+}
+
 function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefined): m.Children {
 	const ended = game.status === 'ended';
 	const students = rosterStudents(classState.roster);
@@ -133,6 +145,8 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 					(uid) => void moveToGroup(game.mainId, uid, table.tableId),
 				)
 			: null,
+		table ? questionRow(game, table) : null,
+		table && !ended ? hideQuestionButton(game, table) : null,
 		table && !ended ? hideButton(game, table) : null,
 		sheetClose(onClose),
 	];

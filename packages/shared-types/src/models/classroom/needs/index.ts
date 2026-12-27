@@ -3,6 +3,8 @@ export * from './gamePlan';
 export * from './buildPlan';
 export * from './classNeed';
 export * from './proposalBody';
+export * from './groupQuestion';
+export * from './guiding';
 export * from './clock';
 export * from './pen';
 export * from './speaking';

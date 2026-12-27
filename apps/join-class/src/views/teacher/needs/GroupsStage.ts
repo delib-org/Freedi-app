@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { NEEDS_PART, NEEDS_STEP_KEY } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_STEP_KEY, guidingRoundOf } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable } from '@freedi/shared-types';
 import '@/styles/needs/groups.scss';
 import { everyChange } from '@/components/needs/tick';
@@ -12,10 +12,11 @@ import { partAt, stepAt } from '@/lib/needs/gameState';
 import { byPriority } from '@/lib/needs/priority';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import { roundView } from '@/lib/needs/speakerView';
+import { questionLine } from './groupQuestion';
 import type { StageAttrs } from './stages';
 
 /**
- * Steps 4, 5 and 7 on the stage: every group with its name, its table and its people. Names
+ * Steps 4, 5 and 7 and the investigation questions on the stage: every group with its name, its table and its people. Names
  * only, never who stands where. While the groups talk, each card shows whose minute it is.
  */
 
@@ -38,6 +39,7 @@ function groupCard(
 	onGroup: StageAttrs['onGroup'],
 ): m.Vnode {
 	const speaker = speakerOf(game, table);
+	const question = questionLine(game, table);
 
 	return m(
 		'li',
@@ -60,6 +62,7 @@ function groupCard(
 						),
 					),
 				),
+				question ? m('span.needs-groups__question', { dir: 'auto' }, question) : null,
 			],
 		),
 	);
@@ -83,10 +86,26 @@ function priorities(game: ClassNeedsGame): m.Children {
 	]);
 }
 
+function guidingHeading(game: ClassNeedsGame): m.Children {
+	const now = guidingRoundOf(game);
+	if (!now) return null;
+	const round = now.max > 1 ? t('needs.questions.round', { n: now.round + 1, max: now.max }) : null;
+	const line = now.choosing ? round : t('needs.stage.speaking');
+
+	return m('.needs-groups-heading', [
+		m(
+			'p.needs-question',
+			t(now.choosing ? 'needs.stage.choose_question' : 'needs.stage.group_questions'),
+		),
+		line ? m('p.needs-line', line) : null,
+	]);
+}
+
 /** Two lines at most: what the class is asked, and how the step goes. */
 function heading({ game }: StageAttrs): m.Children {
 	const key = stepAt(game)?.key;
 	if (key === NEEDS_STEP_KEY.tables) return m('p.needs-line', t('needs.stage.groups_note'));
+	if (key === NEEDS_STEP_KEY.guiding) return guidingHeading(game);
 	const question = key === NEEDS_STEP_KEY.needs ? 'talk_question' : 'ideas_question';
 
 	return m('.needs-groups-heading', [

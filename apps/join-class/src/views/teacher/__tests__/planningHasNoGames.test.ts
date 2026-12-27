@@ -211,6 +211,16 @@ describe('the end of the editor', () => {
 		expect(root.querySelector('[data-action="continue-plan"]')).not.toBeNull();
 	});
 
+	it.each([
+		['ready', ready, 'play-plan'],
+		['lacking', planStateOf('המגרש', newSnapshotOf(PLAN_KIND.needs, 'he')), 'continue-plan'],
+	])('of a %s plan has one gold button, "סיום ושמירה"', (_, state, beside) => {
+		draw(state);
+		const gold = [...root.querySelectorAll<HTMLElement>('.btn--gold')];
+		expect(gold.map((button) => button.dataset.action)).toEqual(['finish-plan']);
+		expect(root.querySelector(`[data-action="${beside}"]`)?.className).toContain('btn--secondary');
+	});
+
 	it('of an archived plan offers no game', () => {
 		draw(ready, true);
 		expect(root.querySelector('[data-action="play-plan"]')).toBeNull();

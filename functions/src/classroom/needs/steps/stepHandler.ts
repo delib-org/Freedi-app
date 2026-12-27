@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { ClassNeedsGame, NeedsRefusal } from '@freedi/shared-types';
+import type { ClassNeedsGame, NeedsRefusal, PlanPosition } from '@freedi/shared-types';
 import type { GameChange } from '../engine/gameRef';
 
 /** What a step may read when the engine asks it something. */
@@ -25,7 +25,7 @@ export interface StepHandler {
 	/** The part a class that comes from another step lands on, when it is not the first one. */
 	landsOn?(game: ClassNeedsGame): string | null;
 	/** What else the game doc becomes when a part opens. Written with the move itself. */
-	opens?(game: ClassNeedsGame, partKey: string): GameChange;
+	opens?(game: ClassNeedsGame, partKey: string, to: PlanPosition): GameChange;
 	/** Timed parts that also have server work. Parts that last until the work ends need no mention. */
 	worksDuring?: readonly string[];
 	work?(ctx: StepContext, partKey: string): Promise<WorkOutcome>;

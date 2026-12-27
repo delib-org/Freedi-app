@@ -22,6 +22,7 @@ const GAP_LABEL: Record<ReadinessGapKey, string> = {
 	sideAClaim: 'plan.details.claim_a',
 	sideBClaim: 'plan.details.claim_b',
 	video1: 'plan.gap.video1',
+	guidingQuestions: 'plan.gap.questions',
 };
 
 export function gapLinesOf(gaps: readonly ReadinessGapKey[]): GapLine[] {

@@ -1,4 +1,5 @@
 import {
+	NEEDS_PART,
 	NEEDS_STEP_KEY,
 	PLAN_FIT_MAX_MINUTES,
 	PLAN_FIT_MIN_MINUTES,
@@ -15,25 +16,28 @@ import type { ClassGameSnapshot } from '@freedi/shared-types';
 
 const SECONDS_PER_MINUTE = 60;
 
-/** The two steps made of a speaking round and a writing time. */
+/** The steps with a speaking round, where every student gets the same time. */
 export const ROUND_STEP_KEYS: readonly string[] = [
+	NEEDS_STEP_KEY.guiding,
 	NEEDS_STEP_KEY.needs,
 	NEEDS_STEP_KEY.groupProposal,
 ];
 
 export interface StepRow {
 	key: string;
-	/** 1..9, the number the teacher sees. */
+	/** From 1, the number the teacher sees. */
 	number: number;
 	/** Whole step, in seconds, as the class will spend it. */
 	seconds: number;
 	/** Round steps only: the speaking round (group size x each one's time), computed. */
 	roundSeconds?: number;
-	/** Round steps only: the writing time, typed. */
+	/** The investigation questions only: the time to choose one, in each round, typed. */
+	askSeconds?: number;
+	/** The two round steps where the class writes: the writing time, typed. */
 	writeSeconds?: number;
 	/** What the teacher typed for this step, if anything. */
 	note: string;
-	/** The step's own length is typed by her (every step but the two round ones). */
+	/** The step's own length is typed by her (every step without a speaking round). */
 	lengthEditable: boolean;
 }
 
@@ -60,9 +64,11 @@ export function stepRowsOf(snapshot: ClassGameSnapshot): StepRow[] {
 			lengthEditable: !ROUND_STEP_KEYS.includes(step.key),
 		};
 		if (ROUND_STEP_KEYS.includes(step.key)) {
-			const round = step.parts.find((part) => part.key === 'round')?.seconds ?? 0;
-			base.roundSeconds = round;
-			base.writeSeconds = total - round;
+			const secondsOf = (key: string): number | undefined =>
+				step.parts.find((part) => part.key === key)?.seconds;
+			base.roundSeconds = secondsOf(NEEDS_PART.round) ?? 0;
+			base.askSeconds = secondsOf(NEEDS_PART.ask);
+			base.writeSeconds = secondsOf(NEEDS_PART.write);
 		}
 
 		return base;
@@ -109,9 +115,9 @@ export interface TimeRange {
 	by: number;
 }
 
-/** How long each student speaks, the same in the two round steps. */
+/** How long each student speaks, the same in every speaking round. */
 export const SPEAK_RANGE: TimeRange = { min: 30, max: 180, by: 15 };
-/** The length of a step, and the writing time of the two round steps. */
+/** The length of a step, the writing time, and the time to choose a question. */
 export const LENGTH_RANGE: TimeRange = { min: 30, max: 15 * SECONDS_PER_MINUTE, by: 30 };
 
 /** The time after one press: the next round value in that direction, inside the range. */

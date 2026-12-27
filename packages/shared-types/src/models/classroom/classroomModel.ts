@@ -13,6 +13,7 @@ import {
 	record,
 	string,
 } from 'valibot';
+import { TableGuidingSchema } from './needs/groupQuestion';
 
 /**
  * join-class (hybrid physical-digital lesson): data model.
@@ -134,6 +135,8 @@ export const ClassTableSchema = object({
 	nameIndex: optional(number()),
 	/** Needs game: when a member was seated after the deal (ms), by uid. They speak after those who were there. Server-written. */
 	seatedAt: optional(record(string(), number())),
+	/** Needs game: the questions this group chose to talk about. Server-written. */
+	guiding: optional(TableGuidingSchema),
 	memberUids: array(string()),
 	noDeviceMembers: array(NoDeviceMemberSchema),
 	step: TableStepSchema,
@@ -328,9 +331,10 @@ export const CLASS_LANGUAGE_FLAGS_KEPT = 3;
 /** IA 24.4: how long a flag (and the attempted text in it) lives, in days (Firestore TTL on `expireAt`). */
 export const CLASS_LANGUAGE_FLAG_TTL_DAYS = 30;
 
-/** What a refused attempt was: a proposal (new or edited), a reply, or a need. */
-export const ClassLanguageFlagKindSchema = picklist(['proposal', 'reply', 'need']);
-export type ClassLanguageFlagKind = InferOutput<typeof ClassLanguageFlagKindSchema>;
+/** What a refused attempt was: a proposal (new or edited), a reply, a need, or a group's own question. */
+export type ClassLanguageFlagKind = 'proposal' | 'reply' | 'need' | 'question';
+/** Any string parses: a picklist here would make a kind added later fail in every deployed reader. */
+export const ClassLanguageFlagKindSchema = string();
 
 /**
  * One refused attempt (IA 24.4), a flag for the teacher: NOT a statement. Written

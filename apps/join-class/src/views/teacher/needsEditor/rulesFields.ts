@@ -1,5 +1,4 @@
 import m from 'mithril';
-import { MAX_TABLE_SIZE, MIN_TABLE_SIZE } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { digitsOf } from '@/lib/needs/clockView';
 import { fieldError } from '../planFields';
@@ -12,7 +11,9 @@ import '@/styles/table-settings.scss';
  * one student writes, and the class goal. All have a suggested value, so none is ever missing.
  */
 
-const GROUP_SIZE_MAX_OFFERED = 10;
+/** This game's own range (Tal, 2026-12-27): today's game and Tables keep 3 to 20. */
+const GROUP_SIZE_MIN = 2;
+const GROUP_SIZE_MAX = 10;
 const WORD_LIMITS = [25, 30, 35, 40, 45, 50, 60, 80, 100] as const;
 /** 0 = no limit. */
 const PEN_SECONDS = [30, 60, 90, 120, 180, 300, 0] as const;
@@ -28,8 +29,8 @@ function choices(values: readonly number[], label: (n: number) => string): Selec
 
 function groupSizeSelect(size: number): m.Children {
 	const sizes = Array.from(
-		{ length: Math.min(GROUP_SIZE_MAX_OFFERED, MAX_TABLE_SIZE) - MIN_TABLE_SIZE + 1 },
-		(_, i) => MIN_TABLE_SIZE + i,
+		{ length: GROUP_SIZE_MAX - GROUP_SIZE_MIN + 1 },
+		(_, i) => GROUP_SIZE_MIN + i,
 	);
 
 	return settingsSelect({

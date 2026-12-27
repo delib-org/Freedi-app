@@ -71,6 +71,7 @@ describe('join-class needs game rules', () => {
 				plan: { steps: [{ type: 'needsPick' }, { type: 'compare' }, { type: 'results' }, { type: 'groupProposal' }] },
 			});
 			await setDoc(doc(db, 'classNeedsGames', MAIN, 'server', 'finals'), { finals: [] });
+			await setDoc(doc(db, 'classOwnQuestions', 'own1'), { mainId: MAIN, uid: S1, tableId: TABLE, text: 'x', sentAt: T0 });
 			for (const uid of [S1, S2, S3]) {
 				await setDoc(doc(db, 'classRawNeeds', ownId(uid)), { mainId: MAIN, uid, tableId: TABLE, text: 'x', sentAt: T0 });
 				await setDoc(doc(db, 'classComparisons', ownId(uid)), {
@@ -116,6 +117,23 @@ describe('join-class needs game rules', () => {
 		for (const uid of [S1, BANNED, OUTSIDER]) await denied(rawNeedsOf(uid));
 		await denied(updateDoc(doc(as(S1), 'classRawNeeds', ownId(S1)), { text: 'y' }));
 		await denied(setDoc(doc(as(BANNED), 'classRawNeeds', ownId(BANNED)), { mainId: MAIN, uid: BANNED, text: 'y' }));
+	});
+
+	it("a group's own question: only the teacher learns who wrote it, not even its writer reads it here", async () => {
+		const ref = (uid) => doc(as(uid), 'classOwnQuestions', 'own1');
+		const listed = (uid) =>
+			getDocs(query(collection(as(uid), 'classOwnQuestions'), where('mainId', '==', MAIN)));
+		await assertSucceeds(getDoc(ref(TEACHER)));
+		await assertSucceeds(listed(TEACHER));
+		for (const uid of [S1, S2, BANNED, OUTSIDER]) {
+			await denied(getDoc(ref(uid)));
+			await denied(listed(uid));
+		}
+		await denied(getDocs(collection(as(TEACHER), 'classOwnQuestions')));
+		for (const uid of [S1, TEACHER]) await denied(updateDoc(ref(uid), { text: 'y' }));
+		await denied(setDoc(doc(as(S1), 'classOwnQuestions', 'own2'), { mainId: MAIN, uid: S1, text: 'y' }));
+		// The table a group reads is the server's too.
+		await denied(updateDoc(doc(as(S1), 'classTables', TABLE), { guiding: { visit: 1, rounds: {} } }));
 	});
 
 	it("a missing own doc answers 'missing'; another's is refused", async () => {

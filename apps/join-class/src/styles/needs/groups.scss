@@ -149,6 +149,21 @@
 			font-weight: 700;
 		}
 	}
+
+	// A long question stays short on the card; the group reads all of it on its phones.
+	&__question {
+		display: -webkit-box;
+		overflow: hidden;
+		margin-block-start: auto;
+		padding-block-start: 8px;
+		font-size: max(17px, calc(20 * var(--u)));
+		font-weight: 700;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
+	}
 }
 
 :root[data-high-contrast] .needs-groups__card,
@@ -197,6 +212,13 @@
 		margin: 0;
 		font-size: 18px;
 		font-weight: 700;
+	}
+
+	&__question {
+		margin: 0;
+		font-size: 18px;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
 	}
 
 	&__members {

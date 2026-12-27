@@ -1,10 +1,11 @@
-// EN words of the needs game's editor: four steps with the students' screen beside them.
+// EN words of the needs game's editor: five steps with the students' screen beside them.
 
 const needsEditor: Record<string, string> = {
 	'needsEditor.steps': 'Planning steps',
 	'needsEditor.step.question': 'The question',
 	'needsEditor.step.sides': 'The sides',
 	'needsEditor.step.video': 'Video',
+	'needsEditor.step.questions': 'Investigation questions',
 	'needsEditor.step.times': 'Times',
 	'needsEditor.missing': 'Missing',
 	'needsEditor.done': 'Ready',
@@ -31,6 +32,20 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.video.from': 'Paste a YouTube link',
 	'needsEditor.video.second': 'A second video',
 	'needsEditor.video.later': 'No video now? Go on, and add one before you play.',
+	'needsEditor.questions.title': 'Talk about questions first?',
+	'needsEditor.questions.lead':
+		'In each round, every group chooses one question and everyone speaks about it.',
+	'needsEditor.questions.rounds': 'How many rounds',
+	'needsEditor.questions.rounds_none': '0 rounds: the game skips this step',
+	'needsEditor.questions.more': 'One round more',
+	'needsEditor.questions.fewer': 'One round fewer',
+	'needsEditor.questions.list': 'Your questions',
+	'needsEditor.questions.own_help': 'Off: groups choose only from your questions.',
+	'needsEditor.questions.place': 'When?',
+	'needsEditor.questions.place_needs': 'Before the needs',
+	'needsEditor.questions.place_proposal': 'After choosing needs, before the group proposal',
+	'needsEditor.questions.too_few':
+		'Questions: {{k}}, rounds: {{n}}. Add a question, or let students write.',
 	'needsEditor.times.title': 'The times are already set',
 	'needsEditor.times.lead': 'You can leave it all as it is. To change a step, press it.',
 	'needsEditor.times.bar': 'The steps of the game by their length',
@@ -39,6 +54,10 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.speak': 'Speaking time for each student',
 	'needsEditor.times.speak_help':
 		'{{size}} students in a group, so the whole round is {{total}}. The same time also applies in step {{n}}.',
+	'needsEditor.times.speak_help_two':
+		'{{size}} students in a group, so the whole round is {{total}}. The same time also applies in steps {{n}} and {{k}}.',
+	'needsEditor.times.ask': 'Time to choose a question',
+	'needsEditor.times.ask_help': 'In every round. Also time to think.',
 	'needsEditor.times.write_help.needs': 'Each student writes alone, on their own phone.',
 	'needsEditor.times.write_help.groupProposal': 'One writes, everyone sees and suggests.',
 	'needsEditor.times.video_help': 'It should match the length of the video.',

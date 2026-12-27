@@ -12,6 +12,8 @@ const words: Record<string, string> = {
 	'needs.bar.to_results': 'الانتقال مباشرة إلى النتائج',
 	'needs.bar.mix': 'خلط الاحتياجات',
 	'needs.bar.open_write': 'الانتقال إلى الكتابة',
+	'needs.bar.open_talk': 'الانتقال إلى جولة الحديث',
+	'needs.bar.next_question': 'إلى السؤال التالي',
 	'needs.bar.open_pick': 'فتح الاختيار للصف',
 	'needs.bar.finish': 'إنهاء اللعبة',
 	'needs.bar.failed': 'لم تُحمَّل هذه الخطوة. يمكن الرجوع خطوة أو المتابعة',
@@ -38,6 +40,7 @@ const words: Record<string, string> = {
 	'needs.peek.tables.body': 'يجلس معًا من يفكرون بشكل مختلف، فيدور النقاش داخل المجموعة.',
 	'needs.peek.needs.body':
 		'جولة حديث بساعة شخصية: دقيقة كاملة لكل واحد. ثم يكتب كل واحد احتياجًا واحدًا بكلماته.',
+	'needs.peek.guiding.body': 'كل مجموعة تختار سؤالًا، ولكل طالب وقت للحديث عنه.',
 	'needs.peek.needsPick.body':
 		'يدمج الذكاء الاصطناعي كل ما كُتب في 10 احتياجات بصياغة موحدة. يختار كل طالب 3 ويرتبها.',
 	'needs.peek.groupProposal.body':
@@ -48,6 +51,7 @@ const words: Record<string, string> = {
 	'needs.peek.back.side': 'تبقى المجموعات كما هي. تغيير الجانب لا ينقل أحدًا.',
 	'needs.peek.back.tables': 'تبقى المجموعات كما هي.',
 	'needs.peek.back.needs': 'تُحفظ الاحتياجات والاختيارات، وتُفتح الكتابة من جديد.',
+	'needs.peek.back.guiding': 'تبدأ الجولات من جديد، وكل الأسئلة متاحة مرة أخرى.',
 	'needs.peek.back.needsPick': 'تُحفظ الاختيارات وتُفتح للتغيير. تُحسب النقاط من جديد.',
 	'needs.peek.back.groupProposal':
 		'تُحفظ الاقتراحات. إذا أرسلت مجموعة صيغة جديدة تبدأ المقارنة من جديد.',
@@ -66,6 +70,10 @@ const words: Record<string, string> = {
 	'needs.stage.talk_question': 'ماذا تحتاجون من الحل؟',
 	'needs.stage.ideas_question': 'أي حل يلبّي الاحتياجات؟',
 	'needs.stage.speaking': 'الاسم المميّز يتحدث الآن.',
+	'needs.stage.choose_question': 'كل مجموعة تختار سؤالًا واحدًا',
+	'needs.stage.group_questions': 'عمّ تتحدث كل مجموعة',
+	'needs.stage.choosing': 'يختارون سؤالًا',
+	'needs.stage.chose': 'اختاروا',
 	'needs.sheet.move': 'نقل إلى مجموعة أخرى',
 	'needs.sheet.add': 'إضافة من ليس في مجموعة',
 	'needs.sheet.free_pen': 'تحرير القلم',
@@ -122,6 +130,7 @@ const words: Record<string, string> = {
 		'كل واحد وحده، في هاتفه. تصل اقتراحات بدون أسماء، ونضع عند كل احتياج الاقتراح الأفضل له.',
 	'needs.stage.compare_fair': 'لا أحد يحصل على اقتراح مجموعته.',
 	'needs.status.proposals': '{{k}} من {{n}} مجموعات أرسلت',
+	'needs.status.questions': '{{k}} من {{n}} مجموعات اختارت',
 	'needs.status.compared': '{{k}} من {{n}} أنهوا المقارنة',
 	'needs.results.reached': 'تحقّق: {{n}}%',
 	'needs.results.not_reached': 'وصلنا إلى {{n}}%',
@@ -130,7 +139,9 @@ const words: Record<string, string> = {
 	'needs.results.talk_question': 'لماذا كان من الصعب تلبية:',
 	'needs.sheet.hide_proposal': 'إخفاء الاقتراح عن الصف',
 	'needs.sheet.show_proposal': 'إعادة الاقتراح إلى الصف',
+	'needs.sheet.hide_question': 'إخفاء السؤال',
 	'needs.texts.proposals': 'اقتراحات المجموعات',
+	'needs.texts.questions': 'أسئلة كتبها الطلاب',
 	'needs.join.address': 'ادخلوا إلى العنوان',
 	'needs.late.close': 'إغلاق الرمز الكبير',
 	'needs.stage.not_yet': 'ما زلنا ننتظر:',

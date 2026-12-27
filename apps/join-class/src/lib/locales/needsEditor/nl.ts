@@ -1,10 +1,11 @@
-// NL words of the needs game's editor: four steps with the students' screen beside them.
+// NL words of the needs game's editor: five steps with the students' screen beside them.
 
 const needsEditor: Record<string, string> = {
 	'needsEditor.steps': 'Stappen van het plannen',
 	'needsEditor.step.question': 'De vraag',
 	'needsEditor.step.sides': 'De kanten',
 	'needsEditor.step.video': 'Video',
+	'needsEditor.step.questions': 'Onderzoeksvragen',
 	'needsEditor.step.times': 'Tijden',
 	'needsEditor.missing': 'Ontbreekt',
 	'needsEditor.done': 'Klaar',
@@ -30,6 +31,20 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.video.from': 'Plak een YouTube-link',
 	'needsEditor.video.second': 'Een tweede video',
 	'needsEditor.video.later': 'Nu geen video? Ga verder en voeg die toe voordat jullie spelen.',
+	'needsEditor.questions.title': 'Eerst over vragen praten?',
+	'needsEditor.questions.lead':
+		'In elke ronde kiest elke groep één vraag, en iedereen praat erover.',
+	'needsEditor.questions.rounds': 'Hoeveel rondes',
+	'needsEditor.questions.rounds_none': '0 rondes: het spel slaat deze stap over',
+	'needsEditor.questions.more': 'Eén ronde meer',
+	'needsEditor.questions.fewer': 'Eén ronde minder',
+	'needsEditor.questions.list': 'Jullie vragen',
+	'needsEditor.questions.own_help': 'Uit: groepen kiezen alleen uit jullie vragen.',
+	'needsEditor.questions.place': 'Wanneer?',
+	'needsEditor.questions.place_needs': 'Vóór de behoeften',
+	'needsEditor.questions.place_proposal': 'Na het kiezen van behoeften, vóór het groepsvoorstel',
+	'needsEditor.questions.too_few':
+		'Vragen: {{k}}, rondes: {{n}}. Voeg een vraag toe, of laat de leerlingen schrijven.',
 	'needsEditor.times.title': 'De tijden staan al klaar',
 	'needsEditor.times.lead': 'Alles mag zo blijven. Druk op een stap om die te veranderen.',
 	'needsEditor.times.bar': 'De stappen van het spel op lengte',
@@ -38,6 +53,10 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.speak': 'Spreektijd per leerling',
 	'needsEditor.times.speak_help':
 		'{{size}} leerlingen per groep, dus de hele ronde duurt {{total}}. Dezelfde tijd geldt ook in stap {{n}}.',
+	'needsEditor.times.speak_help_two':
+		'{{size}} leerlingen per groep, dus de hele ronde duurt {{total}}. Dezelfde tijd geldt ook in stap {{n}} en {{k}}.',
+	'needsEditor.times.ask': 'Tijd om een vraag te kiezen',
+	'needsEditor.times.ask_help': 'In elke ronde. Ook tijd om na te denken.',
 	'needsEditor.times.write_help.needs': 'Elke leerling schrijft alleen, op de eigen telefoon.',
 	'needsEditor.times.write_help.groupProposal': 'Eén schrijft, iedereen kijkt mee en stelt voor.',
 	'needsEditor.times.video_help': 'Het liefst even lang als de video.',

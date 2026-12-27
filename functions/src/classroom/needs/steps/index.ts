@@ -2,6 +2,7 @@ import { isGameStepType } from '@freedi/shared-types';
 import type { GamePlanStep, GameStepType } from '@freedi/shared-types';
 import { compare } from './compare';
 import { groupProposal } from './groupProposal';
+import { guiding } from './guiding';
 import { needsInput } from './needsInput';
 import { needsPick } from './needsPick';
 import { results } from './results';
@@ -17,6 +18,7 @@ export const STEP_HANDLERS: Record<GameStepType, StepHandler> = {
 	opening: {},
 	mixKeyInput: {},
 	seating,
+	guiding,
 	needsInput,
 	needsPick,
 	groupProposal,

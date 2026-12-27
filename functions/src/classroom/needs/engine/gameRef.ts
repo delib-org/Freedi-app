@@ -35,7 +35,7 @@ const ABORTED = 10;
 /** Another field of the game doc may change between read and write; then the caller looks again. */
 const MAX_LOOKS = 5;
 
-function lostTheRace(error: unknown): boolean {
+export function lostTheRace(error: unknown): boolean {
 	const code = (error as { code?: unknown } | null)?.code;
 
 	return code === FAILED_PRECONDITION || code === ABORTED;

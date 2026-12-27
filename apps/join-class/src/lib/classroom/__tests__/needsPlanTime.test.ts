@@ -161,3 +161,34 @@ describe('one speaking time for both rounds', () => {
 		expect(rounds).toEqual([360, 360]);
 	});
 });
+
+describe('the investigation questions', () => {
+	const twoRounds = setNeedsRules(needsSnapshot(), { questionRounds: 2 });
+	const rowOf = (snapshot: typeof twoRounds) =>
+		stepRowsOf(snapshot).find(({ key }) => key === 'guiding');
+
+	it('are one row at their place, as long as all their rounds', () => {
+		expect(stepRowsOf(twoRounds).map(({ key }) => key)[4]).toBe('guiding');
+		expect(rowOf(twoRounds)).toMatchObject({
+			number: 5,
+			seconds: 2 * (60 + 180),
+			askSeconds: 60,
+			roundSeconds: 180,
+			lengthEditable: false,
+		});
+	});
+
+	it('move after the choice of needs when the teacher says so', () => {
+		const late = setNeedsRules(twoRounds, { questionsPlace: 'beforeProposal' });
+
+		expect(rowOf(late)?.number).toBe(7);
+	});
+
+	it('take the time the teacher gave to choose, in every round', () => {
+		expect(rowOf(setStep(twoRounds, 'guiding', { seconds: 90 }))?.seconds).toBe(2 * (90 + 180));
+	});
+
+	it('have no row without rounds', () => {
+		expect(rowOf(setNeedsRules(twoRounds, { questionRounds: 0 }))).toBeUndefined();
+	});
+});
