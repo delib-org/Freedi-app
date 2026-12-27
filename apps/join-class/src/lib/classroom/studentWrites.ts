@@ -18,7 +18,7 @@ import {
 } from '@freedi/shared-types';
 import type { ClassSide } from '@freedi/shared-types';
 import { db, doc, getDoc, setDoc, updateDoc, writeBatch } from '../firebase';
-import { getCustomDisplayName, getMainStatement } from '../store';
+import { getMainStatement } from '../store';
 import { getUserState } from '../user';
 import { resolveSubscriptionName } from './subscriptionName';
 import { captureException } from '../sentry';
@@ -79,7 +79,7 @@ export async function ensureMemberSubscription(
 		const uid = requireUid('ensureMemberSubscription');
 		const subId = subscriptionId(mainId, uid);
 		const ref = doc(db, Collections.statementsSubscribe, subId);
-		const name = resolveSubscriptionName(user, getCustomDisplayName());
+		const name = resolveSubscriptionName(user);
 		const existing = await getDoc(ref);
 		if (existing.exists()) {
 			const current = existing.data() as StatementSubscription;

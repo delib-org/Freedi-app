@@ -274,6 +274,12 @@ const nl: Record<string, string> = {
 	'proposal.send_mine': 'Mijn voorstel versturen',
 	'opening.name_save': 'Opslaan',
 	'opening.name_saving_short': 'Opslaan…',
+	'opening.name_prompt.confirm': 'Ben je nog steeds {{name}}?',
+	'opening.name_confirm': 'Ja, verder',
+	'opening.name_hint.confirm':
+		'Zo niet, schrijf je naam. Je docent en de hele klas zien hem, ook op het scherm.',
+	'opening.name_in_use':
+		'Deze naam is al in gebruik in dit spel. Voeg een letter of je achternaam toe. Zit je al in een ander tabblad in het spel, ga daarheen terug.',
 	'classPlan.rename': 'Naam wijzigen',
 	'classPlan.filter_all': 'Alle klassen',
 	'game.new': 'Nieuwe activiteit',

@@ -27,6 +27,10 @@ export type ClassroomErrorReason =
 	| 'already-proposed'
 	| 'proposal-id-taken'
 	| 'not-no-device'
+	/** classSaveName: another student of this lesson has the name. */
+	| 'name-taken'
+	/** classSaveName: the student has a name and nobody asked for a new one. */
+	| 'name-already-set'
 	| 'vote-paused'
 	/** The vote's proposals cannot change once a vote is cast. */
 	| 'votes-cast'

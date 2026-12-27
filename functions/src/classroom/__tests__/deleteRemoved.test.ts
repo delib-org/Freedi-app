@@ -61,6 +61,7 @@ function seedLesson(
 	fake.seed(`classTables/${id}--1`, { mainId: id, n: 1 });
 	fake.seed(`classSides/s1--${id}`, { mainId: id, uid: 's1' });
 	fake.seed(`classSideLocks/${id}`, { mainId: id });
+	fake.seed(`classNameClaims/${id}--noa`, { mainId: id, uid: 's1' });
 	fake.seed(`classSeatClaims/s1--${id}`, { mainId: id });
 	fake.seed(`classLanguageFlags/f-${id}`, { mainId: id });
 	fake.seed(`classRegistrationSeats/${id}--r1`, { mainId: id });
@@ -143,6 +144,7 @@ describe('classDeleteRemoved: lesson', () => {
 			`classTables/${MAIN}--1`,
 			`classSides/s1--${MAIN}`,
 			`classSideLocks/${MAIN}`,
+			`classNameClaims/${MAIN}--noa`,
 			`classSeatClaims/s1--${MAIN}`,
 			`classLanguageFlags/f-${MAIN}`,
 			`classRegistrationSeats/${MAIN}--r1`,

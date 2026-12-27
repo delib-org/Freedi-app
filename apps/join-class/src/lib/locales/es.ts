@@ -274,6 +274,12 @@ const es: Record<string, string> = {
 	'proposal.send_mine': 'Enviar mi propuesta',
 	'opening.name_save': 'Guardar',
 	'opening.name_saving_short': 'Guardando…',
+	'opening.name_prompt.confirm': '¿Sigues siendo {{name}}?',
+	'opening.name_confirm': 'Sí, continuar',
+	'opening.name_hint.confirm':
+		'Si no, escribe tu nombre. Lo ven tu profe y toda la clase, también en el proyector.',
+	'opening.name_in_use':
+		'Ese nombre ya está en uso en este juego. Añade una letra o tu apellido. Si ya estás en el juego en otra pestaña, vuelve a ella.',
 	'classPlan.rename': 'Cambiar nombre',
 	'classPlan.filter_all': 'Todos los grupos',
 	'game.new': 'Actividad nueva',

@@ -6,6 +6,7 @@ import type {
 } from 'firebase-admin/firestore';
 import {
 	CLASS_LANGUAGE_FLAGS_COLLECTION,
+	CLASS_NAME_CLAIMS_COLLECTION,
 	CLASS_SEAT_CLAIMS_COLLECTION,
 	CLASS_SIDES_COLLECTION,
 	CLASS_SIDE_LOCKS_COLLECTION,
@@ -272,6 +273,7 @@ async function deleteLessonDocuments(firestore: Firestore, main: Statement): Pro
 	await deleteQuery(firestore, byMain(CLASS_SEAT_CLAIMS_COLLECTION));
 	await deleteQuery(firestore, byMain(CLASS_LANGUAGE_FLAGS_COLLECTION));
 	await deleteQuery(firestore, byMain(CLASS_CODES_COLLECTION));
+	await deleteQuery(firestore, byMain(CLASS_NAME_CLAIMS_COLLECTION));
 	await deleteNeedsGame(firestore, mainId);
 	await deleteQuery(firestore, registrationSeatsQuery(firestore, mainId));
 	const refs: DocumentReference[] = [firestore.collection(CLASS_SIDE_LOCKS_COLLECTION).doc(mainId)];

@@ -125,6 +125,8 @@ export const RATE_BUDGETS = {
 	classPostProposal: classBudget('classPostProposal', 120),
 	classEditProposal: classBudget('classEditProposal', 120),
 	classPostReply: classBudget('classPostReply', 240),
+	// A name or two per student, plus a few tries while it is taken.
+	classSaveName: classBudget('classSaveName', 60),
 	// Support by side reads every subscription of the lesson. A screen refreshes it every
 	// 10 s (SUPPORT_REFRESH_MS in join-class), 360 an hour; a teacher's console and
 	// projector share one uid, hence room for two screens and retries.

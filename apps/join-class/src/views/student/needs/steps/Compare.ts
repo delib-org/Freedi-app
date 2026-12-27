@@ -23,6 +23,7 @@ import { createLatestSaver } from '@/lib/needs/latestSaver';
 import type { LatestSaver, SaveStatus } from '@/lib/needs/latestSaver';
 import { watchMyComparison } from '@/lib/needs/myDocs';
 import type { Mine } from '@/lib/needs/myDocs';
+import { createUnsentAnswer } from '@/lib/needs/unsentAnswer';
 import { startPlaceDrag } from '@/lib/needs/placeDrag';
 import { NeedsFrame } from '../NeedsFrame';
 import { needNumber } from '../pickList';
@@ -38,6 +39,8 @@ const SAVE_PAUSE_MS = 300;
 /** The class places and this phone has no set: it listens again after each of these, then stops. */
 export const ASK_AGAIN_MS: readonly number[] = [4_000, 8_000, 16_000];
 
+const unsent = createUnsentAnswer<Placements>('joinClass.unsentPlacements');
+
 interface CompareState {
 	/** What the student placed on this screen, or null while it shows what is saved. */
 	placements: Placements | null;
@@ -52,6 +55,18 @@ interface CompareState {
 	/** How often this phone asked again for its set, and the wait that runs now. */
 	asks: number;
 	askTimer: ReturnType<typeof setTimeout> | null;
+	/** What this phone had not managed to save before has been taken up. */
+	restored: boolean;
+}
+
+/** Sends again what did not reach the server before this screen was reloaded. */
+function restore(state: CompareState, set: ClassComparison): void {
+	if (state.restored) return;
+	state.restored = true;
+	const kept = unsent.read(set.mainId, set.needsVersion);
+	if (!kept) return;
+	state.placements = kept;
+	state.saver.change(kept);
 }
 
 /** This student's set, once it is dealt for the needs the class has now. */
@@ -92,6 +107,7 @@ function placedNow(state: CompareState, set: ClassComparison): Placements {
 
 function place(state: CompareState, set: ClassComparison, needId: string, key: string): void {
 	state.placements = { ...placedNow(state, set), [needId]: key };
+	unsent.keep(set.mainId, set.needsVersion, state.placements);
 	state.saver.change(state.placements);
 }
 
@@ -237,6 +253,7 @@ export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
 			placements: null,
 			heldKey: null,
 			overNeed: null,
+			restored: false,
 			status: 'idle',
 			mine: watchMyComparison(game.mainId),
 			stopDrag: () => undefined,
@@ -246,6 +263,7 @@ export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
 				save: async (placements) => {
 					if (!state.mine.value) throw new Error('The dealt set is not here yet');
 					await savePlacements(state.mine.value, placements);
+					unsent.drop(state.mine.value.mainId, state.mine.value.needsVersion, placements);
 				},
 				pauseMs: SAVE_PAUSE_MS,
 				onStatus: (status) => {
@@ -266,6 +284,7 @@ export const Compare: m.Component<NeedsStepAttrs, CompareState> = {
 		const set = setOf(state, game);
 		if (!set) return waiting(game);
 		const over = clockView(game.clock, serverNow()).mode === 'over';
+		if (!over) restore(state, set);
 		const placed = placedNow(state, set);
 		const rows = set.rows.flatMap((id) => game.needs.find(({ needId }) => needId === id) ?? []);
 

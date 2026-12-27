@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key, isRTL: () => true }));
+vi.mock('@/views/doorReturn', () => ({ ReturnToGame: { view: () => null } }));
 
 import { FrontDoor } from '../FrontDoor';
 import { mountSmoke, type Mounted } from './mountSmoke';

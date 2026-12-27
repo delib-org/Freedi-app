@@ -267,6 +267,12 @@ const fa: Record<string, string> = {
 	'proposal.send_mine': 'ارسال پیشنهاد من',
 	'opening.name_save': 'ذخیره',
 	'opening.name_saving_short': 'در حال ذخیره…',
+	'opening.name_prompt.confirm': 'هنوز {{name}} هستید؟',
+	'opening.name_confirm': 'بله، ادامه',
+	'opening.name_hint.confirm':
+		'اگر نه، نام خود را بنویسید. معلم و همهٔ کلاس آن را می\u200cبینند، روی پروژکتور هم.',
+	'opening.name_in_use':
+		'این نام در این بازی گرفته شده است. یک حرف یا نام خانوادگی اضافه کنید. اگر در زبانهٔ دیگری در بازی هستید، به آن برگردید.',
 	'classPlan.rename': 'تغییر نام',
 	'classPlan.filter_all': 'همه کلاس‌ها',
 	'game.new': 'فعالیت جدید',

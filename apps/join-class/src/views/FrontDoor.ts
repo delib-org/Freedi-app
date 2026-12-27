@@ -4,6 +4,7 @@ import { appVersionState } from '@/lib/appVersion';
 import { t } from '@/lib/i18n';
 import { CLASS_CODE_LENGTH, toCodeDigits } from '@/lib/lessonCore';
 import { doorSign, doorSky } from '@/views/doorScene';
+import { ReturnToGame } from '@/views/doorReturn';
 
 /**
  * `/` - the front door (IA 13.2). Two doors on one screen, nothing to scroll:
@@ -16,7 +17,7 @@ import { doorSign, doorSky } from '@/views/doorScene';
  * over six drawn tiles and shows no text of its own: each tile shows its digit.
  * No `maxlength`: a pasted "482 913" or a whole join link must not be cut off;
  * every input event keeps the digits and slices to six. Six digits submit by
- * themselves. A code the resolver sent back (`?code=` + `?error=`) is shown
+ * themselves. A phone that was in a game today gets one button back to it (doorReturn.ts). A code the resolver sent back (`?code=` + `?error=`) is shown
  * filled in and selected, and is never re-sent until the student changes it.
  * The box takes focus only then: on a plain arrival it would open the phone
  * keyboard over the page.
@@ -137,6 +138,7 @@ function codeBox(): m.Vnode {
 
 function studentDoor(): m.Vnode {
 	return m('form.front-door__student', { novalidate: true, onsubmit: onSubmit }, [
+		m(ReturnToGame),
 		m('h1.front-door__ask', m('label', { for: 'door-code' }, t('front.code.label'))),
 		codeBox(),
 		errorBlock(),
