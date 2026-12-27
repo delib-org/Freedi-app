@@ -78,6 +78,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'No se envió: hay palabras que pueden herir. Escribe la necesidad con otras palabras.',
 	'needs.write.failed': 'No se envió. Inténtalo otra vez',
+	'needs.undo': 'Deshacer',
 	'needs.preparing.title': 'Preparamos las necesidades de la clase',
 	'needs.preparing.teacher': 'Revisamos las necesidades de la clase con el docente',
 	'needs.pick.lead':

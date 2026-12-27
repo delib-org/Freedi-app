@@ -238,7 +238,7 @@ describe('the group’s proposal', () => {
 		expect(world.updateDoc).toHaveBeenCalledTimes(1);
 		expect(world.updateDoc.mock.calls[0]).toEqual([
 			PROPOSAL,
-			{ draft: textBody('Take'), draftAt: expect.any(Number), draftBy: 'me' },
+			{ draft: textBody('Take'), draftAt: expect.any(Number), draftBy: 'me', history: [''] },
 		]);
 		for (let i = 0; i < 8; i++) {
 			type(`Take turns ${i}`);
@@ -477,6 +477,86 @@ describe('the group’s proposal', () => {
 			mainId: 'main1',
 			tableId: TABLE,
 		});
+	});
+
+	const box = (): string => find<HTMLTextAreaElement>('ours-text')!.value;
+	const saved = (): unknown => world.updateDoc.mock.lastCall?.[1];
+
+	it('undoes only what there is, and saves the result for the group', async () => {
+		open(480_000);
+		mine('Take turns');
+		expect(find<HTMLButtonElement>('undo')!.disabled).toBe(true);
+		type('');
+		await click('undo');
+		expect(box()).toBe('Take turns');
+		expect(saved()).toMatchObject({ draft: textBody('Take turns'), history: [] });
+		expect(find<HTMLButtonElement>('undo')!.disabled).toBe(true);
+	});
+
+	it('brings back what the holder before deleted, also after a reload', async () => {
+		open(480_000);
+		holds('me');
+		arrives(PROPOSAL, {
+			draftBy: 'me',
+			draftAt: Date.now(),
+			draft: textBody(''),
+			history: ['', 'Half a plan'],
+		});
+		await click('undo');
+		expect(box()).toBe('Half a plan');
+	});
+
+	it('has no undo for the ones who read', () => {
+		open();
+		holds('dana');
+		arrives(PROPOSAL, { draftBy: 'dana', draftAt: Date.now(), history: ['Half a plan'] });
+		expect(find('undo')).toBeNull();
+	});
+
+	it('says sent, checked and stale of the text after an undo', async () => {
+		open(480_000);
+		mine('Take turns');
+		arrives(PROPOSAL, {
+			...world.docs[PROPOSAL],
+			sent: { body: textBody('Take turns') },
+			check: { body: textBody('Take turns'), coverage: { n1: 1 }, needsVersion: 1 },
+		});
+		type('Take turns by the clock');
+		expect(find('ours-send')).not.toBeNull();
+		await click('undo');
+		expect(find('ours-state')!.textContent).toBe(t('needs.ours.sent_more'));
+		expect(find('ours-match')).not.toBeNull();
+	});
+
+	it('never shows a refused text as sent after an undo', async () => {
+		open(480_000);
+		mine('Take turns');
+		type('Bad words here');
+		world.student.mockResolvedValue({ ok: false, reason: 'language' });
+		await click('ours-send');
+		type('');
+		await click('undo');
+		expect(box()).toBe('Bad words here');
+		expect(find('ours-state')).toBeNull();
+		expect(find('ours-send')).not.toBeNull();
+	});
+
+	it('forgets what it sent once the pen was elsewhere', async () => {
+		open(480_000);
+		mine('Plan one');
+		await click('ours-send');
+		holds('dana');
+		holds('me');
+		arrives(PROPOSAL, {
+			draftBy: 'me',
+			draftAt: Date.now(),
+			draft: textBody('Plan two'),
+			history: ['Plan one'],
+			sent: { body: textBody('Plan two') },
+		});
+		await click('undo');
+		expect(box()).toBe('Plan one');
+		expect(find('ours-send')).not.toBeNull();
 	});
 
 	it('is read only when the time is over', async () => {

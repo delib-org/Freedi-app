@@ -74,6 +74,7 @@ const words: Record<string, string> = {
 	'needs.write.retrying': 'המשפט שמור בטלפון. שולחים שוב',
 	'needs.write.refused': 'לא נשלח: יש כאן מילים שעלולות לפגוע. כתבו את הצורך במילים אחרות.',
 	'needs.write.failed': 'לא נשלח. נסו שוב',
+	'needs.undo': 'ביטול פעולה',
 	'needs.preparing.title': 'מכינים את צרכי הכיתה',
 	'needs.preparing.teacher': 'בודקים את צרכי הכיתה עם המורה',
 	'needs.pick.lead': 'בחרו את {{n}} הצרכים שהכי חשובים לכם. מה שבוחרים עולה למעלה, לפי הסדר.',

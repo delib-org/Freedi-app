@@ -79,6 +79,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'Niet verstuurd: sommige woorden kunnen kwetsen. Schrijf de behoefte met andere woorden.',
 	'needs.write.failed': 'Niet verstuurd. Probeer het opnieuw',
+	'needs.undo': 'Ongedaan maken',
 	'needs.preparing.title': 'We maken de behoeften van de klas klaar',
 	'needs.preparing.teacher': 'We bekijken de behoeften van de klas met de leerkracht',
 	'needs.pick.lead':

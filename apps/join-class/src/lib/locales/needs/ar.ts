@@ -74,6 +74,7 @@ const words: Record<string, string> = {
 	'needs.write.retrying': 'جملتك محفوظة في الهاتف. نرسلها مرة أخرى',
 	'needs.write.refused': 'لم تُرسل: فيها كلمات قد تجرح. اكتبوا الحاجة بكلمات أخرى.',
 	'needs.write.failed': 'لم تُرسل. حاولوا مرة أخرى',
+	'needs.undo': 'تراجع',
 	'needs.preparing.title': 'نجهّز حاجات الصف',
 	'needs.preparing.teacher': 'نراجع حاجات الصف مع المعلمة أو المعلم',
 	'needs.pick.lead': 'اختاروا الحاجات الـ{{n}} الأهم لكم. ما تختارونه يصعد إلى الأعلى حسب الترتيب.',

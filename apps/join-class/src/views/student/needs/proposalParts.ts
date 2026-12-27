@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n';
 import { percent } from '@/lib/needs/proposalView';
 import type { CheckView } from '@/lib/needs/proposalView';
 import { priorityList } from './priorityList';
+import { isNativeHistory, undoButton } from './undoButton';
 
 /** The two cards of the group's writing screen: the text, and which needs it answers. */
 
@@ -25,7 +26,9 @@ export interface ProposalBoxAttrs {
 	penTime: string | null;
 	/** An i18n key. */
 	problem: string | null;
-	onInput: (text: string) => void;
+	onInput: (text: string, isNative: boolean) => void;
+	canUndo: boolean;
+	onUndo: () => void;
 	onGivePen?: () => void;
 }
 
@@ -45,12 +48,14 @@ function box({ text, writes, maxChars, onInput }: ProposalBoxAttrs): m.Vnode {
 		value: text,
 		// The student just asked to write.
 		oncreate: ({ dom }: m.VnodeDOM) => (dom as HTMLElement).focus(),
-		oninput: (event: Event) => onInput((event.target as HTMLTextAreaElement).value),
+		oninput: (event: Event) =>
+			onInput((event.target as HTMLTextAreaElement).value, isNativeHistory(event)),
 	});
 }
 
 export function proposalBox(attrs: ProposalBoxAttrs): m.Vnode {
 	const { title, writes, words, maxWords, note, penTime, problem, onGivePen } = attrs;
+	const { canUndo, onUndo } = attrs;
 	const tooLong = words > maxWords;
 
 	return m('section.needs-ours', [
@@ -84,16 +89,19 @@ export function proposalBox(attrs: ProposalBoxAttrs): m.Vnode {
 				t('needs.ours.words', { n: words, max: maxWords }),
 			),
 			writes
-				? m(
-						'button.needs-ours__pen',
-						{
-							type: 'button',
-							'data-testid': 'pen-give',
-							disabled: !onGivePen,
-							onclick: onGivePen,
-						},
-						t('needs.ours.give_pen'),
-					)
+				? m('.needs-ours__tools', [
+						undoButton(!canUndo, onUndo),
+						m(
+							'button.needs-pill',
+							{
+								type: 'button',
+								'data-testid': 'pen-give',
+								disabled: !onGivePen,
+								onclick: onGivePen,
+							},
+							t('needs.ours.give_pen'),
+						),
+					])
 				: null,
 		]),
 		tooLong && writes

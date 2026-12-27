@@ -77,6 +77,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'فرستاده نشد: بعضی کلمه‌ها ممکن است آزاردهنده باشند. نیاز را با کلمه‌های دیگر بنویس.',
 	'needs.write.failed': 'فرستاده نشد. دوباره تلاش کن',
+	'needs.undo': 'واگرد',
 	'needs.preparing.title': 'نیازهای کلاس را آماده می‌کنیم',
 	'needs.preparing.teacher': 'نیازهای کلاس را با معلم بررسی می‌کنیم',
 	'needs.pick.lead':

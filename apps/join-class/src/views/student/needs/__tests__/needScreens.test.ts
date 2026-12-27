@@ -127,6 +127,21 @@ describe('writing a need', () => {
 		expect(box().value).toBe('to rest more');
 	});
 
+	it('undoes the last step, and sends the text that came back', async () => {
+		world.docs[MY_NEED] = { text: 'to rest', sentAt: 1 };
+		open();
+		const back = (): HTMLButtonElement => find<HTMLButtonElement>('undo')!;
+		expect(back().disabled).toBe(true);
+		type('');
+		expect(find('needs-write-state')).toBeNull();
+		back().click();
+		mounted.redraw();
+		expect(box().value).toBe('to rest');
+		expect(readDraft('main1')).toBe('to rest');
+		expect(find('needs-write-state')?.textContent).toBe(t('needs.write.sent'));
+		expect(back().disabled).toBe(true);
+	});
+
 	it('keeps refused words on the screen, says why, and lets the student change them', async () => {
 		world.student.mockResolvedValue({ ok: false, reason: 'language' });
 		open();

@@ -15,9 +15,12 @@ import type { Mine } from '@/lib/needs/myDocs';
 import { keepDraft, readDraft, sendNeed } from '@/lib/needs/needDraft';
 import { createTextSender } from '@/lib/needs/textSender';
 import type { SendStatus, TextSender } from '@/lib/needs/textSender';
+import { canUndo, noteEdit, undo, undoLogOf } from '@/lib/needs/undoHistory';
+import type { UndoLog } from '@/lib/needs/undoHistory';
 import { NeedsFrame } from '../NeedsFrame';
 import { partMarker } from '../partMarker';
 import type { NeedsStepAttrs } from '../stepScreen';
+import { isNativeHistory, undoButton } from '../undoButton';
 
 /**
  * The writing part of step 5 (S5b): one sentence, sent by a button and open to change until the
@@ -31,6 +34,7 @@ interface WriteState {
 	mainId: string;
 	/** What the student typed on this screen, or null while it shows what they sent. */
 	text: string | null;
+	log: UndoLog;
 	sender: TextSender;
 	mine: Mine<ClassRawNeed>;
 }
@@ -46,10 +50,23 @@ function isSent(state: WriteState): boolean {
 const isOver = ({ clock }: ClassNeedsGame): boolean =>
 	clockView(clock, serverNow()).mode === 'over';
 
-function change(state: WriteState, text: string): void {
+function keep(state: WriteState, text: string): void {
 	state.text = text;
 	state.sender.changed();
 	keepDraft(state.mainId, text);
+}
+
+function type(state: WriteState, text: string, isNative: boolean): void {
+	const edit = { before: textOf(state), after: text, now: Date.now(), isNative };
+	state.log = noteEdit(state.log, edit);
+	keep(state, text);
+}
+
+function stepBack(state: WriteState): void {
+	const back = undo(state.log, textOf(state));
+	if (!back) return;
+	state.log = back.log;
+	keep(state, back.text);
 }
 
 const doneLine = (key: string): m.Vnode =>
@@ -89,6 +106,7 @@ export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
 		Object.assign(state, {
 			mainId,
 			text: readDraft(mainId),
+			log: undoLogOf(),
 			sender: createTextSender({
 				textOf: () => textOf(state),
 				send: (text) => sendNeed(mainId, text),
@@ -118,9 +136,13 @@ export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
 					'data-testid': 'need-text',
 					value: textOf(state),
 					readOnly: over ? true : undefined,
-					oninput: (event: Event) => change(state, (event.target as HTMLTextAreaElement).value),
+					oninput: (event: Event) =>
+						type(state, (event.target as HTMLTextAreaElement).value, isNativeHistory(event)),
 				}),
-				m('p.needs-write__hint', { id: HINT_ID }, t('needs.write.hint')),
+				m('.needs-write__foot', [
+					m('p.needs-write__hint', { id: HINT_ID }, t('needs.write.hint')),
+					over ? null : undoButton(!canUndo(state.log, textOf(state)), () => stepBack(state)),
+				]),
 				problem(state.sender.status),
 			]),
 		]);
