@@ -1,5 +1,5 @@
 import m from 'mithril';
-import type { ClassNeedsStageResponse } from '@freedi/shared-types';
+import type { ClassNeedsRatingStage, ClassNeedsStageResponse } from '@freedi/shared-types';
 import { captureException } from '../sentry';
 import { classNeedsStage } from './api';
 
@@ -14,9 +14,16 @@ export interface StageCounts {
 	pickedUids: string[] | null;
 	/** Students who have proposals to compare, and who finished. */
 	comparing: NonNullable<ClassNeedsStageResponse['comparing']> | null;
+	/** The rating: who finished a first set and how many ratings each proposal has. Never a face. */
+	rating: ClassNeedsRatingStage | null;
 }
 
-const UNKNOWN: Readonly<StageCounts> = { picked: null, pickedUids: null, comparing: null };
+const UNKNOWN: Readonly<StageCounts> = {
+	picked: null,
+	pickedUids: null,
+	comparing: null,
+	rating: null,
+};
 
 export const stageCounts: StageCounts = { ...UNKNOWN };
 
@@ -29,9 +36,10 @@ export function watchStageCounts(mainId: string): () => void {
 
 	async function ask(): Promise<void> {
 		try {
-			const { picked, pickedUids = null, comparing = null } = await classNeedsStage({ mainId });
+			const answer = await classNeedsStage({ mainId });
 			if (stopped) return;
-			Object.assign(stageCounts, { picked, pickedUids, comparing });
+			const { picked, pickedUids = null, comparing = null, rating = null } = answer;
+			Object.assign(stageCounts, { picked, pickedUids, comparing, rating });
 			failed = false;
 			m.redraw();
 		} catch (error) {

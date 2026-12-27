@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEEDS_REFUSAL, NEEDS_STEP_KEY, idleClock, stopClock } from '@freedi/shared-types';
+import type { ClassNeedsGame } from '@freedi/shared-types';
 import { en as teacherWords } from '@/lib/__tests__/allWords';
 import {
 	backNoteKey,
@@ -9,7 +10,7 @@ import {
 	refusalKey,
 	skipToResultsOf,
 } from '../teacherMoves';
-import { FIXTURE_NOW, gameAt, questionsGameAt } from './gameFixture';
+import { FIXTURE_NOW, compareGameAt, gameAt, questionsGameAt } from './gameFixture';
 
 describe('primaryOf: the one big button', () => {
 	it('starts the game, and after that opens the next step', () => {
@@ -61,6 +62,52 @@ describe('skipToResultsOf: too few proposals to compare', () => {
 		expect(skipToResultsOf(gameAt(6, 1), NEEDS_REFUSAL.noGroups)).toBeNull();
 		expect(skipToResultsOf(gameAt(6, 1), null)).toBeNull();
 		expect(skipToResultsOf(gameAt(3), NEEDS_REFUSAL.tooFewProposals)).toBeNull();
+	});
+});
+
+describe('inside the rating', () => {
+	it('waits while the proposals are handed out, unless there are too few', () => {
+		expect(primaryOf(gameAt(7, 0))).toMatchObject({ move: 'openPart', waits: true });
+		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 1 };
+		const failed = gameAt(7, 0, { work } as Partial<ClassNeedsGame>);
+
+		expect(primaryOf(failed).waits).toBeFalsy();
+	});
+
+	it('goes on to improving, then to rating again, then to the results', () => {
+		expect(primaryOf(gameAt(7, 1))).toEqual({
+			move: 'openPart',
+			labelKey: 'needs.bar.open_improve',
+		});
+		expect(primaryOf(gameAt(7, 2))).toEqual({
+			move: 'openPart',
+			labelKey: 'needs.bar.open_rate_again',
+		});
+		expect(primaryOf(gameAt(7, 3))).toMatchObject({ move: 'next' });
+	});
+
+	it('offers the results when the comparison of an older game was refused', () => {
+		expect(skipToResultsOf(compareGameAt(6, 1), NEEDS_REFUSAL.tooFewProposals)).toBe(8);
+	});
+
+	it('has its own words on the step cards and in the refusals, and an older game keeps its own', () => {
+		const rated = gameAt(0);
+		const compared = compareGameAt(0);
+
+		expect(bodyKey('results', rated)).toBe('needs.peek.results.rated');
+		expect(bodyKey('results', compared)).toBe('needs.peek.results.body');
+		expect(backNoteKey('groupProposal', rated)).toBe('needs.peek.back.groupProposal_rated');
+		expect(backNoteKey('groupProposal', compared)).toBe('needs.peek.back.groupProposal');
+		expect(refusalKey('too-few-proposals', rated)).toBe('needs.refusal.too_few_to_rate');
+		expect(refusalKey('no-comparison', rated)).toBe('needs.refusal.no_rating');
+		expect(refusalKey('no-comparison', compared)).toBe('needs.refusal.no_comparison');
+		expect(refusalKey('no-groups', rated)).toBe('needs.refusal.no_groups');
+		for (const key of ['results', 'groupProposal', 'rate']) {
+			expect(teacherWords[bodyKey(key, rated) ?? '']).toBeTruthy();
+			expect(teacherWords[backNoteKey(key, rated)]).toBeTruthy();
+		}
+		expect(teacherWords[refusalKey('too-few-proposals', rated)]).toBeTruthy();
+		expect(teacherWords[refusalKey('no-comparison', rated)]).toBeTruthy();
 	});
 });
 

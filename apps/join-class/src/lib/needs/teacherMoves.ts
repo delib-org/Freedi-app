@@ -6,9 +6,10 @@ import {
 	NEEDS_STEP_KEY,
 	PART_UNTIL,
 	guidingRoundOf,
+	usesRating,
 } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
-import { isBeforeStart, isLastStep, partAt, stepAt } from './gameState';
+import { hasFailedWork, isBeforeStart, isLastStep, partAt, stepAt } from './gameState';
 
 /** Pure: what the teacher's bar offers at each moment of the game. */
 
@@ -33,11 +34,25 @@ function guidingPrimary(game: ClassNeedsGame): Primary | null {
 		: { move: 'next', labelKey: 'needs.bar.next' };
 }
 
+/** Inside the rating: on to improving, on to rating again, and only then the next step. */
+function ratingPrimary(game: ClassNeedsGame): Primary | null {
+	if (stepAt(game)?.key !== NEEDS_STEP_KEY.rate) return null;
+	const part = partAt(game)?.key;
+	if (part === NEEDS_PART.rate) return { move: 'openPart', labelKey: 'needs.bar.open_improve' };
+	if (part === NEEDS_PART.improve) {
+		return { move: 'openPart', labelKey: 'needs.bar.open_rate_again' };
+	}
+	// While the proposals are handed out there is nothing to press; a class with too few goes on.
+	const waits = part === NEEDS_PART.dealing && !hasFailedWork(game);
+
+	return waits ? { move: 'openPart', labelKey: 'needs.bar.open_improve', waits } : null;
+}
+
 export function primaryOf(game: ClassNeedsGame): Primary {
 	if (isBeforeStart(game)) return { move: 'start', labelKey: 'needs.bar.start' };
 	if (isLastStep(game)) return { move: 'end', labelKey: 'needs.bar.finish' };
-	const guiding = guidingPrimary(game);
-	if (guiding) return guiding;
+	const inStep = guidingPrimary(game) ?? ratingPrimary(game);
+	if (inStep) return inStep;
 	const step = stepAt(game)?.key;
 	const part = partAt(game);
 	// The class writes next: opening the next step from a round would skip what they came to do.
@@ -54,13 +69,15 @@ export function primaryOf(game: ClassNeedsGame): Primary {
 }
 
 /**
- * Too few proposals to compare: the step after Compare (Results) instead, without a winner.
- * The index of that step, or null when the refusal is another or Compare is not next.
+ * Too few proposals to rate (or, in an older game, to compare): the Results step instead, without
+ * a winner. The index of that step, or null when the refusal is another or that step is not next.
  */
+const NEEDS_PROPOSALS: readonly string[] = ['rate', 'compare'];
+
 export function skipToResultsOf(game: ClassNeedsGame, refusal: string | null): number | null {
 	if (refusal !== NEEDS_REFUSAL.tooFewProposals) return null;
 	const steps = game.plan.steps;
-	if (steps[game.stepIndex + 1]?.type !== 'compare') return null;
+	if (!NEEDS_PROPOSALS.includes(steps[game.stepIndex + 1]?.type ?? '')) return null;
 	const results = steps.findIndex(
 		(step, index) => index > game.stepIndex && step.type === 'results',
 	);
@@ -87,10 +104,25 @@ const BACK_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.needsPick]: 'needs.peek.back.needsPick',
 	[NEEDS_STEP_KEY.groupProposal]: 'needs.peek.back.groupProposal',
 	[NEEDS_STEP_KEY.compare]: 'needs.peek.back.compare',
+	[NEEDS_STEP_KEY.rate]: 'needs.peek.back.rate',
 };
 
-export function backNoteKey(stepKey: string): string {
-	return BACK_KEY[stepKey] ?? 'needs.peek.back.other';
+/** What a game that rates says in place of the words of a game that compares. */
+const RATED_KEY: Record<string, string> = {
+	'needs.peek.back.groupProposal': 'needs.peek.back.groupProposal_rated',
+	'needs.peek.groupProposal.body': 'needs.peek.groupProposal.rated',
+	'needs.peek.results.body': 'needs.peek.results.rated',
+	'needs.refusal.too_few_proposals': 'needs.refusal.too_few_to_rate',
+	'needs.refusal.no_comparison': 'needs.refusal.no_rating',
+};
+
+type Planned = Pick<ClassNeedsGame, 'plan'>;
+
+const wordsFor = (key: string, game?: Planned): string =>
+	game && usesRating(game.plan) ? (RATED_KEY[key] ?? key) : key;
+
+export function backNoteKey(stepKey: string, game?: Planned): string {
+	return wordsFor(BACK_KEY[stepKey] ?? 'needs.peek.back.other', game);
 }
 
 const BODY_KEY: Record<string, string> = {
@@ -103,11 +135,14 @@ const BODY_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.needsPick]: 'needs.peek.needsPick.body',
 	[NEEDS_STEP_KEY.groupProposal]: 'needs.peek.groupProposal.body',
 	[NEEDS_STEP_KEY.compare]: 'needs.peek.compare.body',
+	[NEEDS_STEP_KEY.rate]: 'needs.peek.rate.body',
 	[NEEDS_STEP_KEY.results]: 'needs.peek.results.body',
 };
 
-export function bodyKey(stepKey: string): string | null {
-	return BODY_KEY[stepKey] ?? null;
+export function bodyKey(stepKey: string, game?: Planned): string | null {
+	const key = BODY_KEY[stepKey];
+
+	return key ? wordsFor(key, game) : null;
 }
 
 const REFUSAL_KEY: Record<string, string> = {
@@ -123,6 +158,6 @@ const REFUSAL_KEY: Record<string, string> = {
 };
 
 /** i18n key of the words for a refused move; an unknown reason gets the general line. */
-export function refusalKey(reason: string): string {
-	return REFUSAL_KEY[reason] ?? 'needs.refusal.other';
+export function refusalKey(reason: string, game?: Planned): string {
+	return wordsFor(REFUSAL_KEY[reason] ?? 'needs.refusal.other', game);
 }

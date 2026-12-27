@@ -1,3 +1,4 @@
+import { RESULTS_BASIS } from '@freedi/shared-types';
 import type { ClassNeed, ClassNeedsGame, NeedsResults } from '@freedi/shared-types';
 import { groupName, groupOf } from './groups';
 import { percent, wordsOf } from './proposalView';
@@ -19,15 +20,26 @@ export interface WinningChoice {
 	text: string;
 	/** How much of the class's needs it answers, by their importance: the number of the big screen. */
 	percent: number;
+	/** In a game that rated: the agreement score, -1..1. The percent is not read then. */
+	score?: number;
 }
 
-/** What the class chose; empty without a comparison, or in a game older than `winners`. */
+/**
+ * What the class chose; empty without a result, or in a game older than `winners`. A game that
+ * rated has a choice only when one proposal won: leading proposals are not a choice yet.
+ */
 export function winningChoices({ results }: Pick<ClassNeedsGame, 'results'>): WinningChoice[] {
-	return (results?.winners ?? []).map(({ tableId, body }) => ({
-		tableId,
-		text: wordsOf(body),
-		percent: percent(results?.order.find((one) => one.tableId === tableId)?.cover ?? 0),
-	}));
+	const rated = results?.basis === RESULTS_BASIS.consensus;
+	const placeOf = (tableId: string) => results?.order.find((one) => one.tableId === tableId);
+
+	return (results?.winners ?? [])
+		.filter(({ tableId }) => !rated || results.winnerIds.includes(tableId))
+		.map(({ tableId, body }) => ({
+			tableId,
+			text: wordsOf(body),
+			percent: percent(placeOf(tableId)?.cover ?? 0),
+			...(rated ? { score: placeOf(tableId)?.score ?? 0 } : {}),
+		}));
 }
 
 /** The needs whose champion this group is. */
