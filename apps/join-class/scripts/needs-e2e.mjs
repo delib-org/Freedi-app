@@ -32,6 +32,7 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 		classCode,
 		teacher: { uid: teacherUid },
 	} = JSON.parse(readFileSync(join(here, '.seed-output.json'), 'utf8'));
+	console.info(`game ${mainId}, code ${classCode}, teacher ${teacherUid}`);
 	run(join(root, 'functions'), [
 		'scripts/needsGame/seedGame.ts',
 		mainId,
@@ -55,12 +56,13 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 		if (!ok) failures += 1;
 	}
 
-	async function open(name, viewport, mobile) {
+	async function open(name, viewport, mobile, colorScheme = 'light') {
 		const context = await browser.newContext({
 			viewport,
 			locale: 'he-IL',
 			isMobile: mobile,
 			hasTouch: mobile,
+			colorScheme,
 		});
 		const page = await context.newPage();
 		page.setDefaultTimeout(TIMEOUT);
@@ -71,6 +73,7 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 
 	return {
 		mainId,
+		classCode,
 		db,
 		check,
 		readGame: async () => (await db.doc(`classNeedsGames/${mainId}`).get()).data(),
@@ -85,8 +88,9 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 			return page;
 		},
 
-		async openTeacher(viewport = { width: 1280, height: 800 }) {
-			const page = await open('teacher', viewport, false);
+		/** `colorScheme: 'dark'` is the teacher's screen in a dark room. */
+		async openTeacher(viewport = { width: 1280, height: 800 }, colorScheme = 'light') {
+			const page = await open('teacher', viewport, false, colorScheme);
 			await signInTeacher(page, BASE_URL, teacherUid);
 			await page.goto(`${BASE_URL}/t/${mainId}`, { waitUntil: 'domcontentloaded' });
 			await page.getByTestId('needs-bar').waitFor({ timeout: TIMEOUT });

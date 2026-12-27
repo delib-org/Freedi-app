@@ -21,9 +21,13 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/
 import { campOf, groupQuestionOf, nudgeDelayMs } from '@freedi/shared-types';
 import { AUTH_PORT, FIRESTORE_PORT, FUNCTIONS_PORT, PROJECT_ID } from './e2e-env.mjs';
 import { createNudger } from '../src/lib/needs/nudge.ts';
+import { readyAt } from '../src/lib/needs/ratingView.ts';
 import { roundView } from '../src/lib/needs/speakerView.ts';
 
 const REGION = 'me-west1';
+/** After the reading time, so the server, whose clock decides, agrees that it passed. */
+const READ_MARGIN_MS = 200;
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export async function openPhone(mainId, name) {
 	const app = initializeApp({ projectId: PROJECT_ID, apiKey: 'emulator' }, `phone-${name}`);
@@ -203,6 +207,40 @@ export async function openPhone(mainId, name) {
 					}),
 				);
 			}
+		},
+
+		watchRatings: () => watch('ratings', own('classProposalRatings')),
+		rateSet: () => call({ action: 'rateSet' }),
+		markMissing: (key, needId) => call({ action: 'markMissing', key, needId }),
+
+		/**
+		 * Gives a face to every proposal in hand that has none, each after its reading time, as
+		 * long as `open()`. `faceOf(card)` is the face; `then(card)` runs after each face.
+		 * Returns the reasons the server refused a face for.
+		 */
+		async rateHand(faceOf, open, then = () => undefined) {
+			const faces = { ...(seen.ratings?.ratings ?? {}) };
+			const refused = [];
+			while (open()) {
+				const cards = seen.ratings?.cards ?? [];
+				const card = cards.find(({ key }) => !(key in faces));
+				if (!card) break;
+				const wait = readyAt(card, cards, faces, seen.game) - Date.now() + READ_MARGIN_MS;
+				if (wait > 0) await pause(wait);
+				if (!open()) break;
+				const value = faceOf(card);
+				const answer = await call({ action: 'rate', key: card.key, value });
+				if (!answer.ok && answer.reason === 'too-soon') {
+					refused.push(answer.reason);
+					await pause(READ_MARGIN_MS);
+					continue;
+				}
+				faces[card.key] = value;
+				if (answer.ok) await then(card);
+				else refused.push(answer.reason);
+			}
+
+			return refused;
 		},
 
 		/** What the rules must refuse: every other student's and group's own docs. */

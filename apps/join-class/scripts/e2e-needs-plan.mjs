@@ -308,6 +308,25 @@ async function plan(viewport, mobile, tag) {
 		`${before.replace(/\n/g, ' ')} -> ${after.replace(/\n/g, ' ')}`,
 	);
 	await shot(page, `${tag}-6-times`);
+	// The rating step has three times, each typed on its own; the total follows each.
+	await page.locator('[data-step="rate"]').click();
+	await page.locator('[data-time="rateAgain"]').waitFor();
+	const rateTimes = await page
+		.locator('.time-setting[data-time]')
+		.evaluateAll((all) => all.map((one) => one.getAttribute('data-time')));
+	check(
+		`${tag}: the rating step has a time for rating, improving and rating again`,
+		rateTimes.slice(0, 3).join() === 'rate,improve,rateAgain',
+		rateTimes.join(),
+	);
+	const beforeRate = await total();
+	await press('improve', 1);
+	await soonSays(page, '[data-testid="plan-total"]', ['41']);
+	check(`${tag}: a longer improving time moves the total`, (await total()) !== beforeRate);
+	await shot(page, `${tag}-6-times-rate`);
+	await press('improve', -1);
+	await page.locator('[data-step="needs"]').click();
+	await page.locator('[data-time="speak"]').waitFor();
 	await page.locator('[data-action="change-rules"]').click();
 	await page.selectOption('#rules-group-size', '4');
 	await page.waitForTimeout(1500);
