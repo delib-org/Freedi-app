@@ -66,7 +66,7 @@ const planning: Record<string, string> = {
 	'plan.steps.name.groupProposal': 'הצעת הקבוצה',
 	'plan.steps.name.compare': 'השוואה',
 	'plan.steps.name.results': 'תוצאות',
-	'plan.finish': 'שמירה וסיום',
+	'plan.finish': 'סיום ושמירה',
 	'teacher.row.results': 'לתוצאות',
 	'teacher.home.heading': 'איזה משחק משחקים היום?',
 	'teacher.home.sub': 'כאן כל המשחקים שלכם עם הכיתות. חוזרים למשחק, רואים תוצאות או מתחילים חדש.',
