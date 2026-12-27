@@ -1,6 +1,6 @@
 // =============================================================================
 // Mulberry: the last step of planning a needs game (board 4, "הזמנים כבר מוכנים"): the whole length,
-// the bar of nine coloured steps, the chosen step's times, the rules, what is left to do.
+// the bar of coloured steps, the chosen step's times, the rules, what is left to do.
 // =============================================================================
 
 @use '../look-scope' as *;
@@ -19,7 +19,7 @@
 }
 
 // ---- the bar ----------------------------------------------------------------------------------------------
-@for $n from 1 through 9 {
+@for $n from 1 through 10 {
 	#{$mulberry} .time-bar__step--#{$n} {
 		background: var(--mul-step-#{$n});
 	}
@@ -84,7 +84,8 @@
 }
 
 @media (hover: hover) and (min-width: 768px) {
-	#{$mulberry} .time-bar__step[data-tip]:not([aria-pressed='true']):is(:hover, :focus-visible)::after {
+	#{$mulberry}
+		.time-bar__step[data-tip]:not([aria-pressed='true']):is(:hover, :focus-visible)::after {
 		opacity: 1;
 	}
 }

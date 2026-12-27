@@ -1,10 +1,11 @@
-// ES words of the needs game's editor: four steps with the students' screen beside them.
+// ES words of the needs game's editor: five steps with the students' screen beside them.
 
 const needsEditor: Record<string, string> = {
 	'needsEditor.steps': 'Pasos de la planificación',
 	'needsEditor.step.question': 'La pregunta',
 	'needsEditor.step.sides': 'Los lados',
 	'needsEditor.step.video': 'Video',
+	'needsEditor.step.questions': 'Preguntas de exploración',
 	'needsEditor.step.times': 'Tiempos',
 	'needsEditor.missing': 'Falta',
 	'needsEditor.done': 'Listo',
@@ -31,6 +32,21 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.video.from': 'Peguen un enlace de YouTube',
 	'needsEditor.video.second': 'Un segundo video',
 	'needsEditor.video.later': '¿No hay video ahora? Sigan y agréguenlo antes de jugar.',
+	'needsEditor.questions.title': '¿Quieren hablar primero de preguntas?',
+	'needsEditor.questions.lead':
+		'En cada ronda, cada grupo elige una pregunta y todos hablan de ella.',
+	'needsEditor.questions.rounds': 'Cuántas rondas',
+	'needsEditor.questions.rounds_none': '0 rondas: el juego se salta este paso',
+	'needsEditor.questions.more': 'Una ronda más',
+	'needsEditor.questions.fewer': 'Una ronda menos',
+	'needsEditor.questions.list': 'Sus preguntas',
+	'needsEditor.questions.own_help': 'Desactivado: los grupos eligen solo entre sus preguntas.',
+	'needsEditor.questions.place': '¿Cuándo?',
+	'needsEditor.questions.place_needs': 'Antes de las necesidades',
+	'needsEditor.questions.place_proposal':
+		'Después de elegir necesidades, antes de la propuesta del grupo',
+	'needsEditor.questions.too_few':
+		'Preguntas: {{k}}, rondas: {{n}}. Agreguen una pregunta o dejen que los estudiantes escriban.',
 	'needsEditor.times.title': 'Los tiempos ya están listos',
 	'needsEditor.times.lead': 'Pueden dejar todo así. Para cambiar un paso, presiónenlo.',
 	'needsEditor.times.bar': 'Los pasos del juego según su duración',
@@ -39,6 +55,10 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.speak': 'Tiempo de palabra por estudiante',
 	'needsEditor.times.speak_help':
 		'{{size}} estudiantes por grupo, así que la ronda entera dura {{total}}. El mismo tiempo vale en el paso {{n}}.',
+	'needsEditor.times.speak_help_two':
+		'{{size}} estudiantes por grupo, así que la ronda entera dura {{total}}. El mismo tiempo vale en los pasos {{n}} y {{k}}.',
+	'needsEditor.times.ask': 'Tiempo para elegir una pregunta',
+	'needsEditor.times.ask_help': 'En cada ronda. También es tiempo para pensar.',
 	'needsEditor.times.write_help.needs': 'Cada estudiante escribe a solas, en su teléfono.',
 	'needsEditor.times.write_help.groupProposal': 'Una persona escribe, todos ven y proponen.',
 	'needsEditor.times.video_help': 'Conviene que coincida con la duración del video.',

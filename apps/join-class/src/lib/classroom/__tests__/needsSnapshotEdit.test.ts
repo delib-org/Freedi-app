@@ -51,6 +51,11 @@ describe('setNeedsRules', () => {
 		expect(setNeedsRules(needsSnapshot(), { penSeconds: 0 }).settings.penSeconds).toBe(0);
 	});
 
+	it('keeps how many students the game is planned for, up to a sane number', () => {
+		expect(setNeedsRules(needsSnapshot(), { classSize: 28 }).settings.classSize).toBe(28);
+		expect(setNeedsRules(needsSnapshot(), { classSize: 5000 }).settings.classSize).toBe(500);
+	});
+
 	it('does not touch the input', () => {
 		const before = needsSnapshot();
 		setNeedsRules(before, { tableSize: 5 });
@@ -102,5 +107,41 @@ describe('resetStepLengths', () => {
 			teacherNote: 'סרטון קצר',
 		});
 		expect(back.steps?.find((s) => s.key === 'needs')?.writeSeconds).toBe(90);
+	});
+});
+
+describe('the investigation questions', () => {
+	it('keep their rounds inside 0 to 3, and their place', () => {
+		const many = setNeedsRules(needsSnapshot(), {
+			questionRounds: 9,
+			questionsPlace: 'beforeProposal',
+		});
+
+		expect(many.settings).toMatchObject({ questionRounds: 3, questionsPlace: 'beforeProposal' });
+		expect(setNeedsRules(many, { questionRounds: -1 }).settings.questionRounds).toBe(0);
+	});
+
+	it('lose no question and no time when the rounds go back to none', () => {
+		const withQuestion = {
+			...setNeedsRules(needsSnapshot(), { questionRounds: 1 }),
+			questions: [{ key: 'q1', text: 'Who decides?', order: 0, classRole: 'guiding' as const }],
+		};
+		const timed = setStep(withQuestion, 'guiding', { seconds: 90 });
+		const off = setNeedsRules(timed, { questionRounds: 0 });
+
+		expect(off.questions).toEqual(withQuestion.questions);
+		expect(off.steps).toEqual(timed.steps);
+	});
+
+	it('get a row of their own at the first change, and keep its note at a reset', () => {
+		const next = setStep(needsSnapshot(), 'guiding', { seconds: 90, teacherNote: 'קצר' });
+
+		expect(next.steps).toHaveLength(10);
+		expect(next.steps?.[9]).toEqual({ key: 'guiding', seconds: 90, teacherNote: 'קצר' });
+		expect(resetStepLengths(next).steps?.[9]).toEqual({
+			key: 'guiding',
+			seconds: 60,
+			teacherNote: 'קצר',
+		});
 	});
 });

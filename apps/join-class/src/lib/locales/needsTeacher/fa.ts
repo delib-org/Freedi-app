@@ -12,6 +12,8 @@ const words: Record<string, string> = {
 	'needs.bar.to_results': 'رفتن مستقیم به نتایج',
 	'needs.bar.mix': 'ترکیب نیازها',
 	'needs.bar.open_write': 'رفتن به نوشتن',
+	'needs.bar.open_talk': 'رفتن به دور گفت‌وگو',
+	'needs.bar.next_question': 'به پرسش بعدی',
 	'needs.bar.open_pick': 'باز کردن انتخاب برای کلاس',
 	'needs.bar.finish': 'پایان بازی',
 	'needs.bar.failed': 'این مرحله بارگذاری نشد. یک مرحله به عقب برگردید یا ادامه دهید',
@@ -41,6 +43,8 @@ const words: Record<string, string> = {
 		'کسانی که متفاوت فکر می‌کنند کنار هم می‌نشینند تا بحث درون گروه شکل بگیرد.',
 	'needs.peek.needs.body':
 		'یک دور گفت‌وگو با ساعت شخصی: برای هر نفر یک دقیقهٔ کامل. سپس هر کس یک نیاز را با کلمات خودش می‌نویسد.',
+	'needs.peek.guiding.body':
+		'هر گروه یک پرسش انتخاب می‌کند و هر دانش‌آموز زمانی برای صحبت دربارهٔ آن دارد.',
 	'needs.peek.needsPick.body':
 		'هوش مصنوعی همهٔ نوشته‌ها را به ۱۰ نیاز با بیانی یکدست تبدیل می‌کند. هر دانش‌آموز ۳ تا را انتخاب و رتبه‌بندی می‌کند.',
 	'needs.peek.groupProposal.body':
@@ -52,6 +56,7 @@ const words: Record<string, string> = {
 	'needs.peek.back.side': 'گروه‌ها همان‌طور می‌مانند. تغییر طرف کسی را جابه‌جا نمی‌کند.',
 	'needs.peek.back.tables': 'گروه‌ها همان‌طور می‌مانند.',
 	'needs.peek.back.needs': 'نیازها و انتخاب‌ها می‌مانند و نوشتن دوباره باز می‌شود.',
+	'needs.peek.back.guiding': 'دورها از نو آغاز می‌شوند و همهٔ پرسش‌ها دوباره آزادند.',
 	'needs.peek.back.needsPick':
 		'انتخاب‌ها می‌مانند و قابل تغییر می‌شوند. امتیازها دوباره حساب می‌شود.',
 	'needs.peek.back.groupProposal':
@@ -71,6 +76,10 @@ const words: Record<string, string> = {
 	'needs.stage.talk_question': 'از راه‌حل چه نیازی دارید؟',
 	'needs.stage.ideas_question': 'کدام راه‌حل به نیازها پاسخ می‌دهد؟',
 	'needs.stage.speaking': 'نام پررنگ اکنون صحبت می‌کند.',
+	'needs.stage.choose_question': 'هر گروه یک پرسش انتخاب می‌کند',
+	'needs.stage.group_questions': 'هر گروه دربارهٔ چه حرف می‌زند',
+	'needs.stage.choosing': 'در حال انتخاب پرسش',
+	'needs.stage.chose': 'انتخاب کردند',
 	'needs.sheet.move': 'انتقال به گروه دیگر',
 	'needs.sheet.add': 'افزودن کسی که گروه ندارد',
 	'needs.sheet.free_pen': 'آزاد کردن قلم',
@@ -127,6 +136,7 @@ const words: Record<string, string> = {
 		'هر کس تنها، در گوشی خودش. پیشنهادها بی‌نام‌اند و برای هر نیاز بهترین را می‌گذارید.',
 	'needs.stage.compare_fair': 'هیچ‌کس پیشنهاد گروه خودش را نمی‌گیرد.',
 	'needs.status.proposals': '{{k}} از {{n}} گروه فرستادند',
+	'needs.status.questions': '{{k}} از {{n}} گروه انتخاب کردند',
 	'needs.status.compared': '{{k}} از {{n}} نفر تمام کردند',
 	'needs.results.reached': 'رسیدیم: {{n}}٪',
 	'needs.results.not_reached': 'به {{n}}٪ رسیدیم',
@@ -135,7 +145,9 @@ const words: Record<string, string> = {
 	'needs.results.talk_question': 'چرا پاسخ دادن به این سخت بود:',
 	'needs.sheet.hide_proposal': 'پنهان کردن پیشنهاد از کلاس',
 	'needs.sheet.show_proposal': 'برگرداندن پیشنهاد',
+	'needs.sheet.hide_question': 'پنهان کردن پرسش',
 	'needs.texts.proposals': 'پیشنهادهای گروه‌ها',
+	'needs.texts.questions': 'پرسش‌هایی که دانش‌آموزان نوشتند',
 	'needs.join.address': 'به این نشانی بروید',
 	'needs.late.close': 'بستن کد بزرگ',
 	'needs.stage.not_yet': 'هنوز منتظریم:',

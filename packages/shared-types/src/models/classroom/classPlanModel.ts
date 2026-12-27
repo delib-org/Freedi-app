@@ -105,7 +105,13 @@ export const ClassGameSettingsSchema = object({
 	/** Plain string, as on the lesson (strict-parse trap); read through `proposalLimitOf`. */
 	proposalLimit: optional(string()),
 	tableSize: optional(number()),
+	/** About how many students the teacher plans for. Only the start of what the form that opens a game asks. */
+	classSize: optional(number()),
 	allowOwnQuestions: optional(boolean()),
+	/** Needs game: rounds of investigation questions (absent = 0, no such step); read through `questionRoundsOf`. */
+	questionRounds: optional(number()),
+	/** Needs game: where those rounds come. Plain string (strict-parse trap); read through `questionsPlaceOf`. */
+	questionsPlace: optional(string()),
 	sideQuestion: optional(string()),
 	/** The lesson look ('game' | 'solid') new lessons start with. Plain string (strict-parse trap); read through `lessonLookOf`. */
 	lessonLook: optional(string()),
@@ -121,7 +127,7 @@ export const ClassGameSettingsSchema = object({
 	goalShare: optional(number()),
 });
 
-/** Caps on a snapshot's step rows (the needs game has nine). */
+/** Caps on a snapshot's step rows (the needs game has nine or ten). */
 export const CLASS_GAME_MAX_STEPS = 20;
 
 /**

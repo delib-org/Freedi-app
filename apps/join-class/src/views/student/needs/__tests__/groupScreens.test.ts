@@ -39,7 +39,7 @@ vi.mock('@/lib/needs/api', () => ({ classNeedsStudent, classNeedsTeacher: vi.fn(
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { gameAt, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -205,5 +205,23 @@ describe('the phone of a student in a group', () => {
 			side: 50,
 			ranked: ['n2', 'n1'],
 		});
+	});
+
+	it('a latecomer at the questions owes picks only when the class has picked already', async () => {
+		const needs = [1, 2].map((n) => ({ needId: `n${n}`, text: `Need ${n}`, sourceCount: 1 }));
+		const comeTo = async (questionsPlace: string): Promise<void> => {
+			seat(undefined, { sidePickedAt: 1 });
+			const game = questionsGameAt(0, { questionRounds: 1, questionsPlace });
+			show(game.stepIndex, 0, { ...game, needs, needsState: 'frozen', needsVersion: 1 });
+			await passes(SEAT_GRACE_MS);
+		};
+		await comeTo('beforeProposal');
+		expect(find('late-picks')).not.toBeNull();
+		expect(classNeedsStudent).not.toHaveBeenCalled();
+		mounted.unmount();
+		mounted = mountSmoke(() => m(NeedsStage, { main }));
+		await comeTo('beforeNeeds');
+		expect(find('late-picks')).toBeNull();
+		expect(classNeedsStudent).toHaveBeenCalledOnce();
 	});
 });

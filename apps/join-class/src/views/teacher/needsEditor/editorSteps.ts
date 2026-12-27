@@ -2,11 +2,11 @@ import { READINESS_GAP, READINESS_GAP_STEP } from '@freedi/shared-types';
 import type { ReadinessGapKey } from '@freedi/shared-types';
 
 /**
- * The four steps of planning a needs game (planning IA 7.1, board 4), one question per screen, and
+ * The five steps of planning a needs game (planning IA 7.1, board 4), one question per screen, and
  * where each missing thing lives among them. Pure.
  */
 
-export const EDITOR_STEPS = ['question', 'sides', 'video', 'times'] as const;
+export const EDITOR_STEPS = ['question', 'sides', 'video', 'questions', 'times'] as const;
 export type EditorStep = (typeof EDITOR_STEPS)[number];
 
 /** Where a link sends the teacher: a step, and the field to type in when it names one. */

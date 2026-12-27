@@ -7,7 +7,10 @@
 
 $phone: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="teacher"] .phone-preview';
 
-@use '../look-scope' with ($night: $phone, $night-projector: '#{$phone}--none');
+@use '../look-scope' with (
+	$night: $phone,
+	$night-projector: '#{$phone}--none'
+);
 @use '../night/tokens';
 @use '../night/shell';
 @use '../night/header';
@@ -18,6 +21,8 @@ $phone: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="
 @use 'student';
 @use 'round';
 @use 'clock';
+@use 'questions';
+@use 'write';
 
 .phone-preview {
 	flex: none;

@@ -273,6 +273,7 @@ export const CLASS_LISTENER_KINDS = {
 	myNeed: 'classMyNeed',
 	myNeedChoice: 'classMyNeedChoice',
 	rawNeeds: 'classRawNeeds',
+	ownQuestions: 'classOwnQuestions',
 	groupProposal: 'classGroupProposal',
 	groupProposals: 'classGroupProposals',
 	myComparison: 'classMyComparison',

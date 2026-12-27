@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { ClassTable } from '@freedi/shared-types';
 import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 
 vi.mock('@/lib/firebase', () => ({}));
@@ -6,7 +7,8 @@ vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 
 import { countClass, statusText } from '../statusLine';
 import { t } from '@/lib/i18n';
-import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { classState } from '@/lib/classroom/classState';
+import { gameAt, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
 
 const sub = (userId: string, change: Partial<RosterSubscription> = {}): RosterSubscription =>
 	({ userId, role: 'member', user: { displayName: userId }, ...change }) as RosterSubscription;
@@ -32,6 +34,15 @@ describe('countClass', () => {
 
 	it('shows no number before the class was read', () => {
 		expect(statusText(gameAt(0), null)).toBe('…');
+	});
+
+	it('counts the groups that chose a question, then says the round', () => {
+		const group = (n: number, guiding?: ClassTable['guiding']): ClassTable =>
+			({ tableId: `t${n}`, n, memberUids: ['a'], guiding }) as ClassTable;
+		classState.tables = [group(1, { visit: 1, rounds: { '0': { key: 'q1' } } }), group(2)];
+		expect(statusText(questionsGameAt(0), null)).toBe(t('needs.status.questions', { k: 1, n: 2 }));
+		expect(statusText(questionsGameAt(3), null)).toBe(t('needs.questions.round', { n: 2, max: 2 }));
+		classState.tables = [];
 	});
 
 	it('tells how steps 5 and 6 go, and never a name', () => {

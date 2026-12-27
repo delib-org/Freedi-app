@@ -1,5 +1,6 @@
 import type { ClassGameSnapshot } from '../classPlanModel';
 import { CLASS_GAME_KIND } from './gamePlan';
+import { guidingQuestionsOf, questionRoundsOf } from './guiding';
 
 /**
  * Needs game: what a plan still lacks before a game can start (planning IA 2.2, 7.1, A7).
@@ -15,6 +16,7 @@ export const READINESS_GAP = {
 	sideAClaim: 'sideAClaim',
 	sideBClaim: 'sideBClaim',
 	video1: 'video1',
+	guidingQuestions: 'guidingQuestions',
 } as const;
 export type ReadinessGapKey = (typeof READINESS_GAP)[keyof typeof READINESS_GAP];
 
@@ -26,6 +28,7 @@ export const READINESS_GAP_STEP: Record<ReadinessGapKey, string> = {
 	sideAClaim: 'sides',
 	sideBClaim: 'sides',
 	video1: 'video',
+	guidingQuestions: 'questions',
 };
 
 /** Fields of kind A that the game cannot start without (brief D2, D28; planning IA A4). */
@@ -36,6 +39,7 @@ export const NEEDS_READINESS_ORDER: readonly ReadinessGapKey[] = [
 	READINESS_GAP.sideAClaim,
 	READINESS_GAP.sideBClaim,
 	READINESS_GAP.video1,
+	READINESS_GAP.guidingQuestions,
 ];
 
 export interface ReadinessInput {
@@ -55,6 +59,17 @@ export interface PlanReadiness {
 const filled = (value: string | undefined): boolean =>
 	typeof value === 'string' && value.trim() !== '';
 
+/** Every round has a question to talk about: students may write one, or the teacher wrote enough. */
+function hasQuestionForEachRound(snapshot: ReadinessInput['snapshot']): boolean {
+	const rounds = questionRoundsOf(snapshot.settings);
+
+	return (
+		rounds === 0 ||
+		snapshot.settings.allowOwnQuestions !== false ||
+		guidingQuestionsOf(snapshot).length >= rounds
+	);
+}
+
 export function planReadiness(input: ReadinessInput): PlanReadiness {
 	const { snapshot } = input;
 	if (snapshot.settings.classGameKind !== CLASS_GAME_KIND.needs) {
@@ -67,6 +82,7 @@ export function planReadiness(input: ReadinessInput): PlanReadiness {
 		sideAClaim: filled(snapshot.sideClaims?.a),
 		sideBClaim: filled(snapshot.sideClaims?.b),
 		video1: filled(snapshot.introVideos[0]?.url),
+		guidingQuestions: hasQuestionForEachRound(snapshot),
 	};
 	const gaps = NEEDS_READINESS_ORDER.filter((key) => !present[key]);
 

@@ -29,6 +29,7 @@ import {
 	typeClass,
 	type GameToStart,
 } from './classFormState';
+import { groupsLine } from './groupsLine';
 import { kindOf, PLAN_KIND } from './planKinds';
 import { gapHref, planStateOf, type PlanState } from './planReadinessView';
 import { PlanStateLine } from './PlanStateLine';
@@ -126,12 +127,8 @@ function stepButton(by: 1 | -1): m.Vnode {
 /** "10 קבוצות של 3": what the number means in a needs game, whose group size is a rule of the plan. */
 function groupsText(game: GameToStart | null): string {
 	if (!game || kindOf(game.snapshot) !== PLAN_KIND.needs) return '';
-	const size = needsRulesOf(game.snapshot.settings).tableSize;
-	const groups = Math.max(1, Math.floor(studentsCount() / size));
 
-	return groups === 1
-		? t('teacher.lesson.groups_one', { size })
-		: t('teacher.lesson.groups', { n: groups, size });
+	return groupsLine(studentsCount(), needsRulesOf(game.snapshot.settings).tableSize);
 }
 
 /** Asked after the class. The number is what the class's scores are counted out of. */

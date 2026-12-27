@@ -11,6 +11,8 @@ import {
 	SEAM_PROPOSAL_CHECK,
 	SEAM_PROPOSAL_FORM,
 } from './gamePlan';
+import { QUESTIONS_PLACE } from './groupQuestion';
+import { questionRoundsOf, questionsPlaceOf } from './guiding';
 import type { GamePlan, GamePlanPart, GamePlanStep, GameRules } from './gamePlan';
 
 /**
@@ -25,6 +27,8 @@ export const NEEDS_DEFAULT_SECONDS = {
 	opening: 240,
 	side: 90,
 	tables: 120,
+	/** Time to choose a question, in each round. */
+	guiding: 60,
 	needsWrite: 90,
 	needsPick: 150,
 	groupWrite: 480,
@@ -113,6 +117,9 @@ function stepOverrides(snapshot: ClassGameSnapshot): Map<string, SnapshotStep> {
 	return byKey;
 }
 
+/** A step before it has its note: key, type, parts. */
+type StepDef = [string, string, GamePlanPart[]];
+
 const timed = (key: string, seconds: number, until?: string): GamePlanPart => ({
 	key,
 	seconds,
@@ -120,8 +127,27 @@ const timed = (key: string, seconds: number, until?: string): GamePlanPart => ({
 });
 const untimed = (key: string, until: string): GamePlanPart => timed(key, 0, until);
 
+/** The investigation questions, where the teacher put them. No rounds: the steps as they are. */
+function withQuestions(
+	defs: StepDef[],
+	settings: ClassGameSnapshot['settings'],
+	ask: GamePlanPart,
+	round: GamePlanPart,
+): StepDef[] {
+	const rounds = questionRoundsOf(settings);
+	if (rounds === 0) return defs;
+	const next =
+		questionsPlaceOf(settings) === QUESTIONS_PLACE.beforeProposal
+			? NEEDS_STEP_KEY.groupProposal
+			: NEEDS_STEP_KEY.needs;
+	const at = defs.findIndex(([key]) => key === next);
+	const parts = Array.from({ length: rounds }, () => [ask, round]).flat();
+
+	return [...defs.slice(0, at), [NEEDS_STEP_KEY.guiding, 'guiding', parts], ...defs.slice(at)];
+}
+
 /**
- * Kind A's nine steps (architecture 1.1). `snapshot.steps[i].seconds` is the length of the
+ * Kind A's nine steps (architecture 1.1), and the investigation questions when the teacher asked for them. `snapshot.steps[i].seconds` is the length of the
  * step's main timed part; in the two round steps the round is group size x speaking time
  * and `writeSeconds` is the writing time, so `seconds` of those rows is not read.
  */
@@ -133,7 +159,7 @@ export function buildNeedsPlan(snapshot: ClassGameSnapshot): GamePlan {
 	const write = (key: string, fallback: number): number =>
 		secondsOr(over.get(key)?.writeSeconds, fallback);
 	const round = timed(NEEDS_PART.round, roundSeconds(rules));
-	const defs: [string, string, GamePlanPart[]][] = [
+	const defs: StepDef[] = [
 		[
 			NEEDS_STEP_KEY.waiting,
 			'waiting',
@@ -193,11 +219,14 @@ export function buildNeedsPlan(snapshot: ClassGameSnapshot): GamePlan {
 			],
 		],
 	];
-	const steps: GamePlanStep[] = defs.map(([key, type, parts]) => {
-		const note = over.get(key)?.teacherNote?.trim();
+	const ask = timed(NEEDS_PART.ask, main('guiding', NEEDS_DEFAULT_SECONDS.guiding));
+	const steps: GamePlanStep[] = withQuestions(defs, snapshot.settings, ask, round).map(
+		([key, type, parts]) => {
+			const note = over.get(key)?.teacherNote?.trim();
 
-		return { key, type, parts, ...(note ? { teacherNote: note } : {}) };
-	});
+			return { key, type, parts, ...(note ? { teacherNote: note } : {}) };
+		},
+	);
 
 	return {
 		kind: CLASS_GAME_KIND.needs,

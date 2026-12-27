@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { NEEDS_PART, NEEDS_STEP_KEY } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_STEP_KEY, guidingRoundOf } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable } from '@freedi/shared-types';
 import '@/styles/needs/round.scss';
 import { everyChange } from '@/components/needs/tick';
@@ -17,22 +17,44 @@ import { getUserState } from '@/lib/user';
 import { watchTableRoster } from '../../c2/rosterWatch';
 import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { NeedsFrame } from '../NeedsFrame';
-import { partMarker } from '../partMarker';
+import { CHOOSE_THEN_TALK, partMarker } from '../partMarker';
 import { priorityList } from '../priorityList';
+import { questionCard } from '../questionCard';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
- * The speaking round of steps 5 and 7 (S5a, S7a): everyone in the group has the same time, one
+ * The speaking round of steps 5 and 7 (S5a, S7a) and of the investigation questions: everyone in the group has the same time, one
  * after the other. Nobody presses anything and nothing is written while the round runs.
  */
 
 interface RoundWords {
-	title: string;
+	/** Null where the group's question is the title. */
+	title: string | null;
 	prompt: string;
+	solo: string;
 }
 
-const TALK: RoundWords = { title: 'needs.round.talk', prompt: 'needs.round.talk_prompt' };
-const IDEAS: RoundWords = { title: 'needs.round.ideas', prompt: 'needs.round.ideas_prompt' };
+const TALK: RoundWords = {
+	title: 'needs.round.talk',
+	prompt: 'needs.round.talk_prompt',
+	solo: 'needs.round.solo',
+};
+const IDEAS: RoundWords = {
+	title: 'needs.round.ideas',
+	prompt: 'needs.round.ideas_prompt',
+	solo: 'needs.round.solo',
+};
+const QUESTION: RoundWords = {
+	title: null,
+	prompt: 'needs.round.question_prompt',
+	solo: 'needs.questions.solo',
+};
+
+function wordsOf(game: ClassNeedsGame): RoundWords {
+	if (guidingRoundOf(game)) return QUESTION;
+
+	return stepAt(game)?.key === NEEDS_STEP_KEY.groupProposal ? IDEAS : TALK;
+}
 
 const myUid = (): string | undefined => getUserState().user?.uid;
 
@@ -117,7 +139,7 @@ function roundOf(
 ): m.Children {
 	const round = roundView(game, table, serverNow(), myUid());
 	if (round.mode === 'solo') {
-		return m('.needs-card', m('p.needs-card__title', t('needs.round.solo')));
+		return m('.needs-card', m('p.needs-card__title', t(words.solo)));
 	}
 	const members = membersOf(table, roster.subs, myUid());
 
@@ -151,15 +173,18 @@ export const Round: m.Component<NeedsStepAttrs, RoundState> = {
 	},
 	view({ attrs: { game }, state }) {
 		state.roster.sync(classState.mySubscription?.tableId);
-		const words = stepAt(game)?.key === NEEDS_STEP_KEY.groupProposal ? IDEAS : TALK;
+		const words = wordsOf(game);
 		const part = partAt(game)?.key;
 		const { table } = classState;
 		const talking = part === NEEDS_PART.round;
 		// The group looks for a solution: what it should answer, the most important first.
 		const solving = talking && words === IDEAS && game.needs.length > 0;
 
-		return m(NeedsFrame, { game, instruction: talking ? t(words.title) : undefined }, [
-			partMarker(part),
+		const title = talking && words.title ? t(words.title) : undefined;
+
+		return m(NeedsFrame, { game, instruction: title }, [
+			partMarker(part, words === QUESTION ? CHOOSE_THEN_TALK : undefined),
+			words === QUESTION && table ? questionCard(game, table) : null,
 			talking && table
 				? roundOf(game, table, state.roster, words)
 				: m(

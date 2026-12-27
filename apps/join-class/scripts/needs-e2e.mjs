@@ -21,8 +21,11 @@ const root = join(here, '..', '..', '..');
 const run = (cwd, args) =>
 	execFileSync('npx', ['tsx', ...args], { cwd, env: process.env, stdio: 'pipe' });
 
-/** A game whose parts take `seconds`, with `students` who joined without a phone. */
-export async function openNeedsE2e({ seconds, students = 0 }) {
+/**
+ * A game whose parts take `seconds`, with `students` who joined without a phone. `extra` plans
+ * investigation questions: `{ settings, questions }` (seedGame.ts).
+ */
+export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 	run(root, ['apps/join-class/scripts/seed-classroom.ts', '--step=0', `--students=${students}`]);
 	const {
 		mainId,
@@ -34,6 +37,7 @@ export async function openNeedsE2e({ seconds, students = 0 }) {
 		mainId,
 		JSON.stringify(seconds),
 		QUESTION,
+		JSON.stringify(extra),
 	]);
 	const { getApps, initializeApp } = await import('firebase-admin/app');
 	const { getFirestore } = await import('firebase-admin/firestore');

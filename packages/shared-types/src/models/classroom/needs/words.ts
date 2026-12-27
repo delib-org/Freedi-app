@@ -10,6 +10,8 @@ export const NEEDS_PROPOSAL_MAX_WORDS = 45;
 export const NEEDS_PROPOSAL_MAX_CHARS = 600;
 /** One raw need: a single sentence. */
 export const NEEDS_RAW_NEED_MAX_CHARS = 200;
+/** A question a group writes for itself: a single sentence. */
+export const NEEDS_OWN_QUESTION_MAX_CHARS = 200;
 /** A class need's text after the mix (brief: at most 10 words; code allows a little more). */
 export const NEEDS_CLASS_NEED_MAX_CHARS = 80;
 
@@ -66,6 +68,14 @@ export function checkProposalText(
 /** One raw need: one sentence, at most NEEDS_RAW_NEED_MAX_CHARS characters. */
 export function checkRawNeedText(raw: unknown): TextCheck {
 	return checkText(raw, { maxWords: Number.POSITIVE_INFINITY, maxChars: NEEDS_RAW_NEED_MAX_CHARS });
+}
+
+/** A group's own question, at most NEEDS_OWN_QUESTION_MAX_CHARS characters. */
+export function checkOwnQuestionText(raw: unknown): TextCheck {
+	return checkText(raw, {
+		maxWords: Number.POSITIVE_INFINITY,
+		maxChars: NEEDS_OWN_QUESTION_MAX_CHARS,
+	});
 }
 
 const TRAILING_PUNCTUATION = /[\s.,;:!?…"'”’)\]]+$/u;

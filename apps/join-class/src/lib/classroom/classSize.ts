@@ -1,4 +1,4 @@
-import { EvaluationUI, type Statement } from '@freedi/shared-types';
+import { EvaluationUI, type ClassGameSnapshot, type Statement } from '@freedi/shared-types';
 
 /**
  * How many students are in the class (N), the field scoring reads as
@@ -30,6 +30,14 @@ function positiveWhole(raw: unknown): number | undefined {
 	const whole = Math.floor(value);
 
 	return whole >= 1 ? whole : undefined;
+}
+
+/** More than any class; keeps a slip of the finger out of the plan. */
+export const MAX_PLANNED_CLASS_SIZE = 500;
+
+/** How many students a game was planned for; the default while the teacher has not said. */
+export function plannedClassSize(settings: ClassGameSnapshot['settings']): number {
+	return Math.min(MAX_PLANNED_CLASS_SIZE, parseClassSize(settings.classSize));
 }
 
 /** What the teacher's input means: empty, 0, negative or not a number all mean the default. */

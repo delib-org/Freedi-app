@@ -12,6 +12,8 @@ const words: Record<string, string> = {
 	'needs.bar.to_results': 'Direct naar de resultaten',
 	'needs.bar.mix': 'Behoeften mengen',
 	'needs.bar.open_write': 'Door naar schrijven',
+	'needs.bar.open_talk': 'Door naar de spreekronde',
+	'needs.bar.next_question': 'Naar de volgende vraag',
 	'needs.bar.open_pick': 'Keuze openen voor de klas',
 	'needs.bar.finish': 'Spel beëindigen',
 	'needs.bar.failed': 'Deze stap is niet geladen. Ga een stap terug of ga verder',
@@ -41,6 +43,8 @@ const words: Record<string, string> = {
 		'Wie anders denkt, zit bij elkaar. Zo ontstaat het gesprek binnen de groep.',
 	'needs.peek.needs.body':
 		'Een spreekronde met een eigen klok: ieder een volle minuut. Daarna schrijft iedereen één behoefte in eigen woorden.',
+	'needs.peek.guiding.body':
+		'Elke groep kiest een vraag, en elke leerling krijgt tijd om erover te praten.',
 	'needs.peek.needsPick.body':
 		'AI voegt alles samen tot 10 behoeften in één stijl. Elke leerling kiest er 3 en zet ze op volgorde.',
 	'needs.peek.groupProposal.body':
@@ -52,6 +56,7 @@ const words: Record<string, string> = {
 	'needs.peek.back.side': 'De groepen blijven zoals ze zijn. Van kant wisselen verplaatst niemand.',
 	'needs.peek.back.tables': 'De groepen blijven zoals ze zijn.',
 	'needs.peek.back.needs': 'Behoeften en keuzes blijven bewaard en het schrijven gaat weer open.',
+	'needs.peek.back.guiding': 'De rondes beginnen opnieuw en alle vragen zijn weer vrij.',
 	'needs.peek.back.needsPick':
 		'Keuzes blijven bewaard en zijn te wijzigen. De punten worden opnieuw berekend.',
 	'needs.peek.back.groupProposal':
@@ -71,6 +76,10 @@ const words: Record<string, string> = {
 	'needs.stage.talk_question': 'Wat hebben jullie van de oplossing nodig?',
 	'needs.stage.ideas_question': 'Welke oplossing past bij de behoeften?',
 	'needs.stage.speaking': 'De gemarkeerde naam spreekt nu.',
+	'needs.stage.choose_question': 'Elke groep kiest één vraag',
+	'needs.stage.group_questions': 'Waar elke groep over praat',
+	'needs.stage.choosing': 'Kiest een vraag',
+	'needs.stage.chose': 'Heeft gekozen',
 	'needs.sheet.move': 'Naar een andere groep',
 	'needs.sheet.add': 'Iemand zonder groep toevoegen',
 	'needs.sheet.free_pen': 'Pen vrijgeven',
@@ -131,6 +140,7 @@ const words: Record<string, string> = {
 		'Iedereen alleen, op de eigen telefoon. Je krijgt voorstellen zonder namen en zet bij elke behoefte het beste.',
 	'needs.stage.compare_fair': 'Niemand krijgt het voorstel van de eigen groep.',
 	'needs.status.proposals': '{{k}} van {{n}} groepen verstuurd',
+	'needs.status.questions': '{{k}} van {{n}} groepen hebben gekozen',
 	'needs.status.compared': '{{k}} van {{n}} zijn klaar',
 	'needs.results.reached': 'Gehaald: {{n}}%',
 	'needs.results.not_reached': 'We kwamen tot {{n}}%',
@@ -139,7 +149,9 @@ const words: Record<string, string> = {
 	'needs.results.talk_question': 'Waarom was dit moeilijk:',
 	'needs.sheet.hide_proposal': 'Voorstel verbergen voor de klas',
 	'needs.sheet.show_proposal': 'Voorstel weer tonen',
+	'needs.sheet.hide_question': 'Vraag verbergen',
 	'needs.texts.proposals': 'De voorstellen van de groepen',
+	'needs.texts.questions': 'Vragen die de leerlingen schreven',
 	'needs.join.address': 'Ga naar',
 	'needs.late.close': 'Grote code sluiten',
 	'needs.stage.not_yet': 'We wachten nog op:',

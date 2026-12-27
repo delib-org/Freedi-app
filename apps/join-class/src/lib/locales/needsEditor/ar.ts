@@ -1,10 +1,11 @@
-// AR words of the needs game's editor: four steps with the students' screen beside them.
+// AR words of the needs game's editor: five steps with the students' screen beside them.
 
 const needsEditor: Record<string, string> = {
 	'needsEditor.steps': 'خطوات التخطيط',
 	'needsEditor.step.question': 'السؤال',
 	'needsEditor.step.sides': 'الطرفان',
 	'needsEditor.step.video': 'فيديو',
+	'needsEditor.step.questions': 'أسئلة استقصائية',
 	'needsEditor.step.times': 'الأوقات',
 	'needsEditor.missing': 'ناقص',
 	'needsEditor.done': 'جاهز',
@@ -29,6 +30,19 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.video.from': 'ألصقوا رابطًا من YouTube',
 	'needsEditor.video.second': 'فيديو ثانٍ',
 	'needsEditor.video.later': 'لا فيديو الآن؟ تابعوا وأضيفوه قبل اللعب.',
+	'needsEditor.questions.title': 'هل تريدون التحدث عن أسئلة أولًا؟',
+	'needsEditor.questions.lead': 'في كل جولة تختار كل مجموعة سؤالًا واحدًا، ويتحدث عنه كل واحد.',
+	'needsEditor.questions.rounds': 'كم جولة',
+	'needsEditor.questions.rounds_none': '0 جولات: تتخطى اللعبة هذه الخطوة',
+	'needsEditor.questions.more': 'جولة واحدة أكثر',
+	'needsEditor.questions.fewer': 'جولة واحدة أقل',
+	'needsEditor.questions.list': 'أسئلتكم',
+	'needsEditor.questions.own_help': 'مطفأ: تختار المجموعات من أسئلتكم فقط.',
+	'needsEditor.questions.place': 'متى؟',
+	'needsEditor.questions.place_needs': 'قبل الاحتياجات',
+	'needsEditor.questions.place_proposal': 'بعد اختيار الاحتياجات، قبل اقتراح المجموعة',
+	'needsEditor.questions.too_few':
+		'أسئلة: {{k}}، جولات: {{n}}. أضيفوا سؤالًا، أو دعوا الطلاب يكتبون.',
 	'needsEditor.times.title': 'الأوقات جاهزة',
 	'needsEditor.times.lead': 'يمكن ترك كل شيء كما هو. للتغيير اضغطوا على خطوة.',
 	'needsEditor.times.bar': 'خطوات اللعبة حسب مدتها',
@@ -37,6 +51,10 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.speak': 'وقت الكلام لكل طالب',
 	'needsEditor.times.speak_help':
 		'{{size}} طلاب في المجموعة، فالجولة كلها {{total}}. الوقت نفسه أيضًا في الخطوة {{n}}.',
+	'needsEditor.times.speak_help_two':
+		'{{size}} طلاب في المجموعة، فالجولة كلها {{total}}. الوقت نفسه أيضًا في الخطوتين {{n}} و{{k}}.',
+	'needsEditor.times.ask': 'وقت اختيار السؤال',
+	'needsEditor.times.ask_help': 'في كل جولة. وهو أيضًا وقت للتفكير.',
 	'needsEditor.times.write_help.needs': 'يكتب كل طالب وحده، على هاتفه.',
 	'needsEditor.times.write_help.groupProposal': 'واحد يكتب، والجميع يرون ويقترحون.',
 	'needsEditor.times.video_help': 'من الأفضل أن تناسب مدة الفيديو.',

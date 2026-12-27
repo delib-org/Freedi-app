@@ -10,12 +10,13 @@ import {
 } from '../editorSteps';
 
 describe('where a missing thing is filled in', () => {
-	it('is one of the four steps, for everything but the name', () => {
+	it('is one of the steps, for everything but the name', () => {
 		expect(stepOfGap('question')).toBe('question');
 		expect(stepOfGap('sideQuestion')).toBe('sides');
 		expect(stepOfGap('sideAClaim')).toBe('sides');
 		expect(stepOfGap('sideBClaim')).toBe('sides');
 		expect(stepOfGap('video1')).toBe('video');
+		expect(stepOfGap('guidingQuestions')).toBe('questions');
 		expect(stepOfGap('planName')).toBeNull();
 	});
 
@@ -60,6 +61,8 @@ describe('moving between the steps', () => {
 	it('goes one step at a time, and stops at both ends', () => {
 		expect(stepBeside('question', -1)).toBeNull();
 		expect(stepBeside('question', 1)).toBe('sides');
-		expect(stepBeside(EDITOR_STEPS[3], 1)).toBeNull();
+		expect(stepBeside('video', 1)).toBe('questions');
+		expect(EDITOR_STEPS[EDITOR_STEPS.length - 1]).toBe('times');
+		expect(stepBeside('times', 1)).toBeNull();
 	});
 });

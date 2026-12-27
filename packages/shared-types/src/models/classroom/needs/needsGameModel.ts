@@ -2,11 +2,12 @@ import { InferOutput, array, boolean, number, object, optional, record, string }
 import { GameClockSchema } from './clock';
 import { ClassNeedSchema } from './classNeed';
 import { GamePlanSchema } from './gamePlan';
+import { GameGuidingSchema } from './groupQuestion';
 import { ProposalBodySchema } from './proposalBody';
 
 /**
  * Needs game: the server-written game doc `classNeedsGames/{mainId}` (architecture 2.1)
- * and the names of the six collections the game adds. It holds the step, the clock
+ * and the names of the seven collections the game adds. It holds the step, the clock
  * and the class numbers a phone needs to paint any screen. It never holds a uid, a
  * name or a side (brief D20): `groups` carry table ids and a name INDEX only.
  */
@@ -17,6 +18,7 @@ export const CLASS_NEED_CHOICES_COLLECTION = 'classNeedChoices';
 export const CLASS_GROUP_PROPOSALS_COLLECTION = 'classGroupProposals';
 export const CLASS_COMPARISONS_COLLECTION = 'classComparisons';
 export const CLASS_PROPOSAL_CHECKS_COLLECTION = 'classProposalChecks';
+export const CLASS_OWN_QUESTIONS_COLLECTION = 'classOwnQuestions';
 /** Server-only companion of a game doc: `classNeedsGames/{mainId}/server/finals`. No client read at all. */
 export const CLASS_NEEDS_SERVER_SUBCOLLECTION = 'server';
 export const CLASS_NEEDS_FINALS_DOC = 'finals';
@@ -24,7 +26,7 @@ export const CLASS_NEEDS_FINALS_DOC = 'finals';
 /** After the writing ends, needs that phones send by themselves are still taken for this long. */
 export const LATE_NEEDS_MS = 5_000;
 
-/** Every collection the needs game adds (six): permanent delete must learn them all (lessonFootprint). */
+/** Every collection the needs game adds (seven): permanent delete must learn them all (lessonFootprint). */
 export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_NEEDS_GAMES_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
@@ -32,6 +34,7 @@ export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_GROUP_PROPOSALS_COLLECTION,
 	CLASS_COMPARISONS_COLLECTION,
 	CLASS_PROPOSAL_CHECKS_COLLECTION,
+	CLASS_OWN_QUESTIONS_COLLECTION,
 ] as const;
 
 /** `${mainId}--${uid}`: raw need, choice and comparison of one student. */
@@ -126,6 +129,8 @@ export const ClassNeedsGameSchema = object({
 	plan: GamePlanSchema,
 	/** Copy of "השאלה לפתרון", so a phone needs no sub-question query. */
 	question: string(),
+	/** Present when the plan has the investigation-questions step. */
+	guiding: optional(GameGuidingSchema),
 	stepIndex: number(),
 	partIndex: number(),
 	/** +1 on every write that changes step, part or clock. The nudge's guard. */

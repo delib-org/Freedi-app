@@ -13,10 +13,11 @@ import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { lateJoin } from './actions/lateJoin';
 import { checkGroupProposal } from './actions/checkProposal';
+import { askOwnQuestion, chooseQuestion } from './actions/groupQuestion';
 import { claimPen, passPen, releasePen } from './actions/pen';
 import { sendNeed } from './actions/sendNeed';
 import { sendProposal } from './actions/sendProposal';
-import { nudge } from './nudge';
+import { nudge, requireIndex } from './nudge';
 
 const PEN_ACTIONS = { claimPen, releasePen, passPen };
 
@@ -41,6 +42,20 @@ export async function needsStudent(
 			return lateJoin(firestore, { mainId, uid, now: now() }, req);
 		case 'sendNeed':
 			return sendNeed(firestore, { mainId, uid, now }, req.text);
+		case 'chooseQuestion':
+		case 'askOwnQuestion': {
+			const press = {
+				mainId,
+				tableId: requireId(req.tableId, 'tableId'),
+				uid,
+				round: requireIndex(req.round, 'round'),
+				now,
+			};
+
+			return req.action === 'chooseQuestion'
+				? chooseQuestion(firestore, press, requireId(req.key, 'key'))
+				: askOwnQuestion(firestore, press, req.text);
+		}
 		case 'check':
 		case 'send': {
 			const press = { mainId, tableId: requireId(req.tableId, 'tableId'), uid, now };

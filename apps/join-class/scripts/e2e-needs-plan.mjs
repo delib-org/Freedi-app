@@ -10,9 +10,11 @@
 // Flow, as a teacher on a laptop and then a phone:
 //   1. the home has two doors; "תכנון משחק" opens /t/plans
 //   2. "משחק חדש": the kind choice (needs preselected), a name, "יאללה, מתכננים"
-//   3. the editor: four steps, the preview beside them, what is missing named on its step
+//   3. the editor: five steps, the preview beside them, what is missing named on its step
 //   4. the plan's address is its editor; "משחקים" refuses to start it and links to the missing field
 //   5. fill the question, the sides and the video step by step; the preview follows the typing
+//   5b. the investigation questions: optional at 0 rounds; with rounds, a question or the students'
+//      own is required; the place, the times and the preview follow; back to 0 the plan is as before
 //   6. times: the speaking time is one setting for steps 5 and 7, the total follows; the doc keeps it
 //   7. "שמירה וסיום" returns to /t/plans, where the card says "מוכן לשחק" and opens the editor
 //   8. the end of the editor leads to "משחקים" with the class form open; the game screen opens
@@ -26,6 +28,8 @@ import { BASE_URL as BASE, PROJECT_ID } from './e2e-env.mjs';
 import { signInTeacher } from './e2e-auth.mjs';
 
 const TIMEOUT = 15_000;
+/** The colours fade when the look changes; a screenshot waits for them. */
+const COLOURS_MS = 600;
 const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: PROJECT_ID }));
 const shots = process.argv.find((arg) => arg.startsWith('--shots='))?.split('=')[1];
 if (shots) mkdirSync(shots, { recursive: true });
@@ -90,6 +94,87 @@ async function fillField(page, locator, value) {
 	await locator.blur();
 }
 
+/** Step 4: the investigation questions, there and back to a game without them. */
+async function planQuestions(page, planId, tag) {
+	const tab = page.locator('[data-step-tab="questions"]');
+	const rounds = (by) =>
+		page.locator(`[data-time="question-rounds"] .stepper__button[data-by="${by}"]`).click();
+	const add = async (words) => {
+		await page.locator('[data-action="add-question"]').click();
+		await fillField(page, page.locator('.plan-card--new input'), words);
+		await page.locator('.plan-card--new').waitFor({ state: 'detached' });
+	};
+	check(
+		`${tag}: the questions are optional, one control and no list`,
+		(await tab.innerText()).includes('רק אם רוצים') &&
+			(await page.locator('.needs-questions').count()) === 0,
+	);
+	await shot(page, `${tag}-5b-questions-none`);
+	await rounds(1);
+	await rounds(1);
+	await page.locator('.needs-questions').waitFor();
+	check(
+		`${tag}: students may write their own unless the teacher says no`,
+		(await page.locator('#table-settings-own-plan').isChecked()) &&
+			!(await tab.innerText()).includes('חסר'),
+	);
+	await add('מה הופך הפסקה לטובה בשבילכם?');
+	await page.locator('#table-settings-own-plan').click();
+	await page.locator('[data-testid="questions-too-few"]').waitFor();
+	check(`${tag}: too few questions is a gap on the tab`, (await tab.innerText()).includes('חסר'));
+	await shot(page, `${tag}-5b-questions-too-few`);
+	await add('מי צריך להחליט איך משתמשים במגרש, ולמה דווקא הם?');
+	await page.locator('[data-testid="questions-too-few"]').waitFor({ state: 'detached' });
+	await page.locator('#table-settings-own-plan').click();
+	await page.locator('#needs-questions-place-beforeProposal').check();
+	check(
+		`${tag}: the phone shows the questions to choose from`,
+		await soonSays(page, '.phone-preview', ['בחרו שאלה', 'מה הופך הפסקה', 'שאלה משלנו']),
+	);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await shot(page, `${tag}-5b-questions`);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.waitForTimeout(COLOURS_MS);
+	await shot(page, `${tag}-5b-questions-dark`);
+	check(`${tag}: the questions do not scroll sideways`, await noOverflow(page));
+
+	await page.locator('[data-step-tab="times"]').click();
+	await page.locator('[data-step="guiding"]').click();
+	const place = await page
+		.locator('.time-bar__step')
+		.evaluateAll((all) => all.map((b) => b.dataset.step).join());
+	check(
+		`${tag}: ten steps, the questions before the proposal`,
+		place.includes('needsPick,guiding,groupProposal'),
+		place,
+	);
+	const help = await text(page, '[data-time="speak"] .time-setting__help');
+	check(`${tag}: the speaking time names both other steps`, /5 ו-8/.test(help), help);
+	await shot(page, `${tag}-5b-times-dark`);
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.waitForTimeout(COLOURS_MS);
+	await shot(page, `${tag}-5b-times`);
+	await page.locator('[data-time="ask"] .stepper__button[data-by="1"]').click();
+	await page.waitForTimeout(1500);
+	const { snapshot } = await gameOf(planId);
+	check(
+		`${tag}: the doc keeps the rounds, the place, the time and the questions`,
+		snapshot.settings.questionRounds === 2 &&
+			snapshot.settings.questionsPlace === 'beforeProposal' &&
+			snapshot.steps.find(({ key }) => key === 'guiding')?.seconds === 90 &&
+			snapshot.questions.filter(({ classRole }) => classRole === 'guiding').length === 2,
+	);
+	await tab.click();
+	await rounds(-1);
+	await rounds(-1);
+	await page.locator('.needs-questions').waitFor({ state: 'detached' });
+	await page.waitForTimeout(1000);
+	check(
+		`${tag}: back at 0 rounds nothing is deleted`,
+		(await gameOf(planId)).snapshot.questions.length === 3,
+	);
+}
+
 async function plan(viewport, mobile, tag) {
 	const page = await openPage(viewport, mobile);
 	const title = `משחק צרכים ${tag} ${Date.now()}`;
@@ -135,12 +220,12 @@ async function plan(viewport, mobile, tag) {
 		created?.snapshot?.settings?.classGameKind === 'needs' && created.snapshot.steps?.length === 9,
 	);
 
-	// 3. the editor: four steps, one question at a time
+	// 3. the editor: five steps, one question at a time
 	await page.locator('[data-step-card="question"]').waitFor();
 	const tabs = await page.locator('.step-tabs__tab').allInnerTexts();
 	check(
-		`${tag}: four steps, the first one open`,
-		tabs.length === 4 && (await page.locator('[data-step-card]').count()) === 1,
+		`${tag}: five steps, the first one open`,
+		tabs.length === 5 && (await page.locator('[data-step-card]').count()) === 1,
 		tabs.join(' | ').replace(/\n/g, ' '),
 	);
 	await shot(page, `${tag}-3-editor-missing`);
@@ -199,6 +284,8 @@ async function plan(viewport, mobile, tag) {
 	await fillField(page, videoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 	await page.locator('.step-tabs__tab--done').nth(2).waitFor();
 	await shot(page, `${tag}-5-video`);
+	await page.locator('[data-action="step-next"]').click();
+	await planQuestions(page, planId, tag);
 	await page.locator('[data-action="step-next"]').click();
 	await page.locator('[data-action="play-plan"]').waitFor();
 	check(

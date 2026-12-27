@@ -1,5 +1,5 @@
 import { needsRulesOf } from '@freedi/shared-types';
-import type { ClassGameSnapshot, GameRules } from '@freedi/shared-types';
+import type { ClassGameSnapshot, GameRules, QuestionsPlace } from '@freedi/shared-types';
 import { runSave } from './planController';
 import { resetNeedsSteps, saveNeedsRules, saveNeedsStep } from './planApi';
 import { getGame } from './planSource';
@@ -12,6 +12,8 @@ import type { NeedsRulesPatch, StepPatch } from '@/lib/classroom/needsSnapshotEd
  */
 
 export const RULES_KEY = 'needs:rules';
+export const CLASS_SIZE_KEY = 'needs:classSize';
+export const QUESTION_ROUNDS_KEY = 'needs:questionRounds';
 export const STEPS_KEY = 'needs:steps';
 export const stepKey = (key: string): string => `needs:step:${key}`;
 
@@ -29,6 +31,18 @@ export function rulesShown(): GameRules {
 
 export function commitRules(patch: NeedsRulesPatch): void {
 	runSave(RULES_KEY, 'save game rules', () => saveNeedsRules(patch));
+}
+
+export function commitClassSize(classSize: number): void {
+	runSave(CLASS_SIZE_KEY, 'save class size', () => saveNeedsRules({ classSize }));
+}
+
+export function commitQuestionRounds(questionRounds: number): void {
+	runSave(QUESTION_ROUNDS_KEY, 'save question rounds', () => saveNeedsRules({ questionRounds }));
+}
+
+export function commitQuestionsPlace(questionsPlace: QuestionsPlace): void {
+	runSave(QUESTION_ROUNDS_KEY, 'save questions place', () => saveNeedsRules({ questionsPlace }));
 }
 
 export function commitStep(key: string, patch: StepPatch): void {

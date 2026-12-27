@@ -10,6 +10,7 @@ import {
 	CLASS_COMPARISONS_COLLECTION,
 	CLASS_PROPOSAL_CHECKS_COLLECTION,
 	ClassProposalCheckSchema,
+	CLASS_OWN_QUESTIONS_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
 	ClassNeedSchema,
 	ClassNeedsGameSchema,
@@ -341,7 +342,8 @@ describe('needs plan on the wire', () => {
 		};
 		walk(ClassNeedsGameSchema);
 		expect(keys.length).toBeGreaterThan(30);
-		expect(keys.filter((k) => forbidden.test(k))).toEqual([]);
+		// `guiding` only spells the letters of a uid: it holds the teacher's questions.
+		expect(keys.filter((k) => k !== 'guiding' && forbidden.test(k))).toEqual([]);
 		expect(keys).toContain('nameIndex');
 	});
 
@@ -392,6 +394,7 @@ describe('needs plan on the wire', () => {
 			CLASS_GROUP_PROPOSALS_COLLECTION,
 			CLASS_COMPARISONS_COLLECTION,
 			CLASS_PROPOSAL_CHECKS_COLLECTION,
+			CLASS_OWN_QUESTIONS_COLLECTION,
 		]);
 		expect(NEEDS_GAME_COLLECTIONS).toEqual([
 			'classNeedsGames',
@@ -400,10 +403,11 @@ describe('needs plan on the wire', () => {
 			'classGroupProposals',
 			'classComparisons',
 			'classProposalChecks',
+			'classOwnQuestions',
 		]);
 		expect(
 			new Set([...NEEDS_GAME_COLLECTIONS, CLASS_TABLES_COLLECTION, CLASS_SIDES_COLLECTION]).size,
-		).toBe(8);
+		).toBe(9);
 		const check = { coverage: {}, model: 'x', promptVersion: '1', needsVersion: 1, createdAt: 1 };
 		expect(safeParse(ClassProposalCheckSchema, { mainId: 'm', ...check }).success).toBe(true);
 		expect(safeParse(ClassProposalCheckSchema, check).success).toBe(false);
