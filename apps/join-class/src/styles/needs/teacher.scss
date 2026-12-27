@@ -64,6 +64,33 @@
 		font-weight: 700;
 		line-height: 1.15;
 		text-shadow: var(--ng-shadow);
+		overflow-wrap: anywhere;
+	}
+
+	// The step's name is small over the question the class solves.
+	&__titles {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	&__step {
+		margin: 0;
+		font-size: max(18px, calc(24 * var(--u)));
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	&__titles &__title {
+		font-size: max(24px, calc(38 * var(--u)));
+	}
+
+	&__titles &__title--long {
+		display: -webkit-box;
+		overflow: hidden;
+		font-size: max(20px, calc(28 * var(--u)));
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 	}
 
 	&__header > .needs-clock {

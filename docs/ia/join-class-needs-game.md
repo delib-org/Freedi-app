@@ -97,7 +97,7 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Mix | Mix the needs · Mixing… · Mix again | ערבוב הצרכים · מערבבים… · ערבוב מחדש (?) | NEW `needs.mix.go`, `.running`, `.again`, `.failed` | — | `mix.status` | איחוד, סינתזה, קיבוץ |
 | Need choice | My 3 needs · Choose the 3 that matter most to you | 3 הצרכים שלי (?) · בחרו את 3 הצרכים שהכי חשובים לכם | NEW `needs.pick.title`, `.lead`, `.left`, `.replace`, `.confirm` | — | `NeedChoice` | דירוג, "דירגו" (in Class it means rating with faces), העדפות |
 | Need points | {{n}} points | {{n}} נק׳ | NEW `needs.points` | — | `ClassNeed.points` | ציון, משקל |
-| Round | Speaking round · Ideas round | סבב דיבור · סבב רעיונות | NEW `needs.round.talk`, `.ideas` | — | `spokenUids` | "דיבור חופשי" |
+| Round (its title is the question the group talks about, the same on the phone and the stage) | What do you need from the solution? · What solution would answer the needs? | מה אתם צריכים מהפתרון? · איזה פתרון יענה על הצרכים? | `needs.round.talk`, `.ideas` | — | `spokenUids` | "דיבור חופשי" |
 | Speaker | {{name}} is speaking · Your time · Your turn in {{time}} | {{name}} מדבר/ת · הזמן שלכם · התור שלכם בעוד {{time}} | `proposals.talk.speaking`, `turn.answer_mine` (kept), NEW `needs.round.in` | — | `speakerUid`, `speakerEndsAt` | "עכשיו בתור", "התור שלך לדבר", שעון אישי |
 | Break between turns | Get ready: your turn is next · Next: {{name}} | מתכוננים: מיד התור שלכם · מיד התור של {{name}} | NEW `needs.round.ready_mine`, `.ready_other` | — | `turnGapSeconds` | הפסקה, המתנה |
 | Group proposal | Our proposal · {{group}}'s proposal | ההצעה שלנו · ההצעה של {{group}} | NEW `needs.proposal.ours`, `.of` | — | option + `classTable.shared` | פתרון, תשובה, רעיון |
@@ -232,6 +232,8 @@ Nothing a student wrote or chose is ever deleted by a move. The step entered get
 - **Game paused ("השהיית המשחק") or ended:** existing full-screen states; the clock stands.
 
 ## 7. Screen inventory
+Title rule for every screen (Tal, 2026-12-27, Trello hXL9NFBO: "it isn't clear what it is about, the title gets lost"): from the opening to the results the title is the question to solve (`game.question`), on every phone and on the stage. The step's name and number are small above it; the step's own question or instruction is the second line; the name and group are plain words. A phone shows two lines and a tap opens the rest; the stage shows up to three. The stage leaves it out only where the question already fills it (an opening without a video, a paused or ended game). While the class comes in there is no title yet.
+
 Loading rule for every screen (the last class waited over a minute): the frame (step name, step n of 9, clock, badge) paints from cache and from the last known game doc before any network answer. No screen waits for a call to show its frame. After 4 s without data the body says "הרשת איטית. ממשיכים לנסות" (?); with no connection "אין חיבור. מה שכתבתם נשמר בטלפון" (?) and the action stays enabled where the write can queue. The clock keeps running in all three. The Waiting screen is where the rest of the game is fetched; it reports "ready" so the teacher's status line can read "{{n}} נכנסו · {{k}} מוכנים" (?).
 | Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
 |---|---|---|---|---|---|---|---|

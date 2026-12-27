@@ -8,6 +8,7 @@ import '@/styles/needs/clock.scss';
 import '@/styles/needs/questions.scss';
 import '@/styles/needs/write.scss';
 import '@/styles/needs/preview.scss';
+import { Challenge } from '@/components/needs/Challenge';
 import { SideSlider } from '@/components/SideSlider';
 import { sideNamesOf } from '@/lib/classroom/classSettings';
 import { clockText } from '@/lib/classroom/needsPlanTime';
@@ -117,11 +118,12 @@ function clock(seconds: number | null): m.Children {
 	]);
 }
 
-function renderPhone({ stepKey, seconds, phone }: Preview): m.Vnode {
+function renderPhone({ stepKey, challenge, seconds, phone }: Preview): m.Vnode {
 	return m('.phone-preview', { dir: isRTL() ? 'rtl' : 'ltr', 'data-screen': phone.kind }, [
 		m('.phone-preview__screen', [
 			m('.frame.needs-frame', [
 				m('.frame__header', m('p.frame__stage', t(stepNameKey(stepKey)))),
+				challenge ? m(Challenge, { text: challenge }) : null,
 				clock(seconds),
 				m('.frame__content', screen(phone)),
 			]),

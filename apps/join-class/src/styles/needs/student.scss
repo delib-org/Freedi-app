@@ -195,11 +195,17 @@
 	padding: 14px 20px 0;
 }
 
+// Who I am and where I sit is information: plain words, nothing that looks pressable.
 #{$night} .needs-badge {
+	padding: 0;
 	border: 0;
-	background: var(--night-card);
-	color: var(--night-card-ink);
-	box-shadow: 0 var(--night-lip-xs) 0 var(--night-card-lip);
+	background: none;
+	text-align: end;
+	@include night.on-sky;
+
+	&__name {
+		font-size: 15px;
+	}
 }
 
 #{$night} .needs-net {

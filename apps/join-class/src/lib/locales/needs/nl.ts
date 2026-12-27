@@ -34,8 +34,8 @@ const words: Record<string, string> = {
 	'needs.part.round': 'Praten',
 	'needs.part.write': 'Schrijven',
 	'needs.part.ask': 'Vraag kiezen',
-	'needs.round.talk': 'Spreekronde',
-	'needs.round.ideas': 'Ideeënronde',
+	'needs.round.talk': 'Wat hebben jullie van de oplossing nodig?',
+	'needs.round.ideas': 'Welke oplossing past bij de behoeften?',
 	'needs.round.talk_prompt':
 		'Vertel de groep wat jij van de oplossing nodig hebt. Niemand onderbreekt.',
 	'needs.round.ideas_prompt': 'Vertel de groep welke oplossing jij voorstelt. Niemand onderbreekt.',

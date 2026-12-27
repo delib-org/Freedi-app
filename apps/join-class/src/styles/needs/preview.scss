@@ -19,6 +19,7 @@ $phone: ':root:not([data-look="solid"]):not([data-high-contrast])[data-surface="
 @use '../student-frame';
 @use '../student-c2';
 @use 'student';
+@use 'challenge';
 @use 'round';
 @use 'clock';
 @use 'questions';

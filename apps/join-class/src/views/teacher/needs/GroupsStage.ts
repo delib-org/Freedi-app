@@ -109,10 +109,10 @@ function heading({ game }: StageAttrs): m.Children {
 	const key = stepAt(game)?.key;
 	if (key === NEEDS_STEP_KEY.tables) return m('p.needs-line', t('needs.stage.groups_note'));
 	if (key === NEEDS_STEP_KEY.guiding) return guidingHeading(game);
-	const question = key === NEEDS_STEP_KEY.needs ? 'talk_question' : 'ideas_question';
+	const question = key === NEEDS_STEP_KEY.needs ? 'talk' : 'ideas';
 
 	return m('.needs-groups-heading', [
-		m('p.needs-question', t(`needs.stage.${question}`)),
+		m('p.needs-question', t(`needs.round.${question}`)),
 		inRound(game) ? m('p.needs-line', t('needs.stage.speaking')) : null,
 	]);
 }

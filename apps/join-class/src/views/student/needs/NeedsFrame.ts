@@ -2,6 +2,7 @@ import m from 'mithril';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import '@/styles/student-frame.scss';
 import '@/styles/needs/student.scss';
+import { Challenge } from '@/components/needs/Challenge';
 import { ClockBadge } from '@/components/needs/ClockBadge';
 import { LanguageButton } from '@/components/LanguageButton';
 import { stepProgress } from '@/components/StudentFrame';
@@ -9,12 +10,12 @@ import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
 import { groupName, groupOf } from '@/lib/needs/groups';
-import { progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
+import { challengeOf, progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { getCustomDisplayName } from '@/lib/store';
 
 /**
- * The phone frame of a needs game: step name, "step n of 9", the clock and the student's
- * badge. It draws from the last known game doc, so it never waits for the network, and it
+ * The phone frame of a needs game: step name and "step n of 9" in small, the question the class
+ * solves as the title, the clock and the student's badge. It draws from the last known game doc, so it never waits for the network, and it
  * says so when the network is slow or gone. The clock runs in every state.
  */
 
@@ -85,6 +86,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 	view({ attrs, children }) {
 		const { game, instruction, action } = attrs;
 		const step = game ? stepAt(game) : null;
+		const challenge = game ? challengeOf(game) : null;
 
 		return m('section.frame.needs-frame', [
 			m('header.frame__header.frame__header--with-language', [
@@ -92,6 +94,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 				game ? stepProgress(progressOf(game)) : null,
 				m('.frame__language', m(LanguageButton)),
 			]),
+			challenge ? m(Challenge, { text: challenge }) : null,
 			m('.needs-frame__status', [
 				game ? m(ClockBadge, { clock: game.clock, bar: true, announce: true }) : null,
 				badge(game),

@@ -67,8 +67,6 @@ const words: Record<string, string> = {
 	'needs.status.seated': '{{k}} من {{n}} في مجموعات',
 	'needs.stage.groups_note':
 		'في كل مجموعة طلاب اختاروا جوانب مختلفة. ابحثوا عن اسمكم واجلسوا معًا.',
-	'needs.stage.talk_question': 'ماذا تحتاجون من الحل؟',
-	'needs.stage.ideas_question': 'أي حل يلبّي الاحتياجات؟',
 	'needs.stage.speaking': 'الاسم المميّز يتحدث الآن.',
 	'needs.stage.choose_question': 'كل مجموعة تختار سؤالًا واحدًا',
 	'needs.stage.group_questions': 'عمّ تتحدث كل مجموعة',

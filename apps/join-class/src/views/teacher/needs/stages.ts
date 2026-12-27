@@ -10,7 +10,7 @@ import {
 	projectorVideoOf,
 } from '@/lib/classroom/introVideos';
 import { t } from '@/lib/i18n';
-import { isBeforeStart, partAt } from '@/lib/needs/gameState';
+import { challengeOf, isBeforeStart, partAt } from '@/lib/needs/gameState';
 import { ProjectorQr, QR_WAITING_SIZE } from '../projector/ProjectorBand';
 import { CompareStage } from './CompareStage';
 import { GroupsStage } from './GroupsStage';
@@ -203,6 +203,15 @@ export const QuestionStage: m.Component<StageAttrs> = {
 };
 
 const MIX_KEY_STAGES: Record<string, m.Component<StageAttrs>> = { [SEAM_MIX_KEY.side]: SideStage };
+
+/** The question the class solves, for the stage's title; null where the stage itself shows it. */
+export function stageChallenge(main: Statement, game: ClassNeedsGame): string | null {
+	const stage = stageOf(game);
+	const showsIt =
+		stage === QuestionStage || (stage === OpeningStage && introVideosOf(main).length === 0);
+
+	return showsIt ? null : challengeOf(game);
+}
 
 export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	const type = game.plan.steps[game.stepIndex]?.type;

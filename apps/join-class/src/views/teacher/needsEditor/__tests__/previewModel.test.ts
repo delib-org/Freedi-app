@@ -25,6 +25,14 @@ describe('what the students will see', () => {
 		expect(preview.phone).toEqual({ kind: 'lookUp' });
 	});
 
+	it('titles the phone with the question the class solves, but not while the class comes in', () => {
+		const at = (stepKey: string): string =>
+			previewOf('times', TEXTS, { stepKey, seconds: 60 }, RULES).challenge;
+
+		expect(at(NEEDS_STEP_KEY.needs)).toBe(TEXTS.question);
+		expect(at(NEEDS_STEP_KEY.waiting)).toBe('');
+	});
+
 	it('shows both sides on the phone', () => {
 		const preview = previewOf('sides', TEXTS, TIME, RULES);
 

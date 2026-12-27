@@ -224,7 +224,7 @@ await play(async () => {
 	await primary.click();
 	await sees(
 		noa.locator('.frame__instruction'),
-		isLate ? 'סבב רעיונות' : 'סבב דיבור',
+		isLate ? 'איזה פתרון יענה על הצרכים?' : 'מה אתם צריכים מהפתרון?',
 		'to its next step',
 	);
 	await openStep();

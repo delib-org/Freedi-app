@@ -39,6 +39,11 @@ export function progressOf(game: Pick<ClassNeedsGame, 'plan' | 'stepIndex'>): {
 	return { n: game.stepIndex + 1, total: game.plan.steps.length };
 }
 
+/** The question the class solves, for the top of every step; the opening is where it is first told. */
+export function challengeOf(game: Pick<ClassNeedsGame, 'stepIndex' | 'question'>): string | null {
+	return game.stepIndex > 0 ? game.question.trim() || null : null;
+}
+
 /** The wait before the game: nothing runs until the teacher's first press. */
 export function isBeforeStart(game: Placed & Pick<ClassNeedsGame, 'clock'>): boolean {
 	return game.stepIndex === 0 && game.clock.state === CLOCK_STATE.idle;

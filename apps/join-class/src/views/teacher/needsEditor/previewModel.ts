@@ -41,6 +41,8 @@ export type WallScreen =
 export interface Preview {
 	/** The step of the game, whose name is on top of the phone. */
 	stepKey: string;
+	/** The question the class solves, the phone's title from the opening on. */
+	challenge: string;
 	seconds: number | null;
 	phone: PhoneScreen;
 	wall: WallScreen | null;
@@ -84,8 +86,10 @@ export function previewOf(
 	/** Rounds of investigation questions; with none, the class goes on to its needs. */
 	questionRounds = 0,
 ): Preview {
+	const challenge = texts.question.trim();
 	const atOpening = (wall: WallScreen): Preview => ({
 		stepKey: NEEDS_STEP_KEY.opening,
+		challenge,
 		seconds: null,
 		phone: { kind: 'lookUp' },
 		wall,
@@ -97,14 +101,27 @@ export function previewOf(
 		return atOpening({ kind: 'video', title: texts.videoTitle, ready: texts.hasVideo });
 	}
 	if (step === 'sides') {
-		return { stepKey: NEEDS_STEP_KEY.side, seconds: null, phone: sideScreen(texts), wall: null };
+		return {
+			stepKey: NEEDS_STEP_KEY.side,
+			challenge,
+			seconds: null,
+			phone: sideScreen(texts),
+			wall: null,
+		};
 	}
 
 	if (step === 'questions') {
 		const stepKey = questionRounds > 0 ? NEEDS_STEP_KEY.guiding : NEEDS_STEP_KEY.needs;
 
-		return { stepKey, seconds: null, phone: phoneAt(stepKey, texts, rules), wall: null };
+		return { stepKey, challenge, seconds: null, phone: phoneAt(stepKey, texts, rules), wall: null };
 	}
 
-	return { ...time, phone: phoneAt(time.stepKey, texts, rules), wall: null };
+	const isWaiting = time.stepKey === NEEDS_STEP_KEY.waiting;
+
+	return {
+		...time,
+		challenge: isWaiting ? '' : challenge,
+		phone: phoneAt(time.stepKey, texts, rules),
+		wall: null,
+	};
 }
