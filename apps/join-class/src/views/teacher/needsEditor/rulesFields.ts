@@ -1,4 +1,6 @@
 import m from 'mithril';
+import { GROUPS_BY } from '@freedi/shared-types';
+import type { GroupsBy } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { digitsOf } from '@/lib/needs/clockView';
 import { fieldError } from '../planFields';
@@ -40,6 +42,20 @@ function groupSizeSelect(size: number): m.Children {
 		value: size,
 		options: choices(withCurrent(sizes, size), (n) => String(n)),
 		onChange: (value) => commitRules({ tableSize: value }),
+	});
+}
+
+function groupsBySelect(groupsBy: GroupsBy): m.Children {
+	return settingsSelect({
+		id: 'rules-groups-by',
+		label: t('plan.rules.groups_by'),
+		help: t('plan.rules.groups_by_help'),
+		value: groupsBy,
+		options: Object.values(GROUPS_BY).map((value) => ({
+			value,
+			label: t(`plan.rules.groups_by_${value}`),
+		})),
+		onChange: (value) => commitRules({ groupsBy: value }),
 	});
 }
 
@@ -88,6 +104,7 @@ export function renderRulesFields(): m.Vnode {
 
 	return m('.plan-rules', [
 		groupSizeSelect(rules.tableSize),
+		groupsBySelect(rules.groupsBy === GROUPS_BY.students ? GROUPS_BY.students : GROUPS_BY.computer),
 		wordLimitSelect(rules.proposalMaxWords ?? 0),
 		penTimeSelect(rules.penSeconds ?? 0),
 		goalSelect(rules.goalShare),

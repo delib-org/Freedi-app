@@ -1,6 +1,6 @@
 # Class: Groups the students open (QR on a phone): IA spec
 
-Status: draft
+Status: implemented
 Date: 2026-12-27
 Card: Trello AWWG2n4f
 Supersedes: nothing. Extends step 4 of `join-class-needs-game.md` and the rules line of `join-class-game-planning.md` §7.1. The `join-class-no-device.md` flow stays out of this kind of game (needs-game C11).
@@ -241,7 +241,7 @@ Role: teacher, task: end early (1 step)
 
 **Left out:** a scanner inside the app; printed table QRs; a list of open groups; renaming a group; the opener removing members; a teacher button for an empty group; joining a chosen group after step 4; switching from computer to students during a game; detecting students from another class.
 
-**Open questions**
+**Open questions** (answered for this build: 1. planning only; during the game "divide again" hands the division to the computer. 2. yes, the server may add students who are left to groups with free places. 3. the stage shows a number, not names.)
 1. Should the teacher also be able to switch to "התלמידים פותחים קבוצות" during the game, at step 4? The spec says planning only. Yes adds one item to "עוד" and one server action.
 2. When friends stop at 2 of 4, may the server add leftover students to them? The spec says yes. No means more small groups and a different end-of-step rule.
 3. Is a number enough for "without a group" on the projected screen, or do you want the names, as in "מחכים לבחירה של"? Names change the stage.
