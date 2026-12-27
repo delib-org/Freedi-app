@@ -105,6 +105,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Check the proposal',
 	'needs.ours.checking': 'Checking…',
 	'needs.ours.check_failed': 'We could not check. You can send without a check',
+	'needs.ours.check_no_answer': 'No answer came. Try again',
 	'needs.ours.answers': 'Answers {{n}} of {{total}} needs',
 	'needs.ours.stale': 'The text changed. Check again',
 	'needs.ours.send': 'Send our proposal',

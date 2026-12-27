@@ -160,6 +160,18 @@ describe('checking a proposal', () => {
 		expect(world.proposal(2)?.check?.coverage).toEqual(COVERS_FIRST);
 	});
 
+	it('keeps the newer answer when an older check answers after it', async () => {
+		const world = writing();
+		const at = (text: string, now: number) =>
+			world.student('g1b', { action: 'check', tableId: tableOf(1), body: textBody(text) }, now);
+		await at('Take turns by the clock', T0 + 20_000);
+		expect(await at('Take turns', T0)).toMatchObject({ ok: true });
+		expect(world.proposal(1)?.check).toMatchObject({
+			body: textBody('Take turns by the clock'),
+			checkedAt: T0 + 20_000,
+		});
+	});
+
 	it('keeps the record of the call where no phone reads it, without a name', async () => {
 		const world = writing();
 		await check(world, 'Take turns');

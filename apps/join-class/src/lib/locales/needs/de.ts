@@ -108,6 +108,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Vorschlag prüfen',
 	'needs.ours.checking': 'Wird geprüft…',
 	'needs.ours.check_failed': 'Prüfen ging nicht. Ihr könnt ohne Prüfung senden',
+	'needs.ours.check_no_answer': 'Es kam keine Antwort. Versucht es noch einmal',
 	'needs.ours.answers': 'Erfüllt {{n}} von {{total}} Bedürfnissen',
 	'needs.ours.stale': 'Der Text hat sich geändert. Prüft noch einmal',
 	'needs.ours.send': 'Unseren Vorschlag senden',

@@ -99,6 +99,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'בדיקת ההצעה',
 	'needs.ours.checking': 'בודקים…',
 	'needs.ours.check_failed': 'לא הצלחנו לבדוק. אפשר לשלוח בלי בדיקה',
+	'needs.ours.check_no_answer': 'לא הגיעה תשובה. נסו שוב',
 	'needs.ours.answers': 'עונה על {{n}} מתוך {{total}} צרכים',
 	'needs.ours.stale': 'הטקסט השתנה. בדקו שוב',
 	'needs.ours.send': 'שליחת ההצעה שלנו',

@@ -106,6 +106,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Voorstel controleren',
 	'needs.ours.checking': 'Controleren…',
 	'needs.ours.check_failed': 'Controleren lukte niet. Je kunt zonder controle versturen',
+	'needs.ours.check_no_answer': 'Er kwam geen antwoord. Probeer het opnieuw',
 	'needs.ours.answers': 'Beantwoordt {{n}} van de {{total}} behoeften',
 	'needs.ours.stale': 'De tekst is veranderd. Controleer opnieuw',
 	'needs.ours.send': 'Ons voorstel versturen',

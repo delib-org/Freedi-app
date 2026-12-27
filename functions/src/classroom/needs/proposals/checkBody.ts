@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import type {
+	ClassGroupProposal,
 	ClassNeedsGame,
 	Coverage,
 	ProposalBody,
@@ -7,6 +8,25 @@ import type {
 } from '@freedi/shared-types';
 import { proposalCheckOf, proposalFormOf } from '../seams/resolve';
 import { proposalRef } from './proposalStore';
+
+/** A check that started earlier and answered later never takes the place of a newer one. */
+function showCheck(
+	firestore: Firestore,
+	mainId: string,
+	tableId: string,
+	check: ProposalCheckResult,
+): Promise<void> {
+	const ref = proposalRef(firestore, tableId);
+
+	return firestore.runTransaction(async (tx) => {
+		const shown = ((await tx.get(ref)).data() as ClassGroupProposal | undefined)?.check;
+		if (shown && shown.needsVersion === check.needsVersion && shown.checkedAt > check.checkedAt) {
+			return;
+		}
+		// Fields as a whole: a deep merge would keep the coverage of needs that are gone.
+		tx.set(ref, { mainId, tableId, check }, { mergeFields: ['mainId', 'tableId', 'check'] });
+	});
+}
 
 /** Checks a body against the class's needs, and shows the answer to its group. Null when none came. */
 export async function checkBody(
@@ -23,11 +43,7 @@ export async function checkBody(
 		checkedAt: now,
 		needsVersion: game.needsVersion,
 	};
-	// Fields as a whole: a deep merge would keep the coverage of needs that are gone.
-	await proposalRef(firestore, tableId).set(
-		{ mainId: game.mainId, tableId, check },
-		{ mergeFields: ['mainId', 'tableId', 'check'] },
-	);
+	await showCheck(firestore, game.mainId, tableId, check);
 
 	return coverage;
 }

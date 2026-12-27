@@ -46,6 +46,7 @@ vi.mock('../../c2/rosterWatch', () => ({
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { CHECK_WAIT_MS } from '@/lib/needs/checkWait';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -329,6 +330,110 @@ describe('the group’s proposal', () => {
 		expect(
 			all('priority-need').map((row) => row.querySelector('.needs-priority__text')!.textContent),
 		).toEqual(['Need 2', 'Need 4', 'Need 1', 'Need 3']);
+	});
+
+	const alerts = (): string =>
+		[...mounted.root.querySelectorAll('[role=alert]')].map((one) => one.textContent).join();
+	const checkButton = (): HTMLButtonElement => find<HTMLButtonElement>('ours-check')!;
+	const hangs = (): ((answer: unknown) => void) => {
+		let answer: (value: unknown) => void = () => undefined;
+		world.student.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+
+		return (value) => answer(value);
+	};
+	const answered = (text: string, checkedAt = Date.now()): void =>
+		arrives(PROPOSAL, {
+			...world.docs[PROPOSAL],
+			check: { body: textBody(text), coverage: { n1: 1 }, needsVersion: 1, checkedAt },
+		});
+
+	it('stops waiting for a check after a limit, and works again', async () => {
+		open(480_000);
+		mine('Take turns');
+		const answer = hangs();
+		await click('ours-check');
+		await pass(CHECK_WAIT_MS - 1);
+		expect(checkButton().disabled).toBe(true);
+		await pass(1);
+		expect(checkButton().disabled).toBe(false);
+		expect(checkButton().textContent).toBe(t('needs.ours.check'));
+		expect(alerts()).toBe(t('needs.ours.check_no_answer'));
+		await click('ours-check');
+		expect(alerts()).toBe('');
+		answer({ ok: false, reason: 'check-failed' });
+		await pass();
+		expect(alerts()).toBe('');
+	});
+
+	it('says nothing about a late refusal of a check it gave up on', async () => {
+		open(480_000);
+		mine('Take turns');
+		const first = hangs();
+		await click('ours-check');
+		await pass(CHECK_WAIT_MS);
+		const second = hangs();
+		await click('ours-check');
+		first({ ok: false, reason: 'check-failed' });
+		await pass();
+		expect(alerts()).toBe('');
+		expect(checkButton().disabled).toBe(true);
+		second({ ok: true, seq: 1 });
+		await pass();
+		expect(checkButton().disabled).toBe(false);
+	});
+
+	it('shows an answer that came on the live doc while the call still waits', async () => {
+		open(480_000);
+		mine('Take turns');
+		answered('Take turns', 1);
+		hangs();
+		await click('ours-check');
+		expect(find('ours-coverage')).toBeNull();
+		answered('Take turns', 2);
+		expect(find('ours-coverage')).not.toBeNull();
+		expect(checkButton().disabled).toBe(false);
+		await pass(CHECK_WAIT_MS);
+		expect(alerts()).toBe('');
+	});
+
+	it('takes the line away when the answer comes after all', async () => {
+		open(480_000);
+		mine('Take turns');
+		hangs();
+		await click('ours-check');
+		await pass(CHECK_WAIT_MS);
+		answered('Take turns');
+		expect(alerts()).toBe('');
+	});
+
+	it('lets the pen be passed while a check waits', async () => {
+		open(480_000);
+		mine('Take turns');
+		hangs();
+		await click('ours-check');
+		expect(find<HTMLButtonElement>('pen-give')!.disabled).toBe(false);
+		await click('pen-give');
+		expect(world.student).toHaveBeenLastCalledWith(
+			expect.objectContaining({ action: 'releasePen' }),
+		);
+	});
+
+	it('says at once that there is no connection', async () => {
+		open();
+		mine('Take turns');
+		const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		await click('ours-check');
+		expect(world.student).not.toHaveBeenCalled();
+		expect(alerts()).toContain(t('needs.net.offline'));
+		expect(checkButton().disabled).toBe(false);
+		online.mockRestore();
+		mounted.redraw();
+		expect(alerts()).toBe('');
 	});
 
 	it('goes on without a check when none came', async () => {

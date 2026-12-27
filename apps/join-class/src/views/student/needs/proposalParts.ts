@@ -108,6 +108,8 @@ export interface ProposalCheckAttrs {
 	view: CheckView | null;
 	needs: readonly ClassNeed[];
 	checking: boolean;
+	/** Why the last check of this phone brought nothing, as an i18n key. */
+	problem: string | null;
 	/** Anyone in the group checks. Absent while the text could not be sent: the button waits. */
 	onCheck?: () => void;
 	/** The time is over: nothing is checked any more. */
@@ -141,7 +143,7 @@ function checked(view: CheckView, { needs, over }: ProposalCheckAttrs): m.Childr
 }
 
 export function proposalCheck(attrs: ProposalCheckAttrs): m.Children {
-	const { view, needs, checking, onCheck, over } = attrs;
+	const { view, needs, checking, problem, onCheck, over } = attrs;
 
 	return m('section.needs-check', [
 		over
@@ -156,6 +158,7 @@ export function proposalCheck(attrs: ProposalCheckAttrs): m.Children {
 					},
 					t(checking ? 'needs.ours.checking' : 'needs.ours.check'),
 				),
+		problem && !over ? m('p.needs-ours__problem', { role: 'alert' }, t(problem)) : null,
 		// Made anew by each check, so each answer comes into view.
 		view && !checking ? checked(view, attrs) : null,
 		priorityList({ needs, answered: view && !view.isStale ? view.answered : undefined }),
