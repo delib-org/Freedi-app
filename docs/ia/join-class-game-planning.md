@@ -218,9 +218,9 @@ Required fields are marked ●. They are the gaps of §6.
 | | הגבלת מילים להצעה | 45 | `settings.proposalMaxWords` |
 | | יעד הכיתה | 80% | `settings.goalShare` |
 | 4 השלבים והזמן | כמה זמן כל אחד מדבר (one setting, used by steps 5 and 7) | דקה | `settings.speakSeconds` |
-| | Nine step rows, fixed order. Each row: number, name, length. Opened: אורך השלב, הערה שלי לשלב (לא חובה) | 2:00, 4:00, 1:30, 2:00, 4:30, 2:30, 11:00, 5:00, 5:00 | `steps[i].seconds`, `steps[i].teacherNote` |
-| | Steps 5 (צרכים) and 7 (הצעת הקבוצה): length = students in a group × speaking time (computed, shown) + זמן לכתיבה (typed: 1:30, 8:00) | — | `steps[i].writeSeconds` |
-| | סך הכול + the fit line; חזרה לזמנים המוצעים | 37.5 דקות, fits | computed |
+| | Nine step rows, fixed order. Each row: number, name, length. Opened: אורך השלב, הערה שלי לשלב (לא חובה) | 2:00, 4:00, 1:30, 2:00, 4:40, 2:30, 11:10, 5:00, 5:00 | `steps[i].seconds`, `steps[i].teacherNote` |
+| | Steps 5 (צרכים) and 7 (הצעת הקבוצה): length = students in a group × speaking time + 5 s between two turns (computed, shown) + זמן לכתיבה (typed: 1:30, 8:00) | — | `steps[i].writeSeconds` |
+| | סך הכול + the fit line; חזרה לזמנים המוצעים | 38 דקות (37:50), fits | computed |
 | 5 שפה ומראה (closed) | שפת המשחק | not locked | `defaultLanguage`, `forceLanguage` |
 
 Not in the kind-A editor: introduction text, proposals per student, the look (this kind has one look). The class belongs to the start form, not to the plan.

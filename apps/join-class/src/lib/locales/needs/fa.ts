@@ -40,6 +40,8 @@ const words: Record<string, string> = {
 	'needs.round.ideas_prompt': 'به گروه بگویید چه راه‌حلی پیشنهاد می‌کنید. کسی حرف را قطع نمی‌کند.',
 	'needs.round.question_prompt': 'نظرتان دربارهٔ پرسش را به گروه بگویید. کسی حرف را قطع نمی‌کند.',
 	'needs.round.each': 'هر نفر {{time}}',
+	'needs.round.ready_mine': 'آماده شوید: نوبت بعدی شماست',
+	'needs.round.ready_other': 'نفر بعدی: {{name}}',
 	'needs.round.in': 'گوش می‌دهیم. نوبت شما {{time}} دیگر',
 	'needs.round.spoke': 'گوش می‌دهیم. شما صحبت کرده‌اید',
 	'needs.round.after': 'گوش می‌دهیم. نوبت شما بعد از این دور است',

@@ -162,7 +162,7 @@ function lengthSetting(row: StepRow): TimeSetting {
 
 /** The speaking time, and every other step that a change of it changes too. */
 function speakSetting(row: StepRow): TimeSetting {
-	const { tableSize, speakSeconds } = rulesShown();
+	const { tableSize, speakSeconds, turnGapSeconds: gap = 0 } = rulesShown();
 	const [n, k] = stepRowsOf(snapshotShown())
 		.filter(({ key }) => key !== row.key && ROUND_STEP_KEYS.includes(key))
 		.map(({ number }) => number);
@@ -173,8 +173,8 @@ function speakSetting(row: StepRow): TimeSetting {
 		label: t('needsEditor.times.speak'),
 		help:
 			k === undefined
-				? t('needsEditor.times.speak_help', { size: tableSize, total, n })
-				: t('needsEditor.times.speak_help_two', { size: tableSize, total, n, k }),
+				? t('needsEditor.times.speak_help', { size: tableSize, total, gap, n })
+				: t('needsEditor.times.speak_help_two', { size: tableSize, total, gap, n, k }),
 		seconds: speakSeconds,
 		range: SPEAK_RANGE,
 		onChange: commitSpeakSeconds,

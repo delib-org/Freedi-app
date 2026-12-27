@@ -50,9 +50,9 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.step_aria': 'שלב {{n}}, {{name}}, {{time}}',
 	'needsEditor.times.speak': 'זמן דיבור לכל תלמיד',
 	'needsEditor.times.speak_help':
-		'{{size}} תלמידים בקבוצה, אז הסבב כולו {{total}}. אותו זמן גם בשלב {{n}}.',
+		'{{size}} תלמידים בקבוצה, אז הסבב כולו {{total}}, כולל {{gap}} שניות להתכונן בין תור לתור. אותו זמן גם בשלב {{n}}.',
 	'needsEditor.times.speak_help_two':
-		'{{size}} תלמידים בקבוצה, אז הסבב כולו {{total}}. אותו זמן גם בשלבים {{n}} ו-{{k}}.',
+		'{{size}} תלמידים בקבוצה, אז הסבב כולו {{total}}, כולל {{gap}} שניות להתכונן בין תור לתור. אותו זמן גם בשלבים {{n}} ו-{{k}}.',
 	'needsEditor.times.ask': 'זמן לבחירת שאלה',
 	'needsEditor.times.ask_help': 'בכל סבב. זה גם זמן לחשוב.',
 	'needsEditor.times.write_help.needs': 'כל תלמיד כותב לבד, בטלפון שלו.',

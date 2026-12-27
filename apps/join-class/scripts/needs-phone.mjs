@@ -21,6 +21,7 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/
 import { campOf, groupQuestionOf, nudgeDelayMs } from '@freedi/shared-types';
 import { AUTH_PORT, FIRESTORE_PORT, FUNCTIONS_PORT, PROJECT_ID } from './e2e-env.mjs';
 import { createNudger } from '../src/lib/needs/nudge.ts';
+import { roundView } from '../src/lib/needs/speakerView.ts';
 
 const REGION = 'me-west1';
 
@@ -127,6 +128,8 @@ export async function openPhone(mainId, name) {
 		part: () => seen.game?.partIndex,
 		/** What the group talks about, by the rule the app itself uses. */
 		question: () => groupQuestionOf(seen.game, seen.table),
+		/** The speaking round as this student sees it. */
+		round: () => roundView(seen.game, seen.table, Date.now(), uid),
 		choose: (round, key) => call({ action: 'chooseQuestion', tableId: seen.tableId, round, key }),
 		ask: (round, text) => call({ action: 'askOwnQuestion', tableId: seen.tableId, round, text }),
 

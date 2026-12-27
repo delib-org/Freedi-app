@@ -41,6 +41,8 @@ const words: Record<string, string> = {
 	'needs.round.ideas_prompt': 'Vertel de groep welke oplossing jij voorstelt. Niemand onderbreekt.',
 	'needs.round.question_prompt': 'Vertel je groep wat je van de vraag vindt. Niemand onderbreekt.',
 	'needs.round.each': 'Ieder {{time}}',
+	'needs.round.ready_mine': 'Maak je klaar: jij bent zo aan de beurt',
+	'needs.round.ready_other': 'Hierna: {{name}}',
 	'needs.round.in': 'Luisteren. Jij bent over {{time}}',
 	'needs.round.spoke': 'Luisteren. Je hebt al gesproken',
 	'needs.round.after': 'Luisteren. Jij bent na de ronde',

@@ -47,6 +47,11 @@
 		border: 4px solid currentColor;
 	}
 
+	// Between two turns: the next one prepares.
+	&--ready {
+		border: 4px dashed currentColor;
+	}
+
 	&__who,
 	&__line {
 		margin: 0;

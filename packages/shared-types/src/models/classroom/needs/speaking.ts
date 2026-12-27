@@ -16,6 +16,8 @@ export interface SpeakerInput {
 	plannedMs: number;
 	/** What each student may speak (rules.speakSeconds in ms). */
 	speakMs: number;
+	/** Between two turns, for the next student to prepare. Default: none. */
+	gapMs?: number;
 	memberUids: readonly string[];
 	/**
 	 * How many members at the END of `memberUids` were seated after this part started.
@@ -30,7 +32,9 @@ export interface SpeakerInput {
 export interface Speaker {
 	/** null = nobody: everyone has spoken (open talk), or there is nobody to speak. */
 	speakerUid: string | null;
-	/** Server moment this speaker's slot ends; 0 when nobody speaks. */
+	/** The turn did not start yet: `speakerUid` prepares until `endsAt`. */
+	preparing: boolean;
+	/** Server moment this speaker's slot (or the time to prepare) ends; 0 when nobody speaks. */
 	endsAt: number;
 	index: number;
 	/** Length of one slot. */
@@ -39,32 +43,50 @@ export interface Speaker {
 	openTalk: boolean;
 }
 
-/** Slot of one speaker: the speaking time, or less when the round is too short for the group. */
-export function slotMsOf(plannedMs: number, speakMs: number, members: number): number {
+/**
+ * Slot of one speaker: the speaking time, or less when the round is too short for the group. A group
+ * of three among pairs shares the pairs' round, so it ends with them.
+ */
+export function slotMsOf(
+	plannedMs: number,
+	speakMs: number,
+	members: number,
+	gapMs: number = 0,
+): number {
 	if (members <= 0) return Math.max(1, speakMs);
+	const talkMs = plannedMs - (members - 1) * gapMs;
 
-	return Math.max(1, Math.min(speakMs, Math.floor(plannedMs / members)));
+	return Math.max(1, Math.min(speakMs, Math.floor(talkMs / members)));
 }
 
 /** Whose minute it is at `now`. Before the part starts the first member is next. */
 export function speakerAt(input: SpeakerInput): Speaker {
 	const members = input.memberUids.length;
+	const gapMs = Math.max(0, input.gapMs ?? 0);
 	// At least one member is on time; a count above the group is read as "all but one".
 	const late =
 		members > 0 ? Math.min(Math.max(0, Math.floor(input.lateCount ?? 0)), members - 1) : 0;
-	const slotMs = slotMsOf(input.plannedMs, input.speakMs, members - late);
-	if (members === 0) return { speakerUid: null, endsAt: 0, index: 0, slotMs, openTalk: false };
+	const slotMs = slotMsOf(input.plannedMs, input.speakMs, members - late, gapMs);
+	const nobody = { speakerUid: null, preparing: false, endsAt: 0, slotMs };
+	if (members === 0) return { ...nobody, index: 0, openTalk: false };
 	const elapsed = Math.max(0, input.now - input.partStartedAt);
-	const index = Math.floor(elapsed / slotMs);
-	const slotEnd = input.partStartedAt + (index + 1) * slotMs;
+	const turnMs = slotMs + gapMs;
+	const turn = Math.floor(elapsed / turnMs);
+	// Past the slot of this turn: the next member prepares.
+	const preparing = elapsed - turn * turnMs >= slotMs;
+	const index = preparing ? turn + 1 : turn;
+	const startsAt = input.partStartedAt + index * turnMs;
 	const roundEnd = input.endsAt ?? input.partStartedAt + input.plannedMs;
 	const isLate = index >= members - late;
-	const over = index >= members || (isLate && input.now >= roundEnd);
-	if (over) return { speakerUid: null, endsAt: 0, index, slotMs, openTalk: true };
+	const over = index >= members || (isLate && Math.max(input.now, startsAt) >= roundEnd);
+	if (over) return { ...nobody, index, openTalk: true };
+	const slotEnd = startsAt + slotMs;
+	const turnEnd = isLate ? Math.min(slotEnd, roundEnd) : slotEnd;
 
 	return {
 		speakerUid: input.memberUids[index],
-		endsAt: isLate ? Math.min(slotEnd, roundEnd) : slotEnd,
+		preparing,
+		endsAt: preparing ? startsAt : turnEnd,
 		index,
 		slotMs,
 		openTalk: false,
@@ -78,6 +100,7 @@ export function speakerFromClock(
 	speakMs: number,
 	memberUids: readonly string[],
 	lateCount: number = 0,
+	gapMs: number = 0,
 ): Speaker {
 	const idle = clock.state === CLOCK_STATE.idle;
 
@@ -86,6 +109,7 @@ export function speakerFromClock(
 		now: idle ? clock.partStartedAt : effectiveNow(clock, now),
 		plannedMs: clock.plannedMs,
 		speakMs,
+		gapMs,
 		memberUids,
 		lateCount,
 		endsAt: clock.endsAt,

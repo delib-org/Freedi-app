@@ -62,7 +62,7 @@ describe('the plan with investigation questions', () => {
 	it('is byte for byte the plan of before when there are no rounds', () => {
 		const today = JSON.stringify(buildNeedsPlan(snapshot()));
 		expect(createHash('sha256').update(today).digest('hex')).toBe(
-			'bb588c53a755dd5dd98e68a782eb7a01f11caf14687689bd5fcdb1a77ce570d5',
+			'1df3d81150daf429f261fce88e5a220156535616fd332fec951d27534c9c8183',
 		);
 		for (const settings of [
 			{ questionRounds: 0 },
@@ -92,14 +92,14 @@ describe('the plan with investigation questions', () => {
 		const plan = buildNeedsPlan(withTime);
 		expect(plan.steps[4].parts).toEqual([
 			{ key: 'ask', seconds: 45 },
-			{ key: 'round', seconds: 180 },
+			{ key: 'round', seconds: 190 },
 			{ key: 'ask', seconds: 45 },
-			{ key: 'round', seconds: 180 },
+			{ key: 'round', seconds: 190 },
 		]);
 		expect(
 			planTotalSeconds(buildNeedsPlan(snapshot({ questionRounds: 1 }))) -
 				planTotalSeconds(buildNeedsPlan(snapshot())),
-		).toBe(240);
+		).toBe(250);
 	});
 
 	it('reads the settings safely', () => {

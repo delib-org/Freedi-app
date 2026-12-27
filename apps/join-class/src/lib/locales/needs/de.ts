@@ -43,6 +43,8 @@ const words: Record<string, string> = {
 	'needs.round.question_prompt':
 		'Erzähl deiner Gruppe, was du zu der Frage denkst. Niemand unterbricht.',
 	'needs.round.each': 'Je {{time}}',
+	'needs.round.ready_mine': 'Mach dich bereit: Gleich bist du dran',
+	'needs.round.ready_other': 'Als Nächstes: {{name}}',
 	'needs.round.in': 'Zuhören. Du bist dran in {{time}}',
 	'needs.round.spoke': 'Zuhören. Du hast schon gesprochen',
 	'needs.round.after': 'Zuhören. Du bist nach der Runde dran',

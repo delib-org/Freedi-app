@@ -54,9 +54,9 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.step_aria': 'Paso {{n}}, {{name}}, {{time}}',
 	'needsEditor.times.speak': 'Tiempo de palabra por estudiante',
 	'needsEditor.times.speak_help':
-		'{{size}} estudiantes por grupo, así que la ronda entera dura {{total}}. El mismo tiempo vale en el paso {{n}}.',
+		'{{size}} estudiantes por grupo, así que la ronda entera dura {{total}}, con {{gap}} segundos para prepararse entre turnos. El mismo tiempo vale en el paso {{n}}.',
 	'needsEditor.times.speak_help_two':
-		'{{size}} estudiantes por grupo, así que la ronda entera dura {{total}}. El mismo tiempo vale en los pasos {{n}} y {{k}}.',
+		'{{size}} estudiantes por grupo, así que la ronda entera dura {{total}}, con {{gap}} segundos para prepararse entre turnos. El mismo tiempo vale en los pasos {{n}} y {{k}}.',
 	'needsEditor.times.ask': 'Tiempo para elegir una pregunta',
 	'needsEditor.times.ask_help': 'En cada ronda. También es tiempo para pensar.',
 	'needsEditor.times.write_help.needs': 'Cada estudiante escribe a solas, en su teléfono.',

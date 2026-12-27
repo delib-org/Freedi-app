@@ -24,7 +24,7 @@ import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
  * The speaking round of steps 5 and 7 (S5a, S7a) and of the investigation questions: everyone in the group has the same time, one
- * after the other. Nobody presses anything and nothing is written while the round runs.
+ * after the other, with a few seconds between two turns for the next one to prepare. Nobody presses anything and nothing is written while the round runs.
  */
 
 interface RoundWords {
@@ -103,16 +103,22 @@ function speakerCard(
 	words: RoundWords,
 ): m.Vnode {
 	const speaker = members.find(({ uid }) => uid === round.speakerUid);
+	const { preparing } = round;
+	const name = speaker?.name ?? '';
 	const headline = {
-		mine: t('turn.answer_mine'),
-		other: t('proposals.talk.speaking', { name: speaker?.name ?? '' }),
+		mine: t(preparing ? 'needs.round.ready_mine' : 'turn.answer_mine'),
+		other: t(preparing ? 'needs.round.ready_other' : 'proposals.talk.speaking', { name }),
 		open: t('needs.round.all_spoke'),
 		solo: '',
 	}[round.mode];
 
 	return m(
 		'section.needs-speaker',
-		{ class: `needs-speaker--${round.mode}`, 'data-testid': 'needs-speaker' },
+		{
+			// The card turns gold when the time to speak starts, not before.
+			class: `needs-speaker--${preparing ? 'ready' : round.mode}`,
+			'data-testid': 'needs-speaker',
+		},
 		[
 			// Said aloud when the speaker changes; the digits are not.
 			m('p.needs-speaker__who', { role: 'status', dir: 'auto' }, headline),

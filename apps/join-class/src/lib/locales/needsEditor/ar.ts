@@ -50,9 +50,9 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.step_aria': 'الخطوة {{n}}، {{name}}، {{time}}',
 	'needsEditor.times.speak': 'وقت الكلام لكل طالب',
 	'needsEditor.times.speak_help':
-		'{{size}} طلاب في المجموعة، فالجولة كلها {{total}}. الوقت نفسه أيضًا في الخطوة {{n}}.',
+		'{{size}} طلاب في المجموعة، فالجولة كلها {{total}}، منها {{gap}} ثوانٍ للاستعداد بين دور وآخر. الوقت نفسه أيضًا في الخطوة {{n}}.',
 	'needsEditor.times.speak_help_two':
-		'{{size}} طلاب في المجموعة، فالجولة كلها {{total}}. الوقت نفسه أيضًا في الخطوتين {{n}} و{{k}}.',
+		'{{size}} طلاب في المجموعة، فالجولة كلها {{total}}، منها {{gap}} ثوانٍ للاستعداد بين دور وآخر. الوقت نفسه أيضًا في الخطوتين {{n}} و{{k}}.',
 	'needsEditor.times.ask': 'وقت اختيار السؤال',
 	'needsEditor.times.ask_help': 'في كل جولة. وهو أيضًا وقت للتفكير.',
 	'needsEditor.times.write_help.needs': 'يكتب كل طالب وحده، على هاتفه.',

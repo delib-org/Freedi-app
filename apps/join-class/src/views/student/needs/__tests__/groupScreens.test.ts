@@ -123,6 +123,11 @@ describe('the phone of a student in a group', () => {
 		expect(find('needs-speaker')?.textContent).toContain(t('turn.answer_mine'));
 		await passes(61_000);
 		expect(find('needs-speaker')?.textContent).toContain(
+			t('needs.round.ready_other', { name: 'Dana' }),
+		);
+		expect(find('needs-speaker')?.classList).toContain('needs-speaker--ready');
+		await passes(5_000);
+		expect(find('needs-speaker')?.textContent).toContain(
 			t('proposals.talk.speaking', { name: 'Dana' }),
 		);
 		await passes(60_000);

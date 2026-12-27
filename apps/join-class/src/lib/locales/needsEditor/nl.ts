@@ -52,9 +52,9 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.step_aria': 'Stap {{n}}, {{name}}, {{time}}',
 	'needsEditor.times.speak': 'Spreektijd per leerling',
 	'needsEditor.times.speak_help':
-		'{{size}} leerlingen per groep, dus de hele ronde duurt {{total}}. Dezelfde tijd geldt ook in stap {{n}}.',
+		'{{size}} leerlingen per groep, dus de hele ronde duurt {{total}}, met {{gap}} seconden om je voor te bereiden tussen twee beurten. Dezelfde tijd geldt ook in stap {{n}}.',
 	'needsEditor.times.speak_help_two':
-		'{{size}} leerlingen per groep, dus de hele ronde duurt {{total}}. Dezelfde tijd geldt ook in stap {{n}} en {{k}}.',
+		'{{size}} leerlingen per groep, dus de hele ronde duurt {{total}}, met {{gap}} seconden om je voor te bereiden tussen twee beurten. Dezelfde tijd geldt ook in stap {{n}} en {{k}}.',
 	'needsEditor.times.ask': 'Tijd om een vraag te kiezen',
 	'needsEditor.times.ask_help': 'In elke ronde. Ook tijd om na te denken.',
 	'needsEditor.times.write_help.needs': 'Elke leerling schrijft alleen, op de eigen telefoon.',

@@ -39,6 +39,8 @@ const words: Record<string, string> = {
 	'needs.round.ideas_prompt': 'ספרו לקבוצה איזה פתרון אתם מציעים. אף אחד לא קוטע.',
 	'needs.round.question_prompt': 'ספרו לקבוצה מה דעתכם על השאלה. אף אחד לא קוטע.',
 	'needs.round.each': 'לכל אחד {{time}}',
+	'needs.round.ready_mine': 'מתכוננים: מיד התור שלכם',
+	'needs.round.ready_other': 'מיד התור של {{name}}',
 	'needs.round.in': 'מקשיבים. התור שלכם בעוד {{time}}',
 	'needs.round.spoke': 'מקשיבים. כבר דיברתם',
 	'needs.round.after': 'מקשיבים. התור שלכם אחרי הסבב',

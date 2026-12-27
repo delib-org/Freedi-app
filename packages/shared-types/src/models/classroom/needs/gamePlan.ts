@@ -108,6 +108,8 @@ export type GameSeams = InferOutput<typeof GameSeamsSchema>;
 export const GameRulesSchema = object({
 	tableSize: number(),
 	speakSeconds: number(),
+	/** Between two students' turns: time for the next one to prepare. Absent (older games): none. */
+	turnGapSeconds: optional(number()),
 	needsCount: number(),
 	picksCount: number(),
 	pickPoints: array(number()),
@@ -136,6 +138,7 @@ export type GamePlan = InferOutput<typeof GamePlanSchema>;
 export const NEEDS_DEFAULT_RULES: GameRules = {
 	tableSize: 3,
 	speakSeconds: 60,
+	turnGapSeconds: 5,
 	needsCount: 10,
 	picksCount: 3,
 	pickPoints: [2, 1.5, 1],

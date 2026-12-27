@@ -48,8 +48,8 @@ describe('the groups on the teacher’s screen', () => {
 	});
 	afterEach(() => mounted.unmount());
 
-	const stage = (step: number, change: Parameters<typeof gameAt>[2] = {}) => {
-		const now = Date.now();
+	const stage = (step: number, change: Parameters<typeof gameAt>[2] = {}, agoMs = 0) => {
+		const now = Date.now() - agoMs;
 		const base = gameAt(step, 0, change);
 		const game = { ...base, clock: { ...base.clock, partStartedAt: now, endsAt: now + 180_000 } };
 		mounted = mountSmoke(() =>
@@ -99,6 +99,11 @@ describe('the groups on the teacher’s screen', () => {
 		stage(4);
 		const speaking = [...mounted.root.querySelectorAll('.needs-groups__member--speaks')];
 		expect(speaking.map((el) => el.textContent)).toEqual(['dana']);
+	});
+
+	it('marks nobody while the next student prepares', () => {
+		stage(4, {}, 62_000);
+		expect(mounted.root.querySelector('.needs-groups__member--speaks')).toBeNull();
 	});
 
 	it('the sheet moves a student, seats one without a group and frees the pen', async () => {

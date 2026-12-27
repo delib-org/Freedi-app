@@ -22,10 +22,13 @@ import type { StageAttrs } from './stages';
 
 const inRound = (game: ClassNeedsGame): boolean => partAt(game)?.key === NEEDS_PART.round;
 
-const speakerOf = (game: ClassNeedsGame, table: ClassTable): string | null =>
-	inRound(game) && table.memberUids.length > 1
-		? roundView(game, table, serverNow()).speakerUid
-		: null;
+/** Nobody while the next student prepares: the marked name is the one who speaks now. */
+function speakerOf(game: ClassNeedsGame, table: ClassTable): string | null {
+	if (!inRound(game) || table.memberUids.length <= 1) return null;
+	const { speakerUid, preparing } = roundView(game, table, serverNow());
+
+	return preparing ? null : speakerUid;
+}
 
 function readSpeakers(): string {
 	const { game } = needsStore;
