@@ -316,6 +316,10 @@ const nl: Record<string, string> = {
 	'share.whatsapp': 'Delen via WhatsApp',
 	'share.linkedin': 'Delen via LinkedIn',
 	'share.copy_link': 'Link kopiëren',
+	'app.version': 'Versie',
+	'app.update': 'Er is een nieuwe versie',
+	'app.refresh': 'Vernieuwen',
+	'app.refreshing': 'Vernieuwen…',
 };
 
 export default nl;

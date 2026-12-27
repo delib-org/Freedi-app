@@ -34,8 +34,8 @@ const words: Record<string, string> = {
 	'needs.part.round': 'Sprechen',
 	'needs.part.write': 'Schreiben',
 	'needs.part.ask': 'Frage wählen',
-	'needs.round.talk': 'Sprechrunde',
-	'needs.round.ideas': 'Ideenrunde',
+	'needs.round.talk': 'Was braucht ihr von der Lösung?',
+	'needs.round.ideas': 'Welche Lösung erfüllt die Bedürfnisse?',
 	'needs.round.talk_prompt':
 		'Erzähl der Gruppe, was du von der Lösung brauchst. Niemand unterbricht.',
 	'needs.round.ideas_prompt':
@@ -43,6 +43,8 @@ const words: Record<string, string> = {
 	'needs.round.question_prompt':
 		'Erzähl deiner Gruppe, was du zu der Frage denkst. Niemand unterbricht.',
 	'needs.round.each': 'Je {{time}}',
+	'needs.round.ready_mine': 'Mach dich bereit: Gleich bist du dran',
+	'needs.round.ready_other': 'Als Nächstes: {{name}}',
 	'needs.round.in': 'Zuhören. Du bist dran in {{time}}',
 	'needs.round.spoke': 'Zuhören. Du hast schon gesprochen',
 	'needs.round.after': 'Zuhören. Du bist nach der Runde dran',

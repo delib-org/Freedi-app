@@ -312,6 +312,10 @@ const he: Record<string, string> = {
 	'share.whatsapp': 'שיתוף בוואטסאפ',
 	'share.linkedin': 'שיתוף בלינקדאין',
 	'share.copy_link': 'העתקת הקישור',
+	'app.version': 'גרסה',
+	'app.update': 'יש גרסה חדשה',
+	'app.refresh': 'רענון',
+	'app.refreshing': 'מרעננים…',
 };
 
 export default he;

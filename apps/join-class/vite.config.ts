@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { appVersion } from './vite-plugin-app-version';
 import { localePreload } from './vite-plugin-locale-preload';
 import { preconnectHosts } from './vite-plugin-preconnect';
 import { studentPrecache, withoutTeacherChunks } from './vite-plugin-student-precache';
@@ -29,15 +30,14 @@ export default defineConfig({
   },
 
   plugins: [
+    appVersion(),
     localePreload(),
     preconnectHosts(),
     studentPrecache(),
     VitePWA({
       registerType: 'autoUpdate',
-      // Registered manually in src/index.ts via `virtual:pwa-register` so we can
-      // swallow rejections from crawlers/sandboxed browsers where
-      // `navigator.serviceWorker.register()` rejects (would otherwise surface as
-      // unhandled promise rejections in Sentry).
+      // Registered by hand in src/lib/serviceWorker.ts: late, with a handler for browsers that
+      // refuse it, and without the plugin's own reload when a new worker takes over.
       injectRegister: false,
       // The manifest's eight PNG sizes are fetched by the browser when it installs the app; precaching
       // them put about 100 kB in the burst for no student's benefit. They are cached on first use

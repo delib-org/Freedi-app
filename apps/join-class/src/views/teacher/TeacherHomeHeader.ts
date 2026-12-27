@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { UpdateLine } from '@/components/UpdateLine';
 import { WizColLockup } from '@/components/WizColLockup';
 import { t } from '@/lib/i18n';
 import { captureException } from '@/lib/sentry';
@@ -43,6 +44,7 @@ export const TeacherHomeHeader: m.Component<TeacherHomeHeaderAttrs> = {
 				{ type: 'button', onclick: () => void handleSignOut() },
 				t('teacher.signout'),
 			),
+			m(UpdateLine),
 		]);
 	},
 };

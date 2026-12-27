@@ -44,7 +44,7 @@ describe('where the class is', () => {
 	it('knows the last step, the length of a step and work that failed', () => {
 		expect(isLastStep(gameAt(8))).toBe(true);
 		expect(isLastStep(gameAt(7))).toBe(false);
-		expect(stepSeconds(gameAt(4).plan.steps[4])).toBe(270);
+		expect(stepSeconds(gameAt(4).plan.steps[4])).toBe(280);
 		expect(hasFailedWork(gameAt(5))).toBe(false);
 		const work = { key: 'needsPick.mixing', status: 'failed', startedAt: 0, attempt: 2 };
 		expect(hasFailedWork(gameAt(5, 0, { work }))).toBe(true);

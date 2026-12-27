@@ -1,9 +1,12 @@
 // A whole needs game with 30 students, start to results, moved by its own clock: two real phones,
-// a teacher's screen and 28 phones without a screen (needs-phone.mjs). It asserts the winner, that
+// a teacher's screen and the others as phones without a screen (needs-phone.mjs). It asserts the winner, that
 // no phone can read what is not its own, and that the cost is near architecture section 6.
 // The mix and the checks are real: functions/.env needs its key. Only made-up sentences.
 //
-//   node scripts/e2e-needs-30.mjs [--shots=<folder>]   (what must run first: needs-e2e.mjs)
+//   node scripts/e2e-needs-30.mjs [--students=21] [--size=2] [--rounds=2] [--shots=<folder>]
+//   (what must run first: needs-e2e.mjs). --size: students in a group; when the class does not
+//   divide, some groups have one more. --rounds: rounds of investigation questions, where a whole
+//   group taps at the same moment.
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { noOverflow, openNeedsE2e } from './needs-e2e.mjs';
@@ -22,8 +25,17 @@ await build({
 });
 const { openPhone } = await import(PHONE);
 
-const HEADLESS = 28;
-const STUDENTS = HEADLESS + 2;
+const option = (name, fallback) =>
+	Number(process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback);
+const STUDENTS = option('students', 30);
+const HEADLESS = STUDENTS - 2;
+const SIZE = option('size', 3);
+const ROUNDS = option('rounds', 0);
+// Nobody sits alone: the one who is left over joins another group.
+const GROUPS = Math.ceil(STUDENTS / SIZE) - (STUDENTS % SIZE === 1 ? 1 : 0);
+const BREAK_SECONDS = 5;
+/** Rounds are short here, but have room for the breaks of a group with one more. */
+const roundOf = (talkSeconds) => BREAK_SECONDS * SIZE + talkSeconds;
 const PART_MS = 60_000;
 const SIDES = [0, 25, 50, 75, 100];
 const SECONDS = {
@@ -31,10 +43,12 @@ const SECONDS = {
 	'opening.watch': 2,
 	'side.choose': 7,
 	'tables.seat': 4,
-	'needs.round': 6,
+	'guiding.ask': 9,
+	'guiding.round': roundOf(2),
+	'needs.round': roundOf(9),
 	'needs.write': 10,
 	'needsPick.pick': 9,
-	'groupProposal.round': 6,
+	'groupProposal.round': roundOf(2),
 	'groupProposal.write': 16,
 	'compare.place': 14,
 	'results.talk': 300,
@@ -62,14 +76,103 @@ const PLANS = [
 	'רשת סביב המגרש.',
 	'הקטנים משחקים בהפסקה הראשונה.',
 	'משחק חדש בכל שבוע.',
+	'מגרש אחד לכדור, אחד לריצה.',
+	'רשימת תורות על הדלת.',
+	'שולחנות משחק בצל.',
+	'כל קבוצה בוחרת יום אחד.',
+	'שעון שמראה מתי מתחלפים.',
 ];
+const QUESTIONS = [
+	'מה הופך הפסקה לטובה בשבילכם?',
+	'מי צריך להחליט איך משתמשים במגרש?',
+	'מה קורה למי שלא אוהב כדור?',
+];
+const OWN_QUESTION = 'למה הגדולים תמיד תופסים את המגרש ראשונים?';
 
 const { mainId, db, check, joinPhone, openTeacher, play, readGame, sees, shot } =
-	await openNeedsE2e({ seconds: SECONDS });
+	await openNeedsE2e({
+		seconds: SECONDS,
+		extra: {
+			settings: { tableSize: SIZE, questionRounds: ROUNDS, allowOwnQuestions: true },
+			questions: ROUNDS > 0 ? QUESTIONS : [],
+		},
+	});
 const docsOf = async (name) =>
 	(await db.collection(name).where('mainId', '==', mainId).get()).docs.map((d) => d.data());
 const everyone = (phones, act) => Promise.all(phones.map(act));
 const arrive = (phones, at) => everyone(phones, (p) => p.until(() => p.at() === at, at, PART_MS));
+
+/** One round: the group taps together and one tap wins; a group writes its own, one does nothing. */
+async function playRound(phones, groups, round, noa) {
+	const [writing, silent, ...tapping] = groups;
+	const inPart = (n) =>
+		everyone(phones, (p) => p.until(() => p.part() === n, `part ${n}`, PART_MS));
+	await inPart(round * 2);
+	const own = await writing[0].ask(round, OWN_QUESTION);
+	const taps = await everyone(tapping, (group) =>
+		everyone(group, (p, i) => p.choose(round, `guiding${((round + i) % QUESTIONS.length) + 1}`)),
+	);
+	check(`round ${round + 1}: a student's own question is taken`, own.ok, own.reason ?? '');
+	check(
+		`round ${round + 1}: of a group that taps together, one tap wins`,
+		taps.every((answers) => answers.filter(({ ok }) => ok).length === 1),
+		`${taps.length} groups; ${[...new Set(taps.flat().map(({ reason }) => reason ?? 'ok'))].join()}`,
+	);
+	if (round === 0) await shot(noa, '30-question');
+	await inPart(round * 2 + 1);
+	check(
+		`round ${round + 1}: the group that did nothing talks too`,
+		silent.every((p) => p.question()?.auto === true),
+	);
+}
+
+/** Follows every group through one round: who had the floor, who prepared, and until when. */
+async function watchRound(phones, tables) {
+	const spoke = new Map();
+	const prepared = new Set();
+	// One phone tells for its group, so a group with a real phone in it is followed too.
+	const groups = tables
+		.map(({ tableId, memberUids }) => ({
+			uids: memberUids,
+			phone: phones.find((p) => p.seen.tableId === tableId),
+		}))
+		.filter(({ phone }) => phone);
+	while (phones[0].at() === 'needs.round') {
+		for (const { phone } of groups) {
+			const { speakerUid, preparing } = phone.round();
+			if (speakerUid === null) continue;
+			if (preparing) prepared.add(speakerUid);
+			else spoke.set(speakerUid, [...(spoke.get(speakerUid) ?? []), Date.now()]);
+		}
+		await new Promise((done) => setTimeout(done, 100));
+	}
+	const seconds = (uid) => {
+		const times = spoke.get(uid) ?? [0];
+
+		return (times.at(-1) - times[0]) / 1000;
+	};
+	const bySize = Object.entries(Object.groupBy(groups, ({ uids }) => uids.length));
+	check(
+		'everyone had the floor',
+		groups.every(({ uids }) => uids.every((uid) => spoke.has(uid))),
+		bySize
+			.map(([size, all]) => {
+				const times = all[0].uids.map((uid) => seconds(uid).toFixed(1)).join(' + ');
+
+				return `${all.length} of ${size}: ${times} s`;
+			})
+			.join('; '),
+	);
+	const sizes = new Set(tables.map(({ memberUids }) => memberUids.length));
+	check('groups of every size were followed', bySize.length === sizes.size);
+	check(
+		'everyone but the first of a group had time to prepare',
+		groups.every(({ uids }) => uids.every((uid, i) => prepared.has(uid) === i > 0)),
+	);
+	const ends = groups.map(({ uids }) => spoke.get(uids.at(-1))?.at(-1) ?? 0);
+	const apart = Math.max(...ends) - Math.min(...ends);
+	check('all the groups end together', apart < 1000, `${apart} ms apart`);
+}
 
 await play(async () => {
 	const teacher = await openTeacher();
@@ -85,13 +188,33 @@ await play(async () => {
 	await arrive(phones, 'side.choose');
 	await everyone(phones, (p, i) => p.chooseSide(SIDES[i % SIDES.length]));
 
+	if (ROUNDS > 0) {
+		await arrive(phones, 'guiding.ask');
+		await everyone(phones, (p) => p.until(() => p.seen.table, 'a group', PART_MS));
+		const groups = Object.values(Object.groupBy(phones, (p) => p.seen.tableId));
+		const whole = groups.filter((group) => group.length === SIZE);
+		for (let round = 0; round < ROUNDS; round++) await playRound(phones, whole, round, noa);
+	}
 	await arrive(phones, 'needs.round');
 	await everyone(phones, (p) => p.until(() => p.seen.table, 'a group', PART_MS));
 	const tables = await docsOf('classTables');
+	const sizes = tables.map(({ memberUids }) => memberUids.length);
 	check(
-		'ten groups of three',
-		tables.length === 10 && tables.every((t) => t.memberUids.length === 3),
+		`${GROUPS} groups, nobody alone, sizes within one`,
+		tables.length === GROUPS &&
+			Math.min(...sizes) >= Math.min(SIZE, Math.floor(STUDENTS / GROUPS)) &&
+			Math.max(...sizes) - Math.min(...sizes) <= 1,
+		`${sizes.sort().join()}`,
 	);
+	const breaks = (async () => {
+		const card = noa.locator('.needs-speaker--ready');
+		await card.waitFor({ timeout: PART_MS });
+		await Promise.all([shot(noa, '30-ready'), shot(teacher, '30-stage-ready')]);
+
+		return card.textContent();
+	})();
+	const [, words] = await Promise.all([watchRound(phones, tables), breaks]);
+	check('a real phone shows the break', words.includes('מיד התור'), words);
 
 	await arrive(phones, 'needs.write');
 	const from = Date.now();
@@ -101,7 +224,7 @@ await play(async () => {
 		avi.getByTestId('need-text').fill('תור הוגן לכולם'),
 	]);
 	check(
-		'28 students send a need together',
+		`${HEADLESS} students send a need together`,
 		answers.every(({ ok }) => ok),
 		`${Date.now() - from} ms ${[...new Set(answers.map(({ reason }) => reason ?? 'ok'))].join()}`,
 	);
@@ -119,7 +242,9 @@ await play(async () => {
 	const writers = tables
 		.map(({ tableId }) => phones.find((p) => p.seen.tableId === tableId))
 		.filter(Boolean);
-	check('every group has a writer', writers.length === 10, `${writers.length}`);
+	// The two real phones may be a pair: nobody writes for them here.
+	const written = writers.length;
+	check('every group has a writer', written >= GROUPS - (SIZE === 2 ? 1 : 0), `${written}`);
 	await everyone(writers, async (p, i) => {
 		const pen = await p.takePen();
 		if (!pen.ok) throw new Error(`pen: ${pen.reason}`);
@@ -127,13 +252,13 @@ await play(async () => {
 		const third = Math.ceil(text.length / 3);
 		for (const n of [1, 2, 3]) await p.saveDraft(text.slice(0, third * n));
 		// The last two never press "send": their draft goes by itself.
-		if (i < 8) await p.send(text);
+		if (i < written - 2) await p.send(text);
 	});
 
 	await arrive(phones, 'compare.place');
 	await everyone(phones, (p) => p.watchSet());
 	await everyone(phones, (p) => p.until(() => p.seen.set, 'a set', PART_MS));
-	check('all ten proposals are in', Object.keys((await readGame()).sent).length === 10);
+	check('all the proposals are in', Object.keys((await readGame()).sent).length === written);
 	const winner = writers[0].seen.tableId;
 	const isBest = ({ body }) => body.text === BEST;
 	check(

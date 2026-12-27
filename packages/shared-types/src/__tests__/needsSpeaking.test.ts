@@ -150,6 +150,68 @@ describe('needs speaking', () => {
 		});
 	});
 
+	describe('with 5 seconds to prepare between turns', () => {
+		const GAP = 5_000;
+		// A game of pairs with a minute each: 60 + 5 + 60.
+		const PAIRS = 2 * MIN + GAP;
+		const turn = (now: number, members: readonly string[], more = {}) =>
+			speakerAt({
+				partStartedAt: START,
+				now: START + now,
+				plannedMs: PAIRS,
+				speakMs: MIN,
+				gapMs: GAP,
+				memberUids: members,
+				...more,
+			});
+
+		it('a pair has a full minute each, and the second prepares in between', () => {
+			expect(turn(MIN - 1, ['a', 'b'])).toMatchObject({ speakerUid: 'a', preparing: false });
+			expect(turn(MIN, ['a', 'b'])).toMatchObject({
+				speakerUid: 'b',
+				preparing: true,
+				endsAt: START + MIN + GAP,
+			});
+			expect(turn(MIN + GAP, ['a', 'b'])).toMatchObject({
+				speakerUid: 'b',
+				preparing: false,
+				endsAt: START + PAIRS,
+			});
+			expect(turn(PAIRS, ['a', 'b']).openTalk).toBe(true);
+		});
+
+		it('a group of three among pairs has equal shares and ends with the pairs', () => {
+			const slot = slotMsOf(PAIRS, MIN, 3, GAP);
+			expect(slot).toBe(38_333);
+			expect(PAIRS - (3 * slot + 2 * GAP)).toBeLessThan(3);
+			const last = turn(PAIRS - 10, three);
+			expect(last).toMatchObject({ speakerUid: 'u3', preparing: false });
+			expect(START + PAIRS - last.endsAt).toBeLessThan(3);
+		});
+
+		it('nobody prepares after the last one', () => {
+			expect(turn(PAIRS + 1, ['a', 'b'])).toMatchObject({ speakerUid: null, preparing: false });
+		});
+
+		it('a latecomer prepares only when the round has time for a turn', () => {
+			const late = { lateCount: 1 };
+			expect(turn(PAIRS + 1, ['a', 'b', 'late'], late).openTalk).toBe(true);
+			const longer = { ...late, endsAt: START + PAIRS + MIN };
+			expect(turn(PAIRS + 1, ['a', 'b', 'late'], longer)).toMatchObject({
+				speakerUid: 'late',
+				preparing: true,
+			});
+		});
+
+		it('a stopped clock holds the time to prepare', () => {
+			const clock = stopClock(startClock(PAIRS, START), START + MIN + 2_000);
+			expect(speakerFromClock(clock, START + 9 * MIN, MIN, ['a', 'b'], 0, GAP)).toMatchObject({
+				speakerUid: 'b',
+				preparing: true,
+			});
+		});
+	});
+
 	it('never gives a zero-length slot', () => {
 		expect(slotMsOf(0, MIN, 3)).toBe(1);
 	});

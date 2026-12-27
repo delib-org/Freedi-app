@@ -66,8 +66,6 @@ const words: Record<string, string> = {
 	'needs.status.seated': '{{k}} מתוך {{n}} בקבוצות',
 	'needs.stage.groups_note':
 		'בכל קבוצה יושבים יחד תלמידים שבחרו צדדים שונים. מוצאים את השם ויושבים יחד.',
-	'needs.stage.talk_question': 'מה אתם צריכים מהפתרון?',
-	'needs.stage.ideas_question': 'איזה פתרון יענה על הצרכים?',
 	'needs.stage.speaking': 'השם המודגש מדבר עכשיו.',
 	'needs.stage.choose_question': 'כל קבוצה בוחרת שאלה אחת',
 	'needs.stage.group_questions': 'על מה כל קבוצה מדברת',

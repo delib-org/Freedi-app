@@ -1,4 +1,3 @@
-import { registerSW } from 'virtual:pwa-register';
 import { afterLoad } from '@/lib/deferWork';
 import { onEntryEnd } from '@/lib/entryTrace';
 
@@ -13,22 +12,19 @@ import { onEntryEnd } from '@/lib/entryTrace';
  * once registers once.
  */
 
+const WORKER_URL = '/sw.js';
+
 let requested = false;
 
 export function requestServiceWorker(): void {
 	if (requested) return;
 	requested = true;
-	// `registerSW` is called by hand (not injected) so that a rejection has a handler: crawlers,
-	// private-mode browsers and sandboxed contexts reject `register()`.
+	// By hand, not with the plugin's `registerSW`: that one reloads the page when a new worker takes
+	// over, under a student who is typing. The person refreshes when they choose (lib/appVersion.ts).
 	afterLoad(() => {
-		registerSW({
-			immediate: true,
-			onRegisterError(error: unknown) {
-				if (import.meta.env.DEV) {
-					console.info('Service worker registration skipped:', error);
-				}
-			},
-		});
+		if (!('serviceWorker' in navigator)) return;
+		// Crawlers, private-mode browsers, sandboxed contexts and the development server refuse: the app works without it.
+		navigator.serviceWorker.register(WORKER_URL, { scope: '/' }).catch(() => undefined);
 	});
 }
 

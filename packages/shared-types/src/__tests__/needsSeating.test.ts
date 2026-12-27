@@ -43,6 +43,7 @@ describe('needs seating', () => {
 			[30, 3, 10],
 			[31, 3, 11],
 			[3, 2, 1],
+			[21, 2, 10],
 			[5, 7, 1],
 		])('%i students at %i make %i tables', (count, size, expected) => {
 			expect(tableCountFor(count, size)).toBe(expected);

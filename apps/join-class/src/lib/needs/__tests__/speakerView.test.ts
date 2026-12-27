@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMinute, runClock, stopClock } from '@freedi/shared-types';
+import { addMinute, runClock, startClock, stopClock } from '@freedi/shared-types';
 import { digitsOf } from '../clockView';
 import { roundReading, roundView } from '../speakerView';
 import type { RoundView } from '../speakerView';
@@ -7,7 +7,16 @@ import { FIXTURE_NOW as T0, gameAt } from './gameFixture';
 
 const S = 1000;
 const ROUND = 4;
-const game = gameAt(ROUND, 0, { enteredAt: T0 });
+const withBreaks = gameAt(ROUND, 0, { enteredAt: T0 });
+/** A game that started before there was time to prepare between turns: it goes on as it was. */
+const game = {
+	...withBreaks,
+	clock: startClock(180 * S, T0),
+	plan: {
+		...withBreaks.plan,
+		rules: { ...withBreaks.plan.rules, turnGapSeconds: undefined },
+	},
+};
 const table = (memberUids: string[], seatedAt?: Record<string, number>) => ({
 	memberUids,
 	seatedAt,
@@ -77,5 +86,35 @@ describe('roundView', () => {
 		expect(at(100)).toBe(at(900));
 		expect(at(900)).not.toBe(at(1100));
 		expect(at(59_900)).not.toBe(at(60_100));
+	});
+});
+
+describe('the time to prepare between two turns', () => {
+	it('counts down for the next one, whose time has not started', () => {
+		const view = roundView(withBreaks, three, T0 + 62 * S, 'b');
+
+		expect(view).toMatchObject({ mode: 'mine', preparing: true, seconds: 3, share: 0.6 });
+		expect(told(view)).toEqual(['done', 'next 0:03', 'next 1:08']);
+	});
+
+	it('then gives the whole minute', () => {
+		const view = roundView(withBreaks, three, T0 + 65 * S, 'b');
+
+		expect(view).toMatchObject({ mode: 'mine', preparing: false, seconds: 60, share: 1 });
+	});
+
+	it('a bigger group shares the same round, and ends with the others', () => {
+		const four = table(['a', 'b', 'c', 'd']);
+		const end = T0 + 190 * S;
+
+		expect(roundView(withBreaks, four, T0).eachSeconds).toBe(43);
+		expect(roundView(withBreaks, four, end - S, 'd').mode).toBe('mine');
+		expect(roundView(withBreaks, four, end, 'd').mode).toBe('open');
+	});
+
+	it('is drawn again when the preparing ends', () => {
+		const at = (ms: number): string => roundReading(roundView(withBreaks, three, T0 + ms, 'b'));
+
+		expect(at(64_900)).not.toBe(at(65_000));
 	});
 });

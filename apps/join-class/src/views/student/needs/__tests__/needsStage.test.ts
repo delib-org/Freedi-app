@@ -81,6 +81,20 @@ describe('a phone in a needs game', () => {
 		}
 	});
 
+	it('titles every step with the question the class solves, once the game began', async () => {
+		await vi.waitFor(() => expect(markPhoneReady).toHaveBeenCalled());
+		const title = (): string | undefined =>
+			find('[data-testid="needs-challenge"]')?.textContent ?? undefined;
+		needsStore.game = gameAt(0);
+		mounted.redraw();
+		expect(title()).toBeUndefined();
+		for (const index of [1, 2, 3, 4, 5, 6, 7, 8]) {
+			needsStore.game = gameAt(index, 0, { seq: index + 1 });
+			mounted.redraw();
+			expect(title()).toBe('How should we share the field?');
+		}
+	});
+
 	it('a moved slider saves by itself, on one of five stops', async () => {
 		await vi.waitFor(() => expect(markPhoneReady).toHaveBeenCalled());
 		needsStore.game = gameAt(2);

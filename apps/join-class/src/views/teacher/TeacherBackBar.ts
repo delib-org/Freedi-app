@@ -1,5 +1,6 @@
 import m from 'mithril';
 import '@/styles/teacher-back-bar.scss';
+import { UpdateLine } from '@/components/UpdateLine';
 import { t } from '@/lib/i18n';
 import { icon } from './ConsoleIcon';
 
@@ -115,6 +116,7 @@ export const TeacherBackBar: m.Component<TeacherBackBarAttrs> = {
 		return m('nav.back-bar', { 'aria-label': t('teacher.back.nav') }, [
 			m('.back-bar__row', [homeLink(!withBack, attrs.onLeave), withBack ? backLink(attrs) : null]),
 			attrs.lessonClass !== undefined ? classLine(attrs.lessonClass) : null,
+			m(UpdateLine),
 		]);
 	},
 };

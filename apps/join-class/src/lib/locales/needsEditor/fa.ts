@@ -53,9 +53,9 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.times.step_aria': 'مرحلهٔ {{n}}، {{name}}، {{time}}',
 	'needsEditor.times.speak': 'زمان صحبت هر دانش‌آموز',
 	'needsEditor.times.speak_help':
-		'{{size}} دانش‌آموز در گروه، پس کل دور {{total}} است. همین زمان در مرحلهٔ {{n}} هم هست.',
+		'{{size}} دانش‌آموز در گروه، پس کل دور {{total}} است، با {{gap}} ثانیه آمادگی میان نوبت‌ها. همین زمان در مرحلهٔ {{n}} هم هست.',
 	'needsEditor.times.speak_help_two':
-		'{{size}} دانش‌آموز در گروه، پس کل دور {{total}} است. همین زمان در مرحله‌های {{n}} و {{k}} هم هست.',
+		'{{size}} دانش‌آموز در گروه، پس کل دور {{total}} است، با {{gap}} ثانیه آمادگی میان نوبت‌ها. همین زمان در مرحله‌های {{n}} و {{k}} هم هست.',
 	'needsEditor.times.ask': 'زمان انتخاب پرسش',
 	'needsEditor.times.ask_help': 'در هر دور. زمانی برای فکر کردن هم هست.',
 	'needsEditor.times.write_help.needs': 'هر دانش‌آموز تنها، در تلفن خودش می‌نویسد.',

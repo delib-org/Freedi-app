@@ -24,9 +24,11 @@ export interface Turn {
 export interface RoundView {
 	mode: RoundMode;
 	speakerUid: string | null;
-	/** Whole seconds the speaker still has. */
+	/** The speaker's turn starts in `seconds`; `mode` already says whose it is. */
+	preparing: boolean;
+	/** Whole seconds the speaker still has, or has to prepare. */
 	seconds: number;
-	/** Share of the speaker's time that is left, 0..1. */
+	/** Share of that time that is left, 0..1. */
 	share: number;
 	/** What each member gets, in whole seconds. */
 	eachSeconds: number;
@@ -52,12 +54,14 @@ export function roundView(
 	myUid?: string,
 ): RoundView {
 	const speakMs = plan.rules.speakSeconds * MS_PER_SECOND;
+	const gapMs = (plan.rules.turnGapSeconds ?? 0) * MS_PER_SECOND;
 	const late = lateCountOf(memberUids, seatedAt, enteredAt);
-	const speaker = speakerFromClock(clock, now, speakMs, memberUids, late);
+	const speaker = speakerFromClock(clock, now, speakMs, memberUids, late, gapMs);
 	const at = clock.state === CLOCK_STATE.idle ? clock.partStartedAt : effectiveNow(clock, now);
-	const startOf = (index: number): number => clock.partStartedAt + index * speaker.slotMs;
+	const startOf = (index: number): number => clock.partStartedAt + index * (speaker.slotMs + gapMs);
 	const turnOf = (uid: string, index: number): Turn => {
-		if (uid === speaker.speakerUid) return { uid, state: 'now', inSeconds: 0 };
+		if (uid === speaker.speakerUid && !speaker.preparing)
+			return { uid, state: 'now', inSeconds: 0 };
 		if (index < speaker.index) return { uid, state: 'done', inSeconds: 0 };
 		const fits = index < memberUids.length - late || startOf(index) < clock.endsAt;
 
@@ -70,14 +74,15 @@ export function roundView(
 	return {
 		mode: modeOf(speaker.speakerUid, memberUids.length, myUid),
 		speakerUid: speaker.speakerUid,
+		preparing: speaker.preparing,
 		seconds: secondsOf(leftMs),
-		share: Math.min(1, Math.max(0, leftMs / speaker.slotMs)),
+		share: Math.min(1, Math.max(0, leftMs / (speaker.preparing ? gapMs : speaker.slotMs))),
 		eachSeconds: Math.floor(speaker.slotMs / MS_PER_SECOND),
 		turns: memberUids.map(turnOf),
 	};
 }
 
 /** Changes exactly when the round would be drawn differently. */
-export function roundReading({ mode, speakerUid, seconds }: RoundView): string {
-	return `${mode}:${speakerUid ?? ''}:${seconds}`;
+export function roundReading({ mode, speakerUid, preparing, seconds }: RoundView): string {
+	return `${mode}:${speakerUid ?? ''}:${preparing ? 'soon' : 'now'}:${seconds}`;
 }

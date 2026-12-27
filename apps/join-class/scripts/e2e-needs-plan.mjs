@@ -353,8 +353,8 @@ async function startAndReach({ page, planId, gameId, title }, tag) {
 	await page.locator('[data-action="play-plan"]').click();
 	await page.locator(`[data-start-plan="${planId}"]`).waitFor();
 	check(
-		`${tag}: the end of planning leads to "משחקים", with this plan's class form open`,
-		new URL(page.url()).pathname === '/t' &&
+		`${tag}: the end of planning leads to this plan's start page, with its class form open`,
+		new URL(page.url()).pathname === `/t/start/${planId}` &&
 			(await text(page, `[data-start-plan="${planId}"]`)).includes(title),
 	);
 	await page.locator('#class-form-class').fill('ט׳3');

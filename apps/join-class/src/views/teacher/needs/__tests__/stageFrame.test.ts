@@ -6,10 +6,35 @@ vi.mock('@/lib/firebase', () => ({}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher: vi.fn(), classNeedsStudent: vi.fn() }));
 
+import type { Statement } from '@freedi/shared-types';
+import { gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
 import { StageFrame } from '../StageFrame';
-import { JoinPanel } from '../stages';
+import { JoinPanel, stageChallenge } from '../stages';
+
+describe('the question the class solves, on the stage', () => {
+	const main = (introVideos?: unknown): Statement =>
+		({ statementId: 'main1', statementSettings: { introVideos } }) as unknown as Statement;
+
+	it('is the title of every step, but where the stage already shows it', () => {
+		const { question } = gameAt(1);
+		expect(stageChallenge(main(), gameAt(0))).toBeNull();
+		expect(stageChallenge(main(), gameAt(1))).toBeNull();
+		for (const index of [2, 3, 4, 5, 6, 7, 8]) {
+			expect(stageChallenge(main(), gameAt(index))).toBe(question);
+		}
+	});
+
+	it('stands over the name of the step', () => {
+		const mounted = mountSmoke(() => m(StageFrame, { title: 'Needs', challenge: 'Who plays?' }));
+		expect(mounted.root.querySelector('h1')!.textContent).toBe('Who plays?');
+		expect(mounted.root.querySelector('[data-testid="needs-stage-title"]')!.textContent).toBe(
+			'Needs',
+		);
+		mounted.unmount();
+	});
+});
 
 describe('the small code on the stage', () => {
 	let mounted: Mounted;

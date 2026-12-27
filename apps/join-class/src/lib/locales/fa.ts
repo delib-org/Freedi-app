@@ -314,6 +314,10 @@ const fa: Record<string, string> = {
 	'share.whatsapp': 'اشتراک‌گذاری در واتس‌اپ',
 	'share.linkedin': 'اشتراک‌گذاری در لینکدین',
 	'share.copy_link': 'کپی پیوند',
+	'app.version': 'نسخه',
+	'app.update': 'نسخه جدیدی آماده است',
+	'app.refresh': 'بازآوری',
+	'app.refreshing': 'در حال بازآوری…',
 };
 
 export default fa;

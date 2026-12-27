@@ -4,12 +4,17 @@ import { ClockBadge } from '@/components/needs/ClockBadge';
 import { t } from '@/lib/i18n';
 import { ProjectorQr } from '../projector/ProjectorBand';
 
-/** The class's stage: the step's name, its clock and the small code for those who come late. */
+/** The class's stage: the question the class solves, the step's name, its clock and the small code for those who come late. */
 
 const LATE_QR_SIZE = 120;
+/** A question of more characters is drawn smaller, so the step keeps its room. */
+const LONG_CHALLENGE = 60;
 
 export interface StageFrameAttrs {
+	/** The step's name. */
 	title: string;
+	/** The question the class solves, when the stage does not show it by itself. */
+	challenge?: string;
 	/** None while the class stands (paused, ended) or before the doc is read. */
 	game?: ClassNeedsGame;
 	/** The join address; the first step shows the large code itself. */
@@ -21,10 +26,23 @@ export interface StageFrameAttrs {
 }
 
 export const StageFrame: m.Component<StageFrameAttrs> = {
-	view({ attrs: { title, game, lateUrl, largeQr = false, onQr }, children }) {
+	view({ attrs: { title, challenge, game, lateUrl, largeQr = false, onQr }, children }) {
 		return m('main.needs-stage', [
 			m('header.needs-stage__header', [
-				m('h1.needs-stage__title', { 'data-testid': 'needs-stage-title' }, title),
+				challenge
+					? m('.needs-stage__titles', [
+							m('p.needs-stage__step', { 'data-testid': 'needs-stage-title' }, title),
+							m(
+								'h1.needs-stage__title',
+								{
+									dir: 'auto',
+									class: challenge.length > LONG_CHALLENGE ? 'needs-stage__title--long' : '',
+									'data-testid': 'needs-stage-challenge',
+								},
+								challenge,
+							),
+						])
+					: m('h1.needs-stage__title', { 'data-testid': 'needs-stage-title' }, title),
 				game ? m(ClockBadge, { clock: game.clock }) : null,
 				lateUrl
 					? m(

@@ -20,7 +20,7 @@ import { NavBar } from './NavBar';
 import { NeedsTexts } from './NeedsTexts';
 import { StageFrame } from './StageFrame';
 import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
-import { JoinPanel, QuestionStage, stageOf } from './stages';
+import { JoinPanel, QuestionStage, stageChallenge, stageOf } from './stages';
 import { countClass } from './statusLine';
 
 /**
@@ -126,6 +126,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				StageFrame,
 				{
 					title: stageTitle(game, status),
+					challenge: held ? undefined : (stageChallenge(main, game) ?? undefined),
 					game: held ? undefined : game,
 					lateUrl,
 					largeQr: state.largeQr,

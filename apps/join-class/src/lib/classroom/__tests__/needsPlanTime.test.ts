@@ -54,8 +54,8 @@ describe('the nine rows', () => {
 		const needs = rows.find((r) => r.key === 'needs');
 		const proposal = rows.find((r) => r.key === 'groupProposal');
 
-		expect(needs).toMatchObject({ roundSeconds: 180, writeSeconds: 90, lengthEditable: false });
-		expect(proposal).toMatchObject({ roundSeconds: 180, writeSeconds: 480, lengthEditable: false });
+		expect(needs).toMatchObject({ roundSeconds: 190, writeSeconds: 90, lengthEditable: false });
+		expect(proposal).toMatchObject({ roundSeconds: 190, writeSeconds: 480, lengthEditable: false });
 		expect(rows.filter((r) => r.lengthEditable)).toHaveLength(7);
 	});
 
@@ -88,7 +88,8 @@ describe('the total', () => {
 		const bigger = totalSecondsOf(setNeedsRules(needsSnapshot(), { tableSize: 4 }));
 		const slower = totalSecondsOf(setNeedsRules(needsSnapshot(), { speakSeconds: 90 }));
 
-		expect(bigger - before).toBe(2 * 60);
+		// one more minute, and one more break of 5 seconds
+		expect(bigger - before).toBe(2 * (60 + 5));
 		expect(slower - before).toBe(2 * 3 * 30);
 	});
 
@@ -158,7 +159,7 @@ describe('one speaking time for both rounds', () => {
 		const rows = stepRowsOf(setNeedsRules(needsSnapshot(), { speakSeconds: 90, tableSize: 4 }));
 		const rounds = rows.flatMap((row) => row.roundSeconds ?? []);
 
-		expect(rounds).toEqual([360, 360]);
+		expect(rounds).toEqual([375, 375]);
 	});
 });
 
@@ -171,9 +172,9 @@ describe('the investigation questions', () => {
 		expect(stepRowsOf(twoRounds).map(({ key }) => key)[4]).toBe('guiding');
 		expect(rowOf(twoRounds)).toMatchObject({
 			number: 5,
-			seconds: 2 * (60 + 180),
+			seconds: 2 * (60 + 190),
 			askSeconds: 60,
-			roundSeconds: 180,
+			roundSeconds: 190,
 			lengthEditable: false,
 		});
 	});
@@ -185,7 +186,7 @@ describe('the investigation questions', () => {
 	});
 
 	it('take the time the teacher gave to choose, in every round', () => {
-		expect(rowOf(setStep(twoRounds, 'guiding', { seconds: 90 }))?.seconds).toBe(2 * (90 + 180));
+		expect(rowOf(setStep(twoRounds, 'guiding', { seconds: 90 }))?.seconds).toBe(2 * (90 + 190));
 	});
 
 	it('have no row without rounds', () => {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const registerSW = vi.fn();
-vi.mock('virtual:pwa-register', () => ({ registerSW }));
+const registerSW = vi.fn(() => Promise.resolve());
+Object.defineProperty(navigator, 'serviceWorker', { value: { register: registerSW } });
 vi.mock('@/lib/deferWork', () => ({ afterLoad: (fn: () => void) => fn() }));
 
 async function fresh() {

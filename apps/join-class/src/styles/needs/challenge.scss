@@ -1,0 +1,125 @@
+// =============================================================================
+// Needs game — the question the class solves: the title of every phone. A line
+// at its side marks it as what everything under it is about.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+
+.needs-challenge {
+	flex: none;
+	margin: var(--space-sm) var(--space-md) 0;
+	padding-inline-start: 12px;
+	border-inline-start: 5px solid currentColor;
+	color: var(--ink);
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.25;
+
+	&__text {
+		display: -webkit-box;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	// The step's own work stays in reach under a very long question.
+	&--open &__text {
+		display: block;
+		max-block-size: 60vh;
+		font-size: 20px;
+		overflow-y: auto;
+	}
+
+	&__toggle {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		inline-size: 100%;
+		min-block-size: var(--touch-target, 48px);
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+	}
+
+	&__toggle &__text {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	&__arrow {
+		flex: none;
+		inline-size: 24px;
+		block-size: 24px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.3s ease-in-out;
+	}
+
+	&--open &__arrow {
+		transform: rotate(180deg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&__arrow {
+			transition: none;
+		}
+	}
+}
+
+#{$night} .needs-challenge {
+	margin: 12px 20px 0;
+	border-inline-start-color: var(--night-stripe-a);
+	font-size: 26px;
+	@include night.on-sky(var(--night-text-shadow-strong));
+
+	@media (max-width: 359px) {
+		font-size: 22px;
+	}
+}
+
+// Under the class's question, the step's own words are the second line, not a second title.
+#{$night} .needs-frame .frame__instruction {
+	font-size: 23px;
+	line-height: 1.25;
+}
+
+// The step's name, its number and the steps bar: where we are, in two thin lines.
+#{$night} .needs-frame {
+	// A long step name wraps in its own column: the language button keeps its place.
+	.frame__header {
+		display: grid;
+		grid-template-columns: fit-content(60%) 1fr auto;
+		gap: 6px 10px;
+		padding-block-start: 12px;
+	}
+
+	.frame__stage {
+		font-size: 17px;
+		font-weight: 600;
+	}
+
+	.frame__step-of {
+		order: 1;
+		font-size: 14px;
+	}
+
+	.frame__meter {
+		grid-column: 1 / -1;
+		block-size: 12px;
+		padding: 2px;
+	}
+
+	.frame__meter-segment--current::after {
+		display: none;
+	}
+}

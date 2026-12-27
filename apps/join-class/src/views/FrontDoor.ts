@@ -1,4 +1,6 @@
 import m from 'mithril';
+import { UpdateLine, VersionLabel } from '@/components/UpdateLine';
+import { appVersionState } from '@/lib/appVersion';
 import { t } from '@/lib/i18n';
 import { CLASS_CODE_LENGTH, toCodeDigits } from '@/lib/lessonCore';
 import { doorSign, doorSky } from '@/views/doorScene';
@@ -176,6 +178,10 @@ export const FrontDoor: m.Component = {
 	},
 
 	view() {
-		return m('main.door.front-door', [doorSky(), doorSign(), studentDoor(), teacherDoor()]);
+		return m(
+			'main.door.front-door',
+			{ class: appVersionState.outdated ? 'front-door--update' : '' },
+			[doorSky(), m(UpdateLine), doorSign(), studentDoor(), teacherDoor(), m(VersionLabel)],
+		);
 	},
 };

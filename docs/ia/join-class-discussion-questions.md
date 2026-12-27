@@ -98,8 +98,8 @@ Role: student `/m/:mid`: no new route.
 ### 5.3 Times
 - "שאלות חקירה" becomes a row at its chosen place. Later steps renumber.
 - Two settings: **time to choose a question** (per round, default 1:00) and **speaking time per student**, the setting the other rounds already share.
-- Row length = rounds × (time to choose + students in a group × speaking time). `stepRowsOf` reads only the first round part today, so it must sum them.
-- With defaults, one round adds 4:00: 37.5 becomes 41.5 minutes and the fit line warns "2 דקות מעל 40". This warns and never blocks (existing rule).
+- Row length = rounds × (time to choose + students in a group × speaking time + 5 s between two turns). `stepRowsOf` reads only the first round part today, so it must sum them.
+- With defaults, one round adds 4:10: 37:50 becomes 42:00 and the fit line warns "2 דקות מעל 40". This warns and never blocks (existing rule).
 - `needsEditor.times.speak_help` names one other step ("גם בשלב {{n}}"); it must name all the others.
 
 ### 5.4 What blocks starting

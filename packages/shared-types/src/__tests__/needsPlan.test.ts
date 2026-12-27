@@ -110,7 +110,7 @@ describe('needs plan (kind A, defaults)', () => {
 			[['choose', 90, '']],
 			[['seat', 120, '']],
 			[
-				['round', 180, ''],
+				['round', 190, ''],
 				['write', 90, ''],
 			],
 			[
@@ -119,7 +119,7 @@ describe('needs plan (kind A, defaults)', () => {
 				['pick', 150, ''],
 			],
 			[
-				['round', 180, ''],
+				['round', 190, ''],
 				['write', 480, ''],
 			],
 			[
@@ -143,6 +143,7 @@ describe('needs plan (kind A, defaults)', () => {
 		expect(plan.rules).toMatchObject({
 			tableSize: 3,
 			speakSeconds: 60,
+			turnGapSeconds: 5,
 			needsCount: 10,
 			picksCount: 3,
 			pickPoints: [2, 1.5, 1],
@@ -152,17 +153,16 @@ describe('needs plan (kind A, defaults)', () => {
 		});
 	});
 
-	it('totals 38.5 minutes by its parts: timed parts only, the 60 s review counted, untimed parts 0', () => {
-		// 120 + 240 + 90 + 120 + (180 + 90) + (60 + 150) + (180 + 480) + 300 + 300
-		expect(planTotalSeconds(plan)).toBe(2310);
-		expect(planTotalSeconds(plan) / 60).toBe(38.5);
+	it('totals 38 minutes and 50 seconds by its parts: timed parts only, the 60 s review counted, untimed parts 0', () => {
+		// 120 + 240 + 90 + 120 + (190 + 90) + (60 + 150) + (190 + 480) + 300 + 300
+		expect(planTotalSeconds(plan)).toBe(2330);
 		expect(planFits(plan)).toBe(true);
 	});
 
-	it("the editor rows alone (without the review part) are the brief's 37.5 minutes", () => {
-		expect(defaultNeedsSteps().reduce((sum, row) => sum + row.seconds, 0)).toBe(2250);
-		expect(2250 - 60 * 37.5).toBe(0);
-		expect(planTotalSeconds(plan) - REVIEW_SECONDS).toBe(2250);
+	it("the editor rows alone (without the review part) are the brief's 37.5 minutes, and the time to prepare between turns", () => {
+		expect(defaultNeedsSteps().reduce((sum, row) => sum + row.seconds, 0)).toBe(2270);
+		expect(2270 - 60 * 37.5).toBe(2 * 2 * 5);
+		expect(planTotalSeconds(plan) - REVIEW_SECONDS).toBe(2270);
 	});
 
 	it('does not fit when it is too short or too long', () => {
@@ -176,7 +176,7 @@ describe('needs plan (kind A, defaults)', () => {
 		expect(planFits(long)).toBe(false);
 	});
 
-	it('round length is group size x speaking time, apart from the writing time', () => {
+	it('round length is group size x speaking time and the breaks between turns, apart from the writing time', () => {
 		const custom = buildNeedsPlan(
 			needsSnapshot(
 				{ steps: [{ key: 'needs', seconds: 1, writeSeconds: 100 }] },
@@ -184,8 +184,9 @@ describe('needs plan (kind A, defaults)', () => {
 			),
 		);
 		expect(roundSeconds({ tableSize: 4, speakSeconds: 45 })).toBe(180);
-		expect(custom.steps[4].parts.map((p) => p.seconds)).toEqual([180, 100]);
-		expect(custom.steps[6].parts.map((p) => p.seconds)).toEqual([180, 480]);
+		expect(roundSeconds({ tableSize: 2, speakSeconds: 60, turnGapSeconds: 5 })).toBe(125);
+		expect(custom.steps[4].parts.map((p) => p.seconds)).toEqual([195, 100]);
+		expect(custom.steps[6].parts.map((p) => p.seconds)).toEqual([195, 480]);
 	});
 
 	it('uses snapshot.steps when present and the defaults when absent', () => {

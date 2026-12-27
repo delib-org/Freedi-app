@@ -1,5 +1,6 @@
 import m from 'mithril';
 import type { ClassNeedsGame, LessonStatus } from '@freedi/shared-types';
+import { UpdateLine } from '@/components/UpdateLine';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { primaryOf, skipToResultsOf } from '@/lib/needs/teacherMoves';
@@ -160,6 +161,7 @@ export const NavBar: m.Component<NavBarAttrs> = {
 					canMixAgain: !held && stepAt(game)?.type === 'needsPick' && game.needs.length > 0,
 				}),
 			]),
+			m(UpdateLine, { bar: true }),
 			m('.needs-bar__group.needs-bar__group--do', ended ? wayBack() : controls(attrs)),
 		]);
 	},

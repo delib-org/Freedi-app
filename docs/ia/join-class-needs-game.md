@@ -97,8 +97,9 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Mix | Mix the needs · Mixing… · Mix again | ערבוב הצרכים · מערבבים… · ערבוב מחדש (?) | NEW `needs.mix.go`, `.running`, `.again`, `.failed` | — | `mix.status` | איחוד, סינתזה, קיבוץ |
 | Need choice | My 3 needs · Choose the 3 that matter most to you | 3 הצרכים שלי (?) · בחרו את 3 הצרכים שהכי חשובים לכם | NEW `needs.pick.title`, `.lead`, `.left`, `.replace`, `.confirm` | — | `NeedChoice` | דירוג, "דירגו" (in Class it means rating with faces), העדפות |
 | Need points | {{n}} points | {{n}} נק׳ | NEW `needs.points` | — | `ClassNeed.points` | ציון, משקל |
-| Round | Speaking round · Ideas round | סבב דיבור · סבב רעיונות | NEW `needs.round.talk`, `.ideas` | — | `spokenUids` | "דיבור חופשי" |
+| Round (its title is the question the group talks about, the same on the phone and the stage) | What do you need from the solution? · What solution would answer the needs? | מה אתם צריכים מהפתרון? · איזה פתרון יענה על הצרכים? | `needs.round.talk`, `.ideas` | — | `spokenUids` | "דיבור חופשי" |
 | Speaker | {{name}} is speaking · Your time · Your turn in {{time}} | {{name}} מדבר/ת · הזמן שלכם · התור שלכם בעוד {{time}} | `proposals.talk.speaking`, `turn.answer_mine` (kept), NEW `needs.round.in` | — | `speakerUid`, `speakerEndsAt` | "עכשיו בתור", "התור שלך לדבר", שעון אישי |
+| Break between turns | Get ready: your turn is next · Next: {{name}} | מתכוננים: מיד התור שלכם · מיד התור של {{name}} | NEW `needs.round.ready_mine`, `.ready_other` | — | `turnGapSeconds` | הפסקה, המתנה |
 | Group proposal | Our proposal · {{group}}'s proposal | ההצעה שלנו · ההצעה של {{group}} | NEW `needs.proposal.ours`, `.of` | — | option + `classTable.shared` | פתרון, תשובה, רעיון |
 | Pen | {{name}} is writing · I want to write | {{name}} כותב/ת · אני רוצה לכתוב | `answer.live_one`, `proposals.write.claim` (kept) | — | `writerUid` | — |
 | Word limit (P1) | {{n}} of {{max}} words | {{n}} מתוך {{max}} מילים | NEW `needs.proposal.words`, `.too_long` | — | — | — |
@@ -113,6 +114,7 @@ One name per concept. (?) = Hebrew proposed here, needs a native read. All keys 
 | Teacher-only texts | What they wrote | מה כתבו | `console.texts` (kept) | `?view=texts` | `ConsoleView 'texts'` | — |
 
 Rules behind the table:
+- **All groups speak for the same round (Tal, 2026-12-27).** The round is group size × speaking time + 5 s between two turns. When the class does not divide (21 in pairs), one group has one more and shares the same round equally: 60 s each in a pair, 38 s each in the group of three, all ending together. During the break no name is marked on the stage. A game that started before this rule has no `turnGapSeconds` and runs as it did.
 - **Group and table are one record with two faces.** "קבוצה" (with its name) is who: it sits, writes, sends, wins. "שולחן N" is where: it appears only as a locator, always with its number, on the tables step, the late "seated" card, the phone badge and the teacher's group card. No sentence makes a table act. This is a scoped exception to `join-class-tables-merge.md`, which retires "group" (C2).
 - **הצעה is the only noun for what a group writes.** "פתרון" stays only inside the fixed name "השאלה לפתרון" and in the need prompt ("מה חייב להישמר, כדי שהפתרון יהיה טוב בשבילך?" (?)), where no proposal exists yet.
 - **צורך unqualified is always a class need.** A student's own sentence is "הצורך שלי" / "הצורך שכתבתם".
@@ -168,9 +170,9 @@ The clock is `endsAt` on the server; a phone shows `endsAt − server now` and n
 | 2 Opening (video length, or a cap) | Step 3. A playing video stops |
 | 3 Side (90) | Step 4. A student with no side is seated as "middle" and is not asked again |
 | 4 Tables (120) | Step 5. Anyone unseated is seated by the latecomer rule |
-| 5 Needs (round 180 + write 90) | The round hands the floor on by itself. At 0: the box locks; a non-empty draft is sent as it is; needs arriving in the next 5 s are still taken; then the mix starts by itself |
+| 5 Needs (round 190 + write 90) | The round hands the floor on by itself, with 5 s between two turns for the next student to prepare. At 0: the box locks; a non-empty draft is sent as it is; needs arriving in the next 5 s are still taken; then the mix starts by itself |
 | 6 Choosing needs (mix ≤ 20 s, review, pick 150) | The pick clock starts when the needs open to the class, not while mixing. At 0: step 7. Fewer than three picked: what was picked counts with its points |
-| 7 Group proposal (round 180 + write 480) | Step 8. A group's last sent version stands. Never sent: the draft is taken as sent if it is not empty and within the word limit; else the group has no proposal in Compare. The server checks every final version once (for the projected numbers) |
+| 7 Group proposal (round 190 + write 480) | Step 8. A group's last sent version stands. Never sent: the draft is taken as sent if it is not empty and within the word limit; else the group has no proposal in Compare. The server checks every final version once (for the projected numbers) |
 | 8 Compare (300) | Step 9. Placements made count; an empty slot is "not judged", never "none" |
 | 9 Results (300) | Nothing moves. Clock reads "הזמן נגמר". The game ends only on "סיום המשחק" |
 
@@ -230,6 +232,8 @@ Nothing a student wrote or chose is ever deleted by a move. The step entered get
 - **Game paused ("השהיית המשחק") or ended:** existing full-screen states; the clock stands.
 
 ## 7. Screen inventory
+Title rule for every screen (Tal, 2026-12-27, Trello hXL9NFBO: "it isn't clear what it is about, the title gets lost"): from the opening to the results the title is the question to solve (`game.question`), on every phone and on the stage. The step's name and number are small above it; the step's own question or instruction is the second line; the name and group are plain words. A phone shows two lines and a tap opens the rest; the stage shows up to three. The stage leaves it out only where the question already fills it (an opening without a video, a paused or ended game). While the class comes in there is no title yet.
+
 Loading rule for every screen (the last class waited over a minute): the frame (step name, step n of 9, clock, badge) paints from cache and from the last known game doc before any network answer. No screen waits for a call to show its frame. After 4 s without data the body says "הרשת איטית. ממשיכים לנסות" (?); with no connection "אין חיבור. מה שכתבתם נשמר בטלפון" (?) and the action stays enabled where the write can queue. The clock keeps running in all three. The Waiting screen is where the rest of the game is fetched; it reports "ready" so the teacher's status line can read "{{n}} נכנסו · {{k}} מוכנים" (?).
 | Screen | Route | Single job | Empty | Loading | Error | No permission | Done |
 |---|---|---|---|---|---|---|---|

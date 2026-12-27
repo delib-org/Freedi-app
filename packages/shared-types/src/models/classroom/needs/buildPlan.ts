@@ -105,9 +105,14 @@ export function needsRulesOf(settings: ClassGameSnapshot['settings']): GameRules
 	};
 }
 
-/** Length of a speaking round: students in a group x each one's time, apart from the writing time. */
-export function roundSeconds(rules: Pick<GameRules, 'tableSize' | 'speakSeconds'>): number {
-	return rules.tableSize * rules.speakSeconds;
+type RoundRules = Pick<GameRules, 'tableSize' | 'speakSeconds' | 'turnGapSeconds'>;
+
+/**
+ * Length of a speaking round: each student's time, and the time to prepare between two turns. The
+ * same for every group: one with a student more shares it (see `slotMsOf`), so all end together.
+ */
+export function roundSeconds({ tableSize, speakSeconds, turnGapSeconds = 0 }: RoundRules): number {
+	return tableSize * speakSeconds + Math.max(0, tableSize - 1) * turnGapSeconds;
 }
 
 function stepOverrides(snapshot: ClassGameSnapshot): Map<string, SnapshotStep> {
@@ -148,7 +153,7 @@ function withQuestions(
 
 /**
  * Kind A's nine steps (architecture 1.1), and the investigation questions when the teacher asked for them. `snapshot.steps[i].seconds` is the length of the
- * step's main timed part; in the two round steps the round is group size x speaking time
+ * step's main timed part; in the round steps the round follows from the rules (`roundSeconds`)
  * and `writeSeconds` is the writing time, so `seconds` of those rows is not read.
  */
 export function buildNeedsPlan(snapshot: ClassGameSnapshot): GamePlan {
@@ -249,9 +254,7 @@ export function buildPlan(snapshot: ClassGameSnapshot): GamePlan | null {
 }
 
 /** The step rows the planning editor starts with (the defaults of the plan, as snapshot steps). */
-export function defaultNeedsSteps(
-	rules: Pick<GameRules, 'tableSize' | 'speakSeconds'> = NEEDS_DEFAULT_RULES,
-): SnapshotStep[] {
+export function defaultNeedsSteps(rules: RoundRules = NEEDS_DEFAULT_RULES): SnapshotStep[] {
 	const roundTotal = roundSeconds(rules);
 
 	return [

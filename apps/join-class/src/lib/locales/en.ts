@@ -315,6 +315,10 @@ const en: Record<string, string> = {
 	'share.whatsapp': 'Share on WhatsApp',
 	'share.linkedin': 'Share on LinkedIn',
 	'share.copy_link': 'Copy link',
+	'app.version': 'Version',
+	'app.update': 'A new version is out',
+	'app.refresh': 'Refresh',
+	'app.refreshing': 'Refreshing…',
 };
 
 export default en;
