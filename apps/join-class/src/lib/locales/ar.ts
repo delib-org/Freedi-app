@@ -279,6 +279,12 @@ const ar: Record<string, string> = {
 	'proposal.send_mine': 'إرسال اقتراحي',
 	'opening.name_save': 'حفظ',
 	'opening.name_saving_short': 'جارٍ الحفظ…',
+	'opening.name_prompt.confirm': 'هل ما زال اسمكم {{name}}؟',
+	'opening.name_confirm': 'نعم، متابعة',
+	'opening.name_hint.confirm':
+		'إن لم يكن كذلك فاكتبوا اسمكم. يراه المعلّم وكل الصف، وأيضًا على جهاز العرض.',
+	'opening.name_in_use':
+		'هذا الاسم مستخدم في اللعبة. أضيفوا حرفًا أو اسم العائلة. إذا كنتم في اللعبة في علامة تبويب أخرى، فارجعوا إليها.',
 	'classPlan.rename': 'تغيير الاسم',
 	'classPlan.filter_all': 'كل الصفوف',
 	'game.new': 'نشاط جديد',

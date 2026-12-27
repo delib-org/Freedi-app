@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const setCustomDisplayName = vi.fn();
-const updateDoc = vi.fn(async (): Promise<void> => undefined);
+const classSaveName = vi.fn(async (req: { name: string }) => ({ name: req.name }));
+const ensureMemberSubscription = vi.fn(async (): Promise<void> => undefined);
 
-vi.mock('@/lib/firebase', () => ({ db: {}, doc: () => ({}), updateDoc }));
 vi.mock('@/lib/store', () => ({ setCustomDisplayName }));
-vi.mock('@/lib/classroom/studentWrites', () => ({ ensureMemberSubscription: vi.fn() }));
-vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'u1' } }) }));
+vi.mock('@/lib/classroom/api', () => ({
+	classSaveName,
+	isNameTaken: (error: Error) => error.message === 'taken',
+}));
+vi.mock('@/lib/classroom/studentWrites', () => ({ ensureMemberSubscription }));
 
 const { saveMyName } = await import('../saveName');
 
@@ -17,15 +20,18 @@ describe('saveMyName', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 	});
 
-	it('keeps the name on the device only after the write succeeded', async () => {
+	it('joins the lesson, asks the server, and keeps the saved name on the device', async () => {
 		await saveMyName('main', '  Dana ');
-		expect(updateDoc).toHaveBeenCalledTimes(1);
+		expect(ensureMemberSubscription).toHaveBeenCalledWith('main');
+		expect(classSaveName).toHaveBeenCalledWith({ mainId: 'main', name: 'Dana' });
 		expect(setCustomDisplayName).toHaveBeenCalledWith('Dana');
 	});
 
-	it('a failed write rejects and stores no device name, so the form stays up', async () => {
-		updateDoc.mockRejectedValueOnce(new Error('offline'));
-		await expect(saveMyName('main', 'Dana')).rejects.toThrow('offline');
+	it('a failed or refused save rejects and stores no device name, so the form stays up', async () => {
+		for (const reason of ['offline', 'taken']) {
+			classSaveName.mockRejectedValueOnce(new Error(reason));
+			await expect(saveMyName('main', 'Dana')).rejects.toThrow(reason);
+		}
 		expect(setCustomDisplayName).not.toHaveBeenCalled();
 	});
 });

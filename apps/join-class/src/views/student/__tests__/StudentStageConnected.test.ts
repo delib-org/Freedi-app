@@ -79,8 +79,8 @@ describe('StudentStage in a connected lesson', () => {
 		expect(out(true)).toBe('REGISTERED-GATE');
 	});
 
-	it('an ordinary lesson keeps the ordinary behaviour for the same student', () => {
-		expect(out(false)).toBe('SUMMARY-STEP');
+	it('an ordinary lesson asks the same student to confirm the name in the ordinary form', () => {
+		expect(out(false)).toBe('NAME-GATE');
 	});
 
 	it('a student who arrived goes to the step', () => {

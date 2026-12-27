@@ -9,15 +9,14 @@ import { resolveSubscriptionName } from './subscriptionName';
  * The teacher can also ask for a new name at any step (`renameRequested`, Trello 0afoikKD).
  *
  * The name that counts is the one on their subscription, because that is what the
- * teacher's board and the table screens read. A name typed earlier on this phone
- * counts too: the subscription is patched from it on the next visit.
+ * teacher's board and the table screens read. A name typed earlier on this phone does
+ * not count: the form shows it, filled in, to be confirmed once in each lesson (Trello
+ * blAOdcXq).
  */
 
 export interface NameGateInput {
 	/** The signed-in Firebase user; null before sign-in has finished (nothing to ask yet). */
 	user: { displayName?: string | null; isAnonymous?: boolean } | null;
-	/** The name typed earlier on this phone, if any. */
-	deviceName: string | null;
 	/** The student's subscription; null = it does not exist (yet). */
 	sub: Pick<StatementSubscription, 'user' | 'renameRequested'> | null;
 	/** The listener on the subscription has answered at least once. */
@@ -25,7 +24,7 @@ export interface NameGateInput {
 }
 
 export function needsNameForm(input: NameGateInput): boolean {
-	const { user, deviceName, sub, subLoaded } = input;
+	const { user, sub, subLoaded } = input;
 	if (!user) return false;
 	// The teacher asked for a new name: the form stays until the student saves one.
 	if (sub?.renameRequested === true) return true;
@@ -33,5 +32,5 @@ export function needsNameForm(input: NameGateInput): boolean {
 	if (!subLoaded) return false;
 	if (sub?.user?.displayName?.trim()) return false;
 
-	return resolveSubscriptionName(user, deviceName) === '';
+	return resolveSubscriptionName(user) === '';
 }

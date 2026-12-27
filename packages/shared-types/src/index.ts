@@ -1171,6 +1171,10 @@ export {
 	sidesFrozen,
 } from './models/classroom/classSideModel';
 export {
+	CLASS_NAME_CLAIMS_COLLECTION,
+	STUDENT_NAME_MAX_LENGTH,
+} from './models/classroom/classroomCallables';
+export {
 	CLASS_SIDE_MIN_SHOWN,
 	CLASS_SIDE_MIN_SHOWN_CAMPS,
 	shownSupport,
@@ -1349,6 +1353,8 @@ export type {
 	ClassAddNoDeviceResponse,
 	ClassRequestRenameRequest,
 	ClassRequestRenameResponse,
+	ClassSaveNameRequest,
+	ClassSaveNameResponse,
 	ClassTableAction,
 	ClassTableStepRequest,
 	ClassTableStepResponse,

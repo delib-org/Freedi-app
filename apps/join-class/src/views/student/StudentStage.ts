@@ -9,7 +9,6 @@ import { studentGateOf } from '@/lib/classroom/studentGate';
 import { stopClassOptions } from '@/lib/classroom/classOptionsStore';
 import { gateMemory } from '@/lib/classroom/arrivalActions';
 import { isConnectedLesson } from '@/lib/classroom/registrationLogic';
-import { getCustomDisplayName } from '@/lib/store';
 import { getUserState } from '@/lib/user';
 import { NameGate } from './c2/NameGate';
 import { RegisteredNameGate } from './c2/RegisteredNameGate';
@@ -156,7 +155,6 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		const gate = studentGateOf({
 			connected: isConnectedLesson(attrs.main),
 			user: getUserState().user,
-			deviceName: getCustomDisplayName(),
 			sub: classState.mySubscription,
 			subLoaded: classState.mySubscriptionLoaded,
 			reenter: gateMemory.reenter,

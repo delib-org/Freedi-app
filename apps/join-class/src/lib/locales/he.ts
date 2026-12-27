@@ -279,6 +279,11 @@ const he: Record<string, string> = {
 	'proposal.send_mine': 'שליחת ההצעה שלי',
 	'opening.name_save': 'שמירה',
 	'opening.name_saving_short': 'שומרים…',
+	'opening.name_prompt.confirm': '{{name}}, זה עדיין אתם?',
+	'opening.name_confirm': 'כן, להמשיך',
+	'opening.name_hint.confirm': 'אם לא, כתבו את השם שלכם. המורה וכל הכיתה יראו אותו, גם על המקרן.',
+	'opening.name_in_use':
+		'השם הזה כבר תפוס במשחק. הוסיפו אות או שם משפחה. אם אתם כבר במשחק בלשונית אחרת, חזרו אליה.',
 	'classPlan.rename': 'שינוי שם',
 	'classPlan.filter_all': 'כל הכיתות',
 	'game.new': 'פעילות חדשה',
