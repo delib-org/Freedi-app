@@ -21,6 +21,7 @@ import { renderPlanCard } from './PlanCard';
 import { PlanCreate, resetPlanCreate } from './PlanCreate';
 import { resetPlanRename } from './planRename';
 import { gamesOfPlan, invalidateGames, refreshCounts, removedGamesByPlan } from './planGamesCache';
+import { PlanLibrary, openLibrary } from './PlanLibrary';
 import { TeacherHomeHeader } from './TeacherHomeHeader';
 
 /**
@@ -120,6 +121,7 @@ function renderPlans(): m.Children {
 
 	return [
 		empty ? m(PlanCreate) : [renderHead(), renderList(rows)],
+		m(PlanLibrary, { lessons: shownItems.lessons }),
 		renderArchiveSection(
 			removedPlanning(buildRemoved(library.lessons, library.plans, removedGamesByPlan())),
 			{ entries: library.lessons },
@@ -144,6 +146,7 @@ export const PlansHome: m.Component = {
 		const uid = getUserState().user?.uid;
 		if (!uid) return;
 		void claimInvitations(uid);
+		openLibrary();
 		unsub?.();
 		unsub = watchLibrary(uid, (next) => {
 			library = next;

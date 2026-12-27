@@ -109,6 +109,8 @@ export const RATE_BUDGETS = {
 	// a script that mints a fresh anonymous uid per call spends the global ceiling, as it did before.
 	classResolveCode: { ...budget('classResolveCode', 30, 100000), failClosed: true },
 	classStartLesson: budget('classStartLesson', 30, 20000, START_LESSON_IP_HOUR),
+	// Read once when a teacher opens the home or the planning screen.
+	classPlanLibrary: budget('classPlanLibrary', 120, 50000),
 	// Old-client copy of a lesson; every clone takes a class code (class pentest M-2).
 	classCloneLesson: budget('classCloneLesson', 20, 5000, START_LESSON_IP_HOUR),
 

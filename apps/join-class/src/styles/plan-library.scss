@@ -1,0 +1,9 @@
+// "ספריית המשחקים": the system admins' plans, under the teacher's own (views/teacher/PlanLibrary.ts).
+// The cards are the plan cards; only the line under the heading is its own.
+
+.plan-library {
+	&__sub {
+		margin: 0 0 var(--space-md);
+		color: var(--ink-soft);
+	}
+}

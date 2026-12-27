@@ -22,6 +22,7 @@ import { renderArchiveSection, resetArchiveSection } from './ArchiveSection';
 import { renderContinueBanner } from './ContinueBanner';
 import { resetCoverState } from './CoverControl';
 import { renderCover } from './gameCover';
+import { PlanLibrary, openLibrary } from './PlanLibrary';
 import { renderClasses, renderGames, renderStartPlans } from './homeSections';
 import { PLANNING_PATH } from './TeacherDoors';
 import { TeacherHomeHeader } from './TeacherHomeHeader';
@@ -82,10 +83,13 @@ function renderLists(rows: PlanRow[]): m.Children {
 	const games = homeGames(listed, now);
 	// an old game that no plan stands behind has nothing to start from
 	const plans = rows.filter((row) => row.doc !== null);
+	const own = plans.length > 0 ? renderStartPlans(plans, forClass) : renderNoPlans();
+	const shared = m(PlanLibrary, { lessons: shown.lessons, onHome: true, classId: forClass });
 
 	return [
 		games.banner ? renderContinueBanner(games.banner) : null,
-		plans.length > 0 ? renderStartPlans(plans, forClass) : renderNoPlans(),
+		// With no plan of her own the ready ones come first: she can play right away.
+		...(plans.length > 0 ? [own, shared] : [shared, own]),
 		renderGames(games, now, listed.length),
 		renderClasses(listed),
 		archive,
@@ -110,6 +114,7 @@ export const TeacherHome: m.Component = {
 		if (!uid) return;
 		void claimInvitations(uid);
 		openClassDesk(uid);
+		openLibrary();
 		if (unsub) unsub();
 		unsub = watchLibrary(uid, (next) => {
 			library = next;

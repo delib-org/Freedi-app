@@ -23,21 +23,16 @@ import { requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { classHomeTarget, classRef, classTargetFromDoc, teacherHomeTarget } from './classHome';
 import { requireApprovedTeacher } from '../agora/libraryAccess';
-import {
-	actorUserOf,
-	gameRef,
-	loadOwnGame,
-	loadOwnPlan,
-	planRef,
-	requireTeacherAccount,
-} from './classPlanAccess';
+import { actorUserOf, requireTeacherAccount } from './classPlanAccess';
+import { loadStartable, startGuards } from './planLibrary';
 import { requireGameSnapshot } from './cloneLesson';
 import { startLessonUnderHome } from './startLesson';
 import type { StartLessonDeps } from './startLesson';
 
 /**
  * `classStartLesson` (IA docs/ia/join-class-lesson-plan.md 9.2): plays a prepared
- * game with a class. The caller must own the plan and the game; with a `classId`
+ * game with a class. The caller must own the plan and the game, or a system admin does
+ * (the games library, planLibrary.ts); with a `classId`
  * the caller must teach that Agora class and the class must be active. The lesson
  * goes under the class home (`jcClass_{classId}`), or under the caller's teacher
  * home (`jcTeacher_{uid}`) when `classId` is null. With no `classId` the request may
@@ -127,9 +122,8 @@ export async function startLesson(
 		await deps.assertApprovedTeacher();
 	}
 
-	// Ownership first: nothing of the game is used for someone else.
-	const plan = await loadOwnPlan(firestore, actor.uid, planId);
-	const game = await loadOwnGame(firestore, actor.uid, planId, gameId);
+	// Ownership first: a plan that is neither hers nor in the games library gives nothing.
+	const { plan, game } = await loadStartable(firestore, actor.uid, planId, gameId);
 	const snapshot = requireGameSnapshot(game.snapshot);
 	const target = classId
 		? await classHomeTarget(firestore, actor.uid, classId)
@@ -148,7 +142,7 @@ export async function startLesson(
 			newMainId,
 			title: game.title,
 			snapshot,
-			guardRefs: [planRef(firestore, planId), gameRef(firestore, planId, gameId)],
+			guardRefs: startGuards(firestore, planId, gameId),
 			classLesson: {
 				planId,
 				gameId,

@@ -15,11 +15,16 @@ const h = vi.hoisted(() => ({
 	params: {} as Record<string, string>,
 	loadFails: false,
 	startLesson: vi.fn(() => Promise.resolve('new-game')),
+	shared: undefined as unknown,
 }));
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string): string => key, getLang: () => 'he' }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'u' } }) }));
+vi.mock('@/lib/planLibrary', () => ({
+	libraryPlan: () => h.shared,
+	readLibrary: () => Promise.resolve(),
+}));
 vi.mock('@/lib/store', () => ({ setFollowLessonLanguage: vi.fn() }));
 vi.mock('@/lib/firebase', () => ({ db: {}, doc: vi.fn(), getDoc: vi.fn() }));
 vi.mock('@/lib/removal', () => ({ applyRemoval: vi.fn() }));
@@ -89,6 +94,7 @@ beforeEach(() => {
 	h.library = { plans: [{ planId: 'p1', title: 'בריונות' }], lessons: [], ready: true };
 	h.games = [activity('g1', PLAN_KIND.classic)];
 	h.loadFails = false;
+	h.shared = undefined;
 	root = document.createElement('div');
 	document.body.replaceChildren(root);
 });
@@ -130,6 +136,23 @@ describe('the start page', () => {
 		await open();
 		expect(root.querySelector('[data-testid="start-refused"]')).not.toBeNull();
 		expect(root.querySelector('[data-action="start-lesson"]')).toBeNull();
+	});
+
+	it('starts a plan of the games library, which is not on her own list', async () => {
+		h.library.plans = [];
+		h.games = [];
+		h.shared = {
+			plan: { planId: 'p1', title: 'של האדמין' },
+			games: [activity('g1', PLAN_KIND.needs), activity('g2', PLAN_KIND.classic)],
+		};
+		await open({ for: 'c1' });
+		expect(root.querySelector('.plan-head__title')?.textContent).toBe('של האדמין');
+		root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+		await settle();
+		// the unfinished activity is not offered
+		expect(h.startLesson).toHaveBeenCalledWith(
+			expect.objectContaining({ planId: 'p1', gameId: 'g2' }),
+		);
 	});
 
 	it('of a plan that is archived or not hers says so', async () => {

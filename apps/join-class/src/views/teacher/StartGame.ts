@@ -9,6 +9,7 @@ import type { Unsubscribe } from '@/lib/firebase';
 import { t } from '@/lib/i18n';
 import { START_FROM_PLANNING } from '@/lib/lessonLinks';
 import { FILTER_NO_CLASS } from '@/lib/planTree';
+import { libraryPlan, readLibrary } from '@/lib/planLibrary';
 import { captureException } from '@/lib/sentry';
 import { setFollowLessonLanguage } from '@/lib/store';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
@@ -24,7 +25,7 @@ import {
 import { coverOf } from './CoverControl';
 import { renderCover } from './gameCover';
 import { renderPlanChips } from './PlanCard';
-import { planFactsOf } from './planRowFacts';
+import { canPlay, planFactsOf } from './planRowFacts';
 import { firstActivity, startableActivities } from './startActivities';
 import { TEACHER_HOME_PATH } from './TeacherBackBar';
 import { PLANNING_PATH, type DoorId } from './TeacherDoors';
@@ -46,20 +47,30 @@ let stop: Unsubscribe | null = null;
 let visit = 0;
 
 function planShown(): ClassPlan | null {
-	const plan = library.plans.find((p) => p.planId === planId);
+	const plan = library.plans.find((p) => p.planId === planId) ?? libraryPlan(planId)?.plan;
 
 	return plan && typeof plan.removedAt !== 'number' ? plan : null;
 }
 
 const cameFromPlanning = (): boolean => m.route.param('from') === START_FROM_PLANNING;
 
+/** Her own activities of the plan, or those of a plan in the games library that can be played now. */
+async function activitiesOf(uid: string): Promise<ClassGame[]> {
+	const own = await loadGames(planId, uid);
+	if (own.length > 0) return startableActivities(own);
+	if (!libraryPlan(planId)) await readLibrary();
+	const shared = libraryPlan(planId);
+
+	return shared ? shared.games.filter((game) => canPlay(shared.plan.title, game)) : [];
+}
+
 async function readActivities(uid: string): Promise<void> {
 	const mine = visit;
 	load = 'loading';
 	try {
-		const games = await loadGames(planId, uid);
+		const games = await activitiesOf(uid);
 		if (mine !== visit) return;
-		activities = startableActivities(games);
+		activities = games;
 		const first = firstActivity(
 			planShown()?.title ?? games[0]?.title ?? '',
 			activities,

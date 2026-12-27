@@ -1,3 +1,4 @@
+import type { ClassGame, ClassPlan } from './classPlanModel';
 import type { TableStep, WritingMode } from './classroomModel';
 
 /**
@@ -399,7 +400,7 @@ export interface ClassCloneLessonResponse {
 }
 
 /**
- * `classStartLesson` (owner of the plan; a teacher of the class when `classId` is set).
+ * `classStartLesson` (owner of the plan, or any teacher when a system admin owns it; a teacher of the class when `classId` is set).
  * Plays a prepared game with a class: ensures the home (`jcClass_{classId}`, or
  * `jcTeacher_{uid}` when `classId` is null), builds the lesson from the game's snapshot
  * under it, and gives it a class code, all in one transaction. `newMainId` is made by the
@@ -468,4 +469,17 @@ export interface ClassPlanCoverResponse {
 	coverUrl?: string;
 	/** Pictures this plan may still get today (after a paint). */
 	remainingToday?: number;
+}
+
+/**
+ * `classPlanLibrary` (any teacher account): the plans of the system admins, for every teacher to
+ * start a game from or to copy. Without who made them, without archived ones and without the caller's own.
+ */
+export type ClassLibraryGame = Pick<ClassGame, 'gameId' | 'title' | 'order' | 'snapshot'>;
+export interface ClassLibraryPlan
+	extends Pick<ClassPlan, 'planId' | 'title' | 'lastUpdate' | 'coverUrl'> {
+	games: ClassLibraryGame[];
+}
+export interface ClassPlanLibraryResponse {
+	plans: ClassLibraryPlan[];
 }

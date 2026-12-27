@@ -19,12 +19,17 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string): string => key, getLang: () => 'he' }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
-vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'u' } }) }));
+vi.mock('@/lib/user', () => ({
+	getUserState: () => ({ user: { uid: 'u' } }),
+	onBeforeSignOut: vi.fn(),
+}));
 vi.mock('@/lib/store', () => ({ setFollowLessonLanguage: vi.fn() }));
 vi.mock('@/lib/teacherAccess', () => ({ claimInvitations: vi.fn() }));
 vi.mock('@/lib/firebase', () => ({ db: {}, doc: vi.fn(), getDoc: vi.fn() }));
 vi.mock('@/lib/removal', () => ({ applyRemoval: vi.fn() }));
-vi.mock('@/lib/classroom/api', () => ({}));
+vi.mock('@/lib/classroom/api', () => ({
+	classPlanLibrary: () => Promise.resolve({ plans: [] }),
+}));
 vi.mock('@/components/WizColFooter', () => ({ WizColFooter: { view: () => null } }));
 vi.mock('../TeacherHomeHeader', () => ({ TeacherHomeHeader: { view: () => null } }));
 vi.mock('../ClassDesk', () => ({ renderArchivedClassRows: () => [] }));
