@@ -10,6 +10,7 @@ import {
 	requestServiceWorkerFromFrontDoor,
 } from '@/lib/serviceWorker';
 import { warmGooglePopup } from '@/lib/firebase';
+import { watchAppVersion } from '@/lib/appVersion';
 import { afterLoad } from '@/lib/deferWork';
 import { initAuth, waitForAuthReady, isGoogleSignedIn, getUserState } from '@/lib/user';
 import { initI18n, loadTeacherWords } from '@/lib/i18n';
@@ -51,6 +52,7 @@ if (window.location.pathname === '/') startDoorScreens();
 if (arrivalKind) requestServiceWorkerAfterEntry();
 else if (window.location.pathname === '/') requestServiceWorkerFromFrontDoor();
 else requestServiceWorker();
+watchAppVersion();
 // The Google sign-in popup is warmed on teacher and login routes only (see `teacherRoute`, Login).
 if (arrivalKind === null && window.location.pathname !== '/') warmGooglePopup();
 

@@ -3,6 +3,7 @@ import '@/styles/student-c2.scss';
 import '@/styles/night/c2.scss';
 import type { ClassNameAnswer, ClassSeatClaim } from '@freedi/shared-types';
 import { StudentFrame } from '@/components/StudentFrame';
+import { VersionLabel } from '@/components/UpdateLine';
 import { t } from '@/lib/i18n';
 import { classState } from '@/lib/classroom/classState';
 import { getCustomDisplayName, setCustomDisplayName } from '@/lib/store';
@@ -283,10 +284,9 @@ export const RegisteredNameGate: m.Component<RegisteredNameGateAttrs> = {
 	view(vnode) {
 		const state = vnode.state as unknown as GateInstance;
 
-		return m(
-			StudentFrame,
-			{ headerLine: '', instruction: t('opening.name_prompt.registered') },
+		return m(StudentFrame, { headerLine: '', instruction: t('opening.name_prompt.registered') }, [
 			body(state, vnode.attrs.mainId),
-		);
+			m(VersionLabel),
+		]);
 	},
 };

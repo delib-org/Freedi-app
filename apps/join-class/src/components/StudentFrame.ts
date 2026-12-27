@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n';
 import '@/styles/student-frame.scss';
 import { CollapsibleAsk } from './CollapsibleAsk';
 import { LanguageButton } from './LanguageButton';
+import { UpdateLine } from './UpdateLine';
 import { ReplyNotice } from '@/views/student/replies/ReplyNotice';
 
 /**
@@ -94,6 +95,7 @@ export const StudentFrame: m.Component<StudentFrameAttrs> = {
 			),
 			// The author's lasting "someone replied" line (IA 23.1); never on the face-down talk screen.
 			down ? null : m(ReplyNotice),
+			down ? null : m(UpdateLine),
 			m('main.frame__content', [
 				ask ? m(CollapsibleAsk, { text: ask }) : null,
 				instruction

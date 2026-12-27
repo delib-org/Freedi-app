@@ -6,6 +6,7 @@ import { Challenge } from '@/components/needs/Challenge';
 import { ClockBadge } from '@/components/needs/ClockBadge';
 import { LanguageButton } from '@/components/LanguageButton';
 import { stepProgress } from '@/components/StudentFrame';
+import { UpdateLine } from '@/components/UpdateLine';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
@@ -100,6 +101,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 				badge(game),
 			]),
 			networkLine(),
+			m(UpdateLine),
 			m('main.frame__content', [
 				instruction ? m('h1.frame__instruction', { tabindex: -1, dir: 'auto' }, instruction) : null,
 				children,

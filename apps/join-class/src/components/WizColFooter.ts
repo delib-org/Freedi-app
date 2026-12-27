@@ -1,5 +1,6 @@
 import m from 'mithril';
 import { t } from '@/lib/i18n';
+import { VersionLabel } from '@/components/UpdateLine';
 import { WizColLockup } from '@/components/WizColLockup';
 
 const WIZCOL_URL = 'https://wizcol.com/experience';
@@ -156,6 +157,7 @@ export const WizColFooter: m.Component = {
 				),
 				copied ? m('span.wizcol-footer__copied', { role: 'status' }, t('linkCopied')) : null,
 			]),
+			m(VersionLabel),
 		]);
 	},
 };

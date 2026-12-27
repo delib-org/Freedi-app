@@ -312,6 +312,10 @@ const ar: Record<string, string> = {
 	'share.whatsapp': 'المشاركة عبر واتساب',
 	'share.linkedin': 'المشاركة عبر لينكدإن',
 	'share.copy_link': 'نسخ الرابط',
+	'app.version': 'الإصدار',
+	'app.update': 'يتوفر إصدار جديد',
+	'app.refresh': 'تحديث',
+	'app.refreshing': 'جارٍ التحديث…',
 };
 
 export default ar;

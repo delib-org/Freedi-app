@@ -70,7 +70,8 @@
   display: grid;
   justify-items: center;
   inline-size: 100%;
-  padding: var(--space-sm) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  // The version number stands under the door.
+  padding: var(--space-sm) var(--space-md) calc(38px + env(safe-area-inset-bottom, 0px));
   border-block-start: 1px solid var(--paper-line);
 }
 
@@ -207,6 +208,6 @@
   }
 
   .front-door__teacher {
-    padding-block-end: calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+    padding-block-end: calc(34px + env(safe-area-inset-bottom, 0px));
   }
 }

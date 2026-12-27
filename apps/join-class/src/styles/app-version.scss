@@ -1,0 +1,99 @@
+// =============================================================================
+// The release number, in small, and the "a new version is out" line with its
+// refresh button (components/UpdateLine.ts): students, teacher and the game bar.
+// =============================================================================
+
+@use 'look-scope' as *;
+@use 'night/mixins' as night;
+
+.version-label {
+	margin: var(--space-md) 0 0;
+	color: var(--ink-soft);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.3;
+	text-align: center;
+}
+
+.update-line {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-sm);
+	margin: var(--space-sm) var(--space-md) 0;
+	padding-block: 6px;
+	padding-inline: 14px 6px;
+	border: 1.5px solid var(--teal-600);
+	border-radius: var(--radius-lg);
+	background: var(--teal-50);
+	color: var(--ink);
+	font-weight: 700;
+	text-align: start;
+
+	&__button.btn {
+		flex: none;
+		inline-size: auto;
+		min-block-size: 44px;
+		margin: 0;
+	}
+
+	&--bar {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font-weight: 600;
+	}
+}
+
+// Above the student's door, clear of the sign.
+.front-door > .update-line {
+	z-index: 1;
+	grid-row: 1;
+	grid-column: 1 / -1;
+	align-self: start;
+	margin-block-end: var(--space-md);
+	inline-size: min(100% - 2 * var(--space-md), var(--doors-column));
+}
+
+// The line keeps its own room, so on a short phone it pushes the sign and does not cover it.
+.front-door.front-door--update {
+	grid-template-rows: minmax(max-content, 1fr) auto auto minmax(var(--space-lg), 1.4fr) auto auto;
+}
+
+// A phone on its side: the teacher's door has the other corner.
+@media (max-height: 520px) and (min-width: 560px) {
+	.front-door.front-door--update {
+		grid-template-rows: minmax(var(--space-sm), 1fr) auto minmax(var(--space-sm), 1fr);
+	}
+
+	.front-door > .update-line {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-start: 0;
+		inline-size: auto;
+		max-inline-size: 50%;
+	}
+}
+
+.front-door > .version-label {
+	position: absolute;
+	inset-block-end: calc(6px + env(safe-area-inset-bottom, 0px));
+	inset-inline: 0;
+	margin: 0;
+}
+
+#{$night} .update-line {
+	margin: 12px 20px 0;
+	@include night.night-card(var(--night-radius-input), var(--night-lip-sm), var(--night-drop-sm));
+}
+
+#{$night} .version-label {
+	@include night.on-sky;
+}
+
+#{$night} .front-door > .update-line {
+	margin: 12px var(--space-md) 16px;
+}

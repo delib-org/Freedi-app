@@ -318,6 +318,10 @@ const de: Record<string, string> = {
 	'share.whatsapp': 'Über WhatsApp teilen',
 	'share.linkedin': 'Auf LinkedIn teilen',
 	'share.copy_link': 'Link kopieren',
+	'app.version': 'Version',
+	'app.update': 'Es gibt eine neue Version',
+	'app.refresh': 'Neu laden',
+	'app.refreshing': 'Wird neu geladen…',
 };
 
 export default de;
