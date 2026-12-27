@@ -3,7 +3,9 @@
 // no phone can read what is not its own, and that the cost is near architecture section 6.
 // The mix and the checks are real: functions/.env needs its key. Only made-up sentences.
 //
-//   node scripts/e2e-needs-30.mjs [--shots=<folder>]   (what must run first: needs-e2e.mjs)
+//   node scripts/e2e-needs-30.mjs [--size=2] [--rounds=2] [--shots=<folder>]
+//   (what must run first: needs-e2e.mjs). --size: students in a group. --rounds: rounds of
+//   investigation questions, where a whole group taps at the same moment.
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { noOverflow, openNeedsE2e } from './needs-e2e.mjs';
@@ -24,6 +26,11 @@ const { openPhone } = await import(PHONE);
 
 const HEADLESS = 28;
 const STUDENTS = HEADLESS + 2;
+const option = (name, fallback) =>
+	Number(process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback);
+const SIZE = option('size', 3);
+const ROUNDS = option('rounds', 0);
+const GROUPS = Math.ceil(STUDENTS / SIZE);
 const PART_MS = 60_000;
 const SIDES = [0, 25, 50, 75, 100];
 const SECONDS = {
@@ -31,6 +38,8 @@ const SECONDS = {
 	'opening.watch': 2,
 	'side.choose': 7,
 	'tables.seat': 4,
+	'guiding.ask': 9,
+	'guiding.round': 5,
 	'needs.round': 6,
 	'needs.write': 10,
 	'needsPick.pick': 9,
@@ -62,14 +71,55 @@ const PLANS = [
 	'רשת סביב המגרש.',
 	'הקטנים משחקים בהפסקה הראשונה.',
 	'משחק חדש בכל שבוע.',
+	'מגרש אחד לכדור, אחד לריצה.',
+	'רשימת תורות על הדלת.',
+	'שולחנות משחק בצל.',
+	'כל קבוצה בוחרת יום אחד.',
+	'שעון שמראה מתי מתחלפים.',
 ];
+const QUESTIONS = [
+	'מה הופך הפסקה לטובה בשבילכם?',
+	'מי צריך להחליט איך משתמשים במגרש?',
+	'מה קורה למי שלא אוהב כדור?',
+];
+const OWN_QUESTION = 'למה הגדולים תמיד תופסים את המגרש ראשונים?';
 
 const { mainId, db, check, joinPhone, openTeacher, play, readGame, sees, shot } =
-	await openNeedsE2e({ seconds: SECONDS });
+	await openNeedsE2e({
+		seconds: SECONDS,
+		extra: {
+			settings: { tableSize: SIZE, questionRounds: ROUNDS, allowOwnQuestions: true },
+			questions: ROUNDS > 0 ? QUESTIONS : [],
+		},
+	});
 const docsOf = async (name) =>
 	(await db.collection(name).where('mainId', '==', mainId).get()).docs.map((d) => d.data());
 const everyone = (phones, act) => Promise.all(phones.map(act));
 const arrive = (phones, at) => everyone(phones, (p) => p.until(() => p.at() === at, at, PART_MS));
+
+/** One round: the group taps together and one tap wins; a group writes its own, one does nothing. */
+async function playRound(phones, groups, round, noa) {
+	const [writing, silent, ...tapping] = groups;
+	const inPart = (n) =>
+		everyone(phones, (p) => p.until(() => p.part() === n, `part ${n}`, PART_MS));
+	await inPart(round * 2);
+	const own = await writing[0].ask(round, OWN_QUESTION);
+	const taps = await everyone(tapping, (group) =>
+		everyone(group, (p, i) => p.choose(round, `guiding${((round + i) % QUESTIONS.length) + 1}`)),
+	);
+	check(`round ${round + 1}: a student's own question is taken`, own.ok, own.reason ?? '');
+	check(
+		`round ${round + 1}: of a group that taps together, one tap wins`,
+		taps.every((answers) => answers.filter(({ ok }) => ok).length === 1),
+		`${taps.length} groups; ${[...new Set(taps.flat().map(({ reason }) => reason ?? 'ok'))].join()}`,
+	);
+	if (round === 0) await shot(noa, '30-question');
+	await inPart(round * 2 + 1);
+	check(
+		`round ${round + 1}: the group that did nothing talks too`,
+		silent.every((p) => p.question()?.auto === true),
+	);
+}
 
 await play(async () => {
 	const teacher = await openTeacher();
@@ -85,12 +135,19 @@ await play(async () => {
 	await arrive(phones, 'side.choose');
 	await everyone(phones, (p, i) => p.chooseSide(SIDES[i % SIDES.length]));
 
+	if (ROUNDS > 0) {
+		await arrive(phones, 'guiding.ask');
+		await everyone(phones, (p) => p.until(() => p.seen.table, 'a group', PART_MS));
+		const groups = Object.values(Object.groupBy(phones, (p) => p.seen.tableId));
+		const whole = groups.filter((group) => group.length === SIZE);
+		for (let round = 0; round < ROUNDS; round++) await playRound(phones, whole, round, noa);
+	}
 	await arrive(phones, 'needs.round');
 	await everyone(phones, (p) => p.until(() => p.seen.table, 'a group', PART_MS));
 	const tables = await docsOf('classTables');
 	check(
-		'ten groups of three',
-		tables.length === 10 && tables.every((t) => t.memberUids.length === 3),
+		`${GROUPS} groups of ${SIZE}`,
+		tables.length === GROUPS && tables.every((t) => t.memberUids.length === SIZE),
 	);
 
 	await arrive(phones, 'needs.write');
@@ -119,7 +176,9 @@ await play(async () => {
 	const writers = tables
 		.map(({ tableId }) => phones.find((p) => p.seen.tableId === tableId))
 		.filter(Boolean);
-	check('every group has a writer', writers.length === 10, `${writers.length}`);
+	// The two real phones may be a pair: nobody writes for them here.
+	const written = writers.length;
+	check('every group has a writer', written >= GROUPS - (SIZE === 2 ? 1 : 0), `${written}`);
 	await everyone(writers, async (p, i) => {
 		const pen = await p.takePen();
 		if (!pen.ok) throw new Error(`pen: ${pen.reason}`);
@@ -127,13 +186,13 @@ await play(async () => {
 		const third = Math.ceil(text.length / 3);
 		for (const n of [1, 2, 3]) await p.saveDraft(text.slice(0, third * n));
 		// The last two never press "send": their draft goes by itself.
-		if (i < 8) await p.send(text);
+		if (i < written - 2) await p.send(text);
 	});
 
 	await arrive(phones, 'compare.place');
 	await everyone(phones, (p) => p.watchSet());
 	await everyone(phones, (p) => p.until(() => p.seen.set, 'a set', PART_MS));
-	check('all ten proposals are in', Object.keys((await readGame()).sent).length === 10);
+	check('all the proposals are in', Object.keys((await readGame()).sent).length === written);
 	const winner = writers[0].seen.tableId;
 	const isBest = ({ body }) => body.text === BEST;
 	check(
