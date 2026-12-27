@@ -98,22 +98,10 @@
 		}
 	}
 
-	&__pen {
-		min-block-size: 48px;
-		padding: 6px 16px;
-		border: 1px solid currentColor;
-		border-radius: 999px;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		font-size: var(--font-size-base);
-		font-weight: 600;
-		cursor: pointer;
-
-		&:disabled {
-			opacity: 0.6;
-			cursor: default;
-		}
+	&__tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 
 	&__problem {

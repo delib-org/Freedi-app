@@ -81,6 +81,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'Nicht gesendet: Einige Wörter könnten verletzen. Schreib das Bedürfnis mit anderen Worten.',
 	'needs.write.failed': 'Nicht gesendet. Versuch es noch einmal',
+	'needs.undo': 'Rückgängig',
 	'needs.preparing.title': 'Die Bedürfnisse der Klasse werden vorbereitet',
 	'needs.preparing.teacher': 'Die Bedürfnisse der Klasse werden mit der Lehrkraft geprüft',
 	'needs.pick.lead':
@@ -108,6 +109,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Vorschlag prüfen',
 	'needs.ours.checking': 'Wird geprüft…',
 	'needs.ours.check_failed': 'Prüfen ging nicht. Ihr könnt ohne Prüfung senden',
+	'needs.ours.check_no_answer': 'Es kam keine Antwort. Versucht es noch einmal',
 	'needs.ours.answers': 'Erfüllt {{n}} von {{total}} Bedürfnissen',
 	'needs.ours.stale': 'Der Text hat sich geändert. Prüft noch einmal',
 	'needs.ours.send': 'Unseren Vorschlag senden',
@@ -143,6 +145,31 @@ const words: Record<string, string> = {
 	'needs.ours.match': '{{p}}% Übereinstimmung mit den Bedürfnissen der Klasse',
 	'needs.ours.yes': 'Erfüllt',
 	'needs.ours.not_yet': 'Noch nicht',
+	'needs.results.unanswered': 'Nicht beantwortet',
+	'needs.results.why_yours':
+		'Warum ihr gewonnen habt: Beim Vergleich der Klasse wurde euer Vorschlag am häufigsten gewählt, und Bedürfnisse, die der Klasse wichtiger sind, zählten mehr. Die Zahl der beantworteten Bedürfnisse entscheidet nicht über den Sieg.',
+	'needs.results.why_theirs':
+		'Dieser Vorschlag hat gewonnen, weil er beim Vergleich der Klasse am häufigsten gewählt wurde und wichtigere Bedürfnisse mehr zählten. Die Zahl der beantworteten Bedürfnisse entscheidet nicht über den Sieg.',
+	'needs.results.yours_answers': 'Euer Vorschlag beantwortet {{n}} von {{total}} Bedürfnissen',
+	'needs.group.open': 'Gruppe eröffnen',
+	'needs.group.opening': 'Gruppe wird eröffnet',
+	'needs.group.join': 'Der Gruppe beitreten',
+	'needs.group.leave': 'Gruppe verlassen',
+	'needs.group.code': 'Gruppencode',
+	'needs.group.how':
+		'Eine Person eröffnet eine Gruppe. Die anderen scannen den Code von ihrem Handy.',
+	'needs.group.scan': 'Zum Beitreten: Kamera am Handy öffnen und auf den Code richten',
+	'needs.group.type_code': 'Scannen klappt nicht? Gruppencode eintippen',
+	'needs.group.leftover': 'Wer am Ende der Zeit noch keine Gruppe hat, kommt in eine',
+	'needs.group.show_code': 'Zeig den Code denen, die bei dir sitzen',
+	'needs.group.count': '{{n}} von {{max}} in der Gruppe',
+	'needs.group.alone': 'Noch ist niemand beigetreten',
+	'needs.group.is_full': 'Die Gruppe ist voll',
+	'needs.group.refused_full': 'Diese Gruppe ist voll. Tritt einer anderen bei oder eröffne eine',
+	'needs.group.refused_not_found':
+		'Keine Gruppe mit diesem Code gefunden. Prüfe ihn oder eröffne eine Gruppe',
+	'needs.group.refused_over': 'Die Gruppeneinteilung ist beendet',
+	'needs.group.qr_aria': 'QR-Code zum Beitreten in deine Gruppe',
 };
 
 export default words;

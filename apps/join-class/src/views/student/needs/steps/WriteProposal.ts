@@ -17,6 +17,8 @@ import { everyChange } from '@/components/needs/tick';
 import { classState } from '@/lib/classroom/classState';
 import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
+import { createCheckWait } from '@/lib/needs/checkWait';
+import type { CheckWait } from '@/lib/needs/checkWait';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt } from '@/lib/needs/gameState';
 import { digitsOf } from '@/lib/needs/clockView';
@@ -38,6 +40,8 @@ import { checkView, isSameText, maxWordsOf, penOf, savedText } from '@/lib/needs
 import type { Pen } from '@/lib/needs/proposalView';
 import { createTextSender } from '@/lib/needs/textSender';
 import type { TextSender } from '@/lib/needs/textSender';
+import { canUndo, noteEdit, undo, undoLogOf } from '@/lib/needs/undoHistory';
+import type { UndoLog } from '@/lib/needs/undoHistory';
 import { captureException } from '@/lib/sentry';
 import { getUserState } from '@/lib/user';
 import { watchTableRoster } from '../../c2/rosterWatch';
@@ -63,22 +67,27 @@ const PASS_GRACE_MS = 2_500;
 const PASS_AGAIN_MS = 3_000;
 const MS_PER_SECOND = 1_000;
 
-/** What the student pressed and waits for. */
-type Pressed = 'pen' | 'check' | null;
-
 export interface WriteProposalAttrs extends NeedsStepAttrs {
 	table: ClassTable;
 }
 
+/** What the holder of the pen made of the saved text. */
+interface Draft {
+	text: string;
+	log: UndoLog;
+}
+
 interface WriteState {
 	group: GroupKey;
-	/** What this student typed since they took the pen, or null while the saved text shows. */
-	text: string | null;
-	pressed: Pressed;
+	/** What this student wrote since they took the pen, or null while the saved text shows. */
+	draft: Draft | null;
+	/** A press on the pen that waits for its answer. A check waits apart and never blocks it. */
+	penPressed: boolean;
+	checking: CheckWait;
 	/** What did not work, as an i18n key. */
 	problem: string | null;
 	proposal: Mine<ClassGroupProposal>;
-	saver: LatestSaver<string>;
+	saver: LatestSaver<Draft>;
 	/** The last save failed and is tried again: the group reads an older text meanwhile. */
 	unsaved: boolean;
 	sender: TextSender;
@@ -95,7 +104,11 @@ const myUid = (): string | undefined => getUserState().user?.uid;
 const penNow = (state: WriteState, table: ClassTable): Pen =>
 	penOf(table, state.proposal.value, myUid(), serverNow());
 
-const textOf = (state: WriteState): string => state.text ?? savedText(state.proposal.value);
+const textOf = (state: WriteState): string => state.draft?.text ?? savedText(state.proposal.value);
+
+/** The earlier versions: this phone's once it wrote, else the ones saved with the draft. */
+const logOf = (state: WriteState): UndoLog =>
+	state.draft?.log ?? undoLogOf(state.proposal.value?.history);
 
 const leftOf = (game: ClassNeedsGame): number => remaining(game.clock, serverNow());
 
@@ -106,45 +119,50 @@ const penLeft = (game: ClassNeedsGame, table: ClassTable): number | null =>
 const isWriting = (): boolean =>
 	needsStore.game !== null && partAt(needsStore.game)?.key === NEEDS_PART.write;
 
-/** What the pen's holder typed. After the pen or the step moved on, nobody may save it. */
-async function save(state: WriteState, text: string): Promise<void> {
+const saveNow = (state: WriteState, { text, log }: Draft): Promise<void> =>
+	saveDraft(state.group, text, log.past);
+
+/**
+ * What the pen's holder wrote. After the pen or the step moved on, nobody may save it, and what
+ * was left from an earlier turn with the pen never lands on a later one.
+ */
+async function save(state: WriteState, draft: Draft): Promise<void> {
 	const { table } = classState;
 	if (table?.tableId !== state.group.tableId || table.writerUid !== myUid() || !isWriting()) return;
-	await saveDraft(state.group, text);
+	if (draft !== state.draft) return;
+	await saveNow(state, draft);
 }
 
 /** One press at a time; a refusal or an error leaves the text and says what to do. */
-async function press(
+async function pressPen(
 	state: WriteState,
-	pressed: Exclude<Pressed, null>,
 	call: () => Promise<ClassNeedsResponse>,
 	problem: string,
 ): Promise<void> {
-	if (state.pressed) return;
-	state.pressed = pressed;
+	if (state.penPressed) return;
+	state.penPressed = true;
 	state.problem = null;
 	try {
 		if (!(await call()).ok) state.problem = problem;
 	} catch (error) {
-		captureException(error, { operation: `needsProposal.${pressed}`, mainId: state.group.mainId });
+		captureException(error, { operation: 'needsProposal.pen', mainId: state.group.mainId });
 		state.problem = problem;
 	}
-	state.pressed = null;
+	state.penPressed = false;
 	m.redraw();
 }
 
 const takePen = (state: WriteState): Promise<void> => {
-	state.text = null;
+	state.draft = null;
 
-	return press(state, 'pen', () => claimPen(state.group), 'needs.ours.pen_taken');
+	return pressPen(state, () => claimPen(state.group), 'needs.ours.pen_taken');
 };
 
 const givePen = (state: WriteState): Promise<void> =>
-	press(
+	pressPen(
 		state,
-		'pen',
 		async () => {
-			if (state.text !== null) await saveDraft(state.group, state.text);
+			if (state.draft) await saveNow(state, state.draft);
 
 			return releasePen(state.group);
 		},
@@ -153,7 +171,7 @@ const givePen = (state: WriteState): Promise<void> =>
 
 async function pass(state: WriteState, isMine: boolean): Promise<void> {
 	try {
-		if (isMine && state.text !== null) await saveDraft(state.group, state.text);
+		if (isMine && state.draft) await saveNow(state, state.draft);
 	} catch {
 		// `saveDraft` reports it. The group goes on with what was saved a moment before.
 	}
@@ -180,17 +198,36 @@ function passWhenDue(state: WriteState, game: ClassNeedsGame, table: ClassTable)
 	void pass(state, isMine);
 }
 
-const check = (state: WriteState): Promise<void> =>
-	press(state, 'check', () => checkProposal(state.group, textOf(state)), 'needs.ours.check_failed');
+function check(state: WriteState): void {
+	const text = textOf(state);
+	state.checking.press(
+		() => checkProposal(state.group, text),
+		state.proposal.value?.check?.checkedAt,
+	);
+}
 
-function change(state: WriteState, game: ClassNeedsGame, text: string): void {
-	state.text = text;
+function keep(state: WriteState, game: ClassNeedsGame, draft: Draft): void {
+	state.draft = draft;
 	state.problem = null;
+	state.checking.changed();
 	state.sender.changed();
-	state.saver.change(text);
+	state.saver.change(draft);
 	const { table } = classState;
 	const left = table ? penLeft(game, table) : null;
 	if (Math.min(leftOf(game), left ?? Infinity) <= LAST_MS) state.saver.flush();
+}
+
+function type(state: WriteState, game: ClassNeedsGame, text: string, isNative: boolean): void {
+	const edit = { before: textOf(state), after: text, now: Date.now(), isNative };
+	keep(state, game, { text, log: noteEdit(logOf(state), edit) });
+}
+
+/** One step back, seen by the group like typed text. */
+function stepBack(state: WriteState, game: ClassNeedsGame): void {
+	const back = undo(logOf(state), textOf(state));
+	if (!back) return;
+	keep(state, game, back);
+	state.saver.flush();
 }
 
 /** "1:05", or null without a limit. */
@@ -231,12 +268,7 @@ function action(state: WriteState, game: ClassNeedsGame, pen: Pen, over: boolean
 	const sent = isSent(state);
 	if (over) return doneLine(sent ? 'needs.ours.sent' : 'needs.clock.over');
 	if (pen === 'free' || pen === 'left') {
-		return primary(
-			'needs.ours.take_pen',
-			'pen-take',
-			() => void takePen(state),
-			state.pressed !== null,
-		);
+		return primary('needs.ours.take_pen', 'pen-take', () => void takePen(state), state.penPressed);
 	}
 	if (sent) return doneLine('needs.ours.sent_more');
 	if (pen === 'held') return null;
@@ -277,16 +309,17 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 		const group = { mainId: main.statementId, tableId: table.tableId };
 		Object.assign(state, {
 			group,
-			text: null,
-			pressed: null,
+			draft: null,
+			penPressed: false,
+			checking: createCheckWait(group.mainId),
 			problem: null,
 			unsaved: false,
 			passedAt: 0,
 			penOverSince: null,
 			proposal: watchGroupProposal(group.tableId),
 			roster: watchTableRoster(group.mainId),
-			saver: createLatestSaver<string>({
-				save: (text) => save(state, text),
+			saver: createLatestSaver<Draft>({
+				save: (draft) => save(state, draft),
 				pauseMs: SAVE_PAUSE_MS,
 				maxWaitMs: SAVE_MAX_WAIT_MS,
 				onStatus: (status) => {
@@ -320,6 +353,7 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 	},
 	onremove({ state }) {
 		state.stopTicking();
+		state.checking.close();
 		state.saver.close();
 		state.sender.close();
 		state.proposal.stop();
@@ -328,11 +362,19 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 	view({ attrs: { game, table }, state }) {
 		state.roster.sync(table.tableId);
 		const pen = penNow(state, table);
-		if (pen !== 'mine') state.text = null;
+		if (pen !== 'mine') {
+			state.draft = null;
+			// What this phone sent in an earlier turn may not be what the group has now.
+			state.sender.sent = null;
+		}
 		const over = leftOf(game) <= 0;
 		const loading = state.proposal.value === undefined;
 		const text = textOf(state);
 		const left = pen === 'mine' || pen === 'held' ? penLeft(game, table) : null;
+		const view = checkView(state.proposal.value?.check, text, game);
+		state.checking.settle(
+			view && !view.isStale ? state.proposal.value?.check?.checkedAt : undefined,
+		);
 
 		return m(NeedsFrame, { game, action: action(state, game, pen, over) }, [
 			partMarker(NEEDS_PART.write),
@@ -346,14 +388,17 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 				note: loading || over ? null : penLine(state, table, pen, left !== null),
 				penTime: over ? null : penClock(left),
 				problem: problemOf(state),
-				onInput: (next) => change(state, game, next),
-				onGivePen: state.pressed ? undefined : () => void givePen(state),
+				onInput: (next, isNative) => type(state, game, next, isNative),
+				canUndo: canUndo(logOf(state), text),
+				onUndo: () => stepBack(state, game),
+				onGivePen: state.penPressed ? undefined : () => void givePen(state),
 			}),
 			proposalCheck({
-				view: checkView(state.proposal.value?.check, text, game),
+				view,
 				needs: game.needs,
-				checking: state.pressed === 'check',
-				onCheck: !loading && isSendable(text, game) ? () => void check(state) : undefined,
+				checking: state.checking.isPending(),
+				problem: state.checking.problem(),
+				onCheck: !loading && isSendable(text, game) ? () => check(state) : undefined,
 				over,
 			}),
 		]);

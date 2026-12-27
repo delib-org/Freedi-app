@@ -89,7 +89,9 @@ const BACK_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.compare]: 'needs.peek.back.compare',
 };
 
-export function backNoteKey(stepKey: string): string {
+export function backNoteKey(stepKey: string, studentsOpen = false): string {
+	if (studentsOpen && stepKey === NEEDS_STEP_KEY.tables) return 'needs.peek.back.tables_students';
+
 	return BACK_KEY[stepKey] ?? 'needs.peek.back.other';
 }
 
@@ -106,8 +108,16 @@ const BODY_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.results]: 'needs.peek.results.body',
 };
 
-export function bodyKey(stepKey: string): string | null {
-	return BODY_KEY[stepKey] ?? null;
+/** Where students open the groups, the computer mixes nobody: two cards say something else. */
+const STUDENTS_BODY_KEY: Record<string, string> = {
+	[NEEDS_STEP_KEY.side]: 'needs.peek.side.body_students',
+	[NEEDS_STEP_KEY.tables]: 'needs.peek.tables.body_students',
+};
+
+export function bodyKey(stepKey: string, studentsOpen = false): string | null {
+	const own = studentsOpen ? STUDENTS_BODY_KEY[stepKey] : undefined;
+
+	return own ?? BODY_KEY[stepKey] ?? null;
 }
 
 const REFUSAL_KEY: Record<string, string> = {

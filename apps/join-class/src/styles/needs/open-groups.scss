@@ -1,0 +1,154 @@
+// =============================================================================
+// Needs game — the phone where students open the groups: the code to type, and
+// the QR a group shows. The group card itself is .needs-group (student.scss).
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+
+.needs-open {
+	display: grid;
+	gap: 18px;
+
+	.needs-panel p {
+		margin: 0;
+	}
+
+	.needs-panel {
+		display: grid;
+		gap: 8px;
+	}
+
+	&__state {
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+	}
+
+	&__how {
+		font-weight: 700;
+	}
+
+	&__leftover {
+		margin: 0;
+		font-size: var(--font-size-base);
+		line-height: 1.4;
+		text-align: center;
+	}
+}
+
+.needs-code-entry {
+	display: grid;
+	gap: 8px;
+
+	&__label {
+		font-weight: 600;
+		line-height: 1.35;
+		text-align: center;
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px;
+	}
+
+	&__input {
+		box-sizing: border-box;
+		inline-size: 7.5em;
+		min-block-size: var(--touch-target);
+		padding-inline: var(--space-sm);
+		border: 1.5px solid var(--border-medium);
+		border-radius: var(--radius-md);
+		background: var(--bg-card);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		letter-spacing: 0.3em;
+		text-align: center;
+	}
+}
+
+.needs-qr {
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	margin-block: 14px;
+
+	p {
+		margin: 0;
+	}
+
+	&__how {
+		font-weight: 600;
+		line-height: 1.35;
+	}
+
+	// A camera needs black on white in every look, so this ground is not a token.
+	&__image {
+		box-sizing: border-box;
+		inline-size: min(100%, 264px);
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: 12px;
+		background: #fff;
+
+		svg {
+			display: block;
+			inline-size: 100%;
+			block-size: 100%;
+		}
+	}
+
+	&__label {
+		font-size: var(--font-size-base);
+	}
+
+	&__digits {
+		unicode-bidi: isolate;
+		font-size: 44px;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		line-height: 1.1;
+	}
+}
+
+.needs-group {
+	&__full {
+		margin-block-start: 14px;
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+	}
+
+	&__count {
+		margin-block-start: 10px;
+		font-weight: 700;
+	}
+
+	&__member {
+		animation: needs-member-in 0.4s ease-out;
+	}
+}
+
+@keyframes needs-member-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-group__member {
+		animation: none;
+	}
+}
+
+#{$night} .needs-code-entry__label,
+#{$night} .needs-open__leftover {
+	@include night.on-sky;
+}
+
+#{$night} .needs-code-entry__input {
+	@include night.night-input;
+}

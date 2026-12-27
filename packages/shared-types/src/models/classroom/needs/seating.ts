@@ -8,6 +8,8 @@
  * doc or a subscription (brief D20).
  */
 
+import { opensGroups } from './gamePlan';
+import { WORK_STATUS } from './needsGameModel';
 import type { ClassNeedsGame } from './needsGameModel';
 
 /** Random source in [0, 1); injected so tests are deterministic. */
@@ -121,16 +123,45 @@ export function seatLate(tables: readonly LateSeatTable[], bucket: string): numb
 /** Steps at which nobody is late: the groups are not needed there, or the game is over. */
 const NOT_LATE_AT: readonly string[] = ['waiting', 'opening', 'results'];
 
+/** The code that lets a phone into a group a student opened. */
+export const GROUP_CODE_LENGTH = 4;
+export const GROUP_CODE_PATTERN = /^\d{4}$/;
+
+type Seating = Pick<
+	ClassNeedsGame,
+	'plan' | 'stepIndex' | 'groups' | 'sent' | 'groupsWrote' | 'work'
+>;
+
+/** Who sits where is part of what a group writes: from the first pen on, the groups are closed. */
+export function groupsAreClosed({
+	sent,
+	groupsWrote,
+}: Pick<Seating, 'sent' | 'groupsWrote'>): boolean {
+	return groupsWrote === true || Object.keys(sent ?? {}).length > 0;
+}
+
+/**
+ * Students who open groups are not late while they still do: up to the step that divides the
+ * class (unless a group already began to write), and while the server closes that step.
+ */
+function stillOpening(game: Seating, seating: number): boolean {
+	const { plan, stepIndex, work } = game;
+	if (!opensGroups(plan)) return false;
+	const isClosing =
+		work?.status === WORK_STATUS.running && Boolean(work.closesSteps?.includes(seating));
+
+	return isClosing || (stepIndex <= seating && !groupsAreClosed(game));
+}
+
 /**
  * True when a student without a group is a latecomer, seated on their own by the server:
  * the groups are set, or the class is past the step that sets them.
  */
-export function seatsLatecomers(
-	game: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'groups'>,
-): boolean {
+export function seatsLatecomers(game: Seating): boolean {
 	const step = game.plan.steps[game.stepIndex];
 	if (!step || NOT_LATE_AT.includes(step.type)) return false;
 	const seating = game.plan.steps.findIndex(({ type }) => type === 'seating');
+	if (stillOpening(game, seating)) return false;
 
 	return game.groups.length > 0 || (seating >= 0 && game.stepIndex > seating);
 }

@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame, LessonStatus } from '@freedi/shared-types';
 import { UpdateLine } from '@/components/UpdateLine';
 import { t } from '@/lib/i18n';
@@ -157,7 +158,11 @@ export const NavBar: m.Component<NavBarAttrs> = {
 					status,
 					language,
 					onShowQr,
-					canSeatAgain: !held && stepAt(game)?.type === 'seating' && game.groups.length > 0,
+					// Where students open the groups she may hand over to the computer before any is open.
+					canSeatAgain:
+						!held &&
+						stepAt(game)?.type === 'seating' &&
+						(game.groups.length > 0 || opensGroups(game.plan)),
 					canMixAgain: !held && stepAt(game)?.type === 'needsPick' && game.needs.length > 0,
 				}),
 			]),

@@ -14,7 +14,6 @@ function input(overrides: Partial<StudentGateInput> = {}): StudentGateInput {
 	return {
 		connected: true,
 		user: { displayName: null, isAnonymous: true },
-		deviceName: null,
 		sub: NAMED,
 		subLoaded: true,
 		reenter: false,
@@ -31,8 +30,8 @@ describe('studentGateOf in an ordinary lesson', () => {
 });
 
 describe('studentGateOf in a connected lesson', () => {
-	it('sends a walk-in with no subscription through classArriveByName, even with a name on the device', () => {
-		expect(studentGateOf(input({ sub: null, deviceName: 'Dana' }))).toBe('registered');
+	it('sends a walk-in with no subscription through classArriveByName', () => {
+		expect(studentGateOf(input({ sub: null }))).toBe('registered');
 	});
 
 	it('asks the full name of a subscription that has none', () => {

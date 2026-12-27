@@ -138,6 +138,11 @@ const planning: Record<string, string> = {
 	'teacher.lesson.code_hint':
 		'Auf dem nächsten Bildschirm erscheinen ein Code und ein QR zum Mitmachen.',
 	'teacher.lesson.clock_hint': 'Die Uhr startet erst, wenn ihr „{{button}}“ drückt.',
+	'plan.rules.groups_by': 'Wie die Klasse in Gruppen geteilt wird',
+	'plan.rules.groups_by_computer': 'Der Computer teilt ein',
+	'plan.rules.groups_by_students': 'Die Schüler eröffnen Gruppen',
+	'plan.rules.groups_by_help':
+		'Eine Person eröffnet eine Gruppe und zeigt einen QR-Code, die anderen scannen ihn. In den Gruppen kann es weniger verschiedene Meinungen geben.',
 };
 
 export default planning;

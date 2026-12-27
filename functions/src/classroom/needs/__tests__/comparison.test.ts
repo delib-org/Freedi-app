@@ -235,13 +235,30 @@ describe('the results', () => {
 		expect(results).toMatchObject({
 			basis: 'comparison',
 			winnerIds: [tableOf(3)],
-			winners: [{ tableId: tableOf(3), body: world.proposal(3)?.sent?.body }],
+			winners: [
+				{ tableId: tableOf(3), body: world.proposal(3)?.sent?.body, answered: expect.any(Array) },
+			],
 			computedAt: T0 + 50,
 		});
 		expect(results?.order).toHaveLength(4);
 		expect(results?.champions.n1).toEqual([tableOf(3)]);
 		expect(results?.goal.best).toBeCloseTo(2 / 4.5);
 		expect(needs[0].points).toBe(6);
+	});
+
+	it('say which needs the winner answers, and nothing of that about the other groups', async () => {
+		const world = await comparing(4);
+		chooses(world, 3);
+		await world.go('results');
+		const { results, needs, needsVersion } = world.game();
+		const coverage = world.proposal(3)?.check?.coverage ?? {};
+		expect(world.proposal(3)?.check?.needsVersion).toBe(needsVersion);
+		expect(results?.winners?.map(({ tableId }) => tableId)).toEqual([tableOf(3)]);
+		expect(results?.winners?.[0].answered).toEqual(
+			needs.map(({ needId }) => needId).filter((needId) => (coverage[needId] ?? 0) > 0),
+		);
+		expect(JSON.stringify(results).match(/"answered"/g)).toHaveLength(1);
+		expect(JSON.stringify(results)).not.toContain('coverage');
 	});
 
 	it('leave the game when the class goes back, and are counted anew after', async () => {
@@ -288,6 +305,20 @@ it('the stage counts who compares and who is done, and nothing else', async () =
 		seq: world.game().seq,
 		picked: 0,
 		picking: 0,
-		comparing: { dealt: 12, done: 1 },
+		comparing: { dealt: 12, done: 1, waitingUids: expect.any(Array) },
 	});
+	const { comparing: counted } = await needsStage(world.firestore, TEACHER, { mainId: MAIN });
+	expect(counted?.waitingUids).toHaveLength(11);
+	expect(counted?.waitingUids).not.toContain('g1a');
+	// A student who placed only some of their needs is still waited for.
+	expect(counted?.waitingUids).toContain('g1b');
+});
+
+it('the stage still waits for a seated student who got no proposals', async () => {
+	const world = await comparing(4);
+	const table = `classTables/${tableOf(1)}`;
+	world.fake.seed(table, { ...world.fake.read(table), memberUids: [...membersOf(1), 'newcomer'] });
+	const { comparing: counted } = await needsStage(world.firestore, TEACHER, { mainId: MAIN });
+	expect(counted).toMatchObject({ dealt: 12, done: 0 });
+	expect(counted?.waitingUids).toContain('newcomer');
 });

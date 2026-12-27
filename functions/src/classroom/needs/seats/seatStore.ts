@@ -1,9 +1,10 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { CLASS_TABLES_COLLECTION, Collections, Role } from '@freedi/shared-types';
+import { CLASS_TABLES_COLLECTION, Collections, Role, opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable, StatementSubscription } from '@freedi/shared-types';
 import { ClassroomError } from '../../classroomErrors';
 import { tableRef } from '../../classroomAccess';
 import { needsGameRef } from '../engine/gameRef';
+import { coded } from './groupCodes';
 import { groupsOf } from './seatPlan';
 
 /**
@@ -72,14 +73,18 @@ export async function readStudents(
 		.filter(({ userId }) => typeof userId === 'string' && userId.length > 0);
 }
 
-/** Writes the tables that changed, removes those that are gone, and the groups with them. */
+/**
+ * Writes the tables that changed, removes those that are gone, and the groups with them. In a
+ * game where students open the groups, this is also where each group gets its code.
+ */
 export function writeSeats(
 	tx: Transaction,
 	firestore: Firestore,
 	before: Seats,
-	tables: readonly ClassTable[],
+	seated: readonly ClassTable[],
 	now: number,
 ): void {
+	const tables = opensGroups(before.game.plan) ? coded(seated) : seated;
 	const kept = new Set(tables.map((table) => table.tableId));
 	for (const table of tables) {
 		if (!before.tables.includes(table)) tx.set(tableRef(firestore, table.tableId), table);

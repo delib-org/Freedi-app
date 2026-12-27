@@ -1,19 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
+import { textOf } from '../../../__tests__/vnodeText';
 
 const saveMyName = vi.fn(async (): Promise<void> => undefined);
 
 vi.mock('../saveName', () => ({ saveMyName }));
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key }));
 vi.mock('@/lib/classroom/classState', () => ({ classState: { mySubscription: null } }));
-vi.mock('@/lib/store', () => ({ getCustomDisplayName: () => null }));
-vi.mock('@/components/StudentFrame', () => ({ StudentFrame: { view: () => null } }));
+let deviceName: string | null = null;
+vi.mock('@/lib/store', () => ({ getCustomDisplayName: () => deviceName }));
+vi.mock('@/lib/classroom/api', () => ({
+	isNameTaken: (error: Error) => error.message === 'taken',
+}));
+vi.mock('@/components/StudentFrame', () => ({
+	StudentFrame: { view: (vnode: { children: m.Children }) => vnode.children },
+}));
 
-const { nameForm } = await import('../NameGate');
+const { nameForm, submitName, NameGate } = await import('../NameGate');
+const { classState } = await import('@/lib/classroom/classState');
 type State = Parameters<typeof nameForm>[0];
 
 function freshState(name: string): State {
-	return { name, saving: false, failed: false };
+	return { name, known: '', taken: false, saving: false, failed: false };
 }
 
 /** Just the parts of a mithril vnode these tests read. */
@@ -84,5 +92,68 @@ describe('the name form wording', () => {
 		};
 		expect(ask.attrs.instruction).toBe('opening.name_prompt');
 		expect(again.attrs.instruction).toBe('opening.name_prompt_rename');
+	});
+});
+
+function textOfForm(state: State): string {
+	return textOf(nameForm(state, 'main') as unknown as m.Children);
+}
+
+function opened(): State {
+	const state = {} as State;
+	(NameGate.oninit as unknown as (v: m.Vnode) => void)({
+		state,
+		attrs: { mainId: 'main' },
+	} as unknown as m.Vnode);
+
+	return state;
+}
+
+/** Trello blAOdcXq: the last name of this phone is confirmed, not copied. */
+describe('the name form in a new lesson', () => {
+	beforeEach(() => {
+		saveMyName.mockClear();
+		deviceName = null;
+		Object.assign(classState, { mySubscription: null });
+		m.redraw = (() => undefined) as typeof m.redraw;
+	});
+
+	it('shows the last name of this phone, filled in, and asks whether it is still right', () => {
+		deviceName = 'Noa';
+		const state = opened();
+		expect(state.name).toBe('Noa');
+		const frame = nameForm(state, 'main') as unknown as { attrs: { instruction: string } };
+		expect(frame.attrs.instruction).toBe('opening.name_prompt.confirm');
+		expect(textOfForm(state)).toContain('opening.name_confirm');
+		state.name = 'Gil';
+		expect(textOfForm(state)).toContain('opening.name_save');
+	});
+
+	it('one submit of the filled-in name saves it', async () => {
+		deviceName = 'Noa';
+		await submitName(opened(), 'main');
+		expect(saveMyName).toHaveBeenCalledWith('main', 'Noa');
+	});
+
+	it('starts empty when the teacher asked for a new name', () => {
+		deviceName = 'Noa';
+		Object.assign(classState, { mySubscription: { renameRequested: true } });
+		const state = opened();
+		expect([state.name, state.known]).toEqual(['', '']);
+	});
+
+	it('says a taken name is taken, without calling it a failure', async () => {
+		saveMyName.mockRejectedValueOnce(new Error('taken'));
+		const state = freshState('Noa');
+		await submitName(state, 'main');
+		expect([state.taken, state.failed, state.saving]).toEqual([true, false, false]);
+		expect(textOfForm(state)).toContain('opening.name_in_use');
+	});
+
+	it('keeps the ordinary failure line for anything else', async () => {
+		saveMyName.mockRejectedValueOnce(new Error('offline'));
+		const state = freshState('Noa');
+		await submitName(state, 'main');
+		expect([state.taken, state.failed]).toEqual([false, true]);
 	});
 });

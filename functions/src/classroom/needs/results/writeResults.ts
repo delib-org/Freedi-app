@@ -71,10 +71,30 @@ async function resultsOf(
 
 	return {
 		...results,
-		winners: inPlay
-			.filter(({ tableId }) => results.winnerIds.includes(tableId))
-			.map(({ tableId, sent }) => ({ tableId, body: sent.body })),
+		winners: winnersOf(
+			inPlay.filter(({ tableId }) => results.winnerIds.includes(tableId)),
+			needs,
+			needsVersion,
+		),
 	};
+}
+
+/** What the winners wrote and, when it was checked, which needs it answers. Of winners only. */
+function winnersOf(
+	winners: readonly SentGroupProposal[],
+	needs: ClassNeedsGame['needs'],
+	needsVersion: number,
+): NonNullable<NeedsResults['winners']> {
+	return winners.map((proposal) => {
+		const { tableId, sent } = proposal;
+		const coverage = coverageOfSent(proposal, needsVersion);
+		if (!coverage) return { tableId, body: sent.body };
+		const answered = needs
+			.map(({ needId }) => needId)
+			.filter((needId) => (coverage[needId] ?? 0) > 0);
+
+		return { tableId, body: sent.body, answered };
+	});
 }
 
 /** Puts the results on the game doc, while the class is at the results. */

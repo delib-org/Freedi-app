@@ -11,6 +11,7 @@ import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
 import { ownQuestions } from '@/lib/needs/ownQuestions';
 import { rawNeeds, sentencesOf } from '@/lib/needs/rawNeeds';
+import { membersLine } from './groupMembers';
 import { hideButton } from './GroupSheet';
 import { hideQuestionButton, ownQuestionOf } from './groupQuestion';
 
@@ -55,7 +56,7 @@ function proposals(game: ClassNeedsGame): m.Children {
 				const proposal = proposalOf(group.tableId);
 
 				return m('li', { key: group.tableId }, [
-					m('strong', groupName(group.nameIndex)),
+					m('strong', [groupName(group.nameIndex), membersLine(group)]),
 					m('span.needs-texts__proposal', [
 						m('bdi', sentText(proposal)),
 						proposal?.uncheckedAt ? m('strong', t('needs.review.look')) : null,

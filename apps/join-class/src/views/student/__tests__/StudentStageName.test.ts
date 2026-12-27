@@ -67,6 +67,11 @@ describe('StudentStage puts the name form in front of any step', () => {
 		expect((render().tag as { view: () => string }).view()).toBe('SUMMARY-STEP');
 	});
 
+	it('a name remembered on the phone does not skip the form of a new lesson', () => {
+		deviceName = 'Dana';
+		expect((render().tag as { view: () => string }).view()).toBe('NAME-GATE');
+	});
+
 	it('nobody is asked before their subscription has answered', () => {
 		classState.mySubscriptionLoaded = false;
 		expect((render().tag as { view: () => string }).view()).toBe('SUMMARY-STEP');

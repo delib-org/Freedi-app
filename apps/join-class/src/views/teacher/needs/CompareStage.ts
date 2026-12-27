@@ -6,9 +6,21 @@ import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt } from '@/lib/needs/gameState';
 import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { meter } from './ProposalStage';
+import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
+import { waitedStudents } from './waitedStudents';
 
-/** Step 8 on the stage: what each student does alone, and how many are done. */
+/** Step 8 on the stage: what each student does alone, how many are done and who is not yet. */
+
+/** Who has proposals and did not fill every need; nothing until the server says. */
+function stillComparing(): m.Children {
+	const uids = stageCounts.comparing?.waitingUids;
+	if (!uids) return null;
+	const waiting = new Set(uids);
+	const waited = waitedStudents((uid) => waiting.has(uid));
+
+	return waited ? m(StillWorking, { waited, doneKey: 'needs.stage.all_compared' }) : null;
+}
 
 interface CompareState {
 	stop: () => void;
@@ -37,6 +49,7 @@ const ComparingStage: m.Component<{ game: ClassNeedsGame }, CompareState> = {
 				),
 				meter(comparing && comparing.dealt > 0 ? comparing.done / comparing.dealt : 0),
 			]),
+			stillComparing(),
 			m('p.needs-line', t('needs.stage.compare_fair')),
 		];
 	},

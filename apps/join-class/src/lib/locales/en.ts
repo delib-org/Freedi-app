@@ -280,6 +280,12 @@ const en: Record<string, string> = {
 	'proposal.send_mine': 'Send my proposal',
 	'opening.name_save': 'Save',
 	'opening.name_saving_short': 'Saving…',
+	'opening.name_prompt.confirm': 'Are you still {{name}}?',
+	'opening.name_confirm': 'Yes, go on',
+	'opening.name_hint.confirm':
+		'If not, write your name. Your teacher and the whole class can see it, also on the projector.',
+	'opening.name_in_use':
+		'This name is already taken in this game. Add a letter or your family name. If you are already in the game on another tab, go back to it.',
 	'classPlan.rename': 'Rename',
 	'classPlan.filter_all': 'All classes',
 	'game.new': 'New activity',
@@ -319,6 +325,9 @@ const en: Record<string, string> = {
 	'app.update': 'A new version is out',
 	'app.refresh': 'Refresh',
 	'app.refreshing': 'Refreshing…',
+	'opening.name_group': 'Write your name and join the group',
+	'opening.name_elsewhere':
+		'Already in the game on another page? Go back to it and type the group code there',
 };
 
 export default en;

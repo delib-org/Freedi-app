@@ -148,12 +148,28 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'پرسش‌هایی که دانش‌آموزان نوشتند',
 	'needs.join.address': 'به این نشانی بروید',
 	'needs.late.close': 'بستن کد بزرگ',
-	'needs.stage.not_yet': 'هنوز منتظریم:',
 	'needs.stage.all_wrote': 'همه نوشتند',
-	'needs.stage.not_picked': 'هنوز منتظریم:',
 	'needs.stage.all_picked': 'همه انتخاب کردند',
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
+	'needs.waited.title': 'هنوز مشغول',
+	'needs.waited.less': 'نمایش کمتر',
+	'needs.waited.more': 'نمایش {{n}} نام دیگر',
+	'needs.waited.phone': 'گوشی هنوز آماده نیست',
+	'needs.stage.all_compared': 'همه مقایسه را تمام کردند',
+	'needs.stage.all_chose': 'همه جای خود را انتخاب کردند',
+	'needs.stage.all_sent': 'همه گروه‌ها پیشنهاد فرستادند',
+	'needs.stage.all_proposals': 'پیشنهاد همه گروه‌ها ({{n}})',
+	'needs.stage.not_checked': 'این پیشنهاد با نیازها بررسی نشد',
+	'needs.stage.open_groups': 'یک دانش‌آموز گروه باز می‌کند. بقیه کد را از تلفن او اسکن می‌کنند.',
+	'needs.stage.group_size': 'حداکثر {{n}} دانش‌آموز در هر گروه',
+	'needs.stage.none_count': '{{n}} نفر هنوز بی‌گروه',
+	'needs.peek.tables.body_students':
+		'سر هر میز یک دانش‌آموز گروه باز می‌کند و بقیه کد را اسکن می‌کنند. هر کس بماند با پایان زمان اضافه می‌شود.',
+	'needs.peek.side.body_students': 'هر کس به‌تنهایی جایگاهش را مشخص می‌کند.',
+	'needs.peek.back.tables_students': 'گروه‌ها می‌مانند و دوباره می‌شود پیوست یا خارج شد.',
+	'needs.again.body_students':
+		'رایانه همه را به گروه‌های تازه تقسیم می‌کند. گروه‌هایی که دانش‌آموزان باز کرده‌اند لغو می‌شوند.',
 };
 
 export default words;

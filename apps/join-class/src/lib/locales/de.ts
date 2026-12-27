@@ -276,6 +276,12 @@ const de: Record<string, string> = {
 	'proposal.send_mine': 'Meinen Vorschlag senden',
 	'opening.name_save': 'Speichern',
 	'opening.name_saving_short': 'Wird gespeichert…',
+	'opening.name_prompt.confirm': 'Bist du noch {{name}}?',
+	'opening.name_confirm': 'Ja, weiter',
+	'opening.name_hint.confirm':
+		'Wenn nicht, schreib deinen Namen. Deine Lehrkraft und die ganze Klasse sehen ihn, auch auf dem Beamer.',
+	'opening.name_in_use':
+		'Dieser Name ist im Spiel schon vergeben. Füge einen Buchstaben oder deinen Nachnamen hinzu. Wenn du schon in einem anderen Tab im Spiel bist, geh dorthin zurück.',
 	'classPlan.rename': 'Umbenennen',
 	'classPlan.filter_all': 'Alle Klassen',
 	'game.new': 'Neue Aktivität',
@@ -322,6 +328,9 @@ const de: Record<string, string> = {
 	'app.update': 'Es gibt eine neue Version',
 	'app.refresh': 'Neu laden',
 	'app.refreshing': 'Wird neu geladen…',
+	'opening.name_group': 'Schreib deinen Namen und tritt der Gruppe bei',
+	'opening.name_elsewhere':
+		'Schon auf einer anderen Seite im Spiel? Geh dorthin zurück und tippe dort den Gruppencode ein',
 };
 
 export default de;

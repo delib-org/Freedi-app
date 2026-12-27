@@ -4,7 +4,7 @@ import '@/styles/needs/groups.scss';
 import { classState } from '@/lib/classroom/classState';
 import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
-import { groupName, membersOf } from '@/lib/needs/groups';
+import { groupName, membersOf, showsGroupNumber } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { Sheet, sheetClose, sheetTitle } from './Sheet';
@@ -26,8 +26,11 @@ export interface GroupSheetAttrs {
 	onClose: () => void;
 }
 
-const titleOf = (table: ClassTable): string =>
-	`${groupName(table.nameIndex ?? 0)} · ${t('table.number', { n: table.n })}`;
+function titleOf(game: ClassNeedsGame, table: ClassTable): string {
+	const place = showsGroupNumber(game) ? ` · ${t('table.number', { n: table.n })}` : '';
+
+	return `${groupName(table.nameIndex ?? 0)}${place}`;
+}
 
 interface Choice {
 	value: string;
@@ -55,12 +58,9 @@ function pickList(label: string, first: string, choices: Choice[], pick: (value:
 	);
 }
 
-function memberRow(
-	member: GroupMember,
-	table: ClassTable,
-	mainId: string,
-	ended: boolean,
-): m.Vnode {
+function memberRow(member: GroupMember, table: ClassTable, game: ClassNeedsGame): m.Vnode {
+	const { mainId } = game;
+	const ended = game.status === 'ended';
 	const others = classState.tables.filter(({ n }) => n !== table.n);
 	const writes = table.writerUid === member.uid;
 	const move = t('needs.sheet.move');
@@ -83,7 +83,7 @@ function memberRow(
 			: pickList(
 					`${move}: ${member.name}`,
 					move,
-					others.map((other) => ({ value: other.tableId, label: titleOf(other) })),
+					others.map((other) => ({ value: other.tableId, label: titleOf(game, other) })),
 					(tableId) => void moveToGroup(mainId, member.uid, tableId),
 				),
 	]);
@@ -125,16 +125,14 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 	const add = t('needs.sheet.add');
 
 	return [
-		sheetTitle(TITLE_ID, table ? titleOf(table) : t('needs.sheet.missing')),
+		sheetTitle(TITLE_ID, table ? titleOf(game, table) : t('needs.sheet.missing')),
 		table?.memberUids.length === 1
 			? m('p.needs-sheet__note', { role: 'status' }, t('console.table_alone'))
 			: null,
 		table
 			? m(
 					'ul.needs-sheet__members',
-					membersOf(table, classState.roster).map((member) =>
-						memberRow(member, table, game.mainId, ended),
-					),
+					membersOf(table, classState.roster).map((member) => memberRow(member, table, game)),
 				)
 			: null,
 		table && !ended && waiting.length > 0

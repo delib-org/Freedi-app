@@ -13,8 +13,15 @@ export interface GroupKey {
 	tableId: string;
 }
 
-/** Saves what is being written, for the whole group to see. The rules take it from the holder only. */
-export async function saveDraft({ mainId, tableId }: GroupKey, text: string): Promise<void> {
+/**
+ * Saves what is being written, for the whole group to see, with the earlier versions whoever
+ * holds the pen next may go back to. The rules take it from the holder only.
+ */
+export async function saveDraft(
+	{ mainId, tableId }: GroupKey,
+	text: string,
+	history: readonly string[],
+): Promise<void> {
 	const uid = getUserState().user?.uid;
 	if (!uid) throw new Error('No signed-in student');
 	try {
@@ -22,6 +29,7 @@ export async function saveDraft({ mainId, tableId }: GroupKey, text: string): Pr
 			draft: textBody(text),
 			draftAt: serverNow(),
 			draftBy: uid,
+			history: [...history],
 		});
 	} catch (error) {
 		captureException(error, { operation: 'needs.saveDraft', mainId });

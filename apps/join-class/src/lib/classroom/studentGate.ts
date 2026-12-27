@@ -15,7 +15,6 @@ export interface StudentGateInput {
 	/** The lesson is connected to a registration. */
 	connected: boolean;
 	user: { displayName?: string | null; isAnonymous?: boolean } | null;
-	deviceName: string | null;
 	sub: Pick<StatementSubscription, 'user' | 'renameRequested' | 'seatMovedAt'> | null;
 	subLoaded: boolean;
 	/** The student pressed "come in again from here" (or "pick my table"): the gate is open on purpose. */
@@ -25,7 +24,7 @@ export interface StudentGateInput {
 export function studentGateOf(input: StudentGateInput): StudentGate {
 	const { connected, user, sub, subLoaded } = input;
 	if (!connected) {
-		return needsNameForm({ user, deviceName: input.deviceName, sub, subLoaded }) ? 'name' : 'none';
+		return needsNameForm({ user, sub, subLoaded }) ? 'name' : 'none';
 	}
 	if (!user) return 'none';
 	// The teacher asked for a new name: the ordinary form answers it.

@@ -48,6 +48,26 @@ export interface ClassRequestRenameResponse {
 	ok: true;
 }
 
+/** The longest name a student can take in a lesson. */
+export const STUDENT_NAME_MAX_LENGTH = 60;
+/** `{mainId}--{encoded name key}`: who took a name in a lesson. Server only, no client access. */
+export const CLASS_NAME_CLAIMS_COLLECTION = 'classNameClaims';
+
+/**
+ * `classSaveName` (a member of the lesson, for themselves). Sets the name the class sees, when
+ * there is none yet or the teacher asked for a new one. Refused with reason `name-taken` when
+ * another active student of the same lesson has it (compared by tableAssignmentNameKey). The
+ * refusal never says who.
+ */
+export interface ClassSaveNameRequest {
+	mainId: string;
+	name: string;
+}
+export interface ClassSaveNameResponse {
+	/** The name as saved (trimmed, single spaces). */
+	name: string;
+}
+
 /**
  * `classAddNoDevice` (admin). Adds a named student without a phone to table `n`.
  * With `seatId` (a reserved seat of a connected lesson, IA tables-class-bridge

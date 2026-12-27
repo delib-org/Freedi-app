@@ -47,6 +47,8 @@ import type {
 	ClassMoveStudentResponse,
 	ClassRequestRenameRequest,
 	ClassRequestRenameResponse,
+	ClassSaveNameRequest,
+	ClassSaveNameResponse,
 	ClassEnterTableTalkRequest,
 	ClassEnterTableTalkResponse,
 	ClassResetTurnsRequest,
@@ -131,6 +133,16 @@ export function classRequestRename(
 	req: ClassRequestRenameRequest,
 ): Promise<ClassRequestRenameResponse> {
 	return call('classRequestRename', req);
+}
+
+/** Another student of this lesson has the name: the form says so, nothing is wrong. */
+export function isNameTaken(error: unknown): boolean {
+	return refusalReason(error) === 'name-taken';
+}
+
+/** Student: take a name in this lesson (the first one, or the one the teacher asked for). */
+export function classSaveName(req: ClassSaveNameRequest): Promise<ClassSaveNameResponse> {
+	return call('classSaveName', req, undefined, isNameTaken);
 }
 
 /** Admin: add a student without a device to table `n`. */
