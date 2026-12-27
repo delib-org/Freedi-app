@@ -3,9 +3,9 @@ import type { OpenClassRequest } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useAuth } from '@/auth/AuthContext';
 import { openAgoraClass } from '@/db/agoraAdminFunctions';
-import { classHomeUrl } from '@/utils/activityLinks';
 import { logError } from '@/utils/logError';
 import { Button } from '@/components/atomic/atoms';
+import OpenInClass from './OpenInClass';
 import styles from '../AdminAgora.module.scss';
 
 interface TeachThisClassProps {
@@ -49,14 +49,7 @@ export default function TeachThisClass({ classId, teacherIds, onChanged }: Teach
 							'You teach this class. In WizCol Class you can create game plans and start games with it.',
 						)}
 					</p>
-					<a
-						href={classHomeUrl()}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="button button--primary"
-					>
-						{t('Open in Class')}
-					</a>
+					<OpenInClass />
 					{teacherIds.length > 1 && (
 						<Button
 							text={t('Stop teaching this class')}

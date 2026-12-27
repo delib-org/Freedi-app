@@ -11,32 +11,6 @@
 	margin-block: var(--space-md) var(--space-sm);
 }
 
-.kpis {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-sm);
-}
-
-.kpiHeader {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-sm);
-}
-
-.kpiGrid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	gap: var(--space-sm);
-}
-
-.outcomes {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-xs);
-}
-
 .skeleton {
 	display: flex;
 	flex-direction: column;
@@ -103,12 +77,6 @@
 	font-size: 1rem;
 }
 
-.classCode {
-	font-size: 0.9375rem;
-	letter-spacing: 0.15em;
-	color: var(--text-meta);
-}
-
 .assign {
 	display: flex;
 	flex-wrap: wrap;
@@ -137,22 +105,13 @@
 	margin-block-start: var(--space-sm);
 }
 
-.bigCode {
-	font-size: 1.75rem;
-	letter-spacing: 0.3em;
-	text-align: center;
-	padding: var(--space-sm);
-	border: 1px dashed var(--border-light);
-	border-radius: var(--radius-md, 12px);
-}
-
 .teacherList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--padding-sm, 8px);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--padding-sm, 8px);
 }
 
 .teacherRow {

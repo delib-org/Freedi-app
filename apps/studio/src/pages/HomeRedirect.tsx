@@ -7,8 +7,8 @@ import { useAgoraAccess } from './AgoraHome/useAgoraAccess';
 /**
  * `/` — send the user to the workspace they most likely want:
  * sysadmin with no orgs → the admin screens; exactly one org → that org;
- * no orgs and attached to an Agora school (teacher or regional coordinator) →
- * their Agora classrooms; no orgs at all → their own events, which is the only
+ * no orgs and attached to a school (teacher or regional coordinator) →
+ * their classes or schools; no orgs at all → their own events, which is the only
  * workspace they have;
  * otherwise the picker.
  */
@@ -33,7 +33,7 @@ export default function HomeRedirect() {
 	if (isSystemAdmin) return <Navigate to="/admin/orgs" replace />;
 
 	if (agora.loading) return <div className="studio-loading">{t('Loading…')}</div>;
-	if (agora.isTeacher || agora.isSupervisor) return <Navigate to="/agora" replace />;
+	if (agora.isTeacher || agora.isSupervisor) return <Navigate to="/schools" replace />;
 
 	// Nothing to pick between: their own events are the only workspace they have,
 	// and "you are not a member of any organization" is not a home screen.

@@ -45,26 +45,3 @@ export function Loading() {
 		</p>
 	);
 }
-
-/** The "history is capped" line shared by teacher and school views. */
-export function TruncatedNote() {
-	const { t } = useTranslation();
-
-	return (
-		<p className={styles.notice}>
-			{t('History is limited to the newest 100 lessons; totals may be incomplete.')}
-		</p>
-	);
-}
-
-export function PrivacyNote() {
-	const { t } = useTranslation();
-
-	return (
-		<p className={styles.notice}>
-			{t(
-				'Active time counts visible teacher and supervision screens after interaction. Daily totals only; no page URLs or keystrokes are recorded.',
-			)}
-		</p>
-	);
-}

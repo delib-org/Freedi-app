@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TeacherConsoleDashboard } from '@freedi/shared-types';
-import { accessFromDashboard } from '../useAgoraAccess';
+import { accessFromDashboard, ownSchoolsLabel } from '../useAgoraAccess';
 import { pickSchoolId } from '../lastSchool';
 
 function dashboard(over: Partial<TeacherConsoleDashboard>): TeacherConsoleDashboard {
@@ -70,5 +70,20 @@ describe('pickSchoolId', () => {
 
 	it('is null with no schools', () => {
 		expect(pickSchoolId([], 's1', 's1')).toBeNull();
+	});
+});
+
+describe('ownSchoolsLabel', () => {
+	it("names a coordinator's workspace by schools, even when they also teach", () => {
+		expect(ownSchoolsLabel({ isSupervisor: true, isTeacher: false })).toBe('My schools');
+		expect(ownSchoolsLabel({ isSupervisor: true, isTeacher: true })).toBe('My schools');
+	});
+
+	it("names a teacher's workspace by classes", () => {
+		expect(ownSchoolsLabel({ isSupervisor: false, isTeacher: true })).toBe('My classes');
+	});
+
+	it('stays neutral until the role is known', () => {
+		expect(ownSchoolsLabel({ isSupervisor: false, isTeacher: false })).toBe('Schools');
 	});
 });

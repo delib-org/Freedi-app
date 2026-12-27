@@ -183,7 +183,7 @@ export default function SchoolSupervisors({
 			</div>
 			<p className={styles.meta}>
 				{t(
-					'Regional coordinators see the teachers of this school in Agora. Narrow each one to some teachers if needed.',
+					'Regional coordinators see the teachers and classes of this school, and approve new teachers. Narrow each one to some teachers if needed.',
 				)}
 			</p>
 			{supervisorIds.length > 0 && (

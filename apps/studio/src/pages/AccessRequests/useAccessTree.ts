@@ -4,7 +4,7 @@ import { useGrace } from '../_shared/useGrace';
 import { useAgoraDetailAccess } from '../AdminAgora/agoraBase';
 
 export interface AccessTree {
-	/** `/admin/agora` or `/agora`, by the URL the page is mounted at. */
+	/** `/admin/schools` or `/schools`, by the URL the page is mounted at. */
 	base: string;
 	inAdminTree: boolean;
 	/** First crumb: "Agora classrooms" (admin) or "My Agora classrooms". */
@@ -17,8 +17,8 @@ export interface AccessTree {
 
 /**
  * The requests screens serve two trees from one component: the system
- * admin's (`/admin/agora/requests`) and a regional coordinator's
- * (`/agora/requests`). The callable decides what each caller may read; this
+ * admin's (`/admin/schools/requests`) and a regional coordinator's
+ * (`/schools/requests`). The callable decides what each caller may read; this
  * only keeps people who approve nothing off the screen.
  */
 export function useAccessTree(): AccessTree {
@@ -31,7 +31,7 @@ export function useAccessTree(): AccessTree {
 
 	let redirectTo: string | null = null;
 	if (detail.denied) redirectTo = '/';
-	else if (notCoordinator) redirectTo = '/agora';
+	else if (notCoordinator) redirectTo = '/schools';
 
 	return {
 		base: detail.base,

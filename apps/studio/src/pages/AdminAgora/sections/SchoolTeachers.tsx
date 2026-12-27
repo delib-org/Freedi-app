@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { AgoraSchool } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useAgoraTeacherInvites } from '@/db/agoraAdmin';
@@ -8,6 +9,7 @@ import { Button, Input } from '@/components/atomic/atoms';
 import RemoveAccess from '../../AccessRequests/RemoveAccess';
 import { refreshAccessCount } from '../../AccessRequests/accessCount';
 import { useAccessActor } from '../../AccessRequests/useAccessActor';
+import { ADMIN_SCHOOLS_BASE } from '../agoraBase';
 import PendingInvites from './PendingInvites';
 import styles from '../AdminAgora.module.scss';
 
@@ -121,7 +123,9 @@ export default function SchoolTeachers({
 				<ul className={styles.teacherList}>
 					{teacherIds.map((uid) => (
 						<li key={uid} className={styles.teacherRow}>
-							<span>{names.get(uid) ?? t('Teacher')}</span>
+							<Link to={`${ADMIN_SCHOOLS_BASE}/teachers/${school.schoolId}/${uid}`}>
+								{names.get(uid) ?? t('Teacher')}
+							</Link>
 							{actor && (
 								<span className={styles.removeSlot}>
 									<RemoveAccess

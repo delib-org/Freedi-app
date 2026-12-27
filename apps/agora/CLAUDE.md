@@ -142,7 +142,7 @@ Keep the privacy explanation beside activity charts.
 
 Regression checks: `scripts/e2e-supervisor.mjs`, then existing
 `e2e-class-career.mjs` and `e2e-teacher-classes.mjs`. Browser fixtures/checks:
-`scripts/supervise-shots.mjs` and `scripts/studio-supervise-shots.mjs` (set
+`scripts/supervise-shots.mjs` (set
 `AGORA_*` hosts and `STUDIO_VITE_HOST` to the same isolated emulator suite).
 The scripts create emulator-only data. `SUPERVISION_REUSE=1` reuses saved
 fixture IDs without reseeding. Never run these against production.

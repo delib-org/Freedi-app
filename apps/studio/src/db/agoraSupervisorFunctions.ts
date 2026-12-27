@@ -7,8 +7,6 @@ import type {
 	SupervisorClassDetail,
 	SupervisorStudentDetail,
 	SupervisorSystemView,
-	BackfillTeacherAggregatesRequest,
-	BackfillTeacherAggregatesResponse,
 } from '@freedi/shared-types';
 import { functions } from '@/firebase';
 
@@ -43,20 +41,4 @@ export async function callSupervisorConsole<R extends SupervisorConsoleRequest>(
 	// The union is discriminated server-side by `request.view`; the
 	// conditional type above is the client's statement of that contract.
 	return result.data as ResponseFor<R>;
-}
-
-/** Long-running: a page of the backfill can take minutes, hence the 9-minute timeout. */
-const BACKFILL_TIMEOUT_MS = 540_000;
-
-export async function backfillTeacherAggregates(
-	request: BackfillTeacherAggregatesRequest,
-): Promise<BackfillTeacherAggregatesResponse> {
-	const call = httpsCallable<BackfillTeacherAggregatesRequest, BackfillTeacherAggregatesResponse>(
-		functions,
-		'agoraAdminBackfillTeacherAggregates',
-		{ timeout: BACKFILL_TIMEOUT_MS },
-	);
-	const result = await call(request);
-
-	return result.data;
 }

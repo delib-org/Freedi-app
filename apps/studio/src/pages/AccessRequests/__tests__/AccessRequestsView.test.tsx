@@ -50,7 +50,7 @@ function request(over: Partial<AccessRequestRow>): AccessRequestRow {
 function renderView(uid = 'me') {
 	return render(
 		<TranslationProvider initialLanguage={LanguagesEnum.en} storageKey="test-language">
-			<AccessRequestsView base="/agora" uid={uid} />
+			<AccessRequestsView base="/schools" uid={uid} />
 		</TranslationProvider>,
 	);
 }

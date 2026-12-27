@@ -1,6 +1,7 @@
 # Studio: Teacher and regional-coordinator approval, and each person's own overview — IA spec
 
 Status: draft
+Naming, routes and the activity overviews: superseded by `studio-schools.md` (2026-12-27).
 Date: 2026-10-15
 Trello: nWQzjCc1 (open and manage teachers), UrxdrKcP (approve every teacher and coordinator), iOUJAzXy (a board per teacher and coordinator)
 Supersedes: in `docs/ia/agora-teacher-home.md` §7, the state "No classes, no school: ask the system admin to attach you" (replaced by the access-request states in §7 here).

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { onAuthStateChanged } from 'firebase/auth';
 import type {
-	SupervisorTeacherDetail,
 	TeacherConsoleDashboard,
 	TeacherConsoleRequest,
 	TeacherConsoleResponse,
@@ -12,22 +11,15 @@ import { createRequestCache } from '@/lib/requestCache';
 import { logError } from '@/utils/logError';
 
 /**
- * The teacher's own Agora views (`agoraTeacherConsole`, me-west1), read from
- * Studio: `dashboard` (my classes, my schools, the schools I coordinate) and
- * `activity` (my lessons and console time). Identity is always the caller, so
- * a teacher can only ever read their own.
+ * The signed-in person's own `dashboard` view (`agoraTeacherConsole`, me-west1):
+ * my classes, my schools, and the schools I coordinate. Identity is always the
+ * caller, so nobody can read someone else's.
  */
 
-/** Only the two views Studio asks for; both are served for the caller alone. */
-export type OwnView = 'dashboard' | 'activity';
-
-export type OwnViewResponse<V extends OwnView> = V extends 'dashboard'
-	? TeacherConsoleDashboard
-	: SupervisorTeacherDetail;
-
 const CACHE_TTL_MS = 60_000;
+const CACHE_KEY = 'own|dashboard';
 
-const cache = createRequestCache<TeacherConsoleResponse>({ ttlMs: CACHE_TTL_MS });
+const cache = createRequestCache<TeacherConsoleDashboard>({ ttlMs: CACHE_TTL_MS });
 
 let watchingAuth = false;
 function watchAuth(): void {
@@ -36,20 +28,20 @@ function watchAuth(): void {
 	onAuthStateChanged(auth, () => cache.invalidate());
 }
 
-export async function callTeacherConsole<V extends OwnView>(view: V): Promise<OwnViewResponse<V>> {
+export async function callOwnDashboard(): Promise<TeacherConsoleDashboard> {
 	const call = httpsCallable<TeacherConsoleRequest, TeacherConsoleResponse>(
 		functions,
 		'agoraTeacherConsole',
 	);
-	const result = await call({ view });
+	const result = await call({ view: 'dashboard' });
 
-	// The callable discriminates on `view`; the conditional type is the client's
-	// statement of that contract.
-	return result.data as OwnViewResponse<V>;
+	// The callable discriminates on `view`; this is the client's statement
+	// of that contract.
+	return result.data as TeacherConsoleDashboard;
 }
 
-export interface OwnViewState<V extends OwnView> {
-	data: OwnViewResponse<V> | null;
+export interface OwnDashboardState {
+	data: TeacherConsoleDashboard | null;
 	loading: boolean;
 	error: Error | null;
 	refresh: () => void;
@@ -59,10 +51,10 @@ function asError(error: unknown): Error {
 	return error instanceof Error ? error : new Error(String(error));
 }
 
-/** One of the caller's own views, cached for a minute. `enabled: false` asks for nothing. */
-export function useOwnTeacherView<V extends OwnView>(view: V, enabled = true): OwnViewState<V> {
+/** The caller's own dashboard, cached for a minute. `enabled: false` asks for nothing. */
+export function useOwnDashboard(enabled = true): OwnDashboardState {
 	const [state, setState] = useState<{
-		data: OwnViewResponse<V> | null;
+		data: TeacherConsoleDashboard | null;
 		loading: boolean;
 		error: Error | null;
 	}>({ data: null, loading: enabled, error: null });
@@ -77,26 +69,29 @@ export function useOwnTeacherView<V extends OwnView>(view: V, enabled = true): O
 			return;
 		}
 		let alive = true;
-		const key = `own|${view}`;
 		const bypass = bypassTick > 0;
 		setState((prev) => ({ data: prev.data, loading: true, error: null }));
 		cache
-			.get(key, () => callTeacherConsole(view), { bypass })
+			.get(CACHE_KEY, () => callOwnDashboard(), { bypass })
 			.then((data) => {
-				if (alive) setState({ data: data as OwnViewResponse<V>, loading: false, error: null });
+				if (alive) setState({ data, loading: false, error: null });
 			})
 			.catch((error: unknown) => {
 				if (!alive) return;
-				logError(error, { operation: 'agoraTeacher.useOwnTeacherView', metadata: { view } });
+				logError(error, { operation: 'agoraTeacher.useOwnDashboard' });
 				setState({ data: null, loading: false, error: asError(error) });
 			});
 
 		return () => {
 			alive = false;
 		};
-	}, [view, enabled, bypassTick]);
+	}, [enabled, bypassTick]);
 
 	const refresh = useCallback(() => setBypassTick((n) => n + 1), []);
 
-	return { ...state, refresh };
+	// The render in which `enabled` turns on comes before the effect that asks, so
+	// "no answer yet" must already read as loading: `/` redirects on this answer.
+	const unanswered = state.data === null && state.error === null;
+
+	return { ...state, loading: enabled && (state.loading || unanswered), refresh };
 }
