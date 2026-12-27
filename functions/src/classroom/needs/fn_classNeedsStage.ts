@@ -16,6 +16,7 @@ import { readComparisons } from './compare/dealStore';
 import { needsGameRef } from './engine/gameRef';
 import { partAt } from './engine/partAt';
 import { cleanRanked, picksOf, readChoices } from './pick/needChoices';
+import { ratingStage } from './rating/stageNumbers';
 
 /** How many students have proposals to compare, and how many filled every need. */
 async function comparing(
@@ -46,6 +47,9 @@ export async function needsStage(
 	if (!game) throw new ClassroomError('not-found', 'Game not found');
 	if (partAt(game).step.type === 'compare') {
 		return { seq: game.seq, picking: 0, picked: 0, comparing: await comparing(firestore, game) };
+	}
+	if (partAt(game).step.type === 'rate') {
+		return { seq: game.seq, picking: 0, picked: 0, rating: await ratingStage(firestore, game) };
 	}
 	const choices = (await readChoices(firestore, mainId))
 		.filter(({ needsVersion }) => needsVersion === game.needsVersion)

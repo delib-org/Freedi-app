@@ -4,6 +4,8 @@ import { functionConfig } from '@freedi/shared-types';
 import type {
 	ClassNeedsCheckResponse,
 	ClassNeedsResponse,
+	ClassNeedsSendOk,
+	ClassNeedsSetResponse,
 	ClassNeedsStudentRequest,
 } from '@freedi/shared-types';
 import { db } from '../../db';
@@ -15,13 +17,18 @@ import { lateJoin } from './actions/lateJoin';
 import { checkGroupProposal } from './actions/checkProposal';
 import { askOwnQuestion, chooseQuestion } from './actions/groupQuestion';
 import { claimPen, passPen, releasePen } from './actions/pen';
+import { askRatingSet, markMissing, rateProposal } from './actions/rateProposals';
 import { sendNeed } from './actions/sendNeed';
 import { sendProposal } from './actions/sendProposal';
 import { nudge, requireIndex } from './nudge';
 
 const PEN_ACTIONS = { claimPen, releasePen, passPen };
 
-type StudentResponse = ClassNeedsResponse | ClassNeedsCheckResponse;
+type StudentResponse =
+	| ClassNeedsResponse
+	| ClassNeedsCheckResponse
+	| ClassNeedsSendOk
+	| ClassNeedsSetResponse;
 
 /**
  * `classNeedsStudent`: what a phone asks of a needs game. The nudge needs no membership
@@ -66,6 +73,12 @@ export async function needsStudent(
 				req.body,
 			);
 		}
+		case 'rateSet':
+			return askRatingSet(firestore, { mainId, uid, now: now() });
+		case 'rate':
+			return rateProposal(firestore, { mainId, uid, now: now() }, req.key, req.value);
+		case 'markMissing':
+			return markMissing(firestore, { mainId, uid, now: now() }, req.key, req.needId);
 		case 'claimPen':
 		case 'releasePen':
 		case 'passPen': {

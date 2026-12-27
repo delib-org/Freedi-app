@@ -11,6 +11,7 @@ import { subscriptionDocId } from '../../classroomAccess';
 import { needsStudent } from '../fn_classNeedsStudent';
 import { needsTeacher } from '../fn_classNeedsTeacher';
 import { MAIN, NeedsWorld, T0, TEACHER } from './needsWorld';
+import type { StepEight } from './needsWorld';
 
 /** A class that sits in groups of three and has three needs, before it writes its proposals. */
 
@@ -21,8 +22,11 @@ export const tableOf = (n: number): string => `${MAIN}--${n}`;
 export const membersOf = (n: number): string[] => ['a', 'b', 'c'].map((letter) => `g${n}${letter}`);
 
 export class GroupsWorld extends NeedsWorld {
-	constructor(readonly groupCount: number) {
-		super();
+	constructor(
+		readonly groupCount: number,
+		stepEight: StepEight = 'compare',
+	) {
+		super({}, stepEight);
 		this.fake.serializeTransactions = true;
 		const numbers = Array.from({ length: groupCount }, (_, i) => i + 1);
 		this.setGame({

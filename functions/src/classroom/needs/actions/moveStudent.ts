@@ -5,6 +5,7 @@ import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { removeMember } from '../../tableMembership';
 import { dealToNewcomer } from '../compare/deal';
+import { seatAtRating } from '../rating/newSeat';
 import { seatAt } from '../seats/seatPlan';
 import { readSeats, writeSeats } from '../seats/seatStore';
 
@@ -52,7 +53,10 @@ export async function moveStudent(
 		return { ok: true, seq: game.seq };
 	});
 	// Also when they were seated before: the deal may be what failed.
-	if (response.ok) await dealToNewcomer(firestore, mainId, uid, now);
+	if (response.ok) {
+		await dealToNewcomer(firestore, mainId, uid, now);
+		await seatAtRating(firestore, mainId, uid, now);
+	}
 
 	return response;
 }

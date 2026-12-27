@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { scoreGame } from '@freedi/shared-types';
+import { scoreGame, usesRating } from '@freedi/shared-types';
 import type {
 	ClassComparison,
 	ClassNeedsFinals,
@@ -13,6 +13,7 @@ import { partAt } from '../engine/partAt';
 import { readChoices } from '../pick/needChoices';
 import { coverageOfSent, isInPlay, readProposals } from '../proposals/proposalStore';
 import type { SentGroupProposal } from '../proposals/proposalStore';
+import { consensusResultsOf } from './writeConsensusResults';
 
 /** What the class did, as places, champions and the class goal. The maths is in shared-types. */
 
@@ -83,7 +84,11 @@ export async function writeResults(
 	game: ClassNeedsGame,
 	now: number,
 ): Promise<void> {
-	const results = await resultsOf(firestore, game, now);
+	const results = await (usesRating(game.plan) ? consensusResultsOf : resultsOf)(
+		firestore,
+		game,
+		now,
+	);
 	await changeGame(firestore, game.mainId, now, (latest) =>
 		partAt(latest).step.type === 'results' && latest.needsVersion === game.needsVersion
 			? { change: { results } }

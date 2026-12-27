@@ -15,6 +15,7 @@ import type {
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { dealToNewcomer } from '../compare/deal';
+import { seatAtRating } from '../rating/newSeat';
 import { isLive } from '../engine/live';
 import { cleanRanked } from '../pick/needChoices';
 import { mixKeyOf } from '../seams/resolve';
@@ -93,7 +94,10 @@ export async function lateJoin(
 		return { ok: true, seq: game.seq };
 	});
 	// Also when they were seated before: the deal may be what failed.
-	if (response.ok) await dealToNewcomer(firestore, mainId, uid, now);
+	if (response.ok) {
+		await dealToNewcomer(firestore, mainId, uid, now);
+		await seatAtRating(firestore, mainId, uid, now);
+	}
 
 	return response;
 }
