@@ -28,7 +28,8 @@ vi.mock('@/lib/firebase', () => ({ warmGooglePopup: doors.warm }));
 vi.mock('@/lib/serviceWorker', () => ({ requestServiceWorker: doors.worker }));
 vi.mock('@/views/doorScreens', () => ({}));
 
-import { DoorUnavailable, createDoorRoutes, type DoorScreens } from '../doorRoutes';
+import { createDoorRoutes, type DoorScreens } from '../doorRoutes';
+import { ScreenUnavailable } from '../ScreenUnavailable';
 
 const SCREENS = {
 	FrontDoor: { view: () => null },
@@ -116,7 +117,7 @@ describe('doorRoutes', () => {
 		startDoorScreens();
 		const screen = await match(frontDoorRoute, '/');
 
-		expect(screen).toBe(DoorUnavailable);
+		expect(screen).toBe(ScreenUnavailable);
 		expect(doors.capture).toHaveBeenCalledWith(expect.any(Error), {
 			operation: 'doorRoutes.loadDoorScreens',
 		});
@@ -126,16 +127,8 @@ describe('doorRoutes', () => {
 		fetchScreens.mockRejectedValueOnce(new Error('chunk did not load'));
 		const { loginRoute } = createDoorRoutes(fetchScreens);
 
-		expect(await match(loginRoute, '/login')).toBe(DoorUnavailable);
+		expect(await match(loginRoute, '/login')).toBe(ScreenUnavailable);
 		expect(await match(loginRoute, '/login')).toBe(SCREENS.Login);
 		expect(fetchScreens).toHaveBeenCalledTimes(2);
-	});
-
-	it('the retry screen says there is no connection and offers to try again', () => {
-		const root = document.createElement('div');
-		m.render(root, m(DoorUnavailable));
-
-		expect(root.querySelector('h1[role="alert"]')?.textContent).toBe('lesson.code.offline');
-		expect(root.querySelector('button')?.textContent).toBe('entry.retry');
 	});
 });

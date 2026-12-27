@@ -10,6 +10,7 @@ Trello W3wIzFA8: students get stuck on old versions. Decided by Tal, 2026-12-27.
 | Every teacher screen with the footer | The number, small, under the share buttons |
 | Every student screen but the face-down one; the teacher's home, planning and console | When a newer version is out: "יש גרסה חדשה" and the button "רענון", under the header |
 | The needs game's teacher screen | The same line in the control bar, never on the stage |
+| A teacher screen or a door whose code did not arrive | The whole screen: "יש גרסה חדשה" and "רענון"; with no newer version, "אין חיבור" and "נסו שוב" |
 | The projector window | Nothing |
 
 **Rules.**
