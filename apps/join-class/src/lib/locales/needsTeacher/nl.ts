@@ -158,6 +158,43 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Iedereen heeft gekozen',
 	'needs.more.language': 'Taal van de klas',
 	'needs.more.language_own': 'Elke leerling kiest zelf',
+	'needs.bar.open_improve': 'Door naar verbeteren',
+	'needs.bar.open_rate_again': 'Door naar beoordelen',
+	'needs.status.rated':
+		'{{k}} van {{n}} beoordeelden hun eerste voorstellen · elk voorstel heeft minstens {{j}} beoordelingen',
+	'needs.status.improved': '{{k}} van {{n}} groepen stuurden een nieuwe tekst',
+	'needs.status.returned': '{{k}} groepen: nog geen voorstel',
+	'needs.status.returned_one': '1 groep: nog geen voorstel',
+	'needs.status.unsent': '{{k}} groepen met niet-verstuurde veranderingen',
+	'needs.status.unsent_one': '1 groep met niet-verstuurde veranderingen',
+	'needs.stage.not_rated': 'We wachten nog op de beoordeling van:',
+	'needs.stage.all_rated': 'Iedereen heeft beoordeeld',
+	'needs.stage.rate_how': 'Iedereen alleen, op de eigen telefoon',
+	'needs.stage.same_face': '{{k}} leerlingen gaven elk voorstel hetzelfde gezichtje',
+	'needs.stage.same_face_one': '1 leerling gaf elk voorstel hetzelfde gezichtje',
+	'needs.stage.improve_how': 'Elke groep kreeg wat de klas mist in haar voorstel',
+	'needs.stage.goal_agree': 'Doel van de klas: één voorstel waar de klas het mee eens is',
+	'needs.results.reached_agree': 'Gehaald',
+	'needs.results.not_reached_agree': 'Nog niet',
+	'needs.results.others': 'De andere voorstellen',
+	'needs.sheet.ratings': '{{n}} beoordelingen',
+	'needs.sheet.ratings_one': '1 beoordeling',
+	'needs.sheet.not_proposal': 'Nog geen voorstel',
+	'needs.sheet.no_text': 'Nog geen voorstel geschreven',
+	'needs.sheet.marks': 'Wat er volgens de klas mist',
+	'needs.peek.rate.body':
+		'Elke leerling beoordeelt voorstellen van andere groepen met gezichtjes, zonder namen. Daarna ziet elke groep wat de klas mist in haar voorstel en verbetert het, en de klas beoordeelt opnieuw.',
+	'needs.peek.back.rate':
+		'Beoordelingen en teksten blijven bewaard. Het beoordelen gaat weer open vanaf het eerste deel.',
+	'needs.peek.results.rated':
+		'De instemmingsscore van elk voorstel, uit de beoordelingen van de leerlingen. Er is een winnend voorstel, of een paar voorstellen die vooroplopen om over te praten.',
+	'needs.peek.groupProposal.rated':
+		'Een ideeënronde met een eigen klok, daarna wordt één voorstel geschreven. Een voorstel zonder echte stap gaat terug naar de groep.',
+	'needs.peek.back.groupProposal_rated':
+		'Voorstellen en beoordelingen blijven bewaard. Alleen een voorstel waarvan de tekst verandert, wordt opnieuw beoordeeld.',
+	'needs.refusal.too_few_to_rate':
+		'Niet genoeg voorstellen om te beoordelen. Je kunt direct naar de resultaten',
+	'needs.refusal.no_rating': 'Er zijn nog geen beoordelingen, dus er zijn geen resultaten',
 };
 
 export default words;

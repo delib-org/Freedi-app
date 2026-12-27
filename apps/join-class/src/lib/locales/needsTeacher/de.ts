@@ -159,6 +159,43 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Alle haben gewählt',
 	'needs.more.language': 'Sprache der Klasse',
 	'needs.more.language_own': 'Jede Person wählt selbst',
+	'needs.bar.open_improve': 'Weiter zum Verbessern',
+	'needs.bar.open_rate_again': 'Weiter zum Bewerten',
+	'needs.status.rated':
+		'{{k}} von {{n}} haben ihre ersten Vorschläge bewertet · jeder Vorschlag hat mindestens {{j}} Bewertungen',
+	'needs.status.improved': '{{k}} von {{n}} Gruppen haben einen neuen Text gesendet',
+	'needs.status.returned': '{{k}} Gruppen: noch kein Vorschlag',
+	'needs.status.returned_one': '1 Gruppe: noch kein Vorschlag',
+	'needs.status.unsent': '{{k}} Gruppen mit nicht gesendeten Änderungen',
+	'needs.status.unsent_one': '1 Gruppe mit nicht gesendeten Änderungen',
+	'needs.stage.not_rated': 'Es fehlt noch die Bewertung von:',
+	'needs.stage.all_rated': 'Alle haben bewertet',
+	'needs.stage.rate_how': 'Alle für sich, am eigenen Handy',
+	'needs.stage.same_face': '{{k}} Schüler haben jedem Vorschlag dasselbe Gesicht gegeben',
+	'needs.stage.same_face_one': '1 Schüler hat jedem Vorschlag dasselbe Gesicht gegeben',
+	'needs.stage.improve_how': 'Jede Gruppe hat bekommen, was der Klasse in ihrem Vorschlag fehlt',
+	'needs.stage.goal_agree': 'Ziel der Klasse: ein Vorschlag, dem die Klasse zustimmt',
+	'needs.results.reached_agree': 'Erreicht',
+	'needs.results.not_reached_agree': 'Noch nicht',
+	'needs.results.others': 'Die anderen Vorschläge',
+	'needs.sheet.ratings': '{{n}} Bewertungen',
+	'needs.sheet.ratings_one': '1 Bewertung',
+	'needs.sheet.not_proposal': 'Noch kein Vorschlag',
+	'needs.sheet.no_text': 'Noch kein Vorschlag geschrieben',
+	'needs.sheet.marks': 'Was die Klasse als fehlend markiert hat',
+	'needs.peek.rate.body':
+		'Alle bewerten Vorschläge anderer Gruppen mit Gesichtern, ohne Namen. Dann sieht jede Gruppe, was der Klasse in ihrem Vorschlag fehlt, und verbessert ihn. Danach bewertet die Klasse noch einmal.',
+	'needs.peek.back.rate':
+		'Bewertungen und Texte bleiben. Die Bewertung öffnet wieder mit ihrem ersten Teil.',
+	'needs.peek.results.rated':
+		'Der Zustimmungswert jedes Vorschlags, aus den Bewertungen der Schüler. Es gibt einen Siegervorschlag oder einige führende Vorschläge, über die gesprochen wird.',
+	'needs.peek.groupProposal.rated':
+		'Eine Ideenrunde mit eigener Uhr, dann wird ein Vorschlag geschrieben. Ein Vorschlag ohne konkreten Schritt geht an seine Gruppe zurück.',
+	'needs.peek.back.groupProposal_rated':
+		'Vorschläge und Bewertungen bleiben. Nur ein Vorschlag, dessen Text sich ändert, wird neu bewertet.',
+	'needs.refusal.too_few_to_rate':
+		'Nicht genug Vorschläge zum Bewerten. Ihr könnt direkt zu den Ergebnissen gehen',
+	'needs.refusal.no_rating': 'Es gibt noch keine Bewertungen, also gibt es keine Ergebnisse',
 };
 
 export default words;

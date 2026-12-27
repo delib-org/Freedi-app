@@ -160,6 +160,43 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Todos han elegido',
 	'needs.more.language': 'Idioma de la clase',
 	'needs.more.language_own': 'Cada estudiante elige',
+	'needs.bar.open_improve': 'Pasar a mejorar',
+	'needs.bar.open_rate_again': 'Pasar a valorar',
+	'needs.status.rated':
+		'{{k}} de {{n}} valoraron sus primeras propuestas · cada propuesta tiene al menos {{j}} valoraciones',
+	'needs.status.improved': '{{k}} de {{n}} grupos enviaron un texto nuevo',
+	'needs.status.returned': '{{k}} grupos: aún no es una propuesta',
+	'needs.status.returned_one': '1 grupo: aún no es una propuesta',
+	'needs.status.unsent': '{{k}} grupos con cambios sin enviar',
+	'needs.status.unsent_one': '1 grupo con cambios sin enviar',
+	'needs.stage.not_rated': 'Falta la valoración de:',
+	'needs.stage.all_rated': 'Todos han valorado',
+	'needs.stage.rate_how': 'Cada uno solo, en su teléfono',
+	'needs.stage.same_face': '{{k}} estudiantes dieron la misma cara a todas las propuestas',
+	'needs.stage.same_face_one': '1 estudiante dio la misma cara a todas las propuestas',
+	'needs.stage.improve_how': 'Cada grupo recibió lo que le falta a la clase en su propuesta',
+	'needs.stage.goal_agree': 'Meta de la clase: una propuesta con la que la clase esté de acuerdo',
+	'needs.results.reached_agree': 'Lograda',
+	'needs.results.not_reached_agree': 'Aún no',
+	'needs.results.others': 'Las demás propuestas',
+	'needs.sheet.ratings': '{{n}} valoraciones',
+	'needs.sheet.ratings_one': '1 valoración',
+	'needs.sheet.not_proposal': 'Aún no es una propuesta',
+	'needs.sheet.no_text': 'Aún no han escrito una propuesta',
+	'needs.sheet.marks': 'Lo que la clase marcó que falta',
+	'needs.peek.rate.body':
+		'Cada estudiante valora con caras propuestas de otros grupos, sin nombres. Después cada grupo ve lo que le falta a la clase en su propuesta y la mejora, y la clase valora otra vez.',
+	'needs.peek.back.rate':
+		'Las valoraciones y los textos se guardan. La valoración se abre de nuevo desde su primera parte.',
+	'needs.peek.results.rated':
+		'La puntuación de acuerdo de cada propuesta, según las valoraciones de los estudiantes. Hay una propuesta ganadora, o varias que van en cabeza y de las que se habla.',
+	'needs.peek.groupProposal.rated':
+		'Una ronda de ideas con reloj personal y luego se escribe una sola propuesta. Una propuesta sin un paso concreto vuelve a su grupo.',
+	'needs.peek.back.groupProposal_rated':
+		'Las propuestas y las valoraciones se guardan. Solo se valora de nuevo la propuesta cuyo texto cambie.',
+	'needs.refusal.too_few_to_rate':
+		'No hay suficientes propuestas para valorar. Se puede ir directamente a los resultados',
+	'needs.refusal.no_rating': 'Aún no hay valoraciones, así que no hay resultados que mostrar',
 };
 
 export default words;

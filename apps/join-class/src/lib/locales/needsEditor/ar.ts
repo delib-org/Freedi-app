@@ -73,6 +73,14 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.preview.phone': 'على الهاتف',
 	'needsEditor.preview.no_question': 'سيظهر السؤال هنا',
 	'needsEditor.preview.no_video': 'سيظهر الفيديو هنا',
+	'needsEditor.times.rate': 'وقت التقييم الأول',
+	'needsEditor.times.rate_help': 'يقيّم كل طالب وحده بعض اقتراحات المجموعات الأخرى.',
+	'needsEditor.times.improve': 'وقت تحسين الاقتراح',
+	'needsEditor.times.improve_help':
+		'ترى كل مجموعة ما ينقص الصف في اقتراحها، ويمكنها كتابته من جديد.',
+	'needsEditor.times.rateAgain': 'وقت التقييم مرة أخرى',
+	'needsEditor.times.rateAgain_help': 'يقيّم الصف مرة أخرى. الاقتراحات التي تغيّرت تُوزَّع أولًا.',
+	'needsEditor.rules.goal_agree': 'هدف الصف: درجة اتفاق {{n}}',
 };
 
 export default needsEditor;

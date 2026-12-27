@@ -154,6 +154,41 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'همه انتخاب کردند',
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
+	'needs.bar.open_improve': 'رفتن به بهتر کردن',
+	'needs.bar.open_rate_again': 'رفتن به امتیازدهی',
+	'needs.status.rated':
+		'{{k}} از {{n}} نفر به پیشنهادهای اولشان امتیاز دادند · هر پیشنهاد دست‌کم {{j}} امتیاز دارد',
+	'needs.status.improved': '{{k}} از {{n}} گروه متن تازه فرستادند',
+	'needs.status.returned': '{{k}} گروه: هنوز پیشنهاد نیست',
+	'needs.status.returned_one': 'یک گروه: هنوز پیشنهاد نیست',
+	'needs.status.unsent': '{{k}} گروه با تغییرهای فرستاده‌نشده',
+	'needs.status.unsent_one': 'یک گروه با تغییرهای فرستاده‌نشده',
+	'needs.stage.not_rated': 'منتظر امتیاز این افراد هستیم:',
+	'needs.stage.all_rated': 'همه امتیاز دادند',
+	'needs.stage.rate_how': 'هر کس تنها، در گوشی خودش',
+	'needs.stage.same_face': '{{k}} دانش‌آموز به همهٔ پیشنهادها یک شکلک دادند',
+	'needs.stage.same_face_one': 'یک دانش‌آموز به همهٔ پیشنهادها یک شکلک داد',
+	'needs.stage.improve_how': 'هر گروه آنچه را کلاس در پیشنهادش کم می‌بیند دریافت کرد',
+	'needs.stage.goal_agree': 'هدف کلاس: یک پیشنهاد که کلاس با آن موافق باشد',
+	'needs.results.reached_agree': 'رسیدیم',
+	'needs.results.not_reached_agree': 'هنوز نه',
+	'needs.results.others': 'پیشنهادهای دیگر',
+	'needs.sheet.ratings': '{{n}} امتیاز',
+	'needs.sheet.ratings_one': 'یک امتیاز',
+	'needs.sheet.not_proposal': 'هنوز پیشنهاد نیست',
+	'needs.sheet.no_text': 'هنوز پیشنهادی ننوشته‌اند',
+	'needs.sheet.marks': 'آنچه کلاس به‌عنوان کمبود علامت زد',
+	'needs.peek.rate.body':
+		'هر دانش‌آموز با شکلک‌ها به پیشنهادهای گروه‌های دیگر امتیاز می‌دهد، بدون نام. سپس هر گروه می‌بیند کلاس در پیشنهادش چه چیزی کم می‌بیند و آن را بهتر می‌کند، و کلاس دوباره امتیاز می‌دهد.',
+	'needs.peek.back.rate': 'امتیازها و متن‌ها می‌مانند. امتیازدهی دوباره از بخش اولش باز می‌شود.',
+	'needs.peek.results.rated':
+		'نمرهٔ توافق هر پیشنهاد، از امتیازهای دانش‌آموزان. یک پیشنهاد برنده هست، یا چند پیشنهاد پیشتاز که درباره‌شان گفت‌وگو می‌شود.',
+	'needs.peek.groupProposal.rated':
+		'یک دور ایده با ساعت شخصی، سپس یک پیشنهاد نوشته می‌شود. پیشنهادی که قدم واقعی ندارد به گروهش برمی‌گردد.',
+	'needs.peek.back.groupProposal_rated':
+		'پیشنهادها و امتیازها می‌مانند. فقط پیشنهادی که متنش تغییر کند دوباره امتیاز می‌گیرد.',
+	'needs.refusal.too_few_to_rate': 'پیشنهاد کافی برای امتیازدهی نیست. می‌توان مستقیم به نتایج رفت',
+	'needs.refusal.no_rating': 'هنوز امتیازی داده نشده، پس نتیجه‌ای برای نمایش نیست',
 };
 
 export default words;

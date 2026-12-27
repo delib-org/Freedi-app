@@ -154,6 +154,42 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'Everyone picked',
 	'needs.more.language': 'Class language',
 	'needs.more.language_own': 'Each student chooses',
+	'needs.bar.open_improve': 'Go on to improving',
+	'needs.bar.open_rate_again': 'Go on to rating',
+	'needs.status.rated':
+		'{{k}} of {{n}} rated their first proposals · every proposal has at least {{j}} ratings',
+	'needs.status.improved': '{{k}} of {{n}} groups sent a new text',
+	'needs.status.returned': '{{k}} groups: not a proposal yet',
+	'needs.status.returned_one': '1 group: not a proposal yet',
+	'needs.status.unsent': '{{k}} groups with unsent changes',
+	'needs.status.unsent_one': '1 group with unsent changes',
+	'needs.stage.not_rated': 'Waiting for the rating of:',
+	'needs.stage.all_rated': 'Everyone rated',
+	'needs.stage.rate_how': 'Everyone alone, on their own phone',
+	'needs.stage.same_face': '{{k}} students gave every proposal the same face',
+	'needs.stage.same_face_one': '1 student gave every proposal the same face',
+	'needs.stage.improve_how': 'Every group got what the class misses in its proposal',
+	'needs.stage.goal_agree': 'Class goal: one proposal the class agrees on',
+	'needs.results.reached_agree': 'Reached',
+	'needs.results.not_reached_agree': 'Not yet',
+	'needs.results.others': 'The other proposals',
+	'needs.sheet.ratings': '{{n}} ratings',
+	'needs.sheet.ratings_one': '1 rating',
+	'needs.sheet.not_proposal': 'Not a proposal yet',
+	'needs.sheet.no_text': 'No proposal written yet',
+	'needs.sheet.marks': 'What the class marked as missing',
+	'needs.peek.rate.body':
+		'Each student rates other groups’ proposals with faces, without names. Then every group sees what the class misses in its proposal and improves it, and the class rates again.',
+	'needs.peek.back.rate': 'Ratings and texts are kept. Rating opens again from its first part.',
+	'needs.peek.results.rated':
+		'The agreement score of every proposal, from the students’ ratings. There is a winning proposal, or a few leading proposals to talk about.',
+	'needs.peek.groupProposal.rated':
+		'A round of ideas with a personal clock, then one proposal is written. A proposal with no real step goes back to its group.',
+	'needs.peek.back.groupProposal_rated':
+		'Proposals and ratings are kept. Only a proposal whose text changes is rated anew.',
+	'needs.refusal.too_few_to_rate':
+		'Not enough proposals to rate. You can go straight to the results',
+	'needs.refusal.no_rating': 'There are no ratings yet, so there are no results to show',
 };
 
 export default words;

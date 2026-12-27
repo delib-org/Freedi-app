@@ -148,6 +148,42 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'الجميع اختاروا',
 	'needs.more.language': 'لغة الصف',
 	'needs.more.language_own': 'كل طالب يختار بنفسه',
+	'needs.bar.open_improve': 'الانتقال إلى التحسين',
+	'needs.bar.open_rate_again': 'الانتقال إلى التقييم',
+	'needs.status.rated':
+		'{{k}} من {{n}} قيّموا اقتراحاتهم الأولى · لكل اقتراح {{j}} تقييمات على الأقل',
+	'needs.status.improved': '{{k}} من {{n}} مجموعات أرسلت نصًا جديدًا',
+	'needs.status.returned': '{{k}} مجموعات: ليس اقتراحًا بعد',
+	'needs.status.returned_one': 'مجموعة واحدة: ليس اقتراحًا بعد',
+	'needs.status.unsent': '{{k}} مجموعات لديها تغييرات لم تُرسل',
+	'needs.status.unsent_one': 'مجموعة واحدة لديها تغييرات لم تُرسل',
+	'needs.stage.not_rated': 'ننتظر تقييم:',
+	'needs.stage.all_rated': 'الجميع قيّموا',
+	'needs.stage.rate_how': 'كل واحد وحده، في هاتفه',
+	'needs.stage.same_face': '{{k}} طلاب أعطوا الوجه نفسه لكل الاقتراحات',
+	'needs.stage.same_face_one': 'طالب واحد أعطى الوجه نفسه لكل الاقتراحات',
+	'needs.stage.improve_how': 'كل مجموعة حصلت على ما ينقص الصف في اقتراحها',
+	'needs.stage.goal_agree': 'هدف الصف: اقتراح واحد يتفق عليه الصف',
+	'needs.results.reached_agree': 'تحقّق',
+	'needs.results.not_reached_agree': 'ليس بعد',
+	'needs.results.others': 'بقية الاقتراحات',
+	'needs.sheet.ratings': '{{n}} تقييمات',
+	'needs.sheet.ratings_one': 'تقييم واحد',
+	'needs.sheet.not_proposal': 'ليس اقتراحًا بعد',
+	'needs.sheet.no_text': 'لم يكتبوا اقتراحًا بعد',
+	'needs.sheet.marks': 'ما حدده الصف كناقص',
+	'needs.peek.rate.body':
+		'كل طالب يقيّم بالوجوه اقتراحات مجموعات أخرى، بدون أسماء. بعد ذلك ترى كل مجموعة ما ينقص الصف في اقتراحها وتحسّنه، ثم يقيّم الصف مرة أخرى.',
+	'needs.peek.back.rate': 'تُحفظ التقييمات والنصوص. يُفتح التقييم من جديد من جزئه الأول.',
+	'needs.peek.results.rated':
+		'درجة الاتفاق لكل اقتراح، من تقييمات الطلاب. هناك اقتراح فائز، أو عدة اقتراحات متصدّرة نتحدث عنها.',
+	'needs.peek.groupProposal.rated':
+		'جولة أفكار بساعة شخصية، ثم يُكتب اقتراح واحد. الاقتراح الذي ليس فيه خطوة فعلية يعود إلى مجموعته.',
+	'needs.peek.back.groupProposal_rated':
+		'تُحفظ الاقتراحات والتقييمات. يُقيَّم من جديد فقط الاقتراح الذي يتغيّر نصه.',
+	'needs.refusal.too_few_to_rate':
+		'لا توجد اقتراحات كافية للتقييم. يمكن الانتقال مباشرة إلى النتائج',
+	'needs.refusal.no_rating': 'لا توجد تقييمات بعد، فلا نتائج لعرضها',
 };
 
 export default words;

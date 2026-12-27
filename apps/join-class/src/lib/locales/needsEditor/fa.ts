@@ -76,6 +76,15 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.preview.phone': 'روی تلفن',
 	'needsEditor.preview.no_question': 'پرسش اینجا دیده می‌شود',
 	'needsEditor.preview.no_video': 'ویدئو اینجا دیده می‌شود',
+	'needsEditor.times.rate': 'زمان امتیازدهی اول',
+	'needsEditor.times.rate_help': 'هر دانش‌آموز تنها به چند پیشنهاد از گروه‌های دیگر امتیاز می‌دهد.',
+	'needsEditor.times.improve': 'زمان بهتر کردن پیشنهاد',
+	'needsEditor.times.improve_help':
+		'هر گروه می‌بیند کلاس در پیشنهادش چه چیزی کم می‌بیند، و می‌تواند آن را از نو بنویسد.',
+	'needsEditor.times.rateAgain': 'زمان امتیازدهی دوباره',
+	'needsEditor.times.rateAgain_help':
+		'کلاس دوباره امتیاز می‌دهد. پیشنهادهای تغییرکرده اول پخش می‌شوند.',
+	'needsEditor.rules.goal_agree': 'هدف کلاس: نمرهٔ توافق {{n}}',
 };
 
 export default needsEditor;

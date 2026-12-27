@@ -146,6 +146,40 @@ const words: Record<string, string> = {
 	'needs.stage.all_picked': 'כולם בחרו',
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
+	'needs.bar.open_improve': 'מעבר לשיפור',
+	'needs.bar.open_rate_again': 'מעבר לדירוג',
+	'needs.status.rated': '{{k}} מתוך {{n}} דירגו את ההצעות הראשונות · לכל הצעה לפחות {{j}} דירוגים',
+	'needs.status.improved': '{{k}} מתוך {{n}} קבוצות שלחו נוסח חדש',
+	'needs.status.returned': '{{k}} קבוצות: עוד לא הצעה',
+	'needs.status.returned_one': 'קבוצה אחת: עוד לא הצעה',
+	'needs.status.unsent': '{{k}} קבוצות עם שינויים שלא נשלחו',
+	'needs.status.unsent_one': 'קבוצה אחת עם שינויים שלא נשלחו',
+	'needs.stage.not_rated': 'מחכים לדירוג של:',
+	'needs.stage.all_rated': 'כולם דירגו',
+	'needs.stage.rate_how': 'כל אחד לבד, בטלפון שלו',
+	'needs.stage.same_face': '{{k}} תלמידים נתנו אותו פרצוף לכל ההצעות',
+	'needs.stage.same_face_one': 'תלמיד אחד נתן אותו פרצוף לכל ההצעות',
+	'needs.stage.improve_how': 'כל קבוצה קיבלה את מה שחסר לכיתה בהצעה שלה',
+	'needs.stage.goal_agree': 'יעד הכיתה: הצעה אחת שהכיתה מסכימה עליה',
+	'needs.results.reached_agree': 'הושג',
+	'needs.results.not_reached_agree': 'עוד לא',
+	'needs.results.others': 'שאר ההצעות',
+	'needs.sheet.ratings': '{{n}} דירוגים',
+	'needs.sheet.ratings_one': 'דירוג אחד',
+	'needs.sheet.not_proposal': 'עוד לא הצעה',
+	'needs.sheet.no_text': 'עוד לא כתבו הצעה',
+	'needs.sheet.marks': 'מה הכיתה סימנה כחסר',
+	'needs.peek.rate.body':
+		'כל תלמיד מדרג בפרצופים הצעות של קבוצות אחרות, בלי שמות. אחר כך כל קבוצה רואה מה חסר לכיתה בהצעה שלה ומשפרת, והכיתה מדרגת שוב.',
+	'needs.peek.back.rate': 'הדירוגים והנוסחים נשמרים. הדירוג נפתח שוב מהחלק הראשון.',
+	'needs.peek.results.rated':
+		'ציון ההסכמה של כל הצעה, מהדירוגים של התלמידים. יש הצעה מנצחת, או כמה הצעות מובילות שמדברים עליהן.',
+	'needs.peek.groupProposal.rated':
+		'סבב רעיונות עם שעון אישי, ואז כותבים הצעה אחת. הצעה בלי צעד ממשי חוזרת לקבוצה.',
+	'needs.peek.back.groupProposal_rated':
+		'ההצעות והדירוגים נשמרים. רק הצעה שהנוסח שלה ישתנה תדורג מחדש.',
+	'needs.refusal.too_few_to_rate': 'אין מספיק הצעות לדירוג. אפשר לעבור ישר לתוצאות',
+	'needs.refusal.no_rating': 'עוד אין דירוגים, אז אין תוצאות להראות',
 };
 
 export default words;
