@@ -54,7 +54,8 @@ const LINES: Record<string, readonly string[]> = {
 	[NEEDS_STEP_KEY.tables]: ['needs.group.mixed', 'needs.group.sit'],
 	[NEEDS_STEP_KEY.needsPick]: ['needs.pick.lead'],
 	[NEEDS_STEP_KEY.compare]: ['needs.compare.lead'],
-	[NEEDS_STEP_KEY.results]: ['needs.results.talk'],
+	[NEEDS_STEP_KEY.rate]: ['needs.rate.lead', 'needs.rate.question'],
+	[NEEDS_STEP_KEY.results]: ['needs.results.talk_agree'],
 };
 
 function sideScreen({ sideQuestion, claimA, claimB }: PreviewTexts): PhoneScreen {

@@ -34,7 +34,7 @@ describe('the nine rows', () => {
 			'needs',
 			'needsPick',
 			'groupProposal',
-			'compare',
+			'rate',
 			'results',
 		]);
 		expect(rows.map((r) => r.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -47,7 +47,8 @@ describe('the nine rows', () => {
 		expect(byKey.opening).toBe(240);
 		expect(byKey.side).toBe(90);
 		expect(byKey.tables).toBe(120);
-		expect(byKey.compare).toBe(300);
+		expect(byKey.rate).toBe(450);
+		expect(byKey.results).toBe(270);
 	});
 
 	it('show the speaking round and the writing time apart in the two round steps', () => {
@@ -55,8 +56,29 @@ describe('the nine rows', () => {
 		const proposal = rows.find((r) => r.key === 'groupProposal');
 
 		expect(needs).toMatchObject({ roundSeconds: 190, writeSeconds: 90, lengthEditable: false });
-		expect(proposal).toMatchObject({ roundSeconds: 190, writeSeconds: 480, lengthEditable: false });
-		expect(rows.filter((r) => r.lengthEditable)).toHaveLength(7);
+		expect(proposal).toMatchObject({ roundSeconds: 190, writeSeconds: 360, lengthEditable: false });
+		expect(rows.filter((r) => r.lengthEditable)).toHaveLength(6);
+	});
+
+	it('show the three times of the rating, each typed on its own', () => {
+		expect(rows.find((r) => r.key === 'rate')).toMatchObject({
+			seconds: 450,
+			rateSeconds: 150,
+			improveSeconds: 120,
+			rateAgainSeconds: 180,
+			lengthEditable: false,
+		});
+	});
+
+	it('follow a change of one rating time, and keep the two others', () => {
+		const longer = setStep(needsSnapshot(), 'rate', { improveSeconds: 180 });
+
+		expect(stepRowsOf(longer).find((r) => r.key === 'rate')).toMatchObject({
+			seconds: 510,
+			rateSeconds: 150,
+			improveSeconds: 180,
+			rateAgainSeconds: 180,
+		});
 	});
 
 	it('carry the teacher note', () => {

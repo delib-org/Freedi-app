@@ -8,7 +8,8 @@ import '@/styles/table-settings.scss';
 
 /**
  * The game's rules (planning IA 7.1): students in a group, the word limit of a proposal, how long
- * one student writes, and the class goal. All have a suggested value, so none is ever missing.
+ * one student writes. All have a suggested value, so none is ever missing. The class goal is not
+ * a field: in a game that rates it is a fixed agreement score (IA needs-consensus 9, Q4).
  */
 
 /** This game's own range (Tal, 2026-12-27): today's game and Tables keep 3 to 20. */
@@ -17,8 +18,6 @@ const GROUP_SIZE_MAX = 10;
 const WORD_LIMITS = [25, 30, 35, 40, 45, 50, 60, 80, 100] as const;
 /** 0 = no limit. */
 const PEN_SECONDS = [30, 60, 90, 120, 180, 300, 0] as const;
-const PERCENT = 100;
-const GOALS_PERCENT = [50, 60, 70, 80, 90, 100] as const;
 
 const withCurrent = (list: readonly number[], current: number): number[] =>
 	(list.includes(current) ? [...list] : [...list, current]).sort((a, b) => a - b);
@@ -70,19 +69,6 @@ function penTimeSelect(seconds: number): m.Children {
 	});
 }
 
-function goalSelect(share: number): m.Children {
-	const percent = Math.round(share * PERCENT);
-
-	return settingsSelect({
-		id: 'rules-goal',
-		label: t('plan.rules.goal'),
-		help: t('plan.rules.goal_help', { n: percent }),
-		value: percent,
-		options: choices(withCurrent(GOALS_PERCENT, percent), (n) => `${n}%`),
-		onChange: (value) => commitRules({ goalShare: value / PERCENT }),
-	});
-}
-
 export function renderRulesFields(): m.Vnode {
 	const rules = rulesShown();
 
@@ -90,7 +76,6 @@ export function renderRulesFields(): m.Vnode {
 		groupSizeSelect(rules.tableSize),
 		wordLimitSelect(rules.proposalMaxWords ?? 0),
 		penTimeSelect(rules.penSeconds ?? 0),
-		goalSelect(rules.goalShare),
 		fieldError(RULES_KEY),
 	]);
 }
