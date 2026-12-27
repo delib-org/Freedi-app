@@ -216,6 +216,68 @@ describe('join-class needs game rules', () => {
 		await denied(updateDoc(proposal(S1), draft(S1)));
 	});
 
+	it('a draft in a game that rates: also while the groups improve, and in no other part of the rating', async () => {
+		const parts = [{ key: 'dealing' }, { key: 'rate' }, { key: 'improve' }, { key: 'rateAgain' }];
+		await setGame({ plan: { steps: [{ type: 'needsPick' }, { type: 'rate', parts }] }, stepIndex: 1, partIndex: 1 });
+		await denied(updateDoc(proposal(S1), draft(S1)));
+		await setGame({ partIndex: 2 });
+		await assertSucceeds(updateDoc(proposal(S1), draft(S1)));
+		await denied(updateDoc(proposal(S2), draft(S2)));
+		await denied(updateDoc(proposal(S1), draft(S1, 'ok', { marks: { counts: { n1: 9 } } })));
+		await denied(updateDoc(proposal(S1), draft(S1, 'ok', { entry: { state: 'ok' } })));
+		await setGame({ partIndex: 3 });
+		await denied(updateDoc(proposal(S1), draft(S1)));
+	});
+
+	it("what the class marked as missing is on the group's own proposal: its table and the teacher, no other group", async () => {
+		await seed(env, (db) => updateDoc(doc(db, 'classGroupProposals', TABLE), { marks: { hash: 'h', counts: { n1: 4 }, builtAt: T0 } }));
+		for (const uid of [S1, S2, TEACHER]) await assertSucceeds(getDoc(proposal(uid)));
+		for (const uid of [S3, OUTSIDER]) await denied(getDoc(proposal(uid)));
+	});
+
+	it('ratings: only the owner reads them, and no client writes a face, a card or a mark', async () => {
+		const ratings = (uid, owner) => doc(as(uid), 'classProposalRatings', ownId(owner));
+		await seed(env, async (db) => {
+			for (const uid of [S1, S2]) {
+				await setDoc(doc(db, 'classProposalRatings', ownId(uid)), {
+					mainId: MAIN,
+					uid,
+					cards: [{ key: 'k1', body: { form: 'text', text: 'x' }, round: 1, set: 1, at: T0 }],
+					ratings: {},
+					missing: {},
+					left: 0,
+					updatedAt: T0,
+				});
+			}
+		});
+		await assertSucceeds(getDoc(ratings(S1, S1)));
+		for (const uid of [S2, TEACHER, OUTSIDER, BANNED]) await denied(getDoc(ratings(uid, S1)));
+		// A student with nothing yet: their own missing doc answers "missing"; another's is refused.
+		await assertSucceeds(getDoc(ratings(S3, S3)));
+		await denied(getDoc(ratings(S3, OUTSIDER)));
+		await denied(updateDoc(ratings(S1, S1), { 'ratings.k1': 1 }));
+		await denied(updateDoc(ratings(S1, S1), { 'missing.k1': 'n1' }));
+		await denied(updateDoc(ratings(S1, S1), { cards: [] }));
+		await denied(setDoc(ratings(S3, S3), { mainId: MAIN, uid: S3, cards: [], ratings: {} }));
+		await denied(deleteDoc(ratings(S1, S1)));
+		for (const uid of [S1, TEACHER]) {
+			await denied(getDocs(query(collection(as(uid), 'classProposalRatings'), where('mainId', '==', MAIN))));
+		}
+	});
+
+	it('the rating pool and the counts: no client at all', async () => {
+		await seed(env, async (db) => {
+			await setDoc(doc(db, 'classNeedsGames', MAIN, 'server', 'ratingPool'), { proposals: [] });
+			await setDoc(doc(db, 'classNeedsGames', MAIN, 'server', 'ratingCounts'), { load: {}, rated: {} });
+		});
+		for (const uid of [S1, TEACHER]) {
+			for (const id of ['ratingPool', 'ratingCounts']) {
+				await denied(getDoc(doc(as(uid), 'classNeedsGames', MAIN, 'server', id)));
+				await denied(setDoc(doc(as(uid), 'classNeedsGames', MAIN, 'server', id), { rated: { k1: 99 } }));
+			}
+		}
+	});
+
 	it('a comparison: the owner places while the class compares, and nothing else', async () => {
 		const mine = doc(as(S1), 'classComparisons', ownId(S1));
 		await assertSucceeds(updateDoc(mine, { placements: { n1: 'k1' }, doneAt: T0 }));

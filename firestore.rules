@@ -1140,8 +1140,11 @@ service cloud.firestore {
       function needsTable() {
         return get(/databases/$(database)/documents/classTables/$(tableId)).data;
       }
+      // The groups write at their own step, and in the rating step while they improve their proposal.
       function groupsWrite(game) {
-        return game.plan.steps[game.stepIndex].type == 'groupProposal';
+        let step = game.plan.steps[game.stepIndex];
+        return step.type == 'groupProposal' ||
+               (step.type == 'rate' && step.parts[game.partIndex].key == 'improve');
       }
       function needsDraftOk(d) {
         return d.draft is map &&
@@ -1165,6 +1168,14 @@ service cloud.firestore {
                        classLessonWritable(resource.data.mainId) &&
                        groupsWrite(needsGameOf(resource.data.mainId));
       allow create, delete: if false;
+    }
+
+    // A student's ratings of other groups' proposals, id = {mainId}--{uid}. Only the owner reads
+    // it: not the teacher, not a tablemate. The server hands out the proposals and writes every
+    // face, so no phone can rate a proposal it was not given, its own group's, or twice.
+    match /classProposalRatings/{docId} {
+      allow get: if needsOwnGet(docId);
+      allow list, write: if false;
     }
 
     // What a student compares. The server deals; the owner places, while the class compares.
