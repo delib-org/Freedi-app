@@ -139,6 +139,10 @@ export const ClassGameStepSchema = object({
 	seconds: number(),
 	/** Round steps: the writing time, apart from the speaking round. */
 	writeSeconds: optional(number()),
+	/** The rating step: its three timed parts. `seconds` of that row is their sum. */
+	rateSeconds: optional(number()),
+	improveSeconds: optional(number()),
+	rateAgainSeconds: optional(number()),
 	teacherNote: optional(string()),
 });
 export type ClassGameStep = InferOutput<typeof ClassGameStepSchema>;

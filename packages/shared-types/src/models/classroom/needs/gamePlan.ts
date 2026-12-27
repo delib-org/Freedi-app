@@ -21,7 +21,10 @@ export const GAME_STEP_TYPES = [
 	'needsInput',
 	'needsPick',
 	'groupProposal',
+	/** Games started before the rating: three proposals, one under each need. Kept so they go on working. */
 	'compare',
+	/** Each student rates other groups' proposals with five faces (IA: needs-consensus). */
+	'rate',
 	'results',
 ] as const;
 export type GameStepType = (typeof GAME_STEP_TYPES)[number];
@@ -46,6 +49,10 @@ export const NEEDS_PART = {
 	pick: 'pick',
 	dealing: 'dealing',
 	place: 'place',
+	/** Step `rate`: the class rates, the groups improve their text, the class rates again. */
+	rate: 'rate',
+	improve: 'improve',
+	rateAgain: 'rateAgain',
 	computing: 'computing',
 	talk: 'talk',
 } as const;
@@ -61,7 +68,9 @@ export const NEEDS_STEP_KEY = {
 	needs: 'needs',
 	needsPick: 'needsPick',
 	groupProposal: 'groupProposal',
+	/** Only in games started before the rating. */
 	compare: 'compare',
+	rate: 'rate',
 	results: 'results',
 } as const;
 
@@ -119,6 +128,18 @@ export const GameRulesSchema = object({
 	proposalMaxWords: optional(number()),
 	/** How long one student holds the pen before it moves on. 0 or absent: no limit. */
 	penSeconds: optional(number()),
+	/** Rating: proposals handed to a student at one time. Absent in games that compare. */
+	rateBatch: optional(number()),
+	/** Rating: a proposal is ranked with at least this share of the class's students as raters... */
+	minRatingsShare: optional(number()),
+	/** ...and never with fewer raters than this. */
+	minRatings: optional(number()),
+	/** Rating: seconds a proposal must have been in hand before its face counts. */
+	readSeconds: optional(number()),
+	/** Rating: the class goal is reached when the best consensus score is at least this. */
+	goalScore: optional(number()),
+	/** Rating: the first proposal wins only when it leads the second by more than this. */
+	closeScore: optional(number()),
 	/** Kind B only. */
 	budgetTotal: optional(number()),
 	budgetUnit: optional(string()),
@@ -134,6 +155,16 @@ export const GamePlanSchema = object({
 });
 export type GamePlan = InferOutput<typeof GamePlanSchema>;
 
+/** Rating (IA needs-consensus 6.2, 6.7). Each number lives here and nowhere else. */
+export const DEFAULT_RATE_BATCH = 5;
+export const DEFAULT_MIN_RATINGS_SHARE = 0.2;
+export const DEFAULT_MIN_RATINGS = 3;
+export const DEFAULT_READ_SECONDS = 3;
+/** On the formula's own scale, -1..1 (IA Q4, agreed 2026-12-27). Screens show a score times 100. */
+export const DEFAULT_GOAL_SCORE = 0.3;
+/** On the formula's own scale (IA Q1, agreed 2026-12-27). */
+export const DEFAULT_CLOSE_SCORE = 0.1;
+
 /** Default rules of kind A (brief D4, D8, D9, D12, D23, D25). */
 export const NEEDS_DEFAULT_RULES: GameRules = {
 	tableSize: 3,
@@ -146,7 +177,18 @@ export const NEEDS_DEFAULT_RULES: GameRules = {
 	goalShare: 0.8,
 	proposalMaxWords: 45,
 	penSeconds: 90,
+	rateBatch: DEFAULT_RATE_BATCH,
+	minRatingsShare: DEFAULT_MIN_RATINGS_SHARE,
+	minRatings: DEFAULT_MIN_RATINGS,
+	readSeconds: DEFAULT_READ_SECONDS,
+	goalScore: DEFAULT_GOAL_SCORE,
+	closeScore: DEFAULT_CLOSE_SCORE,
 };
+
+/** True for a game whose plan rates proposals with faces; false for one that compares. */
+export function usesRating(plan: Pick<GamePlan, 'steps'>): boolean {
+	return plan.steps.some((step) => step.type === 'rate');
+}
 
 /** The fit range of a lesson, in minutes (planning IA A5). */
 export const PLAN_FIT_MIN_MINUTES = 35;

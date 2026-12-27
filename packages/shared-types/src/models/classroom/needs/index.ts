@@ -10,6 +10,8 @@ export * from './pen';
 export * from './speaking';
 export * from './seating';
 export * from './dealing';
+export * from './rating';
+export * from './consensusResults';
 export * from './scoring';
 export * from './scoreGame';
 export * from './needsGameModel';

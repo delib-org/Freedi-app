@@ -63,6 +63,39 @@ export const ProposalCheckResultSchema = object({
 });
 export type ProposalCheckResult = InferOutput<typeof ProposalCheckResultSchema>;
 
+/** What the entry check said of one sent text: is there at least one concrete step? Plain strings. */
+export const PROPOSAL_ENTRY = {
+	ok: 'ok',
+	/** "Not a proposal yet": it stays out of the rating until the group fixes it or the teacher lets it in. */
+	returned: 'returned',
+	/** The check failed or was late: the text is in, and the teacher is asked to look. */
+	unchecked: 'unchecked',
+} as const;
+/** Who decided: the teacher's word beats the AI's. */
+export const ENTRY_BY = { ai: 'ai', teacher: 'teacher' } as const;
+
+export const ProposalEntrySchema = object({
+	/** The sent text it is about: another hash means the answer is stale. */
+	hash: string(),
+	state: string(),
+	by: string(),
+	checkedAt: number(),
+});
+export type ProposalEntry = InferOutput<typeof ProposalEntrySchema>;
+
+/** What the class marked as missing in a group's proposal: per need, how many students. No names. */
+export const ProposalMarksSchema = object({
+	/** The text the marks are about. */
+	hash: string(),
+	/** needId -> students. Empty when nobody marked, or when too few rated the proposal. */
+	counts: record(string(), number()),
+	builtAt: number(),
+});
+export type ProposalMarks = InferOutput<typeof ProposalMarksSchema>;
+
+/** Why the text on screen when time ended could not count: the last sent version stands. */
+export const UnsentDraftSchema = object({ problem: string(), at: number() });
+
 /** A pen whose holder saved nothing for this long may be taken by another member. */
 export const NEEDS_PEN_IDLE_MS = 30_000;
 
@@ -80,8 +113,88 @@ export const ClassGroupProposalSchema = object({
 	uncheckedAt: optional(number()),
 	/** The teacher hid it: out of Compare and Results. */
 	hiddenAt: optional(number()),
+	/** Games that rate: the entry check of the sent text. */
+	entry: optional(ProposalEntrySchema),
+	/** Games that rate: what the class marked, built when the improve part opens. */
+	marks: optional(ProposalMarksSchema),
+	/** Games that rate: the draft differed from what was sent when time ended, and could not be taken. */
+	unsent: optional(UnsentDraftSchema),
 });
 export type ClassGroupProposal = InferOutput<typeof ClassGroupProposalSchema>;
+
+/** "Not a proposal yet": the entry check returned the text that is sent now. */
+export function isReturned({ sent, entry }: Pick<ClassGroupProposal, 'sent' | 'entry'>): boolean {
+	return sent !== undefined && entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.returned;
+}
+
+/** One proposal in a student's hand. `key` is opaque: a phone never learns which group wrote it. */
+export const RatingCardSchema = object({
+	key: string(),
+	body: ProposalBodySchema,
+	/** 1: the first rating part; 2: rating again, after the groups improved. */
+	round: number(),
+	/** Sets are numbered per student, from 1. The first set of a round is the minimum. */
+	set: number(),
+	/** When it was handed out (ms). */
+	at: number(),
+	/** The group changed its text in the improve part: "rate it again". */
+	improved: optional(boolean()),
+});
+export type RatingCard = InferOutput<typeof RatingCardSchema>;
+
+/**
+ * `classProposalRatings/{mainId}--{uid}`: what one student holds and rated. The owner reads
+ * it and nobody else; only the server writes it. Not an `evaluation`: those are readable by
+ * the class and their trigger writes a live score (IA needs-consensus 2).
+ */
+export const ClassProposalRatingsSchema = object({
+	mainId: string(),
+	uid: string(),
+	/** In the order handed out. A hidden or replaced proposal leaves the list. */
+	cards: array(RatingCardSchema),
+	/** key -> face (-1, -0.5, 0, 0.5, 1). Faces of a text that changed stay here and count for nothing. */
+	ratings: record(string(), number()),
+	/** key -> need id, or 'none'. */
+	missing: record(string(), string()),
+	/** Proposals that can still be handed to this student. */
+	left: number(),
+	updatedAt: number(),
+});
+export type ClassProposalRatings = InferOutput<typeof ClassProposalRatingsSchema>;
+
+/** One text of one group that was ever in the rating, behind its opaque key. */
+export const RatingPoolEntrySchema = object({
+	key: string(),
+	tableId: string(),
+	/** The same text sent again finds its key, and with it its ratings. */
+	hash: string(),
+	version: number(),
+	body: ProposalBodySchema,
+	/** In play now: the group's current text, not hidden, not returned. */
+	active: boolean(),
+	/** It replaced another text of its group. */
+	improved: optional(boolean()),
+});
+export type RatingPoolEntry = InferOutput<typeof RatingPoolEntrySchema>;
+
+/** `classNeedsGames/{mainId}/server/ratingPool`: which group and text is behind each key. Server only. */
+export const ClassRatingPoolSchema = object({
+	proposals: array(RatingPoolEntrySchema),
+	syncedAt: number(),
+});
+export type ClassRatingPool = InferOutput<typeof ClassRatingPoolSchema>;
+
+/**
+ * `classNeedsGames/{mainId}/server/ratingCounts`: per key, so that handing out a set reads one
+ * doc and not every student's. Written by increments only; rebuilt whenever a rating part opens.
+ */
+export const ClassRatingCountsSchema = object({
+	/** Ratings, and cards handed out that may still be rated: what "least rated first" sorts by. */
+	load: record(string(), number()),
+	/** Ratings given. */
+	rated: record(string(), number()),
+});
+export type ClassRatingCounts = InferOutput<typeof ClassRatingCountsSchema>;
 
 /** One proposal dealt to a student. `key` is opaque, so a phone never learns which group wrote it. */
 export const DealtProposalSchema = object({ key: string(), body: ProposalBodySchema });

@@ -34,6 +34,12 @@ export const NEEDS_REFUSAL = {
 	questionUsed: 'question-used',
 	/** The teacher lets groups choose only from the planned questions. */
 	ownQuestionsOff: 'own-questions-off',
+	/** The proposal is not in this student's hand (never handed out, hidden, or its text changed). */
+	notInHand: 'not-in-hand',
+	/** A face came before the proposal could have been read. */
+	tooSoon: 'too-soon',
+	/** A missing need is marked only after the face. */
+	rateFirst: 'rate-first',
 } as const;
 
 export type NeedsRefusal = string;
@@ -81,6 +87,12 @@ export type ClassNeedsStudentRequest =
 	| { action: 'releasePen'; mainId: string; tableId: string }
 	/** The holder's time is over: any phone of the group says so, the server's clock decides. */
 	| { action: 'passPen'; mainId: string; tableId: string }
+	/** Rating: hand me a set. The first one, or more once every proposal in hand has a face. */
+	| { action: 'rateSet'; mainId: string }
+	/** Rating: my face for a proposal in my hand. `value` is one of -1, -0.5, 0, 0.5, 1. */
+	| { action: 'rate'; mainId: string; key: string; value: number }
+	/** Rating, first part only, after the face: the need this proposal misses, or 'none'. */
+	| { action: 'markMissing'; mainId: string; key: string; needId: string }
 	/** A latecomer: the mix key through the seam (a side, 0..100), and the three needs when the board exists. */
 	| { action: 'lateJoin'; mainId: string; side?: number; ranked?: string[] };
 
@@ -102,6 +114,29 @@ export interface ClassNeedsStageResponse {
 	picking: number;
 	/** At the comparison: students who have proposals to compare, and those who filled every need. */
 	comparing?: { dealt: number; done: number };
+	/** At the rating step (all its parts). */
+	rating?: ClassNeedsRatingStage;
+}
+
+/**
+ * The rating as the teacher's screen may know it: who finished, how many ratings, never a face.
+ * `ratingsByTable` is for her private pages (the group sheet, "what they wrote"), not for the stage.
+ */
+export interface ClassNeedsRatingStage {
+	/** The rating part the first-set numbers are about: 1, or 2 from the improve part on. */
+	round: number;
+	/** Seated students: who is expected to rate. */
+	studentUids: string[];
+	/** Who finished their first set of this round. */
+	doneUids: string[];
+	/** The fewest ratings any proposal in play has. */
+	fewestRatings: number;
+	/** tableId -> ratings of the group's current text. Only proposals in play. */
+	ratingsByTable: Record<string, number>;
+	/** Students who gave one and the same face to five proposals or more. A number, no names. */
+	sameFace: number;
+	/** From the improve part on: groups whose proposal the class rated, and how many of them sent a new text. */
+	improving?: { groups: number; sentNew: number };
 }
 
 export interface ClassNeedsOk {
@@ -113,6 +148,18 @@ export interface ClassNeedsRefused {
 	reason: NeedsRefusal;
 }
 export type ClassNeedsResponse = ClassNeedsOk | ClassNeedsRefused;
+
+/** Games that rate: what the entry check said of the text just sent ('ok' | 'returned' | 'unchecked'). */
+export interface ClassNeedsSendOk extends ClassNeedsOk {
+	entry?: string;
+}
+
+/** A set was asked for. `dealt` 0: the hand still holds a proposal without a face, or none is left. */
+export interface ClassNeedsSetOk extends ClassNeedsOk {
+	dealt: number;
+	left: number;
+}
+export type ClassNeedsSetResponse = ClassNeedsSetOk | ClassNeedsRefused;
 
 export interface ClassNeedsCheckOk extends ClassNeedsOk {
 	coverage: Coverage;
