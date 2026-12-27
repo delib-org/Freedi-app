@@ -60,7 +60,10 @@ export const RateFaces: m.Component<RateFacesAttrs> = {
 					);
 				}),
 			),
-			m('.rate-faces__scale', { 'aria-hidden': 'true' }, [m('span', MINUS), m('span', '+1')]),
+			m('.rate-faces__scale', { 'aria-hidden': 'true' }, [
+				m('span', { dir: 'ltr' }, MINUS),
+				m('span', { dir: 'ltr' }, '+1'),
+			]),
 		]);
 	},
 };
