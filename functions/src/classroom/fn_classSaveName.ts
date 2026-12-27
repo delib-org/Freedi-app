@@ -83,7 +83,8 @@ async function isUsedInLesson(
 }
 
 /** The caller's own subscription may take `key`: it has no name, or the teacher asked for one. */
-function mayName(sub: StatementSubscription, key: string): void {
+function mayName(sub: StatementSubscription | undefined, key: string): void {
+	if (!sub) throw new ClassroomError('not-found', 'Join the lesson first');
 	if (sub.role === Role.banned) {
 		throw new ClassroomError('permission-denied', 'You cannot join this lesson');
 	}
@@ -103,16 +104,17 @@ export async function saveName(
 	const name = cleanName(req?.name);
 	const key = tableAssignmentNameKey(name);
 	assertLessonNotEnded(await loadMain(firestore, mainId));
+	const ownRef = subscriptionRef(firestore, mainId, uid);
+	// Before the look at the class: nobody else may learn which names are in the lesson.
+	mayName((await ownRef.get()).data() as StatementSubscription | undefined, key);
 	if (await isUsedInLesson(firestore, mainId, uid, key)) throw nameTaken();
 
-	const ownRef = subscriptionRef(firestore, mainId, uid);
 	const claimRef = firestore
 		.collection(CLASS_NAME_CLAIMS_COLLECTION)
 		.doc(`${mainId}--${encodeURIComponent(key)}`);
 	await firestore.runTransaction(async (tx) => {
 		const [own, claim] = await Promise.all([tx.get(ownRef), tx.get(claimRef)]);
-		if (!own.exists) throw new ClassroomError('not-found', 'Join the lesson first');
-		mayName(own.data() as StatementSubscription, key);
+		mayName(own.data() as StatementSubscription | undefined, key);
 		const holderId = (claim.data() as { uid?: string } | undefined)?.uid;
 		if (holderId && holderId !== uid) {
 			const holder = (await tx.get(subscriptionRef(firestore, mainId, holderId))).data() as

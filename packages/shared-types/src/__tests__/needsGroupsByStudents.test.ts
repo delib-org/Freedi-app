@@ -5,6 +5,7 @@ import {
 	NEEDS_DEFAULT_RULES,
 	WORK_STATUS,
 	buildNeedsPlan,
+	groupsAreClosed,
 	needsRulesOf,
 	opensGroups,
 	seatsLatecomers,
@@ -56,7 +57,9 @@ describe('who divides the class', () => {
 			newId: () => `id${++id}`,
 		});
 		if (!built) throw new Error('no lesson');
-		expect(snapshotFromLesson(built.main, [...built.questions, ...built.paragraphs]).settings.groupsBy).toBe('students');
+		expect(
+			snapshotFromLesson(built.main, [...built.questions, ...built.paragraphs]).settings.groupsBy,
+		).toBe('students');
 	});
 
 	it('calls nobody late while the students still open groups', () => {
@@ -83,6 +86,12 @@ describe('who divides the class', () => {
 	it('is late at the dividing step once a group sent its proposal', () => {
 		const sent: ClassNeedsGame['sent'] = { 'm--1': { sentAt: 1, version: 1 } };
 		expect(seatsLatecomers(at('seating', { sent }))).toBe(true);
+	});
+
+	it('is late at the dividing step once a group took the pen, with nothing sent', () => {
+		expect(seatsLatecomers(at('seating', { groupsWrote: true }))).toBe(true);
+		expect(groupsAreClosed({ groupsWrote: true })).toBe(true);
+		expect(groupsAreClosed({})).toBe(false);
 	});
 
 	it('leaves a game the computer divides as it was', () => {

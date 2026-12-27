@@ -163,6 +163,8 @@ export const ClassNeedsGameSchema = object({
 	mix: optional(GameMixSchema),
 	/** tableId -> when and which version was sent. No text. */
 	sent: optional(record(string(), GameSentSchema)),
+	/** Students opened the groups, and one of them took the pen: nobody opens, joins or leaves now. */
+	groupsWrote: optional(boolean()),
 	/** Present only while the class is at Results. */
 	results: optional(NeedsResultsSchema),
 	startedAt: number(),

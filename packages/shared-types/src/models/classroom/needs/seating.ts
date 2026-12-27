@@ -127,18 +127,30 @@ const NOT_LATE_AT: readonly string[] = ['waiting', 'opening', 'results'];
 export const GROUP_CODE_LENGTH = 4;
 export const GROUP_CODE_PATTERN = /^\d{4}$/;
 
-type Seating = Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'groups' | 'sent' | 'work'>;
+type Seating = Pick<
+	ClassNeedsGame,
+	'plan' | 'stepIndex' | 'groups' | 'sent' | 'groupsWrote' | 'work'
+>;
+
+/** Who sits where is part of what a group writes: from the first pen on, the groups are closed. */
+export function groupsAreClosed({
+	sent,
+	groupsWrote,
+}: Pick<Seating, 'sent' | 'groupsWrote'>): boolean {
+	return groupsWrote === true || Object.keys(sent ?? {}).length > 0;
+}
 
 /**
  * Students who open groups are not late while they still do: up to the step that divides the
- * class (unless groups already sent proposals), and while the server closes that step.
+ * class (unless a group already began to write), and while the server closes that step.
  */
-function stillOpening({ plan, stepIndex, sent, work }: Seating, seating: number): boolean {
+function stillOpening(game: Seating, seating: number): boolean {
+	const { plan, stepIndex, work } = game;
 	if (!opensGroups(plan)) return false;
 	const isClosing =
 		work?.status === WORK_STATUS.running && Boolean(work.closesSteps?.includes(seating));
 
-	return isClosing || (stepIndex <= seating && Object.keys(sent ?? {}).length === 0);
+	return isClosing || (stepIndex <= seating && !groupsAreClosed(game));
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 	Role,
 	campOf,
 	classSideId,
+	groupsAreClosed,
 	seatsLatecomers,
 	textBody,
 } from '@freedi/shared-types';
@@ -451,6 +452,24 @@ describe('the end of the dividing step', () => {
 		const [first] = world.tables();
 		expect(await world.leave(first.memberUids[0])).toEqual(ok);
 		expect(await world.joinBy(first.memberUids[0], first.groupCode)).toEqual(ok);
+	});
+
+	it('tells the phones the groups are closed when the class comes back after a pen was taken', async () => {
+		const world = await new OpenWorld(6).dividing();
+		await end(world);
+		world.enter('groupProposal', 0, T0);
+		const [first] = world.tables();
+		const [writer] = first.memberUids;
+		expect(await world.student(writer, { action: 'claimPen', tableId: first.tableId })).toEqual(ok);
+		expect(await world.goTo('tables')).toEqual(ok);
+		expect(world.game().sent).toBeUndefined();
+		expect(await world.leave(writer)).toEqual(refused('groups-write'));
+		expect(groupsAreClosed(world.game())).toBe(true);
+		// Someone who comes in now is seated as a latecomer, not offered a group that refuses.
+		world.join('u7', 50);
+		expect(seatsLatecomers(world.game())).toBe(true);
+		expect(await world.student('u7', { action: 'lateJoin', side: 50 })).toEqual(ok);
+		expect(world.tableOf('u7')).toBeDefined();
 	});
 
 	it('dissolves nothing once a group has written', async () => {

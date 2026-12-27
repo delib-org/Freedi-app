@@ -128,6 +128,14 @@ describe('classSaveName', () => {
 		await expect(save(fake, 's0', 'Noa')).resolves.toEqual({ name: 'Noa' });
 	});
 
+	it('never tells a stranger, or a student who has a name, which names are taken', async () => {
+		const fake = seed();
+		join(fake, 's0', 'Noa');
+		join(fake, 's1', 'Dan');
+		await expect(save(fake, 'stranger', 'Noa')).rejects.toMatchObject({ code: 'not-found' });
+		await expectRefusal(save(fake, 's1', 'Noa'), 'name-already-set');
+	});
+
 	it('refuses a stranger, an empty or endless name and an ended lesson', async () => {
 		const fake = seed();
 		join(fake, 's0');

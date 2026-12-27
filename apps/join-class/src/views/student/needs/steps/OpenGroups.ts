@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { GROUP_CODE_LENGTH, GROUP_CODE_PATTERN } from '@freedi/shared-types';
+import { GROUP_CODE_LENGTH, GROUP_CODE_PATTERN, groupsAreClosed } from '@freedi/shared-types';
 import type { ClassNeedsGame, GameGroup, Statement } from '@freedi/shared-types';
 import '@/styles/needs/open-groups.scss';
 import { classState } from '@/lib/classroom/classState';
@@ -130,8 +130,7 @@ function myGroup({ main, game, roster }: OpenGroupsAttrs, group: GameGroup): m.C
 	const count = table ? members.length : group.size;
 	const max = game.plan.rules.tableSize;
 	const isFull = count >= max;
-	// A group that sent its proposal is closed, and so is every other.
-	const isClosed = Object.keys(game.sent ?? {}).length > 0;
+	const isClosed = groupsAreClosed(game);
 
 	return m(
 		NeedsFrame,

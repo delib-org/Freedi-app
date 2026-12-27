@@ -4,6 +4,7 @@ import {
 	NEEDS_PEN_IDLE_MS,
 	NEEDS_REFUSAL,
 	nextWriter,
+	opensGroups,
 	partElapsed,
 	penLeftMs,
 	remaining,
@@ -16,6 +17,7 @@ import type {
 } from '@freedi/shared-types';
 import { tableRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { needsGameRef } from '../engine/gameRef';
 import { proposalRef } from '../proposals/proposalStore';
 import { readGame } from '../seats/seatStore';
 import { assertMember, whyNotWriting } from './groupAtWork';
@@ -122,6 +124,10 @@ export function claimPen(
 			return { ok: false, reason: NEEDS_REFUSAL.penTaken };
 		}
 		givePenTo(tx, firestore, { game, table, uid, now });
+		// Phones cannot read the other groups' pens, so the game tells them the groups are closed.
+		if (opensGroups(game.plan) && !game.groupsWrote) {
+			tx.update(needsGameRef(firestore, mainId), { groupsWrote: true, updatedAt: now });
+		}
 
 		return { ok: true, seq: game.seq };
 	});
