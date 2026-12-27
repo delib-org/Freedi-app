@@ -4,6 +4,8 @@
 const doors: Record<string, string> = {
 	'front.code.label': 'اكتبوا رمز الصف',
 	'door.code.enter': 'دخول',
+	'front.back': 'العودة إلى اللعبة',
+	'front.back.over': 'انتهت تلك اللعبة.',
 	'login.title': 'دخول المعلّمين',
 	'login.tagline': 'سجّل الدخول عبر Google لتجهيز ألعاب لصفّك والعثور عليها على أي حاسوب.',
 	'login.google': 'المتابعة باستخدام Google',

@@ -6,6 +6,7 @@ import { createLatestSaver } from '@/lib/needs/latestSaver';
 import type { LatestSaver, SaveStatus } from '@/lib/needs/latestSaver';
 import { myNeedId, myPicks, watchMyChoice, watchMyNeed } from '@/lib/needs/myDocs';
 import type { Mine } from '@/lib/needs/myDocs';
+import { createUnsentAnswer } from '@/lib/needs/unsentAnswer';
 import { NeedsFrame } from '../NeedsFrame';
 import { PickList, pickHint } from '../pickList';
 import type { NeedsStepAttrs } from '../stepScreen';
@@ -16,6 +17,8 @@ import type { NeedsStepAttrs } from '../stepScreen';
  */
 
 const SAVE_PAUSE_MS = 400;
+
+const unsent = createUnsentAnswer<string[]>('joinClass.unsentPicks');
 
 interface PickState {
 	/** What the student picked on this screen, or null while it shows what is saved. */
@@ -54,7 +57,10 @@ export const PickThree: m.Component<NeedsStepAttrs, PickState> = {
 			choice: watchMyChoice(game.mainId),
 			need: watchMyNeed(game.mainId),
 			saver: createLatestSaver<string[]>({
-				save: (ranked) => saveMyPicks(game, ranked),
+				save: async (ranked) => {
+					await saveMyPicks(game, ranked);
+					unsent.drop(game.mainId, game.needsVersion, ranked);
+				},
 				pauseMs: SAVE_PAUSE_MS,
 				onStatus: (status) => {
 					state.status = status;
@@ -62,6 +68,11 @@ export const PickThree: m.Component<NeedsStepAttrs, PickState> = {
 				},
 			}),
 		});
+		const kept = unsent.read(game.mainId, game.needsVersion);
+		if (kept && isPickOpen(game)) {
+			state.ranked = kept;
+			state.saver.change(kept);
+		}
 	},
 	onremove({ state }) {
 		state.saver.close();
@@ -83,6 +94,7 @@ export const PickThree: m.Component<NeedsStepAttrs, PickState> = {
 				disabled: !isPickOpen(game) || state.choice.value === undefined,
 				onChange: (next) => {
 					state.ranked = next;
+					unsent.keep(game.mainId, game.needsVersion, next);
 					state.saver.change(next);
 				},
 			}),
