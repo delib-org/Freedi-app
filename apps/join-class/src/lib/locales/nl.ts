@@ -326,6 +326,9 @@ const nl: Record<string, string> = {
 	'app.update': 'Er is een nieuwe versie',
 	'app.refresh': 'Vernieuwen',
 	'app.refreshing': 'Vernieuwen…',
+	'opening.name_group': 'Schrijf je naam en kom bij de groep',
+	'opening.name_elsewhere':
+		'Al op een andere pagina in het spel? Ga daarheen terug en typ daar de groepscode',
 };
 
 export default nl;

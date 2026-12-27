@@ -47,18 +47,36 @@ export function dealClass(
 	}));
 }
 
-function freeName(tables: readonly ClassTable[], rng: Rng): number {
+export function freeName(tables: readonly ClassTable[], rng: Rng): number {
 	const taken = new Set(tables.map((table) => table.nameIndex));
 	const free = allNames().filter((name) => !taken.has(name));
 
 	return shuffled(free.length > 0 ? free : allNames(), rng)[0];
 }
 
+const nextNumber = (tables: readonly ClassTable[]): number =>
+	Math.max(0, ...tables.map((table) => table.n)) + 1;
+
+/** A dealt table, after the tables that are there. */
+export function renumbered(
+	table: ClassTable,
+	tables: readonly ClassTable[],
+	nameIndex: number,
+	mainId: string,
+): ClassTable {
+	const n = nextNumber(tables);
+
+	return { ...table, n, tableId: classTableId(mainId, n), nameIndex };
+}
+
 /** A table for someone who fits in no group: one that everybody left, else a new one. */
-function openTable(tables: readonly ClassTable[], { mainId, now, rng }: SeatContext): ClassTable {
+export function openTable(
+	tables: readonly ClassTable[],
+	{ mainId, now, rng }: SeatContext,
+): ClassTable {
 	const empty = tables.find((table) => table.memberUids.length === 0);
 	if (empty) return empty;
-	const n = Math.max(0, ...tables.map((table) => table.n)) + 1;
+	const n = nextNumber(tables);
 
 	return { ...newTable(mainId, n, [], now), nameIndex: freeName(tables, rng) };
 }

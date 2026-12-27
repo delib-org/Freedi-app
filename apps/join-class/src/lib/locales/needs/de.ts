@@ -151,6 +151,25 @@ const words: Record<string, string> = {
 	'needs.results.why_theirs':
 		'Dieser Vorschlag hat gewonnen, weil er beim Vergleich der Klasse am häufigsten gewählt wurde und wichtigere Bedürfnisse mehr zählten. Die Zahl der beantworteten Bedürfnisse entscheidet nicht über den Sieg.',
 	'needs.results.yours_answers': 'Euer Vorschlag beantwortet {{n}} von {{total}} Bedürfnissen',
+	'needs.group.open': 'Gruppe eröffnen',
+	'needs.group.opening': 'Gruppe wird eröffnet',
+	'needs.group.join': 'Der Gruppe beitreten',
+	'needs.group.leave': 'Gruppe verlassen',
+	'needs.group.code': 'Gruppencode',
+	'needs.group.how':
+		'Eine Person eröffnet eine Gruppe. Die anderen scannen den Code von ihrem Handy.',
+	'needs.group.scan': 'Zum Beitreten: Kamera am Handy öffnen und auf den Code richten',
+	'needs.group.type_code': 'Scannen klappt nicht? Gruppencode eintippen',
+	'needs.group.leftover': 'Wer am Ende der Zeit noch keine Gruppe hat, kommt in eine',
+	'needs.group.show_code': 'Zeig den Code denen, die bei dir sitzen',
+	'needs.group.count': '{{n}} von {{max}} in der Gruppe',
+	'needs.group.alone': 'Noch ist niemand beigetreten',
+	'needs.group.is_full': 'Die Gruppe ist voll',
+	'needs.group.refused_full': 'Diese Gruppe ist voll. Tritt einer anderen bei oder eröffne eine',
+	'needs.group.refused_not_found':
+		'Keine Gruppe mit diesem Code gefunden. Prüfe ihn oder eröffne eine Gruppe',
+	'needs.group.refused_over': 'Die Gruppeneinteilung ist beendet',
+	'needs.group.qr_aria': 'QR-Code zum Beitreten in deine Gruppe',
 };
 
 export default words;

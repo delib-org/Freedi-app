@@ -140,6 +140,23 @@ const words: Record<string, string> = {
 	'needs.results.why_theirs':
 		'ההצעה ניצחה כי כשהכיתה השוותה בחרו בה יותר מכולן, וצרכים שחשובים יותר לכיתה נספרו יותר. מספר הצרכים שקיבלו מענה לא קובע מי מנצח.',
 	'needs.results.yours_answers': 'ההצעה שלכם עונה על {{n}} מתוך {{total}} צרכים',
+	'needs.group.open': 'פתיחת קבוצה',
+	'needs.group.opening': 'פותחים קבוצה',
+	'needs.group.join': 'הצטרפות לקבוצה',
+	'needs.group.leave': 'יציאה מהקבוצה',
+	'needs.group.code': 'קוד הקבוצה',
+	'needs.group.how': 'אחד מכם פותח קבוצה. האחרים סורקים את הקוד מהטלפון שלו.',
+	'needs.group.scan': 'כדי להצטרף: פותחים את המצלמה בטלפון ומכוונים אל הקוד',
+	'needs.group.type_code': 'לא מצליחים לסרוק? מקלידים את קוד הקבוצה',
+	'needs.group.leftover': 'מי שיישאר בלי קבוצה יצורף לקבוצה בסוף הזמן',
+	'needs.group.show_code': 'מראים את הקוד למי שיושב איתכם',
+	'needs.group.count': '{{n}} מתוך {{max}} בקבוצה',
+	'needs.group.alone': 'עוד אף אחד לא הצטרף',
+	'needs.group.is_full': 'הקבוצה מלאה',
+	'needs.group.refused_full': 'הקבוצה הזאת מלאה. מצטרפים לקבוצה אחרת או פותחים קבוצה',
+	'needs.group.refused_not_found': 'לא מצאנו קבוצה עם הקוד הזה. בדקו אותו, או פתחו קבוצה',
+	'needs.group.refused_over': 'החלוקה לקבוצות הסתיימה',
+	'needs.group.qr_aria': 'קוד QR להצטרפות לקבוצה',
 };
 
 export default words;

@@ -165,6 +165,17 @@ const words: Record<string, string> = {
 	'needs.stage.all_sent': 'Elke groep heeft een voorstel gestuurd',
 	'needs.stage.all_proposals': 'Voorstellen van alle groepen ({{n}})',
 	'needs.stage.not_checked': 'Dit voorstel is niet met de behoeften vergeleken',
+	'needs.stage.open_groups':
+		'Eén leerling opent een groep. De anderen scannen de code van die telefoon.',
+	'needs.stage.group_size': 'Maximaal {{n}} leerlingen per groep',
+	'needs.stage.none_count': '{{n}} nog zonder groep',
+	'needs.peek.tables.body_students':
+		'Aan elke tafel opent één leerling een groep en de anderen scannen de code. Wie overblijft, wordt aan het eind van de tijd ingedeeld.',
+	'needs.peek.side.body_students': 'Iedereen geeft alleen aan waar die staat.',
+	'needs.peek.back.tables_students':
+		'De groepen blijven, en je kunt opnieuw instappen en uitstappen.',
+	'needs.again.body_students':
+		'De computer verdeelt iedereen over nieuwe groepen. De groepen die de leerlingen openden vervallen.',
 };
 
 export default words;

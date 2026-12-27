@@ -167,6 +167,16 @@ const words: Record<string, string> = {
 	'needs.stage.all_sent': 'Todos los grupos enviaron una propuesta',
 	'needs.stage.all_proposals': 'Las propuestas de todos los grupos ({{n}})',
 	'needs.stage.not_checked': 'Esta propuesta no se comprobó con las necesidades',
+	'needs.stage.open_groups':
+		'Un estudiante abre un grupo. Los demás escanean el código desde su teléfono.',
+	'needs.stage.group_size': 'Hasta {{n}} estudiantes por grupo',
+	'needs.stage.none_count': '{{n}} todavía sin grupo',
+	'needs.peek.tables.body_students':
+		'En cada mesa un estudiante abre un grupo y los demás escanean el código. Quien quede fuera entra en uno cuando acabe el tiempo.',
+	'needs.peek.side.body_students': 'Cada quien marca a solas su posición.',
+	'needs.peek.back.tables_students': 'Los grupos se conservan, y se puede volver a entrar y salir.',
+	'needs.again.body_students':
+		'El ordenador repartirá a todos en grupos nuevos. Los grupos que abrieron los estudiantes se cancelarán.',
 };
 
 export default words;

@@ -322,6 +322,9 @@ const ar: Record<string, string> = {
 	'app.update': 'يتوفر إصدار جديد',
 	'app.refresh': 'تحديث',
 	'app.refreshing': 'جارٍ التحديث…',
+	'opening.name_group': 'اكتبوا اسمكم وانضموا إلى المجموعة',
+	'opening.name_elsewhere':
+		'دخلتم اللعبة من قبل في صفحة أخرى؟ ارجعوا إليها واكتبوا هناك رمز المجموعة',
 };
 
 export default ar;

@@ -328,6 +328,9 @@ const de: Record<string, string> = {
 	'app.update': 'Es gibt eine neue Version',
 	'app.refresh': 'Neu laden',
 	'app.refreshing': 'Wird neu geladen…',
+	'opening.name_group': 'Schreib deinen Namen und tritt der Gruppe bei',
+	'opening.name_elsewhere':
+		'Schon auf einer anderen Seite im Spiel? Geh dorthin zurück und tippe dort den Gruppencode ein',
 };
 
 export default de;

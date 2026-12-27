@@ -264,4 +264,21 @@ describe('join-class needs game rules', () => {
 		await denied(updateDoc(mine(S2), { needsReadyAt: T0 }));
 		await assertSucceeds(updateDoc(mine(S1), { needsReadyAt: T0 }));
 	});
+
+	// Groups the students open: the four digits that let a phone in (classTables.groupCode).
+	it('shows a group code to its members and the teacher only, and to no query for it', async () => {
+		await seed(env, (db) => updateDoc(doc(db, 'classTables', TABLE), { groupCode: '4821' }));
+		for (const uid of [S1, S2, TEACHER]) {
+			const snap = await assertSucceeds(getDoc(doc(as(uid), 'classTables', TABLE)));
+			assert.equal(snap.data().groupCode, '4821');
+		}
+		for (const uid of [S3, BANNED, OUTSIDER]) {
+			await denied(getDoc(doc(as(uid), 'classTables', TABLE)));
+			const tables = collection(as(uid), 'classTables');
+			await denied(getDocs(query(tables, where('groupCode', '==', '4821'))));
+			await denied(getDocs(query(tables, where('mainId', '==', MAIN))));
+		}
+		await denied(updateDoc(doc(as(S3), 'classTables', TABLE), { memberUids: [S1, S2, S3] }));
+		await denied(updateDoc(doc(as(S1), 'classTables', TABLE), { groupCode: '0000' }));
+	});
 });

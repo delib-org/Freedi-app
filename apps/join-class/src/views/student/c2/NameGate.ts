@@ -45,11 +45,14 @@ export async function submitName(state: NameFormState, mainId: string): Promise<
 	m.redraw();
 }
 
-function instructionOf(state: NameFormState, rename: boolean): string {
+const hasGroupLink = (): boolean =>
+	typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('group');
+
+function instructionOf(state: NameFormState, rename: boolean, invited: boolean): string {
 	if (rename) return t('opening.name_prompt_rename');
 	if (state.known) return t('opening.name_prompt.confirm', { name: isolate(state.known) });
 
-	return t('opening.name_prompt');
+	return t(invited ? 'opening.name_group' : 'opening.name_prompt');
 }
 
 /** The button says "yes" while the field still holds the name the phone remembered. */
@@ -63,11 +66,14 @@ function saveLabelOf(state: NameFormState): string {
 
 /** `rename`: the teacher asked for a new name, so the screen says so. */
 export function nameForm(state: NameFormState, mainId: string, rename = false): m.Children {
+	// Came in through a group's QR (/m/:mid?group=): the name comes first, then the group.
+	const invited = !rename && hasGroupLink();
+
 	return m(
 		StudentFrame,
 		{
 			headerLine: '',
-			instruction: instructionOf(state, rename),
+			instruction: instructionOf(state, rename, invited),
 		},
 		[
 			m(
@@ -111,6 +117,8 @@ export function nameForm(state: NameFormState, mainId: string, rename = false): 
 						'p.name-entry__hint',
 						t(state.known && !rename ? 'opening.name_hint.confirm' : 'opening.name_hint'),
 					),
+					// A camera opens its own browser: whoever is already in should type the code there.
+					invited ? m('p.name-entry__hint', t('opening.name_elsewhere')) : null,
 					state.failed
 						? m('p.name-entry__error', { role: 'alert' }, t('opening.name_failed'))
 						: null,

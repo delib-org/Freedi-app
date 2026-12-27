@@ -10,9 +10,10 @@ import { t } from '@/lib/i18n';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt, stepAt } from '@/lib/needs/gameState';
 import { byPriority } from '@/lib/needs/priority';
-import { groupName, membersOf } from '@/lib/needs/groups';
+import { groupName, membersOf, showsGroupNumber } from '@/lib/needs/groups';
 import { roundView } from '@/lib/needs/speakerView';
 import { questionLine } from './groupQuestion';
+import { isOpeningGroups, noGroupYet, openGroupsHeading } from './openGroupsStage';
 import type { StageAttrs } from './stages';
 
 /**
@@ -53,8 +54,19 @@ function groupCard(
 			[
 				m('span.needs-groups__title', [
 					m('span.needs-groups__name', groupName(table.nameIndex ?? 0)),
-					m('span.needs-groups__table', t('table.number', { n: table.n })),
+					showsGroupNumber(game)
+						? m('span.needs-groups__table', t('table.number', { n: table.n }))
+						: null,
 				]),
+				isOpeningGroups(game)
+					? m(
+							'span.needs-groups__count',
+							t('needs.group.count', {
+								n: table.memberUids.length,
+								max: game.plan.rules.tableSize,
+							}),
+						)
+					: null,
 				m(
 					'span.needs-groups__members',
 					membersOf(table, classState.roster).map(({ uid, name }) =>
@@ -117,11 +129,13 @@ function heading({ game }: StageAttrs): m.Children {
 	]);
 }
 
-function unseated(): m.Children {
-	if (!classState.rosterLoaded) return null;
+function unseated(game: ClassNeedsGame): m.Children {
+	const isOpening = isOpeningGroups(game);
+	if (!classState.rosterLoaded) return isOpening ? noGroupYet(null) : null;
 	const names = unplacedStudents(rosterStudents(classState.roster), classState.tables).map(
 		({ name }) => name,
 	);
+	if (isOpening) return noGroupYet(names.length);
 	if (names.length === 0) return null;
 
 	return m('p.needs-line.needs-groups__none', { 'data-testid': 'needs-unseated' }, [
@@ -144,19 +158,20 @@ export const GroupsStage: m.Component<StageAttrs, GroupsState> = {
 	view({ attrs }) {
 		const { game, onGroup } = attrs;
 		const tables = classState.tables.filter((table) => table.memberUids.length > 0);
-		if (tables.length === 0) {
+		const isOpening = isOpeningGroups(game);
+		if (tables.length === 0 && !isOpening) {
 			return m('p.needs-big', { role: 'status' }, t('needs.group.dealing'));
 		}
 
 		return [
-			heading(attrs),
+			isOpening ? openGroupsHeading(game) : heading(attrs),
 			priorities(game),
 			m(
 				'ul.needs-groups',
 				{ 'data-testid': 'needs-groups' },
 				tables.map((table) => groupCard(game, table, onGroup)),
 			),
-			unseated(),
+			unseated(game),
 		];
 	},
 };

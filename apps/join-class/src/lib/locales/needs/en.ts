@@ -146,6 +146,24 @@ const words: Record<string, string> = {
 	'needs.results.why_theirs':
 		'This proposal won because when the class compared it was chosen the most, and needs that matter more to the class counted for more. The number of needs answered does not decide the winner.',
 	'needs.results.yours_answers': 'Your proposal answers {{n}} of {{total}} needs',
+	'needs.group.open': 'Open a group',
+	'needs.group.opening': 'Opening a group',
+	'needs.group.join': 'Join the group',
+	'needs.group.leave': 'Leave the group',
+	'needs.group.code': 'Group code',
+	'needs.group.how': 'One of you opens a group. The others scan the code from that phone.',
+	'needs.group.scan': "To join: open the phone's camera and point it at the code",
+	'needs.group.type_code': "Can't scan? Type the group code",
+	'needs.group.leftover': 'Anyone still without a group will be added to one when the time ends',
+	'needs.group.show_code': 'Show the code to the people sitting with you',
+	'needs.group.count': '{{n}} of {{max}} in the group',
+	'needs.group.alone': 'Nobody has joined yet',
+	'needs.group.is_full': 'The group is full',
+	'needs.group.refused_full': 'This group is full. Join another group or open one',
+	'needs.group.refused_not_found':
+		"We didn't find a group with this code. Check it, or open a group",
+	'needs.group.refused_over': 'Dividing into groups has ended',
+	'needs.group.qr_aria': 'QR code to join your group',
 };
 
 export default words;

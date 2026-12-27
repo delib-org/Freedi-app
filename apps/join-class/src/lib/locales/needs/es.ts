@@ -147,6 +147,24 @@ const words: Record<string, string> = {
 	'needs.results.why_theirs':
 		'Esta propuesta ganó porque, cuando la clase comparó, fue la más elegida, y las necesidades más importantes para la clase contaron más. El número de necesidades respondidas no decide quién gana.',
 	'needs.results.yours_answers': 'Su propuesta responde a {{n}} de {{total}} necesidades',
+	'needs.group.open': 'Abrir un grupo',
+	'needs.group.opening': 'Abriendo un grupo',
+	'needs.group.join': 'Unirme al grupo',
+	'needs.group.leave': 'Salir del grupo',
+	'needs.group.code': 'Código del grupo',
+	'needs.group.how': 'Una persona abre un grupo. Las demás escanean el código desde su teléfono.',
+	'needs.group.scan': 'Para unirte: abre la cámara del teléfono y apunta al código',
+	'needs.group.type_code': '¿No puedes escanear? Escribe el código del grupo',
+	'needs.group.leftover': 'Quien siga sin grupo entrará en uno cuando acabe el tiempo',
+	'needs.group.show_code': 'Enseña el código a quienes se sientan contigo',
+	'needs.group.count': '{{n}} de {{max}} en el grupo',
+	'needs.group.alone': 'Todavía no se ha unido nadie',
+	'needs.group.is_full': 'El grupo está completo',
+	'needs.group.refused_full': 'Este grupo está completo. Únete a otro o abre uno',
+	'needs.group.refused_not_found':
+		'No encontramos un grupo con este código. Revísalo o abre un grupo',
+	'needs.group.refused_over': 'Ya terminó la formación de grupos',
+	'needs.group.qr_aria': 'Código QR para unirse a tu grupo',
 };
 
 export default words;

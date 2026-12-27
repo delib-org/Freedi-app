@@ -140,6 +140,8 @@ export const RATE_BUDGETS = {
 	// The needs game: the teacher's presses, and one nudge per part that ends.
 	classNeedsTeacher: classBudget('classNeedsTeacher', 600),
 	classNeedsStudent: classBudget('classNeedsStudent', 600),
+	// Tries at a group's four digits, per uid + game. Fail closed: it is what slows a walk of them.
+	classNeedsJoinGroup: { ...classBudget('classNeedsJoinGroup', 30), failClosed: true },
 	// The teacher's screen asks every few seconds while the class picks.
 	classNeedsStage: classBudget('classNeedsStage', 1200),
 } as const;

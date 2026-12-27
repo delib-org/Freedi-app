@@ -153,6 +153,14 @@ const words: Record<string, string> = {
 	'needs.stage.all_sent': 'כל הקבוצות שלחו הצעה',
 	'needs.stage.all_proposals': 'ההצעות של כל הקבוצות ({{n}})',
 	'needs.stage.not_checked': 'ההצעה הזאת לא נבדקה מול הצרכים',
+	'needs.stage.open_groups': 'תלמיד אחד פותח קבוצה. האחרים סורקים את הקוד מהטלפון שלו.',
+	'needs.stage.group_size': 'עד {{n}} תלמידים בקבוצה',
+	'needs.stage.none_count': '{{n}} עוד בלי קבוצה',
+	'needs.peek.tables.body_students':
+		'תלמיד אחד בכל שולחן פותח קבוצה והאחרים סורקים את הקוד. מי שנשאר מצורף בסוף הזמן.',
+	'needs.peek.side.body_students': 'כל אחד מסמן לבד איפה הוא עומד.',
+	'needs.peek.back.tables_students': 'הקבוצות נשמרות, ואפשר שוב להצטרף ולצאת.',
+	'needs.again.body_students': 'המחשב יחלק את כולם לקבוצות חדשות. הקבוצות שהתלמידים פתחו יתבטלו.',
 };
 
 export default words;

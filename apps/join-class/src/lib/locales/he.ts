@@ -321,6 +321,8 @@ const he: Record<string, string> = {
 	'app.update': 'יש גרסה חדשה',
 	'app.refresh': 'רענון',
 	'app.refreshing': 'מרעננים…',
+	'opening.name_group': 'כותבים שם ומצטרפים לקבוצה',
+	'opening.name_elsewhere': 'כבר נכנסתם למשחק בדף אחר? חזרו אליו והקלידו שם את קוד הקבוצה',
 };
 
 export default he;

@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { opensGroups } from '@freedi/shared-types';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { watchTableRoster } from '../../c2/rosterWatch';
@@ -6,6 +7,7 @@ import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { NeedsFrame } from '../NeedsFrame';
 import { groupCard } from '../groupCard';
 import type { NeedsStepAttrs } from '../stepScreen';
+import { OpenGroups } from './OpenGroups';
 
 /** Step 4 (S4): the group's name, its table and who sits there. The student gets up and walks. */
 
@@ -37,8 +39,9 @@ export const Group: m.Component<NeedsStepAttrs, GroupState> = {
 		state.roster.stop();
 		clearTimeout(state.timer);
 	},
-	view({ attrs: { game }, state }) {
+	view({ attrs: { main, game }, state }) {
 		state.roster.sync(classState.mySubscription?.tableId);
+		if (opensGroups(game.plan)) return m(OpenGroups, { main, game, roster: state.roster });
 		const card = groupCard(game, state.roster, 'needs.group.mine');
 
 		return m(

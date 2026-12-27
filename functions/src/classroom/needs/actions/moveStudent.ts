@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_GAME_STATUS, NEEDS_REFUSAL, Role } from '@freedi/shared-types';
+import { NEEDS_GAME_STATUS, NEEDS_REFUSAL, Role, opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsResponse, ClassTable, StatementSubscription } from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
@@ -9,7 +9,7 @@ import { seatAt } from '../seats/seatPlan';
 import { readSeats, writeSeats } from '../seats/seatStore';
 
 /** Off the table, with the pen freed. The needs game has no presses that could move the table on. */
-function without(table: ClassTable, uid: string, now: number): ClassTable {
+export function without(table: ClassTable, uid: string, now: number): ClassTable {
 	const seatedAt = { ...table.seatedAt };
 	delete seatedAt[uid];
 
@@ -45,7 +45,11 @@ export async function moveStudent(
 
 				return table.memberUids.includes(uid) ? without(table, uid, now) : table;
 			});
-			writeSeats(tx, firestore, seats, next, now);
+			// While students open the groups, a group that empties is gone, and its code with it.
+			const isOpening =
+				opensGroups(game.plan) && game.plan.steps[game.stepIndex]?.type === 'seating';
+			const kept = isOpening ? next.filter(({ memberUids }) => memberUids.length > 0) : next;
+			writeSeats(tx, firestore, seats, kept, now);
 			tx.update(subRef, { tableId: toTableId, lastUpdate: now });
 		}
 

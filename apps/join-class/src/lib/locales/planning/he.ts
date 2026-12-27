@@ -130,6 +130,11 @@ const planning: Record<string, string> = {
 	'teacher.lesson.open_for': 'ממשיכים: קוד לתלמידי {{class}}',
 	'teacher.lesson.code_hint': 'במסך הבא יופיעו קוד ו־QR להצטרפות.',
 	'teacher.lesson.clock_hint': 'השעון מתחיל רק כשלוחצים „{{button}}”.',
+	'plan.rules.groups_by': 'איך מתחלקים לקבוצות',
+	'plan.rules.groups_by_computer': 'המחשב מחלק',
+	'plan.rules.groups_by_students': 'התלמידים פותחים קבוצות',
+	'plan.rules.groups_by_help':
+		'תלמיד אחד פותח קבוצה ומראה קוד QR, והאחרים סורקים. ייתכן שיהיו בקבוצה פחות דעות שונות.',
 };
 
 export default planning;

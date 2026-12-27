@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { GROUPS_BY } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { rulesShown } from '../planNeedsSettings';
 import { languageField } from '../PlanPartLook';
@@ -20,10 +21,12 @@ export function resetRulesLine(): void {
 }
 
 function facts(): string[] {
-	const { tableSize, proposalMaxWords, penSeconds, goalShare } = rulesShown();
+	const { tableSize, proposalMaxWords, penSeconds, goalShare, groupsBy } = rulesShown();
+	const divides = groupsBy === GROUPS_BY.students ? GROUPS_BY.students : GROUPS_BY.computer;
 
 	return [
 		t('needsEditor.rules.group', { n: tableSize }),
+		t(`plan.rules.groups_by_${divides}`),
 		t('needsEditor.rules.words', { n: proposalMaxWords ?? 0 }),
 		t('needsEditor.rules.pen', { time: penTimeLabel(penSeconds ?? 0) }),
 		t('needsEditor.rules.goal', { n: Math.round(goalShare * PERCENT) }),
