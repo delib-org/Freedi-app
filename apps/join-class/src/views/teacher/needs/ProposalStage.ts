@@ -88,7 +88,7 @@ function groupButton(
 function stillWriting({ groups, sent = {} }: ClassNeedsGame): m.Children {
 	if (groups.length === 0) return null;
 	const waited = groups
-		.filter(({ tableId }) => !(tableId in sent))
+		.filter(({ tableId, size }) => size > 0 && !(tableId in sent))
 		.map(({ tableId, nameIndex }) => ({
 			key: tableId,
 			name: groupName(nameIndex),

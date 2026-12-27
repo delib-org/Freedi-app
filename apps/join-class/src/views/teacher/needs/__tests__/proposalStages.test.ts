@@ -152,6 +152,13 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		classState.roster = [];
 	});
 
+	it('does not wait for a group that everyone left', () => {
+		const left = { ...GAME.groups[2], size: 0 };
+		stage(6, 1, { groups: [GAME.groups[0], GAME.groups[1], left] });
+		expect(said('needs-not-yet')).toBe('');
+		expect(mounted.root.textContent).toContain(t('needs.stage.all_sent'));
+	});
+
 	it('says who sits in a group wherever its name stands', () => {
 		classState.rosterLoaded = true;
 		classState.roster = ['dana', 'omer'].map(

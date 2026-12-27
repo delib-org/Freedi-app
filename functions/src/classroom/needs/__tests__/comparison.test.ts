@@ -313,3 +313,12 @@ it('the stage counts who compares and who is done, and nothing else', async () =
 	// A student who placed only some of their needs is still waited for.
 	expect(counted?.waitingUids).toContain('g1b');
 });
+
+it('the stage still waits for a seated student who got no proposals', async () => {
+	const world = await comparing(4);
+	const table = `classTables/${tableOf(1)}`;
+	world.fake.seed(table, { ...world.fake.read(table), memberUids: [...membersOf(1), 'newcomer'] });
+	const { comparing: counted } = await needsStage(world.firestore, TEACHER, { mainId: MAIN });
+	expect(counted).toMatchObject({ dealt: 12, done: 0 });
+	expect(counted?.waitingUids).toContain('newcomer');
+});
