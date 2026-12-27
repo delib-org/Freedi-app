@@ -8,6 +8,7 @@ import { groupProposals, proposalOf } from '@/lib/needs/groupProposals';
 import { byPriority } from '@/lib/needs/priority';
 import { classCoverage, percent } from '@/lib/needs/proposalView';
 import type { ClassCoverage } from '@/lib/needs/proposalView';
+import { memberNames, membersLine } from './groupMembers';
 import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
 
@@ -78,6 +79,7 @@ function groupButton(
 		[
 			groupName(nameIndex),
 			sent ? ` · ${t(hidden ? 'needs.stage.hidden' : 'needs.stage.group_sent')}` : null,
+			membersLine({ tableId }),
 		],
 	);
 }
@@ -87,7 +89,11 @@ function stillWriting({ groups, sent = {} }: ClassNeedsGame): m.Children {
 	if (groups.length === 0) return null;
 	const waited = groups
 		.filter(({ tableId }) => !(tableId in sent))
-		.map(({ tableId, nameIndex }) => ({ key: tableId, name: groupName(nameIndex) }));
+		.map(({ tableId, nameIndex }) => ({
+			key: tableId,
+			name: groupName(nameIndex),
+			detail: memberNames(tableId) || undefined,
+		}));
 
 	return m(StillWorking, { waited, doneKey: 'needs.stage.all_sent' });
 }

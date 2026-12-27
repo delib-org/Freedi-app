@@ -7,6 +7,7 @@ import { hasFailedWork } from '@/lib/needs/gameState';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { percent, sentText } from '@/lib/needs/proposalView';
 import { groupNames, talkNeedOf, topNeeds } from '@/lib/needs/resultsView';
+import { membersLine } from './groupMembers';
 import { meter } from './ProposalStage';
 import type { StageAttrs } from './stages';
 
@@ -23,7 +24,13 @@ function winner(game: ClassNeedsGame, { winnerIds }: NeedsResults): m.Vnode {
 		m('p.needs-winner__label', t('needs.results.winner')),
 		m('p.needs-winner__name', groupNames(game, winnerIds)),
 		winnerIds.map((tableId) =>
-			m('p.needs-winner__text', { key: tableId, dir: 'auto' }, sentText(proposalOf(tableId))),
+			m('.needs-winner__group', { key: tableId }, [
+				m('p.needs-winner__members', [
+					winnerIds.length > 1 ? `${groupNames(game, [tableId])}: ` : null,
+					membersLine({ tableId }),
+				]),
+				m('p.needs-winner__text', { dir: 'auto' }, sentText(proposalOf(tableId))),
+			]),
 		),
 	]);
 }
@@ -52,7 +59,15 @@ function champions(game: ClassNeedsGame, results: NeedsResults): m.Children {
 				m('li.needs-board__card', { key: needId }, [
 					m('span.needs-board__number', needId.slice(1)),
 					m('span.needs-board__text', { dir: 'auto' }, text),
-					m('strong.needs-champions__name', groupNames(game, results.champions[needId])),
+					m(
+						'span.needs-champions__groups',
+						results.champions[needId].map((tableId) =>
+							m('span.needs-champions__group', { key: tableId }, [
+								m('strong.needs-champions__name', groupNames(game, [tableId])),
+								membersLine({ tableId }),
+							]),
+						),
+					),
 				]),
 			),
 		),

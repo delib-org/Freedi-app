@@ -545,6 +545,12 @@ describe('the results', () => {
 		expect(find('result-place')!.textContent).toContain(t('needs.results.won'));
 	});
 
+	it('say who sits in my group beside its name', () => {
+		holds();
+		open({ results });
+		expect(find('result-members')!.textContent).toContain('Dana');
+	});
+
 	it('are the class’s alone for a student with no group', () => {
 		classState.mySubscription = null;
 		open({ results });

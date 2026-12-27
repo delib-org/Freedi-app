@@ -2,7 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
 import { textBody } from '@freedi/shared-types';
-import type { ClassGroupProposal, ClassNeedsGame, Statement } from '@freedi/shared-types';
+import type {
+	ClassGroupProposal,
+	ClassNeedsGame,
+	ClassTable,
+	Statement,
+} from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
@@ -145,6 +150,37 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		expect(said('needs-not-yet')).not.toContain('Name dana');
 		classState.rosterLoaded = false;
 		classState.roster = [];
+	});
+
+	it('says who sits in a group wherever its name stands', () => {
+		classState.rosterLoaded = true;
+		classState.roster = ['dana', 'omer'].map(
+			(uid) =>
+				({ userId: uid, user: { displayName: `Name ${uid}` } }) as unknown as RosterSubscription,
+		);
+		classState.tables = [
+			{ tableId: 't2', n: 2, nameIndex: 1, memberUids: ['omer', 'dana'] },
+		] as unknown as ClassTable[];
+		const members = 'Name omer, Name dana';
+		stage(6, 1);
+		expect(all('stage-group')[1].textContent).toContain(members);
+		mounted.unmount();
+		stage(8, 1, {
+			results: {
+				basis: 'comparison',
+				order: [],
+				winnerIds: ['t2'],
+				champions: { n1: ['t2'] },
+				goal: { share: 0.8, best: 0.75, reached: false },
+				computedAt: 1,
+				needsVersion: 1,
+			},
+		});
+		expect(said('stage-winner')).toContain(members);
+		expect(said('stage-champions')).toContain(members);
+		classState.rosterLoaded = false;
+		classState.roster = [];
+		classState.tables = [];
 	});
 
 	it('says when there is nothing to compare', () => {
