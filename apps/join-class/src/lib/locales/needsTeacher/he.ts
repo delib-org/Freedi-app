@@ -140,9 +140,7 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'שאלות שהתלמידים כתבו',
 	'needs.join.address': 'נכנסים לכתובת',
 	'needs.late.close': 'סגירת הקוד הגדול',
-	'needs.stage.not_yet': 'מחכים לצורך של:',
 	'needs.stage.all_wrote': 'כולם כתבו',
-	'needs.stage.not_picked': 'מחכים לבחירה של:',
 	'needs.stage.all_picked': 'כולם בחרו',
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
@@ -151,6 +149,8 @@ const words: Record<string, string> = {
 	'needs.waited.more': 'להציג עוד {{n}} שמות',
 	'needs.waited.phone': 'הטלפון עוד לא מוכן',
 	'needs.stage.all_compared': 'כולם סיימו להשוות',
+	'needs.stage.all_chose': 'כולם בחרו איפה הם עומדים',
+	'needs.stage.all_sent': 'כל הקבוצות שלחו הצעה',
 };
 
 export default words;

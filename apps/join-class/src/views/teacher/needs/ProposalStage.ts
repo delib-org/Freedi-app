@@ -8,6 +8,7 @@ import { groupProposals, proposalOf } from '@/lib/needs/groupProposals';
 import { byPriority } from '@/lib/needs/priority';
 import { classCoverage, percent } from '@/lib/needs/proposalView';
 import type { ClassCoverage } from '@/lib/needs/proposalView';
+import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
 
 /**
@@ -81,6 +82,16 @@ function groupButton(
 	);
 }
 
+/** The unit of this step is the group: who has not sent. */
+function stillWriting({ groups, sent = {} }: ClassNeedsGame): m.Children {
+	if (groups.length === 0) return null;
+	const waited = groups
+		.filter(({ tableId }) => !(tableId in sent))
+		.map(({ tableId, nameIndex }) => ({ key: tableId, name: groupName(nameIndex) }));
+
+	return m(StillWorking, { waited, doneKey: 'needs.stage.all_sent' });
+}
+
 export const ProposalStage: m.Component<StageAttrs> = {
 	view({ attrs: { game, onGroup } }) {
 		const coverage = classCoverage(groupProposals.all ?? [], game);
@@ -88,6 +99,7 @@ export const ProposalStage: m.Component<StageAttrs> = {
 		return [
 			m('p.needs-question.needs-question--small', t('needs.stage.one_proposal')),
 			m('.needs-split', [goalPanel(game, coverage), needRows(game, coverage)]),
+			stillWriting(game),
 			m(
 				'.needs-choices',
 				game.groups.map((group) => groupButton(group, game, onGroup)),

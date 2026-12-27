@@ -152,9 +152,7 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'Vragen die de leerlingen schreven',
 	'needs.join.address': 'Ga naar',
 	'needs.late.close': 'Grote code sluiten',
-	'needs.stage.not_yet': 'We wachten nog op:',
 	'needs.stage.all_wrote': 'Iedereen heeft geschreven',
-	'needs.stage.not_picked': 'We wachten nog op:',
 	'needs.stage.all_picked': 'Iedereen heeft gekozen',
 	'needs.more.language': 'Taal van de klas',
 	'needs.more.language_own': 'Elke leerling kiest zelf',
@@ -163,6 +161,8 @@ const words: Record<string, string> = {
 	'needs.waited.more': 'Nog {{n}} namen tonen',
 	'needs.waited.phone': 'telefoon nog niet klaar',
 	'needs.stage.all_compared': 'Iedereen is klaar met vergelijken',
+	'needs.stage.all_chose': 'Iedereen heeft gekozen',
+	'needs.stage.all_sent': 'Elke groep heeft een voorstel gestuurd',
 };
 
 export default words;

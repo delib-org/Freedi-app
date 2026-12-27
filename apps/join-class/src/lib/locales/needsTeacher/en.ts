@@ -148,9 +148,7 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'Questions the students wrote',
 	'needs.join.address': 'Go to',
 	'needs.late.close': 'Close the large code',
-	'needs.stage.not_yet': 'Still waiting for:',
 	'needs.stage.all_wrote': 'Everyone wrote',
-	'needs.stage.not_picked': 'Still waiting for:',
 	'needs.stage.all_picked': 'Everyone picked',
 	'needs.more.language': 'Class language',
 	'needs.more.language_own': 'Each student chooses',
@@ -159,6 +157,8 @@ const words: Record<string, string> = {
 	'needs.waited.more': 'Show {{n}} more names',
 	'needs.waited.phone': 'phone not ready yet',
 	'needs.stage.all_compared': 'Everyone finished comparing',
+	'needs.stage.all_chose': 'Everyone chose',
+	'needs.stage.all_sent': 'Every group sent a proposal',
 };
 
 export default words;
