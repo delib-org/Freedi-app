@@ -109,7 +109,10 @@ export const StepPeek: m.Component<StepPeekAttrs, StepPeekState> = {
 				m('h2.needs-peek__title#needs-peek-title', { tabindex: -1 }, t(stepNameKey(step.key))),
 				body ? m('p.needs-peek__body', t(body)) : null,
 				index < game.stepIndex
-					? m('p.needs-peek__note', t(backNoteKey(step.key, studentsOpen && !groupsAreClosed(game))))
+					? m(
+							'p.needs-peek__note',
+							t(backNoteKey(step.key, studentsOpen && !groupsAreClosed(game))),
+						)
 					: null,
 				m('.needs-peek__actions', [
 					here
