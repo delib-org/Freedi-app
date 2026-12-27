@@ -25,6 +25,7 @@ import {
 	snapshotShown,
 	stepKey,
 } from '../planNeedsSettings';
+import { renderClassSizeField } from './ClassSizeField';
 import { fitText } from './fitText';
 import { renderRulesLine } from './RulesLine';
 import { stepFrame } from './stepFrame';
@@ -241,6 +242,7 @@ export function renderTimesStep(): m.Children {
 			rows.map(barButton),
 		),
 		renderPanel(rowShown()),
+		renderClassSizeField(),
 		renderRulesLine(),
 	]);
 }

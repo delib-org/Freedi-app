@@ -105,6 +105,8 @@ export const ClassGameSettingsSchema = object({
 	/** Plain string, as on the lesson (strict-parse trap); read through `proposalLimitOf`. */
 	proposalLimit: optional(string()),
 	tableSize: optional(number()),
+	/** About how many students the teacher plans for. Only the start of what the form that opens a game asks. */
+	classSize: optional(number()),
 	allowOwnQuestions: optional(boolean()),
 	sideQuestion: optional(string()),
 	/** The lesson look ('game' | 'solid') new lessons start with. Plain string (strict-parse trap); read through `lessonLookOf`. */

@@ -2,7 +2,7 @@ import m from 'mithril';
 import { cleanExtraTitle, getRandomUID } from '@freedi/shared-types';
 import type { ClassGameSnapshot } from '@freedi/shared-types';
 import { startLesson } from '@/lib/lesson';
-import { DEFAULT_CLASS_SIZE, parseClassSize } from '@/lib/classroom/classSize';
+import { DEFAULT_CLASS_SIZE, parseClassSize, plannedClassSize } from '@/lib/classroom/classSize';
 import { writeClassSizeOnNewLesson } from '@/lib/classroom/classSizeApi';
 import { loadGameWithTitle } from '@/lib/classPlans';
 import type { Unsubscribe } from '@/lib/firebase';
@@ -51,6 +51,8 @@ interface FormState {
 	extraText: string;
 	/** What she typed for "how many students"; empty counts as the default. */
 	studentsText: string;
+	/** She changed the number herself: the one of the plan does not replace it. */
+	studentsSettled: boolean;
 	newMainId: string;
 	busy: boolean;
 	failure: StartFailure | null;
@@ -70,6 +72,7 @@ const closed = (): FormState => ({
 	classMissing: false,
 	extraText: '',
 	studentsText: '',
+	studentsSettled: false,
 	newMainId: '',
 	busy: false,
 	failure: null,
@@ -159,6 +162,9 @@ async function readGame(planId: string, gameId: string): Promise<void> {
 	const opened = form;
 	try {
 		opened.game = await loadGameWithTitle(planId, gameId);
+		if (opened.game && !opened.studentsSettled) {
+			opened.studentsText = String(plannedClassSize(opened.game.snapshot.settings));
+		}
 	} catch (err) {
 		captureException(err, { operation: 'classForm.readGame', planId, gameId });
 	} finally {
@@ -209,12 +215,13 @@ export function setExtraText(text: string): void {
 
 export function setStudentsText(text: string): void {
 	form.studentsText = text;
+	form.studentsSettled = true;
 }
 
 export const studentsCount = (): number => parseClassSize(form.studentsText);
 
 export function changeStudents(by: number): void {
-	form.studentsText = String(Math.max(1, studentsCount() + by));
+	setStudentsText(String(Math.max(1, studentsCount() + by)));
 }
 
 export function focusClassField(): void {

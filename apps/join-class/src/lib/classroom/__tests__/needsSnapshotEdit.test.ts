@@ -51,6 +51,11 @@ describe('setNeedsRules', () => {
 		expect(setNeedsRules(needsSnapshot(), { penSeconds: 0 }).settings.penSeconds).toBe(0);
 	});
 
+	it('keeps how many students the game is planned for, up to a sane number', () => {
+		expect(setNeedsRules(needsSnapshot(), { classSize: 28 }).settings.classSize).toBe(28);
+		expect(setNeedsRules(needsSnapshot(), { classSize: 5000 }).settings.classSize).toBe(500);
+	});
+
 	it('does not touch the input', () => {
 		const before = needsSnapshot();
 		setNeedsRules(before, { tableSize: 5 });

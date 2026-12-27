@@ -12,6 +12,7 @@ import type { NeedsRulesPatch, StepPatch } from '@/lib/classroom/needsSnapshotEd
  */
 
 export const RULES_KEY = 'needs:rules';
+export const CLASS_SIZE_KEY = 'needs:classSize';
 export const STEPS_KEY = 'needs:steps';
 export const stepKey = (key: string): string => `needs:step:${key}`;
 
@@ -29,6 +30,10 @@ export function rulesShown(): GameRules {
 
 export function commitRules(patch: NeedsRulesPatch): void {
 	runSave(RULES_KEY, 'save game rules', () => saveNeedsRules(patch));
+}
+
+export function commitClassSize(classSize: number): void {
+	runSave(CLASS_SIZE_KEY, 'save class size', () => saveNeedsRules({ classSize }));
 }
 
 export function commitStep(key: string, patch: StepPatch): void {

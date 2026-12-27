@@ -7,6 +7,7 @@ import {
 	needsRulesOf,
 } from '@freedi/shared-types';
 import type { ClassGameSnapshot } from '@freedi/shared-types';
+import { plannedClassSize } from './classSize';
 import { assertTextCap, cleaned } from './gameSnapshotEdit';
 
 /**
@@ -47,6 +48,8 @@ export interface NeedsRulesPatch {
 	/** Seconds one student holds the pen; 0 = no limit. */
 	penSeconds?: number;
 	goalShare?: number;
+	/** About how many students; not a rule of the game itself. */
+	classSize?: number;
 }
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -67,6 +70,8 @@ export function setNeedsRules(
 	}
 	if (patch.penSeconds !== undefined) next.penSeconds = patch.penSeconds;
 	if (patch.goalShare !== undefined) next.goalShare = clamp(patch.goalShare, MIN_GOAL_SHARE, 1);
+
+	if (patch.classSize !== undefined) next.classSize = plannedClassSize(patch);
 
 	// the clamps of the plan itself decide the rest: what is stored is what the game will run
 	const rules = needsRulesOf(next);
