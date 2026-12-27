@@ -115,4 +115,18 @@ export function classCoverage(
 	};
 }
 
+/**
+ * The needs the text a group sent answers, by the check of that text for these needs; null when
+ * it was never checked, which is not the same as answering none.
+ */
+export function answeredIds(
+	proposal: ClassGroupProposal | null | undefined,
+	{ needs, needsVersion }: NeedsOfGame,
+): string[] | null {
+	const { sent, check } = proposal ?? {};
+	if (!sent || check?.hash !== sent.hash || check.needsVersion !== needsVersion) return null;
+
+	return needs.filter((need) => answers(check.coverage, need)).map(({ needId }) => needId);
+}
+
 export const percent = (share: number): number => Math.round(share * 100);

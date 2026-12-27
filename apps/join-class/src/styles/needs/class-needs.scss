@@ -44,6 +44,16 @@
 		gap: 0;
 	}
 
+	&__detail {
+		font-weight: 400;
+	}
+
+	// The whole class, opened: it scrolls by itself and the stage stays where it is.
+	&__names--open {
+		max-block-size: 30dvh;
+		overflow-y: auto;
+	}
+
 	&--small li {
 		padding: 0;
 		background: none;

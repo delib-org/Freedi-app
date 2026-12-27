@@ -19,12 +19,15 @@ export interface WinningChoice {
 	text: string;
 	/** How much of the class's needs it answers, by their importance: the number of the big screen. */
 	percent: number;
+	/** Ids of the needs it answers; absent when not checked, or in an older game. */
+	answered?: string[];
 }
 
 /** What the class chose; empty without a comparison, or in a game older than `winners`. */
 export function winningChoices({ results }: Pick<ClassNeedsGame, 'results'>): WinningChoice[] {
-	return (results?.winners ?? []).map(({ tableId, body }) => ({
+	return (results?.winners ?? []).map(({ tableId, body, answered }) => ({
 		tableId,
+		answered,
 		text: wordsOf(body),
 		percent: percent(results?.order.find((one) => one.tableId === tableId)?.cover ?? 0),
 	}));

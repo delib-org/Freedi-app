@@ -8,6 +8,8 @@ import { groupProposals, proposalOf } from '@/lib/needs/groupProposals';
 import { byPriority } from '@/lib/needs/priority';
 import { classCoverage, percent } from '@/lib/needs/proposalView';
 import type { ClassCoverage } from '@/lib/needs/proposalView';
+import { memberNames, membersLine } from './groupMembers';
+import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
 
 /**
@@ -77,8 +79,23 @@ function groupButton(
 		[
 			groupName(nameIndex),
 			sent ? ` · ${t(hidden ? 'needs.stage.hidden' : 'needs.stage.group_sent')}` : null,
+			membersLine({ tableId }),
 		],
 	);
+}
+
+/** The unit of this step is the group: who has not sent. */
+function stillWriting({ groups, sent = {} }: ClassNeedsGame): m.Children {
+	if (groups.length === 0) return null;
+	const waited = groups
+		.filter(({ tableId, size }) => size > 0 && !(tableId in sent))
+		.map(({ tableId, nameIndex }) => ({
+			key: tableId,
+			name: groupName(nameIndex),
+			detail: memberNames(tableId) || undefined,
+		}));
+
+	return m(StillWorking, { waited, doneKey: 'needs.stage.all_sent' });
 }
 
 export const ProposalStage: m.Component<StageAttrs> = {
@@ -88,6 +105,7 @@ export const ProposalStage: m.Component<StageAttrs> = {
 		return [
 			m('p.needs-question.needs-question--small', t('needs.stage.one_proposal')),
 			m('.needs-split', [goalPanel(game, coverage), needRows(game, coverage)]),
+			stillWriting(game),
 			m(
 				'.needs-choices',
 				game.groups.map((group) => groupButton(group, game, onGroup)),

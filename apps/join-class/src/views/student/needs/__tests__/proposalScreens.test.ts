@@ -4,6 +4,7 @@ import m from 'mithril';
 import { NEEDS_PEN_IDLE_MS, classNeedId, textBody } from '@freedi/shared-types';
 import type { ClassNeed, ClassNeedsGame, ClassTable, Statement } from '@freedi/shared-types';
 
+const listened = vi.hoisted((): string[] => []);
 const world = vi.hoisted(() => ({
 	docs: {} as Record<string, Record<string, unknown> | undefined>,
 	listeners: {} as Record<string, () => void>,
@@ -19,6 +20,7 @@ vi.mock('@/lib/firebase', () => ({
 vi.mock('@/lib/resilientListeners', async (original) => ({
 	...(await original<typeof import('@/lib/resilientListeners')>()),
 	resilientOnSnapshot: (_kind: string, path: string, onNext: (snap: unknown) => void) => {
+		listened.push(path);
 		world.listeners[path] = () =>
 			onNext({ exists: () => Boolean(world.docs[path]), data: () => world.docs[path] });
 
@@ -50,7 +52,7 @@ import { CHECK_WAIT_MS } from '@/lib/needs/checkWait';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
-import { Compare } from '../steps/Compare';
+import { ASK_AGAIN_MS, Compare } from '../steps/Compare';
 import { OurProposal } from '../steps/OurProposal';
 import { Results } from '../steps/Results';
 
@@ -123,6 +125,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	world.docs = {};
 	world.listeners = {};
+	listened.length = 0;
 	world.updateDoc.mockReset().mockResolvedValue(undefined);
 	world.student.mockReset().mockResolvedValue({ ok: true, seq: 1 });
 	classState.mySubscription = { tableId: TABLE } as typeof classState.mySubscription;
@@ -594,6 +597,31 @@ describe('comparing', () => {
 	};
 	const saved = (): unknown => world.updateDoc.mock.lastCall?.[1];
 
+	it('asks again for its set when the class places and none came, a few times only', async () => {
+		show(COMPARE_STEP, 1);
+		mounted = mountSmoke(() => m(Compare, { main, game }));
+		const listens = (): number => listened.filter((path) => path === SET).length;
+		expect(listens()).toBe(1);
+		await pass(ASK_AGAIN_MS[0]);
+		expect(listens()).toBe(2);
+		await pass(ASK_AGAIN_MS[1]);
+		await pass(ASK_AGAIN_MS[2]);
+		await pass(120_000);
+		expect(listens()).toBe(1 + ASK_AGAIN_MS.length);
+	});
+
+	it('does not ask again while the server still hands out, or once the set is here', async () => {
+		show(COMPARE_STEP, 0);
+		mounted = mountSmoke(() => m(Compare, { main, game }));
+		await pass(60_000);
+		expect(listened.filter((path) => path === SET)).toHaveLength(1);
+		show(COMPARE_STEP, 1);
+		arrives(SET, set);
+		await pass(60_000);
+		expect(listened.filter((path) => path === SET)).toHaveLength(1);
+		expect(find('compare-wait')).toBeNull();
+	});
+
 	it('waits for the deal, and says when there is nothing to compare', () => {
 		open(0);
 		arrives(SET, set);
@@ -708,9 +736,26 @@ describe('the results', () => {
 		expect(find('result-class')!.textContent).toContain('Need 4');
 	});
 
+	it('tell the winners why they won, and no other group', () => {
+		const winners = [{ tableId: TABLE, body: textBody('Ours'), answered: ['n1', 'n3'] }];
+		open({ results: { ...results, winnerIds: [TABLE], winners } });
+		expect(find('winner-reason')!.textContent).toContain(
+			t('needs.results.yours_answers', { n: 2, total: 4 }),
+		);
+		expect(find('needs-unanswered')!.textContent).toContain('Need 2');
+		open({ results });
+		expect(find('winner-reason')).toBeNull();
+	});
+
 	it('tell the winners that they won', () => {
 		open({ results: { ...results, winnerIds: [TABLE] } });
 		expect(find('result-place')!.textContent).toContain(t('needs.results.won'));
+	});
+
+	it('say who sits in my group beside its name', () => {
+		holds();
+		open({ results });
+		expect(find('result-members')!.textContent).toContain('Dana');
 	});
 
 	it('are the class’s alone for a student with no group', () => {

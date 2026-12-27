@@ -145,6 +145,12 @@ const words: Record<string, string> = {
 	'needs.ours.match': '{{p}}% Übereinstimmung mit den Bedürfnissen der Klasse',
 	'needs.ours.yes': 'Erfüllt',
 	'needs.ours.not_yet': 'Noch nicht',
+	'needs.results.unanswered': 'Nicht beantwortet',
+	'needs.results.why_yours':
+		'Warum ihr gewonnen habt: Beim Vergleich der Klasse wurde euer Vorschlag am häufigsten gewählt, und Bedürfnisse, die der Klasse wichtiger sind, zählten mehr. Die Zahl der beantworteten Bedürfnisse entscheidet nicht über den Sieg.',
+	'needs.results.why_theirs':
+		'Dieser Vorschlag hat gewonnen, weil er beim Vergleich der Klasse am häufigsten gewählt wurde und wichtigere Bedürfnisse mehr zählten. Die Zahl der beantworteten Bedürfnisse entscheidet nicht über den Sieg.',
+	'needs.results.yours_answers': 'Euer Vorschlag beantwortet {{n}} von {{total}} Bedürfnissen',
 };
 
 export default words;

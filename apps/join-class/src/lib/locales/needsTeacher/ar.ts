@@ -142,12 +142,19 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'أسئلة كتبها الطلاب',
 	'needs.join.address': 'ادخلوا إلى العنوان',
 	'needs.late.close': 'إغلاق الرمز الكبير',
-	'needs.stage.not_yet': 'ما زلنا ننتظر:',
 	'needs.stage.all_wrote': 'الجميع كتبوا',
-	'needs.stage.not_picked': 'ما زلنا ننتظر:',
 	'needs.stage.all_picked': 'الجميع اختاروا',
 	'needs.more.language': 'لغة الصف',
 	'needs.more.language_own': 'كل طالب يختار بنفسه',
+	'needs.waited.title': 'ما زالوا يعملون',
+	'needs.waited.less': 'عرض أقل',
+	'needs.waited.more': 'عرض {{n}} أسماء أخرى',
+	'needs.waited.phone': 'الهاتف غير جاهز بعد',
+	'needs.stage.all_compared': 'انتهى الجميع من المقارنة',
+	'needs.stage.all_chose': 'اختار الجميع موقفهم',
+	'needs.stage.all_sent': 'أرسلت كل المجموعات اقتراحًا',
+	'needs.stage.all_proposals': 'اقتراحات كل المجموعات ({{n}})',
+	'needs.stage.not_checked': 'لم يُفحص هذا الاقتراح مقابل الاحتياجات',
 };
 
 export default words;

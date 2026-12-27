@@ -100,8 +100,11 @@ export interface ClassNeedsStageResponse {
 	pickedUids?: string[];
 	/** Students whose picks count, full or not. */
 	picking: number;
-	/** At the comparison: students who have proposals to compare, and those who filled every need. */
-	comparing?: { dealt: number; done: number };
+	/**
+	 * At the comparison: students who have proposals to compare, and those who filled every need.
+	 * `waitingUids`: who has proposals and has not filled them all yet. Never what anyone placed.
+	 */
+	comparing?: { dealt: number; done: number; waitingUids?: string[] };
 }
 
 export interface ClassNeedsOk {

@@ -148,12 +148,19 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'پرسش‌هایی که دانش‌آموزان نوشتند',
 	'needs.join.address': 'به این نشانی بروید',
 	'needs.late.close': 'بستن کد بزرگ',
-	'needs.stage.not_yet': 'هنوز منتظریم:',
 	'needs.stage.all_wrote': 'همه نوشتند',
-	'needs.stage.not_picked': 'هنوز منتظریم:',
 	'needs.stage.all_picked': 'همه انتخاب کردند',
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
+	'needs.waited.title': 'هنوز مشغول',
+	'needs.waited.less': 'نمایش کمتر',
+	'needs.waited.more': 'نمایش {{n}} نام دیگر',
+	'needs.waited.phone': 'گوشی هنوز آماده نیست',
+	'needs.stage.all_compared': 'همه مقایسه را تمام کردند',
+	'needs.stage.all_chose': 'همه جای خود را انتخاب کردند',
+	'needs.stage.all_sent': 'همه گروه‌ها پیشنهاد فرستادند',
+	'needs.stage.all_proposals': 'پیشنهاد همه گروه‌ها ({{n}})',
+	'needs.stage.not_checked': 'این پیشنهاد با نیازها بررسی نشد',
 };
 
 export default words;

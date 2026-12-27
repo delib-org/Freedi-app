@@ -154,12 +154,19 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'Preguntas que escribieron los estudiantes',
 	'needs.join.address': 'Entrad en',
 	'needs.late.close': 'Cerrar el código grande',
-	'needs.stage.not_yet': 'Faltan por escribir:',
 	'needs.stage.all_wrote': 'Todos han escrito',
-	'needs.stage.not_picked': 'Faltan por elegir:',
 	'needs.stage.all_picked': 'Todos han elegido',
 	'needs.more.language': 'Idioma de la clase',
 	'needs.more.language_own': 'Cada estudiante elige',
+	'needs.waited.title': 'Todavía trabajando',
+	'needs.waited.less': 'Ver menos',
+	'needs.waited.more': 'Ver {{n}} nombres más',
+	'needs.waited.phone': 'el teléfono aún no está listo',
+	'needs.stage.all_compared': 'Todos terminaron de comparar',
+	'needs.stage.all_chose': 'Todos eligieron',
+	'needs.stage.all_sent': 'Todos los grupos enviaron una propuesta',
+	'needs.stage.all_proposals': 'Las propuestas de todos los grupos ({{n}})',
+	'needs.stage.not_checked': 'Esta propuesta no se comprobó con las necesidades',
 };
 
 export default words;
