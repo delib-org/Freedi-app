@@ -113,6 +113,15 @@ const planning: Record<string, string> = {
 	'classPlan.almost': 'Fast fertig. Es fehlt: {{list}}',
 	'classPlan.continue': 'Weiter planen',
 	'classPlan.edit': 'Bearbeiten',
+	'classPlan.library.title': 'Spielebibliothek',
+	'classPlan.library.sub':
+		'Fertige Spielpläne für alle Lehrkräfte. Das Spiel so starten, wie es ist, oder eine Kopie erstellen und ändern.',
+	'classPlan.library.all': 'Ganze Bibliothek ({{n}})',
+	'classPlan.library.copy': 'Kopie erstellen',
+	'classPlan.library.copying': 'Kopie wird erstellt…',
+	'classPlan.library.copy_failed':
+		'Die Kopie konnte nicht erstellt werden. Bitte noch einmal versuchen.',
+	'classPlan.library.failed': 'Die Spielebibliothek konnte nicht geladen werden.',
 	'classPlan.kind.soon': 'Bald',
 	'classPlan.kind.budget': 'Rollen und Budget',
 	'classPlan.kind.budget.tagline': 'Jeder hat eine Rolle, alle teilen ein Budget.',

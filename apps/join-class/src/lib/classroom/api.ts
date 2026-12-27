@@ -61,6 +61,7 @@ import type {
 	ClassSetLessonRemovedResponse,
 	ClassPlanCoverRequest,
 	ClassPlanCoverResponse,
+	ClassPlanLibraryResponse,
 	ClassSetLessonStatusRequest,
 	ClassSetLessonStatusResponse,
 	ClassTableStepRequest,
@@ -184,6 +185,11 @@ const COVER_TIMEOUT_MS = 180_000;
 /** Owner of the plan: paint an AI picture for its card from the teacher's question, or remove it. */
 export function classPlanCover(req: ClassPlanCoverRequest): Promise<ClassPlanCoverResponse> {
 	return call('classPlanCover', req, { timeout: COVER_TIMEOUT_MS }, isExpectedCoverRefusal);
+}
+
+/** Any teacher: the system admins' plans, to start a game from or to copy. */
+export function classPlanLibrary(): Promise<ClassPlanLibraryResponse> {
+	return call('classPlanLibrary', {});
 }
 
 /**

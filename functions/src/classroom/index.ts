@@ -28,6 +28,7 @@ export { classCastVoteFor } from './fn_classCastVoteFor';
 export { classSetLessonStatus } from './fn_classSetLessonStatus';
 export { classSetLessonRemoved } from './fn_classSetLessonRemoved';
 export { classPlanCover } from './fn_classPlanCover';
+export { classPlanLibrary } from './fn_classPlanLibrary';
 export { classDeleteRemoved } from './fn_classDeleteRemoved';
 export { classCloneLesson } from './fn_classCloneLesson';
 export { classStartLesson } from './fn_classStartLesson';

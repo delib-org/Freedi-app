@@ -18,7 +18,10 @@ const planned = vi.hoisted(() => ({ game: null as unknown }));
 vi.mock('@/lib/classPlans', () => ({
 	loadGameWithTitle: () => new Promise((resolve) => setTimeout(() => resolve(planned.game), 0)),
 }));
-vi.mock('@/lib/user', () => ({ getUserState: () => ({ user: { uid: 'teacher' } }) }));
+vi.mock('@/lib/user', () => ({
+	getUserState: () => ({ user: { uid: 'teacher' } }),
+	onBeforeSignOut: vi.fn(),
+}));
 const classes = vi.hoisted(() => ({
 	loadTeacherClasses: vi.fn(
 		(): Promise<{ classId: string; name: string }[]> =>

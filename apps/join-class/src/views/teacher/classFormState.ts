@@ -6,6 +6,7 @@ import { DEFAULT_CLASS_SIZE, parseClassSize, plannedClassSize } from '@/lib/clas
 import { writeClassSizeOnNewLesson } from '@/lib/classroom/classSizeApi';
 import { loadGameWithTitle } from '@/lib/classPlans';
 import type { Unsubscribe } from '@/lib/firebase';
+import { libraryPlan } from '@/lib/planLibrary';
 import { captureException } from '@/lib/sentry';
 import { loadTeacherClasses, type TeacherClass } from '@/lib/teacherClasses';
 import { watchLibrary, type TeacherLibrary } from '@/lib/teacherLibrary';
@@ -157,11 +158,20 @@ export function refusesStart(state: PlanState | null): boolean {
 	return state !== null && state.applies && !state.ready;
 }
 
+/** A plan of the games library is not hers to read: what the library gave is the game. */
+async function gameToStart(planId: string, gameId: string): Promise<GameToStart | null> {
+	const shared = libraryPlan(planId);
+	if (!shared) return loadGameWithTitle(planId, gameId);
+	const game = shared.games.find((g) => g.gameId === gameId);
+
+	return game ? { title: shared.plan.title, snapshot: game.snapshot } : null;
+}
+
 /** Nobody waits for this: the form is there at once, and a refusal takes its place. The server refuses too. */
 async function readGame(planId: string, gameId: string): Promise<void> {
 	const opened = form;
 	try {
-		const game = await loadGameWithTitle(planId, gameId);
+		const game = await gameToStart(planId, gameId);
 		// another activity was chosen while this one was read
 		if (opened.openGameId !== gameId) return;
 		opened.game = game;
