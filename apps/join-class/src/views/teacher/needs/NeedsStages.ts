@@ -29,11 +29,11 @@ const doneOf = (uids: readonly string[]): DoneView =>
 	whoDid(classState.rosterLoaded ? rosterStudents(classState.roster) : null, uids);
 
 /** Who the class still waits for at this step, by name. */
-function stillWorking(doneUids: readonly string[], doneKey: string): m.Children {
+function stillWorking(doneUids: readonly string[], doneKey: string, lead?: m.Children): m.Children {
 	const done = new Set(doneUids);
 	const waited = waitedStudents((uid) => !done.has(uid));
 
-	return waited ? m(StillWorking, { waited, doneKey }) : null;
+	return waited ? m(StillWorking, { waited, doneKey, lead }) : null;
 }
 
 /** The writing part of step 5. */
@@ -216,17 +216,15 @@ function pickProgress(): m.Children {
 	const picked = doneOf(stageCounts.pickedUids);
 	if (!picked.total) return null;
 
-	return [
+	return stillWorking(
+		stageCounts.pickedUids,
+		'needs.stage.all_picked',
 		m(
-			'p.needs-line',
-			m(
-				'strong',
-				{ role: 'status', 'data-testid': 'needs-picked' },
-				t('needs.status.pick', { k: picked.done, n: picked.total }),
-			),
+			'strong',
+			{ role: 'status', 'data-testid': 'needs-picked' },
+			t('needs.status.pick', { k: picked.done, n: picked.total }),
 		),
-		stillWorking(stageCounts.pickedUids, 'needs.stage.all_picked'),
-	];
+	);
 }
 
 /** The needs while each student picks on their own phone. */

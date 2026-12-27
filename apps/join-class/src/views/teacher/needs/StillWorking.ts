@@ -22,6 +22,8 @@ export interface StillWorkingAttrs {
 	waited: Waited[];
 	/** The line when nobody is waited for. */
 	doneKey: string;
+	/** Said on the same line, before the names: on a full stage every line counts. */
+	lead?: m.Children;
 }
 
 interface StillWorkingState {
@@ -39,18 +41,25 @@ export const StillWorking: m.Component<StillWorkingAttrs, StillWorkingState> = {
 	oninit({ state }) {
 		state.open = false;
 	},
-	view({ attrs: { waited, doneKey }, state }) {
-		if (waited.length === 0) return m('p.needs-line', { role: 'status' }, t(doneKey));
+	view({ attrs: { waited, doneKey, lead }, state }) {
+		if (waited.length === 0) {
+			return [
+				lead ? m('p.needs-line', lead) : null,
+				m('p.needs-line', { role: 'status' }, t(doneKey)),
+			];
+		}
 		const long = waited.length > WAITED_SHOWN + 1;
 		const shown = long && !state.open ? waited.slice(0, WAITED_SHOWN) : waited;
 
-		return m('.needs-waited.needs-waited--small', { 'data-testid': 'needs-not-yet' }, [
-			m('p.needs-line', `${t('needs.waited.title')}:`),
-			m(
-				'ul.needs-waited__names',
-				{ class: long && state.open ? 'needs-waited__names--open' : '' },
-				shown.map(item),
-			),
+		const attrs = {
+			'data-testid': 'needs-not-yet',
+			class: long && state.open ? 'needs-waited__row--open' : '',
+		};
+
+		return m('.needs-waited__row', attrs, [
+			lead ? m('span.needs-waited__title', [lead, ' · ']) : null,
+			m('span.needs-waited__title', `${t('needs.waited.title')}:`),
+			m('ul.needs-waited__names', shown.map(item)),
 			long
 				? m(
 						'button.needs-button',

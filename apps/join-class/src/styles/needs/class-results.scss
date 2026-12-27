@@ -186,11 +186,22 @@
 	overflow-wrap: anywhere;
 }
 
-.needs-champions__groups {
+// The need keeps the whole line; who won it stands under it.
+.needs-champions .needs-board__card {
 	display: grid;
-	justify-items: end;
-	gap: 4px;
-	text-align: end;
+	grid-template-columns: auto minmax(0, 1fr);
+	row-gap: 2px;
+
+	.needs-board__number {
+		grid-row: span 2;
+	}
+}
+
+.needs-champions__group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.6em;
 }
 
 .needs-winner__group {
@@ -200,9 +211,9 @@
 
 // Every group's proposal, opened one by one.
 .needs-proposals {
-	grid-column: 1 / -1;
 	display: grid;
 	justify-items: center;
+	inline-size: 100%;
 
 	&__list {
 		display: grid;

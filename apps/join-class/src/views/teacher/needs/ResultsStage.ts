@@ -111,10 +111,13 @@ export const ResultsStage: m.Component<StageAttrs> = {
 			);
 		}
 
-		return m('.needs-split', [
-			m('.needs-split__side', [winner(game, results), goal(results)]),
-			m('.needs-split__side', [champions(game, results), talk(game, results)]),
+		return [
+			m('.needs-split', [
+				m('.needs-split__side', [winner(game, results), goal(results)]),
+				m('.needs-split__side', [champions(game, results), talk(game, results)]),
+			]),
+			// Outside the columns: a row across them would keep an empty third one open.
 			m(AllProposals, { game }),
-		]);
+		];
 	},
 };

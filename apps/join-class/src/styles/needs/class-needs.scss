@@ -39,22 +39,38 @@
 		gap: max(6px, calc(8 * var(--u)));
 	}
 
-	// A whole class in two or three lines: names in a row of text, not each on a card.
-	&--small &__names {
-		gap: 0;
-	}
-
 	&__detail {
 		font-weight: 400;
 	}
 
-	// The whole class, opened: it scrolls by itself and the stage stays where it is.
-	&__names--open {
-		max-block-size: 30dvh;
-		overflow-y: auto;
+	// Title, names and "+N" run on as one text: the needs above may leave it two lines.
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 0 0.45em;
+		inline-size: 100%;
+		font-size: max(17px, calc(18 * var(--u)));
+
+		// The whole class, opened: it scrolls by itself and the stage stays where it is.
+		&--open {
+			max-block-size: 30dvh;
+			overflow-y: auto;
+		}
 	}
 
-	&--small li {
+	&__title {
+		font-size: max(18px, calc(22 * var(--u)));
+		font-weight: 700;
+	}
+
+	&__row &__names {
+		display: contents;
+	}
+
+	&__row li {
+		font-weight: 600;
 		padding: 0;
 		background: none;
 		color: inherit;
@@ -63,7 +79,7 @@
 
 		&:not(:last-child)::after {
 			content: '·';
-			margin-inline: 0.45em;
+			margin-inline-start: 0.45em;
 		}
 	}
 }
