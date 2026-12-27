@@ -23,6 +23,10 @@ interface SetOptions {
 	mergeFields?: string[];
 }
 
+interface Precondition {
+	lastUpdateTime?: number;
+}
+
 interface FakeRef {
 	kind: 'doc';
 	path: string;
@@ -31,7 +35,7 @@ interface FakeRef {
 	get: () => Promise<FakeSnap>;
 	create: (data: Data) => Promise<void>;
 	set: (data: Data, options?: SetOptions) => Promise<void>;
-	update: (data: Data) => Promise<void>;
+	update: (data: Data, precondition?: Precondition) => Promise<void>;
 	delete: () => Promise<void>;
 	collectionOf: (name: string) => FakeCollection;
 	listCollections: () => Promise<FakeCollection[]>;
@@ -41,6 +45,8 @@ interface FakeSnap {
 	id: string;
 	ref: FakeRef;
 	exists: boolean;
+	/** Changes with every write of the doc, as the condition of a conditional write. */
+	updateTime: number;
 	data: () => Data | undefined;
 }
 
@@ -178,6 +184,9 @@ export class FakeFirestore {
 	 * Off by default: the fake otherwise lets parallel transactions read before either writes.
 	 */
 	serializeTransactions = false;
+	/** Versions of the docs, by the object that is stored: every write stores a new one. */
+	private readonly versions = new WeakMap<Data, number>();
+	private lastVersion = 0;
 	private txQueue: Promise<unknown> = Promise.resolve();
 
 	seed(path: string, data: Data): void {
@@ -194,10 +203,33 @@ export class FakeFirestore {
 			.map(([, d]) => clone(d));
 	}
 
+	private versionOf(path: string): number {
+		const doc = this.docs.get(path);
+		if (!doc) return 0;
+		const known = this.versions.get(doc);
+		if (known !== undefined) return known;
+		this.versions.set(doc, ++this.lastVersion);
+
+		return this.lastVersion;
+	}
+
+	/** Throws as Firestore does when the doc changed since it was read. */
+	private require(path: string, { lastUpdateTime }: Precondition = {}): void {
+		if (lastUpdateTime !== undefined && lastUpdateTime !== this.versionOf(path)) {
+			throw Object.assign(new Error('FAILED_PRECONDITION'), { code: 9 });
+		}
+	}
+
 	private snap(ref: FakeRef): FakeSnap {
 		const data = this.docs.get(ref.path);
 
-		return { id: ref.id, ref, exists: data !== undefined, data: () => clone(data) };
+		return {
+			id: ref.id,
+			ref,
+			exists: data !== undefined,
+			updateTime: this.versionOf(ref.path),
+			data: () => clone(data),
+		};
 	}
 
 	private write(
@@ -237,7 +269,10 @@ export class FakeFirestore {
 			get: async () => this.snap(ref),
 			create: async (data) => this.write(path, 'create', data),
 			set: async (data, options) => this.setDoc(path, data, options),
-			update: async (data) => this.write(path, 'update', data),
+			update: async (data, precondition) => {
+				this.require(path, precondition);
+				this.write(path, 'update', data);
+			},
 			delete: async () => this.write(path, 'delete'),
 			collectionOf: (name) => this.collectionApi(`${path}/${name}`),
 			listCollections: async () => {
@@ -317,7 +352,11 @@ export class FakeFirestore {
 			create: (ref: FakeRef, data: Data) => ops.push(() => this.write(ref.path, 'create', data)),
 			set: (ref: FakeRef, data: Data, options?: SetOptions) =>
 				ops.push(() => this.setDoc(ref.path, data, options)),
-			update: (ref: FakeRef, data: Data) => ops.push(() => this.write(ref.path, 'update', data)),
+			update: (ref: FakeRef, data: Data, precondition?: Precondition) =>
+				ops.push(() => {
+					this.require(ref.path, precondition);
+					this.write(ref.path, 'update', data);
+				}),
 			delete: (ref: FakeRef) => ops.push(() => this.write(ref.path, 'delete')),
 		});
 		const api = {
