@@ -1,33 +1,25 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { advancementSummary, type AgoraClass } from '@freedi/shared-types';
-import { CLASS_INDICATORS } from '@freedi/shared-charts';
+import type { AgoraClass } from '@freedi/shared-types';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useOrg } from '@/org/OrgContext';
-import { useAgoraClassAggregates, useAgoraClasses, useAgoraSchool } from '@/db/agoraAdmin';
+import { useAgoraClasses, useAgoraSchool } from '@/db/agoraAdmin';
 import { openAgoraClass } from '@/db/agoraAdminFunctions';
 import { useSupervisorConsole } from '@/db/agoraSupervisor';
-import { classRowContextFrom } from '@/lib/indicatorContexts';
 import { logError } from '@/utils/logError';
 import { Button, EmptyState, Input, Skeleton } from '@/components/atomic/atoms';
-import { IndicatorGrid } from '@/components/atomic/molecules/Chart';
 import StudioPage from '../_shared/StudioPage';
 import { useGrace } from '../_shared/useGrace';
 import OpenClassModal from './OpenClassModal';
 import SchoolSupervisors, { type TeacherOption } from './SchoolSupervisors';
-import TeachersTable from './sections/TeachersTable';
 import TeachThisClass from './sections/TeachThisClass';
 import SchoolTeachers from './sections/SchoolTeachers';
 import WaitingRequests from './sections/WaitingRequests';
 import ClassActions from './sections/ClassActions';
 import ArchivedClasses from './sections/ArchivedClasses';
-import { LoadError, PrivacyNote, TruncatedNote } from './sections/LoadState';
+import { LoadError } from './sections/LoadState';
 import SignUpLink from '../AccessRequests/SignUpLink';
 import styles from './AdminAgora.module.scss';
-
-/** The two-up mini row on each class card: the score line and the participation bars. */
-const MINI_IDS = ['class.scorePerLesson', 'class.participation'];
-const MINI_HIDE = CLASS_INDICATORS.map((i) => i.id).filter((id) => !MINI_IDS.includes(id));
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -81,9 +73,9 @@ function AssignTeacher({ agoraClass }: { agoraClass: AgoraClass }) {
 	);
 }
 
-/** `/admin/agora/schools/:schoolId` — one school's teachers, supervisors and classes (system admins only). */
+/** `/admin/schools/:schoolId` — one school's teachers, supervisors and classes (system admins only). */
 export default function AdminSchoolDetail() {
-	const { t, tWithParams } = useTranslation();
+	const { t } = useTranslation();
 	const { schoolId } = useParams<{ schoolId: string }>();
 	const { isSystemAdmin, loading: orgLoading } = useOrg();
 	const [params, setParams] = useSearchParams();
@@ -92,22 +84,13 @@ export default function AdminSchoolDetail() {
 
 	const { data: school, loading: schoolLoading } = useAgoraSchool(schoolId, isSystemAdmin);
 	const { data: classes, loading, error } = useAgoraClasses(schoolId, isSystemAdmin);
-	const { data: aggregates } = useAgoraClassAggregates(schoolId, isSystemAdmin);
 	const overview = useSupervisorConsole(
 		isSystemAdmin && schoolId ? { view: 'overview', schoolId } : null,
 	);
-	// Supervisor display names live on the system view (shared with /admin/agora's cache).
+	// Supervisor display names live on the system view (shared with /admin/schools's cache).
 	const system = useSupervisorConsole(isSystemAdmin ? { view: 'system', days: 30 } : null);
 
-	const aggregateByClass = useMemo(
-		() => new Map(aggregates.map((aggregate) => [aggregate.classId, aggregate])),
-		[aggregates],
-	);
 	const overviewSchool = overview.data?.school ?? null;
-	const classRowById = useMemo(
-		() => new Map((overviewSchool?.classes ?? []).map((row) => [row.classId, row])),
-		[overviewSchool],
-	);
 	const teacherNames = useMemo(
 		() => new Map((overviewSchool?.teachers ?? []).map((row) => [row.uid, row.name])),
 		[overviewSchool],
@@ -138,7 +121,7 @@ export default function AdminSchoolDetail() {
 
 	if (!isSystemAdmin || schoolLoading) {
 		return (
-			<StudioPage breadcrumb={[{ label: t('Agora classrooms'), to: '/admin/agora' }]}>
+			<StudioPage breadcrumb={[{ label: t('Schools'), to: '/admin/schools' }]}>
 				<div className="studio-loading">{t('Loading…')}</div>
 			</StudioPage>
 		);
@@ -146,7 +129,7 @@ export default function AdminSchoolDetail() {
 
 	if (!school) {
 		return (
-			<StudioPage breadcrumb={[{ label: t('Agora classrooms'), to: '/admin/agora' }]}>
+			<StudioPage breadcrumb={[{ label: t('Schools'), to: '/admin/schools' }]}>
 				<EmptyState variant="error" title={t('School not found.')} compact />
 			</StudioPage>
 		);
@@ -167,7 +150,7 @@ export default function AdminSchoolDetail() {
 
 	return (
 		<StudioPage
-			breadcrumb={[{ label: t('Agora classrooms'), to: '/admin/agora' }, { label: school.name }]}
+			breadcrumb={[{ label: t('Schools'), to: '/admin/schools' }, { label: school.name }]}
 			title={school.name}
 			actions={
 				<>
@@ -178,6 +161,9 @@ export default function AdminSchoolDetail() {
 		>
 			{school.city && <p className={styles.meta}>{school.city}</p>}
 
+			{/* The names of teachers and coordinators come from this call; without it they read "Teacher". */}
+			{overview.error && <LoadError error={overview.error} onRetry={overview.refresh} />}
+
 			<WaitingRequests schoolId={school.schoolId} onApproved={refreshConsole} />
 			<SchoolTeachers school={school} names={teacherNames} onChanged={refreshConsole} />
 			<SignUpLink schoolId={school.schoolId} />
@@ -187,24 +173,6 @@ export default function AdminSchoolDetail() {
 				supervisorNames={supervisorNames}
 				onChanged={refreshConsole}
 			/>
-
-			<section aria-label={t("Teachers' activity")}>
-				<h2 className={styles.sectionTitle}>{t("Teachers' activity")}</h2>
-				{overview.loading && (
-					<div className={styles.skeleton} aria-hidden="true">
-						<Skeleton variant="header" />
-						<Skeleton variant="text" />
-					</div>
-				)}
-				{overview.error && <LoadError error={overview.error} onRetry={overview.refresh} />}
-				{overviewSchool && (
-					<>
-						{overviewSchool.truncated && <TruncatedNote />}
-						<TeachersTable rows={overviewSchool.teachers} schoolId={school.schoolId} />
-						<PrivacyNote />
-					</>
-				)}
-			</section>
 
 			<section aria-label={t('Classes')}>
 				<h2 className={styles.sectionTitle}>{t('Classes')}</h2>
@@ -230,15 +198,11 @@ export default function AdminSchoolDetail() {
 				{activeClasses.length > 0 && (
 					<ul className={styles.classList}>
 						{activeClasses.map((agoraClass) => {
-							const aggregate = aggregateByClass.get(agoraClass.classId);
-							const summary = aggregate ? advancementSummary(aggregate) : null;
-							const row = classRowById.get(agoraClass.classId);
-
 							return (
 								<li key={agoraClass.classId} className={styles.classCard}>
 									<div className={styles.classHead}>
 										<h3 className={styles.className}>
-											<Link to={`/admin/agora/classes/${agoraClass.classId}`}>
+											<Link to={`/admin/schools/classes/${agoraClass.classId}`}>
 												{agoraClass.name}
 												{agoraClass.gradeLevel ? ` · ${agoraClass.gradeLevel}` : ''}
 											</Link>
@@ -252,46 +216,10 @@ export default function AdminSchoolDetail() {
 										/>
 									</div>
 									<p className={styles.meta}>
-										{tWithParams('{{count}} students on the roster', {
-											count: agoraClass.memberCount,
-										})}
-										{' · '}
-										{tWithParams('{{count}} teachers', { count: agoraClass.teacherIds.length })}
-										{agoraClass.teacherIds.length > 0 &&
-											`: ${agoraClass.teacherIds.map((uid) => teacherNames.get(uid) ?? t('Teacher')).join(', ')}`}
+										{agoraClass.teacherIds.length > 0
+											? `${t('Teachers')}: ${agoraClass.teacherIds.map((uid) => teacherNames.get(uid) ?? t('Teacher')).join(', ')}`
+											: t('No teachers yet')}
 									</p>
-									{summary ? (
-										<p className={styles.meta}>
-											{tWithParams('{{count}} games played', { count: summary.gamesPlayed })}
-											{summary.avgClassScore !== null && (
-												<>
-													{' · '}
-													{tWithParams('avg. class score {{score}}', {
-														score: summary.avgClassScore,
-													})}
-												</>
-											)}
-											{summary.successRate !== null && (
-												<>
-													{' · '}
-													{tWithParams('{{percent}}% success', {
-														percent: Math.round(summary.successRate * 100),
-													})}
-												</>
-											)}
-										</p>
-									) : (
-										<p className={styles.meta}>{t('No games played yet')}</p>
-									)}
-									{row && (
-										<IndicatorGrid
-											scope="class"
-											ctx={classRowContextFrom(row)}
-											hide={MINI_HIDE}
-											order={MINI_IDS}
-											mini
-										/>
-									)}
 									<TeachThisClass
 										classId={agoraClass.classId}
 										teacherIds={agoraClass.teacherIds}

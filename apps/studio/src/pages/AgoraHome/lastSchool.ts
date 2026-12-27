@@ -1,6 +1,6 @@
 import type { TeacherConsoleDashboard } from '@freedi/shared-types';
 
-/** The coordinator's last school pick, kept per browser so `/agora` reopens on it. */
+/** The coordinator's last school pick, kept per browser so `/schools` reopens on it. */
 const STORAGE_KEY = 'studio.agora.lastSchool';
 
 export function readLastSchool(): string | null {

@@ -29,7 +29,7 @@ import { RoleBadge } from '@/components/atomic/atoms/RoleBadge';
  * returns focus to the trigger. With one workspace and nothing to create it
  * renders as static text (`--single`).
  */
-export type SwitcherEntryKind = 'org' | 'personal' | 'agora' | 'system';
+export type SwitcherEntryKind = 'org' | 'personal' | 'schools' | 'system';
 
 export interface SwitcherEntry {
 	id: string;
@@ -70,7 +70,7 @@ const GLYPHS: Partial<Record<SwitcherEntryKind, ReactElement>> = {
 			<path d="M5 20a7 7 0 0 1 14 0" />
 		</svg>
 	),
-	agora: (
+	schools: (
 		<svg
 			className="org-switcher__glyph"
 			viewBox="0 0 24 24"

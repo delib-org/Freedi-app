@@ -23,7 +23,7 @@ import AdminAgora from '@/pages/AdminAgora/AdminAgora';
 import AdminSchoolDetail from '@/pages/AdminAgora/AdminSchoolDetail';
 import AdminTeacherDetail from '@/pages/AdminAgora/AdminTeacherDetail';
 import AdminClassDetail from '@/pages/AdminAgora/AdminClassDetail';
-import AdminStudentDetail from '@/pages/AdminAgora/AdminStudentDetail';
+import LegacyAgoraRedirect from '@/pages/AgoraHome/LegacyAgoraRedirect';
 import AgoraHome, { AgoraMine } from '@/pages/AgoraHome/AgoraHome';
 import AccessRequests from '@/pages/AccessRequests/AccessRequests';
 import AccessRequestDetail from '@/pages/AccessRequests/AccessRequestDetail';
@@ -92,20 +92,21 @@ export default function App() {
 						<Route path="/invite" element={<Invite />} />
 						<Route path="/admin/orgs" element={<AdminOrgs />} />
 						<Route path="/admin/orgs/:orgId" element={<AdminOrgDetail />} />
-						<Route path="/admin/agora" element={<AdminAgora />} />
-						<Route path="/admin/agora/requests" element={<AccessRequests />} />
-						<Route path="/admin/agora/requests/:requestId" element={<AccessRequestDetail />} />
-						<Route path="/admin/agora/schools/:schoolId" element={<AdminSchoolDetail />} />
-						<Route path="/admin/agora/teachers/:schoolId/:uid" element={<AdminTeacherDetail />} />
-						<Route path="/admin/agora/classes/:classId" element={<AdminClassDetail />} />
-						<Route path="/admin/agora/students/:memberId" element={<AdminStudentDetail />} />
-						<Route path="/agora" element={<AgoraHome />} />
-						<Route path="/agora/mine" element={<AgoraMine />} />
-						<Route path="/agora/requests" element={<AccessRequests />} />
-						<Route path="/agora/requests/:requestId" element={<AccessRequestDetail />} />
-						<Route path="/agora/teachers/:schoolId/:uid" element={<AdminTeacherDetail />} />
-						<Route path="/agora/classes/:classId" element={<AdminClassDetail />} />
-						<Route path="/agora/students/:memberId" element={<AdminStudentDetail />} />
+						<Route path="/admin/schools" element={<AdminAgora />} />
+						<Route path="/admin/schools/requests" element={<AccessRequests />} />
+						<Route path="/admin/schools/requests/:requestId" element={<AccessRequestDetail />} />
+						<Route path="/admin/schools/:schoolId" element={<AdminSchoolDetail />} />
+						<Route path="/admin/schools/teachers/:schoolId/:uid" element={<AdminTeacherDetail />} />
+						<Route path="/admin/schools/classes/:classId" element={<AdminClassDetail />} />
+						<Route path="/schools" element={<AgoraHome />} />
+						<Route path="/schools/mine" element={<AgoraMine />} />
+						<Route path="/schools/requests" element={<AccessRequests />} />
+						<Route path="/schools/requests/:requestId" element={<AccessRequestDetail />} />
+						<Route path="/schools/teachers/:schoolId/:uid" element={<AdminTeacherDetail />} />
+						<Route path="/schools/classes/:classId" element={<AdminClassDetail />} />
+						{/* Old bookmarks, the links in emails already sent, and the Agora app's menu. */}
+						<Route path="/admin/agora/*" element={<LegacyAgoraRedirect />} />
+						<Route path="/agora/*" element={<LegacyAgoraRedirect />} />
 						<Route path="*" element={<Navigate to="/" replace />} />
 					</Routes>
 				</Suspense>

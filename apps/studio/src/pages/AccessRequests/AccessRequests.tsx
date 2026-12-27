@@ -7,7 +7,7 @@ import AccessRequestsView from './AccessRequestsView';
 import { useAccessTree } from './useAccessTree';
 
 /**
- * `/admin/agora/requests` and `/agora/requests` — "Access requests". One
+ * `/admin/schools/requests` and `/schools/requests` — "Access requests". One
  * screen for system admins and regional coordinators; the callable scopes it.
  */
 export default function AccessRequests() {

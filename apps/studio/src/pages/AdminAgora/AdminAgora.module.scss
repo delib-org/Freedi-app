@@ -11,32 +11,6 @@
 	margin-block: var(--space-md) var(--space-sm);
 }
 
-.kpis {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-sm);
-}
-
-.kpiHeader {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-sm);
-}
-
-.kpiGrid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	gap: var(--space-sm);
-}
-
-.outcomes {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-xs);
-}
-
 .skeleton {
 	display: flex;
 	flex-direction: column;
@@ -147,12 +121,12 @@
 }
 
 .teacherList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--padding-sm, 8px);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--padding-sm, 8px);
 }
 
 .teacherRow {

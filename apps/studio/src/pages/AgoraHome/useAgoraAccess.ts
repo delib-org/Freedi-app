@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { TeacherConsoleDashboard } from '@freedi/shared-types';
-import { useOwnTeacherView } from '@/db/agoraTeacher';
+import { useOwnDashboard } from '@/db/agoraTeacher';
 
 /**
- * What the signed-in person is in Agora, derived (never stored) from the
+ * What the signed-in person is in the schools, derived (never stored) from the
  * teacher console's dashboard: a teacher is attached to a school or has a
  * class; a regional coordinator (`supervisor` in code) supervises at least
  * one active school. Both at once is allowed.
@@ -32,12 +32,23 @@ export function accessFromDashboard(
 }
 
 /**
+ * What a person's own workspace is called (an English i18n key): a coordinator
+ * has schools, a teacher has classes. Until the answer arrives, or for someone
+ * who is neither, the plain "Schools".
+ */
+export function ownSchoolsLabel(access: Pick<AgoraAccess, 'isTeacher' | 'isSupervisor'>): string {
+	if (access.isSupervisor) return 'My schools';
+
+	return access.isTeacher ? 'My classes' : 'Schools';
+}
+
+/**
  * `enabled: false` makes no call, so screens that do not need the answer
  * (an organization's questions) cost nothing. A failed call counts as "no
- * Agora access": the workspace entry simply does not appear.
+ * school access": the workspace entry simply does not appear.
  */
 export function useAgoraAccess(enabled = true): AgoraAccess {
-	const { data, loading } = useOwnTeacherView('dashboard', enabled);
+	const { data, loading } = useOwnDashboard(enabled);
 
 	return useMemo(
 		() => ({ loading: enabled && loading, dashboard: data, ...accessFromDashboard(data) }),

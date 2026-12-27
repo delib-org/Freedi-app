@@ -1,4 +1,4 @@
-// Supervision detail pages (teacher / class / student) and the shared
+// School detail pages (teacher / class) and the shared
 // sections they render. Layout only — colour and type from the tokens.
 
 .sectionTitle {
@@ -8,22 +8,6 @@
 	letter-spacing: 0.04em;
 	color: var(--text-meta);
 	margin-block: var(--space-md) var(--space-sm);
-}
-
-.sectionHead {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-sm);
-}
-
-.controls {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-sm);
-	margin-block: var(--space-sm);
 }
 
 .tableWrap {
@@ -54,23 +38,11 @@
 	tbody th {
 		font-weight: 500;
 	}
-
-	td.number {
-		text-align: end;
-		font-variant-numeric: tabular-nums;
-	}
 }
 
 .meta {
 	margin: 0;
 	color: var(--text-meta);
-}
-
-.notice {
-	margin: var(--space-sm) 0;
-	color: var(--text-meta);
-	line-height: 1.6;
-	font-size: 0.875rem;
 }
 
 .status {
@@ -84,4 +56,14 @@
 	align-items: flex-start;
 	gap: var(--space-sm);
 	margin-block: var(--space-md);
+}
+
+// A link that is the main action: it looks like the other buttons, not like text.
+.openInClass {
+	align-self: flex-start;
+
+	&,
+	&:hover {
+		text-decoration: none;
+	}
 }

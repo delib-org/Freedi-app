@@ -14,7 +14,7 @@ import { useTranslation } from '@freedi/shared-i18n/react';
 import { useAuth } from '@/auth/AuthContext';
 import { useOrg } from '@/org/OrgContext';
 import { useAllOrganizations } from '@/db/orgStatements';
-import { useAgoraAccess } from '@/pages/AgoraHome/useAgoraAccess';
+import { ownSchoolsLabel, useAgoraAccess } from '@/pages/AgoraHome/useAgoraAccess';
 import { OrgSwitcher, type SwitcherEntry } from '@/components/atomic/molecules/OrgSwitcher';
 import { Breadcrumb, type BreadcrumbItem } from '@/components/atomic/molecules/Breadcrumb';
 import type { StudioScope } from '@/pages/_shared/useStudioScope';
@@ -167,13 +167,13 @@ const AppShell: FC<AppShellProps> = ({
 			to: `/orgs/${org.organizationId}`,
 			role: roles[org.organizationId],
 		})),
-		...(agoraAccess.isTeacher || agoraAccess.isSupervisor || scope.kind === 'agora'
+		...(agoraAccess.isTeacher || agoraAccess.isSupervisor || scope.kind === 'schools'
 			? [
 					{
-						id: 'agora',
-						kind: 'agora' as const,
-						label: t('My Agora classrooms'),
-						to: '/agora',
+						id: 'schools',
+						kind: 'schools' as const,
+						label: t(ownSchoolsLabel(agoraAccess)),
+						to: '/schools',
 					},
 				]
 			: []),
@@ -194,7 +194,7 @@ const AppShell: FC<AppShellProps> = ({
 	const switcherKind =
 		scope.kind === 'admin'
 			? 'system'
-			: scope.kind === 'personal' || scope.kind === 'agora'
+			: scope.kind === 'personal' || scope.kind === 'schools'
 				? scope.kind
 				: 'org';
 

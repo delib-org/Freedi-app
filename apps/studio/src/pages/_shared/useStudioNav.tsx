@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { OrganizationRole } from '@freedi/shared-types';
+import { useMatch } from 'react-router-dom';
 import { useTranslation } from '@freedi/shared-i18n/react';
 import { useOrg } from '@/org/OrgContext';
-import { useAgoraAccess } from '../AgoraHome/useAgoraAccess';
+import { ownSchoolsLabel, useAgoraAccess } from '../AgoraHome/useAgoraAccess';
 import { useAccessCount } from '../AccessRequests/accessCount';
 import type { AppShellNavItem } from '@/components/atomic/organisms/AppShell';
 import type { StudioScope } from './useStudioScope';
@@ -47,7 +48,7 @@ const EventsIcon: ReactNode = (
 	</svg>
 );
 
-const AgoraIcon: ReactNode = (
+const SchoolsIcon: ReactNode = (
 	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
 		<path d="M4 10l8-6 8 6" />
 		<path d="M5 10v9M9.5 10v9M14.5 10v9M19 10v9" />
@@ -63,13 +64,16 @@ const RequestsIcon: ReactNode = (
 );
 
 export function useStudioNav(scope: StudioScope): AppShellNavItem[] {
+	const onRequests = useMatch('/admin/schools/requests/*') !== null;
+	const onOwnRequests = useMatch('/schools/requests/*') !== null;
+	const onOwnClasses = useMatch('/schools/mine') !== null;
 	const { t, tWithParams } = useTranslation();
 	const { currentRole, isSystemAdmin } = useOrg();
-	const agoraAccess = useAgoraAccess(scope.kind === 'agora');
+	const agoraAccess = useAgoraAccess(scope.kind === 'schools');
 
 	// Regional coordinators and system admins decide access requests; the badge
 	// counts the ones waiting for them. Nobody else makes the call.
-	const approves = isSystemAdmin || (scope.kind === 'agora' && agoraAccess.isSupervisor);
+	const approves = isSystemAdmin || (scope.kind === 'schools' && agoraAccess.isSupervisor);
 	const waiting = useAccessCount(approves && scope.kind !== 'none');
 	const requestsBadge = {
 		badge: waiting,
@@ -88,16 +92,17 @@ export function useStudioNav(scope: StudioScope): AppShellNavItem[] {
 			end: false,
 		},
 		{
-			id: 'agora',
-			label: t('Agora classrooms'),
-			to: '/admin/agora',
-			icon: AgoraIcon,
-			end: false,
+			id: 'schools',
+			label: t('Schools'),
+			to: '/admin/schools',
+			icon: SchoolsIcon,
+			// The requests live under this address but are their own item.
+			end: onRequests,
 		},
 		{
-			id: 'agora-requests',
+			id: 'access-requests',
 			label: t('Access requests'),
-			to: '/admin/agora/requests',
+			to: '/admin/schools/requests',
 			icon: RequestsIcon,
 			end: false,
 			...requestsBadge,
@@ -122,19 +127,19 @@ export function useStudioNav(scope: StudioScope): AppShellNavItem[] {
 		items.push({ id: 'events', label: t('Events'), to: '/personal', icon: EventsIcon, end: true });
 	}
 
-	if (scope.kind === 'agora') {
+	if (scope.kind === 'schools') {
 		items.push({
-			id: 'my-agora',
-			label: t('My Agora classrooms'),
-			to: '/agora',
-			icon: AgoraIcon,
-			end: true,
+			id: 'my-schools',
+			label: t(ownSchoolsLabel(agoraAccess)),
+			to: '/schools',
+			icon: SchoolsIcon,
+			end: onOwnRequests || onOwnClasses,
 		});
 		if (agoraAccess.isSupervisor) {
 			items.push({
 				id: 'access-requests',
 				label: t('Access requests'),
-				to: '/agora/requests',
+				to: '/schools/requests',
 				icon: RequestsIcon,
 				end: false,
 				...requestsBadge,
@@ -142,7 +147,12 @@ export function useStudioNav(scope: StudioScope): AppShellNavItem[] {
 		}
 		// A coordinator who also teaches keeps their own classes one tap away.
 		if (agoraAccess.isSupervisor && agoraAccess.isTeacher) {
-			items.push({ id: 'my-classes', label: t('My classes'), to: '/agora/mine', icon: PeopleIcon });
+			items.push({
+				id: 'my-classes',
+				label: t('My classes'),
+				to: '/schools/mine',
+				icon: PeopleIcon,
+			});
 		}
 	}
 

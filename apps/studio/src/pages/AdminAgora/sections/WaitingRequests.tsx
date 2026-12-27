@@ -57,7 +57,7 @@ export default function WaitingRequests({
 					<RequestRow
 						key={row.requestId}
 						row={row}
-						base="/admin/agora"
+						base="/admin/schools"
 						isAdmin
 						canDecide
 						schools={[]}
