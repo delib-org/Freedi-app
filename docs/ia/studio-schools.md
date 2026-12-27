@@ -23,7 +23,7 @@ Access requests / בקשות גישה: `/admin/schools/requests`, `/schools/requ
 
 ## 3. Rules
 
-1. No Agora game numbers in Studio: no activity, endings, looks, trends, scores, lesson tables, student counts, student list or student pages. They stay in the Agora app. No data was deleted.
+1. No Agora game numbers in Studio: no activity, endings, looks, trends, scores, lesson tables, student counts, student list, student pages or class codes (the roster code only Agora students use). They stay in the Agora app. No data was deleted.
 2. A teacher's class names are not links: there is nothing more to see in Studio. The one action is "Open in Class".
 3. Old addresses redirect, query included (`legacyAgoraPath.ts`): emails already sent and the Agora app's menu use them. A student page goes to the list.
 4. On an inner page (a school, a class, a teacher) the area's menu item stays highlighted; on a request, "Access requests" is.

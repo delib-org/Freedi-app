@@ -207,7 +207,6 @@ export default function AdminSchoolDetail() {
 												{agoraClass.gradeLevel ? ` · ${agoraClass.gradeLevel}` : ''}
 											</Link>
 										</h3>
-										<code className={styles.classCode}>{agoraClass.classCode}</code>
 										<ClassActions
 											classId={agoraClass.classId}
 											name={agoraClass.name}

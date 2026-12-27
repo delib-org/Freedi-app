@@ -4,8 +4,8 @@ import type { OpenClassResponse } from '@freedi/shared-types';
 import { Button, Checkbox, Input } from '@/components/atomic/atoms';
 import { openAgoraClass } from '@/db/agoraAdminFunctions';
 import { logError } from '@/utils/logError';
-import { classHomeUrl } from '@/utils/activityLinks';
 import SimpleModal from '../_shared/SimpleModal';
+import OpenInClass from './sections/OpenInClass';
 import styles from './AdminAgora.module.scss';
 
 interface OpenClassModalProps {
@@ -17,8 +17,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * System-admin dialog: open a class under a school, optionally assigning its
- * first teacher by email and teaching it themselves. Shows the persistent class code once created —
- * that code is what students claim their roster spot with.
+ * first teacher by email and teaching it themselves. Once created, it confirms
+ * the class and offers the way to WizCol Class.
  */
 export default function OpenClassModal({ schoolId, onClose }: OpenClassModalProps) {
 	const { t, tWithParams } = useTranslation();
@@ -59,8 +59,7 @@ export default function OpenClassModal({ schoolId, onClose }: OpenClassModalProp
 		return (
 			<SimpleModal title={t('Class opened')} onClose={onClose}>
 				<div className={styles.form}>
-					<p>{t('Students claim their roster spot with this class code:')}</p>
-					<code className={styles.bigCode}>{opened.classCode}</code>
+					<p>{gradeLevel.trim() ? `${name.trim()} · ${gradeLevel.trim()}` : name.trim()}</p>
 					{opened.teacherNotFound && (
 						<p className={styles.meta} role="status">
 							{tWithParams(
@@ -75,16 +74,7 @@ export default function OpenClassModal({ schoolId, onClose }: OpenClassModalProp
 							variant={opened.adminTeaches ? 'secondary' : 'primary'}
 							onClick={onClose}
 						/>
-						{opened.adminTeaches && (
-							<a
-								href={classHomeUrl()}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="button button--primary"
-							>
-								{t('Open in Class')}
-							</a>
-						)}
+						{opened.adminTeaches && <OpenInClass />}
 					</div>
 				</div>
 			</SimpleModal>

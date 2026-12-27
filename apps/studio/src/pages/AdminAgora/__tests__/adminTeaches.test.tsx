@@ -45,6 +45,8 @@ describe('an admin teaches a class', () => {
 		submitModal();
 		const link = await screen.findByRole('link', { name: 'Open in Class' });
 		expect(link.getAttribute('href')).toMatch(/\/t$/);
+		// The roster code is an Agora thing; Class students never use it.
+		expect(screen.queryByText('123456')).toBeNull();
 		expect(openAgoraClass).toHaveBeenCalledWith(
 			expect.objectContaining({ action: 'create', teachMyself: true }),
 		);
@@ -59,7 +61,7 @@ describe('an admin teaches a class', () => {
 		});
 		submitModal('new@school.org');
 		expect((await screen.findByRole('status')).textContent).toContain('new@school.org');
-		expect(screen.getByText('123456')).toBeTruthy();
+		expect(screen.getByText('9-2')).toBeTruthy();
 	});
 
 	it('joins a class they do not teach', async () => {

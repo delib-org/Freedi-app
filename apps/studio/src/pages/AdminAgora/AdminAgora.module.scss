@@ -77,12 +77,6 @@
 	font-size: 1rem;
 }
 
-.classCode {
-	font-size: 0.9375rem;
-	letter-spacing: 0.15em;
-	color: var(--text-meta);
-}
-
 .assign {
 	display: flex;
 	flex-wrap: wrap;
@@ -109,15 +103,6 @@
 	justify-content: flex-end;
 	gap: var(--space-sm);
 	margin-block-start: var(--space-sm);
-}
-
-.bigCode {
-	font-size: 1.75rem;
-	letter-spacing: 0.3em;
-	text-align: center;
-	padding: var(--space-sm);
-	border: 1px dashed var(--border-light);
-	border-radius: var(--radius-md, 12px);
 }
 
 .teacherList {
