@@ -17,6 +17,7 @@ export const GAME_STEP_TYPES = [
 	'opening',
 	'mixKeyInput',
 	'seating',
+	'guiding',
 	'needsInput',
 	'needsPick',
 	'groupProposal',
@@ -36,6 +37,8 @@ export const NEEDS_PART = {
 	watch: 'watch',
 	choose: 'choose',
 	seat: 'seat',
+	/** Each group chooses its question; repeated with `round`, once for each round. */
+	ask: 'ask',
 	round: 'round',
 	write: 'write',
 	mixing: 'mixing',
@@ -53,6 +56,8 @@ export const NEEDS_STEP_KEY = {
 	opening: 'opening',
 	side: 'side',
 	tables: 'tables',
+	/** Optional: only a plan with question rounds has it. */
+	guiding: 'guiding',
 	needs: 'needs',
 	needsPick: 'needsPick',
 	groupProposal: 'groupProposal',

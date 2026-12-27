@@ -38,7 +38,7 @@ describe('needs plan readiness', () => {
 			'video1',
 		]);
 		expect(planReadiness(empty)).toMatchObject({ applies: true, ready: false });
-		expect(NEEDS_READINESS_ORDER).toEqual(planReadiness(empty).gaps);
+		expect(NEEDS_READINESS_ORDER).toEqual([...planReadiness(empty).gaps, 'guidingQuestions']);
 	});
 
 	it.each([
