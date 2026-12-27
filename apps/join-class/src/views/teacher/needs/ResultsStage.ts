@@ -2,6 +2,7 @@ import m from 'mithril';
 import type { ClassNeedsGame, NeedsResults } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
+import { WinnerReason } from '@/components/needs/WinnerReason';
 import { t } from '@/lib/i18n';
 import { hasFailedWork } from '@/lib/needs/gameState';
 import { proposalOf } from '@/lib/needs/groupProposals';
@@ -16,7 +17,20 @@ import type { StageAttrs } from './stages';
 
 const TOP_NEEDS = 5;
 
-function winner(game: ClassNeedsGame, { winnerIds }: NeedsResults): m.Vnode {
+/** The number of needs is on the screen; the two lists open on a tap, so the winner stays large. */
+function whyWon(game: ClassNeedsGame, results: NeedsResults, tableId: string): m.Children {
+	const answered = results.winners?.find((one) => one.tableId === tableId)?.answered;
+	const reason = m(WinnerReason, { needs: game.needs, answered, mine: false });
+	if (!answered) return reason;
+
+	return m('details.needs-winner__why', { 'data-testid': 'stage-why' }, [
+		m('summary', t('needs.ours.answers', { n: answered.length, total: game.needs.length })),
+		reason,
+	]);
+}
+
+function winner(game: ClassNeedsGame, results: NeedsResults): m.Vnode {
+	const { winnerIds } = results;
 	if (winnerIds.length === 0) {
 		return m('.needs-winner', m('p.needs-winner__label', t('needs.results.no_winner')));
 	}
@@ -31,6 +45,7 @@ function winner(game: ClassNeedsGame, { winnerIds }: NeedsResults): m.Vnode {
 					membersLine({ tableId }),
 				]),
 				m('p.needs-winner__text', { dir: 'auto' }, sentText(proposalOf(tableId))),
+				whyWon(game, results, tableId),
 			]),
 		),
 	]);

@@ -140,6 +140,11 @@ const words: Record<string, string> = {
 	'needs.ours.yes': 'Respondida',
 	'needs.ours.not_yet': 'Aún no',
 	'needs.results.unanswered': 'Sin respuesta',
+	'needs.results.why_yours':
+		'Por qué ganaron: cuando la clase comparó, su propuesta fue la más elegida, y las necesidades más importantes para la clase contaron más. El número de necesidades respondidas no decide quién gana.',
+	'needs.results.why_theirs':
+		'Esta propuesta ganó porque, cuando la clase comparó, fue la más elegida, y las necesidades más importantes para la clase contaron más. El número de necesidades respondidas no decide quién gana.',
+	'needs.results.yours_answers': 'Su propuesta responde a {{n}} de {{total}} necesidades',
 };
 
 export default words;

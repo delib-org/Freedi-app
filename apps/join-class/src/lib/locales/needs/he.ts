@@ -133,6 +133,11 @@ const words: Record<string, string> = {
 	'needs.ours.yes': 'יש מענה',
 	'needs.ours.not_yet': 'עדיין לא',
 	'needs.results.unanswered': 'בלי מענה',
+	'needs.results.why_yours':
+		'למה ניצחתם: כשהכיתה השוותה, בחרו בהצעה שלכם יותר מכולן, וצרכים שחשובים יותר לכיתה נספרו יותר. מספר הצרכים שקיבלו מענה לא קובע מי מנצח.',
+	'needs.results.why_theirs':
+		'ההצעה ניצחה כי כשהכיתה השוותה בחרו בה יותר מכולן, וצרכים שחשובים יותר לכיתה נספרו יותר. מספר הצרכים שקיבלו מענה לא קובע מי מנצח.',
+	'needs.results.yours_answers': 'ההצעה שלכם עונה על {{n}} מתוך {{total}} צרכים',
 };
 
 export default words;

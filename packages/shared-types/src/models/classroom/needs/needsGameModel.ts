@@ -113,7 +113,19 @@ export const NeedsResultsSchema = object({
 	/** Table ids; more than one on a shared win; empty when basis is 'none'. */
 	winnerIds: array(string()),
 	/** What the winners wrote: a phone reads only its own group's proposal. Absent in older games. */
-	winners: optional(array(object({ tableId: string(), body: ProposalBodySchema }))),
+	winners: optional(
+		array(
+			object({
+				tableId: string(),
+				body: ProposalBodySchema,
+				/**
+				 * The ids of the needs a winner's text answers, by its check. Only winners have it.
+				 * Absent when the text was not checked, and in older games.
+				 */
+				answered: optional(array(string())),
+			}),
+		),
+	),
 	/** needId -> table ids. */
 	champions: record(string(), array(string())),
 	goal: object({ share: number(), best: number(), reached: boolean() }),

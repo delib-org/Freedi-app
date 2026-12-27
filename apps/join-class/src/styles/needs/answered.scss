@@ -24,3 +24,20 @@
 		overflow-wrap: anywhere;
 	}
 }
+
+// Why a proposal won.
+.needs-reason {
+	display: grid;
+	gap: 10px;
+	line-height: 1.4;
+
+	&__why,
+	&__count {
+		margin: 0;
+		color: inherit;
+	}
+
+	&__count {
+		font-weight: 700;
+	}
+}

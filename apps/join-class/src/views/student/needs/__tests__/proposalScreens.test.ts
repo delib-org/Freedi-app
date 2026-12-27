@@ -540,6 +540,17 @@ describe('the results', () => {
 		expect(find('result-class')!.textContent).toContain('Need 4');
 	});
 
+	it('tell the winners why they won, and no other group', () => {
+		const winners = [{ tableId: TABLE, body: textBody('Ours'), answered: ['n1', 'n3'] }];
+		open({ results: { ...results, winnerIds: [TABLE], winners } });
+		expect(find('winner-reason')!.textContent).toContain(
+			t('needs.results.yours_answers', { n: 2, total: 4 }),
+		);
+		expect(find('needs-unanswered')!.textContent).toContain('Need 2');
+		open({ results });
+		expect(find('winner-reason')).toBeNull();
+	});
+
 	it('tell the winners that they won', () => {
 		open({ results: { ...results, winnerIds: [TABLE] } });
 		expect(find('result-place')!.textContent).toContain(t('needs.results.won'));

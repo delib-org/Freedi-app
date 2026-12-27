@@ -242,6 +242,13 @@
 	}
 }
 
+.needs-winner__why summary {
+	min-block-size: 32px;
+	cursor: pointer;
+	font-size: max(19px, calc(23 * var(--u)));
+	font-weight: 700;
+}
+
 .needs-texts__proposal {
 	display: grid;
 	justify-items: start;

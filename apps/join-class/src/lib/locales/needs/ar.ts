@@ -133,6 +133,11 @@ const words: Record<string, string> = {
 	'needs.ours.yes': 'تمت تلبيتها',
 	'needs.ours.not_yet': 'ليس بعد',
 	'needs.results.unanswered': 'بلا جواب',
+	'needs.results.why_yours':
+		'لماذا فزتم: عندما قارن الصف، اختير اقتراحكم أكثر من غيره، والاحتياجات الأهم للصف حُسبت أكثر. عدد الاحتياجات التي نالت جوابًا لا يحدد الفائز.',
+	'needs.results.why_theirs':
+		'فاز هذا الاقتراح لأنه عندما قارن الصف اختير أكثر من غيره، والاحتياجات الأهم للصف حُسبت أكثر. عدد الاحتياجات التي نالت جوابًا لا يحدد الفائز.',
+	'needs.results.yours_answers': 'اقتراحكم يجيب عن {{n}} من {{total}} احتياجات',
 };
 
 export default words;

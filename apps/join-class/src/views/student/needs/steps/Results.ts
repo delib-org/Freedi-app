@@ -1,6 +1,7 @@
 import m from 'mithril';
 import type { ClassNeedsGame, GameGroup, NeedsResults } from '@freedi/shared-types';
 import '@/styles/needs/results.scss';
+import { WinnerReason } from '@/components/needs/WinnerReason';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { groupName, groupOf, membersOf } from '@/lib/needs/groups';
@@ -42,6 +43,14 @@ function place(
 				: t('needs.results.place', { n: mine.place, total: results.order.length }),
 		),
 	]);
+}
+
+/** For the winners only: why it was their proposal, and what it answers. */
+function reason(game: ClassNeedsGame, results: NeedsResults, { tableId }: GameGroup): m.Children {
+	if (!results.winnerIds.includes(tableId)) return null;
+	const answered = results.winners?.find((one) => one.tableId === tableId)?.answered;
+
+	return m('section.needs-result', m(WinnerReason, { needs: game.needs, answered, mine: true }));
 }
 
 function champion(game: ClassNeedsGame, results: NeedsResults, { tableId }: GameGroup): m.Children {
@@ -108,6 +117,7 @@ export const Results: m.Component<NeedsStepAttrs, ResultsState> = {
 			{ game },
 			m('.needs-results', [
 				group ? place(results, group, state.roster) : null,
+				group ? reason(game, results, group) : null,
 				group ? champion(game, results, group) : null,
 				classLines(game, results),
 			]),

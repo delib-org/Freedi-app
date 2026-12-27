@@ -210,9 +210,7 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		expect(first.textContent).toContain('Plan t1');
 		expect(first.textContent).toContain(t('needs.ours.answers', { n: 1, total: 2 }));
 		expect(first.querySelector('[data-testid="needs-answered"]')?.textContent).toContain('Rest');
-		expect(first.querySelector('[data-testid="needs-unanswered"]')?.textContent).toContain(
-			'Quiet',
-		);
+		expect(first.querySelector('[data-testid="needs-unanswered"]')?.textContent).toContain('Quiet');
 		expect(second.textContent).toContain(t('needs.stage.not_checked'));
 		expect(second.textContent).not.toContain(t('needs.ours.answers', { n: 0, total: 2 }));
 	});
@@ -244,6 +242,15 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		expect(said('stage-champions')).not.toContain('Quiet');
 		expect(said('stage-goal')).toContain(t('needs.results.not_reached', { n: 75 }));
 		expect(said('stage-talk')).toContain('Quiet');
+		mounted.unmount();
+		stage(8, 1, {
+			results: {
+				...results,
+				winners: [{ tableId: 't2', body: textBody('Plan t2'), answered: ['n2'] }],
+			},
+		});
+		expect(said('stage-why')).toContain(t('needs.ours.answers', { n: 1, total: 2 }));
+		expect(said('winner-reason')).toContain(t('needs.results.why_theirs'));
 	});
 
 	it('lets the teacher read the proposals by group, and hide one', async () => {

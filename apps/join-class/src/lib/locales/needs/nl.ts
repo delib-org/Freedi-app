@@ -141,6 +141,11 @@ const words: Record<string, string> = {
 	'needs.ours.yes': 'Beantwoord',
 	'needs.ours.not_yet': 'Nog niet',
 	'needs.results.unanswered': 'Niet beantwoord',
+	'needs.results.why_yours':
+		'Waarom jullie wonnen: toen de klas vergeleek, werd jullie voorstel het vaakst gekozen, en behoeften die de klas belangrijker vindt telden zwaarder. Het aantal beantwoorde behoeften bepaalt niet wie wint.',
+	'needs.results.why_theirs':
+		'Dit voorstel won omdat het bij het vergelijken in de klas het vaakst werd gekozen, en behoeften die de klas belangrijker vindt zwaarder telden. Het aantal beantwoorde behoeften bepaalt niet wie wint.',
+	'needs.results.yours_answers': 'Jullie voorstel beantwoordt {{n}} van de {{total}} behoeften',
 };
 
 export default words;
