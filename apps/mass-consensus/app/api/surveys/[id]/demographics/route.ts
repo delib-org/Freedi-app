@@ -8,6 +8,8 @@ import {
 } from '@/lib/firebase/surveys';
 import { verifyToken, extractBearerToken } from '@/lib/auth/verifyAdmin';
 import { denySurveyPermission } from '@/lib/auth/surveyAccess';
+import { isValidQuestionId } from '@/lib/auth/surveyQuestionAccess';
+import { AuthorizationError } from '@/lib/utils/errorHandling';
 import type { UserDemographicQuestion } from '@freedi/shared-types';
 import type { SurveyDemographicPage } from '@/types/survey';
 import { logger } from '@/lib/utils/logger';
@@ -140,6 +142,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
   } catch (error) {
     logger.error('[POST /api/surveys/[id]/demographics] Error:', error);
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: 'A question belongs to another survey' }, { status: 403 });
+    }
+
     return NextResponse.json(
       { error: 'Failed to update demographic configuration' },
       { status: 500 }
@@ -185,14 +191,14 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     const { searchParams } = new URL(request.url);
     const questionId = searchParams.get('questionId');
 
-    if (!questionId) {
+    if (!isValidQuestionId(questionId)) {
       return NextResponse.json(
         { error: 'questionId is required' },
         { status: 400 }
       );
     }
 
-    const success = await deleteSurveyDemographicQuestion(questionId);
+    const success = await deleteSurveyDemographicQuestion(survey, questionId);
 
     if (!success) {
       return NextResponse.json(

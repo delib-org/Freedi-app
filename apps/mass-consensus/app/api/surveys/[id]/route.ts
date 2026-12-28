@@ -6,8 +6,8 @@ import {
   deleteSurvey,
 } from '@/lib/firebase/surveys';
 import { verifyToken, extractBearerToken } from '@/lib/auth/verifyAdmin';
-import { denySurveyPermission } from '@/lib/auth/surveyAccess';
-import { denyForeignQuestionsOnEdit, isQuestionIdList } from '@/lib/auth/surveyQuestionAccess';
+import { denySurveyPermission, requireSurveyAccess } from '@/lib/auth/surveyAccess';
+import { denyForeignParentOnEdit, denyForeignQuestionsOnEdit, isQuestionIdList } from '@/lib/auth/surveyQuestionAccess';
 import { UpdateSurveyRequest } from '@/types/survey';
 import { logger } from '@/lib/utils/logger';
 
@@ -16,16 +16,17 @@ interface RouteContext {
 }
 
 /**
- * GET /api/surveys/[id] - Get survey by ID
+ * GET /api/surveys/[id] - Get survey by ID, for the people who run it.
+ * Participants get theirs from the server-rendered /s/ pages, which hide drafts.
  */
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const surveyId = context.params.id;
-    const includeQuestions = request.nextUrl.searchParams.get('include') === 'questions';
+    const access = await requireSurveyAccess(request, surveyId, 'view');
+    if (!access.ok) return access.response;
 
-    const survey = includeQuestions
-      ? await getSurveyWithQuestions(surveyId)
-      : await getSurveyById(surveyId);
+    const includeQuestions = request.nextUrl.searchParams.get('include') === 'questions';
+    const survey = includeQuestions ? await getSurveyWithQuestions(surveyId) : access.survey;
 
     if (!survey) {
       return NextResponse.json(
@@ -96,6 +97,11 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       // Before anything is written: saving the survey cascades onto these questions
       const deniedQuestions = await denyForeignQuestionsOnEdit(existingSurvey, userId, questionIds);
       if (deniedQuestions) return deniedQuestions;
+    }
+
+    if (body.parentStatementId !== undefined) {
+      const deniedParent = await denyForeignParentOnEdit(existingSurvey, userId, body.parentStatementId);
+      if (deniedParent) return deniedParent;
     }
 
     const liveSince: unknown = body.liveSince;

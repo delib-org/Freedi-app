@@ -20,6 +20,9 @@ function mockDocRef(name: string, id: string): Doc {
   return {
     id,
     get: async () => ({ exists: store.has(key), data: () => store.get(key) }),
+    delete: async () => {
+      store.delete(key);
+    },
     set: async (data: Doc) => {
       store.set(key, data);
     },
@@ -43,7 +46,11 @@ jest.mock('@/lib/firebase/admin', () => ({
         }),
       }),
     }),
-    batch: () => ({ update: jest.fn(), commit: jest.fn().mockResolvedValue(undefined) }),
+    batch: () => ({
+      update: jest.fn(),
+      set: (ref: { set: (data: Doc) => Promise<void> }, data: Doc) => void ref.set(data),
+      commit: jest.fn().mockResolvedValue(undefined),
+    }),
   }),
 }));
 
@@ -85,7 +92,8 @@ import { SurveyAdminRole } from '@freedi/shared-types';
 import { SURVEY_QUESTIONS } from '@/constants/common';
 import { logError } from '@/lib/utils/errorHandling';
 import { POST as createSurveyRoute } from '../../../../app/api/surveys/route';
-import { PUT as updateSurveyRoute } from '../../../../app/api/surveys/[id]/route';
+import { GET as readSurveyRoute, PUT as updateSurveyRoute } from '../../../../app/api/surveys/[id]/route';
+import { DELETE as deleteDemographicRoute, POST as saveDemographicsRoute } from '../../../../app/api/surveys/[id]/demographics/route';
 import { PUT as addQuestionRoute } from '../../../../app/api/surveys/[id]/questions/route';
 
 const OWNER = 'owner';
@@ -430,6 +438,81 @@ describe('survey routes: rights over the questions a survey names', () => {
       const response = await addQuestion('a/b/c');
 
       expect(response.status).toBe(400);
+    });
+  });
+
+  describe('the parent of a survey', () => {
+    it('is refused on create when the caller does not administer it, or it does not exist', async () => {
+      for (const parentStatementId of ['foreign', 'no-such', 'a/b', 7]) {
+        expect((await create({ parentStatementId })).status).toBe(403);
+      }
+      expect(savedSurveys()).toEqual([]);
+    });
+
+    it('is accepted when the caller administers it', async () => {
+      expect((await create({ parentStatementId: 'own' })).status).toBe(201);
+    });
+
+    it('cannot be moved to a foreign statement, but one already there stays', async () => {
+      surveyDoc(['own']);
+      expect((await update({ parentStatementId: 'foreign' })).status).toBe(403);
+      expect(store.get(SURVEY_KEY)?.parentStatementId).toBeUndefined();
+
+      store.set(SURVEY_KEY, { ...store.get(SURVEY_KEY), parentStatementId: 'foreign' });
+      expect((await update({ parentStatementId: 'foreign', title: 'Edited' })).status).toBe(200);
+    });
+  });
+
+  describe('the demographic questions of a survey', () => {
+    const save = (questionId: string): Promise<Response> =>
+      saveDemographicsRoute(
+        request(`/api/surveys/${SURVEY_ID}/demographics`, 'POST', { questions: [{ questionId, question: 'New', type: 'text' }] }),
+        CONTEXT
+      );
+    const remove = (questionId: string): Promise<Response> =>
+      deleteDemographicRoute(
+        new NextRequest(`http://localhost/api/surveys/${SURVEY_ID}/demographics?questionId=${questionId}`, {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer token' },
+        }),
+        CONTEXT
+      );
+    const demographic = (id: string): Doc | undefined => store.get(`userDemographicQuestions/${id}`);
+
+    beforeEach(() => {
+      surveyDoc(['own']);
+      store.set(SURVEY_KEY, { ...store.get(SURVEY_KEY), parentStatementId: 'own' });
+      for (const [id, statementId] of [['theirs', 'foreign'], ['ours', 'own'], ['before-parent', SURVEY_ID]]) {
+        store.set(`userDemographicQuestions/${id}`, { userQuestionId: id, statementId, question: 'Old' });
+      }
+    });
+
+    it('of another survey are neither changed nor deleted', async () => {
+      expect((await save('theirs')).status).toBe(403);
+      expect((await remove('theirs')).ok).toBe(false);
+      expect(demographic('theirs')?.question).toBe('Old');
+    });
+
+    it('of its own are, also those saved before it had a parent', async () => {
+      for (const id of ['ours', 'before-parent']) {
+        expect((await save(id)).status).toBe(200);
+        expect(demographic(id)?.question).toBe('New');
+        expect((await remove(id)).status).toBe(200);
+        expect(demographic(id)).toBeUndefined();
+      }
+    });
+  });
+
+  describe('GET /api/surveys/[id]', () => {
+    const read = (headers: Record<string, string>): Promise<Response> =>
+      readSurveyRoute(new NextRequest(`http://localhost/api/surveys/${SURVEY_ID}`, { headers }), CONTEXT);
+
+    it('opens for the people who run the survey only', async () => {
+      surveyDoc(['own']);
+      expect((await read({})).status).toBe(401);
+      expect((await read({ Authorization: 'Bearer token' })).status).toBe(200);
+      signedInAs(STRANGER);
+      expect((await read({ Authorization: 'Bearer token' })).status).toBe(404);
     });
   });
 });

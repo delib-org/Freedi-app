@@ -49,9 +49,8 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 's-maxage=60, stale-while-revalidate' },
-        ],
+        // Answers depend on who asks: never kept by a shared cache (as in vercel.json)
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
       },
       {
         source: '/:path*',

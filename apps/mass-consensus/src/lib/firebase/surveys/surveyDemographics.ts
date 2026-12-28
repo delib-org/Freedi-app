@@ -1,6 +1,8 @@
 import { UserDemographicQuestion } from '@freedi/shared-types';
 import { getFirestoreAdmin } from '../admin';
 import { logger } from '@/lib/utils/logger';
+import { AuthorizationError } from '@/lib/utils/errorHandling';
+import type { Survey } from '@/types/survey';
 import { getSurveyById } from './surveyCrud';
 import {
   DEMOGRAPHIC_QUESTIONS_COLLECTION,
@@ -147,44 +149,33 @@ export async function createSurveyDemographicQuestion(
 }
 
 /**
- * Update a demographic question
+ * Which of these stored questions belong to something other than the survey.
+ * Its own carry its parent's id, or the survey's own id from before it had one.
+ * An id that is not stored is nobody's.
  */
-export async function updateSurveyDemographicQuestion(
-  questionId: string,
-  updates: Partial<UserDemographicQuestion>
-): Promise<UserDemographicQuestion | null> {
+export async function findForeignDemographicQuestions(
+  survey: Survey,
+  questionIds: readonly string[]
+): Promise<string[]> {
   const db = getFirestoreAdmin();
+  const ownStatementIds = [survey.surveyId, getStatementIdForSurvey(survey)];
+  const snapshots = await Promise.all(
+    questionIds.map((id) => db.collection(DEMOGRAPHIC_QUESTIONS_COLLECTION).doc(id).get())
+  );
 
-  const doc = await db
-    .collection(DEMOGRAPHIC_QUESTIONS_COLLECTION)
-    .doc(questionId)
-    .get();
+  return questionIds.filter((_, i) => {
+    const stored = snapshots[i].data() as UserDemographicQuestion | undefined;
 
-  if (!doc.exists) {
-    logger.info('[updateSurveyDemographicQuestion] Question not found:', questionId);
-
-    return null;
-  }
-
-  // Strip undefined values (Firestore doesn't accept undefined)
-  const cleanUpdates = stripUndefined(updates as Record<string, unknown>);
-  await db.collection(DEMOGRAPHIC_QUESTIONS_COLLECTION).doc(questionId).update(cleanUpdates);
-
-  const updatedDoc = await db
-    .collection(DEMOGRAPHIC_QUESTIONS_COLLECTION)
-    .doc(questionId)
-    .get();
-
-  return updatedDoc.data() as UserDemographicQuestion;
+    return stored !== undefined && !ownStatementIds.includes(stored.statementId ?? '');
+  });
 }
 
-/**
- * Delete a demographic question
- */
-export async function deleteSurveyDemographicQuestion(questionId: string): Promise<boolean> {
+/** Delete a demographic question of the survey. False when it is not the survey's, or the write failed. */
+export async function deleteSurveyDemographicQuestion(survey: Survey, questionId: string): Promise<boolean> {
   const db = getFirestoreAdmin();
 
   try {
+    if ((await findForeignDemographicQuestions(survey, [questionId])).length > 0) return false;
     await db.collection(DEMOGRAPHIC_QUESTIONS_COLLECTION).doc(questionId).delete();
     logger.info('[deleteSurveyDemographicQuestion] Deleted question:', questionId);
 
@@ -195,6 +186,10 @@ export async function deleteSurveyDemographicQuestion(questionId: string): Promi
     return false;
   }
 }
+
+/** Made by the form, before the question was ever saved. */
+const isUnsavedQuestionId = (questionId: string | undefined): boolean =>
+  !questionId || questionId.startsWith('demo-q-');
 
 interface BatchQuestionData {
   questionId?: string;
@@ -238,9 +233,14 @@ export async function batchSaveDemographicQuestions(
   }
 
   const statementId = getStatementIdForSurvey(survey);
+  const savedIds = questions.map(({ questionId }) => questionId).filter((id): id is string => !isUnsavedQuestionId(id));
+  const foreign = await findForeignDemographicQuestions(survey, savedIds);
+  if (foreign.length > 0) {
+    throw new AuthorizationError('Demographic question of another survey', { surveyId, questionIds: foreign });
+  }
 
   for (const questionData of questions) {
-    const isNew = !questionData.questionId || questionData.questionId.startsWith('demo-q-');
+    const isNew = isUnsavedQuestionId(questionData.questionId);
     const userQuestionId: string = isNew ? generateDemographicQuestionId() : questionData.questionId!;
 
     const question: UserDemographicQuestion = stripUndefined({
