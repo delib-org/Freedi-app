@@ -75,6 +75,11 @@ export class FakeDocRef {
 		public readonly id: string,
 	) {}
 
+	/** A subcollection: a table of its own, named by its path. */
+	collection(name: string): FakeCollection {
+		return this.db.collection(`${this.collectionName}/${this.id}/${name}`);
+	}
+
 	async get(): Promise<FakeDocSnapshot> {
 		this.db.reads += 1;
 
