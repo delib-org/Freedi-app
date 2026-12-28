@@ -23,6 +23,7 @@ import { AuthorizationError, logError } from '../utils/errorHandling';
  */
 
 const QUESTIONS_NOT_ALLOWED = 'You can only add questions that are managed by the admins of this survey';
+const PARENT_NOT_ALLOWED = 'You can only attach a survey to a question that is managed by its admins';
 const TOO_MANY_QUESTIONS = 'Too many questions in one request';
 
 interface DenialContext {
@@ -97,4 +98,53 @@ export async function denyForeignQuestionsOnEdit(
       surveyId: survey.surveyId,
     }
   );
+}
+
+/**
+ * The parent of a survey decides whose demographic questions it reads, saves
+ * and deletes, so it needs the same rights as a question that joins.
+ */
+async function denyParentOutsideRoster(
+  resolveRoster: () => Promise<string[]>,
+  parentStatementId: unknown,
+  context: DenialContext
+): Promise<NextResponse | null> {
+  if (!parentStatementId) return null;
+  if (isValidQuestionId(parentStatementId)) {
+    const outside = await findQuestionsOutsideRoster(await resolveRoster(), [parentStatementId]);
+    if (outside.length === 0) return null;
+  }
+
+  logError(new AuthorizationError('survey parent authorization denied'), {
+    operation: context.operation,
+    userId: context.userId,
+    metadata: { surveyId: context.surveyId, parentStatementId },
+  });
+
+  return NextResponse.json({ error: PARENT_NOT_ALLOWED }, { status: 403 });
+}
+
+export function denyForeignParentOnCreate(
+  userId: string,
+  parentStatementId: unknown
+): Promise<NextResponse | null> {
+  return denyParentOutsideRoster(async () => [userId], parentStatementId, {
+    operation: 'surveyQuestionAccess.denyForeignParentOnCreate',
+    userId,
+  });
+}
+
+/** The parent a survey already has stays, so any co-admin can save the form. */
+export async function denyForeignParentOnEdit(
+  survey: Pick<Survey, 'surveyId' | 'creatorId' | 'parentStatementId'>,
+  userId: string,
+  parentStatementId: unknown
+): Promise<NextResponse | null> {
+  if (parentStatementId === survey.parentStatementId) return null;
+
+  return denyParentOutsideRoster(() => surveyRosterUids(survey), parentStatementId, {
+    operation: 'surveyQuestionAccess.denyForeignParentOnEdit',
+    userId,
+    surveyId: survey.surveyId,
+  });
 }

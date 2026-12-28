@@ -74,7 +74,6 @@ export {
   getSurveyDemographicQuestions,
   getAllSurveyDemographicQuestions,
   createSurveyDemographicQuestion,
-  updateSurveyDemographicQuestion,
   deleteSurveyDemographicQuestion,
   batchSaveDemographicQuestions,
 } from './surveyDemographics';

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
+import { getVerifiedUserId, unauthorizedResponse } from '@/lib/auth/requestIdentity';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { logError } from '@/lib/utils/errorHandling';
 import { logger } from '@/lib/utils/logger';
@@ -129,7 +129,7 @@ export async function POST(
 
 /**
  * GET /api/statements/[id]/subscribe
- * Check subscription status for a given email
+ * Whether the caller subscribed this email. Says nothing about other people's.
  */
 export async function GET(
   request: NextRequest,
@@ -137,6 +137,9 @@ export async function GET(
 ) {
   try {
     const { id: statementId } = await params;
+    const userId = await getVerifiedUserId(request);
+    if (!userId) return unauthorizedResponse();
+
     const { searchParams } = new URL(request.url);
     const email = searchParams.get('email');
 
@@ -153,6 +156,7 @@ export async function GET(
       .collection(EMAIL_SUBSCRIBERS_COLLECTION)
       .where('email', '==', email.toLowerCase())
       .where('statementId', '==', statementId)
+      .where('userId', '==', userId)
       .where('isActive', '==', true)
       .limit(1)
       .get();
@@ -177,7 +181,7 @@ export async function GET(
 
 /**
  * DELETE /api/statements/[id]/subscribe
- * Unsubscribe from email notifications
+ * Stop the caller's own subscription, by its id or by its email
  */
 export async function DELETE(
   request: NextRequest,
@@ -185,6 +189,9 @@ export async function DELETE(
 ) {
   try {
     const { id: statementId } = await params;
+    const userId = await getVerifiedUserId(request);
+    if (!userId) return unauthorizedResponse();
+
     const { searchParams } = new URL(request.url);
     const email = searchParams.get('email');
     const subscriberId = searchParams.get('subscriberId');
@@ -193,15 +200,19 @@ export async function DELETE(
 
     if (subscriberId) {
       // Unsubscribe by subscriber ID
-      await db.collection(EMAIL_SUBSCRIBERS_COLLECTION).doc(subscriberId).update({
-        isActive: false,
-      });
+      const subscriberRef = db.collection(EMAIL_SUBSCRIBERS_COLLECTION).doc(subscriberId);
+      const subscriber = (await subscriberRef.get()).data() as EmailSubscriber | undefined;
+      if (subscriber?.userId !== userId || subscriber.statementId !== statementId) {
+        return NextResponse.json({ error: 'Subscription not found' }, { status: 404 });
+      }
+      await subscriberRef.update({ isActive: false });
     } else if (email) {
       // Unsubscribe by email and statement
       const subscribersSnapshot = await db
         .collection(EMAIL_SUBSCRIBERS_COLLECTION)
         .where('email', '==', email.toLowerCase())
         .where('statementId', '==', statementId)
+        .where('userId', '==', userId)
         .get();
 
       const batch = db.batch();
