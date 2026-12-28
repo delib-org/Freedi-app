@@ -1,4 +1,5 @@
 /** Tell the people who follow a Research Mode document what is new in it. */
+import { signBaseUrl } from '@/lib/utils/baseUrl';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   Collections,
@@ -29,10 +30,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Beyond these, a section is a heading and a link: a Firestore document holds 1 MiB. */
 const MAX_FULL_SECTIONS = 20;
 const MAX_SECTIONS = 300;
-
-export function signBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL || 'https://sign.wizcol.com';
-}
 
 export function nextDigestAt(now: number): number {
   const today = new Date(now).setUTCHours(DIGEST_HOUR_UTC, 0, 0, 0);

@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { signVisitorId } from '../visitorCookie';
 import { NextRequest } from 'next/server';
 import {
   getFirestoreAdmin,
@@ -90,7 +91,7 @@ function get(path: string, cookie = ''): NextRequest {
   return new NextRequest(`http://localhost${path}`, { headers: { cookie } });
 }
 
-const anonymous = `_uid=${ANON_ID}`;
+let anonymous: string;
 const paragraph = { params: Promise.resolve({ paragraphId: 'p1' }) };
 const privateDocParam = { params: Promise.resolve({ docId: PRIVATE_DOC }) };
 const publicDocParam = { params: Promise.resolve({ docId: PUBLIC_DOC }) };
@@ -101,6 +102,10 @@ function rowsOn(documentId: string): Array<Record<string, unknown>> {
 }
 
 describe('Sign routes', () => {
+  beforeAll(async () => {
+    anonymous = `_uid=${await signVisitorId(ANON_ID)}`;
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     queryRows = [];

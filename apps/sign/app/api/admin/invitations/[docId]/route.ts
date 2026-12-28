@@ -10,6 +10,7 @@ import {
 	INVITATION_EXPIRY,
 	Statement,
 } from '@freedi/shared-types';
+import { signBaseUrl } from '@/lib/utils/baseUrl';
 import { logger } from '@/lib/utils/logger';
 import {
 	sendInvitationEmailToInvitee,
@@ -192,14 +193,8 @@ export async function POST(
 		// Save invitation
 		await db.collection(Collections.adminInvitations).doc(invitationId).set(invitation);
 
-		// Generate absolute invite link for the email. Prefer the request origin;
-		// fall back to configured app URLs so the emailed link is never relative.
-		const baseUrl =
-			request.headers.get('origin') ||
-			process.env.NEXT_PUBLIC_APP_URL ||
-			process.env.NEXT_PUBLIC_BASE_URL ||
-			'https://sign.wizcol.com';
-		const inviteLink = `${baseUrl}/invite?token=${token}`;
+		// The link carries the token, so its host is ours, never one the request names.
+		const inviteLink = `${signBaseUrl()}/invite?token=${token}`;
 
 		logger.info(`[API] Admin invitation ${invitationId} created by ${userId} on document ${docId}`);
 

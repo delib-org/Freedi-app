@@ -14,6 +14,7 @@ import {
 } from '@freedi/shared-types';
 import { Statement } from '@freedi/shared-types';
 import { logError } from '@/lib/utils/errorHandling';
+import { isContribution } from '@/lib/utils/documentTree';
 
 /**
  * Result of admin access check
@@ -64,8 +65,10 @@ export async function checkAdminAccess(
 			return checkAdminAccess(db, document.researchFirstDocumentId, userId, 0);
 		}
 
-		// Check if user is the owner (document creator)
-		const isOwner = document.creator?.uid === userId || document.creatorId === userId;
+		// The owner is the creator of the document. Whoever wrote a comment or a
+		// suggestion created a statement too, but that is not a document.
+		const isCreator = document.creator?.uid === userId || document.creatorId === userId;
+		const isOwner = isCreator && !(await isContribution(db, document));
 
 		if (isOwner) {
 			return {

@@ -11,7 +11,7 @@ export const SESSION_COOKIE = '__session';
  */
 export const SESSION_MARKER_COOKIE = 'sessionUid';
 
-/** Holds only a server-minted `anon_` id; see requestIdentity.ts. */
+/** Holds only an `anon_` id signed by this server; see visitorCookie.ts. */
 export const SECURE_UID_COOKIE = '_uid';
 
 /** Firebase's maximum session cookie lifetime. */

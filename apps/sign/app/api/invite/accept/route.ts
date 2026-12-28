@@ -45,8 +45,8 @@ export async function GET(
 			});
 		}
 
-		// If no email in cookie, user might be logged in anonymously
-		if (!userEmail) {
+		// No email: a guest. Not verified: anyone could have typed the invited address.
+		if (!userEmail || !verifiedUser?.emailVerified) {
 			return NextResponse.json({
 				success: false,
 				requiresGoogleLogin: true,

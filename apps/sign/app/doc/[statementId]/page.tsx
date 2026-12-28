@@ -10,8 +10,7 @@ import {
   getUserInteractionsForDocument,
   getSuggestionCountsForDocument,
 } from '@/lib/firebase/queries';
-import { getServerUser, isVerifiedDocumentAdmin } from '@/lib/auth/requestIdentity';
-import { checkDocumentAccess } from '@/lib/utils/adminAccess';
+import { DocumentVisibility, getServerUser, isPrivateDocument, isPrivateDocumentMember, isVerifiedDocumentAdmin } from '@/lib/auth/requestIdentity';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import DocumentView from '@/components/document/DocumentView';
 import DocumentVisitTracker from '@/components/document/DocumentVisitTracker';
@@ -36,8 +35,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   // Metadata is served to anyone, so a private document's text must not be in it
-  const { signSettings } = document as { signSettings?: { isPublic?: boolean; isHidden?: boolean } };
-  if (signSettings?.isPublic === false || signSettings?.isHidden === true) {
+  const visibility = document as DocumentVisibility;
+  if (isPrivateDocument(visibility) || visibility.signSettings?.isHidden === true) {
     return { title: DEFAULT_BRAND_NAME };
   }
 
@@ -167,7 +166,7 @@ export default async function DocumentPage({ params }: PageProps) {
   const enableHeadingNumbering = signSettings?.enableHeadingNumbering ?? false;
 
   // Visibility and access settings
-  const isPublic = signSettings?.isPublic ?? true;
+  const isPublic = !isPrivateDocument(document as DocumentVisibility);
   const isFrozen = signSettings?.isFrozen ?? false;
   const isHidden = signSettings?.isHidden ?? false;
   const requireGoogleLogin = signSettings?.requireGoogleLogin ?? false;
@@ -212,7 +211,7 @@ export default async function DocumentPage({ params }: PageProps) {
 
     // Google-authenticated user → check document access (collaborator or subscriber)
     const { db } = getFirebaseAdmin();
-    const hasAccess = await checkDocumentAccess(db, statementId, user.uid);
+    const hasAccess = await isPrivateDocumentMember(db, statementId, user.uid, document as DocumentVisibility);
     if (!hasAccess) {
       return (
         <LanguageOverrideProvider

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
+import { mayReadSpaceAnswers } from '@/lib/auth/documentTarget';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, StatementType, Statement, DEMOGRAPHIC_CONSTANTS, AdminPermissionLevel } from '@freedi/shared-types';
 import { StatementWithParagraphs, Paragraph } from '@/types';
+import { csvCell } from '@/lib/utils/csv';
 import { logger } from '@/lib/utils/logger';
 
 interface ApprovalDoc {
@@ -124,8 +126,10 @@ export async function GET(
       .map((doc) => doc.data() as DemographicQuestionDoc)
       .filter((q) => q.scope !== 'group');
 
+    const mayReadSpace = await mayReadSpaceAnswers(db, docId, topParentId, userId);
+    const groupQuestions = mayReadSpace ? groupSnapshot.docs : [];
     const allQuestions: DemographicQuestionDoc[] = [
-      ...groupSnapshot.docs.map((doc) => doc.data() as DemographicQuestionDoc),
+      ...groupQuestions.map((doc) => doc.data() as DemographicQuestionDoc),
       ...statementQuestions,
     ];
 
@@ -362,13 +366,6 @@ export async function GET(
     });
 
     // 6. Build CSV
-    const escapeCSV = (value: string): string => {
-      if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-        return `"${value.replace(/"/g, '""')}"`;
-      }
-      return value;
-    };
-
     const csvHeader = [
       'Paragraph Order',
       'Paragraph Content',
@@ -385,8 +382,8 @@ export async function GET(
     ];
 
     const csvContent = [
-      csvHeader.map(escapeCSV).join(','),
-      ...csvRows.map((row) => row.map(escapeCSV).join(',')),
+      csvHeader.map(csvCell).join(','),
+      ...csvRows.map((row) => row.map(csvCell).join(',')),
     ].join('\n');
 
     console.info(`[API] Demographic export for ${docId}: ${csvRows.length} data rows`);

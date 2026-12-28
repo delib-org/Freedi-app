@@ -11,20 +11,20 @@
  * - Verified: proven by Firebase. The only identity allowed on admin,
  *   collaborator and settings paths, and the only uid checkAdminAccess may see.
  * - Participant: verified, or else the middleware's `_uid` cookie when it holds
- *   a server-minted `anon_...` id. That cookie is unsigned, so it is accepted
- *   only in the `anon_` shape: it can never be a real account's uid, and it
- *   only ever reaches low-privilege actions on public documents.
+ *   an `anon_...` id signed by this server (visitorCookie.ts). It can never be
+ *   a real account's uid, and it only ever reaches low-privilege actions on
+ *   public documents.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { Firestore } from 'firebase-admin/firestore';
-import { Collections } from '@freedi/shared-types';
+import { Collections, OPEN_ACCESS_SCOPE } from '@freedi/shared-types';
 import { verifyAuthHeader, verifySessionCookieValue, VerifiedUser } from '@/lib/firebase/admin';
 import { checkAdminAccess, checkDocumentAccess } from '@/lib/utils/adminAccess';
 import { getAnonymousDisplayName, SignUser } from '@/lib/utils/user';
 import { SECURE_UID_COOKIE, SESSION_COOKIE } from './sessionCookies';
 import { isSessionCookieRevoked } from './revokedSessions';
+import { readVisitorCookie } from './visitorCookie';
 
-const SERVER_MINTED_ANON_ID = /^anon_\d+_[a-z0-9]+$/;
 const STATUS_UNAUTHORIZED = 401;
 const STATUS_FORBIDDEN = 403;
 
@@ -41,10 +41,6 @@ export interface ParticipantIdentity {
 export interface VerifyOptions {
   /** Also check the session was not revoked or signed out (network calls; admin paths). */
   checkRevoked?: boolean;
-}
-
-export function isServerMintedAnonymousId(value: string | null | undefined): value is string {
-  return typeof value === 'string' && SERVER_MINTED_ANON_ID.test(value);
 }
 
 /** One verification per request, however many helpers ask. */
@@ -100,8 +96,8 @@ export async function getParticipantIdentity(request: NextRequest): Promise<Part
   const verified = await getVerifiedIdentity(request);
   if (verified) return { ...verified, verified: true };
 
-  const cookieId = request.cookies.get(SECURE_UID_COOKIE)?.value;
-  if (!isServerMintedAnonymousId(cookieId)) return null;
+  const cookieId = await readVisitorCookie(request.cookies.get(SECURE_UID_COOKIE)?.value);
+  if (!cookieId) return null;
 
   return { uid: cookieId, email: null, displayName: null, isAnonymous: true, verified: false };
 }
@@ -142,9 +138,35 @@ export async function isVerifiedDocumentAdmin(
 export interface DocumentVisibility {
   signSettings?: { isPublic?: boolean; isHidden?: boolean };
   creatorId?: string;
+  /** `open`, or the id of the private space the document is in. */
+  accessScope?: string;
   /** On another document for the same question: the first one, whose access it has. */
   researchFirstDocumentId?: string;
   researchIsDraft?: boolean;
+}
+
+/**
+ * Only members may read. A document in a private space of the main app is
+ * private too, unless its admin made it public here, in the settings of Sign.
+ */
+export function isPrivateDocument({ signSettings, accessScope }: DocumentVisibility): boolean {
+  if (signSettings?.isPublic !== undefined) return !signSettings.isPublic;
+
+  return accessScope !== undefined && accessScope !== OPEN_ACCESS_SCOPE;
+}
+
+/** For a real account on a private document: a member of it, or of the space it takes its access from. */
+export async function isPrivateDocumentMember(
+  db: Firestore,
+  documentId: string,
+  uid: string,
+  { signSettings, accessScope }: DocumentVisibility
+): Promise<boolean> {
+  if (await checkDocumentAccess(db, documentId, uid)) return true;
+  const isMadePrivateHere = signSettings?.isPublic === false;
+  if (isMadePrivateHere || !accessScope || accessScope === documentId) return false;
+
+  return checkDocumentAccess(db, accessScope, uid);
 }
 
 /**
@@ -175,10 +197,10 @@ export async function canAccessDocument(
 
   const settings = document.signSettings;
   if (settings?.isHidden === true) return isVerifiedDocumentAdmin(db, documentId, identity);
-  if (settings?.isPublic !== false) return true;
+  if (!isPrivateDocument(document)) return true;
   if (!identity?.verified || identity.isAnonymous) return false;
 
-  return checkDocumentAccess(db, documentId, identity.uid);
+  return isPrivateDocumentMember(db, documentId, identity.uid, document);
 }
 
 /** @returns A 401 or 403 response when the caller may not use this document, otherwise null. */
@@ -268,8 +290,8 @@ export async function getServerUser(cookieStore: CookieReader): Promise<ServerSi
     };
   }
 
-  const cookieId = cookieStore.get(SECURE_UID_COOKIE)?.value;
-  if (!isServerMintedAnonymousId(cookieId)) return null;
+  const cookieId = await readVisitorCookie(cookieStore.get(SECURE_UID_COOKIE)?.value);
+  if (!cookieId) return null;
 
   return {
     uid: cookieId,

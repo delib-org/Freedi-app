@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { denyWithoutDocumentAccess, filterAccessibleItems, getParticipantIdentity, isVerifiedDocumentAdmin } from '@/lib/auth/requestIdentity';
 import { getParticipantId, getParticipantDisplayName } from '@/lib/auth/requestIdentity';
+import { denyOutsideDocument, denyWithoutRequiredLogin } from '@/lib/auth/documentTarget';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { isUserBlocked } from '@/lib/admin/blocklist';
@@ -186,6 +187,11 @@ export async function POST(
     if (researchPlace && (researchPlace.documentId !== documentId || !isParagraph)) {
       return NextResponse.json({ error: 'Paragraph not found' }, { status: 404 });
     }
+
+    const refused =
+      (await denyWithoutRequiredLogin(request, db, documentId, 'suggest')) ??
+      (researchPlace ? null : await denyOutsideDocument(db, paragraphId, documentId));
+    if (refused) return refused;
 
     const improvesOn = researchPlace ? body.improvesOn : undefined;
     const answer = researchPlace ? readAnswer(body.answers, body.answerText) : undefined;
