@@ -160,6 +160,7 @@ const words: Record<string, string> = {
 	'needs.ours.unsent': 'יש שינויים שלא נשלחו',
 	'needs.ours.latest_counts': 'כשהזמן נגמר, הכיתה מקבלת את מה שכתוב כאן',
 	'needs.ours.latest_too_long': 'הנוסח החדש ארוך מדי, אז הכיתה תקבל את מה ששלחתם',
+	'needs.ours.latest_not_proposal': 'בנוסח החדש עוד אין צעד ממשי, אז הכיתה תקבל את מה ששלחתם',
 	'needs.improve.title': 'מה חסר לכיתה בהצעה שלכם',
 	'needs.improve.row': '{{n}} תלמידים: חסר {{need}}',
 	'needs.improve.none': 'אין צורך שלפחות שני תלמידים סימנו כחסר',

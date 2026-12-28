@@ -174,6 +174,8 @@ const words: Record<string, string> = {
 	'needs.ours.latest_counts': 'Wenn die Zeit um ist, bekommt die Klasse, was hier steht',
 	'needs.ours.latest_too_long':
 		'Der neue Text ist zu lang, deshalb bekommt die Klasse den, den ihr gesendet habt',
+	'needs.ours.latest_not_proposal':
+		'Dem neuen Text fehlt noch ein konkreter Schritt, deshalb bekommt die Klasse den, den ihr gesendet habt',
 	'needs.improve.title': 'Was der Klasse in eurem Vorschlag fehlt',
 	'needs.improve.row': '{{n}} Schüler: {{need}} fehlt',
 	'needs.improve.none': 'Kein Bedürfnis wurde von mindestens zwei Schülern als fehlend markiert',

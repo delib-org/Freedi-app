@@ -168,6 +168,8 @@ const words: Record<string, string> = {
 	'needs.ours.unsent': 'تغییرهایی هست که نفرستاده‌اید',
 	'needs.ours.latest_counts': 'وقتی زمان تمام شود، کلاس همان چیزی را می‌گیرد که این‌جا نوشته شده',
 	'needs.ours.latest_too_long': 'متن تازه خیلی بلند است، پس کلاس همان را می‌گیرد که فرستادید',
+	'needs.ours.latest_not_proposal':
+		'متن تازه هنوز قدم واقعی ندارد، پس کلاس همان را می‌گیرد که فرستادید',
 	'needs.improve.title': 'آنچه کلاس در پیشنهاد شما کم می‌بیند',
 	'needs.improve.row': '{{n}} دانش‌آموز: {{need}} کم است',
 	'needs.improve.none': 'هیچ نیازی را دست‌کم دو دانش‌آموز کمبود ندانستند',

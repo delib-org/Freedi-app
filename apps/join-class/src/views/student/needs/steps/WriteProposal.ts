@@ -40,7 +40,7 @@ import type { GroupKey } from '@/lib/needs/proposalStore';
 import {
 	LATEST_TEXT_MS,
 	classMarks,
-	leftTooLong,
+	leftKey,
 	noteKeys,
 	proposalNotes,
 	sentNewText,
@@ -290,7 +290,8 @@ function isSent(state: WriteState): boolean {
 /** After the time: which text the class got. */
 function overKey(state: WriteState, game: ClassNeedsGame, improves: boolean): string {
 	const proposal = state.proposal.value;
-	if (leftTooLong(proposal)) return 'needs.ours.latest_too_long';
+	const left = leftKey(proposal);
+	if (left) return left;
 	if (improves) return sentNewText(proposal, game) ? 'needs.improve.sent' : 'needs.improve.kept';
 
 	return isSent(state) ? 'needs.ours.sent' : 'needs.clock.over';

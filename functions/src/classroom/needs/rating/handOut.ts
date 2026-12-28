@@ -202,9 +202,30 @@ export async function handRatingSet(firestore: Firestore, asked: SetAsked): Prom
 	});
 }
 
+/** One student's hand after the pool or their seat changed; null when nothing changes in it. */
+function refreshedHand(
+	doc: ClassProposalRatings,
+	active: readonly RatingPoolEntry[],
+	tableId: string | undefined,
+	stamp: Pick<RatingCard, 'round' | 'at'>,
+): Pick<ClassProposalRatings, 'cards' | 'left'> | null {
+	const cards = keptCards(doc, active, tableId, stamp);
+	// How many they may still ask for: without it a proposal that came back is never offered.
+	const left = active.filter(
+		(entry) => entry.tableId !== tableId && !seenBy(doc, cards).has(entry.key),
+	).length;
+	const isSame =
+		left === doc.left &&
+		cards.length === doc.cards.length &&
+		cards.every((card, i) => card === doc.cards[i]);
+
+	return isSame ? null : { cards, left };
+}
+
 /**
  * After the teacher hid a proposal or put one back, or a student changed groups: every hand
- * holds what is in play and not its own group's, and nothing else. `onlyUid`: one student.
+ * holds what is in play and not its own group's, and nothing else. A proposal that came back is
+ * counted again by who holds it now, so the next sets start with it. `onlyUid`: one student.
  */
 export async function refreshHands(
 	firestore: Firestore,
@@ -219,13 +240,29 @@ export async function refreshHands(
 	]);
 	const active = activeOf(pool);
 	const seats = seatsOf(tables);
-	const write = firestore.batch();
-	for (const doc of docs) {
-		if (onlyUid && doc.uid !== onlyUid) continue;
-		const cards = keptCards(doc, active, seats.get(doc.uid), { round, at: now });
-		const isSame =
-			cards.length === doc.cards.length && cards.every((card, i) => card === doc.cards[i]);
-		if (!isSame) write.update(ratingsRef(firestore, mainId, doc.uid), { cards, updatedAt: now });
-	}
-	await write.commit();
+	const hands = await Promise.all(
+		docs
+			.filter(({ uid }) => !onlyUid || uid === onlyUid)
+			.map(({ uid }) => {
+				const ref = ratingsRef(firestore, mainId, uid);
+
+				// Read again under a lock: the student may be asking for a set at this moment.
+				return firestore.runTransaction(async (tx) => {
+					const doc = (await tx.get(ref)).data() as ClassProposalRatings | undefined;
+					if (!doc) return [];
+					const change = refreshedHand(doc, active, seats.get(uid), { round, at: now });
+					if (change) tx.update(ref, { ...change, updatedAt: now });
+
+					return change?.cards ?? doc.cards;
+				});
+			}),
+	);
+	if (onlyUid) return;
+	const load = Object.fromEntries(
+		active.map(({ key }) => [
+			key,
+			hands.filter((cards) => cards.some((card) => card.key === key)).length,
+		]),
+	);
+	await countsRef(firestore, mainId).set({ load }, { merge: true });
 }

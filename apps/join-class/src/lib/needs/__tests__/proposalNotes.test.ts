@@ -5,7 +5,7 @@ import { gameAt } from './gameFixture';
 import {
 	classMarks,
 	isOutOfRating,
-	leftTooLong,
+	leftKey,
 	noteKeys,
 	proposalNotes,
 	sentNewText,
@@ -77,10 +77,13 @@ describe('what happened to the text', () => {
 		expect(isOutOfRating(proposal())).toBe(false);
 	});
 
-	it('knows that what was written after the send was too long to count', () => {
-		expect(leftTooLong(proposal({ unsent: { problem: 'too-long', at: 9_000 } }))).toBe(true);
-		expect(leftTooLong(proposal({ unsent: { problem: 'too-long', at: 1_500 } }))).toBe(false);
-		expect(leftTooLong(proposal({ unsent: { problem: 'language', at: 9_000 } }))).toBe(false);
+	it('knows why what was written after the send did not count', () => {
+		const left = (problem: string, at: number) => leftKey(proposal({ unsent: { problem, at } }));
+
+		expect(left('too-long', 9_000)).toBe('needs.ours.latest_too_long');
+		expect(left('returned', 9_000)).toBe('needs.ours.latest_not_proposal');
+		expect(left('too-long', 1_500)).toBeNull();
+		expect(left('language', 9_000)).toBeNull();
 	});
 
 	it('knows a new text from the one the class marked', () => {

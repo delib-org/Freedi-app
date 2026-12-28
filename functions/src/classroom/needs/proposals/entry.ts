@@ -1,6 +1,11 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { ENTRY_BY, PROPOSAL_ENTRY, usesRating } from '@freedi/shared-types';
-import type { ClassGroupProposal, ClassNeedsGame, ProposalEntry } from '@freedi/shared-types';
+import type {
+	ClassGroupProposal,
+	ClassNeedsGame,
+	ProposalBody,
+	ProposalEntry,
+} from '@freedi/shared-types';
 import { logError } from '../../../utils/errorHandling';
 import { checkEntry } from '../ai/entryCheck';
 import type { EntryState } from '../ai/entryCheck';
@@ -16,10 +21,9 @@ export function entryOfSent({ sent, entry }: ClassGroupProposal): ProposalEntry 
 	return sent && entry?.hash === sent.hash ? entry : null;
 }
 
-async function ask(game: ClassNeedsGame, proposal: ClassGroupProposal): Promise<EntryState> {
-	const body = proposal.sent?.body;
+export async function askEntry(game: ClassNeedsGame, body: ProposalBody): Promise<EntryState> {
 	// Only words can lack a step: amounts are a step by themselves.
-	if (body?.form !== 'text') return PROPOSAL_ENTRY.ok;
+	if (body.form !== 'text') return PROPOSAL_ENTRY.ok;
 
 	return checkEntry({ question: game.question, text: body.text });
 }
@@ -40,8 +44,8 @@ export async function enterSent(
 	if (!proposal?.sent) return null;
 	const standing = entryOfSent(proposal);
 	if (standing) return standing.state;
-	const { hash } = proposal.sent;
-	const state = await ask(game, proposal);
+	const { hash, body } = proposal.sent;
+	const state = await askEntry(game, body);
 
 	return firestore.runTransaction(async (tx) => {
 		const latest = (await tx.get(ref)).data() as ClassGroupProposal | undefined;

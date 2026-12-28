@@ -1,6 +1,17 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_REFUSAL, usesRating } from '@freedi/shared-types';
-import type { ClassGroupProposal, ClassNeedsGame, ProposalBody } from '@freedi/shared-types';
+import {
+	ENTRY_BY,
+	NEEDS_REFUSAL,
+	PROPOSAL_ENTRY,
+	isReturned,
+	usesRating,
+} from '@freedi/shared-types';
+import type {
+	ClassGroupProposal,
+	ClassNeedsGame,
+	ProposalBody,
+	ProposalEntry,
+} from '@freedi/shared-types';
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { logError } from '../../../utils/errorHandling';
 import { writeLanguageFlag } from '../../languageFlags';
@@ -9,6 +20,7 @@ import type { LanguageCheck } from '../language';
 import { proposalFormOf } from '../seams/resolve';
 import { readGame } from '../seats/seatStore';
 import { checkBody } from './checkBody';
+import { askEntry } from './entry';
 import { coverageOfSent, isInPlay, proposalRef, readProposals, writeSent } from './proposalStore';
 
 /** The time to write is over: what each group has is its proposal. */
@@ -51,6 +63,22 @@ async function markUnsent(
 	await proposalRef(firestore, tableId).update({ unsent: { problem, at: now } });
 }
 
+/**
+ * The entry check of a draft that would replace a sent text which counts, asked before it does:
+ * half a sentence on the screen must not push out a good proposal. Null: nothing to lose.
+ */
+async function entryOfDraft(
+	game: ClassNeedsGame,
+	proposal: ClassGroupProposal,
+	body: ProposalBody,
+	now: number,
+): Promise<ProposalEntry | null> {
+	if (!proposal.sent || isReturned(proposal)) return null;
+	const state = await askEntry(game, body);
+
+	return { hash: proposalFormOf(game).hashOf(body), state, by: ENTRY_BY.ai, checkedAt: now };
+}
+
 async function takeDraft(
 	firestore: Firestore,
 	game: ClassNeedsGame,
@@ -80,6 +108,12 @@ async function takeDraft(
 
 		return;
 	}
+	const entry = await entryOfDraft(game, proposal, body, now);
+	if (entry?.state === PROPOSAL_ENTRY.returned) {
+		await markUnsent(firestore, proposal, PROPOSAL_ENTRY.returned, now);
+
+		return;
+	}
 	await firestore.runTransaction(async (tx) => {
 		const [latest, snap] = await Promise.all([
 			readGame(tx, firestore, mainId),
@@ -96,6 +130,7 @@ async function takeDraft(
 			unchecked: verdict === 'unchecked',
 			now,
 		});
+		if (entry) tx.update(proposalRef(firestore, tableId), { entry });
 	});
 }
 

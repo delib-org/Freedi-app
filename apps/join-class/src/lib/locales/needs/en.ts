@@ -167,6 +167,8 @@ const words: Record<string, string> = {
 	'needs.ours.unsent': 'There are changes you did not send',
 	'needs.ours.latest_counts': 'When time ends, the class gets what is written here',
 	'needs.ours.latest_too_long': 'The new text is too long, so the class gets the one you sent',
+	'needs.ours.latest_not_proposal':
+		'The new text has no real step yet, so the class gets the one you sent',
 	'needs.improve.title': 'What the class misses in your proposal',
 	'needs.improve.row': '{{n}} students: {{need}} is missing',
 	'needs.improve.none': 'No need was marked as missing by two students or more',

@@ -24,6 +24,13 @@ beforeEach(() => {
 const entryCalls = (): number =>
 	jest.mocked(callLLM).mock.calls.filter(([{ system }]) => system === ENTRY_SYSTEM_PROMPT).length;
 
+function writing(): RatingWorld {
+	const world = new RatingWorld(3);
+	world.enter('groupProposal', 1, T0);
+
+	return world;
+}
+
 describe('a new game', () => {
 	it('has the rating as its step 8, with its four parts', () => {
 		const step = newGame(MAIN, NEEDS_SNAPSHOT, T0)?.plan.steps.find(({ key }) => key === 'rate');
@@ -38,13 +45,6 @@ describe('a new game', () => {
 });
 
 describe('the entry check', () => {
-	function writing(): RatingWorld {
-		const world = new RatingWorld(3);
-		world.enter('groupProposal', 1, T0);
-
-		return world;
-	}
-
 	it('lets in a text with a step, and says so to the group that sent it', async () => {
 		const world = writing();
 		expect(await world.sends(1, 'Each class gets the yard one day a week')).toMatchObject({
@@ -102,6 +102,19 @@ describe('the entry check', () => {
 		await world.go('rate');
 		expect(world.proposal(3)?.entry?.state).toBe('returned');
 		expect(world.ratingKey(3)).toBe('');
+	});
+
+	it('half a sentence on the screen does not push out a good text that was sent', async () => {
+		const world = writing();
+		modelSays((text) => text !== 'And also we');
+		for (const n of [1, 2, 3]) await world.sends(n, `Plan ${n}`);
+		world.drafts(1, { form: 'text', text: 'And also we' });
+		await world.go('rate');
+		expect(world.proposal(1)).toMatchObject({
+			sent: { version: 1, body: { text: 'Plan 1' } },
+			unsent: { problem: 'returned' },
+		});
+		expect(world.ratingKey(1)).not.toBe('');
 	});
 
 	it('the teacher’s "put back" beats the check, and the class gets the text at once', async () => {
@@ -169,6 +182,35 @@ describe('the teacher hides a proposal while the class rates', () => {
 		for (const other of world.keys('g1b')) await world.rates('g1b', other, 0);
 		await world.student('g1b', { action: 'rateSet' }, T0 + READ);
 		expect(world.keys('g1b')).toContain(key);
+	});
+
+	it('put back when the class rates again, it is offered to all and comes first', async () => {
+		const world = await RatingWorld.rating(6);
+		await world.openPart();
+		await world.openPart(T0 + 2 * READ);
+		const key = world.ratingKey(1);
+		for (const hidden of [true, false]) {
+			await world.teacher({ action: 'hideProposal', tableId: tableOf(1), hidden }, T0 + 2 * READ);
+		}
+		const others = world.students().filter((uid) => !uid.startsWith('g1'));
+		for (const uid of others) expect(world.hand(uid)?.left).toBeGreaterThan(0);
+		for (const uid of others) {
+			for (const card of world.keys(uid)) await world.rates(uid, card, 0, T0 + 3 * READ);
+			await world.student(uid, { action: 'rateSet' }, T0 + 3 * READ);
+			expect(world.keys(uid)).toContain(key);
+		}
+	});
+
+	it('let in after the check returned it, it can be asked for', async () => {
+		const world = writing();
+		modelSays((text) => text !== 'Be nice');
+		await world.sends(1, 'Be nice');
+		for (const n of [2, 3]) await world.sends(n, `Plan ${n}`);
+		await world.go('rate');
+		expect(world.hand('g2a')?.left).toBe(0);
+		await world.teacher({ action: 'hideProposal', tableId: tableOf(1), hidden: false }, T0 + READ);
+		expect(world.hand('g2a')?.left).toBe(1);
+		expect(world.hand('g1a')?.left).toBe(0);
 	});
 });
 

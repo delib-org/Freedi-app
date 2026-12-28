@@ -171,6 +171,8 @@ const words: Record<string, string> = {
 	'needs.ours.latest_counts': 'Als de tijd om is, krijgt de klas wat hier staat',
 	'needs.ours.latest_too_long':
 		'De nieuwe tekst is te lang, dus de klas krijgt de tekst die jullie verstuurden',
+	'needs.ours.latest_not_proposal':
+		'De nieuwe tekst mist nog een echte stap, dus de klas krijgt de tekst die jullie verstuurden',
 	'needs.improve.title': 'Wat de klas mist in jullie voorstel',
 	'needs.improve.row': '{{n}} leerlingen: {{need}} mist',
 	'needs.improve.none': 'Geen behoefte werd door minstens twee leerlingen als missend aangegeven',

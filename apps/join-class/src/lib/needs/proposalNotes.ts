@@ -1,4 +1,4 @@
-import { NEEDS_REFUSAL, countWords, isReturned } from '@freedi/shared-types';
+import { NEEDS_REFUSAL, PROPOSAL_ENTRY, countWords, isReturned } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeed, ClassNeedsGame } from '@freedi/shared-types';
 import { isSameText, maxWordsOf } from './proposalView';
 
@@ -73,13 +73,18 @@ export function isOutOfRating(proposal: ClassGroupProposal | null | undefined): 
 	return proposal.hiddenAt !== undefined || isReturned(proposal);
 }
 
-/** When time ended, what the group wrote after its send was too long to count. */
-export function leftTooLong(proposal: ClassGroupProposal | null | undefined): boolean {
-	const { sent, unsent } = proposal ?? {};
+/** Why what a group wrote after its send did not count when time ended. */
+const LEFT_KEYS: Readonly<Record<string, string>> = {
+	[NEEDS_REFUSAL.tooLong]: 'needs.ours.latest_too_long',
+	[PROPOSAL_ENTRY.returned]: 'needs.ours.latest_not_proposal',
+};
 
-	return (
-		sent !== undefined && unsent?.problem === NEEDS_REFUSAL.tooLong && unsent.at >= sent.sentAt
-	);
+/** What the group reads when its latest text did not count, or null. */
+export function leftKey(proposal: ClassGroupProposal | null | undefined): string | null {
+	const { sent, unsent } = proposal ?? {};
+	if (!sent || !unsent || unsent.at < sent.sentAt) return null;
+
+	return LEFT_KEYS[unsent.problem] ?? null;
 }
 
 export interface MarkRow {

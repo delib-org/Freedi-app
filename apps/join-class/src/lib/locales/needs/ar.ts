@@ -160,6 +160,8 @@ const words: Record<string, string> = {
 	'needs.ours.unsent': 'هناك تغييرات لم تُرسل',
 	'needs.ours.latest_counts': 'عندما ينتهي الوقت، يحصل الصف على ما هو مكتوب هنا',
 	'needs.ours.latest_too_long': 'النص الجديد طويل جدًا، لذلك سيحصل الصف على ما أرسلتموه',
+	'needs.ours.latest_not_proposal':
+		'لا توجد في النص الجديد خطوة فعلية بعد، لذلك سيحصل الصف على ما أرسلتموه',
 	'needs.improve.title': 'ما ينقص الصف في اقتراحكم',
 	'needs.improve.row': '{{n}} طلاب: ينقص {{need}}',
 	'needs.improve.none': 'لا يوجد احتياج حدده طالبان أو أكثر كناقص',
