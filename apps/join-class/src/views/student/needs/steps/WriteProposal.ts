@@ -448,9 +448,7 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 		const left = pen === 'mine' || pen === 'held' ? penLeft(game, table) : null;
 		const notes = rates && !loading && !over ? noteKeys(notesOf(state, game)) : [];
 		const view = checkView(proposal?.check, text, game);
-		state.checking.settle(
-			view && !view.isStale ? proposal?.check?.checkedAt : undefined,
-		);
+		state.checking.settle(view && !view.isStale ? proposal?.check?.checkedAt : undefined);
 
 		const instruction = improves
 			? t('needs.improve.lead', { time: digitsOf(partAt(game)?.seconds ?? 0) })

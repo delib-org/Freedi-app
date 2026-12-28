@@ -156,12 +156,13 @@ const words: Record<string, string> = {
 	'needs.bar.open_rate_again': 'رفتن به امتیازدهی',
 	'needs.status.rated':
 		'{{k}} از {{n}} نفر به پیشنهادهای اولشان امتیاز دادند · هر پیشنهاد دست‌کم {{j}} امتیاز دارد',
+	'needs.status.rated_one':
+		'{{k}} از {{n}} نفر به پیشنهادهای اولشان امتیاز دادند · هر پیشنهاد دست‌کم یک امتیاز دارد',
 	'needs.status.improved': '{{k}} از {{n}} گروه متن تازه فرستادند',
 	'needs.status.returned': '{{k}} گروه: هنوز پیشنهاد نیست',
 	'needs.status.returned_one': 'یک گروه: هنوز پیشنهاد نیست',
 	'needs.status.unsent': '{{k}} گروه با تغییرهای فرستاده‌نشده',
 	'needs.status.unsent_one': 'یک گروه با تغییرهای فرستاده‌نشده',
-	'needs.stage.not_rated': 'منتظر امتیاز این افراد هستیم:',
 	'needs.stage.all_rated': 'همه امتیاز دادند',
 	'needs.stage.rate_how': 'هر کس تنها، در گوشی خودش',
 	'needs.stage.same_face': '{{k}} دانش‌آموز به همهٔ پیشنهادها یک شکلک دادند',

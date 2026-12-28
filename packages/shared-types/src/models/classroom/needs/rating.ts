@@ -17,6 +17,8 @@ export const MIN_PROPOSALS_TO_RATE = 2;
 export const MISSING_NOTHING = 'none';
 /** What the class marked is shown to a group only when at least this many students rated its proposal. */
 export const MARKS_MIN_RATERS = 3;
+/** A need is named to the group only when at least this many marked it: one mark points at one student. */
+export const MARKS_MIN_SAME = 2;
 /** A student who gave at least this many proposals one and the same face is counted for the teacher. */
 export const SAME_FACE_MIN_RATINGS = 5;
 /** The two times the class rates: before the groups improve, and after. */
@@ -142,8 +144,8 @@ export interface MissingCounts {
 
 /**
  * What the class marked as missing in one proposal: per need, how many students. No names.
- * Only marks of students whose face counts; under the floor nothing is shown, so one
- * student's mark never stands alone as "the class".
+ * Only marks of students whose face counts. Under the floor nothing is shown, and a need that
+ * one student marked is left out: in a small class the group would guess who it was.
  */
 export function missingCounts(
 	proposal: RateProposal,
@@ -160,7 +162,9 @@ export function missingCounts(
 		if (needId !== undefined && known.has(needId)) counts[needId] = (counts[needId] ?? 0) + 1;
 	}
 
-	return { counts, enough: true };
+	const shared = Object.entries(counts).filter(([, marked]) => marked >= MARKS_MIN_SAME);
+
+	return { counts: Object.fromEntries(shared), enough: true };
 }
 
 /** One face for everything: at least SAME_FACE_MIN_RATINGS faces, all the same. */

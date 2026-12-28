@@ -1,7 +1,7 @@
 import type { MixItem } from './mixValidate';
 
 /** Bump on every change of wording: results are compared per version. */
-export const MIX_PROMPT_VERSION = 'mix-3';
+export const MIX_PROMPT_VERSION = 'mix-4';
 
 export function buildMixSystemPrompt(targetCount: number): string {
 	return `
@@ -21,6 +21,11 @@ WORDING of each need, in Hebrew:
 - One short clause, at most 10 words. One idea only: no "וגם", no list of two different needs.
 - Plain words a 13-year-old uses, correct spelling, no slang, no names of people.
 - Says what the students need, not a solution, and stays specific: keep what makes the sentences special.
+- Keeps the meaning, and WHO it is about: girls, younger students, everyone. A sentence about the girls stays about
+  the girls.
+- Can be read in one way only. The list is written without vowel marks, so check every word that has a second reading:
+  "לבנות" is both "for the girls" and "to build", so "לקבל מקום לבנות" is wrong and "לדעת שגם הבנות…" is right.
+  When a short wording can be misread, stay with the words the student wrote.
 - Neutral: the students are on opposite sides of the question; do not favour a side.
 
 WORK IN THIS ORDER, and write each part before the next:

@@ -99,7 +99,7 @@ Keys go in `apps/join-class/src/lib/locales/needs/{he,en,ar,de,es,fa,nl}.ts` (st
 | Teacher: status line | {{k}} of {{n}} rated their first proposals · every proposal has at least {{j}} ratings | {{k}} מתוך {{n}} דירגו את ההצעות הראשונות · לכל הצעה לפחות {{j}} דירוגים (?) | NEW `needs.status.rated` | — | — | `needs.status.compared` |
 | Teacher: improve status | {{k}} of {{n}} groups sent a new text | {{k}} מתוך {{n}} קבוצות שלחו נוסח חדש (?) | NEW `needs.status.improved` | — | — | — |
 | Teacher: bar, inside step 8 | Go on to improving · Go on to rating | מעבר לשיפור · מעבר לדירוג (?) | NEW `needs.bar.open_improve`, `.open_rate_again` | — | — | — |
-| Teacher: who is missing | Waiting for the rating of: · Everyone rated | מחכים לדירוג של: · כולם דירגו | NEW `needs.stage.not_rated`, `.all_rated` | — | — | — |
+| Teacher: who is missing | Still working: · Everyone rated | עדיין עובדים: · כולם דירגו | `needs.waited.title`, NEW `needs.stage.all_rated` | — | — | — |
 | Teacher: stage lines | Everyone alone, on their own phone · Nobody gets their own group's proposal | כל אחד לבד, בטלפון שלו · אף אחד לא מקבל את ההצעה של הקבוצה שלו | NEW `needs.stage.rate_how`; existing `needs.stage.compare_fair` | — | — | `needs.stage.compare_how`, `needs.compare.question` |
 | Teacher: same face | {{k}} students gave every proposal the same face | {{k}} תלמידים נתנו אותו פרצוף לכל ההצעות (?) | NEW `needs.stage.same_face` | — | — | — |
 | Teacher: groups to look at | {{k}} groups: not a proposal yet · {{k}} groups with unsent changes | {{k}} קבוצות: עוד לא הצעה · {{k}} קבוצות עם שינויים שלא נשלחו (?) | NEW `needs.status.returned`, `.unsent` | — | — | `needs.stage.best`, `needs.stage.answered` |
@@ -212,7 +212,7 @@ Task: let in a text the AI returned (3 presses): group sheet → the state "עו
 ### 6.6 Other cases
 - **Latecomer at step 8:** side, my 3 needs, seated (base spec). In a rating part: a first set that leaves out the new group. In the improve part: joins the group's text as a reader and may take the pen. Counts in N from the moment of joining.
 - **A group that changes nothing:** nothing happens to it. Its ratings stay and grow in part 3.
-- **A group with no marks:** the panel says "הכיתה לא סימנה צורך חסר"; the group may still improve. A proposal that fewer than 3 students rated in part 1 shows the same line, so one student's mark is never shown alone as "the class".
+- **A group with no marks:** the panel says "אין צורך שלפחות שני תלמידים סימנו כחסר"; the group may still improve. A proposal that fewer than 3 students rated in part 1 shows the same line, and a need that only one student marked is left out (Tal, 2026-12-28), so one student's mark is never shown alone as "the class".
 - **A hidden or returned proposal in the improve part:** its group sees no panel (marks on a text the class does not see are not shown), the line "ההצעה שלכם לא נכנסה לדירוג" and its text, open. A returned text that is fixed and passes the entry check enters part 3 as a new text. A text the teacher hid stays out until she puts it back.
 - **A group of one, or with no phone:** as in step 7; the text stays as it is.
 - **A student moved to another group during Rating:** a face already given to what is now their own group's proposal does not count.

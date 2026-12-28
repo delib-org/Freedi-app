@@ -156,12 +156,13 @@ const words: Record<string, string> = {
 	'needs.bar.open_rate_again': 'Go on to rating',
 	'needs.status.rated':
 		'{{k}} of {{n}} rated their first proposals · every proposal has at least {{j}} ratings',
+	'needs.status.rated_one':
+		'{{k}} of {{n}} rated their first proposals · every proposal has at least 1 rating',
 	'needs.status.improved': '{{k}} of {{n}} groups sent a new text',
 	'needs.status.returned': '{{k}} groups: not a proposal yet',
 	'needs.status.returned_one': '1 group: not a proposal yet',
 	'needs.status.unsent': '{{k}} groups with unsent changes',
 	'needs.status.unsent_one': '1 group with unsent changes',
-	'needs.stage.not_rated': 'Waiting for the rating of:',
 	'needs.stage.all_rated': 'Everyone rated',
 	'needs.stage.rate_how': 'Everyone alone, on their own phone',
 	'needs.stage.same_face': '{{k}} students gave every proposal the same face',

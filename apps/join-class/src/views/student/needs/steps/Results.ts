@@ -115,7 +115,13 @@ export const Results: m.Component<NeedsStepAttrs, ResultsState> = {
 		const group = groupOf(game, classState.mySubscription?.tableId);
 		const consensus = consensusOf(results);
 		if (consensus) {
-			return m(NeedsFrame, { game }, consensusResults({ ...game, results }, consensus, group));
+			const names = group ? mates(state.roster, group.tableId) : null;
+
+			return m(
+				NeedsFrame,
+				{ game },
+				consensusResults({ ...game, results }, consensus, group, names),
+			);
 		}
 
 		return m(

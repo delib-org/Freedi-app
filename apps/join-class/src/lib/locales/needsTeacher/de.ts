@@ -161,12 +161,13 @@ const words: Record<string, string> = {
 	'needs.bar.open_rate_again': 'Weiter zum Bewerten',
 	'needs.status.rated':
 		'{{k}} von {{n}} haben ihre ersten Vorschläge bewertet · jeder Vorschlag hat mindestens {{j}} Bewertungen',
+	'needs.status.rated_one':
+		'{{k}} von {{n}} haben ihre ersten Vorschläge bewertet · jeder Vorschlag hat mindestens 1 Bewertung',
 	'needs.status.improved': '{{k}} von {{n}} Gruppen haben einen neuen Text gesendet',
 	'needs.status.returned': '{{k}} Gruppen: noch kein Vorschlag',
 	'needs.status.returned_one': '1 Gruppe: noch kein Vorschlag',
 	'needs.status.unsent': '{{k}} Gruppen mit nicht gesendeten Änderungen',
 	'needs.status.unsent_one': '1 Gruppe mit nicht gesendeten Änderungen',
-	'needs.stage.not_rated': 'Es fehlt noch die Bewertung von:',
 	'needs.stage.all_rated': 'Alle haben bewertet',
 	'needs.stage.rate_how': 'Alle für sich, am eigenen Handy',
 	'needs.stage.same_face': '{{k}} Schüler haben jedem Vorschlag dasselbe Gesicht gegeben',

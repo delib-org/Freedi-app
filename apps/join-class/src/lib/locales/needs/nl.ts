@@ -173,8 +173,7 @@ const words: Record<string, string> = {
 		'De nieuwe tekst is te lang, dus de klas krijgt de tekst die jullie verstuurden',
 	'needs.improve.title': 'Wat de klas mist in jullie voorstel',
 	'needs.improve.row': '{{n}} leerlingen: {{need}} mist',
-	'needs.improve.row_one': '1 leerling: {{need}} mist',
-	'needs.improve.none': 'De klas gaf geen behoefte aan die mist',
+	'needs.improve.none': 'Geen behoefte werd door minstens twee leerlingen als missend aangegeven',
 	'needs.improve.loading': 'Laden',
 	'needs.improve.lead':
 		'Jullie hebben {{time}} om het voorstel te verbeteren. Je mag het ook laten zoals het is',

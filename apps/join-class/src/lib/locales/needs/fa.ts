@@ -170,8 +170,7 @@ const words: Record<string, string> = {
 	'needs.ours.latest_too_long': 'متن تازه خیلی بلند است، پس کلاس همان را می‌گیرد که فرستادید',
 	'needs.improve.title': 'آنچه کلاس در پیشنهاد شما کم می‌بیند',
 	'needs.improve.row': '{{n}} دانش‌آموز: {{need}} کم است',
-	'needs.improve.row_one': 'یک دانش‌آموز: {{need}} کم است',
-	'needs.improve.none': 'کلاس هیچ نیازی را به‌عنوان کمبود علامت نزد',
+	'needs.improve.none': 'هیچ نیازی را دست‌کم دو دانش‌آموز کمبود ندانستند',
 	'needs.improve.loading': 'در حال بارگذاری',
 	'needs.improve.lead':
 		'{{time}} وقت دارید تا پیشنهاد را بهتر کنید. می‌توانید آن را همان‌طور هم بگذارید',

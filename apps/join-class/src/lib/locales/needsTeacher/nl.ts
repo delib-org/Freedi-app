@@ -160,12 +160,13 @@ const words: Record<string, string> = {
 	'needs.bar.open_rate_again': 'Door naar beoordelen',
 	'needs.status.rated':
 		'{{k}} van {{n}} beoordeelden hun eerste voorstellen · elk voorstel heeft minstens {{j}} beoordelingen',
+	'needs.status.rated_one':
+		'{{k}} van {{n}} beoordeelden hun eerste voorstellen · elk voorstel heeft minstens 1 beoordeling',
 	'needs.status.improved': '{{k}} van {{n}} groepen stuurden een nieuwe tekst',
 	'needs.status.returned': '{{k}} groepen: nog geen voorstel',
 	'needs.status.returned_one': '1 groep: nog geen voorstel',
 	'needs.status.unsent': '{{k}} groepen met niet-verstuurde veranderingen',
 	'needs.status.unsent_one': '1 groep met niet-verstuurde veranderingen',
-	'needs.stage.not_rated': 'We wachten nog op de beoordeling van:',
 	'needs.stage.all_rated': 'Iedereen heeft beoordeeld',
 	'needs.stage.rate_how': 'Iedereen alleen, op de eigen telefoon',
 	'needs.stage.same_face': '{{k}} leerlingen gaven elk voorstel hetzelfde gezichtje',

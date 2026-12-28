@@ -3,17 +3,15 @@ import { NEEDS_PART } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassNeedsRatingStage } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
-import { classState } from '@/lib/classroom/classState';
-import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt } from '@/lib/needs/gameState';
 import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { groupProposals } from '@/lib/needs/groupProposals';
-import { countLine, improvingCounts } from '@/lib/needs/teacherProposals';
-import { whoDid } from '@/lib/needs/whoDid';
-import { waitedNames } from './NeedsStages';
+import { countLine, improvingCounts, ratedLine } from '@/lib/needs/teacherProposals';
 import { groupButtons, meter, proposalLines } from './ProposalStage';
+import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
+import { waitedStudents } from './waitedStudents';
 
 /**
  * Step 8 on the stage (T8, T8i): that the class rates and who has not yet, then that the groups
@@ -21,21 +19,17 @@ import type { StageAttrs } from './stages';
  */
 
 /** Who is expected to rate and did not finish their first set, in the roster's order. */
-function waitedFor(rating: ClassNeedsRatingStage): m.Children {
-	const expected = new Set(rating.studentUids);
-	const students = classState.rosterLoaded
-		? rosterStudents(classState.roster).filter(({ uid }) => expected.has(uid))
-		: null;
-	const rated = whoDid(students, rating.doneUids);
-	if (!rated.total) return null;
-	if (rated.missing.length === 0) {
-		return m('p.needs-line', { 'data-testid': 'stage-all-rated' }, t('needs.stage.all_rated'));
-	}
+function waitedFor({ studentUids, doneUids }: ClassNeedsRatingStage): m.Children {
+	const expected = new Set(studentUids);
+	const done = new Set(doneUids);
+	const waited = waitedStudents((uid) => expected.has(uid) && !done.has(uid));
+	if (!waited) return null;
 
-	return m('.needs-waited.needs-waited--small', { 'data-testid': 'stage-not-rated' }, [
-		m('p.needs-line', t('needs.stage.not_rated')),
-		waitedNames(rated),
-	]);
+	return m(
+		'.needs-waited__rated',
+		{ 'data-testid': waited.length > 0 ? 'stage-not-rated' : 'stage-all-rated' },
+		m(StillWorking, { waited, doneKey: 'needs.stage.all_rated' }),
+	);
 }
 
 function sameFace({ sameFace: k }: ClassNeedsRatingStage): m.Children {
@@ -47,8 +41,7 @@ function sameFace({ sameFace: k }: ClassNeedsRatingStage): m.Children {
 }
 
 function ratingStage(rating: ClassNeedsRatingStage | null): m.Children {
-	const k = rating?.doneUids.length ?? '…';
-	const n = rating?.studentUids.length ?? '…';
+	const rated = ratedLine(rating);
 	const share =
 		rating && rating.studentUids.length > 0
 			? rating.doneUids.length / rating.studentUids.length
@@ -61,7 +54,7 @@ function ratingStage(rating: ClassNeedsRatingStage | null): m.Children {
 			m(
 				'p.needs-goal__verdict',
 				{ role: 'status', 'data-testid': 'stage-rated' },
-				t('needs.status.rated', { k, n, j: rating?.fewestRatings ?? '…' }),
+				t(rated.key, rated.params),
 			),
 			meter(share),
 		]),

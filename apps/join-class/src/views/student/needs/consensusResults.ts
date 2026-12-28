@@ -40,12 +40,17 @@ function classResult({ outcome, top }: ConsensusView): m.Vnode {
 }
 
 /** Our own proposal: the full picture, with how the faces split. */
-function ourResult(view: ConsensusView, { tableId, nameIndex }: GameGroup): m.Vnode {
+function ourResult(
+	view: ConsensusView,
+	{ tableId, nameIndex }: GameGroup,
+	mates: m.Children,
+): m.Vnode {
 	const mine = ownResult(view, tableId);
 	const title = m('h2.needs-result__small', t('needs.ours.title', { group: groupName(nameIndex) }));
 	if (!mine) {
 		return m('section.needs-result', { 'data-testid': 'result-ours' }, [
 			title,
+			mates,
 			m('p.needs-result__line', t('needs.rate.ours_out')),
 		]);
 	}
@@ -54,6 +59,7 @@ function ourResult(view: ConsensusView, { tableId, nameIndex }: GameGroup): m.Vn
 
 	return m('section.needs-result', { 'data-testid': 'result-ours' }, [
 		title,
+		mates,
 		isTop ? m('p.needs-result__praise', { 'data-testid': 'result-praise' }, t(praise)) : null,
 		scoreBlock(mine),
 	]);
@@ -70,8 +76,14 @@ export function consensusResults(
 	game: ClassNeedsGame & { results: NeedsResults },
 	consensus: NeedsConsensus,
 	group: GameGroup | null,
+	/** Who sits in my group; a phone may read no other group's names. */
+	mates: m.Children = null,
 ): m.Vnode {
 	const view = consensusView(game, consensus);
 
-	return m('.needs-results', [classResult(view), group ? ourResult(view, group) : null, talk()]);
+	return m('.needs-results', [
+		classResult(view),
+		group ? ourResult(view, group, mates) : null,
+		talk(),
+	]);
 }

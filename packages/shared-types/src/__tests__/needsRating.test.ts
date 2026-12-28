@@ -192,10 +192,10 @@ describe('what the class marked as missing', () => {
 	});
 	const needs = ['n1', 'n2', 'n3'];
 
-	it('counts per need, without names', () => {
+	it('counts per need, without names, and leaves out what one student marked', () => {
 		const students = [rater('a', 'n1'), rater('b', 'n1'), rater('c', 'n3'), rater('d')];
 		expect(missingCounts(proposal, students, needs)).toEqual({
-			counts: { n1: 2, n3: 1 },
+			counts: { n1: 2 },
 			enough: true,
 		});
 	});
@@ -212,9 +212,10 @@ describe('what the class marked as missing', () => {
 			rater('a', 'none'),
 			rater('b', 'n9'),
 			rater('c', 'n2'),
+			rater('e', 'n2'),
 			{ uid: 'd', tableId: 't9', ratings: {}, missing: { k1: 'n2' } },
 		];
-		expect(missingCounts(proposal, students, needs)).toEqual({ counts: { n2: 1 }, enough: true });
+		expect(missingCounts(proposal, students, needs)).toEqual({ counts: { n2: 2 }, enough: true });
 	});
 
 	it('leaves out the group that wrote it, also a student who moved there after rating', () => {

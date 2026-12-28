@@ -262,6 +262,12 @@ describe('the improve part', () => {
 		expect(world.proposal(2)?.marks?.counts).toEqual({});
 	});
 
+	it('does not tell a group what only one student marked', async () => {
+		const world = await marked(1);
+		await world.openPart();
+		expect(world.proposal(1)?.marks?.counts).toEqual({});
+	});
+
 	it('shows no marks of fewer than three raters', async () => {
 		const world = await RatingWorld.rating(4);
 		const key = world.ratingKey(1);

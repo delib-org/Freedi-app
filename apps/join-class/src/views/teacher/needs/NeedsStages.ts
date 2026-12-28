@@ -28,12 +28,6 @@ const count = (): string => String(rawNeeds.all?.length ?? '…');
 export const doneOf = (uids: readonly string[]): DoneView =>
 	whoDid(classState.rosterLoaded ? rosterStudents(classState.roster) : null, uids);
 
-export const waitedNames = ({ missing }: DoneView): m.Vnode =>
-	m(
-		'ul.needs-waited__names',
-		missing.map((name) => m('li', m('bdi', name))),
-	);
-
 /** Who the class still waits for at this step, by name. */
 function stillWorking(doneUids: readonly string[], doneKey: string, lead?: m.Children): m.Children {
 	const done = new Set(doneUids);

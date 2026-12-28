@@ -36,7 +36,12 @@ vi.mock('@/lib/needs/api', () => ({
 	classNeedsTeacher: vi.fn(),
 }));
 vi.mock('../../c2/rosterWatch', () => ({
-	watchTableRoster: () => ({ subs: [], ready: true, sync: () => undefined, stop: () => undefined }),
+	watchTableRoster: () => ({
+		subs: [{ userId: 'dana', user: { displayName: 'Dana' } }],
+		ready: true,
+		sync: () => undefined,
+		stop: () => undefined,
+	}),
 }));
 
 import { classState } from '@/lib/classroom/classState';
@@ -312,11 +317,11 @@ describe('improving our proposal', () => {
 		arrives(OURS, {
 			tableId: TABLE,
 			sent,
-			marks: { hash: 'h1', counts: { n2: 1, n4: 8 }, builtAt: Date.now() },
+			marks: { hash: 'h1', counts: { n2: 2, n4: 8 }, builtAt: Date.now() },
 		});
 		expect(all('marks-row').map((row) => row.textContent)).toEqual([
 			`8${t('needs.improve.row', { n: 8, need: 'Need 4' })}`,
-			`1${t('needs.improve.row_one', { need: 'Need 2' })}`,
+			`2${t('needs.improve.row', { n: 2, need: 'Need 2' })}`,
 		]);
 		expect(find('ours-live')?.textContent).toBe('We clean on Sunday');
 	});
@@ -394,6 +399,15 @@ describe('the results of a game that rated', () => {
 		expect(find('result-praise')).toBeNull();
 		expect(find('result-talk')?.textContent).toContain(t('needs.results.talk_agree'));
 		expect(find('result-place')).toBeNull();
+	});
+
+	it('says who sits in my group, and nobody of another group', () => {
+		const table = { tableId: TABLE, n: 1, memberUids: ['me', 'dana'] };
+		classState.table = table as unknown as typeof classState.table;
+		shown(results('winner', { winnerIds: ['main1--2'] }));
+		expect(find('result-ours')?.textContent).toContain('Dana');
+		expect(find('result-top')?.textContent).not.toContain('Dana');
+		classState.table = null;
 	});
 
 	it('shows leading proposals as equals, and says that ours is one of them', () => {

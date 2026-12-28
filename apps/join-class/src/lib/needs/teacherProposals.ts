@@ -1,5 +1,10 @@
 import { isReturned } from '@freedi/shared-types';
-import type { ClassGroupProposal, ClassNeedsGame, GameGroup } from '@freedi/shared-types';
+import type {
+	ClassGroupProposal,
+	ClassNeedsGame,
+	ClassNeedsRatingStage,
+	GameGroup,
+} from '@freedi/shared-types';
 import { isOutOfRating, sentNewText } from './proposalNotes';
 import { isSameText, wordsOf } from './proposalView';
 
@@ -87,6 +92,23 @@ export function countLine(key: string, k: number): { key: string; k: number } | 
 	if (k <= 0) return null;
 
 	return { key: k === 1 ? `${key}_one` : key, k };
+}
+
+/** Where the class stands in rating: who finished a first set, and the fewest ratings of a proposal. */
+export function ratedLine(rating: ClassNeedsRatingStage | null | undefined): {
+	key: string;
+	params: Record<'k' | 'n' | 'j', number | string>;
+} {
+	const fewest = rating?.fewestRatings;
+
+	return {
+		key: fewest === 1 ? 'needs.status.rated_one' : 'needs.status.rated',
+		params: {
+			k: rating?.doneUids.length ?? '…',
+			n: rating?.studentUids.length ?? '…',
+			j: fewest ?? '…',
+		},
+	};
 }
 
 export interface MarkCount {

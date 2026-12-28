@@ -30,9 +30,7 @@ export function marksPanel(marks: ClassMarks): m.Vnode {
 					m(
 						'span.needs-marks__text',
 						{ dir: 'auto' },
-						students === 1
-							? t('needs.improve.row_one', { need: need.text })
-							: t('needs.improve.row', { n: students, need: need.text }),
+						t('needs.improve.row', { n: students, need: need.text }),
 					),
 				]),
 			),

@@ -9,6 +9,7 @@ import { consensusView, scoreText } from '@/lib/needs/consensusView';
 import type { ConsensusView, ScoredProposal } from '@/lib/needs/consensusView';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
+import { membersLine } from './groupMembers';
 import { needsByPoints } from './ProposalStage';
 
 /**
@@ -26,7 +27,7 @@ const OUTCOME_TITLE = {
 
 function topCard(proposal: ScoredProposal): m.Vnode {
 	return m('li.needs-agreed__card', { key: proposal.tableId, 'data-testid': 'stage-top' }, [
-		m('p.needs-agreed__group', proposal.group),
+		m('p.needs-agreed__group', [proposal.group, membersLine(proposal)]),
 		m('p.needs-agreed__text', { dir: 'auto' }, proposal.text),
 		scoreBlock(proposal),
 	]);
@@ -74,7 +75,7 @@ function others({ others: rows, top }: ConsensusView): m.Children {
 			rows.map((row) =>
 				m('li.needs-others__row', { key: row.tableId }, [
 					m('span.needs-others__words', [
-						m('strong', row.group),
+						m('strong', [row.group, membersLine(row)]),
 						m('span.needs-others__text', { dir: 'auto' }, row.text),
 					]),
 					m('span.needs-others__numbers', [

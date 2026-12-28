@@ -9,10 +9,15 @@ const SETTLE_MS = 300;
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** After the screen has settled, so the tab does not chase a step that is still drawing. */
+/**
+ * A moment later, so the tab does not chase a step that is still drawing. A place that is
+ * already waited for stands: a screen with a running clock redraws more often than SETTLE_MS,
+ * and starting the wait again each time would never move the tab off the text.
+ */
 export function placeSoon(tab: HTMLElement): void {
-	clearTimeout(timer);
+	if (timer !== undefined) return;
 	timer = setTimeout(() => {
+		timer = undefined;
 		if (!tab.isConnected) return;
 		const top = clearTopFor(tab);
 		tab.classList.toggle('feedback-tab--placed', top !== null);
@@ -28,7 +33,10 @@ const ICON = m.trust(
 export const FeedbackTab: m.Component<{ words: FeedbackWords }> = {
 	oncreate: ({ dom }) => placeSoon(dom as HTMLElement),
 	onupdate: ({ dom }) => placeSoon(dom as HTMLElement),
-	onremove: () => clearTimeout(timer),
+	onremove() {
+		clearTimeout(timer);
+		timer = undefined;
+	},
 	view({ attrs: { words } }) {
 		return m(
 			'button.feedback-tab',

@@ -59,8 +59,22 @@ const RATING = {
 	ratingsByTable: { t1: 7, t2: 2 },
 	sameFace: 1,
 };
+const COUNTS = {
+	joined: 3,
+	ready: 0,
+	chosen: 0,
+	seated: 3,
+	sent: 0,
+	picked: 0,
+	comparing: null,
+};
 const student = (uid: string, name: string): RosterSubscription =>
-	({ userId: uid, role: 'member', user: { displayName: name } }) as unknown as RosterSubscription;
+	({
+		userId: uid,
+		role: 'member',
+		user: { displayName: name },
+		needsReadyAt: 1,
+	}) as unknown as RosterSubscription;
 
 describe('the rating on the teacher’s screen', () => {
 	let mounted: Mounted;
@@ -163,6 +177,32 @@ describe('the rating on the teacher’s screen', () => {
 				rating: RATING,
 			}),
 		).toBe(t('needs.status.rated', { k: 1, n: 3, j: 2 }));
+	});
+
+	it('says "one rating" when a proposal has only one', async () => {
+		const rating = { ...RATING, fewestRatings: 1 };
+		api.classNeedsStage.mockResolvedValue({ seq: 1, picked: 0, rating });
+		stage(gameAt(7, 1, GAME));
+		await settle();
+		expect(said('stage-rated')).toBe(t('needs.status.rated_one', { k: 1, n: 3, j: 1 }));
+		expect(statusText(game, { ...COUNTS, rating })).toBe(said('stage-rated'));
+	});
+
+	it('names who sits in each group: while they improve, and beside every proposal at the results', () => {
+		classState.tables = [
+			{ tableId: 't1', n: 1, nameIndex: 0, memberUids: ['a', 'b'] },
+			{ tableId: 't2', n: 2, nameIndex: 1, memberUids: ['c'] },
+		] as unknown as ClassTable[];
+		stage(gameAt(7, 2, GAME));
+		expect(all('stage-group').map((button) => button.textContent)).toEqual([
+			expect.stringContaining('Avi, Bella'),
+			expect.stringContaining('Chen'),
+			expect.any(String),
+		]);
+		mounted.unmount();
+		stage(gameAt(8, 1, { ...GAME, results: results('winner', { winnerIds: ['t1'] }) }));
+		expect(said('stage-top')).toContain('Avi, Bella');
+		expect(said('stage-others')).toContain('Chen');
 	});
 
 	it('says that everyone rated', async () => {

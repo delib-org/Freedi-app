@@ -150,12 +150,13 @@ const words: Record<string, string> = {
 	'needs.bar.open_rate_again': 'الانتقال إلى التقييم',
 	'needs.status.rated':
 		'{{k}} من {{n}} قيّموا اقتراحاتهم الأولى · لكل اقتراح {{j}} تقييمات على الأقل',
+	'needs.status.rated_one':
+		'{{k}} من {{n}} قيّموا اقتراحاتهم الأولى · لكل اقتراح تقييم واحد على الأقل',
 	'needs.status.improved': '{{k}} من {{n}} مجموعات أرسلت نصًا جديدًا',
 	'needs.status.returned': '{{k}} مجموعات: ليس اقتراحًا بعد',
 	'needs.status.returned_one': 'مجموعة واحدة: ليس اقتراحًا بعد',
 	'needs.status.unsent': '{{k}} مجموعات لديها تغييرات لم تُرسل',
 	'needs.status.unsent_one': 'مجموعة واحدة لديها تغييرات لم تُرسل',
-	'needs.stage.not_rated': 'ننتظر تقييم:',
 	'needs.stage.all_rated': 'الجميع قيّموا',
 	'needs.stage.rate_how': 'كل واحد وحده، في هاتفه',
 	'needs.stage.same_face': '{{k}} طلاب أعطوا الوجه نفسه لكل الاقتراحات',

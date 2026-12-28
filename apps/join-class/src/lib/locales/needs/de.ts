@@ -176,8 +176,7 @@ const words: Record<string, string> = {
 		'Der neue Text ist zu lang, deshalb bekommt die Klasse den, den ihr gesendet habt',
 	'needs.improve.title': 'Was der Klasse in eurem Vorschlag fehlt',
 	'needs.improve.row': '{{n}} Schüler: {{need}} fehlt',
-	'needs.improve.row_one': '1 Schüler: {{need}} fehlt',
-	'needs.improve.none': 'Die Klasse hat kein fehlendes Bedürfnis markiert',
+	'needs.improve.none': 'Kein Bedürfnis wurde von mindestens zwei Schülern als fehlend markiert',
 	'needs.improve.loading': 'Wird geladen',
 	'needs.improve.lead':
 		'Ihr habt {{time}}, um den Vorschlag zu verbessern. Ihr könnt ihn auch so lassen',

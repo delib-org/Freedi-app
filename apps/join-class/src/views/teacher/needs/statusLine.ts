@@ -7,7 +7,7 @@ import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt, stepAt } from '@/lib/needs/gameState';
 import { groupProposals } from '@/lib/needs/groupProposals';
-import { improvingCounts } from '@/lib/needs/teacherProposals';
+import { improvingCounts, ratedLine } from '@/lib/needs/teacherProposals';
 import type { StageCounts } from '@/lib/needs/stageCounts';
 import { hasQuestion } from './groupQuestion';
 
@@ -83,7 +83,6 @@ function needsText(game: ClassNeedsGame, counts: ClassCounts | null): string | n
 function ratingText(game: ClassNeedsGame, counts: ClassCounts | null): string | null {
 	if (stepAt(game)?.key !== NEEDS_STEP_KEY.rate) return null;
 	const part = partAt(game)?.key;
-	const rating = counts?.rating;
 	if (part === NEEDS_PART.dealing) {
 		return t(hasFailedWork(game) ? 'needs.rate.too_few' : 'needs.compare.dealing');
 	}
@@ -94,11 +93,9 @@ function ratingText(game: ClassNeedsGame, counts: ClassCounts | null): string | 
 		return t('needs.status.improved', { k: sentNew, n: groups });
 	}
 
-	return t('needs.status.rated', {
-		k: rating?.doneUids.length ?? '…',
-		n: rating?.studentUids.length ?? '…',
-		j: rating?.fewestRatings ?? '…',
-	});
+	const rated = ratedLine(counts?.rating);
+
+	return t(rated.key, rated.params);
 }
 
 /** Steps 7 to 9: the groups' proposals and what the class made of them. Null at every other moment. */

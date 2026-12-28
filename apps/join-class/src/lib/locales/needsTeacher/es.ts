@@ -162,12 +162,13 @@ const words: Record<string, string> = {
 	'needs.bar.open_rate_again': 'Pasar a valorar',
 	'needs.status.rated':
 		'{{k}} de {{n}} valoraron sus primeras propuestas · cada propuesta tiene al menos {{j}} valoraciones',
+	'needs.status.rated_one':
+		'{{k}} de {{n}} valoraron sus primeras propuestas · cada propuesta tiene al menos 1 valoración',
 	'needs.status.improved': '{{k}} de {{n}} grupos enviaron un texto nuevo',
 	'needs.status.returned': '{{k}} grupos: aún no es una propuesta',
 	'needs.status.returned_one': '1 grupo: aún no es una propuesta',
 	'needs.status.unsent': '{{k}} grupos con cambios sin enviar',
 	'needs.status.unsent_one': '1 grupo con cambios sin enviar',
-	'needs.stage.not_rated': 'Falta la valoración de:',
 	'needs.stage.all_rated': 'Todos han valorado',
 	'needs.stage.rate_how': 'Cada uno solo, en su teléfono',
 	'needs.stage.same_face': '{{k}} estudiantes dieron la misma cara a todas las propuestas',
