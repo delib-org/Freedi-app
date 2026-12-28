@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { groupsAreClosed, opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { stepNameKey, stepSeconds } from '@/lib/needs/gameState';
@@ -97,7 +98,8 @@ export const StepPeek: m.Component<StepPeekAttrs, StepPeekState> = {
 		const { game, index, held } = attrs;
 		const step = game.plan.steps[index];
 		const here = index === game.stepIndex;
-		const body = bodyKey(step.key, game);
+		const studentsOpen = opensGroups(game.plan);
+		const body = bodyKey(step.key, studentsOpen, game);
 
 		return m(
 			'section.needs-peek',
@@ -106,7 +108,12 @@ export const StepPeek: m.Component<StepPeekAttrs, StepPeekState> = {
 				m('p.needs-peek__meta', meta(game, index)),
 				m('h2.needs-peek__title#needs-peek-title', { tabindex: -1 }, t(stepNameKey(step.key))),
 				body ? m('p.needs-peek__body', t(body)) : null,
-				index < game.stepIndex ? m('p.needs-peek__note', t(backNoteKey(step.key, game))) : null,
+				index < game.stepIndex
+					? m(
+							'p.needs-peek__note',
+							t(backNoteKey(step.key, studentsOpen && !groupsAreClosed(game), game)),
+						)
+					: null,
 				m('.needs-peek__actions', [
 					here
 						? m('p.needs-peek__here', [icon('check'), m('span', t('needs.peek.here'))])

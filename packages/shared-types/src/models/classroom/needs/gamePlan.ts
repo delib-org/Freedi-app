@@ -114,8 +114,14 @@ export const GameSeamsSchema = object({
 });
 export type GameSeams = InferOutput<typeof GameSeamsSchema>;
 
+/** Who divides the class into groups. Absent = the computer. */
+export const GROUPS_BY = { computer: 'computer', students: 'students' } as const;
+export type GroupsBy = (typeof GROUPS_BY)[keyof typeof GROUPS_BY];
+
 export const GameRulesSchema = object({
 	tableSize: number(),
+	/** 'students' = they open groups and join by a code (needs/seating.ts). Plain string (strict-parse trap). */
+	groupsBy: optional(string()),
 	speakSeconds: number(),
 	/** Between two students' turns: time for the next one to prepare. Absent (older games): none. */
 	turnGapSeconds: optional(number()),
@@ -164,6 +170,10 @@ export const DEFAULT_READ_SECONDS = 3;
 export const DEFAULT_GOAL_SCORE = 0.3;
 /** On the formula's own scale (IA Q1, agreed 2026-12-27). */
 export const DEFAULT_CLOSE_SCORE = 0.1;
+/** The students open the groups themselves; else the computer divides the class. */
+export function opensGroups(plan: Pick<GamePlan, 'rules'>): boolean {
+	return plan.rules?.groupsBy === GROUPS_BY.students;
+}
 
 /** Default rules of kind A (brief D4, D8, D9, D12, D23, D25). */
 export const NEEDS_DEFAULT_RULES: GameRules = {

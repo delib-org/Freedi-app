@@ -4,6 +4,7 @@ import m from 'mithril';
 import { NEEDS_PEN_IDLE_MS, classNeedId, textBody } from '@freedi/shared-types';
 import type { ClassNeed, ClassNeedsGame, ClassTable, Statement } from '@freedi/shared-types';
 
+const listened = vi.hoisted((): string[] => []);
 const world = vi.hoisted(() => ({
 	docs: {} as Record<string, Record<string, unknown> | undefined>,
 	listeners: {} as Record<string, () => void>,
@@ -19,6 +20,7 @@ vi.mock('@/lib/firebase', () => ({
 vi.mock('@/lib/resilientListeners', async (original) => ({
 	...(await original<typeof import('@/lib/resilientListeners')>()),
 	resilientOnSnapshot: (_kind: string, path: string, onNext: (snap: unknown) => void) => {
+		listened.push(path);
 		world.listeners[path] = () =>
 			onNext({ exists: () => Boolean(world.docs[path]), data: () => world.docs[path] });
 
@@ -46,10 +48,11 @@ vi.mock('../../c2/rosterWatch', () => ({
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { compareGameAt } from '@/lib/needs/__tests__/gameFixture';
+import { CHECK_WAIT_MS } from '@/lib/needs/checkWait';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
-import { Compare } from '../steps/Compare';
+import { ASK_AGAIN_MS, Compare } from '../steps/Compare';
 import { OurProposal } from '../steps/OurProposal';
 import { Results } from '../steps/Results';
 
@@ -122,6 +125,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	world.docs = {};
 	world.listeners = {};
+	listened.length = 0;
 	world.updateDoc.mockReset().mockResolvedValue(undefined);
 	world.student.mockReset().mockResolvedValue({ ok: true, seq: 1 });
 	classState.mySubscription = { tableId: TABLE } as typeof classState.mySubscription;
@@ -237,7 +241,7 @@ describe('the group’s proposal', () => {
 		expect(world.updateDoc).toHaveBeenCalledTimes(1);
 		expect(world.updateDoc.mock.calls[0]).toEqual([
 			PROPOSAL,
-			{ draft: textBody('Take'), draftAt: expect.any(Number), draftBy: 'me' },
+			{ draft: textBody('Take'), draftAt: expect.any(Number), draftBy: 'me', history: [''] },
 		]);
 		for (let i = 0; i < 8; i++) {
 			type(`Take turns ${i}`);
@@ -331,6 +335,121 @@ describe('the group’s proposal', () => {
 		).toEqual(['Need 2', 'Need 4', 'Need 1', 'Need 3']);
 	});
 
+	const alerts = (): string =>
+		[...mounted.root.querySelectorAll('[role=alert]')].map((one) => one.textContent).join();
+	const checkButton = (): HTMLButtonElement => find<HTMLButtonElement>('ours-check')!;
+	const hangs = (): ((answer: unknown) => void) => {
+		let answer: (value: unknown) => void = () => undefined;
+		world.student.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+
+		return (value) => answer(value);
+	};
+	const answered = (text: string, checkedAt = Date.now()): void =>
+		arrives(PROPOSAL, {
+			...world.docs[PROPOSAL],
+			check: { body: textBody(text), coverage: { n1: 1 }, needsVersion: 1, checkedAt },
+		});
+
+	it('stops waiting for a check after a limit, and works again', async () => {
+		open(480_000);
+		mine('Take turns');
+		const answer = hangs();
+		await click('ours-check');
+		await pass(CHECK_WAIT_MS - 1);
+		expect(checkButton().disabled).toBe(true);
+		await pass(1);
+		expect(checkButton().disabled).toBe(false);
+		expect(checkButton().textContent).toBe(t('needs.ours.check'));
+		expect(alerts()).toBe(t('needs.ours.check_no_answer'));
+		await click('ours-check');
+		expect(alerts()).toBe('');
+		answer({ ok: false, reason: 'check-failed' });
+		await pass();
+		expect(alerts()).toBe('');
+	});
+
+	it('says nothing about a late refusal of a check it gave up on', async () => {
+		open(480_000);
+		mine('Take turns');
+		const first = hangs();
+		await click('ours-check');
+		await pass(CHECK_WAIT_MS);
+		const second = hangs();
+		await click('ours-check');
+		first({ ok: false, reason: 'check-failed' });
+		await pass();
+		expect(alerts()).toBe('');
+		expect(checkButton().disabled).toBe(true);
+		second({ ok: true, seq: 1 });
+		await pass();
+		expect(checkButton().disabled).toBe(false);
+	});
+
+	it('shows an answer that came on the live doc while the call still waits', async () => {
+		open(480_000);
+		mine('Take turns');
+		answered('Take turns', 1);
+		hangs();
+		await click('ours-check');
+		expect(find('ours-coverage')).toBeNull();
+		answered('Take turns', 2);
+		expect(find('ours-coverage')).not.toBeNull();
+		expect(checkButton().disabled).toBe(false);
+		await pass(CHECK_WAIT_MS);
+		expect(alerts()).toBe('');
+	});
+
+	it('takes the line away when the answer comes after all', async () => {
+		open(480_000);
+		mine('Take turns');
+		hangs();
+		await click('ours-check');
+		await pass(CHECK_WAIT_MS);
+		answered('Take turns');
+		expect(alerts()).toBe('');
+	});
+
+	it('lets the pen be passed while a check waits', async () => {
+		open(480_000);
+		mine('Take turns');
+		hangs();
+		await click('ours-check');
+		expect(find<HTMLButtonElement>('pen-give')!.disabled).toBe(false);
+		await click('pen-give');
+		expect(world.student).toHaveBeenLastCalledWith(
+			expect.objectContaining({ action: 'releasePen' }),
+		);
+	});
+
+	it('says at once that there is no connection', async () => {
+		open();
+		mine('Take turns');
+		const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		await click('ours-check');
+		expect(world.student).not.toHaveBeenCalled();
+		expect(alerts()).toContain(t('needs.net.offline'));
+		expect(checkButton().disabled).toBe(false);
+		online.mockRestore();
+		mounted.redraw();
+		expect(alerts()).toBe('');
+	});
+
+	it('says so also about a text that was checked before', async () => {
+		open();
+		mine('Take turns');
+		answered('Take turns');
+		const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		await click('ours-check');
+		mounted.redraw();
+		expect(alerts()).toContain(t('needs.net.offline'));
+		online.mockRestore();
+	});
+
 	it('goes on without a check when none came', async () => {
 		open();
 		mine('Take turns');
@@ -374,6 +493,86 @@ describe('the group’s proposal', () => {
 		});
 	});
 
+	const box = (): string => find<HTMLTextAreaElement>('ours-text')!.value;
+	const saved = (): unknown => world.updateDoc.mock.lastCall?.[1];
+
+	it('undoes only what there is, and saves the result for the group', async () => {
+		open(480_000);
+		mine('Take turns');
+		expect(find<HTMLButtonElement>('undo')!.disabled).toBe(true);
+		type('');
+		await click('undo');
+		expect(box()).toBe('Take turns');
+		expect(saved()).toMatchObject({ draft: textBody('Take turns'), history: [] });
+		expect(find<HTMLButtonElement>('undo')!.disabled).toBe(true);
+	});
+
+	it('brings back what the holder before deleted, also after a reload', async () => {
+		open(480_000);
+		holds('me');
+		arrives(PROPOSAL, {
+			draftBy: 'me',
+			draftAt: Date.now(),
+			draft: textBody(''),
+			history: ['', 'Half a plan'],
+		});
+		await click('undo');
+		expect(box()).toBe('Half a plan');
+	});
+
+	it('has no undo for the ones who read', () => {
+		open();
+		holds('dana');
+		arrives(PROPOSAL, { draftBy: 'dana', draftAt: Date.now(), history: ['Half a plan'] });
+		expect(find('undo')).toBeNull();
+	});
+
+	it('says sent, checked and stale of the text after an undo', async () => {
+		open(480_000);
+		mine('Take turns');
+		arrives(PROPOSAL, {
+			...world.docs[PROPOSAL],
+			sent: { body: textBody('Take turns'), hash: 'h1' },
+			check: { body: textBody('Take turns'), coverage: { n1: 1 }, needsVersion: 1 },
+		});
+		type('Take turns by the clock');
+		expect(find('ours-send')).not.toBeNull();
+		await click('undo');
+		expect(find('ours-state')!.textContent).toBe(t('needs.ours.sent_more'));
+		expect(find('ours-answers')).not.toBeNull();
+	});
+
+	it('never shows a refused text as sent after an undo', async () => {
+		open(480_000);
+		mine('Take turns');
+		type('Bad words here');
+		world.student.mockResolvedValue({ ok: false, reason: 'language' });
+		await click('ours-send');
+		type('');
+		await click('undo');
+		expect(box()).toBe('Bad words here');
+		expect(find('ours-state')).toBeNull();
+		expect(find('ours-send')).not.toBeNull();
+	});
+
+	it('forgets what it sent once the pen was elsewhere', async () => {
+		open(480_000);
+		mine('Plan one');
+		await click('ours-send');
+		holds('dana');
+		holds('me');
+		arrives(PROPOSAL, {
+			draftBy: 'me',
+			draftAt: Date.now(),
+			draft: textBody('Plan two'),
+			history: ['Plan one'],
+			sent: { body: textBody('Plan two') },
+		});
+		await click('undo');
+		expect(box()).toBe('Plan one');
+		expect(find('ours-send')).not.toBeNull();
+	});
+
 	it('is read only when the time is over', async () => {
 		open(1_000);
 		mine('Take turns');
@@ -397,6 +596,31 @@ describe('comparing', () => {
 		mounted = mountSmoke(() => m(Compare, { main, game }));
 	};
 	const saved = (): unknown => world.updateDoc.mock.lastCall?.[1];
+
+	it('asks again for its set when the class places and none came, a few times only', async () => {
+		show(COMPARE_STEP, 1);
+		mounted = mountSmoke(() => m(Compare, { main, game }));
+		const listens = (): number => listened.filter((path) => path === SET).length;
+		expect(listens()).toBe(1);
+		await pass(ASK_AGAIN_MS[0]);
+		expect(listens()).toBe(2);
+		await pass(ASK_AGAIN_MS[1]);
+		await pass(ASK_AGAIN_MS[2]);
+		await pass(120_000);
+		expect(listens()).toBe(1 + ASK_AGAIN_MS.length);
+	});
+
+	it('does not ask again while the server still hands out, or once the set is here', async () => {
+		show(COMPARE_STEP, 0);
+		mounted = mountSmoke(() => m(Compare, { main, game }));
+		await pass(60_000);
+		expect(listened.filter((path) => path === SET)).toHaveLength(1);
+		show(COMPARE_STEP, 1);
+		arrives(SET, set);
+		await pass(60_000);
+		expect(listened.filter((path) => path === SET)).toHaveLength(1);
+		expect(find('compare-wait')).toBeNull();
+	});
 
 	it('waits for the deal, and says when there is nothing to compare', () => {
 		open(0);
@@ -512,9 +736,26 @@ describe('the results', () => {
 		expect(find('result-class')!.textContent).toContain('Need 4');
 	});
 
+	it('tell the winners why they won, and no other group', () => {
+		const winners = [{ tableId: TABLE, body: textBody('Ours'), answered: ['n1', 'n3'] }];
+		open({ results: { ...results, winnerIds: [TABLE], winners } });
+		expect(find('winner-reason')!.textContent).toContain(
+			t('needs.results.yours_answers', { n: 2, total: 4 }),
+		);
+		expect(find('needs-unanswered')!.textContent).toContain('Need 2');
+		open({ results });
+		expect(find('winner-reason')).toBeNull();
+	});
+
 	it('tell the winners that they won', () => {
 		open({ results: { ...results, winnerIds: [TABLE] } });
 		expect(find('result-place')!.textContent).toContain(t('needs.results.won'));
+	});
+
+	it('say who sits in my group beside its name', () => {
+		holds();
+		open({ results });
+		expect(find('result-members')!.textContent).toContain('Dana');
 	});
 
 	it('are the class’s alone for a student with no group', () => {

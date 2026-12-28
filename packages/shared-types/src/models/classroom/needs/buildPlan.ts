@@ -2,6 +2,7 @@ import { MAX_TABLE_SIZE, STORED_MIN_TABLE_SIZE } from '../classroomModel';
 import type { ClassGameSnapshot } from '../classPlanModel';
 import {
 	CLASS_GAME_KIND,
+	GROUPS_BY,
 	NEEDS_DEFAULT_RULES,
 	NEEDS_PART,
 	NEEDS_STEP_KEY,
@@ -111,6 +112,7 @@ export function needsRulesOf(settings: ClassGameSnapshot['settings']): GameRules
 			),
 		),
 		penSeconds: penSecondsOf(settings.penSeconds),
+		...(settings.groupsBy === GROUPS_BY.students ? { groupsBy: GROUPS_BY.students } : {}),
 		goalShare: clampNumber(settings.goalShare, MIN_GOAL_SHARE, 1, NEEDS_DEFAULT_RULES.goalShare),
 	};
 }

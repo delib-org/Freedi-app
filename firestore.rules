@@ -1155,14 +1155,39 @@ service cloud.firestore {
                d.draftBy == request.auth.uid;
       }
 
+      // Earlier versions of the draft, for undo: at most 15, each no longer than a draft.
+      function needsEarlierOk(history, i) {
+        return history.size() <= i || (history[i] is string && history[i].size() <= 600);
+      }
+      function needsHistoryOk(d) {
+        return !('history' in d) ||
+               (d.history is list && d.history.size() <= 15 &&
+               needsEarlierOk(d.history, 0) &&
+               needsEarlierOk(d.history, 1) &&
+               needsEarlierOk(d.history, 2) &&
+               needsEarlierOk(d.history, 3) &&
+               needsEarlierOk(d.history, 4) &&
+               needsEarlierOk(d.history, 5) &&
+               needsEarlierOk(d.history, 6) &&
+               needsEarlierOk(d.history, 7) &&
+               needsEarlierOk(d.history, 8) &&
+               needsEarlierOk(d.history, 9) &&
+               needsEarlierOk(d.history, 10) &&
+               needsEarlierOk(d.history, 11) &&
+               needsEarlierOk(d.history, 12) &&
+               needsEarlierOk(d.history, 13) &&
+               needsEarlierOk(d.history, 14));
+      }
+
       allow get: if request.auth != null &&
                     (resource == null ||
                      request.auth.uid in needsTable().get('memberUids', []) ||
                      needsLessonAdmin(resource.data.mainId));
       allow list: if request.auth != null && needsLessonAdmin(resource.data.mainId);
       allow update: if request.auth != null &&
-                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['draft', 'draftAt', 'draftBy']) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['draft', 'draftAt', 'draftBy', 'history']) &&
                        needsDraftOk(request.resource.data) &&
+                       needsHistoryOk(request.resource.data) &&
                        needsTable().get('writerUid', '') == request.auth.uid &&
                        needsLessonMember(resource.data.mainId) &&
                        classLessonWritable(resource.data.mainId) &&

@@ -18,7 +18,7 @@ import type {
 import { db, doc } from '../firebase';
 import type { Unsubscribe } from '../firebase';
 import { CLASS_LISTENER_KINDS, resilientOnSnapshot } from '../resilientListeners';
-import { getUserState } from '../user';
+import { getUserState, waitForAuthReady } from '../user';
 
 /** What this student and their group made, live. No other group may read these docs. */
 
@@ -28,22 +28,48 @@ export interface Mine<T> {
 	stop: Unsubscribe;
 }
 
-function watchOne<T>(kind: string, collectionName: string, docId: string): Mine<T> {
-	const mine: Mine<T> = { value: undefined, stop: () => undefined };
-	mine.stop = resilientOnSnapshot(kind, doc(db, collectionName, docId), (snap) => {
+function listen<T>(
+	mine: Mine<T>,
+	kind: string,
+	collectionName: string,
+	docId: string,
+): Unsubscribe {
+	return resilientOnSnapshot(kind, doc(db, collectionName, docId), (snap) => {
 		mine.value = snap.exists() ? (snap.data() as T) : null;
 		m.redraw();
 	});
+}
+
+function watchOne<T>(kind: string, collectionName: string, docId: string): Mine<T> {
+	const mine: Mine<T> = { value: undefined, stop: () => undefined };
+	mine.stop = listen(mine, kind, collectionName, docId);
 
 	return mine;
 }
 
+/**
+ * A reload draws the step from the game kept on the phone, which can be before the sign-in is
+ * back: the listener then starts when it is. Without that the screen waits for ever.
+ */
 function watchMine<T>(kind: string, collectionName: string, mainId: string): Mine<T> {
-	const uid = getUserState().user?.uid;
+	let stopped = false;
+	let stopListening: Unsubscribe = () => undefined;
+	const mine: Mine<T> = {
+		value: undefined,
+		stop: () => {
+			stopped = true;
+			stopListening();
+		},
+	};
+	const start = (): void => {
+		const uid = getUserState().user?.uid;
+		if (!uid || stopped) return;
+		stopListening = listen(mine, kind, collectionName, needsStudentDocId(mainId, uid));
+	};
+	if (getUserState().user) start();
+	else void waitForAuthReady().then(start);
 
-	return uid
-		? watchOne(kind, collectionName, needsStudentDocId(mainId, uid))
-		: { value: undefined, stop: () => undefined };
+	return mine;
 }
 
 export const watchMyNeed = (mainId: string): Mine<ClassRawNeed> =>

@@ -94,17 +94,17 @@ describe('inside the rating', () => {
 		const rated = gameAt(0);
 		const compared = compareGameAt(0);
 
-		expect(bodyKey('results', rated)).toBe('needs.peek.results.rated');
-		expect(bodyKey('results', compared)).toBe('needs.peek.results.body');
-		expect(backNoteKey('groupProposal', rated)).toBe('needs.peek.back.groupProposal_rated');
-		expect(backNoteKey('groupProposal', compared)).toBe('needs.peek.back.groupProposal');
+		expect(bodyKey('results', false, rated)).toBe('needs.peek.results.rated');
+		expect(bodyKey('results', false, compared)).toBe('needs.peek.results.body');
+		expect(backNoteKey('groupProposal', false, rated)).toBe('needs.peek.back.groupProposal_rated');
+		expect(backNoteKey('groupProposal', false, compared)).toBe('needs.peek.back.groupProposal');
 		expect(refusalKey('too-few-proposals', rated)).toBe('needs.refusal.too_few_to_rate');
 		expect(refusalKey('no-comparison', rated)).toBe('needs.refusal.no_rating');
 		expect(refusalKey('no-comparison', compared)).toBe('needs.refusal.no_comparison');
 		expect(refusalKey('no-groups', rated)).toBe('needs.refusal.no_groups');
 		for (const key of ['results', 'groupProposal', 'rate']) {
-			expect(teacherWords[bodyKey(key, rated) ?? '']).toBeTruthy();
-			expect(teacherWords[backNoteKey(key, rated)]).toBeTruthy();
+			expect(teacherWords[bodyKey(key, false, rated) ?? '']).toBeTruthy();
+			expect(teacherWords[backNoteKey(key, false, rated)]).toBeTruthy();
 		}
 		expect(teacherWords[refusalKey('too-few-proposals', rated)]).toBeTruthy();
 		expect(teacherWords[refusalKey('no-comparison', rated)]).toBeTruthy();

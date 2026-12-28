@@ -13,7 +13,9 @@ import type { DoneView } from '@/lib/needs/whoDid';
 import { NeedSheet, UNASSIGNED } from './NeedSheet';
 import { isMoving } from './gameActions';
 import { mixAgain, pickNeedsByHand, writeMore } from './needsActions';
+import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
+import { waitedStudents } from './waitedStudents';
 
 /**
  * Steps 5 and 6 on the stage: how many needs came, the mix, the teacher's look at the class's
@@ -32,21 +34,19 @@ export const waitedNames = ({ missing }: DoneView): m.Vnode =>
 		missing.map((name) => m('li', m('bdi', name))),
 	);
 
-/** Who the class still waits for, by name. */
-function notYet(wrote: DoneView): m.Children {
-	if (!wrote.total) return null;
-	if (wrote.missing.length === 0) return m('p.needs-line', t('needs.stage.all_wrote'));
+/** Who the class still waits for at this step, by name. */
+function stillWorking(doneUids: readonly string[], doneKey: string, lead?: m.Children): m.Children {
+	const done = new Set(doneUids);
+	const waited = waitedStudents((uid) => !done.has(uid));
 
-	return m('.needs-waited', { 'data-testid': 'needs-not-yet' }, [
-		m('p.needs-line', t('needs.stage.not_yet')),
-		waitedNames(wrote),
-	]);
+	return waited ? m(StillWorking, { waited, doneKey, lead }) : null;
 }
 
 /** The writing part of step 5. */
 export const WriteStage: m.Component<StageAttrs> = {
 	view() {
-		const wrote = doneOf((rawNeeds.all ?? []).map(({ need }) => need.uid));
+		const uids = (rawNeeds.all ?? []).map(({ need }) => need.uid);
+		const wrote = doneOf(uids);
 		const share = wrote.total === null ? count() : `${wrote.done}/${wrote.total}`;
 
 		return [
@@ -55,7 +55,7 @@ export const WriteStage: m.Component<StageAttrs> = {
 				m('bdi.needs-huge', { dir: 'ltr' }, rawNeeds.all ? share : '…'),
 				t('needs.stage.sent'),
 			]),
-			rawNeeds.all ? notYet(wrote) : null,
+			rawNeeds.all ? stillWorking(uids, 'needs.stage.all_wrote') : null,
 			m('p.needs-line', t('needs.write.hint')),
 		];
 	},
@@ -222,20 +222,15 @@ function pickProgress(): m.Children {
 	const picked = doneOf(stageCounts.pickedUids);
 	if (!picked.total) return null;
 
-	const all = picked.missing.length === 0;
-
-	return [
-		m('p.needs-line', [
-			m(
-				'strong',
-				{ role: 'status', 'data-testid': 'needs-picked' },
-				t('needs.status.pick', { k: picked.done, n: picked.total }),
-			),
-			' · ',
-			t(all ? 'needs.stage.all_picked' : 'needs.stage.not_picked'),
-		]),
-		all ? null : m('div', { 'data-testid': 'needs-not-yet' }, waitedNames(picked)),
-	];
+	return stillWorking(
+		stageCounts.pickedUids,
+		'needs.stage.all_picked',
+		m(
+			'strong',
+			{ role: 'status', 'data-testid': 'needs-picked' },
+			t('needs.status.pick', { k: picked.done, n: picked.total }),
+		),
+	);
 }
 
 /** The needs while each student picks on their own phone. */

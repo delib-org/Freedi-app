@@ -4,6 +4,8 @@
 const doors: Record<string, string> = {
 	'front.code.label': 'Type the class code',
 	'door.code.enter': 'Enter',
+	'front.back': 'Back to your game',
+	'front.back.over': 'That game is over.',
 	'login.title': 'Teacher sign-in',
 	'login.tagline':
 		'Sign in with Google to prepare games for your class and find them on any computer.',

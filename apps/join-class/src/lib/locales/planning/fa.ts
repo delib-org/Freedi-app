@@ -133,6 +133,11 @@ const planning: Record<string, string> = {
 	'teacher.lesson.open_for': 'بعدی: کد برای {{class}}',
 	'teacher.lesson.code_hint': 'در صفحهٔ بعد یک کد و QR برای پیوستن نمایش داده می‌شود.',
 	'teacher.lesson.clock_hint': 'ساعت فقط وقتی «{{button}}» را بزنید شروع می‌شود.',
+	'plan.rules.groups_by': 'کلاس چگونه گروه‌بندی می‌شود',
+	'plan.rules.groups_by_computer': 'رایانه تقسیم می‌کند',
+	'plan.rules.groups_by_students': 'دانش‌آموزان گروه باز می‌کنند',
+	'plan.rules.groups_by_help':
+		'یک دانش‌آموز گروه باز می‌کند و کد QR نشان می‌دهد و بقیه آن را اسکن می‌کنند. ممکن است در گروه‌ها نظرهای متفاوت کمتری باشد.',
 };
 
 export default planning;

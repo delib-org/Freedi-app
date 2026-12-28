@@ -148,9 +148,7 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'Questions the students wrote',
 	'needs.join.address': 'Go to',
 	'needs.late.close': 'Close the large code',
-	'needs.stage.not_yet': 'Still waiting for:',
 	'needs.stage.all_wrote': 'Everyone wrote',
-	'needs.stage.not_picked': 'Still waiting for:',
 	'needs.stage.all_picked': 'Everyone picked',
 	'needs.more.language': 'Class language',
 	'needs.more.language_own': 'Each student chooses',
@@ -190,6 +188,24 @@ const words: Record<string, string> = {
 	'needs.refusal.too_few_to_rate':
 		'Not enough proposals to rate. You can go straight to the results',
 	'needs.refusal.no_rating': 'There are no ratings yet, so there are no results to show',
+	'needs.waited.title': 'Still working',
+	'needs.waited.less': 'Show fewer',
+	'needs.waited.more': 'Show {{n}} more names',
+	'needs.waited.phone': 'phone not ready yet',
+	'needs.stage.all_compared': 'Everyone finished comparing',
+	'needs.stage.all_chose': 'Everyone chose',
+	'needs.stage.all_sent': 'Every group sent a proposal',
+	'needs.stage.all_proposals': "Every group's proposal ({{n}})",
+	'needs.stage.not_checked': 'This proposal was not checked against the needs',
+	'needs.stage.open_groups': 'One student opens a group. The others scan the code from that phone.',
+	'needs.stage.group_size': 'Up to {{n}} students in a group',
+	'needs.stage.none_count': '{{n}} without a group yet',
+	'needs.peek.tables.body_students':
+		'One student at each table opens a group and the others scan the code. Whoever is left is added when the time ends.',
+	'needs.peek.side.body_students': 'Each student marks alone where they stand.',
+	'needs.peek.back.tables_students': 'The groups are kept, and students can join and leave again.',
+	'needs.again.body_students':
+		'The computer will divide everyone into new groups. The groups the students opened will be cancelled.',
 };
 
 export default words;

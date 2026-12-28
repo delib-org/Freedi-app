@@ -2,6 +2,7 @@ import m from 'mithril';
 import { NEEDS_PART, SEAM_MIX_KEY } from '@freedi/shared-types';
 import type { ClassNeedsGame, Statement } from '@freedi/shared-types';
 import { IntroText, blocksFromPlainText } from '@/components/IntroText';
+import { classState } from '@/lib/classroom/classState';
 import { sideClaimsOf, sideNamesOf, sideQuestionOf } from '@/lib/classroom/classSettings';
 import {
 	introVideoEmbed,
@@ -9,6 +10,7 @@ import {
 	introVideosOf,
 	projectorVideoOf,
 } from '@/lib/classroom/introVideos';
+import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { challengeOf, isBeforeStart, partAt } from '@/lib/needs/gameState';
 import { ProjectorQr, QR_WAITING_SIZE } from '../projector/ProjectorBand';
@@ -18,7 +20,9 @@ import { NeedsPickStage, WriteStage } from './NeedsStages';
 import { ProposalStage } from './ProposalStage';
 import { RateStage } from './RateStage';
 import { ResultsStage } from './ResultsStage';
+import { StillWorking } from './StillWorking';
 import type { ClassCounts } from './statusLine';
+import { waitedStudents } from './waitedStudents';
 
 /** What the class sees on the stage at each step type. Class totals only, never one student. */
 
@@ -179,6 +183,18 @@ function sideCard(side: 'a' | 'b', name: string, claim: string | null): m.Vnode 
 	]);
 }
 
+/** Who has not chosen yet; who chose what is read by nobody, and not shown here either. */
+function stillChoosing(): m.Children {
+	const chose = new Set(
+		rosterStudents(classState.roster)
+			.filter(({ chosen }) => chosen)
+			.map(({ uid }) => uid),
+	);
+	const waited = waitedStudents((uid) => !chose.has(uid));
+
+	return waited ? m(StillWorking, { waited, doneKey: 'needs.stage.all_chose' }) : null;
+}
+
 const SideStage: m.Component<StageAttrs> = {
 	view({ attrs: { main, counts } }) {
 		const names = sideNamesOf(main);
@@ -192,6 +208,7 @@ const SideStage: m.Component<StageAttrs> = {
 				{ 'data-testid': 'needs-chosen' },
 				t('needs.stage.chosen', { k: counts?.chosen ?? '…', n: counts?.joined ?? '…' }),
 			),
+			stillChoosing(),
 		];
 	},
 };

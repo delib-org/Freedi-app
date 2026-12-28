@@ -121,7 +121,9 @@ type Planned = Pick<ClassNeedsGame, 'plan'>;
 const wordsFor = (key: string, game?: Planned): string =>
 	game && usesRating(game.plan) ? (RATED_KEY[key] ?? key) : key;
 
-export function backNoteKey(stepKey: string, game?: Planned): string {
+export function backNoteKey(stepKey: string, studentsOpen = false, game?: Planned): string {
+	if (studentsOpen && stepKey === NEEDS_STEP_KEY.tables) return 'needs.peek.back.tables_students';
+
 	return wordsFor(BACK_KEY[stepKey] ?? 'needs.peek.back.other', game);
 }
 
@@ -139,8 +141,14 @@ const BODY_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.results]: 'needs.peek.results.body',
 };
 
-export function bodyKey(stepKey: string, game?: Planned): string | null {
-	const key = BODY_KEY[stepKey];
+/** Where students open the groups, the computer mixes nobody: two cards say something else. */
+const STUDENTS_BODY_KEY: Record<string, string> = {
+	[NEEDS_STEP_KEY.side]: 'needs.peek.side.body_students',
+	[NEEDS_STEP_KEY.tables]: 'needs.peek.tables.body_students',
+};
+
+export function bodyKey(stepKey: string, studentsOpen = false, game?: Planned): string | null {
+	const key = (studentsOpen ? STUDENTS_BODY_KEY[stepKey] : undefined) ?? BODY_KEY[stepKey];
 
 	return key ? wordsFor(key, game) : null;
 }

@@ -133,6 +133,11 @@ const planning: Record<string, string> = {
 	'teacher.lesson.open_for': 'Next: the code for {{class}}',
 	'teacher.lesson.code_hint': 'The next screen shows a code and a QR to join.',
 	'teacher.lesson.clock_hint': 'The clock starts only when you press “{{button}}”.',
+	'plan.rules.groups_by': 'How the class is divided into groups',
+	'plan.rules.groups_by_computer': 'The computer divides',
+	'plan.rules.groups_by_students': 'Students open groups',
+	'plan.rules.groups_by_help':
+		'One student opens a group and shows a QR, and the others scan it. Groups may have fewer different opinions.',
 };
 
 export default planning;

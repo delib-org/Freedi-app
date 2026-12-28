@@ -1,5 +1,6 @@
 import {
 	LEGACY_DEFAULT_SECONDS,
+	GROUPS_BY,
 	MAX_PROPOSAL_WORDS,
 	MIN_GOAL_SHARE,
 	MIN_PROPOSAL_WORDS,
@@ -10,7 +11,7 @@ import {
 	needsRulesOf,
 	questionRoundsOf,
 } from '@freedi/shared-types';
-import type { ClassGameSnapshot, QuestionsPlace } from '@freedi/shared-types';
+import type { ClassGameSnapshot, GroupsBy, QuestionsPlace } from '@freedi/shared-types';
 import { plannedClassSize } from './classSize';
 import { assertTextCap, cleaned } from './gameSnapshotEdit';
 
@@ -57,6 +58,8 @@ export interface NeedsRulesPatch {
 	/** Rounds of investigation questions; 0 = the game has none. */
 	questionRounds?: number;
 	questionsPlace?: QuestionsPlace;
+	/** Who divides the class; the computer is the unsaved default. */
+	groupsBy?: GroupsBy;
 }
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -81,6 +84,9 @@ export function setNeedsRules(
 	if (patch.classSize !== undefined) next.classSize = plannedClassSize(patch);
 	if (patch.questionRounds !== undefined) next.questionRounds = questionRoundsOf(patch);
 	if (patch.questionsPlace !== undefined) next.questionsPlace = patch.questionsPlace;
+
+	if (patch.groupsBy === GROUPS_BY.students) next.groupsBy = patch.groupsBy;
+	else if (patch.groupsBy !== undefined) delete next.groupsBy;
 
 	// the clamps of the plan itself decide the rest: what is stored is what the game will run
 	const rules = needsRulesOf(next);

@@ -77,6 +77,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'فرستاده نشد: بعضی کلمه‌ها ممکن است آزاردهنده باشند. نیاز را با کلمه‌های دیگر بنویس.',
 	'needs.write.failed': 'فرستاده نشد. دوباره تلاش کن',
+	'needs.undo': 'واگرد',
 	'needs.preparing.title': 'نیازهای کلاس را آماده می‌کنیم',
 	'needs.preparing.teacher': 'نیازهای کلاس را با معلم بررسی می‌کنیم',
 	'needs.pick.lead':
@@ -104,6 +105,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'بررسی پیشنهاد',
 	'needs.ours.checking': 'در حال بررسی…',
 	'needs.ours.check_failed': 'نتوانستیم بررسی کنیم. می‌توانید بدون بررسی بفرستید',
+	'needs.ours.check_no_answer': 'پاسخی نرسید. دوباره امتحان کنید',
 	'needs.ours.answers': 'به {{n}} از {{total}} نیاز پاسخ می‌دهد',
 	'needs.ours.stale': 'متن تغییر کرد. دوباره بررسی کنید',
 	'needs.ours.send': 'فرستادن پیشنهاد ما',
@@ -185,6 +187,29 @@ const words: Record<string, string> = {
 	'needs.results.talk_title': 'پرسش برای گفت‌وگو',
 	'needs.results.talk_agree': 'چه چیزی باید تغییر کند تا تعداد بیشتری از ما موافق باشیم؟',
 	'needs.results.faces': 'چند دانش‌آموز هر شکلک را داده‌اند',
+	'needs.results.unanswered': 'بی‌پاسخ',
+	'needs.results.why_yours':
+		'چرا برنده شدید: وقتی کلاس مقایسه کرد، پیشنهاد شما بیش از بقیه انتخاب شد و نیازهای مهم‌تر برای کلاس بیشتر به حساب آمدند. شمار نیازهای پاسخ‌داده‌شده برنده را تعیین نمی‌کند.',
+	'needs.results.why_theirs':
+		'این پیشنهاد برنده شد چون وقتی کلاس مقایسه کرد بیش از بقیه انتخاب شد و نیازهای مهم‌تر برای کلاس بیشتر به حساب آمدند. شمار نیازهای پاسخ‌داده‌شده برنده را تعیین نمی‌کند.',
+	'needs.results.yours_answers': 'پیشنهاد شما به {{n}} نیاز از {{total}} پاسخ می‌دهد',
+	'needs.group.open': 'باز کردن گروه',
+	'needs.group.opening': 'در حال باز کردن گروه',
+	'needs.group.join': 'پیوستن به گروه',
+	'needs.group.leave': 'خروج از گروه',
+	'needs.group.code': 'کد گروه',
+	'needs.group.how': 'یکی از شما گروه باز می‌کند. بقیه کد را از تلفن او اسکن می‌کنند.',
+	'needs.group.scan': 'برای پیوستن: دوربین تلفن را باز کنید و رو به کد بگیرید',
+	'needs.group.type_code': 'نمی‌توانید اسکن کنید؟ کد گروه را تایپ کنید',
+	'needs.group.leftover': 'هر کس بی‌گروه بماند، با پایان زمان به گروهی اضافه می‌شود',
+	'needs.group.show_code': 'کد را به کسانی که کنارتان نشسته‌اند نشان دهید',
+	'needs.group.count': '{{n}} از {{max}} نفر در گروه',
+	'needs.group.alone': 'هنوز کسی نپیوسته است',
+	'needs.group.is_full': 'گروه پر است',
+	'needs.group.refused_full': 'این گروه پر است. به گروه دیگری بپیوندید یا گروه باز کنید',
+	'needs.group.refused_not_found': 'گروهی با این کد پیدا نکردیم. آن را بررسی کنید یا گروه باز کنید',
+	'needs.group.refused_over': 'گروه‌بندی تمام شد',
+	'needs.group.qr_aria': 'کد QR برای پیوستن به گروه شما',
 };
 
 export default words;

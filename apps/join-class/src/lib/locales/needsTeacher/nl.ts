@@ -152,9 +152,7 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'Vragen die de leerlingen schreven',
 	'needs.join.address': 'Ga naar',
 	'needs.late.close': 'Grote code sluiten',
-	'needs.stage.not_yet': 'We wachten nog op:',
 	'needs.stage.all_wrote': 'Iedereen heeft geschreven',
-	'needs.stage.not_picked': 'We wachten nog op:',
 	'needs.stage.all_picked': 'Iedereen heeft gekozen',
 	'needs.more.language': 'Taal van de klas',
 	'needs.more.language_own': 'Elke leerling kiest zelf',
@@ -195,6 +193,26 @@ const words: Record<string, string> = {
 	'needs.refusal.too_few_to_rate':
 		'Niet genoeg voorstellen om te beoordelen. Je kunt direct naar de resultaten',
 	'needs.refusal.no_rating': 'Er zijn nog geen beoordelingen, dus er zijn geen resultaten',
+	'needs.waited.title': 'Nog bezig',
+	'needs.waited.less': 'Minder tonen',
+	'needs.waited.more': 'Nog {{n}} namen tonen',
+	'needs.waited.phone': 'telefoon nog niet klaar',
+	'needs.stage.all_compared': 'Iedereen is klaar met vergelijken',
+	'needs.stage.all_chose': 'Iedereen heeft gekozen',
+	'needs.stage.all_sent': 'Elke groep heeft een voorstel gestuurd',
+	'needs.stage.all_proposals': 'Voorstellen van alle groepen ({{n}})',
+	'needs.stage.not_checked': 'Dit voorstel is niet met de behoeften vergeleken',
+	'needs.stage.open_groups':
+		'Eén leerling opent een groep. De anderen scannen de code van die telefoon.',
+	'needs.stage.group_size': 'Maximaal {{n}} leerlingen per groep',
+	'needs.stage.none_count': '{{n}} nog zonder groep',
+	'needs.peek.tables.body_students':
+		'Aan elke tafel opent één leerling een groep en de anderen scannen de code. Wie overblijft, wordt aan het eind van de tijd ingedeeld.',
+	'needs.peek.side.body_students': 'Iedereen geeft alleen aan waar die staat.',
+	'needs.peek.back.tables_students':
+		'De groepen blijven, en je kunt opnieuw instappen en uitstappen.',
+	'needs.again.body_students':
+		'De computer verdeelt iedereen over nieuwe groepen. De groepen die de leerlingen openden vervallen.',
 };
 
 export default words;

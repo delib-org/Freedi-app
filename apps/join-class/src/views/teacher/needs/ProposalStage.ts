@@ -15,6 +15,8 @@ import {
 	proposalCounts,
 	proposalStateOf,
 } from '@/lib/needs/teacherProposals';
+import { memberNames, membersLine } from './groupMembers';
+import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
 
 /**
@@ -139,6 +141,7 @@ function groupButton(
 				? ` · ${t(hidden ? 'needs.stage.hidden' : 'needs.stage.group_sent')}`
 				: null,
 			shown ? ` · ${t(shown)}` : null,
+			membersLine({ tableId }),
 		],
 	);
 }
@@ -151,6 +154,20 @@ export function groupButtons(game: ClassNeedsGame, onGroup: StageAttrs['onGroup'
 	);
 }
 
+/** The unit of this step is the group: who has not sent. */
+function stillWriting({ groups, sent = {} }: ClassNeedsGame): m.Children {
+	if (groups.length === 0) return null;
+	const waited = groups
+		.filter(({ tableId, size }) => size > 0 && !(tableId in sent))
+		.map(({ tableId, nameIndex }) => ({
+			key: tableId,
+			name: groupName(nameIndex),
+			detail: memberNames(tableId) || undefined,
+		}));
+
+	return m(StillWorking, { waited, doneKey: 'needs.stage.all_sent' });
+}
+
 export const ProposalStage: m.Component<StageAttrs> = {
 	view({ attrs: { game, onGroup } }) {
 		const coverage = classCoverage(groupProposals.all ?? [], game);
@@ -161,6 +178,7 @@ export const ProposalStage: m.Component<StageAttrs> = {
 		return [
 			m('p.needs-question.needs-question--small', t('needs.stage.one_proposal')),
 			m('.needs-split', panels),
+			stillWriting(game),
 			groupButtons(game, onGroup),
 		];
 	},

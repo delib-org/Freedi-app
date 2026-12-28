@@ -136,6 +136,11 @@ const planning: Record<string, string> = {
 	'teacher.lesson.open_for': 'Verder: de code voor {{class}}',
 	'teacher.lesson.code_hint': 'Op het volgende scherm staan een code en een QR om mee te doen.',
 	'teacher.lesson.clock_hint': 'De klok start pas als jullie op ‘{{button}}’ drukken.',
+	'plan.rules.groups_by': 'Hoe de klas in groepen wordt verdeeld',
+	'plan.rules.groups_by_computer': 'De computer verdeelt',
+	'plan.rules.groups_by_students': 'Leerlingen openen groepen',
+	'plan.rules.groups_by_help':
+		'Eén leerling opent een groep en toont een QR-code, de anderen scannen die. In de groepen kunnen minder verschillende meningen zitten.',
 };
 
 export default planning;

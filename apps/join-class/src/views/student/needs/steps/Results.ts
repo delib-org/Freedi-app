@@ -1,24 +1,43 @@
 import m from 'mithril';
 import type { ClassNeedsGame, GameGroup, NeedsResults } from '@freedi/shared-types';
 import '@/styles/needs/results.scss';
+import { WinnerReason } from '@/components/needs/WinnerReason';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { consensusOf } from '@/lib/needs/consensusView';
-import { groupName, groupOf } from '@/lib/needs/groups';
+import { groupName, groupOf, membersOf } from '@/lib/needs/groups';
 import { groupNames, needsWonBy, talkNeedOf } from '@/lib/needs/resultsView';
+import { getUserState } from '@/lib/user';
+import { watchTableRoster } from '../../c2/rosterWatch';
+import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { consensusResults } from '../consensusResults';
 import { NeedsFrame } from '../NeedsFrame';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /** Step 9 (S9): how the group did, which needs it won, and what the class talks about now. */
 
-function place(results: NeedsResults, { tableId, nameIndex }: GameGroup): m.Children {
+/** Who sits in my group. A phone may read the names of its own group only. */
+function mates(roster: TableRosterWatch, tableId: string): m.Children {
+	if (!roster.ready || classState.table?.tableId !== tableId) return null;
+	const names = membersOf(classState.table, roster.subs, getUserState().user?.uid)
+		.map(({ name, isMe }) => (isMe ? `${name} ${t('table.you')}` : name))
+		.join(', ');
+
+	return m('p.needs-result__line', { dir: 'auto', 'data-testid': 'result-members' }, names);
+}
+
+function place(
+	results: NeedsResults,
+	{ tableId, nameIndex }: GameGroup,
+	roster: TableRosterWatch,
+): m.Children {
 	const mine = results.order.find((one) => one.tableId === tableId);
 	if (!mine || results.basis === 'none') return null;
 	const won = results.winnerIds.includes(tableId);
 
 	return m('section.needs-result', { 'data-testid': 'result-place' }, [
 		m('p.needs-result__small', t('needs.ours.title', { group: groupName(nameIndex) })),
+		mates(roster, tableId),
 		m(
 			'p.needs-result__big',
 			won
@@ -26,6 +45,14 @@ function place(results: NeedsResults, { tableId, nameIndex }: GameGroup): m.Chil
 				: t('needs.results.place', { n: mine.place, total: results.order.length }),
 		),
 	]);
+}
+
+/** For the winners only: why it was their proposal, and what it answers. */
+function reason(game: ClassNeedsGame, results: NeedsResults, { tableId }: GameGroup): m.Children {
+	if (!results.winnerIds.includes(tableId)) return null;
+	const answered = results.winners?.find((one) => one.tableId === tableId)?.answered;
+
+	return m('section.needs-result', m(WinnerReason, { needs: game.needs, answered, mine: true }));
 }
 
 function champion(game: ClassNeedsGame, results: NeedsResults, { tableId }: GameGroup): m.Children {
@@ -60,8 +87,19 @@ function classLines(game: ClassNeedsGame, results: NeedsResults): m.Children {
 	]);
 }
 
-export const Results: m.Component<NeedsStepAttrs> = {
-	view({ attrs: { game } }) {
+interface ResultsState {
+	roster: TableRosterWatch;
+}
+
+export const Results: m.Component<NeedsStepAttrs, ResultsState> = {
+	oninit({ attrs, state }) {
+		state.roster = watchTableRoster(attrs.main.statementId);
+	},
+	onremove({ state }) {
+		state.roster.stop();
+	},
+	view({ attrs: { game }, state }) {
+		state.roster.sync(classState.mySubscription?.tableId);
 		const { results } = game;
 		if (!results) {
 			return m(
@@ -84,7 +122,8 @@ export const Results: m.Component<NeedsStepAttrs> = {
 			NeedsFrame,
 			{ game },
 			m('.needs-results', [
-				group ? place(results, group) : null,
+				group ? place(results, group, state.roster) : null,
+				group ? reason(game, results, group) : null,
 				group ? champion(game, results, group) : null,
 				classLines(game, results),
 			]),

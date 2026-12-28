@@ -48,7 +48,8 @@ type BeforeSignOutListener = () => void;
 const beforeSignOutListeners = new Set<BeforeSignOutListener>();
 
 /**
- * Called just before the account signs out. Whoever keeps a Firestore listener open past its
+ * Called just before the account signs out, and when it turns out to be gone already (signed out
+ * or replaced in another tab), so a listener must be safe to call twice. Whoever keeps a Firestore listener open past its
  * screen closes it here: Firestore re-sends open listeners with no user, and the rules deny them.
  * Returns the stop function.
  */
@@ -163,6 +164,9 @@ export function initAuth(): void {
 			_resolveAuthReady();
 		}
 
+		if (previousUid && user?.uid !== previousUid) {
+			notifyAll(beforeSignOutListeners, 'before-sign-out');
+		}
 		if (previousUid && user && user.uid !== previousUid) {
 			notifyAll(userReplacedListeners, 'user-replaced');
 		}

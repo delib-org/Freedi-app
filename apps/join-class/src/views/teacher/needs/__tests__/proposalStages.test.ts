@@ -2,13 +2,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
 import { textBody } from '@freedi/shared-types';
-import type { ClassGroupProposal, ClassNeedsGame, Statement } from '@freedi/shared-types';
+import type {
+	ClassGroupProposal,
+	ClassNeedsGame,
+	ClassTable,
+	Statement,
+} from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));
 
+import { classState } from '@/lib/classroom/classState';
+import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 import { t } from '@/lib/i18n';
 import { compareGameAt } from '@/lib/needs/__tests__/gameFixture';
 import { groupProposals } from '@/lib/needs/groupProposals';
@@ -120,6 +127,106 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		expect(said('stage-compared')).toBe(t('needs.status.compared', { k: 4, n: 9 }));
 	});
 
+	it('names those who have not finished comparing, and nothing they placed', async () => {
+		classState.rosterLoaded = true;
+		classState.roster = ['dana', 'omer'].map(
+			(uid) =>
+				({
+					userId: uid,
+					user: { displayName: `Name ${uid}` },
+					needsReadyAt: uid === 'dana' ? 1 : undefined,
+				}) as unknown as RosterSubscription,
+		);
+		api.classNeedsStage.mockResolvedValue({
+			seq: 1,
+			picked: 0,
+			picking: 0,
+			comparing: { dealt: 2, done: 1, waitingUids: ['omer'] },
+		});
+		stage(7, 1);
+		await settle();
+		expect(said('needs-not-yet')).toContain('Name omer');
+		expect(said('needs-not-yet')).toContain(t('needs.waited.phone'));
+		expect(said('needs-not-yet')).not.toContain('Name dana');
+		classState.rosterLoaded = false;
+		classState.roster = [];
+	});
+
+	it('does not wait for a group that everyone left', () => {
+		const left = { ...GAME.groups[2], size: 0 };
+		stage(6, 1, { groups: [GAME.groups[0], GAME.groups[1], left] });
+		expect(said('needs-not-yet')).toBe('');
+		expect(mounted.root.textContent).toContain(t('needs.stage.all_sent'));
+	});
+
+	it('says who sits in a group wherever its name stands', () => {
+		classState.rosterLoaded = true;
+		classState.roster = ['dana', 'omer'].map(
+			(uid) =>
+				({ userId: uid, user: { displayName: `Name ${uid}` } }) as unknown as RosterSubscription,
+		);
+		classState.tables = [
+			{ tableId: 't2', n: 2, nameIndex: 1, memberUids: ['omer', 'dana'] },
+		] as unknown as ClassTable[];
+		const members = 'Name omer, Name dana';
+		stage(6, 1);
+		expect(all('stage-group')[1].textContent).toContain(members);
+		mounted.unmount();
+		stage(8, 1, {
+			results: {
+				basis: 'comparison',
+				order: [],
+				winnerIds: ['t2'],
+				champions: { n1: ['t2'] },
+				goal: { share: 0.8, best: 0.75, reached: false },
+				computedAt: 1,
+				needsVersion: 1,
+			},
+		});
+		expect(said('stage-winner')).toContain(members);
+		expect(said('stage-champions')).toContain(members);
+		classState.rosterLoaded = false;
+		classState.roster = [];
+		classState.tables = [];
+	});
+
+	it('opens at the results every group’s proposal with what it answers and does not', () => {
+		HTMLDialogElement.prototype.showModal = function open() {
+			this.open = true;
+		};
+		groupProposals.all = [
+			proposal('t1', { n1: 1 }),
+			proposal('t2', {}, { check: undefined }),
+			proposal('t3', { n2: 1 }, { hiddenAt: 5 }),
+		];
+		const results = {
+			basis: 'comparison',
+			order: [],
+			winnerIds: ['t2'],
+			champions: {},
+			goal: { share: 0.8, best: 0.75, reached: false },
+			computedAt: 1,
+			needsVersion: 1,
+		};
+		stage(8, 1, { results });
+		expect(all('group-proposal')).toHaveLength(0);
+		all('all-proposals')[0].click();
+		mounted.redraw();
+		const [first, second] = all('group-proposal');
+		expect(all('group-proposal')).toHaveLength(2);
+		expect(first.textContent).toContain('Plan t1');
+		expect(first.textContent).toContain(t('needs.ours.answers', { n: 1, total: 2 }));
+		expect(first.querySelector('[data-testid="needs-answered"]')?.textContent).toContain('Rest');
+		expect(first.querySelector('[data-testid="needs-unanswered"]')?.textContent).toContain('Quiet');
+		expect(second.textContent).toContain(t('needs.stage.not_checked'));
+		expect(second.textContent).not.toContain(t('needs.ours.answers', { n: 0, total: 2 }));
+	});
+
+	it('links no group to its proposal before the results', () => {
+		stage(6, 1);
+		expect(all('all-proposals')).toHaveLength(0);
+	});
+
 	it('says when there is nothing to compare', () => {
 		stage(7, 0, { work: { key: 'k', status: 'failed', startedAt: 1 } } as never);
 		expect(said('stage-dealing')).toBe(t('needs.compare.too_few'));
@@ -142,6 +249,15 @@ describe('steps 7 to 9 on the teacher’s screen', () => {
 		expect(said('stage-champions')).not.toContain('Quiet');
 		expect(said('stage-goal')).toContain(t('needs.results.not_reached', { n: 75 }));
 		expect(said('stage-talk')).toContain('Quiet');
+		mounted.unmount();
+		stage(8, 1, {
+			results: {
+				...results,
+				winners: [{ tableId: 't2', body: textBody('Plan t2'), answered: ['n2'] }],
+			},
+		});
+		expect(said('stage-why')).toContain(t('needs.ours.answers', { n: 1, total: 2 }));
+		expect(said('winner-reason')).toContain(t('needs.results.why_theirs'));
 	});
 
 	it('lets the teacher read the proposals by group, and hide one', async () => {

@@ -177,6 +177,89 @@
 	border: 2px solid currentColor;
 }
 
+// Who sits in the group, under or beside its name.
+.needs-members {
+	display: block;
+	font-size: max(15px, calc(16 * var(--u)));
+	font-weight: 400;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+// The need keeps the whole line; who won it stands under it.
+.needs-champions .needs-board__card {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	row-gap: 2px;
+
+	.needs-board__number {
+		grid-row: span 2;
+	}
+}
+
+.needs-champions__group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.6em;
+}
+
+.needs-winner__group {
+	display: grid;
+	gap: max(6px, calc(8 * var(--u)));
+}
+
+// Every group's proposal, opened one by one.
+.needs-proposals {
+	display: grid;
+	justify-items: center;
+	inline-size: 100%;
+
+	&__list {
+		display: grid;
+		gap: 8px;
+		inline-size: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+}
+
+.needs-proposal {
+	padding: 10px 14px;
+	border: 2px solid currentColor;
+	border-radius: 14px;
+	text-align: start;
+
+	&__summary {
+		min-block-size: 32px;
+		cursor: pointer;
+		font-size: 19px;
+	}
+
+	&__text {
+		margin: 10px 0;
+		color: inherit;
+		font-size: 19px;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+
+	&__count,
+	&__unchecked {
+		margin: 0 0 10px;
+		color: inherit;
+		font-weight: 600;
+	}
+}
+
+.needs-winner__why summary {
+	min-block-size: 32px;
+	cursor: pointer;
+	font-size: max(19px, calc(23 * var(--u)));
+	font-weight: 700;
+}
+
 .needs-texts__proposal {
 	display: grid;
 	justify-items: start;

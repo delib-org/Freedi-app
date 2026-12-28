@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { opensGroups } from '@freedi/shared-types';
 import type { LessonStatus } from '@freedi/shared-types';
 import {
 	enterFullscreen,
@@ -7,6 +8,7 @@ import {
 	isFullscreen,
 } from '@/lib/fullscreen';
 import { t } from '@/lib/i18n';
+import { needsStore } from '@/lib/needs/gameListeners';
 import { askConfirm } from '../ConfirmDialog';
 import { icon } from '../ConsoleIcon';
 import { changeLessonStatus } from '../consoleActions';
@@ -39,9 +41,11 @@ export function askToEnd(mainId: string): void {
 }
 
 function askToSeatAgain(mainId: string): void {
+	const { game } = needsStore;
+	const opened = game !== null && opensGroups(game.plan);
 	askConfirm({
 		title: t('needs.again.title'),
-		body: t('needs.again.body'),
+		body: t(opened ? 'needs.again.body_students' : 'needs.again.body'),
 		yesLabel: t('needs.more.seat_again'),
 		destructive: false,
 		run: () => void seatAgain(mainId),

@@ -40,6 +40,10 @@ export const NEEDS_REFUSAL = {
 	tooSoon: 'too-soon',
 	/** A missing need is marked only after the face. */
 	rateFirst: 'rate-first',
+	/** A group a student opened has no free place. */
+	groupFull: 'group-full',
+	/** No group has this code (wrong, old, or its last member left). */
+	groupNotFound: 'group-not-found',
 } as const;
 
 export type NeedsRefusal = string;
@@ -77,6 +81,10 @@ export type ClassNeedsTeacherRequest =
 
 export type ClassNeedsStudentRequest =
 	| ClassNeedsNudgeRequest
+	/** Groups the students open (`plan.rules.groupsBy`): a new group, into one by its code, out. */
+	| { action: 'openGroup'; mainId: string }
+	| { action: 'joinGroup'; mainId: string; groupCode: string }
+	| { action: 'leaveGroup'; mainId: string }
 	| { action: 'sendNeed'; mainId: string; text: string }
 	/** For the whole group, in the round the phone saw: a question of the teacher, or one of their own. */
 	| { action: 'chooseQuestion'; mainId: string; tableId: string; round: number; key: string }
@@ -112,8 +120,11 @@ export interface ClassNeedsStageResponse {
 	pickedUids?: string[];
 	/** Students whose picks count, full or not. */
 	picking: number;
-	/** At the comparison: students who have proposals to compare, and those who filled every need. */
-	comparing?: { dealt: number; done: number };
+	/**
+	 * At the comparison: students who have proposals to compare, and those who filled every need.
+	 * `waitingUids`: who has proposals and has not filled them all yet. Never what anyone placed.
+	 */
+	comparing?: { dealt: number; done: number; waitingUids?: string[] };
 	/** At the rating step (all its parts). */
 	rating?: ClassNeedsRatingStage;
 }

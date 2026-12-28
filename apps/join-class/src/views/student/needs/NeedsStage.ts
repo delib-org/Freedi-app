@@ -1,13 +1,16 @@
 import m from 'mithril';
-import type { Statement } from '@freedi/shared-types';
+import { opensGroups } from '@freedi/shared-types';
+import type { ClassNeedsGame, Statement } from '@freedi/shared-types';
 import { finishEntry, markEntryStage } from '@/lib/entryTrace';
 import { t } from '@/lib/i18n';
 import { needsStore, watchNeedsGame } from '@/lib/needs/gameListeners';
 import { stepAt } from '@/lib/needs/gameState';
 import { markPhoneReady } from '@/lib/needs/readiness';
+import { loadQrEncoder } from '@/lib/needs/qrEncoder';
 import { loadNeedsWords } from '@/lib/needs/words';
 import { setStudentOffStage } from '@/lib/studentStage';
 import { NeedsFrame } from './NeedsFrame';
+import { followGroupLink } from './groupLink';
 import { endLate, isLateNow } from './lateSeat';
 import { fetchScreen, isGameLoaded, prefetchGame } from './prefetch';
 import { screenOf } from './registry';
@@ -42,6 +45,14 @@ async function prepare(mainId: string): Promise<void> {
 	if (await prefetchGame()) await markPhoneReady(mainId);
 }
 
+/** Where students open the groups: the QR encoder comes while they wait, and a scanned code is followed. */
+function followGroups(game: ClassNeedsGame): void {
+	if (opensGroups(game.plan)) {
+		void loadQrEncoder().catch(() => undefined);
+	}
+	followGroupLink(game);
+}
+
 function endEntryWhenDrawn(): void {
 	if (needsStore.game) finishEntry();
 }
@@ -69,6 +80,7 @@ export const NeedsStage: m.Component<NeedsStageAttrs, NeedsStageState> = {
 	view({ attrs }) {
 		const { game } = needsStore;
 		const step = game ? stepAt(game) : null;
+		if (game) followGroups(game);
 		setStudentOffStage(step ? `needs:${step.key}` : 'loading');
 		const late = game !== null && isLateNow(game);
 		const type = late ? 'late' : (step?.type ?? null);

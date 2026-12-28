@@ -1,3 +1,4 @@
+import { GROUP_NAME_COUNT, opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable, GameGroup } from '@freedi/shared-types';
 import type { RosterSubscription } from '../classroom/rosterPrivacy';
 import { t } from '../i18n';
@@ -11,6 +12,15 @@ export function groupName(nameIndex: number): string {
 	const names = t('needs.group.names').split(NAME_SEPARATOR);
 
 	return names[nameIndex % names.length];
+}
+
+/**
+ * A group's number is a table's number only where the computer sat the class at tables. Groups
+ * the students opened sit where they sat, so the number would send them walking; it stays when
+ * there are more groups than names, and names repeat.
+ */
+export function showsGroupNumber(game: Pick<ClassNeedsGame, 'plan' | 'groups'>): boolean {
+	return !opensGroups(game.plan) || game.groups.length > GROUP_NAME_COUNT;
 }
 
 export function groupOf(

@@ -1,4 +1,4 @@
-import { NEEDS_STEP_KEY } from '@freedi/shared-types';
+import { GROUPS_BY, NEEDS_STEP_KEY } from '@freedi/shared-types';
 import type { GameRules } from '@freedi/shared-types';
 import type { EditorStep } from './editorSteps';
 
@@ -74,7 +74,9 @@ function phoneAt(stepKey: string, texts: PreviewTexts, rules: GameRules): PhoneS
 	if (stepKey === NEEDS_STEP_KEY.groupProposal) {
 		return { kind: 'round', words: 'ideas', speakSeconds };
 	}
-	const lines = LINES[stepKey];
+	// Where students open the groups, their phone says how to, and nothing about sides.
+	const opening = stepKey === NEEDS_STEP_KEY.tables && rules.groupsBy === GROUPS_BY.students;
+	const lines = opening ? ['needs.group.how', 'needs.group.scan'] : LINES[stepKey];
 
 	return lines ? { kind: 'lines', lines } : { kind: 'lookUp' };
 }

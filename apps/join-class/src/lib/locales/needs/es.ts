@@ -78,6 +78,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'No se envió: hay palabras que pueden herir. Escribe la necesidad con otras palabras.',
 	'needs.write.failed': 'No se envió. Inténtalo otra vez',
+	'needs.undo': 'Deshacer',
 	'needs.preparing.title': 'Preparamos las necesidades de la clase',
 	'needs.preparing.teacher': 'Revisamos las necesidades de la clase con el docente',
 	'needs.pick.lead':
@@ -105,6 +106,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Revisar la propuesta',
 	'needs.ours.checking': 'Revisando…',
 	'needs.ours.check_failed': 'No pudimos revisarla. Podéis enviarla sin revisión',
+	'needs.ours.check_no_answer': 'No llegó respuesta. Inténtenlo de nuevo',
 	'needs.ours.answers': 'Responde a {{n}} de {{total}} necesidades',
 	'needs.ours.stale': 'El texto cambió. Revisadla otra vez',
 	'needs.ours.send': 'Enviar nuestra propuesta',
@@ -187,6 +189,30 @@ const words: Record<string, string> = {
 	'needs.results.talk_title': 'Pregunta para la conversación',
 	'needs.results.talk_agree': '¿Qué tiene que cambiar para que más de nosotros estemos de acuerdo?',
 	'needs.results.faces': 'Cuántos estudiantes dieron cada cara',
+	'needs.results.unanswered': 'Sin respuesta',
+	'needs.results.why_yours':
+		'Por qué ganaron: cuando la clase comparó, su propuesta fue la más elegida, y las necesidades más importantes para la clase contaron más. El número de necesidades respondidas no decide quién gana.',
+	'needs.results.why_theirs':
+		'Esta propuesta ganó porque, cuando la clase comparó, fue la más elegida, y las necesidades más importantes para la clase contaron más. El número de necesidades respondidas no decide quién gana.',
+	'needs.results.yours_answers': 'Su propuesta responde a {{n}} de {{total}} necesidades',
+	'needs.group.open': 'Abrir un grupo',
+	'needs.group.opening': 'Abriendo un grupo',
+	'needs.group.join': 'Unirme al grupo',
+	'needs.group.leave': 'Salir del grupo',
+	'needs.group.code': 'Código del grupo',
+	'needs.group.how': 'Una persona abre un grupo. Las demás escanean el código desde su teléfono.',
+	'needs.group.scan': 'Para unirte: abre la cámara del teléfono y apunta al código',
+	'needs.group.type_code': '¿No puedes escanear? Escribe el código del grupo',
+	'needs.group.leftover': 'Quien siga sin grupo entrará en uno cuando acabe el tiempo',
+	'needs.group.show_code': 'Enseña el código a quienes se sientan contigo',
+	'needs.group.count': '{{n}} de {{max}} en el grupo',
+	'needs.group.alone': 'Todavía no se ha unido nadie',
+	'needs.group.is_full': 'El grupo está completo',
+	'needs.group.refused_full': 'Este grupo está completo. Únete a otro o abre uno',
+	'needs.group.refused_not_found':
+		'No encontramos un grupo con este código. Revísalo o abre un grupo',
+	'needs.group.refused_over': 'Ya terminó la formación de grupos',
+	'needs.group.qr_aria': 'Código QR para unirse a tu grupo',
 };
 
 export default words;

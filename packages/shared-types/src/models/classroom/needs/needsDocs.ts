@@ -99,6 +99,9 @@ export const UnsentDraftSchema = object({ problem: string(), at: number() });
 /** A pen whose holder saved nothing for this long may be taken by another member. */
 export const NEEDS_PEN_IDLE_MS = 30_000;
 
+/** How many earlier versions a proposal keeps. `firestore.rules` holds the same number. */
+export const NEEDS_UNDO_MAX_STEPS = 15;
+
 /** `classGroupProposals/{tableId}`, one per group, created by the server when a member first takes the pen. */
 export const ClassGroupProposalSchema = object({
 	mainId: string(),
@@ -108,6 +111,8 @@ export const ClassGroupProposalSchema = object({
 	/** The last save, or when the holder took the pen. */
 	draftAt: optional(number()),
 	draftBy: optional(string()),
+	/** Earlier versions of the draft, oldest first, for undo. Written with the draft. */
+	history: optional(array(string())),
 	sent: optional(SentProposalSchema),
 	check: optional(ProposalCheckResultSchema),
 	uncheckedAt: optional(number()),

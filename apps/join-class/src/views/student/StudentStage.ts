@@ -9,8 +9,8 @@ import { studentGateOf } from '@/lib/classroom/studentGate';
 import { stopClassOptions } from '@/lib/classroom/classOptionsStore';
 import { gateMemory } from '@/lib/classroom/arrivalActions';
 import { isConnectedLesson } from '@/lib/classroom/registrationLogic';
-import { getCustomDisplayName } from '@/lib/store';
 import { getUserState } from '@/lib/user';
+import { rememberGame } from '@/lib/lastGame';
 import { NameGate } from './c2/NameGate';
 import { RegisteredNameGate } from './c2/RegisteredNameGate';
 import { SeatMoved } from './c2/SeatMoved';
@@ -96,6 +96,10 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 	oninit(vnode) {
 		const state = vnode.state as StageState;
 		const needs = isNeedsGame(vnode.attrs.main);
+		// A student's way back from the front door; a signed-in teacher looking around is not one.
+		if (getUserState().user?.isAnonymous) {
+			rememberGame(vnode.attrs.main.statementId, vnode.attrs.main.statement);
+		}
 		// In a connected lesson nobody joins on their own: the name gate calls `classArriveByName`.
 		state.stop = watchClass(vnode.attrs.main.statementId, 'student', {
 			autoJoin: !isConnectedLesson(vnode.attrs.main),
@@ -156,7 +160,6 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 		const gate = studentGateOf({
 			connected: isConnectedLesson(attrs.main),
 			user: getUserState().user,
-			deviceName: getCustomDisplayName(),
 			sub: classState.mySubscription,
 			subLoaded: classState.mySubscriptionLoaded,
 			reenter: gateMemory.reenter,

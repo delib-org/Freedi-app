@@ -58,11 +58,14 @@ export interface EntryTraceReport {
 	stages: Partial<Record<EntryStage, number>>;
 	/** Milliseconds from the start of the entry to its end. */
 	totalMs: number;
+	/** The page was hidden at some moment of the entry (another app, a locked phone): it draws nothing then. */
+	wasHidden: boolean;
 	connection: ConnectionInfo;
 }
 
 export interface EntryTraceDeps {
 	now: () => number;
+	isHidden: () => boolean;
 	connection: () => ConnectionInfo;
 	send: (report: EntryTraceReport) => void;
 }
@@ -112,6 +115,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 	let startedAt = 0;
 	let sent = false;
 	let readsGame = false;
+	let wasHidden = false;
 	const endListeners = new Set<() => void>();
 
 	function notifyEnd(): void {
@@ -142,6 +146,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 		}
 		marks = kept;
 		readsGame = false;
+		wasHidden = deps.isHidden();
 		kind = entryKind;
 		sent = false;
 		startedAt = entryKind === 'typedCode' ? Math.round(deps.now()) : 0;
@@ -156,6 +161,7 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 			stuckAt: outcome === 'ok' ? null : stuckStageOf(marks, kind, readsGame),
 			stages: { ...marks },
 			totalMs: Math.max(0, Math.round(deps.now()) - startedAt),
+			wasHidden,
 			connection: deps.connection(),
 		});
 		notifyEnd();
@@ -164,6 +170,11 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 	/** The lesson is a needs game: its game doc is one more thing this entry waits for. */
 	function expectGame(): void {
 		readsGame = true;
+	}
+
+	/** The page was hidden or shown again. */
+	function noteVisibility(): void {
+		if (deps.isHidden()) wasHidden = true;
 	}
 
 	/** The student sees the first screen of the game. */
@@ -193,7 +204,18 @@ export function createEntryTracer(deps: EntryTraceDeps) {
 		return kind !== null && !sent;
 	}
 
-	return { mark, begin, expectGame, finish, fail, cancel, isActive, onEnd, reached };
+	return {
+		mark,
+		begin,
+		expectGame,
+		noteVisibility,
+		finish,
+		fail,
+		cancel,
+		isActive,
+		onEnd,
+		reached,
+	};
 }
 
 /**
@@ -208,9 +230,14 @@ function sendReport(report: EntryTraceReport): void {
 
 const tracer = createEntryTracer({
 	now: () => performance.now(),
+	isHidden: () => document.visibilityState === 'hidden',
 	connection: readConnection,
 	send: sendReport,
 });
+
+if (typeof document !== 'undefined') {
+	document.addEventListener('visibilitychange', tracer.noteVisibility);
+}
 
 export const markEntryStage = tracer.mark;
 export const beginEntry = tracer.begin;

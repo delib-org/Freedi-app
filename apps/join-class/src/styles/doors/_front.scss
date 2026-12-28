@@ -30,6 +30,32 @@
   margin-block-start: var(--space-lg);
 }
 
+// The way back to the game this phone was in: two lines, the game's title under the words.
+.front-door__return {
+  flex-direction: column;
+  gap: 2px;
+  min-block-size: 64px;
+  font-size: var(--font-size-lg);
+}
+
+.front-door__return-title {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.front-door__over {
+  margin: 0;
+  text-align: center;
+}
+
+#{$night} .front-door__over {
+  color: var(--night-on-sky);
+}
+
 .front-door__ask {
   margin: 0;
   font-size: var(--font-size-xl);

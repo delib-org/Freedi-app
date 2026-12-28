@@ -188,6 +188,7 @@ export function snapshotFromLesson(
 		...(s?.lessonLook !== undefined ? { lessonLook: lessonLookOf({ statementSettings: s }) } : {}),
 		...(nonEmpty(s?.videoUrl) ? { videoUrl: s.videoUrl } : {}),
 		...(nonEmpty(s?.classGameKind) ? { classGameKind: s.classGameKind } : {}),
+		...(nonEmpty(s?.groupsBy) ? { groupsBy: s.groupsBy } : {}),
 	};
 
 	return {
@@ -292,6 +293,7 @@ function lessonSettings(
 		...(g.proposalsTurns !== undefined ? { proposalsTurns: proposalsTurnsOf(holder) } : {}),
 		...(g.proposalLimit !== undefined ? { proposalLimit: proposalLimitOf(holder) } : {}),
 		...(g.tableSize !== undefined ? { tableSize: tableSizeOf(holder) } : {}),
+		...(nonEmpty(g.groupsBy) ? { groupsBy: g.groupsBy } : {}),
 		...(typeof g.allowOwnQuestions === 'boolean' ? { allowOwnQuestions: g.allowOwnQuestions } : {}),
 	} as StatementSettings;
 }

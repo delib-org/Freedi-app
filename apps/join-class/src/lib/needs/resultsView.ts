@@ -22,6 +22,8 @@ export interface WinningChoice {
 	percent: number;
 	/** In a game that rated: the agreement score, -1..1. The percent is not read then. */
 	score?: number;
+	/** Ids of the needs it answers; absent when not checked, or in an older game. */
+	answered?: string[];
 }
 
 /**
@@ -34,8 +36,9 @@ export function winningChoices({ results }: Pick<ClassNeedsGame, 'results'>): Wi
 
 	return (results?.winners ?? [])
 		.filter(({ tableId }) => !rated || results.winnerIds.includes(tableId))
-		.map(({ tableId, body }) => ({
+		.map(({ tableId, body, answered }) => ({
 			tableId,
+			answered,
 			text: wordsOf(body),
 			percent: percent(placeOf(tableId)?.cover ?? 0),
 			...(rated ? { score: placeOf(tableId)?.score ?? 0 } : {}),

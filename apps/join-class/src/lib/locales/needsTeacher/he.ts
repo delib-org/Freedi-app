@@ -140,9 +140,7 @@ const words: Record<string, string> = {
 	'needs.texts.questions': 'שאלות שהתלמידים כתבו',
 	'needs.join.address': 'נכנסים לכתובת',
 	'needs.late.close': 'סגירת הקוד הגדול',
-	'needs.stage.not_yet': 'מחכים לצורך של:',
 	'needs.stage.all_wrote': 'כולם כתבו',
-	'needs.stage.not_picked': 'מחכים לבחירה של:',
 	'needs.stage.all_picked': 'כולם בחרו',
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
@@ -180,6 +178,23 @@ const words: Record<string, string> = {
 		'ההצעות והדירוגים נשמרים. רק הצעה שהנוסח שלה ישתנה תדורג מחדש.',
 	'needs.refusal.too_few_to_rate': 'אין מספיק הצעות לדירוג. אפשר לעבור ישר לתוצאות',
 	'needs.refusal.no_rating': 'עוד אין דירוגים, אז אין תוצאות להראות',
+	'needs.waited.title': 'עדיין עובדים',
+	'needs.waited.less': 'להציג פחות',
+	'needs.waited.more': 'להציג עוד {{n}} שמות',
+	'needs.waited.phone': 'הטלפון עוד לא מוכן',
+	'needs.stage.all_compared': 'כולם סיימו להשוות',
+	'needs.stage.all_chose': 'כולם בחרו איפה הם עומדים',
+	'needs.stage.all_sent': 'כל הקבוצות שלחו הצעה',
+	'needs.stage.all_proposals': 'ההצעות של כל הקבוצות ({{n}})',
+	'needs.stage.not_checked': 'ההצעה הזאת לא נבדקה מול הצרכים',
+	'needs.stage.open_groups': 'תלמיד אחד פותח קבוצה. האחרים סורקים את הקוד מהטלפון שלו.',
+	'needs.stage.group_size': 'עד {{n}} תלמידים בקבוצה',
+	'needs.stage.none_count': '{{n}} עוד בלי קבוצה',
+	'needs.peek.tables.body_students':
+		'תלמיד אחד בכל שולחן פותח קבוצה והאחרים סורקים את הקוד. מי שנשאר מצורף בסוף הזמן.',
+	'needs.peek.side.body_students': 'כל אחד מסמן לבד איפה הוא עומד.',
+	'needs.peek.back.tables_students': 'הקבוצות נשמרות, ואפשר שוב להצטרף ולצאת.',
+	'needs.again.body_students': 'המחשב יחלק את כולם לקבוצות חדשות. הקבוצות שהתלמידים פתחו יתבטלו.',
 };
 
 export default words;

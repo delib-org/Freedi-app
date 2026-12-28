@@ -79,6 +79,7 @@ const words: Record<string, string> = {
 	'needs.write.refused':
 		'Niet verstuurd: sommige woorden kunnen kwetsen. Schrijf de behoefte met andere woorden.',
 	'needs.write.failed': 'Niet verstuurd. Probeer het opnieuw',
+	'needs.undo': 'Ongedaan maken',
 	'needs.preparing.title': 'We maken de behoeften van de klas klaar',
 	'needs.preparing.teacher': 'We bekijken de behoeften van de klas met de leerkracht',
 	'needs.pick.lead':
@@ -106,6 +107,7 @@ const words: Record<string, string> = {
 	'needs.ours.check': 'Voorstel controleren',
 	'needs.ours.checking': 'Controleren…',
 	'needs.ours.check_failed': 'Controleren lukte niet. Je kunt zonder controle versturen',
+	'needs.ours.check_no_answer': 'Er kwam geen antwoord. Probeer het opnieuw',
 	'needs.ours.answers': 'Beantwoordt {{n}} van de {{total}} behoeften',
 	'needs.ours.stale': 'De tekst is veranderd. Controleer opnieuw',
 	'needs.ours.send': 'Ons voorstel versturen',
@@ -190,6 +192,30 @@ const words: Record<string, string> = {
 	'needs.results.talk_title': 'Vraag voor het gesprek',
 	'needs.results.talk_agree': 'Wat moet er veranderen zodat meer van ons het eens zijn?',
 	'needs.results.faces': 'Hoeveel leerlingen elk gezichtje gaven',
+	'needs.results.unanswered': 'Niet beantwoord',
+	'needs.results.why_yours':
+		'Waarom jullie wonnen: toen de klas vergeleek, werd jullie voorstel het vaakst gekozen, en behoeften die de klas belangrijker vindt telden zwaarder. Het aantal beantwoorde behoeften bepaalt niet wie wint.',
+	'needs.results.why_theirs':
+		'Dit voorstel won omdat het bij het vergelijken in de klas het vaakst werd gekozen, en behoeften die de klas belangrijker vindt zwaarder telden. Het aantal beantwoorde behoeften bepaalt niet wie wint.',
+	'needs.results.yours_answers': 'Jullie voorstel beantwoordt {{n}} van de {{total}} behoeften',
+	'needs.group.open': 'Een groep openen',
+	'needs.group.opening': 'Groep wordt geopend',
+	'needs.group.join': 'Bij de groep komen',
+	'needs.group.leave': 'De groep verlaten',
+	'needs.group.code': 'Groepscode',
+	'needs.group.how': 'Eén van jullie opent een groep. De anderen scannen de code van die telefoon.',
+	'needs.group.scan': 'Meedoen: open de camera van je telefoon en richt die op de code',
+	'needs.group.type_code': 'Lukt scannen niet? Typ de groepscode',
+	'needs.group.leftover': 'Wie aan het eind van de tijd nog geen groep heeft, komt er in een',
+	'needs.group.show_code': 'Laat de code zien aan wie bij je zit',
+	'needs.group.count': '{{n}} van {{max}} in de groep',
+	'needs.group.alone': 'Er is nog niemand bij',
+	'needs.group.is_full': 'De groep is vol',
+	'needs.group.refused_full': 'Deze groep is vol. Kom bij een andere groep of open er een',
+	'needs.group.refused_not_found':
+		'We vonden geen groep met deze code. Controleer hem of open een groep',
+	'needs.group.refused_over': 'De groepsindeling is afgelopen',
+	'needs.group.qr_aria': 'QR-code om bij je groep te komen',
 };
 
 export default words;

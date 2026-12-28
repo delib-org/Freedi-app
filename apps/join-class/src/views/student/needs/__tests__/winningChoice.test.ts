@@ -8,6 +8,8 @@ vi.mock('@/lib/firebase', () => ({ db: {}, doc: vi.fn() }));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ classNeedsStudent: vi.fn(), classNeedsTeacher: vi.fn() }));
 
+import { classState } from '@/lib/classroom/classState';
+import { t } from '@/lib/i18n';
 import { gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
@@ -46,6 +48,31 @@ describe('the end of a needs game', () => {
 		expect(text).toContain('Take turns on the field');
 		expect(text).toContain('67%');
 		expect(text).not.toContain('100%');
+	});
+
+	it('tells the winners why they won and what they answer, and only them', () => {
+		const winners = [{ ...results.winners![0], answered: ['n1'] }];
+		const needs = [
+			{ needId: 'n1', text: 'Rest', sourceCount: 1 },
+			{ needId: 'n2', text: 'Quiet', sourceCount: 1 },
+		];
+		const draw = (tableId: string): string => {
+			classState.mySubscription = { tableId } as typeof classState.mySubscription;
+			needsStore.game = gameAt(8, 1, { needs, results: { ...results, winners } });
+			mounted = mountSmoke(() => m(WinningChoice, { mainId: 'main1' }));
+
+			return mounted.root.textContent ?? '';
+		};
+		expect(draw('t2')).not.toContain('Quiet');
+		mounted.unmount();
+		const text = draw('t1');
+		expect(text).toContain(t('needs.results.why_yours'));
+		expect(text).toContain(t('needs.results.yours_answers', { n: 1, total: 2 }));
+		const part = (id: string): string =>
+			mounted.root.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+		expect(part('needs-answered')).toContain('Rest');
+		expect(part('needs-unanswered')).toContain('Quiet');
+		classState.mySubscription = null;
 	});
 
 	it('shows nothing without a winner, before the results, or for another game', () => {

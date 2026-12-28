@@ -17,24 +17,39 @@ import { needsGameRef } from './engine/gameRef';
 import { partAt } from './engine/partAt';
 import { cleanRanked, picksOf, readChoices } from './pick/needChoices';
 import { ratingStage } from './rating/stageNumbers';
+import { tablesOf } from './seats/seatStore';
 
-/** How many students have proposals to compare, and how many filled every need. */
+/** How many students have proposals to compare, how many filled every need, and who did not yet. */
 async function comparing(
 	firestore: Firestore,
 	{ mainId, needsVersion }: ClassNeedsGame,
-): Promise<{ dealt: number; done: number }> {
-	const sets = (await readComparisons(firestore, mainId)).filter(
-		(set) => set.needsVersion === needsVersion,
-	);
+): Promise<NonNullable<ClassNeedsStageResponse['comparing']>> {
+	const [stored, tables] = await Promise.all([
+		readComparisons(firestore, mainId),
+		tablesOf(firestore, mainId),
+	]);
+	const sets = stored.filter((set) => set.needsVersion === needsVersion);
 	const isDone = ({ rows, placements = {} }: ClassComparison): boolean =>
 		rows.every((needId) => needId in placements);
 
-	return { dealt: sets.length, done: sets.filter(isDone).length };
+	const unfinished = sets.filter((set) => !isDone(set)).map(({ uid }) => uid);
+	const dealtTo = new Set(sets.map(({ uid }) => uid));
+	/** Seated and without proposals: the teacher must not read that everyone finished. */
+	const withoutSet = tables
+		.flatMap(({ memberUids }) => memberUids)
+		.filter((uid) => !dealtTo.has(uid));
+
+	return {
+		dealt: sets.length,
+		done: sets.length - unfinished.length,
+		waitingUids: [...unfinished, ...withoutSet],
+	};
 }
 
 /**
  * `classNeedsStage`: the numbers of the step on the teacher's screen that she may not read
- * herself. Totals, and who finished picking: what anyone picked or placed never leaves the server.
+ * herself. Totals, and who finished picking or comparing: what anyone picked or placed never
+ * leaves the server.
  */
 export async function needsStage(
 	firestore: Firestore,

@@ -125,6 +125,8 @@ export const RATE_BUDGETS = {
 	classPostProposal: classBudget('classPostProposal', 120),
 	classEditProposal: classBudget('classEditProposal', 120),
 	classPostReply: classBudget('classPostReply', 240),
+	// A name or two per student, plus a few tries while it is taken.
+	classSaveName: classBudget('classSaveName', 60),
 	// Support by side reads every subscription of the lesson. A screen refreshes it every
 	// 10 s (SUPPORT_REFRESH_MS in join-class), 360 an hour; a teacher's console and
 	// projector share one uid, hence room for two screens and retries.
@@ -138,6 +140,8 @@ export const RATE_BUDGETS = {
 	// The needs game: the teacher's presses, and one nudge per part that ends.
 	classNeedsTeacher: classBudget('classNeedsTeacher', 600),
 	classNeedsStudent: classBudget('classNeedsStudent', 600),
+	// Tries at a group's four digits, per uid + game. Fail closed: it is what slows a walk of them.
+	classNeedsJoinGroup: { ...classBudget('classNeedsJoinGroup', 30), failClosed: true },
 	// The teacher's screen asks every few seconds while the class picks.
 	classNeedsStage: classBudget('classNeedsStage', 1200),
 } as const;

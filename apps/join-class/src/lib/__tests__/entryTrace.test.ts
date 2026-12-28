@@ -4,9 +4,11 @@ import type { EntryTraceReport } from '../entryTrace';
 
 function setup() {
 	let clock = 0;
+	let hidden = false;
 	const sent: EntryTraceReport[] = [];
 	const tracer = createEntryTracer({
 		now: () => clock,
+		isHidden: () => hidden,
 		connection: () => ({ effectiveType: '3g', saveData: false, downlink: 1.5 }),
 		send: (report) => sent.push(report),
 	});
@@ -14,7 +16,12 @@ function setup() {
 		clock = ms;
 	};
 
-	return { tracer, sent, at };
+	const show = (visible: boolean): void => {
+		hidden = !visible;
+		tracer.noteVisibility();
+	};
+
+	return { tracer, sent, at, show };
 }
 
 describe('entry trace', () => {
@@ -70,6 +77,18 @@ describe('entry trace', () => {
 		expect(sent[0].outcome).toBe('timeout');
 		expect(sent[0].stuckAt).toBe('codeResolved');
 		expect(sent[0].stages.firstStepScreen).toBeUndefined();
+	});
+
+	it('says that the page was hidden for a part of the entry, and forgets it for the next one', () => {
+		const { tracer, sent, show } = setup();
+		tracer.begin('link');
+		show(false);
+		show(true);
+		tracer.fail('timeout');
+		tracer.begin('link');
+		tracer.finish();
+
+		expect(sent.map(({ wasHidden }) => wasHidden)).toEqual([true, false]);
 	});
 
 	it('does not wait for a code stage on a link entry', () => {
@@ -164,7 +183,7 @@ describe('entry trace', () => {
 		tracer.fail('abandoned');
 
 		expect(Object.keys(sent[0]).sort()).toEqual(
-			['connection', 'kind', 'outcome', 'stages', 'stuckAt', 'totalMs'].sort(),
+			['connection', 'kind', 'outcome', 'stages', 'stuckAt', 'totalMs', 'wasHidden'].sort(),
 		);
 	});
 });

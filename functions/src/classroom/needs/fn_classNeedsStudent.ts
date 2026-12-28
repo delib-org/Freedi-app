@@ -18,6 +18,7 @@ import { checkGroupProposal } from './actions/checkProposal';
 import { askOwnQuestion, chooseQuestion } from './actions/groupQuestion';
 import { claimPen, passPen, releasePen } from './actions/pen';
 import { askRatingSet, markMissing, rateProposal } from './actions/rateProposals';
+import { joinGroup, leaveGroup, openGroup } from './actions/openGroups';
 import { sendNeed } from './actions/sendNeed';
 import { sendProposal } from './actions/sendProposal';
 import { nudge, requireIndex } from './nudge';
@@ -29,6 +30,24 @@ type StudentResponse =
 	| ClassNeedsCheckResponse
 	| ClassNeedsSendOk
 	| ClassNeedsSetResponse;
+
+/**
+ * A code has four digits, so tries at it get a small budget of their own per student and game:
+ * the wide budget of all the phone's calls would let a script walk the codes.
+ */
+export async function enforceJoinCap(
+	request: CallableRequest<ClassNeedsStudentRequest>,
+	uid: string,
+): Promise<void> {
+	if (request.data?.action !== 'joinGroup') return;
+	await enforceClassRateLimit(
+		request,
+		RATE_BUDGETS.classNeedsJoinGroup,
+		uid,
+		request.data.mainId,
+		'mainId',
+	);
+}
 
 /**
  * `classNeedsStudent`: what a phone asks of a needs game. The nudge needs no membership
@@ -47,6 +66,12 @@ export async function needsStudent(
 			return nudge(firestore, mainId, req.expectedSeq, now());
 		case 'lateJoin':
 			return lateJoin(firestore, { mainId, uid, now: now() }, req);
+		case 'openGroup':
+			return openGroup(firestore, { mainId, uid, now: now() });
+		case 'joinGroup':
+			return joinGroup(firestore, { mainId, uid, now: now() }, req.groupCode);
+		case 'leaveGroup':
+			return leaveGroup(firestore, { mainId, uid, now: now() });
 		case 'sendNeed':
 			return sendNeed(firestore, { mainId, uid, now }, req.text);
 		case 'chooseQuestion':
@@ -104,6 +129,7 @@ export const classNeedsStudent = onCall(
 				request.data?.mainId,
 				'mainId',
 			);
+			await enforceJoinCap(request, uid);
 
 			return await needsStudent(db, uid, request.data);
 		} catch (error) {
