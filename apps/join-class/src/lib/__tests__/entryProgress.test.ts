@@ -21,6 +21,7 @@ import {
 	entryProgressOf,
 	GIVE_UP_AFTER_MS,
 	RETRY_AFTER_MS,
+	RETURN_GRACE_MS,
 	restartEntryProgress,
 	retryEntry,
 	setEntryHandlers,
@@ -28,6 +29,11 @@ import {
 	startEntryProgress,
 	stopEntryProgress,
 } from '../entryProgress';
+
+function showPage(state: DocumentVisibilityState): void {
+	vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+	document.dispatchEvent(new Event('visibilitychange'));
+}
 
 const none = (): boolean => false;
 
@@ -64,6 +70,7 @@ describe('the entry clock', () => {
 
 	afterEach(() => {
 		stopEntryProgress();
+		vi.restoreAllMocks();
 		vi.useRealTimers();
 	});
 
@@ -96,6 +103,34 @@ describe('the entry clock', () => {
 		expect(currentEntryProgress()).toBeNull();
 		vi.advanceTimersByTime(GIVE_UP_AFTER_MS);
 		expect(giveUp).toHaveBeenCalledTimes(1);
+	});
+
+	// FREEDI-APP-46: a hidden page draws nothing, and the student came back to "could not load".
+	it('does not give up while the page is hidden, and gives it a moment to draw on return', () => {
+		const giveUp = vi.fn();
+		setEntryHandlers({ giveUp });
+		startEntryProgress();
+		showPage('hidden');
+		vi.advanceTimersByTime(GIVE_UP_AFTER_MS * 3);
+		expect(giveUp).not.toHaveBeenCalled();
+
+		showPage('visible');
+		vi.advanceTimersByTime(RETURN_GRACE_MS - 1);
+		expect(giveUp).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1);
+		expect(trace.failEntry).toHaveBeenCalledWith('timeout');
+		expect(giveUp).toHaveBeenCalledTimes(1);
+	});
+
+	it('an entry that draws when the student returns is not given up', () => {
+		startEntryProgress();
+		showPage('hidden');
+		vi.advanceTimersByTime(GIVE_UP_AFTER_MS);
+		showPage('visible');
+		for (const listener of trace.endListeners) listener();
+		vi.advanceTimersByTime(GIVE_UP_AFTER_MS);
+
+		expect(trace.failEntry).not.toHaveBeenCalled();
 	});
 
 	it('does not give up an entry that ended', () => {

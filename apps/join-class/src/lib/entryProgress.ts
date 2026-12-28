@@ -10,6 +10,9 @@
  *   55 s             the entry is given up: it is recorded as a timeout, and the screen that is
  *                    waiting (code or lesson) shows its own failure with its own way back
  *
+ * A hidden page draws nothing, so an entry whose student looked away is never given up behind
+ * their back: the page gets a moment to draw after they return, and only then is it given up.
+ *
  * Retry restarts for real: the screen that registered it abandons its attempt (a late answer from
  * it changes nothing) and starts a new one, and the clock starts over.
  */
@@ -20,6 +23,8 @@ import { reloadPage } from '@/lib/reloadPage';
 export const SLOW_AFTER_MS = 15_000;
 export const RETRY_AFTER_MS = 40_000;
 export const GIVE_UP_AFTER_MS = 55_000;
+/** What a page that was hidden when its time ran out gets to draw, once it is seen again. */
+export const RETURN_GRACE_MS = 10_000;
 
 export type EntryWord = 'connecting' | 'entering' | 'preparing';
 
@@ -55,6 +60,7 @@ let handlers: EntryHandlers = {};
 function clearTimers(): void {
 	for (const timer of timers) window.clearTimeout(timer);
 	timers = [];
+	document.removeEventListener('visibilitychange', onReturn);
 }
 
 /** The view of the loading screen right now, or null when no entry is waiting. */
@@ -70,7 +76,18 @@ export function stopEntryProgress(): void {
 	m.redraw();
 }
 
+function onReturn(): void {
+	if (document.visibilityState === 'hidden') return;
+	document.removeEventListener('visibilitychange', onReturn);
+	timers.push(window.setTimeout(giveUp, RETURN_GRACE_MS));
+}
+
 function giveUp(): void {
+	if (document.visibilityState === 'hidden') {
+		document.addEventListener('visibilitychange', onReturn);
+
+		return;
+	}
 	const { giveUp: onGiveUp } = handlers;
 	failEntry('timeout');
 	stopEntryProgress();
