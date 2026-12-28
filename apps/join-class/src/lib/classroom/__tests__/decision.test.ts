@@ -50,6 +50,19 @@ describe('decisionOf', () => {
 		expect(decision.top[0].id).toBe(summary.rows.find((row) => row.winner)?.id);
 	});
 
+	it('says which table wrote the decision and every top proposal', () => {
+		const written = PROPOSALS.map((one, index) => ({
+			...one,
+			...(index < 2 ? { classTable: { tableId: `m--${index + 1}` } } : {}),
+		})) as Statement[];
+		const selections = votes({ a: 4, b: 14, c: 6 });
+		const decision = decisionOf(input({ selections, proposals: written }));
+		expect(decision.tableId).toBe('m--2');
+		expect(decision.top.map(({ tableId }) => tableId)).toEqual(['m--2', null, 'm--1']);
+		const noVote = decisionOf(input({ ballot: null, proposals: written }));
+		expect(noVote.tableId).toBe('m--1');
+	});
+
 	it('the teacher sees the decision even while the results are closed to the class', () => {
 		const selections = votes({ a: 14, b: 6, c: 4 });
 		const hidden = decisionOf(input({ selections, resultsShown: false }));

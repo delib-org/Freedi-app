@@ -45,6 +45,14 @@
   overflow-wrap: anywhere;
 }
 
+.decision-panel__group {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  overflow-wrap: anywhere;
+}
+
 .decision-panel__score {
   margin: 0;
   color: var(--teal-ink);

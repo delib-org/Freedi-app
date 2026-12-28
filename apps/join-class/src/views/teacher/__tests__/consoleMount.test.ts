@@ -312,6 +312,7 @@ describe('the pieces on their own', () => {
 		const base: Decision = {
 			kind: 'none',
 			text: null,
+			tableId: null,
 			percent: null,
 			votes: null,
 			top: [],
@@ -328,8 +329,8 @@ describe('the pieces on their own', () => {
 			percent: 60,
 			votes: 3,
 			top: [
-				{ id: 'a', text: 'Plant trees', percent: 60, count: 3, winner: true },
-				{ id: 'b', text: 'Clean up', percent: 40, count: 2, winner: false },
+				{ id: 'a', text: 'Plant trees', percent: 60, count: 3, winner: true, tableId: null },
+				{ id: 'b', text: 'Clean up', percent: 40, count: 2, winner: false, tableId: null },
 			],
 		};
 		smoke(

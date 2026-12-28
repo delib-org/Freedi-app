@@ -18,6 +18,7 @@ import { readClassCode, studentJoinUrl } from '../planHelpers';
 import { GroupSheet } from './GroupSheet';
 import { NavBar } from './NavBar';
 import { NeedsTexts } from './NeedsTexts';
+import { ResultsStage } from './ResultsStage';
 import { StageFrame } from './StageFrame';
 import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
 import { JoinPanel, QuestionStage, stageChallenge, stageOf } from './stages';
@@ -108,6 +109,8 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		if (texts) return m('.needs-game', m(NeedsTexts, { game }));
 		const status = lessonStatusOfMain(main);
 		const held = status === 'paused' || status === 'ended';
+		// The class's decision stays on the stage after the game: the teacher goes on talking about it.
+		const decided = status === 'ended' && game.results !== undefined;
 		const code = readClassCode(main);
 		const joinUrl = studentJoinUrl(window.location.origin, main.statementId);
 		const counts = classState.rosterLoaded
@@ -127,7 +130,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				StageFrame,
 				{
 					title: stageTitle(game, status),
-					challenge: held ? undefined : (stageChallenge(main, game) ?? undefined),
+					challenge: held && !decided ? undefined : (stageChallenge(main, game) ?? undefined),
 					game: held ? undefined : game,
 					lateUrl,
 					largeQr: state.largeQr,
@@ -135,9 +138,11 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				},
 				state.largeQr
 					? m(JoinPanel, { joinUrl, code, large: true })
-					: held
-						? m(QuestionStage, { key: status, ...stage })
-						: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
+					: decided
+						? m(ResultsStage, { key: 'decision', ...stage })
+						: held
+							? m(QuestionStage, { key: status, ...stage })
+							: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
 			),
 			failureBanner(),
 			m(NavBar, {
