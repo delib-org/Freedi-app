@@ -39,6 +39,17 @@ export async function GET(
 			);
 		}
 
+		// The version must be one of this document's: its rights were checked, not the version's
+		const versionSnap = await db
+			.collection(Collections.documentVersions)
+			.doc(versionId)
+			.get();
+		const versionData = versionSnap.data();
+
+		if (versionData?.documentId !== docId) {
+			return NextResponse.json({ error: 'Version not found' }, { status: 404 });
+		}
+
 		// Fetch coherence records for this version
 		const recordsSnapshot = await db
 			.collection(Collections.coherenceRecords)
@@ -49,14 +60,7 @@ export async function GET(
 			(doc) => doc.data() as IncoherenceRecord
 		);
 
-		// Get coherence score from the version document
-		const versionSnap = await db
-			.collection(Collections.documentVersions)
-			.doc(versionId)
-			.get();
-
-		const versionData = versionSnap.data();
-		const coherenceScore = versionData?.coherenceScore as number | undefined;
+		const coherenceScore = versionData.coherenceScore as number | undefined;
 
 		logger.info(
 			`[Coherence API] Fetched ${records.length} records for version ${versionId}`

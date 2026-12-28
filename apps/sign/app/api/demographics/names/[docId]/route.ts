@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { denyWithoutDocumentAccess, getParticipantIdentity } from '@/lib/auth/requestIdentity';
+import { mayReadSpaceAnswers } from '@/lib/auth/documentTarget';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { Collections } from '@freedi/shared-types';
 import { getDemographicQuestions } from '@/lib/firebase/demographicQueries';
@@ -60,6 +61,14 @@ export async function GET(
     const nameQuestion = questions.find((q) => q.presetKey === 'name');
 
     if (!nameQuestion?.userQuestionId) {
+      return NextResponse.json(emptyResponse, { headers: noStoreHeaders });
+    }
+
+    // Names given to the whole space are shown only by a document of whoever runs it
+    if (
+      nameQuestion.scope === 'group' &&
+      !(await mayReadSpaceAnswers(db, docId, topParentId, document?.creatorId))
+    ) {
       return NextResponse.json(emptyResponse, { headers: noStoreHeaders });
     }
 

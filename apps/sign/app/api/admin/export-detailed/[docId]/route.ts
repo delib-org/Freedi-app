@@ -6,6 +6,7 @@ import { Collections, StatementType, Statement, AdminPermissionLevel } from '@fr
 import { StatementWithParagraphs, Paragraph, DemographicMode } from '@/types';
 import { getDemographicQuestions } from '@/lib/firebase/demographicQueries';
 import { SignDemographicQuestion } from '@/types/demographics';
+import { csvCell } from '@/lib/utils/csv';
 import { logger } from '@/lib/utils/logger';
 
 const PARAGRAPH_VIEWS_COLLECTION = 'paragraphViews';
@@ -284,14 +285,6 @@ export async function GET(
     });
 
     // 8. Build CSV
-    const escapeCSV = (value: string | number | boolean): string => {
-      const strValue = String(value);
-      if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
-        return `"${strValue.replace(/"/g, '""')}"`;
-      }
-      return strValue;
-    };
-
     // Find max comments across all paragraphs for column headers
     const maxComments = Math.max(...paragraphData.map((p) => p.comments.length), 0);
 
@@ -322,7 +315,7 @@ export async function GET(
     }
 
     // Add demographic columns
-    const demographicHeaders = demographicQuestions.map((q) => escapeCSV(q.question));
+    const demographicHeaders = demographicQuestions.map((q) => csvCell(q.question));
 
     const csvHeader = [...baseHeaders, ...commentHeaders, ...demographicHeaders];
 
@@ -399,8 +392,8 @@ export async function GET(
 
     // Generate CSV string
     const csvContent = [
-      csvHeader.map(escapeCSV).join(','),
-      ...csvRows.map((row) => row.map(escapeCSV).join(',')),
+      csvHeader.map(csvCell).join(','),
+      ...csvRows.map((row) => row.map(csvCell).join(',')),
     ].join('\n');
 
     console.info(`[API] Detailed export for ${docId}: ${paragraphData.length} paragraphs, ${demographicResponses.length} demographic responses`);

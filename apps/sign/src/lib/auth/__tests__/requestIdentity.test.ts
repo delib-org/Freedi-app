@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { signVisitorId } from '../visitorCookie';
 import { NextRequest } from 'next/server';
 import type { Firestore } from 'firebase-admin/firestore';
 import { verifyAuthHeader, verifySessionCookieValue } from '@/lib/firebase/admin';
@@ -86,8 +87,12 @@ describe('requestIdentity', () => {
       expect(await getParticipantId(requestWith(`_uid=${ADMIN_UID}`))).toBeNull();
     });
 
-    it('cannot reach admin paths even with a well-formed anon id', async () => {
-      expect(await getVerifiedUserId(requestWith(`_uid=${ANON_ID}`))).toBeNull();
+    it('cannot reach admin paths even with a signed anon id', async () => {
+      expect(await getVerifiedUserId(requestWith(`_uid=${await signVisitorId(ANON_ID)}`))).toBeNull();
+    });
+
+    it('is not accepted with an anon id this server did not sign', async () => {
+      expect(await getParticipantId(requestWith(`_uid=${ANON_ID}`))).toBeNull();
     });
   });
 
@@ -135,7 +140,7 @@ describe('requestIdentity', () => {
 
   describe('server-minted anonymous visitors', () => {
     it('are participants, unverified', async () => {
-      expect(await getParticipantIdentity(requestWith(`_uid=${ANON_ID}`))).toEqual(anonymousVisitor);
+      expect(await getParticipantIdentity(requestWith(`_uid=${await signVisitorId(ANON_ID)}`))).toEqual(anonymousVisitor);
     });
 
     it('never reach checkAdminAccess', async () => {
@@ -176,6 +181,32 @@ describe('requestIdentity', () => {
       mockDocumentAccess.mockResolvedValue(true);
 
       expect(await canAccessDocument(dbWith(privateDoc), 'doc', google)).toBe(true);
+    });
+
+    describe('in a private space of the main app', () => {
+      const inSpace = { accessScope: 'space' };
+
+      it('is closed to visitors and to people outside the space', async () => {
+        mockDocumentAccess.mockResolvedValue(false);
+        expect(await canAccessDocument(dbWith(undefined), 'doc', anonymousVisitor, inSpace)).toBe(false);
+        expect(await canAccessDocument(dbWith(undefined), 'doc', google, inSpace)).toBe(false);
+      });
+
+      it('opens to a member of the space', async () => {
+        mockDocumentAccess.mockImplementation(async (_db: unknown, id: string) => id === 'space');
+        expect(await canAccessDocument(dbWith(undefined), 'doc', google, inSpace)).toBe(true);
+      });
+
+      it('stays open when its admin made it public in Sign, and closed when they made it private', async () => {
+        mockDocumentAccess.mockImplementation(async (_db: unknown, id: string) => id === 'space');
+        const withSetting = (isPublic: boolean) => ({ ...inSpace, signSettings: { isPublic } });
+        expect(await canAccessDocument(dbWith(undefined), 'doc', null, withSetting(true))).toBe(true);
+        expect(await canAccessDocument(dbWith(undefined), 'doc', google, withSetting(false))).toBe(false);
+      });
+
+      it('an open scope changes nothing', async () => {
+        expect(await canAccessDocument(dbWith(undefined), 'doc', null, { accessScope: 'open' })).toBe(true);
+      });
     });
 
     it('limits a hidden document to admins', async () => {

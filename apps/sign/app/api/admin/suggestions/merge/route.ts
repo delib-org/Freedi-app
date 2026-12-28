@@ -13,6 +13,7 @@ import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, SourceApp, UNTESTED_RESEARCH_SCORE } from '@freedi/shared-types';
 import { createSuggestionStatement } from '@freedi/shared-types';
+import { denyOutsideDocument } from '@/lib/auth/documentTarget';
 import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
 import { requestJob } from '@/lib/researchMode/jobs';
 import { notifyFollowers } from '@/lib/researchMode/notify';
@@ -62,7 +63,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 			);
 		}
 
-		const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+		const foreign =
+			(await denyForeignResearchTarget(db, paragraphId, documentId)) ??
+			(await denyOutsideDocument(db, paragraphId, documentId));
 		if (foreign) return foreign;
 
 		// Create the suggestion statement

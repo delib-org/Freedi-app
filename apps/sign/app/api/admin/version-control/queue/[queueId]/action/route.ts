@@ -8,6 +8,7 @@ import {
 	AuditAction,
 	StatementType,
 } from '@freedi/shared-types';
+import { denyOutsideDocument } from '@/lib/auth/documentTarget';
 import { denyForeignResearchTarget, denyOutsideReplacement } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 import { verifyAdmin, logAudit } from '@/lib/utils/versionControlHelpers';
@@ -65,11 +66,9 @@ export async function POST(
 		// Verify admin access to document
 		await verifyAdmin(db, queueItem.documentId, userId);
 
-		const foreign = await denyForeignResearchTarget(
-			db,
-			queueItem.paragraphId,
-			queueItem.documentId
-		);
+		const foreign =
+			(await denyForeignResearchTarget(db, queueItem.paragraphId, queueItem.documentId)) ??
+			(await denyOutsideDocument(db, queueItem.paragraphId, queueItem.documentId));
 		if (foreign) return foreign;
 
 		// Check if already processed

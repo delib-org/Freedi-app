@@ -4,6 +4,7 @@ import { DocumentData } from 'firebase-admin/firestore';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, AdminPermissionLevel } from '@freedi/shared-types';
+import { csvCell } from '@/lib/utils/csv';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -111,17 +112,9 @@ export async function GET(
     });
 
     // Generate CSV string
-    const escapeCSV = (value: string) => {
-      if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-        return `"${value.replace(/"/g, '""')}"`;
-      }
-
-      return value;
-    };
-
     const csvContent = [
       csvHeader.join(','),
-      ...csvRows.map(row => row.map(escapeCSV).join(',')),
+      ...csvRows.map(row => row.map(csvCell).join(',')),
     ].join('\n');
 
     // Return CSV file

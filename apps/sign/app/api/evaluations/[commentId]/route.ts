@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { denyWithoutDocumentAccess, getParticipantIdentity, isServerMintedAnonymousId } from '@/lib/auth/requestIdentity';
-import { getParticipantId, getParticipantDisplayName, isAnonymousParticipant } from '@/lib/auth/requestIdentity';
+import { denyWithoutDocumentAccess, getParticipantIdentity } from '@/lib/auth/requestIdentity';
+import { getParticipantDisplayName } from '@/lib/auth/requestIdentity';
+import { denyWithoutRequiredLogin } from '@/lib/auth/documentTarget';
+import { castVote, CounterChange, withdrawVote } from '@/lib/evaluations/voteStore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { getAnonymousDisplayName } from '@/lib/utils/user';
@@ -12,39 +14,20 @@ import { logger } from '@/lib/utils/logger';
 import { logResearchAction } from '@/lib/utils/researchLogger';
 import { ResearchAction } from '@freedi/shared-types';
 
-/** A client-sent visitor id may only ever be an anonymous one, never a real uid. */
-function anonymousVisitorId(visitorId: string | null | undefined): string | null {
-  return isServerMintedAnonymousId(visitorId) ? visitorId : null;
-}
-
 interface EvaluationInput {
   evaluation: number; // -1 or 1
-  visitorId?: string; // For anonymous users
 }
 
-/**
- * Atomically updates the comment's consensus score using FieldValue.increment
- * and a transaction to read back the final value.
- * Comments use simple sum consensus (not Mean-SEM like suggestions).
- */
-async function atomicUpdateCommentConsensus(
-  db: FirebaseFirestore.Firestore,
-  commentId: string,
-  evalDiff: number,
-): Promise<void> {
-  const statementRef = db.collection(Collections.statements).doc(commentId);
-
-  // Atomic increment for consensus (simple sum for comments)
-  await statementRef.update({
-    consensus: FieldValue.increment(evalDiff),
-    lastUpdate: Date.now(),
-  });
-}
+/** A comment's consensus is the plain sum of its votes (not Mean-SEM like suggestions). */
+const changeCommentConsensus: CounterChange = (previous, next) => ({
+  consensus: FieldValue.increment(next - previous),
+  lastUpdate: Date.now(),
+});
 
 /**
  * GET /api/evaluations/[commentId]
  * Get evaluations for a comment and the current user's evaluation
- * Supports both authenticated users and anonymous visitors
+ * The caller is a signed-in user or the visitor of this browser's signed cookie
  */
 export async function GET(
   request: NextRequest,
@@ -52,11 +35,7 @@ export async function GET(
 ) {
   try {
     const { commentId } = await params;
-    const userId = await getParticipantId(request);
-
-    const { searchParams } = new URL(request.url);
-    const visitorId = searchParams.get('visitorId');
-    const effectiveId = userId || anonymousVisitorId(visitorId);
+    const effectiveId = (await getParticipantIdentity(request))?.uid ?? null;
 
     const db = getFirestoreAdmin();
 
@@ -102,7 +81,7 @@ export async function GET(
 /**
  * POST /api/evaluations/[commentId]
  * Create or update an evaluation for a comment.
- * Uses atomic FieldValue.increment for consensus (simple sum).
+ * The vote and the consensus change in one transaction.
  */
 export async function POST(
   request: NextRequest,
@@ -110,19 +89,18 @@ export async function POST(
 ) {
   try {
     const { commentId } = await params;
-    const userId = await getParticipantId(request);
+    const identity = await getParticipantIdentity(request);
 
     const body: EvaluationInput = await request.json();
-    const { evaluation, visitorId } = body;
+    const { evaluation } = body;
 
-    const effectiveId = userId || anonymousVisitorId(visitorId);
-
-    if (!effectiveId) {
+    if (!identity) {
       return NextResponse.json(
-        { error: 'User ID or visitor ID is required' },
-        { status: 400 }
+        { error: 'User not authenticated' },
+        { status: 401 }
       );
     }
+    const effectiveId = identity.uid;
 
     if (evaluation !== -1 && evaluation !== 1) {
       return NextResponse.json(
@@ -171,22 +149,8 @@ export async function POST(
       );
     }
 
-    // Enforce the document's "require Google login" setting server-side —
-    // it is otherwise only a client-side gate. Anonymous visitors (cookie
-    // "anon_" ids or visitorId-based evaluations) must be blocked here.
-    const evalDocSnap = await db.collection(Collections.statements).doc(evalDocumentId).get();
-    if (
-      evalDocSnap.data()?.signSettings?.requireGoogleLogin === true &&
-      (await isAnonymousParticipant(request))
-    ) {
-      return NextResponse.json(
-        {
-          error: 'Google sign-in required',
-          message: 'You must sign in with Google to evaluate on this document.',
-        },
-        { status: 403 }
-      );
-    }
+    const loginDenied = await denyWithoutRequiredLogin(request, db, evalDocumentId, 'evaluate');
+    if (loginDenied) return loginDenied;
 
     if (comment?.creatorId === effectiveId) {
       return NextResponse.json(
@@ -195,13 +159,8 @@ export async function POST(
       );
     }
 
-    // Read old evaluation to compute diff
     const evaluationId = `${effectiveId}--${commentId}`;
-    const oldEvalSnap = await db.collection(Collections.evaluations).doc(evaluationId).get();
-    const oldEval = oldEvalSnap.exists ? (oldEvalSnap.data()?.evaluation || 0) : 0;
-    const evalDiff = evaluation - oldEval;
-
-    const isAnonymous = !userId;
+    const isAnonymous = !identity.verified;
     const displayName = isAnonymous
       ? getAnonymousDisplayName(effectiveId)
       : (await getParticipantDisplayName(request)) || getAnonymousDisplayName(effectiveId);
@@ -222,11 +181,11 @@ export async function POST(
       },
     };
 
-    // Write evaluation doc
-    await db.collection(Collections.evaluations).doc(evaluationId).set(evaluationData);
-
-    // Atomically update consensus
-    await atomicUpdateCommentConsensus(db, commentId, evalDiff);
+    const previous = await castVote(
+      { db, evaluationId, statementId: commentId },
+      evaluationData,
+      changeCommentConsensus
+    );
 
     // Research logging — check top-level document's settings
     const topDocId = comment?.topParentId || commentId;
@@ -236,10 +195,10 @@ export async function POST(
       statementId: commentId,
       topParentId: comment?.topParentId,
       newValue: String(evaluation),
-      previousValue: oldEvalSnap.exists ? String(oldEval) : undefined,
+      previousValue: previous === null ? undefined : String(previous),
     });
 
-    logger.info(`[Evaluations API] ${oldEvalSnap.exists ? 'Updated' : 'Created'} evaluation: ${evaluationId} (anonymous: ${isAnonymous}, diff: ${evalDiff})`);
+    logger.info(`[Evaluations API] ${previous === null ? 'Created' : 'Updated'} evaluation: ${evaluationId} (anonymous: ${isAnonymous})`);
 
     return NextResponse.json({
       success: true,
@@ -258,7 +217,7 @@ export async function POST(
 /**
  * DELETE /api/evaluations/[commentId]
  * Remove user's evaluation from a comment.
- * Uses atomic FieldValue.increment to reverse the evaluation's contribution to consensus.
+ * The vote and the consensus change in one transaction.
  */
 export async function DELETE(
   request: NextRequest,
@@ -266,23 +225,18 @@ export async function DELETE(
 ) {
   try {
     const { commentId } = await params;
-    const userId = await getParticipantId(request);
-
-    const { searchParams } = new URL(request.url);
-    const visitorId = searchParams.get('visitorId');
-    const effectiveId = userId || anonymousVisitorId(visitorId);
+    const effectiveId = (await getParticipantIdentity(request))?.uid;
 
     if (!effectiveId) {
       return NextResponse.json(
-        { error: 'User ID or visitor ID is required' },
-        { status: 400 }
+        { error: 'User not authenticated' },
+        { status: 401 }
       );
     }
 
     const db = getFirestoreAdmin();
     const evaluationId = `${effectiveId}--${commentId}`;
 
-    // Read existing evaluation to compute reverse diff
     const evalSnap = await db.collection(Collections.evaluations).doc(evaluationId).get();
     if (!evalSnap.exists) {
       return NextResponse.json(
@@ -302,16 +256,15 @@ export async function DELETE(
       return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
     }
 
-    const oldEval = evalSnap.data()?.evaluation || 0;
+    const removed = await withdrawVote({ db, evaluationId, statementId: commentId }, changeCommentConsensus);
+    if (removed === null) {
+      return NextResponse.json(
+        { error: 'Evaluation not found' },
+        { status: 404 }
+      );
+    }
 
-    // Mark with source before deleting so Firebase function skips the trigger
-    await db.collection(Collections.evaluations).doc(evaluationId).update({ source: 'sign' });
-    await db.collection(Collections.evaluations).doc(evaluationId).delete();
-
-    // Atomically reverse the evaluation's contribution to consensus
-    await atomicUpdateCommentConsensus(db, commentId, -oldEval);
-
-    logger.info(`[Evaluations API] Deleted evaluation: ${evaluationId} (reversed: ${-oldEval})`);
+    logger.info(`[Evaluations API] Deleted evaluation: ${evaluationId}`);
 
     return NextResponse.json({ success: true });
   } catch (error) {

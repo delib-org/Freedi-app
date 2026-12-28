@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { denyWithoutDocumentAccess, filterAccessibleItems, getParticipantIdentity } from '@/lib/auth/requestIdentity';
-import { getParticipantId, getParticipantDisplayName, isAnonymousParticipant } from '@/lib/auth/requestIdentity';
+import { getParticipantId, getParticipantDisplayName } from '@/lib/auth/requestIdentity';
+import { denyOutsideOrWholeDocument, denyWithoutRequiredLogin } from '@/lib/auth/documentTarget';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { Collections, StatementType, inheritedAccessScope } from '@freedi/shared-types';
@@ -121,22 +122,10 @@ export async function POST(
       return NextResponse.json({ error: 'Comments are closed in Research Mode' }, { status: 403 });
     }
 
-    // Enforce the document's "require Google login" setting server-side —
-    // it is otherwise only a client-side gate, and every visitor carries an
-    // anonymous "_uid" cookie minted by middleware.
-    const commentDocSnap = await db.collection(Collections.statements).doc(documentId).get();
-    if (
-      commentDocSnap.data()?.signSettings?.requireGoogleLogin === true &&
-      (await isAnonymousParticipant(request))
-    ) {
-      return NextResponse.json(
-        {
-          error: 'Google sign-in required',
-          message: 'You must sign in with Google to comment on this document.',
-        },
-        { status: 403 }
-      );
-    }
+    const refused =
+      (await denyWithoutRequiredLogin(request, db, documentId, 'comment')) ??
+      (await denyOutsideOrWholeDocument(db, paragraphId, documentId));
+    if (refused) return refused;
 
     // Enforce paragraph-level interaction rules server-side. Titles/headings are
     // structural and never accept comments (the allowHeaderReactions setting governs

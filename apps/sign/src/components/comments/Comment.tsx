@@ -62,8 +62,7 @@ export default function Comment({ comment, userId, paragraphId, onDelete, onUpda
   }, [comment.statement]);
 
   // Get effective ID - use userId if logged in, otherwise use visitorId for anonymous
-  const visitorId = getVisitorId();
-  const effectiveId = userId || visitorId;
+  const effectiveId = userId || getVisitorId();
 
   // Check if current user owns this comment
   const isOwner = effectiveId && comment.creatorId === effectiveId;
@@ -73,12 +72,7 @@ export default function Comment({ comment, userId, paragraphId, onDelete, onUpda
     if (!effectiveId) return;
 
     try {
-      // Pass visitorId as query param for anonymous users
-      const url = userId
-        ? `/api/evaluations/${comment.statementId}`
-        : `/api/evaluations/${comment.statementId}?visitorId=${encodeURIComponent(visitorId)}`;
-
-      const response = await fetch(url);
+      const response = await fetch(`/api/evaluations/${comment.statementId}`);
       if (response.ok) {
         const data = await response.json();
         setUserEvaluation(data.userEvaluation);
@@ -90,7 +84,7 @@ export default function Comment({ comment, userId, paragraphId, onDelete, onUpda
         metadata: { commentId: comment.statementId },
       });
     }
-  }, [comment.statementId, effectiveId, userId, visitorId]);
+  }, [comment.statementId, effectiveId]);
 
   useEffect(() => {
     fetchEvaluation();
@@ -112,11 +106,7 @@ export default function Comment({ comment, userId, paragraphId, onDelete, onUpda
       setUserEvaluation(null);
 
       try {
-        const url = userId
-          ? `/api/evaluations/${comment.statementId}`
-          : `/api/evaluations/${comment.statementId}?visitorId=${encodeURIComponent(visitorId)}`;
-
-        const response = await fetch(url, {
+        const response = await fetch(`/api/evaluations/${comment.statementId}`, {
           method: 'DELETE',
         });
 
@@ -157,10 +147,7 @@ export default function Comment({ comment, userId, paragraphId, onDelete, onUpda
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          evaluation,
-          ...(userId ? {} : { visitorId }),
-        }),
+        body: JSON.stringify({ evaluation }),
       });
 
       if (response.ok) {

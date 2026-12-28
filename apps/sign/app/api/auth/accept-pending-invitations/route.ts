@@ -33,7 +33,7 @@ export async function POST(
 		const userEmail = verifiedUser?.email ?? null;
 
 		// Must be logged in with Google (need a verified email)
-		if (!userId || !userEmail) {
+		if (!userId || !userEmail || !verifiedUser?.emailVerified) {
 			return NextResponse.json({
 				success: false,
 				message: 'Not logged in with Google account',

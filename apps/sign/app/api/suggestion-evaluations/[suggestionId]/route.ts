@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { denyWithoutDocumentAccess, getParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { getParticipantId, getParticipantDisplayName } from '@/lib/auth/requestIdentity';
-import { FieldValue } from 'firebase-admin/firestore';
+import { denyWithoutRequiredLogin } from '@/lib/auth/documentTarget';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { getAnonymousDisplayName } from '@/lib/utils/user';
 import { Collections, calcBinaryConsensus } from '@freedi/shared-types';
 import type { Statement, StatementEvaluation } from '@freedi/shared-types';
+import { isUserBlocked } from '@/lib/admin/blocklist';
+import { castVote, CounterChange, withdrawVote } from '@/lib/evaluations/voteStore';
 import { isDocumentFrozen, FROZEN_DOCUMENT_ERROR } from '@/lib/admin/documentStatus';
 import { guardResearchWrite } from '@/lib/researchMode/access';
 import { requestJob } from '@/lib/researchMode/jobs';
@@ -28,75 +30,50 @@ function computeEvalDiffs(oldEval: number, newEval: number) {
   return { proDiff, conDiff, evalDiff, squaredDiff, evaluatorDiff };
 }
 
-/**
- * Atomically increments the Statement's evaluation counters using FieldValue.increment,
- * then recalculates consensus in a Firestore transaction from the updated values.
- * This is race-condition-safe: increments are atomic, and consensus is calculated
- * inside a transaction from the authoritative counter values.
- */
-async function atomicUpdateStatement(
-  db: FirebaseFirestore.Firestore,
-  suggestionId: string,
-  diffs: ReturnType<typeof computeEvalDiffs>,
-  ensureEvaluationObject: boolean,
-): Promise<void> {
-  const statementRef = db.collection(Collections.statements).doc(suggestionId);
+const NO_VOTES = {
+  sumEvaluations: 0,
+  numberOfEvaluators: 0,
+  agreement: 0,
+  sumPro: 0,
+  sumCon: 0,
+  numberOfProEvaluators: 0,
+  numberOfConEvaluators: 0,
+  sumSquaredEvaluations: 0,
+  averageEvaluation: 0,
+  viewed: 0,
+};
 
-  // If the statement doesn't have an evaluation object yet, initialize it
-  // before using FieldValue.increment (which requires the fields to exist)
-  if (ensureEvaluationObject) {
-    const snap = await statementRef.get();
-    const data = snap.data() as Record<string, unknown> | undefined;
-    if (!data?.evaluation || typeof data.evaluation !== 'object') {
-      await statementRef.update({
-        evaluation: {
-          sumEvaluations: 0,
-          numberOfEvaluators: 0,
-          agreement: 0,
-          sumPro: 0,
-          sumCon: 0,
-          numberOfProEvaluators: 0,
-          numberOfConEvaluators: 0,
-          sumSquaredEvaluations: 0,
-          averageEvaluation: 0,
-          evaluationRandomNumber: Math.random(),
-          viewed: 0,
-        },
-      });
-    }
-  }
+/** The counters of a suggestion after one vote changed, with the consensus they give. */
+const changeSuggestionCounters: CounterChange = (previous, next, statement) => {
+  const diffs = computeEvalDiffs(previous, next);
+  const stored = statement?.evaluation as Partial<StatementEvaluation> | undefined;
+  const counters = stored && typeof stored === 'object' ? stored : {};
+  const pro = Math.max(0, (counters.numberOfProEvaluators || 0) + diffs.proDiff);
+  const con = Math.max(0, (counters.numberOfConEvaluators || 0) + diffs.conDiff);
+  const voters = (counters.numberOfEvaluators || 0) + diffs.evaluatorDiff;
+  const sum = (counters.sumEvaluations || 0) + diffs.evalDiff;
+  const consensus = calcBinaryConsensus(pro, con);
 
-  // Step 1: Atomic increments for all counting fields
-  await statementRef.update({
-    'evaluation.numberOfProEvaluators': FieldValue.increment(diffs.proDiff),
-    'evaluation.numberOfConEvaluators': FieldValue.increment(diffs.conDiff),
-    'evaluation.sumEvaluations': FieldValue.increment(diffs.evalDiff),
-    'evaluation.numberOfEvaluators': FieldValue.increment(diffs.evaluatorDiff),
-    'evaluation.sumSquaredEvaluations': FieldValue.increment(diffs.squaredDiff),
-    'evaluation.sumPro': FieldValue.increment(Math.max(diffs.proDiff, 0)),
-    'evaluation.sumCon': FieldValue.increment(Math.max(diffs.conDiff, 0)),
-    totalEvaluators: FieldValue.increment(diffs.evaluatorDiff),
+  return {
+    evaluation: {
+      ...NO_VOTES,
+      evaluationRandomNumber: Math.random(),
+      ...counters,
+      numberOfProEvaluators: pro,
+      numberOfConEvaluators: con,
+      sumEvaluations: sum,
+      numberOfEvaluators: voters,
+      sumSquaredEvaluations: (counters.sumSquaredEvaluations || 0) + diffs.squaredDiff,
+      sumPro: (counters.sumPro || 0) + Math.max(diffs.proDiff, 0),
+      sumCon: (counters.sumCon || 0) + Math.max(diffs.conDiff, 0),
+      agreement: consensus,
+      averageEvaluation: voters > 0 ? sum / voters : 0,
+    },
+    totalEvaluators: (statement?.totalEvaluators || 0) + diffs.evaluatorDiff,
+    consensus,
     lastUpdate: Date.now(),
-  });
-
-  // Step 2: Transaction to read updated counters and write consensus
-  await db.runTransaction(async (transaction) => {
-    const doc = await transaction.get(statementRef);
-    const evaluation = doc.data()?.evaluation as StatementEvaluation | undefined;
-
-    const pro = Math.max(0, evaluation?.numberOfProEvaluators || 0);
-    const con = Math.max(0, evaluation?.numberOfConEvaluators || 0);
-    const numEvals = evaluation?.numberOfEvaluators || 0;
-    const sumEvals = evaluation?.sumEvaluations || 0;
-    const consensus = calcBinaryConsensus(pro, con);
-
-    transaction.update(statementRef, {
-      consensus,
-      'evaluation.agreement': consensus,
-      'evaluation.averageEvaluation': numEvals > 0 ? sumEvals / numEvals : 0,
-    });
-  });
-}
+  };
+};
 
 /**
  * GET /api/suggestion-evaluations/[suggestionId]
@@ -159,7 +136,7 @@ export async function GET(
 /**
  * POST /api/suggestion-evaluations/[suggestionId]
  * Create or update an evaluation for a suggestion.
- * Uses atomic FieldValue.increment for counters and a transaction for consensus.
+ * The vote and the counters change in one transaction.
  */
 export async function POST(
   request: NextRequest,
@@ -223,19 +200,24 @@ export async function POST(
 
     if (research.denied) return research.denied;
 
-    if (await isDocumentFrozen(db, suggestion?.topParentId || '')) {
+    const documentId = suggestion?.topParentId || suggestionId;
+    if (await isUserBlocked(db, documentId, userId)) {
+      return NextResponse.json(
+        { error: 'You are not permitted to contribute to this document' },
+        { status: 403 }
+      );
+    }
+    const loginDenied = await denyWithoutRequiredLogin(request, db, documentId, 'evaluate');
+    if (loginDenied) return loginDenied;
+
+    if (await isDocumentFrozen(db, documentId)) {
       return NextResponse.json(
         { error: FROZEN_DOCUMENT_ERROR },
         { status: 403 }
       );
     }
 
-    // Read old evaluation to compute diff
     const evaluationId = `${userId}--${suggestionId}`;
-    const oldEvalSnap = await db.collection(Collections.evaluations).doc(evaluationId).get();
-    const oldEval = oldEvalSnap.exists ? (oldEvalSnap.data()?.evaluation || 0) : 0;
-    const isNew = !oldEvalSnap.exists;
-
     const displayName = (await getParticipantDisplayName(request)) || getAnonymousDisplayName(userId);
 
     const evaluationData = {
@@ -256,15 +238,14 @@ export async function POST(
       },
     };
 
-    // Write evaluation doc
-    await db.collection(Collections.evaluations).doc(evaluationId).set(evaluationData);
-
-    // Compute diffs and atomically update statement
-    const diffs = computeEvalDiffs(oldEval, evaluation);
-    await atomicUpdateStatement(db, suggestionId, diffs, isNew);
+    const previous = await castVote(
+      { db, evaluationId, statementId: suggestionId },
+      evaluationData,
+      changeSuggestionCounters
+    );
     if (researchPlace) await requestJob(db, 'wording', suggestionId);
 
-    logger.info(`[Suggestion Evaluations API] ${isNew ? 'Created' : 'Updated'} evaluation: ${evaluationId} (diff: pro=${diffs.proDiff}, con=${diffs.conDiff})`);
+    logger.info(`[Suggestion Evaluations API] ${previous === null ? 'Created' : 'Updated'} evaluation: ${evaluationId}`);
 
     return NextResponse.json({
       success: true,
@@ -283,7 +264,7 @@ export async function POST(
 /**
  * DELETE /api/suggestion-evaluations/[suggestionId]
  * Remove user's evaluation from a suggestion.
- * Uses atomic FieldValue.increment to reverse counters and a transaction for consensus.
+ * The vote and the counters change in one transaction.
  */
 export async function DELETE(
   request: NextRequest,
@@ -303,7 +284,6 @@ export async function DELETE(
     const db = getFirestoreAdmin();
     const evaluationId = `${userId}--${suggestionId}`;
 
-    // Read existing evaluation to compute reverse diff
     const evalSnap = await db.collection(Collections.evaluations).doc(evaluationId).get();
     if (!evalSnap.exists) {
       return NextResponse.json(
@@ -318,18 +298,16 @@ export async function DELETE(
       return NextResponse.json({ error: 'This wording was replaced' }, { status: 409 });
     }
 
-    const oldEval = evalSnap.data()?.evaluation || 0;
-
-    // Mark with source before deleting so Firebase function skips the trigger
-    await db.collection(Collections.evaluations).doc(evaluationId).update({ source: 'sign' });
-    await db.collection(Collections.evaluations).doc(evaluationId).delete();
-
-    // Compute reverse diffs (newEval = 0 since we're removing) and atomically update
-    const diffs = computeEvalDiffs(oldEval, 0);
-    await atomicUpdateStatement(db, suggestionId, diffs, false);
+    const removed = await withdrawVote({ db, evaluationId, statementId: suggestionId }, changeSuggestionCounters);
+    if (removed === null) {
+      return NextResponse.json(
+        { error: 'Evaluation not found' },
+        { status: 404 }
+      );
+    }
     if (research.place) await requestJob(db, 'wording', suggestionId);
 
-    logger.info(`[Suggestion Evaluations API] Deleted evaluation: ${evaluationId} (reversed: pro=${diffs.proDiff}, con=${diffs.conDiff})`);
+    logger.info(`[Suggestion Evaluations API] Deleted evaluation: ${evaluationId}`);
 
     return NextResponse.json({ success: true });
   } catch (error) {

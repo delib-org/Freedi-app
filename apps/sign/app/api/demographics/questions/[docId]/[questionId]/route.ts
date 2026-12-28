@@ -70,6 +70,12 @@ export async function PUT(
       );
     }
 
+    // Saving merges into the stored question, so it must be this document's own
+    const stored = (await db.collection(Collections.userDemographicQuestions).doc(questionId).get()).data();
+    if (stored?.statementId !== docId || stored?.scope !== 'sign') {
+      return NextResponse.json({ error: 'Question not found' }, { status: 404 });
+    }
+
     const topParentId = document?.topParentId || docId;
 
     // Update the question

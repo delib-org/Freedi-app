@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
+import { mayReadSpaceAnswers } from '@/lib/auth/documentTarget';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections } from '@freedi/shared-types';
@@ -68,7 +69,10 @@ export async function GET(
     }
 
     // Get questions
-    const questions = await getDemographicQuestions(docId, mode, topParentId);
+    const mayReadSpace = await mayReadSpaceAnswers(db, docId, topParentId, userId);
+    const questions = (await getDemographicQuestions(docId, mode, topParentId)).filter(
+      ({ scope }) => mayReadSpace || scope !== 'group'
+    );
 
     if (questions.length === 0) {
       return NextResponse.json({

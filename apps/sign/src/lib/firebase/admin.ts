@@ -134,6 +134,8 @@ export function getAuthAdmin(): Auth {
 export interface VerifiedUser {
   uid: string;
   email: string | null;
+  /** The provider proved the address is theirs. Email sign-up alone does not. */
+  emailVerified?: boolean;
   displayName: string | null;
   isAnonymous: boolean;
 }
@@ -141,6 +143,7 @@ export interface VerifiedUser {
 interface FirebaseClaims {
   uid: string;
   email?: string;
+  email_verified?: boolean;
   name?: unknown;
   firebase: { sign_in_provider: string };
 }
@@ -149,6 +152,7 @@ function toVerifiedUser(decoded: FirebaseClaims): VerifiedUser {
   return {
     uid: decoded.uid,
     email: decoded.email ?? null,
+    emailVerified: decoded.email_verified === true,
     displayName: typeof decoded.name === 'string' ? decoded.name : null,
     isAnonymous: decoded.firebase.sign_in_provider === 'anonymous',
   };

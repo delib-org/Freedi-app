@@ -6,6 +6,7 @@ import { AdminPermissionLevel } from '@freedi/shared-types';
 
 // Mock dependencies
 jest.mock('@freedi/shared-types', () => ({
+	StatementType: { statement: 'statement', option: 'option', paragraph: 'paragraph' },
 	AdminPermissionLevel: {
 		owner: 'owner',
 		admin: 'admin',
