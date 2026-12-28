@@ -13,6 +13,16 @@ describe('isNoise', () => {
 		expect(isNoise({}, {})).toBe(true);
 	});
 
+	it('drops a style file that is gone since a release (Sentry FREEDI-APP-45)', () => {
+		const gone = new Error('Unable to preload CSS for /assets/mountFeedback-CcOmkfed.css');
+		expect(
+			isNoise(
+				{ exception: { values: [{ type: 'Error', value: gone.message }] } },
+				{ originalException: gone },
+			),
+		).toBe(true);
+	});
+
 	it('keeps a message such as an entry report, and a real error', () => {
 		expect(isNoise({ message: 'class entry ok' }, {})).toBe(false);
 		const bug = new Error('x is not a function');

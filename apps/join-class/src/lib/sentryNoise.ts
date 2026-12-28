@@ -6,11 +6,19 @@ import { isFirestoreInternalCrash, isTransientAuthNetworkError } from '@freedi/s
  *  `vendor-firebase`, which is why this check cannot be copy-pasted. */
 const FIREBASE_CHUNK_NAMES = ['firebase-'] as const;
 
+/** A page opened before a release asks for a file that is gone since. The same failure of a script
+ *  file is dropped by `ignoreErrors` ("Failed to fetch"); the screens offer a refresh. */
+const MISSING_STYLE_FILE = 'Unable to preload CSS';
+
 /** True for an event that is not worth a report: browser storage failures, offline noise, SDK internals, empty events. */
 export function isNoise(event: Event, hint: EventHint): boolean {
 	const error = hint.originalException;
 
 	if (error instanceof Error && error.message?.includes('cancelled')) {
+		return true;
+	}
+
+	if (error instanceof Error && error.message?.startsWith(MISSING_STYLE_FILE)) {
 		return true;
 	}
 

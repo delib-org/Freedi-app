@@ -4,9 +4,17 @@ const plansListen = vi.hoisted(() => vi.fn());
 const lessonsListen = vi.hoisted(() => vi.fn());
 
 const fbSignOut = vi.hoisted(() => vi.fn());
+const authChanges = vi.hoisted(() => ({
+	tell: (_user: { uid: string } | null): void => undefined,
+}));
 
 vi.mock('firebase/auth', () => ({ signOut: fbSignOut }));
-vi.mock('../firebase', () => ({ auth: {} }));
+vi.mock('../firebase', () => ({
+	auth: {},
+	onAuthStateChanged: (_auth: unknown, tell: typeof authChanges.tell) => {
+		authChanges.tell = tell;
+	},
+}));
 vi.mock('mithril', () => ({ default: { redraw: vi.fn() } }));
 vi.mock('../classPlans', () => ({ subscribeToClassPlans: plansListen }));
 vi.mock('../joinSubscriptions', () => ({ subscribeToClassLessons: lessonsListen }));
@@ -19,7 +27,7 @@ vi.mock('../needs/gamePlaces', () => ({
 }));
 
 import { LIBRARY_LINGER_MS, watchLibrary } from '../teacherLibrary';
-import { signOut } from '../user';
+import { initAuth, signOut } from '../user';
 
 const stopPlans = vi.fn();
 const stopLessons = vi.fn();
@@ -92,6 +100,23 @@ describe('the shared teacher library', () => {
 		stop();
 		vi.runAllTimers();
 		expect(stopPlans).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		['signed out', null],
+		['replaced by another', { uid: 'other' }],
+	])('closes both queries when the account is %s in another tab', (_label, next) => {
+		initAuth();
+		authChanges.tell({ uid: 't5' });
+		watchLibrary('t5', vi.fn());
+		authChanges.tell({ uid: 't5' });
+		expect(stopPlans).not.toHaveBeenCalled();
+
+		authChanges.tell(next);
+
+		expect(stopPlans).toHaveBeenCalledTimes(1);
+		expect(stopLessons).toHaveBeenCalledTimes(1);
+		authChanges.tell(null);
 	});
 
 	it('opens fresh queries when the same teacher signs in again', async () => {
