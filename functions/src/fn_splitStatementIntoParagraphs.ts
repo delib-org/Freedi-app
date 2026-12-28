@@ -24,6 +24,9 @@ export async function splitStatementIntoParagraphs(statement: Statement): Promis
 		// paragraph children. Splitting one would visibly delete every line after
 		// the first from the student's screen moments after they submitted it.
 		if (statement.sourceApp === SourceApp.AGORA) return;
+		// Chat messages too: the chat shows `statement` as it was written, so every
+		// line after the first would vanish a moment after sending.
+		if (statement.sourceApp === SourceApp.CHAT) return;
 		// Research Mode arguments and proposals are judged as written; splitting cuts them.
 		if (statement.researchValidity || statement.researchScore) return;
 
