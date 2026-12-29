@@ -7,8 +7,10 @@ service cloud.firestore {
       return request.auth != null;
     }
     
+    // replace() changes every '/', and costs one expression less than split + join:
+    // this runs several times on each write, next to the 1000-expression limit.
     function cleanPath(path) {
-      return path.split('/').join('_');
+      return path.replace('/', '_');
     }
 
     // PRIVATE LEVELS, shared by /statements and the collections tied to a
@@ -51,6 +53,54 @@ service cloud.firestore {
       return !exists(path) ||
              mayWorkInScope(get(path).data.get('accessScope', 'open')) ||
              isSystemAdminUser();
+    }
+
+    // SUSPENDED MEMBERS (the Discussion app, delib-org/discussion). An admin there
+    // suspends a member for a while: they read on, and may delete what they wrote,
+    // but do not write, rate, vote or invite. Discussion's server keeps
+    // `suspendedMembers/{uid}`: `places` is { group or community id: until (ms) },
+    // a community standing for all its groups, and `until` is the last of them. No
+    // browser reads or writes it, and it ends by itself: only the times count.
+    // One document per person, because the statement rules run close to the limits
+    // of 10 reads and 1000 expressions: who was never suspended pays one exists().
+    function suspensionPath() {
+      return /databases/$(database)/documents/suspendedMembers/$(request.auth.uid);
+    }
+    // By the id of what is written to. A statement that is not there yet is made in the same batch,
+    // and is judged on its own create.
+    function notSuspendedOn(id) {
+      return !exists(suspensionPath()) || mayWriteOn(get(suspensionPath()).data, id);
+    }
+    function mayWriteOn(record, id) {
+      return record.until <= request.time.toMillis() || id == 'top' ||
+             !exists(statementPathOf(id)) ||
+             mayWriteThere(record, id, get(statementPathOf(id)).data);
+    }
+    function mayWriteThere(record, id, data) {
+      return record.until <= request.time.toMillis() ||
+             (isOverAt(record, id) &&
+              isOverAt(record, data.get('topParentId', 'top')) &&
+              isOverAt(record, groupPlaceOf(id, data)));
+    }
+    function isOverAt(record, placeId) {
+      return record.places.get(placeId, 0) <= request.time.toMillis();
+    }
+    // The group is the first level below the community, which is the top. Discussion
+    // files a reply to a message with only that message in `parents` (branchParents
+    // there), so the group of a reply is found through the message.
+    function groupPlaceOf(id, data) {
+      let parents = data.get('parents', []);
+      let top = data.get('topParentId', 'top');
+      return parents is list && parents.size() > 0 && !parents.hasAny(['top', top]) &&
+             exists(statementPathOf(data.parentId))
+        ? firstBelowTop(data.parentId, get(statementPathOf(data.parentId)).data)
+        : firstBelowTop(id, data);
+    }
+    function firstBelowTop(id, data) {
+      let top = data.get('topParentId', 'top');
+      let parents = data.get('parents', []);
+      let below = parents is list ? parents.removeAll(['top', top]) : [];
+      return below.size() > 0 ? below[0] : (data.get('parentId', 'top') in ['top', top] ? id : data.parentId);
     }
 
     // join-class: the students of a lesson write nothing while the teacher has
@@ -1678,8 +1728,8 @@ service cloud.firestore {
       // badge on their own option. Legitimate organizer suggestions are
       // created through the `createOrganizerSuggestion` callable, which uses
       // the admin SDK and bypasses rule evaluation entirely.
-      function setsCreatorRoleOnCreate() {
-        return request.resource.data.get('creatorRole', null) != null;
+      function setsCreatorRoleOnCreate(d) {
+        return d.get('creatorRole', null) != null;
       }
       function changesCreatorRole() {
         return resource.data.get('creatorRole', null) !=
@@ -1691,8 +1741,8 @@ service cloud.firestore {
       // SDK). A client must never attach a statement to an organization it
       // does not belong to, nor detach one — both would let it show up in
       // (or vanish from) another consultant's console. No get() needed.
-      function setsOrganizationIdOnCreate() {
-        return request.resource.data.get('organizationId', null) != null;
+      function setsOrganizationIdOnCreate(d) {
+        return d.get('organizationId', null) != null;
       }
       function changesOrganizationId() {
         return resource.data.get('organizationId', null) !=
@@ -1752,8 +1802,8 @@ service cloud.firestore {
       function classReplyServerFields() {
         return ['classReply', 'replyCount', 'lastReplyAt', 'replyPushAt', 'replyPushCount'];
       }
-      function createsClassReplyFields() {
-        return request.resource.data.keys().hasAny(classReplyServerFields());
+      function createsClassReplyFields(d) {
+        return d.keys().hasAny(classReplyServerFields());
       }
       function isClassReply() {
         return resource != null && resource.data.get('classReply', null) != null;
@@ -1769,10 +1819,10 @@ service cloud.firestore {
         return exists(challengePath) &&
                get(challengePath).data.get('statementSettings', {}).get('classRole', '') == 'challenge';
       }
-      function createsClassProposal() {
-        return request.resource.data.get('statementType', '') == 'option' &&
-               request.resource.data.get('parentId', null) != null &&
-               isClassChallenge(request.resource.data.parentId);
+      function createsClassProposal(d) {
+        return d.get('statementType', '') == 'option' &&
+               d.get('parentId', null) != null &&
+               isClassChallenge(d.parentId);
       }
       // Its author is the server's to say too, with or without a marker on it.
       //
@@ -1915,11 +1965,12 @@ service cloud.firestore {
       // [A8, A8b, A8c]. On an update only what changes is judged, so an old
       // longer text does not lock its document.
       function classTextFieldOk(d, field, max) {
-        return d.get(field, null) == null || (d.get(field, null) is string && d.get(field, '').size() <= max);
+        let value = d.get(field, null);
+        return value == null || (value is string && value.size() <= max);
       }
       function classClockOk(d, field) {
-        return d.get(field, null) == null ||
-               (d.get(field, null) is number && d.get(field, 0) <= request.time.toMillis() + 3600000);
+        let value = d.get(field, null);
+        return value == null || (value is number && value <= request.time.toMillis() + 3600000);
       }
       function classCreateShapeOk(d) {
         return !d.keys().hasAny(['joined', 'organizers', 'evidence']) &&
@@ -2047,9 +2098,9 @@ service cloud.firestore {
           ? [data.statementSettings.get('classHome', null), data.statementSettings.get('classLesson', null)]
           : [null, null];
       }
-      function createsClassHomeOrLesson() {
+      function createsClassHomeOrLesson(d) {
         return statementId.matches('^jc(Class|Teacher)_.*') ||
-               classLinkOf(request.resource.data) != [null, null];
+               classLinkOf(d) != [null, null];
       }
       function changesClassHomeOrLesson() {
         return classLinkOf(request.resource.data) != classLinkOf(resource.data);
@@ -2200,10 +2251,17 @@ service cloud.firestore {
       // once and handed down, and the cheap answers come first: an open scope, a
       // role at the private level or a host role at the top, a host role on one
       // of the four levels just above it (rule A), and last a system admin.
+      // A suspended member is stopped here, on the two ways in that a member has. A
+      // host above a private level and a system admin are not asked: Discussion does
+      // not suspend a community's admins, and their way in already takes ten reads.
       function mayCreateInScope(scope) {
-        return scope == 'open' ||
-               (scope != 'quarantined' && createInRestrictedScope(scope)) ||
+        return (scope == 'open' && notSuspendedInCreate()) ||
+               (scope != 'open' && scope != 'quarantined' && createInRestrictedScope(scope)) ||
                isSystemAdmin();
+      }
+      function notSuspendedInCreate() {
+        return !exists(/databases/$(database)/documents/suspendedMembers/$(request.auth.uid)) ||
+               mayWriteOn(get(suspensionPath()).data, request.resource.data.parentId);
       }
       function createInRestrictedScope(scope) {
         return createInLevel(scope, get(statementPathOf(scope)).data);
@@ -2214,8 +2272,8 @@ service cloud.firestore {
       // and a system admin both stay within the ten reads of one write.
       function createInLevel(scope, level) {
         let near = rolesForWriting(scope, level);
-        return level.get('accessScope', '') == 'open' ||
-               mayWorkWithRoles(near) ||
+        return ((level.get('accessScope', '') == 'open' || mayWorkWithRoles(near)) &&
+                notSuspendedInCreate()) ||
                (!('banned' in near) && !('waiting' in near) && isHostJustAbove(scope, level)) ||
                isSystemAdmin();
       }
@@ -2331,6 +2389,16 @@ service cloud.firestore {
         return !changed.hasAny(['membership', 'parentId', 'parents', 'topParentId']) ||
                (placeChangeOk(changed, scope, next) && updateTreeFieldsOk(changed, next));
       }
+      // Where the statement is, and where it moves to: a suspended member could
+      // otherwise write elsewhere and move it in.
+      function notSuspendedInUpdate() {
+        return !exists(suspensionPath()) || mayUpdateThere(get(suspensionPath()).data);
+      }
+      function mayUpdateThere(record) {
+        let next = request.resource.data.get('parentId', 'top');
+        return mayWriteThere(record, statementId, resource.data) &&
+               (next == resource.data.get('parentId', 'top') || mayWriteOn(record, next));
+      }
       function placeChangeOk(changed, scope, next) {
         let movesParent = changed.hasAny(['parentId']);
         return (!changed.hasAny(['membership']) &&
@@ -2396,9 +2464,19 @@ service cloud.firestore {
       // nobody writes an answer as a classmate. A statement with no creator
       // object (Flow writes some) is unaffected. Server writes (Admin SDK) are
       // not judged here.
-      function createsAsSelf() {
-        let c = request.resource.data.get('creator', null);
+      function createsAsSelf(d) {
+        let c = d.get('creator', null);
         return c == null || (c is map && c.get('uid', null) == request.auth.uid);
+      }
+
+      // The document is handed down, not read again in each check: the create rule
+      // runs close to the 1000-expression limit.
+      function createsWhatTheServerSets(d) {
+        return setsCreatorRoleOnCreate(d) ||
+               setsOrganizationIdOnCreate(d) ||
+               createsClassReplyFields(d) ||
+               createsClassProposal(d) ||
+               createsClassHomeOrLesson(d);
       }
 
       // You may only create a statement as yourself. isCreator() cannot be
@@ -2408,18 +2486,13 @@ service cloud.firestore {
       // updates, not creates, so they are unaffected by this pin.
       allow create: if request.auth.uid != null &&
                        statementId != 'quarantined' &&
-                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn', 'researchLink', 'researchPartOf', 'researchCarriedFrom', 'researchIsAnswered', 'researchSupersededBy', 'researchAnswers', 'researchAnswerText', 'researchCurrentWordingId', 'researchEarlierWordings', 'researchFirstDocumentId', 'researchIsDraft']) &&
-                       !setsCreatorRoleOnCreate() &&
-                       !setsOrganizationIdOnCreate() &&
-                       !createsClassReplyFields() &&
-                       !createsClassProposal() &&
-                       !request.resource.data.keys().hasAny(['answerModeration']) &&
-                       !createsClassHomeOrLesson() &&
+                       !request.resource.data.keys().hasAny(['agreementBallot', 'agreementMeta', 'deliberationEnabled', 'researchValidity', 'researchScore', 'researchSourceUrl', 'researchImprovesOn', 'researchLink', 'researchPartOf', 'researchCarriedFrom', 'researchIsAnswered', 'researchSupersededBy', 'researchAnswers', 'researchAnswerText', 'researchCurrentWordingId', 'researchEarlierWordings', 'researchFirstDocumentId', 'researchIsDraft', 'answerModeration']) &&
+                       !createsWhatTheServerSets(request.resource.data) &&
                        createPlaceOk(request.resource.data.get('parentId', 'top')) &&
                        classEnteredByOf(request.resource.data) == null &&
                        classStatementCreateOk() &&
                        request.resource.data.creatorId == request.auth.uid &&
-                       createsAsSelf() &&
+                       createsAsSelf(request.resource.data) &&
                        // A student the teacher removed writes nothing more
                        // into that lesson (see agoraRemovedFrom)
                        (request.resource.data.get('agoraSessionId', null) == null ||
@@ -2461,6 +2534,7 @@ service cloud.firestore {
                        !changesOrganizationId() &&
                        !changesAccessScope() &&
                        updatePlaceOk() &&
+                       notSuspendedInUpdate() &&
                        !isClassReply() &&
                        !changesClassReplyFields() &&
                        !rewordsClassProposal() &&
@@ -2682,6 +2756,7 @@ service cloud.firestore {
       allow create: if request.auth != null &&
                        request.resource.data.keys().hasOnly(['statementId', 'pathname', 'lastUpdate', 'number']) &&
                        request.resource.data.statementId is string &&
+                       notSuspendedOn(request.resource.data.statementId) &&
                        request.resource.data.pathname is string &&
                        request.resource.data.pathname.matches('^/[^/\\\\].*') &&
                        request.resource.data.lastUpdate is number &&
@@ -3550,6 +3625,7 @@ service cloud.firestore {
       }
       allow create: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater() &&
                        mayActOnStatement(request.resource.data.statementId) &&
+                       notSuspendedOn(request.resource.data.statementId) &&
                        classRatingOk(request.resource.data.statementId);
 
       // On update both sides must be the caller: the existing document to stop
@@ -3559,6 +3635,7 @@ service cloud.firestore {
       // proposal after the fact.
       allow update: if hasEvaluationShape() && isOwnEvaluation() && notRemovedAgoraRater()
                     && mayActOnStatement(request.resource.data.statementId)
+                    && notSuspendedOn(request.resource.data.statementId)
                     && classRatingOk(request.resource.data.statementId)
                     && resource.data.evaluatorId == request.auth.uid
                     && request.resource.data.statementId == resource.data.statementId
@@ -3759,6 +3836,7 @@ service cloud.firestore {
       // A vote on a question inside a private level needs a way into that level.
       allow create, update: if request.auth.uid != null &&
                                mayActOnStatement(request.resource.data.parentId) &&
+                               notSuspendedOn(request.resource.data.parentId) &&
                                agreementBallotOpen(request.resource.data.parentId, request.resource.data.statementId) &&
                                notRemovedAgoraVoter(request.resource.data.parentId) &&
                                classBallotOpen(request.resource.data.parentId, request.resource.data.statementId) &&
