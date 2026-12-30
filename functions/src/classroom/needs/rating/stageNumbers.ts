@@ -48,6 +48,11 @@ export async function ratingStage(
 			.filter(({ uid }) => seats.has(uid))
 			.filter(({ cards, ratings = {} }) => finishedFirstSet(cards, ratings, round) === true)
 			.map(({ uid }) => uid),
+		startedUids: docs
+			.filter(({ cards, ratings = {} }) =>
+				cards.some((card) => card.round === round && card.key in ratings),
+			)
+			.map(({ uid }) => uid),
 		fewestRatings: counts.length > 0 ? Math.min(...counts.map(({ n }) => n)) : 0,
 		ratingsByTable: Object.fromEntries(counts.map(({ tableId, n }) => [tableId, n])),
 		sameFace: docs.filter(({ ratings = {} }) =>

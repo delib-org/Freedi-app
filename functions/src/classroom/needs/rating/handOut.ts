@@ -229,3 +229,84 @@ export async function refreshHands(
 	}
 	await write.commit();
 }
+
+export interface TextsMoved {
+	/** 1: the first rating part; 2: rating again. */
+	round: number;
+	now: number;
+}
+
+/**
+ * The teacher let a text in, or sent one back, while the class rates. Every hand loses what is
+ * no longer in play. A new text goes to whoever held the group's earlier one, and, when the
+ * group had none, to whoever has room in their hand; the others may ask for more (`left`).
+ * Each hand is changed under its own lock: the students are rating at this very moment.
+ */
+export async function letTextsIn(
+	firestore: Firestore,
+	game: ClassNeedsGame,
+	{ round, now }: TextsMoved,
+): Promise<void> {
+	const { mainId } = game;
+	const before = await readPool(firestore, mainId);
+	const [pool, docs, tables] = await Promise.all([
+		syncPool(firestore, game, now),
+		readRatings(firestore, mainId),
+		tablesOf(firestore, mainId),
+	]);
+	const active = activeOf(pool);
+	const wasActive = new Set(activeOf(before).map(({ key }) => key));
+	const fresh = active.filter(({ key }) => !wasActive.has(key));
+	const hadOne = new Set(before.proposals.map(({ tableId }) => tableId));
+	const groupOfKey = new Map(pool.proposals.map(({ key, tableId }) => [key, tableId]));
+	const seats = seatsOf(tables);
+	const batchSize = rateBatchOf(game.plan.rules);
+	const load: Record<string, number> = {};
+
+	const added = await Promise.all(
+		docs.map(({ uid }) => {
+			const ref = ratingsRef(firestore, mainId, uid);
+
+			return firestore.runTransaction(async (tx): Promise<string[]> => {
+				const doc = (await tx.get(ref)).data() as ClassProposalRatings;
+				const tableId = seats.get(uid);
+				const kept = keptCards(doc, active, tableId, { round, at: now });
+				const seen = seenBy(doc, kept);
+				const held = new Set(doc.cards.map(({ key }) => groupOfKey.get(key)));
+				const open = kept.filter((card) => !isRated(doc, card)).length;
+				const set = open > 0 ? lastSetOf(doc.cards) : lastSetOf(doc.cards) + 1;
+				let room = batchSize - open;
+				const hand: RatingCard[] = [];
+				for (const entry of fresh) {
+					if (entry.tableId === tableId || seen.has(entry.key)) continue;
+					const takes = held.has(entry.tableId) || (!hadOne.has(entry.tableId) && room > 0);
+					if (!takes) continue;
+					room--;
+					hand.push(cardOf(entry, { round, set, at: now }));
+				}
+				const cards = [...kept, ...hand];
+				const inHand = seenBy(doc, cards);
+				const left = active.filter(
+					(entry) => entry.tableId !== tableId && !inHand.has(entry.key),
+				).length;
+				const isSame =
+					left === doc.left &&
+					cards.length === doc.cards.length &&
+					cards.every((card, i) => card === doc.cards[i]);
+				if (!isSame) tx.update(ref, { cards, left, updatedAt: now });
+
+				return hand.map(({ key }) => key);
+			});
+		}),
+	);
+	for (const key of added.flat()) load[key] = (load[key] ?? 0) + 1;
+	if (Object.keys(load).length === 0) return;
+	await countsRef(firestore, mainId).set(
+		{
+			load: Object.fromEntries(
+				Object.entries(load).map(([key, n]) => [key, FieldValue.increment(n)]),
+			),
+		},
+		{ merge: true },
+	);
+}

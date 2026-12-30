@@ -5,6 +5,7 @@ import { logError } from '../../../utils/errorHandling';
 import { checkEntry } from '../ai/entryCheck';
 import type { EntryState } from '../ai/entryCheck';
 import { proposalRef, readProposals } from './proposalStore';
+import { teacherChecks } from './teacherCheck';
 
 /**
  * The entry check of what a group sent, kept on its proposal (games that rate only). One answer
@@ -21,7 +22,11 @@ async function ask(game: ClassNeedsGame, proposal: ClassGroupProposal): Promise<
 	// Only words can lack a step: amounts are a step by themselves.
 	if (body?.form !== 'text') return PROPOSAL_ENTRY.ok;
 
-	return checkEntry({ question: game.question, text: body.text });
+	return checkEntry({
+		question: game.question,
+		text: body.text,
+		marksForTeacher: teacherChecks(game),
+	});
 }
 
 /**

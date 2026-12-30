@@ -4,12 +4,14 @@ import {
 	NEEDS_REFUSAL,
 	RATING_ROUND,
 } from '@freedi/shared-types';
-import type { ClassNeedsGame } from '@freedi/shared-types';
+import type { ClassGroupProposal, ClassNeedsGame } from '@freedi/shared-types';
 import { needsGameRef } from '../engine/gameRef';
+import { partAt } from '../engine/partAt';
 import { countPoints } from '../pick/needChoices';
 import { enterFinals } from '../proposals/entry';
 import { draftToTake, takeDrafts } from '../proposals/finals';
 import { isInPlay, readProposals } from '../proposals/proposalStore';
+import { teacherChecks } from '../proposals/teacherCheck';
 import { dealRatingSets } from '../rating/handOut';
 import { buildMarks } from '../rating/marks';
 import { freezesNeeds, needsClassNeeds } from './needsPick';
@@ -23,27 +25,40 @@ import type { StepContext, StepHandler, WorkOutcome } from './stepHandler';
  */
 
 /**
- * The texts as they stand, each with its entry check, then a set for every student. The points
- * are counted once more first: a latecomer picked after the class did.
+ * What each group has when the time is over: the points are counted once more (a latecomer
+ * picked after the class did), drafts are taken and every text gets its entry check.
  */
-async function handOut(ctx: StepContext, round: number): Promise<WorkOutcome> {
+async function collect(ctx: StepContext, withPoints: boolean): Promise<void> {
 	const { firestore, mainId, now } = ctx;
-	if (round === RATING_ROUND.first) await countPoints(ctx);
+	if (withPoints) await countPoints(ctx);
 	const game = (await needsGameRef(firestore, mainId).get()).data() as ClassNeedsGame;
 	// What is on a group's screen when its time ends is its proposal, also when it sent before.
 	await takeDrafts(firestore, game, now);
 	await enterFinals(firestore, game, now);
+}
+
+/** A set for every student. In a game with the teacher's check, of what she let through only. */
+async function handOut(ctx: StepContext, round: number): Promise<WorkOutcome> {
+	const { firestore, mainId, now } = ctx;
+	const game = (await needsGameRef(firestore, mainId).get()).data() as ClassNeedsGame;
 
 	return (await dealRatingSets(firestore, { game, round, now })) ? undefined : GAVE_UP;
 }
+
+/** Games started before the teacher's check have no part of its own for collecting. */
+const gathers = (game: ClassNeedsGame): boolean =>
+	partAt(game).step.parts.some(({ key }) => key === NEEDS_PART.gather);
 
 export const rate: StepHandler = {
 	async refusal(ctx) {
 		const refused = await needsClassNeeds(ctx);
 		if (refused) return refused;
 		const proposals = await readProposals(ctx.firestore, ctx.mainId);
+		// With her check she decides on every sent text, also one the entry check returned.
+		const isComing = (proposal: ClassGroupProposal): boolean =>
+			teacherChecks(ctx.game) ? !proposal.hiddenAt && Boolean(proposal.sent) : isInPlay(proposal);
 		const coming = proposals.filter(
-			(proposal) => isInPlay(proposal) || (!proposal.hiddenAt && draftToTake(ctx.game, proposal)),
+			(proposal) => isComing(proposal) || (!proposal.hiddenAt && draftToTake(ctx.game, proposal)),
 		);
 
 		return coming.length < MIN_PROPOSALS_TO_RATE ? NEEDS_REFUSAL.tooFewProposals : null;
@@ -53,13 +68,18 @@ export const rate: StepHandler = {
 
 	worksDuring: [NEEDS_PART.improve, NEEDS_PART.rateAgain],
 
-	// Lane 3: `gather` takes over the points, drafts and finals from `handOut`; until then it has
-	// nothing to do and ends at once, and `teacherRead` waits for the teacher's press alone.
+	// `teacherRead` has no work: it waits for the teacher's press alone.
 	async work(ctx, partKey) {
-		if (partKey === NEEDS_PART.dealing) return handOut(ctx, RATING_ROUND.first);
+		if (partKey === NEEDS_PART.gather) return collect(ctx, true);
+		if (partKey === NEEDS_PART.dealing) {
+			if (!gathers(ctx.game)) await collect(ctx, true);
+
+			return handOut(ctx, RATING_ROUND.first);
+		}
 		if (partKey === NEEDS_PART.improve) return buildMarks(ctx.firestore, ctx.game, ctx.now);
 		if (partKey === NEEDS_PART.rateAgain) {
 			// A class with too little to rate goes on with what it has: the clock is running.
+			await collect(ctx, false);
 			await handOut(ctx, RATING_ROUND.again);
 		}
 

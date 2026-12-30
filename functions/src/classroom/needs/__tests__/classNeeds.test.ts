@@ -441,6 +441,7 @@ describe('the pick', () => {
 			picking: 2,
 			picked: 1,
 			pickedUids: ['u1'],
+			pickingUids: ['u1', 'u2'],
 		});
 		await world.go('groupProposal');
 		expect(world.at()).toBe('groupProposal.round');

@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_REFUSAL } from '@freedi/shared-types';
+import { NEEDS_REFUSAL, isReturned } from '@freedi/shared-types';
 import type {
 	ClassGroupProposal,
 	ClassNeedsGame,
@@ -17,7 +17,7 @@ import { enterSent } from '../proposals/entry';
 import { coverageOfSent, proposalRef, writeSent } from '../proposals/proposalStore';
 import { proposalFormOf } from '../seams/resolve';
 import { readGame } from '../seats/seatStore';
-import { gameOfMember, whyNotWriting } from './groupAtWork';
+import { gameOfMember, isTeacherReading, whyNotWriting } from './groupAtWork';
 import type { GroupPress } from './groupAtWork';
 
 /**
@@ -104,7 +104,11 @@ export async function sendProposal(
 		// The class may have moved on during the language check.
 		const late = whyNotWriting(latest);
 		if (late) return { ok: false, reason: late };
-		writeSent(tx, firestore, latest, snap.data() as ClassGroupProposal | undefined, {
+		const proposal = snap.data() as ClassGroupProposal | undefined;
+		if (isTeacherReading(latest) && !(proposal && isReturned(proposal))) {
+			return { ok: false, reason: NEEDS_REFUSAL.notNow };
+		}
+		writeSent(tx, firestore, latest, proposal, {
 			tableId,
 			body,
 			sentBy: uid,

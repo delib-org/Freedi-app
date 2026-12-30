@@ -9,20 +9,21 @@ import { readFinals } from '../compare/dealStore';
 import { countPoints } from '../pick/needChoices';
 import { checkFinals } from '../proposals/finals';
 import { isInPlay, readProposals } from '../proposals/proposalStore';
+import { isLetIn } from '../proposals/teacherCheck';
 import { readRatings } from '../rating/ratingStore';
 import { writeResults } from '../results/writeResults';
 import { freezesNeeds, needsClassNeeds } from './needsPick';
 import type { StepContext, StepHandler } from './stepHandler';
 
 /** A game that rates: too few proposals to rate, or at least one face given. */
-async function wasRated({ firestore, mainId }: StepContext): Promise<boolean> {
+async function wasRated({ firestore, mainId, game }: StepContext): Promise<boolean> {
 	const [proposals, ratings] = await Promise.all([
 		readProposals(firestore, mainId),
 		readRatings(firestore, mainId),
 	]);
 
 	return (
-		proposals.filter(isInPlay).length < MIN_PROPOSALS_TO_RATE ||
+		proposals.filter((proposal) => isLetIn(game, proposal)).length < MIN_PROPOSALS_TO_RATE ||
 		ratings.some(({ ratings: faces = {} }) => Object.keys(faces).length > 0)
 	);
 }
