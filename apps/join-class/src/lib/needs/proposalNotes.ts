@@ -66,9 +66,15 @@ export function noteKeys({ unsent, notYet, latest }: ProposalNotes): string[] {
 	];
 }
 
-/** The class does not rate this group's text now: never sent, returned, or hidden by the teacher. */
-export function isOutOfRating(proposal: ClassGroupProposal | null | undefined): boolean {
-	if (!proposal?.sent) return true;
+/**
+ * The class does not rate this group's text now: never sent, returned, hidden by the teacher,
+ * or (`teacherCheck`) none of its texts was let through by her.
+ */
+export function isOutOfRating(
+	proposal: ClassGroupProposal | null | undefined,
+	teacherCheck = false,
+): boolean {
+	if (!proposal?.sent || (teacherCheck && !proposal.approved)) return true;
 
 	return proposal.hiddenAt !== undefined || isReturned(proposal);
 }
@@ -100,11 +106,15 @@ export interface ClassMarks {
  */
 export function classMarks(
 	proposal: ClassGroupProposal | null | undefined,
-	game: Pick<ClassNeedsGame, 'needs' | 'enteredAt'>,
+	game: Pick<ClassNeedsGame, 'needs' | 'enteredAt'> & Partial<Pick<ClassNeedsGame, 'plan'>>,
 ): ClassMarks | null {
 	const { marks } = proposal ?? {};
 	const isFresh = marks !== undefined && marks.builtAt >= (game.enteredAt ?? 0);
-	if (!isFresh) return isOutOfRating(proposal) ? null : { pending: true, rows: [] };
+	if (!isFresh) {
+		const isOut = isOutOfRating(proposal, game.plan?.rules.teacherCheck);
+
+		return isOut ? null : { pending: true, rows: [] };
+	}
 	const rows = game.needs
 		.map((need) => ({ need, students: marks.counts[need.needId] ?? 0 }))
 		.filter(({ students }) => students > 0)

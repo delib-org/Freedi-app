@@ -19,6 +19,7 @@ import { partAt } from '@/lib/needs/gameState';
 import { myPicks, watchGroupProposal, watchMyChoice, watchMyRatings } from '@/lib/needs/myDocs';
 import type { Mine } from '@/lib/needs/myDocs';
 import { isOutOfRating } from '@/lib/needs/proposalNotes';
+import { newVersionWaits, teacherChecks } from '@/lib/needs/teacherCheck';
 import { createRatingSaver } from '@/lib/needs/ratingSaver';
 import type { RatingSaver } from '@/lib/needs/ratingSaver';
 import {
@@ -214,9 +215,13 @@ function dealing(game: ClassNeedsGame): m.Children {
 	]);
 }
 
-function oursOut(state: RateState): m.Children {
-	if (!state.ours || state.ours.value === undefined || !isOutOfRating(state.ours.value))
-		return null;
+function oursOut(state: RateState, game: ClassNeedsGame): m.Children {
+	const ours = state.ours?.value;
+	if (ours === undefined) return null;
+	if (newVersionWaits(ours, game)) {
+		return m('p.needs-panel', { 'data-testid': 'rate-new-waits' }, t('needs.check.new_waits'));
+	}
+	if (!isOutOfRating(ours, teacherChecks(game))) return null;
 
 	return m('p.needs-panel', { 'data-testid': 'rate-ours-out' }, t('needs.rate.ours_out'));
 }
@@ -298,7 +303,7 @@ export const RateList: m.Component<NeedsStepAttrs, RateState> = {
 
 		return m(NeedsFrame, { game, instruction, action: footer(state, game, hand) }, [
 			partMarker(partAt(game)?.key, RATE_IMPROVE_RATE),
-			oursOut(state),
+			oursOut(state, game),
 			myNeeds(state, game),
 			cards.length > 0
 				? m('p.needs-lead', { 'data-testid': 'rate-lead' }, t('needs.rate.question'))

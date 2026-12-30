@@ -5,6 +5,7 @@ import '@/styles/needs/groups.scss';
 import { classState } from '@/lib/classroom/classState';
 import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
 import { groupName, membersOf, showsGroupNumber } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
@@ -92,11 +93,16 @@ function memberRow(member: GroupMember, table: ClassTable, game: ClassNeedsGame)
 }
 
 /** The text itself is on "what they wrote": the class may see this sheet. */
-export function hideButton({ mainId }: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
+export function hideButton(game: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
+	const { mainId } = game;
 	const proposal = proposalOf(tableId);
 	if (!proposal?.sent) return null;
-	// The teacher's word beats the entry check's: a returned text is put back the same way.
-	const isHidden = proposal.hiddenAt !== undefined || isReturned(proposal);
+	const checks = teacherChecks(game);
+	const back = isReturned(proposal);
+	// Without her check, "show" also beats the entry check's answer. With it, "show" only
+	// un-hides, so a returned text is not offered as that: she approves it on her private page.
+	if (checks && back && proposal.hiddenAt !== undefined) return null;
+	const isHidden = proposal.hiddenAt !== undefined || (!checks && back);
 
 	return m(
 		'button.needs-button',

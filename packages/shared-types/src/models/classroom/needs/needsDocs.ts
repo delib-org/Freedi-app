@@ -1,5 +1,10 @@
 import { InferOutput, array, boolean, number, object, optional, record, string } from 'valibot';
-import { ProposalBodySchema } from './proposalBody';
+import {
+	ProposalBodySchema,
+	comparableBody,
+	textToModerate,
+	type ProposalBody,
+} from './proposalBody';
 
 /**
  * Needs game: the small operational docs next to the game doc (architecture 2.2-2.5).
@@ -95,6 +100,9 @@ export const ProposalApprovalSchema = object({
 });
 export type ProposalApproval = InferOutput<typeof ProposalApprovalSchema>;
 
+/** 'teacherCheck' games: an improved text approved with less than this left of rating again is too late. */
+export const APPROVE_CUTOFF_MS = 60_000;
+
 /** What the class marked as missing in a group's proposal: per need, how many students. No names. */
 export const ProposalMarksSchema = object({
 	/** The text the marks are about. */
@@ -133,6 +141,8 @@ export const ClassGroupProposalSchema = object({
 	/** Games that rate: the entry check of the sent text. */
 	entry: optional(ProposalEntrySchema),
 	approved: optional(ProposalApprovalSchema),
+	/** 'teacherCheck' games: `returnKey` of the texts she sent back, oldest first. */
+	returnedKeys: optional(array(string())),
 	/** Games that rate: what the class marked, built when the improve part opens. */
 	marks: optional(ProposalMarksSchema),
 	/** Games that rate: the draft differed from what was sent when time ended, and could not be taken. */
@@ -140,9 +150,40 @@ export const ClassGroupProposalSchema = object({
 });
 export type ClassGroupProposal = InferOutput<typeof ClassGroupProposalSchema>;
 
-/** "Not a proposal yet": the entry check returned the text that is sent now. */
-export function isReturned({ sent, entry }: Pick<ClassGroupProposal, 'sent' | 'entry'>): boolean {
-	return sent !== undefined && entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.returned;
+/** How many texts she sent back a proposal remembers. */
+export const RETURNED_KEPT = 10;
+
+/** A text without what a group could change to get it in again: spaces, punctuation, case. */
+export function returnKey(body: ProposalBody): string {
+	const bare = textToModerate(body)
+		.normalize('NFKC')
+		.toLowerCase()
+		.replace(/[\s\p{P}\p{Z}\p{C}]+/gu, '');
+
+	return body.form === 'text' && bare !== '' ? bare : comparableBody(body);
+}
+
+/**
+ * She sent a text of this group back before: every later text of theirs waits for her own
+ * approval, a reworded one too, and no press for many lets it in.
+ */
+export const wasSentBack = ({ returnedKeys }: Pick<ClassGroupProposal, 'returnedKeys'>): boolean =>
+	returnedKeys !== undefined && returnedKeys.length > 0;
+
+/**
+ * "Not a proposal yet": the text that is sent now was returned by the entry check, or it is one
+ * she sent back before and has not approved since.
+ */
+export function isReturned({
+	sent,
+	entry,
+	approved,
+	returnedKeys,
+}: Pick<ClassGroupProposal, 'sent' | 'entry' | 'approved' | 'returnedKeys'>): boolean {
+	if (sent === undefined) return false;
+	if (entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.returned) return true;
+
+	return approved?.hash !== sent.hash && returnedKeys?.includes(returnKey(sent.body)) === true;
 }
 
 /**

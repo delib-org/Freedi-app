@@ -154,6 +154,8 @@ export interface ClassNeedsStageResponse {
 	pickedUids?: string[];
 	/** Students whose picks count, full or not. */
 	picking: number;
+	/** At the pick: who they are, so her private page can name who has not started. */
+	pickingUids?: string[];
 	/**
 	 * At the comparison: students who have proposals to compare, and those who filled every need.
 	 * `waitingUids`: who has proposals and has not filled them all yet. Never what anyone placed.
@@ -174,6 +176,8 @@ export interface ClassNeedsRatingStage {
 	studentUids: string[];
 	/** Who finished their first set of this round. */
 	doneUids: string[];
+	/** Who gave at least one face in this round. */
+	startedUids?: string[];
 	/** The fewest ratings any proposal in play has. */
 	fewestRatings: number;
 	/** tableId -> ratings of the group's current text. Only proposals in play. */

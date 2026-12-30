@@ -343,4 +343,68 @@ describe('join-class needs game rules', () => {
 		await denied(updateDoc(doc(as(S3), 'classTables', TABLE), { memberUids: [S1, S2, S3] }));
 		await denied(updateDoc(doc(as(S1), 'classTables', TABLE), { groupCode: '0000' }));
 	});
+
+	const readingGame = (partIndex) =>
+		setGame({
+			plan: {
+				steps: [
+					{ type: 'needsPick' },
+					{ type: 'rate', parts: [{ key: 'gather' }, { key: 'teacherRead' }, { key: 'dealing' }] },
+				],
+			},
+			stepIndex: 1,
+			partIndex,
+		});
+
+	it("the teacher's check: a returned group drafts while she reads, and no other group reads the text", async () => {
+		await readingGame(0);
+		await denied(updateDoc(proposal(S1), draft(S1)));
+		await readingGame(1);
+		await assertSucceeds(updateDoc(proposal(S1), draft(S1)));
+		await denied(updateDoc(proposal(S1), { approved: { hash: 'h', at: T0, by: 'teacher' } }));
+		await denied(updateDoc(proposal(S1), draft(S1, 'ok', { sent: { hash: 'h' } })));
+		for (const uid of [S3, OUTSIDER, BANNED]) await denied(getDoc(proposal(uid)));
+		await readingGame(2);
+		await denied(updateDoc(proposal(S1), draft(S1)));
+	});
+
+	const markOf = (uid, owner = uid) => doc(as(uid), 'classAwayMarks', ownId(owner));
+	const mark = (uid, extra = {}) => ({ mainId: MAIN, uid, updatedAt: T0, ...extra });
+	const marksOf = (uid) =>
+		getDocs(query(collection(as(uid), 'classAwayMarks'), where('mainId', '==', MAIN)));
+
+	it('away marks: a member writes only their own, and only the teacher reads them', async () => {
+		await assertSucceeds(setDoc(markOf(S1), mark(S1, { awayAt: T0 })));
+		await assertSucceeds(setDoc(markOf(S1), mark(S1)));
+		await assertSucceeds(setDoc(markOf(S3), mark(S3)));
+		await assertSucceeds(getDoc(markOf(TEACHER, S1)));
+		// One who never left has no doc: her get answers "missing".
+		await assertSucceeds(getDoc(markOf(TEACHER, S2)));
+		await assertSucceeds(marksOf(TEACHER));
+		for (const uid of [S1, S2, S3, BANNED, OUTSIDER]) {
+			await denied(getDoc(markOf(uid, S1)));
+			await denied(marksOf(uid));
+		}
+		await denied(getDocs(collection(as(TEACHER), 'classAwayMarks')));
+		await denied(deleteDoc(markOf(S1)));
+		await denied(deleteDoc(markOf(TEACHER, S1)));
+	});
+
+	it("away marks: not another's, not another shape, not outside a running lesson's game", async () => {
+		await denied(setDoc(markOf(S2, S1), mark(S1)));
+		await denied(setDoc(markOf(S2, S1), mark(S2)));
+		await denied(setDoc(markOf(TEACHER, S1), mark(S1)));
+		await denied(setDoc(markOf(S1), mark(S1, { note: 'x' })));
+		await denied(setDoc(markOf(S1), mark(S1, { awayAt: 'now' })));
+		await denied(setDoc(markOf(S1), mark(S1, { updatedAt: 'now' })));
+		await denied(setDoc(markOf(S1), { mainId: MAIN, uid: S1 }));
+		await denied(setDoc(markOf(S1), mark(S1, { mainId: 'other' })));
+		await denied(setDoc(markOf(OUTSIDER), mark(OUTSIDER)));
+		await denied(setDoc(markOf(BANNED), mark(BANNED)));
+		await denied(
+			setDoc(doc(as(S1), 'classAwayMarks', `nogame--${S1}`), mark(S1, { mainId: 'nogame' })),
+		);
+		await setStatus('ended');
+		await denied(setDoc(markOf(S1), mark(S1)));
+	});
 });

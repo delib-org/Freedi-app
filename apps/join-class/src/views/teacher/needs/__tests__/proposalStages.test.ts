@@ -10,6 +10,10 @@ import type {
 } from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/needs/awayMarks', () => ({
+	awayMarks: { all: null },
+	watchAwayMarks: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));

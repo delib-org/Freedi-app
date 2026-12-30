@@ -224,6 +224,13 @@ const words: Record<string, string> = {
 	'needs.check.approve': 'Goedkeuren',
 	'needs.check.approve_all': 'Alles goedkeuren',
 	'needs.check.return': 'Terugsturen naar de groep',
+	'needs.check.state_passed': 'Door de controle',
+	'needs.check.state_approved': 'Goedgekeurd',
+	'needs.check.state_returned': 'Teruggestuurd naar de groep',
+	'needs.check.state_unchecked': 'Niet gecontroleerd. Lees het zelf',
+	'needs.people.name_taken': 'Er is al iemand met deze naam in de les',
+	'needs.people.no_match':
+		'Het is niet duidelijk wie er het eerst was, dus ze zijn niet samengevoegd',
 	'needs.private.on_phone': 'Openen op mijn telefoon',
 	'needs.private.approach': 'Even langsgaan',
 	'needs.mark.away': 'Telefoon is niet bij het spel',

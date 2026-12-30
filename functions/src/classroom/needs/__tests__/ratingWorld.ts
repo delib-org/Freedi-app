@@ -5,7 +5,7 @@ import type {
 	RatingCard,
 } from '@freedi/shared-types';
 import { callLLM } from '../../../config/openai-chat';
-import { ENTRY_SYSTEM_PROMPT } from '../ai/entryPrompt';
+import { ENTRY_MARK_SYSTEM_PROMPT, ENTRY_SYSTEM_PROMPT } from '../ai/entryPrompt';
 import { GroupsWorld, membersOf, tableOf } from './groupsWorld';
 import { MAIN, T0 } from './needsWorld';
 
@@ -17,13 +17,15 @@ export const READ = 60_000;
 const COVERS_FIRST = JSON.stringify({ n1: true, n2: false, n3: false, n4: false });
 
 /** The model answers two questions here: the entry check, and which needs a text answers. */
-export function modelSays(hasStep: (text: string) => boolean | 'broken'): void {
+export function modelSays(hasStep: (text: string) => boolean | 'broken' | 'look'): void {
 	jest.mocked(callLLM).mockImplementation(async ({ system, user }) => {
-		if (system !== ENTRY_SYSTEM_PROMPT) return COVERS_FIRST;
+		const marks = system === ENTRY_MARK_SYSTEM_PROMPT;
+		if (!marks && system !== ENTRY_SYSTEM_PROMPT) return COVERS_FIRST;
 		const answer = hasStep((JSON.parse(user) as { text: string }).text);
 		if (answer === 'broken') throw new Error('model is down');
+		if (!marks) return JSON.stringify({ step: answer !== false });
 
-		return JSON.stringify({ step: answer });
+		return JSON.stringify({ mark: answer === 'look' ? 'look' : answer ? 'ok' : 'no-step' });
 	});
 }
 
@@ -45,7 +47,7 @@ export class RatingWorld extends GroupsWorld {
 	/** Going to the rating, her press also lets the proposals through the check, as she must. */
 	override async go(stepKey: string, now = T0) {
 		const moved = await super.go(stepKey, now);
-		if (moved.ok && this.at() === 'rate.teacherRead') await this.openPart(now);
+		if (moved.ok && this.at() === 'rate.teacherRead') await this.press(now);
 
 		return moved;
 	}
@@ -106,7 +108,28 @@ export class RatingWorld extends GroupsWorld {
 		for (let n = 1; n <= this.groupCount; n++) await this.allRate(n, value(n), now);
 	}
 
-	openPart(now = T0 + READ) {
-		return this.teacher({ action: 'openPart', expectedSeq: this.game().seq }, now);
+	/** The bar's press: what passed the check is approved, and the rating opens. */
+	press(now = T0) {
+		return this.teacher({ action: 'approveProposals', passed: true }, now);
+	}
+
+	/** She approves group n's text as she reads it now. */
+	approves(n: number, now = T0) {
+		const items = [{ tableId: tableOf(n), hash: this.proposal(n)?.sent?.hash ?? '' }];
+
+		return this.teacher({ action: 'approveProposals', items }, now);
+	}
+
+	/**
+	 * Out of the improve part she also lets the new versions in: what was sent, and, once the
+	 * next part took them, the texts left on the groups' screens.
+	 */
+	async openPart(now = T0 + READ) {
+		const improving = this.at() === 'rate.improve';
+		if (improving) await this.press(now);
+		const moved = await this.teacher({ action: 'openPart', expectedSeq: this.game().seq }, now);
+		if (improving && this.at() === 'rate.rateAgain') await this.press(now);
+
+		return moved;
 	}
 }

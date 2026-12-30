@@ -33,6 +33,8 @@ function asResults(
 	const { proposals, outcome, winnerIds, leadingIds, goal, minRatings } = counted;
 	const onTop = [...winnerIds, ...leadingIds];
 
+	const ratedOf = new Map(active.map(({ tableId, body }) => [tableId, body]));
+
 	return {
 		basis: RESULTS_BASIS.consensus,
 		order: proposals
@@ -44,7 +46,13 @@ function asResults(
 			.map(({ tableId, body }) => ({ tableId, body })),
 		champions: {},
 		goal: { share: goal.score, best: goal.best ?? 0, reached: goal.reached },
-		consensus: { outcome, leadingIds, proposals, minRatings, students },
+		consensus: {
+			outcome,
+			leadingIds,
+			proposals: proposals.map((one) => ({ ...one, body: ratedOf.get(one.tableId) })),
+			minRatings,
+			students,
+		},
 		computedAt: now,
 		needsVersion,
 	};

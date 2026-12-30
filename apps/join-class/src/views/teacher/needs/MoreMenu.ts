@@ -9,6 +9,7 @@ import {
 } from '@/lib/fullscreen';
 import { t } from '@/lib/i18n';
 import { needsStore } from '@/lib/needs/gameListeners';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
 import { askConfirm } from '../ConfirmDialog';
 import { icon } from '../ConsoleIcon';
 import { changeLessonStatus } from '../consoleActions';
@@ -16,6 +17,7 @@ import { Disclosure } from '../Disclosure';
 import { ClassLanguage } from './ClassLanguage';
 import { seatAgain } from './gameActions';
 import { mixAgain } from './needsActions';
+import { PhoneQrSheet } from './PhoneQr';
 
 /** What the teacher needs now and then: the large code, full screen, pausing and ending the game. */
 
@@ -53,7 +55,7 @@ function askToSeatAgain(mainId: string): void {
 }
 
 /** The page has names on it, and the class may be looking at this screen. */
-function askToShowTexts(mainId: string): void {
+export function askToShowTexts(mainId: string): void {
 	askConfirm({
 		title: t('console.texts'),
 		body: t('needs.texts.warning'),
@@ -77,8 +79,17 @@ function toggleFullscreen(): void {
 	void (isFullscreen() ? exitFullscreen() : enterFullscreen());
 }
 
-export const MoreMenu: m.Component<MoreMenuAttrs> = {
-	view({ attrs: { mainId, status, language, onShowQr, canSeatAgain, canMixAgain } }) {
+interface MoreMenuState {
+	/** The code that opens the private page on her phone is open. */
+	phoneQr: boolean;
+}
+
+export const MoreMenu: m.Component<MoreMenuAttrs, MoreMenuState> = {
+	oninit({ state }) {
+		state.phoneQr = false;
+	},
+	view({ attrs: { mainId, status, language, onShowQr, canSeatAgain, canMixAgain }, state }) {
+		const checks = needsStore.game !== null && teacherChecks(needsStore.game);
 		const paused = status === 'paused';
 		const ended = status === 'ended';
 		const item = (label: string, run: () => void, close: () => void): m.Vnode =>
@@ -109,6 +120,9 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 						: null,
 					canMixAgain ? item(t('needs.mix.again'), () => askToMixAgain(mainId), close) : null,
 					item(t('console.texts'), () => askToShowTexts(mainId), close),
+					checks
+						? item(t('needs.private.on_phone'), () => void (state.phoneQr = true), close)
+						: null,
 					ended ? null : m(ClassLanguage, { mainId, language }),
 					fullscreenSupported()
 						? item(
@@ -131,6 +145,13 @@ export const MoreMenu: m.Component<MoreMenuAttrs> = {
 					]),
 				],
 			}),
+			checks
+				? m(PhoneQrSheet, {
+						mainId,
+						open: state.phoneQr,
+						onClose: () => void (state.phoneQr = false),
+					})
+				: null,
 		);
 	},
 };

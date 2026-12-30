@@ -269,6 +269,7 @@ describe('rating the proposals', () => {
 		arrives(OURS, {
 			tableId: TABLE,
 			sent: { body: textBody('Ours'), version: 1, sentAt: 1, sentBy: 'me', hash: 'h' },
+			approved: { hash: 'h', at: 2, by: 'teacher' },
 		});
 		expect(find('rate-ours-out')).toBeNull();
 	});
@@ -310,6 +311,7 @@ describe('improving our proposal', () => {
 		sentBy: 'me',
 		hash: 'h1',
 	};
+	const approved = { hash: 'h1', at: 2, by: 'teacher' };
 
 	it('shows what the class misses in it, the most marked first, and never who', () => {
 		show(RATE_STEP, 4);
@@ -329,9 +331,14 @@ describe('improving our proposal', () => {
 	it('says that the class marked nothing, and that the list is on its way', () => {
 		show(RATE_STEP, 4);
 		rating();
-		arrives(OURS, { tableId: TABLE, sent });
+		arrives(OURS, { tableId: TABLE, sent, approved });
 		expect(find('marks-panel')?.textContent).toContain(t('needs.improve.loading'));
-		arrives(OURS, { tableId: TABLE, sent, marks: { hash: 'h1', counts: {}, builtAt: Date.now() } });
+		arrives(OURS, {
+			tableId: TABLE,
+			sent,
+			approved,
+			marks: { hash: 'h1', counts: {}, builtAt: Date.now() },
+		});
 		expect(find('marks-panel')?.textContent).toContain(t('needs.improve.none'));
 	});
 

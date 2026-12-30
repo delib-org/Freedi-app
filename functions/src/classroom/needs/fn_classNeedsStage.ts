@@ -79,6 +79,7 @@ export async function needsStage(
 		picking: choices.length,
 		picked: pickedUids.length,
 		pickedUids,
+		pickingUids: choices.map(({ student }) => student),
 	};
 }
 

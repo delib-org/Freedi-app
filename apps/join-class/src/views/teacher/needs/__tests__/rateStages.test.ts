@@ -10,6 +10,10 @@ import type {
 } from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/needs/awayMarks', () => ({
+	awayMarks: { all: null },
+	watchAwayMarks: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));
@@ -315,6 +319,23 @@ describe('the rating on the teacher’s screen', () => {
 		expect(said('stage-others')).not.toContain(t('needs.results.others'));
 	});
 
+	it('the stage shows the text that was rated, not one the group sent since', () => {
+		const won = results('winner', { winnerIds: ['t1'] })!;
+		const rated = won.consensus!.proposals.map((one) => ({
+			...one,
+			body: textBody(`Rated ${one.tableId}`),
+		}));
+		stage(
+			gameAt(8, 1, {
+				...GAME,
+				results: { ...won, winners: [], consensus: { ...won.consensus!, proposals: rated } },
+			}),
+		);
+		expect(said('stage-top')).toContain('Rated t1');
+		expect(said('stage-next')).toContain('Rated t2');
+		expect(mounted.root.textContent).not.toContain('Plan');
+	});
+
 	it('a game that compared opens its old results', () => {
 		const compared = {
 			basis: 'comparison',
@@ -348,12 +369,18 @@ describe('the rating on the teacher’s screen', () => {
 		expect(mounted.root.textContent).not.toContain('Plan');
 	});
 
-	it('the teacher lets in a text the entry check returned', () => {
-		groupProposals.all = [proposal('t1'), proposal('t2', returned('t2'))];
-		game = gameAt(7, 3, GAME);
+	const sheetOf = (change: Partial<ClassGroupProposal>, teacherCheck = true): void => {
+		groupProposals.all = [proposal('t2', change)];
+		const base = gameAt(7, 3, GAME);
+		const { plan } = base;
+		game = { ...base, plan: { ...plan, rules: { ...plan.rules, teacherCheck } } };
 		mounted = mountSmoke(() =>
 			m('div', [proposalFacts(game, 't2'), hideButton(game, { tableId: 't2' })]),
 		);
+	};
+
+	it('without her check, "show" lets in a text the entry check returned', () => {
+		sheetOf(returned('t2'), false);
 		expect(said('sheet-state')).toBe(t('needs.sheet.not_proposal'));
 		expect(said('hide-proposal')).toBe(t('needs.sheet.show_proposal'));
 		all('hide-proposal')[0].click();
@@ -362,11 +389,19 @@ describe('the rating on the teacher’s screen', () => {
 		);
 	});
 
+	it('with her check, a returned text is never offered as "show"', () => {
+		sheetOf({ ...returned('t2'), hiddenAt: 3 });
+		expect(all('hide-proposal')).toHaveLength(0);
+		mounted.unmount();
+		sheetOf(returned('t2'));
+		expect(said('hide-proposal')).toBe(t('needs.sheet.hide_proposal'));
+	});
+
 	it('"what they wrote" puts the proposal with the fewest ratings on top while the class rates', async () => {
 		game = gameAt(7, 3, GAME);
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		await settle();
-		const lines = [...all('texts-proposals')[0].querySelectorAll('li')].map((li) => li.textContent);
+		const lines = all('check-item').map((li) => li.textContent);
 		expect(lines[0]).toContain('Plan t2');
 		expect(lines[0]).toContain(t('needs.sheet.ratings', { n: 2 }));
 		expect(lines[1]).toContain(t('needs.sheet.ratings', { n: 7 }));
@@ -376,6 +411,6 @@ describe('the rating on the teacher’s screen', () => {
 		game = gameAt(8, 1, { ...GAME, results: results('winner', { winnerIds: ['t1'] }) });
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		expect(all('texts-facts')[0].textContent).toContain('+42');
-		expect(all('texts-facts')[2].textContent).not.toContain(t('needs.results.score'));
+		expect(all('check-item')[2].textContent).not.toContain(t('needs.results.score'));
 	});
 });

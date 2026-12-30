@@ -106,7 +106,7 @@ describe('who is in', () => {
 		teacher.mockResolvedValueOnce({ ok: false, reason: 'name-taken' });
 		find('name-fix').click();
 		await settle();
-		expect(find('name-sheet').textContent).toContain(t('opening.name_in_use'));
+		expect(find('name-sheet').textContent).toContain(t('needs.people.name_taken'));
 		find('name-fix').click();
 		await settle();
 		expect(teacher).toHaveBeenLastCalledWith({

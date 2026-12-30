@@ -98,8 +98,39 @@ function winnersOf(
 	});
 }
 
-/** Puts the results on the game doc, while the class is at the results. */
+/** Counting again after a press that came in between; more than this is no longer a coincidence. */
+const MAX_COUNTS = 3;
+
+/** Which proposals the teacher took out, as one string to compare. */
+async function hiddenNow(firestore: Firestore, mainId: string): Promise<string> {
+	const proposals = await readProposals(firestore, mainId);
+
+	return proposals
+		.filter(({ hiddenAt }) => hiddenAt !== undefined)
+		.map(({ tableId }) => tableId)
+		.sort()
+		.join();
+}
+
+/**
+ * Puts the results on the game doc, while the class is at the results. A proposal hidden or put
+ * back while they were counted is counted again: a hidden text does not stay on the screen.
+ */
 export async function writeResults(
+	firestore: Firestore,
+	game: ClassNeedsGame,
+	now: number,
+): Promise<void> {
+	let hidden = await hiddenNow(firestore, game.mainId);
+	for (let count = 1; count <= MAX_COUNTS; count++) {
+		await countAndWrite(firestore, game, now);
+		const since = await hiddenNow(firestore, game.mainId);
+		if (since === hidden) return;
+		hidden = since;
+	}
+}
+
+async function countAndWrite(
 	firestore: Firestore,
 	game: ClassNeedsGame,
 	now: number,

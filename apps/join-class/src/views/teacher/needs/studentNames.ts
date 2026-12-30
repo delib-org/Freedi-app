@@ -19,6 +19,12 @@ import { Sheet, sheetClose, sheetTitle } from './Sheet';
 
 const TITLE_ID = 'student-name-title';
 
+/** Refusals she can do something about; any other is "try again". */
+const REFUSAL_WORDS: Record<string, string> = {
+	[NEEDS_REFUSAL.nameTaken]: 'needs.people.name_taken',
+	[NEEDS_REFUSAL.noMatch]: 'needs.people.no_match',
+};
+
 interface NamesState {
 	/** The student whose card is open. */
 	uid: string | null;
@@ -61,8 +67,7 @@ async function press(state: NamesState, req: ClassNeedsTeacherRequest): Promise<
 			// She may have opened another card meanwhile: that one stays.
 			if (state.uid === uid) state.uid = null;
 		} else {
-			state.error =
-				reason === NEEDS_REFUSAL.nameTaken ? 'opening.name_in_use' : 'console.seat_claims.failed';
+			state.error = REFUSAL_WORDS[reason] ?? 'console.seat_claims.failed';
 		}
 	} catch (error) {
 		state.error = 'console.seat_claims.failed';

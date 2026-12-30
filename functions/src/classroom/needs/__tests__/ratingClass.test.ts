@@ -1,7 +1,7 @@
 import { calcAgreement } from '@freedi/shared-types';
 import { callLLM } from '../../../config/openai-chat';
 import { checkLanguage } from '../../../fn_profanityChecker';
-import { ENTRY_SYSTEM_PROMPT } from '../ai/entryPrompt';
+import { ENTRY_MARK_SYSTEM_PROMPT } from '../ai/entryPrompt';
 import { newGame } from '../engine/newGame';
 import { needsStage } from '../fn_classNeedsStage';
 import { tableOf } from './groupsWorld';
@@ -23,7 +23,8 @@ beforeEach(() => {
 });
 
 const entryCalls = (): number =>
-	jest.mocked(callLLM).mock.calls.filter(([{ system }]) => system === ENTRY_SYSTEM_PROMPT).length;
+	jest.mocked(callLLM).mock.calls.filter(([{ system }]) => system === ENTRY_MARK_SYSTEM_PROMPT)
+		.length;
 
 describe('a new game', () => {
 	it('has the rating as its step 8, the check before it', () => {
@@ -49,7 +50,7 @@ describe('before the class rates', () => {
 		await runOwedWork(world.firestore, world.game(), { now: () => T0 });
 		expect(world.at()).toBe('rate.teacherRead');
 		expect(world.game().clock.state).toBe('idle');
-		await world.openPart();
+		await world.press(T0 + 3_600_000);
 		expect(world.at()).toBe('rate.rate');
 	});
 });
@@ -87,14 +88,17 @@ describe('the entry check', () => {
 		expect(world.keys('g1a')).toHaveLength(2);
 	});
 
-	it('a check that fails lets the text in, marked for the teacher', async () => {
+	it('a check that fails leaves the text out until she decides', async () => {
 		const world = writing();
 		modelSays(() => 'broken');
 		expect(await world.sends(1, 'Plan 1')).toMatchObject({ ok: true, entry: 'unchecked' });
 		expect(world.proposal(1)?.entry?.state).toBe('unchecked');
 		modelSays(() => true);
 		await world.sends(2, 'Plan 2');
+		await world.sends(3, 'Plan 3');
 		await world.go('rate');
+		expect(world.ratingKey(1)).toBe('');
+		await world.approves(1);
 		expect(world.ratingKey(1)).not.toBe('');
 	});
 
@@ -121,7 +125,7 @@ describe('the entry check', () => {
 		expect(world.ratingKey(3)).toBe('');
 	});
 
-	it('the teacher’s "put back" beats the check, and the class gets the text at once', async () => {
+	it('her approval beats the check, and the class gets the text at once', async () => {
 		const world = writing();
 		modelSays((text) => text !== 'Be nice');
 		await world.sends(1, 'Be nice');
@@ -131,13 +135,11 @@ describe('the entry check', () => {
 		for (const uid of ['g2a', 'g3a']) {
 			for (const key of world.keys(uid)) await world.rates(uid, key, 0);
 		}
-		await world.teacher({ action: 'hideProposal', tableId: tableOf(1), hidden: false }, T0 + READ);
+		await world.approves(1, T0 + READ);
 		expect(world.proposal(1)?.entry).toMatchObject({ state: 'ok', by: 'teacher' });
 		const key = world.ratingKey(1);
 		expect(key).not.toBe('');
-		expect(await world.student('g2a', { action: 'rateSet' }, T0 + READ)).toMatchObject({
-			dealt: 1,
-		});
+		// Nobody had to ask: whoever had room in their hand got it.
 		expect(world.keys('g2a')).toContain(key);
 	});
 
@@ -250,6 +252,7 @@ describe('what the teacher’s screen may know', () => {
 			'ratingsByTable',
 			'round',
 			'sameFace',
+			'startedUids',
 			'studentUids',
 		]);
 	});
@@ -316,6 +319,7 @@ describe('the results of a game that rates', () => {
 			n: 9,
 			N: 9,
 			faces: [0, 0, 0, 0, 9],
+			body: { form: 'text', text: 'Plan 1' },
 		});
 		expect(results?.order.map(({ tableId, place }) => [tableId, place])).toEqual([
 			[tableOf(1), 1],

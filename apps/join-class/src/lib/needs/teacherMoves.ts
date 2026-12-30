@@ -10,6 +10,7 @@ import {
 } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import { hasFailedWork, isBeforeStart, isLastStep, partAt, stepAt } from './gameState';
+import { isTeacherReading } from './teacherCheck';
 
 /** Pure: what the teacher's bar offers at each moment of the game. */
 
@@ -42,8 +43,8 @@ function ratingPrimary(game: ClassNeedsGame): Primary | null {
 	if (part === NEEDS_PART.improve) {
 		return { move: 'openPart', labelKey: 'needs.bar.open_rate_again' };
 	}
-	// Lane 3: the press approves what passed (`approveProposals`); here it only ends the wait.
-	if (part === NEEDS_PART.teacherRead) {
+	// In a game with her check the press approves what passed (`pressPrimary`).
+	if (part === NEEDS_PART.teacherRead || isTeacherReading(game)) {
 		return { move: 'openPart', labelKey: 'needs.bar.approve_and_rate' };
 	}
 	if (part === NEEDS_PART.gather && !hasFailedWork(game)) {
@@ -86,7 +87,9 @@ const NEEDS_PROPOSALS: readonly string[] = ['rate', 'compare'];
 export function skipToResultsOf(game: ClassNeedsGame, refusal: string | null): number | null {
 	if (refusal !== NEEDS_REFUSAL.tooFewProposals) return null;
 	const steps = game.plan.steps;
-	if (!NEEDS_PROPOSALS.includes(steps[game.stepIndex + 1]?.type ?? '')) return null;
+	// Also when she let too few through, at the check itself.
+	const isNext = NEEDS_PROPOSALS.includes(steps[game.stepIndex + 1]?.type ?? '');
+	if (!isNext && !isTeacherReading(game)) return null;
 	const results = steps.findIndex(
 		(step, index) => index > game.stepIndex && step.type === 'results',
 	);
@@ -172,6 +175,8 @@ const REFUSAL_KEY: Record<string, string> = {
 	[NEEDS_REFUSAL.language]: 'needs.refusal.language',
 	[NEEDS_REFUSAL.tooLong]: 'needs.refusal.too_long',
 	[NEEDS_REFUSAL.needsFull]: 'needs.refusal.needs_full',
+	[NEEDS_REFUSAL.tooLate]: 'needs.refusal.too_late',
+	[NEEDS_REFUSAL.textChanged]: 'needs.ours.stale',
 };
 
 /** i18n key of the words for a refused move; an unknown reason gets the general line. */

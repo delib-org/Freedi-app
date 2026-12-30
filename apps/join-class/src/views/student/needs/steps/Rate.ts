@@ -4,9 +4,11 @@ import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt } from '@/lib/needs/gameState';
 import { isRatingOpen } from '@/lib/needs/ratingView';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
 import { NeedsFrame } from '../NeedsFrame';
 import { RATE_IMPROVE_RATE, partMarker } from '../partMarker';
 import type { NeedsStepAttrs } from '../stepScreen';
+import { CheckWait } from './CheckWait';
 import { RateList } from './RateList';
 import { WriteProposal } from './WriteProposal';
 
@@ -33,9 +35,10 @@ export const Rate: m.Component<NeedsStepAttrs> = {
 		const { table } = classState;
 		if (hasFailedWork(game)) return waiting(attrs, 'needs.rate.too_few');
 		const part = partAt(game)?.key;
-		// Lane 3: the waiting screen, and the draft of a group whose proposal came back.
 		if (part === NEEDS_PART.gather || part === NEEDS_PART.teacherRead) {
-			return waiting(attrs, 'needs.check.wait');
+			if (!table || !teacherChecks(game)) return waiting(attrs, 'needs.check.wait');
+
+			return [m(CheckWait, { ...attrs, key: table.tableId, table })];
 		}
 		if (isRatingOpen(game)) return m(RateList, attrs);
 		if (part !== NEEDS_PART.improve) return waiting(attrs, 'needs.compare.dealing');

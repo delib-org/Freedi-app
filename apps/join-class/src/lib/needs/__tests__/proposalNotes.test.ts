@@ -26,6 +26,7 @@ const proposal = (change: Partial<ClassGroupProposal> = {}): ClassGroupProposal 
 		sentBy: 'x',
 		hash: 'h1',
 	},
+	approved: { hash: 'h1', at: 2_100, by: 'teacher' },
 	...change,
 });
 const notes = (text: string, change: Partial<ClassGroupProposal> = {}, leftMs = LONG) =>

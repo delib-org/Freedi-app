@@ -15,11 +15,25 @@ export interface GroupPress {
 	now: () => number;
 }
 
-/** The groups write: at their own step, and while they improve their proposal in the rating step. */
+/** The class waits for the teacher to read: only a group whose proposal came back sends now. */
+export function isTeacherReading(game: ClassNeedsGame): boolean {
+	const { step, part } = partAt(game);
+
+	return step.type === 'rate' && part.key === NEEDS_PART.teacherRead;
+}
+
+/**
+ * The groups write: at their own step, while they improve their proposal in the rating step, and
+ * while the teacher reads (a group she sent its proposal back to).
+ */
 export function isWritingTime(game: ClassNeedsGame): boolean {
 	const { step, part } = partAt(game);
 
-	return step.type === 'groupProposal' || (step.type === 'rate' && part.key === NEEDS_PART.improve);
+	return (
+		step.type === 'groupProposal' ||
+		(step.type === 'rate' && part.key === NEEDS_PART.improve) ||
+		isTeacherReading(game)
+	);
 }
 
 /** Why no group writes now, or null where they do. */
