@@ -2,6 +2,7 @@ import m from 'mithril';
 import type { ClassNeedsGame, LessonStatus, Statement } from '@freedi/shared-types';
 import '@/styles/needs/teacher.scss';
 import { classState } from '@/lib/classroom/classState';
+import { watchSeatClaims } from '@/lib/classroom/seatClaims';
 import { onFullscreenChange } from '@/lib/fullscreen';
 import { t } from '@/lib/i18n';
 import { lessonStatusOfMain } from '@/lib/lessonCore';
@@ -92,6 +93,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 			watchNeedsGame(attrs.main.statementId, 'teacher'),
 			watchRawNeeds(attrs.main.statementId),
 			watchGroupProposals(attrs.main.statementId),
+			watchSeatClaims(attrs.main.statementId),
 			onFullscreenChange(() => m.redraw()),
 		];
 	},

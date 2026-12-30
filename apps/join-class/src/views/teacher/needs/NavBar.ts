@@ -10,6 +10,7 @@ import { gamesBack } from '../consoleBack';
 import { iconLabel } from '../ConsoleIcon';
 import { ClockControls } from './ClockControls';
 import { MoreMenu, askToEnd } from './MoreMenu';
+import { ReturnRows } from './returnRows';
 import { StepPeek, circleId, openPeek, togglePeek } from './StepPeek';
 import { goToStep, isMoving, moveRefusal, moveRefusalReason, pressPrimary } from './gameActions';
 import { statusText } from './statusLine';
@@ -144,6 +145,7 @@ export const NavBar: m.Component<NavBarAttrs> = {
 		return m('nav.needs-bar', { 'aria-label': t('needs.bar.label'), 'data-testid': 'needs-bar' }, [
 			// Keyed in a list of its own: another circle is another card, which takes the focus.
 			peeked === null ? null : [m(StepPeek, { key: `peek-${peeked}`, game, index: peeked, held })],
+			status === 'ended' ? null : m(ReturnRows, { mainId: game.mainId }),
 			m('.needs-bar__group.needs-bar__group--where', [
 				m(
 					'ol.needs-steps',

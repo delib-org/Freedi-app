@@ -35,11 +35,6 @@ export function returnWait(isDenied: boolean, onOther: () => void): m.Vnode {
 	return returnBlock(
 		t(isDenied ? 'opening.name_claim.denied' : 'opening.name_claim.waiting'),
 		isDenied ? 'return-denied' : 'return-waiting',
-		choice(
-			t('opening.name_taken.no'),
-			'return-other',
-			onOther,
-			isDenied ? 'primary' : 'secondary',
-		),
+		choice(t('opening.name_taken.no'), 'return-other', onOther, isDenied ? 'primary' : 'secondary'),
 	);
 }

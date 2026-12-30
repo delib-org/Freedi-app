@@ -19,6 +19,7 @@ import { membersLine } from './groupMembers';
 import { hideButton } from './GroupSheet';
 import { hideQuestionButton, ownQuestionOf } from './groupQuestion';
 import { ratingsLine, stateLabel } from './proposalFacts';
+import { TextsPeople } from './textsPeople';
 
 /**
  * "What they wrote" (`?view=texts`): every sentence with who wrote it, under the class need it
@@ -185,6 +186,7 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
 				),
 			]),
 			m('p.needs-line', t('needs.texts.warning')),
+			m(TextsPeople, { game }),
 			rawNeeds.all === null ? m('p.needs-line', { role: 'status' }, t('plan.loading')) : null,
 			empty ? m('p.needs-line', t('needs.texts.none')) : null,
 			questions(game, names),
