@@ -6377,5 +6377,8 @@
   "answerSettings.orderWillDelete": "Eine andere Reihenfolge zu wählen löscht diese.",
   "answerSettings.now": "Jetzt:",
   "answerSettings.backendOrder": "Systemreihenfolge",
-  "map.topAnswersRankedBy": "Gereiht so, wie diese Frage ihre Top-Antworten wählt."
+  "map.topAnswersRankedBy": "Gereiht so, wie diese Frage ihre Top-Antworten wählt.",
+  "Oops, something came unplugged": "Hoppla, da hat sich ein Stecker gelöst",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "Es liegt nicht an Ihnen, sondern an uns. Meist hilft es, die Seite zu aktualisieren.",
+  "Technical details": "Technische Details"
 }

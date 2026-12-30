@@ -6413,5 +6413,8 @@
   "answerSettings.orderWillDelete": "בחירה בסדר אחר תמחק את הסדר הזה.",
   "answerSettings.now": "כרגע:",
   "answerSettings.backendOrder": "סדר המערכת",
-  "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות."
+  "map.topAnswersRankedBy": "לפי הדירוג שבו השאלה בוחרת את התשובות המובילות.",
+  "Oops, something came unplugged": "אופס, משהו התנתק",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "זה לא אתם, זה אנחנו. רענון הדף בדרך כלל מחבר הכול בחזרה.",
+  "Technical details": "פרטים טכניים"
 }

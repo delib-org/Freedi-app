@@ -6375,5 +6375,8 @@
   "answerSettings.orderWillDelete": "انتخاب ترتیبی دیگر این ترتیب را پاک می‌کند.",
   "answerSettings.now": "اکنون:",
   "answerSettings.backendOrder": "ترتیب سیستم",
-  "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند."
+  "map.topAnswersRankedBy": "به همان ترتیبی که این پرسش پاسخ‌های برترش را انتخاب می‌کند.",
+  "Oops, something came unplugged": "ای وای، یک چیزی از برق کشیده شد",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "تقصیر شما نیست، از ماست. بازنشانی صفحه معمولاً همه چیز را دوباره وصل می‌کند.",
+  "Technical details": "جزئیات فنی"
 }

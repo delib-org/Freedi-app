@@ -6360,5 +6360,8 @@
   "answerSettings.orderWillDelete": "Choosing another order deletes this one.",
   "answerSettings.now": "Now:",
   "answerSettings.backendOrder": "System order",
-  "map.topAnswersRankedBy": "Ranked the way this question picks its top answers."
+  "map.topAnswersRankedBy": "Ranked the way this question picks its top answers.",
+  "Oops, something came unplugged": "Oops, something came unplugged",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "It's not you, it's us. Refreshing the page usually plugs it back in.",
+  "Technical details": "Technical details"
 }

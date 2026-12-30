@@ -6377,5 +6377,8 @@
   "answerSettings.orderWillDelete": "Elegir otro orden borra este.",
   "answerSettings.now": "Ahora:",
   "answerSettings.backendOrder": "Orden del sistema",
-  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas."
+  "map.topAnswersRankedBy": "Ordenadas como esta pregunta elige sus respuestas destacadas.",
+  "Oops, something came unplugged": "Vaya, algo se desenchufó",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "No es culpa tuya, es nuestra. Actualizar la página suele volver a conectarlo todo.",
+  "Technical details": "Detalles técnicos"
 }

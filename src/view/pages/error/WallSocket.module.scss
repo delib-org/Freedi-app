@@ -1,0 +1,44 @@
+// Its state comes from the page: --socket-awake is 0 (dozing) or 1 (awake).
+.socket {
+	&__plate {
+		fill: var(--card-default);
+		stroke: var(--border-light);
+		stroke-width: 2;
+	}
+
+	&__face {
+		fill: color-mix(
+			in srgb,
+			var(--tone-yellow) calc(var(--socket-awake, 0) * 100%),
+			var(--bg-sunken)
+		);
+		transition: fill 0.32s ease-in-out;
+	}
+
+	&__eye {
+		fill: var(--text-title);
+		transform: scaleY(calc(0.25 + 0.75 * var(--socket-awake, 0)));
+		transform-box: fill-box;
+		transform-origin: center;
+		transition: transform 0.32s ease-in-out;
+	}
+
+	&__mouth {
+		fill: none;
+		stroke: var(--text-title);
+		stroke-linecap: round;
+		stroke-width: 3;
+		transform: scaleX(calc(0.5 + 0.5 * var(--socket-awake, 0)));
+		transform-box: fill-box;
+		transform-origin: center;
+		transition: transform 0.32s ease-in-out;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&__face,
+		&__eye,
+		&__mouth {
+			transition: none;
+		}
+	}
+}

@@ -6377,5 +6377,8 @@
   "answerSettings.orderWillDelete": "Een andere volgorde kiezen wist deze.",
   "answerSettings.now": "Nu:",
   "answerSettings.backendOrder": "Systeemvolgorde",
-  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest."
+  "map.topAnswersRankedBy": "Gerangschikt zoals deze vraag haar beste antwoorden kiest.",
+  "Oops, something came unplugged": "Oeps, er is een stekker losgeraakt",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "Het ligt niet aan jou, maar aan ons. De pagina vernieuwen helpt meestal.",
+  "Technical details": "Technische details"
 }
