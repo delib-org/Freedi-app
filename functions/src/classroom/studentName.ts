@@ -79,3 +79,22 @@ export async function isUsedInLesson(
 		)
 	);
 }
+
+/**
+ * What the class's documents count: not those of a phone whose student went on elsewhere. It
+ * may still have written after the move (a screen that closed, a queued offline write).
+ */
+export async function withoutRetired<T extends { uid: string }>(
+	firestore: Firestore,
+	mainId: string,
+	docs: T[],
+): Promise<T[]> {
+	if (docs.length === 0) return docs;
+	const retired = new Set(
+		(await membersOfLesson(firestore, mainId))
+			.filter((sub) => !isActiveStudent(sub))
+			.map(({ userId }) => userId),
+	);
+
+	return docs.filter(({ uid }) => !retired.has(uid));
+}

@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { GROUP_CODE_PATTERN, NEEDS_REFUSAL, Role, isDue, opensGroups } from '@freedi/shared-types';
+import { GROUP_CODE_PATTERN, NEEDS_REFUSAL, isDue, opensGroups } from '@freedi/shared-types';
 import type {
 	ClassNeedsResponse,
 	ClassTable,
@@ -10,7 +10,7 @@ import type {
 } from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
-import { isNamedStudent } from '../../studentName';
+import { isActiveStudent, isNamedStudent } from '../../studentName';
 import { isLive } from '../engine/live';
 import { groupsWrote } from '../seats/seatClass';
 import { openTable, seatAt } from '../seats/seatPlan';
@@ -66,7 +66,7 @@ async function press(
 	return firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
 		const [seats, subSnap] = await Promise.all([readSeats(tx, firestore, mainId), tx.get(subRef)]);
 		const sub = subSnap.data() as StatementSubscription | undefined;
-		if (sub?.role !== Role.member) {
+		if (!sub || !isActiveStudent(sub)) {
 			throw new ClassroomError('permission-denied', 'Join the lesson first');
 		}
 		// Nobody without a name, and no phone whose seat moved, takes a place.

@@ -6,7 +6,6 @@ import {
 	NEEDS_RAW_NEED_MAX_CHARS,
 	NEEDS_REFUSAL,
 	NEEDS_STATE,
-	Role,
 	checkRawNeedText,
 } from '@freedi/shared-types';
 import type {
@@ -18,6 +17,7 @@ import type {
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { isActiveStudent } from '../../studentName';
 import { writeLanguageFlag } from '../../languageFlags';
 import { needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
@@ -65,7 +65,7 @@ export async function sendNeed(
 	const game = gameSnap.data() as ClassNeedsGame | undefined;
 	const sub = subSnap.data() as StatementSubscription | undefined;
 	if (!game) throw new ClassroomError('not-found', 'Game not found');
-	if (sub?.role !== Role.member) {
+	if (!sub || !isActiveStudent(sub)) {
 		throw new ClassroomError('permission-denied', 'Join the lesson first');
 	}
 	if (!isLive(game)) return { ok: false, reason: NEEDS_REFUSAL.notLive };

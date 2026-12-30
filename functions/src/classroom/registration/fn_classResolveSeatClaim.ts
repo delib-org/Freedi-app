@@ -1,11 +1,6 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
-import {
-	CLASS_SEAT_CLAIMS_COLLECTION,
-	NEEDS_REFUSAL,
-	functionConfig,
-	tableAssignmentNameKey,
-} from '@freedi/shared-types';
+import { CLASS_SEAT_CLAIMS_COLLECTION, NEEDS_REFUSAL, functionConfig } from '@freedi/shared-types';
 import type {
 	ClassResolveSeatClaimRequest,
 	ClassResolveSeatClaimResponse,
@@ -15,7 +10,6 @@ import { db } from '../../db';
 import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { returnStudent } from '../needs/actions/returnStudent';
-import { isNamedStudent, membersOfLesson, nameKeyOf } from '../studentName';
 import { arriveOnRegistration } from './arrival';
 import { loadConnectedLesson, registrationSeatByIdQuery } from './registrationAccess';
 import type { RegistrationSeatDoc } from './registrationAccess';
@@ -55,7 +49,7 @@ export async function resolveSeatClaim(
 		return { status: 'denied' };
 	}
 	if (claim.seatId === '') {
-		return approveReturn(firestore, claim, req.heldUid, now);
+		return approveReturn(firestore, claim, req, now);
 	}
 
 	const connected = await loadConnectedLesson(firestore, mainId);
@@ -76,21 +70,23 @@ export async function resolveSeatClaim(
 }
 
 /**
- * A needs game's request to return: the requester takes the place of the student the teacher
- * picked, or of the one student who has the name asked for (needs/actions/returnStudent.ts).
+ * A needs game's request to return: the requester takes the place of the student the teacher was
+ * shown, and only while the request still asks for the name she saw
+ * (needs/actions/returnStudent.ts). Nothing is guessed here.
  */
 async function approveReturn(
 	firestore: Firestore,
 	claim: ClassSeatClaim,
-	picked: string | undefined,
+	{ heldUid, claimName }: ClassResolveSeatClaimRequest,
 	now: number,
 ): Promise<ClassResolveSeatClaimResponse> {
 	const { mainId, requesterUid: fromUid } = claim;
-	const heldUid = picked ? requireId(picked, 'heldUid') : await onlyStudentNamed(firestore, claim);
+	if (!heldUid || !claimName) throw noMatch();
 	const refusal = await returnStudent(firestore, {
 		mainId,
 		fromUid,
-		heldUid,
+		heldUid: requireId(heldUid, 'heldUid'),
+		claimName,
 		now,
 		answersClaim: true,
 	});
@@ -107,16 +103,6 @@ async function approveReturn(
 
 const noMatch = (): ClassroomError =>
 	new ClassroomError('failed-precondition', 'Nobody to return to', 'no-match');
-
-async function onlyStudentNamed(firestore: Firestore, claim: ClassSeatClaim): Promise<string> {
-	const key = tableAssignmentNameKey(claim.fullName);
-	const found = (await membersOfLesson(firestore, claim.mainId)).filter(
-		(sub) => sub.userId !== claim.requesterUid && isNamedStudent(sub) && nameKeyOf(sub) === key,
-	);
-	if (found.length !== 1) throw noMatch();
-
-	return found[0].userId;
-}
 
 /** Other devices that asked for the same seat: the seat is settled, their requests are not. */
 async function denyRivals(

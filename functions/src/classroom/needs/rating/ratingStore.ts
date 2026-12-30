@@ -14,6 +14,7 @@ import type {
 	RatingPoolEntry,
 	StudentRatings,
 } from '@freedi/shared-types';
+import { withoutRetired } from '../../studentName';
 import { needsGameRef } from '../engine/gameRef';
 
 /**
@@ -33,7 +34,9 @@ export async function readRatings(
 		.where('mainId', '==', mainId)
 		.get();
 
-	return docs.map((doc) => doc.data() as ClassProposalRatings);
+	const ratings = docs.map((doc) => doc.data() as ClassProposalRatings);
+
+	return withoutRetired(firestore, mainId, ratings);
 }
 
 /** What a student who was handed nothing yet holds. */

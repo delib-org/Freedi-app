@@ -52,6 +52,8 @@ export interface ReturnPress {
 	now: number;
 	/** The teacher answers this phone's own request, which must still wait for her. */
 	answersClaim?: boolean;
+	/** The name the teacher saw on that request: a request renamed since is not the one. */
+	claimName?: string;
 }
 
 /** One document per student: collection, and the field that holds the uid. */
@@ -148,7 +150,7 @@ async function moveInTransaction(
 	firestore: Firestore,
 	press: ReturnPress,
 ): Promise<NeedsRefusal | null> {
-	const { mainId, fromUid, heldUid, now, answersClaim } = press;
+	const { mainId, fromUid, heldUid, now, answersClaim, claimName } = press;
 	const refs = {
 		from: subscriptionRef(firestore, mainId, fromUid),
 		held: subscriptionRef(firestore, mainId, heldUid),
@@ -174,6 +176,7 @@ async function moveInTransaction(
 		);
 	}
 	if (game.status === NEEDS_GAME_STATUS.ended) return NEEDS_REFUSAL.notLive;
+	if (answersClaim && claim?.fullName !== claimName) return NEEDS_REFUSAL.noMatch;
 	const from = fromSnap.data() as StatementSubscription | undefined;
 	const held = heldSnap.data() as StatementSubscription | undefined;
 	// Only a student of this very lesson, under a name, and never the teacher.

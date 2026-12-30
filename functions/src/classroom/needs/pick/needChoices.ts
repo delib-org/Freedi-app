@@ -1,6 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { CLASS_NEED_CHOICES_COLLECTION, NEEDS_STATE, needPoints } from '@freedi/shared-types';
 import type { ClassNeedChoice, ClassNeedsGame } from '@freedi/shared-types';
+import { withoutRetired } from '../../studentName';
 import { changeGame } from '../engine/gameRef';
 
 /** What the students picked, and what it makes of the needs. */
@@ -14,7 +15,9 @@ export async function readChoices(
 		.where('mainId', '==', mainId)
 		.get();
 
-	return docs.map((doc) => doc.data() as ClassNeedChoice);
+	const choices = docs.map((doc) => doc.data() as ClassNeedChoice);
+
+	return withoutRetired(firestore, mainId, choices);
 }
 
 /** How many picks each student may make: one per place that has points. */

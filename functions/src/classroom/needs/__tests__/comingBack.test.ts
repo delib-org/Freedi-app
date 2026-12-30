@@ -67,11 +67,25 @@ class ReturnWorld extends GroupsWorld {
 		return this.student(uid, { action: 'askReturn', name }, now);
 	}
 
-	resolve(approve: boolean, heldUid?: string, requesterUid = NEW, by = TEACHER, now = T0) {
+	/** As the teacher's row presses it: the student it showed, and the name asked for. */
+	resolve(
+		approve: boolean,
+		heldUid: string | null = OLD,
+		requesterUid = NEW,
+		by = TEACHER,
+		now = T0,
+		claimName = this.claim(requesterUid)?.fullName,
+	) {
 		return resolveSeatClaim(
 			this.firestore,
 			by,
-			{ mainId: MAIN, requesterUid, approve, ...(heldUid ? { heldUid } : {}) },
+			{
+				mainId: MAIN,
+				requesterUid,
+				approve,
+				...(heldUid ? { heldUid } : {}),
+				...(claimName ? { claimName } : {}),
+			},
 			now,
 		);
 	}
@@ -110,15 +124,18 @@ describe('asking to return', () => {
 		expect(world.fake.list(CLASS_SEAT_CLAIMS_COLLECTION)).toHaveLength(0);
 	});
 
-	it('holds back a denied phone', async () => {
+	it('holds back a denied phone for a minute, and then lets it ask again, same name too', async () => {
 		const world = new ReturnWorld();
 		await world.ask();
 		await world.resolve(false);
-		expect(await world.ask(NEW, `Student ${OLD}`, T0 + DENIED_PAUSE_MS * 2)).toMatchObject({
-			ok: false,
+		const soon = { ok: false, reason: NEEDS_REFUSAL.notNow };
+		expect(await world.ask(NEW, `Student ${OLD}`, T0 + DENIED_PAUSE_MS - 1)).toEqual(soon);
+		expect(await world.ask(NEW, 'Student g1b', T0 + 1)).toEqual(soon);
+		expect(await world.ask(NEW, `Student ${OLD}`, T0 + DENIED_PAUSE_MS)).toMatchObject({
+			ok: true,
 		});
-		expect(await world.ask(NEW, 'Student g1b', T0 + 1)).toMatchObject({ ok: false });
-		expect(await world.ask(NEW, 'Student g1b', T0 + DENIED_PAUSE_MS)).toMatchObject({ ok: true });
+		expect(world.claim(NEW)).toMatchObject({ status: 'pending' });
+		expect(world.fake.list(CLASS_SEAT_CLAIMS_COLLECTION)).toHaveLength(1);
 	});
 
 	it('is dropped once the student takes a name of their own, or joins as new', async () => {
@@ -235,8 +252,8 @@ describe('who may, and when', () => {
 	it('only an admin of the lesson resolves or joins', async () => {
 		const world = new ReturnWorld();
 		await world.ask();
-		await expect(world.resolve(true, undefined, NEW, 'g2a')).rejects.toBeInstanceOf(ClassroomError);
-		await expect(world.resolve(true, undefined, NEW, NEW)).rejects.toBeInstanceOf(ClassroomError);
+		await expect(world.resolve(true, OLD, NEW, 'g2a')).rejects.toBeInstanceOf(ClassroomError);
+		await expect(world.resolve(true, OLD, NEW, NEW)).rejects.toBeInstanceOf(ClassroomError);
 		expect(world.claim(NEW)).toMatchObject({ status: 'pending' });
 		expect(world.sub(OLD).seatMovedAt).toBeUndefined();
 	});
@@ -248,7 +265,7 @@ describe('who may, and when', () => {
 		await world.ask('other');
 		await world.resolve(true);
 		expect(world.claim('other')).toMatchObject({ status: 'denied' });
-		await expectReason(world.resolve(true, undefined, 'other'), 'seat-claim-resolved');
+		await expectReason(world.resolve(true, OLD, 'other'), 'seat-claim-resolved');
 		expect(world.table(1).memberUids).toContain(NEW);
 		expect(world.table(1).memberUids).not.toContain('other');
 	});
@@ -256,11 +273,30 @@ describe('who may, and when', () => {
 	it('asks her to pick when no one student has the name, and takes only a student of the game', async () => {
 		const world = new ReturnWorld();
 		await world.ask(NEW, 'Almost The Same');
-		await expectReason(world.resolve(true), 'no-match');
+		await expectReason(world.resolve(true, null), 'no-match');
 		await expectReason(world.resolve(true, 'stranger'), 'no-match');
 		await expectReason(world.resolve(true, TEACHER), 'no-match');
 		await expectReason(world.resolve(true, NEW), 'no-match');
 		await expect(world.resolve(true, OLD)).resolves.toEqual({ status: 'approved' });
+	});
+
+	it('never guesses who: a press names the student she was shown and the name asked for', async () => {
+		const world = new ReturnWorld();
+		await world.ask();
+		await expectReason(world.resolve(true, null), 'no-match');
+		await expectReason(world.resolve(true, OLD, NEW, TEACHER, T0, ''), 'no-match');
+		expect(world.sub(OLD).seatMovedAt).toBeUndefined();
+	});
+
+	it('moves nobody when the request changed its name since she saw it', async () => {
+		const world = new ReturnWorld();
+		await world.ask();
+		const seen = world.claim(NEW)?.fullName;
+		await world.ask(NEW, 'Student g2a');
+		await expectReason(world.resolve(true, OLD, NEW, TEACHER, T0, seen), 'no-match');
+		expect(world.sub(OLD).seatMovedAt).toBeUndefined();
+		expect(world.sub('g2a').seatMovedAt).toBeUndefined();
+		expect(world.claim(NEW)).toMatchObject({ status: 'pending', fullName: 'Student g2a' });
 	});
 
 	it('waits while a mix or a deal runs, and keeps the claim', async () => {
@@ -274,6 +310,60 @@ describe('who may, and when', () => {
 		});
 		expect(world.claim(NEW)).toMatchObject({ status: 'pending' });
 		expect(world.sub(OLD).seatMovedAt).toBeUndefined();
+	});
+});
+
+describe('two names, one student', () => {
+	const joined = (world: ReturnWorld, uid: string) =>
+		`statementsSubscribe/${subscriptionDocId(MAIN, uid)}`;
+
+	it.each([
+		[OLD, NEW],
+		[NEW, OLD],
+	])('keeps who came in first, whichever she opened (%s, %s)', async (fromUid, heldUid) => {
+		const world = new ReturnWorld();
+		world.fake.seed(`classRawNeeds/${MAIN}--${OLD}`, { mainId: MAIN, uid: OLD, kept: 'old' });
+		expect(await world.teacher({ action: 'joinIdentities', fromUid, heldUid })).toMatchObject({
+			ok: true,
+		});
+		expect(world.sub(NEW).user?.displayName).toBe(`Student ${OLD}`);
+		expect(world.sub(NEW).tableId).toBe(tableOf(1));
+		expect(world.sub(OLD).seatMovedAt).toBeDefined();
+		expect(world.read(`classRawNeeds/${MAIN}--${NEW}`)).toMatchObject({ kept: 'old' });
+		// A second press, either way round, finds one of them gone and moves nothing.
+		for (const [a, b] of [
+			[fromUid, heldUid],
+			[heldUid, fromUid],
+		]) {
+			expect(await world.teacher({ action: 'joinIdentities', fromUid: a, heldUid: b })).toEqual({
+				ok: false,
+				reason: NEEDS_REFUSAL.noMatch,
+			});
+		}
+		expect(world.sub(NEW).tableId).toBe(tableOf(1));
+	});
+
+	it.each([
+		['is missing', undefined],
+		['is the same', 5],
+	])('refuses when the time they came in %s', async (_, at) => {
+		const world = new ReturnWorld();
+		world.fake.setCreateTime(joined(world, OLD), 5);
+		world.fake.setCreateTime(joined(world, NEW), at);
+		expect(await world.teacher({ action: 'joinIdentities', fromUid: NEW, heldUid: OLD })).toEqual({
+			ok: false,
+			reason: NEEDS_REFUSAL.noMatch,
+		});
+		expect(world.sub(OLD).seatMovedAt).toBeUndefined();
+	});
+
+	it('does not believe the time a phone wrote on itself', async () => {
+		const world = new ReturnWorld();
+		world.patch(joined(world, NEW), { createdAt: 1 });
+		world.patch(joined(world, OLD), { createdAt: 2 });
+		await world.teacher({ action: 'joinIdentities', fromUid: OLD, heldUid: NEW });
+		expect(world.sub(OLD).seatMovedAt).toBeDefined();
+		expect(world.sub(NEW).seatMovedAt).toBeUndefined();
 	});
 });
 

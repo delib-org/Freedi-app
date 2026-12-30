@@ -1,10 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import {
-	NEEDS_GAME_STATUS,
-	NEEDS_REFUSAL,
-	Role,
-	tableAssignmentNameKey,
-} from '@freedi/shared-types';
+import { NEEDS_GAME_STATUS, NEEDS_REFUSAL, Role } from '@freedi/shared-types';
 import type {
 	ClassNeedsResponse,
 	ClassSeatClaim,
@@ -16,7 +11,7 @@ import { seatClaimRef } from '../../registration/seatClaims';
 import { cleanName } from '../../studentName';
 import { readSeats } from '../seats/seatStore';
 
-/** After the teacher said no, the same phone waits this long before asking under another name. */
+/** After the teacher said no, the same phone waits this long before it asks again. */
 export const DENIED_PAUSE_MS = 60_000;
 
 /**
@@ -51,12 +46,8 @@ export async function askReturn(
 		}
 
 		const before = claimSnap.data() as ClassSeatClaim | undefined;
-		const isSame =
-			before !== undefined &&
-			tableAssignmentNameKey(before.fullName) === tableAssignmentNameKey(fullName);
-		if (before?.status === 'denied') {
-			const isSoon = now - (before.resolvedAt ?? now) < DENIED_PAUSE_MS;
-			if (isSame || isSoon) return { ok: false, reason: NEEDS_REFUSAL.notNow };
+		if (before?.status === 'denied' && now - (before.resolvedAt ?? now) < DENIED_PAUSE_MS) {
+			return { ok: false, reason: NEEDS_REFUSAL.notNow };
 		}
 		const isWaiting = before?.status === 'pending';
 		if (isWaiting && before.fullName === fullName) return { ok: true, seq: game.seq };
