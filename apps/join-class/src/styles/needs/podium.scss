@@ -1,0 +1,93 @@
+// =============================================================================
+// Needs game — the podium of the results: three places, the first in the middle.
+// The same marks on the teacher's stage and on the phone; the cards are theirs.
+// =============================================================================
+
+.needs-podium {
+	--podium-u: var(--u, 0px);
+	--podium-rise: max(18px, calc(26 * var(--podium-u)));
+
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: max(6px, calc(12 * var(--podium-u)));
+	inline-size: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__step {
+		flex: 1 1 0;
+		display: grid;
+		gap: max(6px, calc(10 * var(--podium-u)));
+		min-inline-size: 0;
+		max-inline-size: max(180px, calc(380 * var(--podium-u)));
+
+		&[data-place='1'] {
+			--podium-medal: var(--podium-gold);
+
+			flex-grow: 1.35;
+			max-inline-size: none;
+		}
+
+		&[data-place='2'] {
+			--podium-medal: var(--podium-silver);
+
+			order: -1;
+		}
+
+		&[data-place='3'] {
+			--podium-medal: var(--podium-bronze);
+		}
+	}
+
+	&__cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+		gap: max(8px, calc(12 * var(--podium-u)));
+	}
+
+	&__block {
+		display: grid;
+		place-items: center;
+		padding-block: max(6px, calc(8 * var(--podium-u)));
+		border-start-start-radius: 12px;
+		border-start-end-radius: 12px;
+		background: var(--podium-medal);
+		color: var(--podium-ink);
+	}
+
+	&__step[data-place='1'] &__block {
+		min-block-size: calc(3 * var(--podium-rise));
+	}
+
+	&__step[data-place='2'] &__block {
+		min-block-size: calc(2.2 * var(--podium-rise));
+	}
+
+	&__step[data-place='3'] &__block {
+		min-block-size: calc(1.6 * var(--podium-rise));
+	}
+
+	&__number {
+		font-size: max(24px, calc(34 * var(--podium-u)));
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	&__name {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		margin: 0;
+		color: inherit;
+		font-size: var(--font-size-base);
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+}
+
+:root[data-high-contrast] .needs-podium__block,
+:root[data-look='solid'] .needs-podium__block {
+	border: 2px solid currentColor;
+}

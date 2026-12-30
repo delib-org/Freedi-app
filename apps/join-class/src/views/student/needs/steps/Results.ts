@@ -1,14 +1,20 @@
 import m from 'mithril';
 import type { ClassNeedsGame, GameGroup, NeedsResults } from '@freedi/shared-types';
 import '@/styles/needs/results.scss';
+import { everyChange } from '@/components/needs/tick';
 import { WinnerReason } from '@/components/needs/WinnerReason';
+import { serverNow } from '@/lib/classroom/serverClock';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
+import { consensusOf } from '@/lib/needs/consensusView';
+import { needsStore } from '@/lib/needs/gameListeners';
+import { revealOf } from '@/lib/needs/podiumReveal';
 import { groupName, groupOf, membersOf } from '@/lib/needs/groups';
 import { groupNames, needsWonBy, talkNeedOf } from '@/lib/needs/resultsView';
 import { getUserState } from '@/lib/user';
 import { watchTableRoster } from '../../c2/rosterWatch';
 import type { TableRosterWatch } from '../../c2/rosterWatch';
+import { consensusResults } from '../consensusResults';
 import { NeedsFrame } from '../NeedsFrame';
 import type { NeedsStepAttrs } from '../stepScreen';
 
@@ -87,13 +93,22 @@ function classLines(game: ClassNeedsGame, results: NeedsResults): m.Children {
 
 interface ResultsState {
 	roster: TableRosterWatch;
+	stop: () => void;
 }
 
 export const Results: m.Component<NeedsStepAttrs, ResultsState> = {
 	oninit({ attrs, state }) {
 		state.roster = watchTableRoster(attrs.main.statementId);
 	},
+	oncreate({ state }) {
+		// The place rises when the drums end, and no message comes at that moment.
+		state.stop = everyChange(
+			() => String(needsStore.game && revealOf(needsStore.game, serverNow()).rolling?.place),
+			m.redraw,
+		);
+	},
 	onremove({ state }) {
+		state.stop();
 		state.roster.stop();
 	},
 	view({ attrs: { game }, state }) {
@@ -111,6 +126,16 @@ export const Results: m.Component<NeedsStepAttrs, ResultsState> = {
 			);
 		}
 		const group = groupOf(game, classState.mySubscription?.tableId);
+		const consensus = consensusOf(results);
+		if (consensus) {
+			const names = group ? mates(state.roster, group.tableId) : null;
+
+			return m(
+				NeedsFrame,
+				{ game },
+				consensusResults({ ...game, results }, consensus, group, names),
+			);
+		}
 
 		return m(
 			NeedsFrame,

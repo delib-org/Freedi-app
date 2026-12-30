@@ -35,9 +35,13 @@ export interface StepRow {
 	askSeconds?: number;
 	/** The two round steps where the class writes: the writing time, typed. */
 	writeSeconds?: number;
+	/** The rating only: its three timed parts, each typed. */
+	rateSeconds?: number;
+	improveSeconds?: number;
+	rateAgainSeconds?: number;
 	/** What the teacher typed for this step, if anything. */
 	note: string;
-	/** The step's own length is typed by her (every step without a speaking round). */
+	/** The step's own length is typed by her (every step without a speaking round or parts of its own). */
 	lengthEditable: boolean;
 }
 
@@ -61,11 +65,16 @@ export function stepRowsOf(snapshot: ClassGameSnapshot): StepRow[] {
 			number: index + 1,
 			seconds: total,
 			note: noteOf.get(step.key) ?? '',
-			lengthEditable: !ROUND_STEP_KEYS.includes(step.key),
+			lengthEditable: !ROUND_STEP_KEYS.includes(step.key) && step.key !== NEEDS_STEP_KEY.rate,
 		};
+		const secondsOf = (key: string): number | undefined =>
+			step.parts.find((part) => part.key === key)?.seconds;
+		if (step.key === NEEDS_STEP_KEY.rate) {
+			base.rateSeconds = secondsOf(NEEDS_PART.rate) ?? 0;
+			base.improveSeconds = secondsOf(NEEDS_PART.improve) ?? 0;
+			base.rateAgainSeconds = secondsOf(NEEDS_PART.rateAgain) ?? 0;
+		}
 		if (ROUND_STEP_KEYS.includes(step.key)) {
-			const secondsOf = (key: string): number | undefined =>
-				step.parts.find((part) => part.key === key)?.seconds;
 			base.roundSeconds = secondsOf(NEEDS_PART.round) ?? 0;
 			base.askSeconds = secondsOf(NEEDS_PART.ask);
 			base.writeSeconds = secondsOf(NEEDS_PART.write);

@@ -1,4 +1,5 @@
 import {
+	LEGACY_DEFAULT_SECONDS,
 	GROUPS_BY,
 	MAX_PROPOSAL_WORDS,
 	MIN_GOAL_SHARE,
@@ -121,9 +122,68 @@ export interface StepPatch {
 	seconds?: number;
 	/** The writing time of a round step, in seconds. */
 	writeSeconds?: number;
+	/** The three timed parts of the rating, in seconds. */
+	rateSeconds?: number;
+	improveSeconds?: number;
+	rateAgainSeconds?: number;
 	/** The teacher's note ('' removes it). */
 	teacherNote?: string;
 }
+
+const RATE_PARTS = ['rateSeconds', 'improveSeconds', 'rateAgainSeconds'] as const;
+
+const isRatePatch = (patch: StepPatch): boolean =>
+	RATE_PARTS.some((part) => patch[part] !== undefined);
+
+/** The rating's row with a part changed; its length is the sum of its three parts. */
+function withRateParts(row: Steps[number], patch: StepPatch): Steps[number] {
+	const next = { ...row };
+	for (const part of RATE_PARTS) {
+		const typed = patch[part];
+		if (typed !== undefined) next[part] = Math.round(typed);
+	}
+	const seconds = (part: (typeof RATE_PARTS)[number], fallback: number): number =>
+		next[part] ?? fallback;
+	next.seconds =
+		seconds('rateSeconds', NEEDS_DEFAULT_SECONDS.rate) +
+		seconds('improveSeconds', NEEDS_DEFAULT_SECONDS.improve) +
+		seconds('rateAgainSeconds', NEEDS_DEFAULT_SECONDS.rateAgain);
+
+	return next;
+}
+
+/**
+ * Rows saved before the rating, as the plan reads them today (`buildNeedsPlan`): a rating row in
+ * place of the comparison, and the two old defaults that pay for it as today's defaults. Once a
+ * rating row is saved the plan reads every row as typed, so this keeps the lesson's length.
+ */
+function ratingRows(rows: Steps): Steps {
+	const isLegacy =
+		rows.some((row) => row.key === NEEDS_STEP_KEY.compare) &&
+		!rows.some((row) => row.key === NEEDS_STEP_KEY.rate);
+	if (!isLegacy) return rows;
+	const [rate] = defaultNeedsSteps(NEEDS_DEFAULT_RULES).filter(
+		(row) => row.key === NEEDS_STEP_KEY.rate,
+	);
+
+	return rows.map((row) => {
+		if (row.key === NEEDS_STEP_KEY.compare) return { ...rate, ...noteOf(row) };
+		if (
+			row.key === NEEDS_STEP_KEY.groupProposal &&
+			row.writeSeconds === LEGACY_DEFAULT_SECONDS.groupWrite
+		) {
+			return { ...row, writeSeconds: NEEDS_DEFAULT_SECONDS.groupWrite };
+		}
+		if (row.key === NEEDS_STEP_KEY.results && row.seconds === LEGACY_DEFAULT_SECONDS.results) {
+			return { ...row, seconds: NEEDS_DEFAULT_SECONDS.results };
+		}
+
+		return row;
+	});
+}
+
+const noteOf = ({ teacherNote }: Steps[number]): { teacherNote?: string } =>
+	teacherNote ? { teacherNote } : {};
 
 /** Changes one step's row. An unknown key changes nothing. */
 export function setStep(
@@ -132,9 +192,11 @@ export function setStep(
 	patch: StepPatch,
 ): ClassGameSnapshot {
 	assertTextCap(patch.teacherNote);
-	const steps = rowsWith(snapshot, key).map((row) => {
+	const saved = rowsWith(snapshot, key);
+	const rows = key === NEEDS_STEP_KEY.rate && isRatePatch(patch) ? ratingRows(saved) : saved;
+	const steps = rows.map((row) => {
 		if (row.key !== key) return row;
-		const next = { ...row };
+		const next = isRatePatch(patch) ? withRateParts(row, patch) : { ...row };
 		if (patch.seconds !== undefined) next.seconds = Math.round(patch.seconds);
 		if (patch.writeSeconds !== undefined) next.writeSeconds = Math.round(patch.writeSeconds);
 		if (patch.teacherNote !== undefined) {

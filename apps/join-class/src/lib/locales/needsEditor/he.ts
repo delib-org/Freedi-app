@@ -73,6 +73,13 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.preview.phone': 'בטלפון',
 	'needsEditor.preview.no_question': 'כאן תופיע השאלה',
 	'needsEditor.preview.no_video': 'כאן יופיע הסרטון',
+	'needsEditor.times.rate': 'זמן לדירוג ראשון',
+	'needsEditor.times.rate_help': 'כל תלמיד מדרג לבד כמה הצעות של קבוצות אחרות.',
+	'needsEditor.times.improve': 'זמן לשיפור ההצעה',
+	'needsEditor.times.improve_help': 'כל קבוצה רואה מה חסר לכיתה בהצעה שלה, ויכולה לכתוב אותה מחדש.',
+	'needsEditor.times.rateAgain': 'זמן לדירוג חוזר',
+	'needsEditor.times.rateAgain_help': 'הכיתה מדרגת שוב. הצעות שהשתנו מחולקות ראשונות.',
+	'needsEditor.rules.goal_agree': 'יעד הכיתה: ציון הסכמה {{n}}',
 };
 
 export default needsEditor;

@@ -12,6 +12,9 @@ import type { StepHandler } from './stepHandler';
 export const needsInput: StepHandler = {
 	refusal: needsGroups,
 
+	/** A class that already has its needs does not hear the explanation again. */
+	landsOn: ({ needsState }) => (needsState === NEEDS_STATE.none ? null : NEEDS_PART.round),
+
 	async close({ game, now }) {
 		const willMix =
 			partAt(game).part.key === NEEDS_PART.mixing && game.needsState === NEEDS_STATE.none;

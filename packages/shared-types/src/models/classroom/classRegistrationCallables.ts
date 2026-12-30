@@ -218,7 +218,7 @@ export interface ClassSeatClaim {
 	requesterUid: string;
 	/** The registration's full name (what the requester typed, as registered). */
 	fullName: string;
-	/** Opaque seat id of the registration asked for (the ledger's). */
+	/** Opaque seat id of the registration asked for (the ledger's); '' in a needs game. */
 	seatId: string;
 	status: ClassSeatClaimStatus;
 	createdAt: number;
@@ -240,6 +240,13 @@ export interface ClassResolveSeatClaimRequest {
 	mainId: string;
 	requesterUid: string;
 	approve: boolean;
+	/**
+	 * Needs game: whose place the requester takes, when the teacher picks it. Refused with
+	 * 'not-now' while a mix or a deal runs (the client tries again) and 'no-match'.
+	 */
+	heldUid?: string;
+	/** Needs game, with `heldUid`: the name on the request as she saw it. Renamed since: 'no-match'. */
+	claimName?: string;
 }
 export interface ClassResolveSeatClaimResponse {
 	status: Exclude<ClassSeatClaimStatus, 'pending'>;

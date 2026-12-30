@@ -2,6 +2,7 @@ import m from 'mithril';
 import type { ClassNeedsGame, LessonStatus, Statement } from '@freedi/shared-types';
 import '@/styles/needs/teacher.scss';
 import { classState } from '@/lib/classroom/classState';
+import { watchSeatClaims } from '@/lib/classroom/seatClaims';
 import { onFullscreenChange } from '@/lib/fullscreen';
 import { t } from '@/lib/i18n';
 import { lessonStatusOfMain } from '@/lib/lessonCore';
@@ -17,7 +18,9 @@ import { failureBanner } from '../ConsoleBar';
 import { readClassCode, studentJoinUrl } from '../planHelpers';
 import { GroupSheet } from './GroupSheet';
 import { NavBar } from './NavBar';
+import { watchPodium } from './podiumDrums';
 import { NeedsTexts } from './NeedsTexts';
+import { ResultsStage } from './ResultsStage';
 import { StageFrame } from './StageFrame';
 import { closePeek, closePeekOnMove, peekedStep } from './StepPeek';
 import { JoinPanel, QuestionStage, stageChallenge, stageOf } from './stages';
@@ -91,8 +94,11 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 			watchNeedsGame(attrs.main.statementId, 'teacher'),
 			watchRawNeeds(attrs.main.statementId),
 			watchGroupProposals(attrs.main.statementId),
+			watchSeatClaims(attrs.main.statementId),
 			onFullscreenChange(() => m.redraw()),
 		];
+		// The private page has no podium. The class sees the place, not the large code.
+		if (!attrs.texts) state.stops.push(watchPodium(() => void (state.largeQr = false)));
 	},
 	onremove({ state }) {
 		for (const stop of state.stops) stop();
@@ -108,6 +114,8 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 		if (texts) return m('.needs-game', m(NeedsTexts, { game }));
 		const status = lessonStatusOfMain(main);
 		const held = status === 'paused' || status === 'ended';
+		// The class's decision stays on the stage after the game: the teacher goes on talking about it.
+		const decided = status === 'ended' && game.results !== undefined;
 		const code = readClassCode(main);
 		const joinUrl = studentJoinUrl(window.location.origin, main.statementId);
 		const counts = classState.rosterLoaded
@@ -115,6 +123,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 					sent: rawNeeds.all?.length ?? null,
 					picked: stageCounts.picked,
 					comparing: stageCounts.comparing,
+					rating: stageCounts.rating,
 				})
 			: null;
 		const stage = { main, game, counts, joinUrl, code, onGroup: (n: number) => (state.groupN = n) };
@@ -126,7 +135,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				StageFrame,
 				{
 					title: stageTitle(game, status),
-					challenge: held ? undefined : (stageChallenge(main, game) ?? undefined),
+					challenge: held && !decided ? undefined : (stageChallenge(main, game) ?? undefined),
 					game: held ? undefined : game,
 					lateUrl,
 					largeQr: state.largeQr,
@@ -134,9 +143,16 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				},
 				state.largeQr
 					? m(JoinPanel, { joinUrl, code, large: true })
-					: held
-						? m(QuestionStage, { key: status, ...stage })
-						: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
+					: decided
+						? // The game is over: whatever was not opened is no secret any more.
+							m(ResultsStage, {
+								key: 'decision',
+								...stage,
+								game: { ...game, podium: undefined },
+							})
+						: held
+							? m(QuestionStage, { key: status, ...stage })
+							: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
 			),
 			failureBanner(),
 			m(NavBar, {

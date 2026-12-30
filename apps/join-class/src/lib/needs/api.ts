@@ -1,5 +1,7 @@
 import type {
 	ClassNeedsResponse,
+	ClassNeedsSendOk,
+	ClassNeedsSetResponse,
 	ClassNeedsStageRequest,
 	ClassNeedsStageResponse,
 	ClassNeedsStudentRequest,
@@ -25,8 +27,18 @@ export function classNeedsTeacher(req: ClassNeedsTeacherRequest): Promise<ClassN
 	return call('classNeedsTeacher', req, undefined, isExpectedFor(req));
 }
 
-export function classNeedsStudent(req: ClassNeedsStudentRequest): Promise<ClassNeedsResponse> {
+/** What `send` answers in a game that rates: the entry check of the text is beside the "ok". */
+export type ClassNeedsStudentResponse = ClassNeedsResponse | ClassNeedsSendOk;
+
+export function classNeedsStudent(
+	req: ClassNeedsStudentRequest,
+): Promise<ClassNeedsStudentResponse> {
 	return call('classNeedsStudent', req, undefined, isExpectedFor(req));
+}
+
+/** "Hand me a set": the same callable, with how many proposals came and how many are left. */
+export function classNeedsRateSet(mainId: string): Promise<ClassNeedsSetResponse> {
+	return call('classNeedsStudent', { action: 'rateSet', mainId });
 }
 
 export function classNeedsStage(req: ClassNeedsStageRequest): Promise<ClassNeedsStageResponse> {

@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { ClassGroupProposal, ClassNeedsGame } from '@freedi/shared-types';
+import { NEEDS_REFUSAL, usesRating } from '@freedi/shared-types';
+import type { ClassGroupProposal, ClassNeedsGame, ProposalBody } from '@freedi/shared-types';
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { logError } from '../../../utils/errorHandling';
 import { writeLanguageFlag } from '../../languageFlags';
@@ -12,15 +13,42 @@ import { coverageOfSent, isInPlay, proposalRef, readProposals, writeSent } from 
 
 /** The time to write is over: what each group has is its proposal. */
 
-/** A group that never sent takes part with its draft, when the draft could have been sent. */
+/**
+ * A group that never sent takes part with its draft, when the draft could have been sent. In a
+ * game that rates, so does a group whose draft differs from what it sent: the text on its screen
+ * when the time ends is its proposal (IA needs-consensus 6.1).
+ */
 export function draftToTake(
 	game: Pick<ClassNeedsGame, 'plan'>,
 	{ sent, draft }: ClassGroupProposal,
-) {
-	if (sent || !draft) return null;
+): ProposalBody | null {
+	if (!draft || (sent && !usesRating(game.plan))) return null;
+	const form = proposalFormOf(game);
+	const parsed = form.parse(draft, game.plan.rules);
+	if (!parsed.ok) return null;
+
+	return sent?.hash === form.hashOf(parsed.body) ? null : parsed.body;
+}
+
+const TOO_LONG = 'too-long';
+
+/** Why a draft that differs from what was sent cannot count, when its length is why. */
+function lengthProblem(game: ClassNeedsGame, { sent, draft }: ClassGroupProposal): string | null {
+	if (!sent || !draft || !usesRating(game.plan)) return null;
 	const parsed = proposalFormOf(game).parse(draft, game.plan.rules);
 
-	return parsed.ok ? parsed.body : null;
+	return !parsed.ok && parsed.problem === TOO_LONG ? TOO_LONG : null;
+}
+
+/** The last sent text stands, and its group is told why what it wrote after did not count. */
+async function markUnsent(
+	firestore: Firestore,
+	{ tableId, sent, unsent }: ClassGroupProposal,
+	problem: string,
+	now: number,
+): Promise<void> {
+	if (!sent || unsent?.problem === problem) return;
+	await proposalRef(firestore, tableId).update({ unsent: { problem, at: now } });
 }
 
 async function takeDraft(
@@ -33,6 +61,8 @@ async function takeDraft(
 	const { mainId } = game;
 	const { tableId, draftBy = '' } = proposal;
 	const body = draftToTake(game, proposal);
+	const tooLong = lengthProblem(game, proposal);
+	if (tooLong) await markUnsent(firestore, proposal, tooLong, now);
 	if (!body) return;
 	const form = proposalFormOf(game);
 	const text = form.textToModerate(body);
@@ -46,6 +76,7 @@ async function takeDraft(
 			maxLength: form.maxChars,
 			now,
 		});
+		await markUnsent(firestore, proposal, NEEDS_REFUSAL.language, now);
 
 		return;
 	}
@@ -55,7 +86,9 @@ async function takeDraft(
 			tx.get(proposalRef(firestore, tableId)),
 		]);
 		const current = snap.data() as ClassGroupProposal | undefined;
-		if (!current || current.sent) return;
+		// A group that sent, or wrote on, during the language check is read at the next close.
+		const still = current && draftToTake(latest, current);
+		if (!current || !still || form.hashOf(still) !== form.hashOf(body)) return;
 		writeSent(tx, firestore, latest, current, {
 			tableId,
 			body,

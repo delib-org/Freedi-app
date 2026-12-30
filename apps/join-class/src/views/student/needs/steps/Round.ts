@@ -7,8 +7,8 @@ import { classState } from '@/lib/classroom/classState';
 import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { digitsOf } from '@/lib/needs/clockView';
-import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt, stepAt } from '@/lib/needs/gameState';
+import { myGroupGame } from '@/lib/needs/groupPace';
 import { membersOf } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
 import { roundReading, roundView } from '@/lib/needs/speakerView';
@@ -17,6 +17,8 @@ import { getUserState } from '@/lib/user';
 import { watchTableRoster } from '../../c2/rosterWatch';
 import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { NeedsFrame } from '../NeedsFrame';
+import { floorAction, floorBody, floorReading, floorState } from '../ownFloor';
+import type { FloorState } from '../ownFloor';
 import { CHOOSE_THEN_TALK, partMarker } from '../partMarker';
 import { priorityList } from '../priorityList';
 import { questionCard } from '../questionCard';
@@ -25,6 +27,7 @@ import type { NeedsStepAttrs } from '../stepScreen';
 /**
  * The speaking round of steps 5 and 7 (S5a, S7a) and of the investigation questions: everyone in the group has the same time, one
  * after the other, with a few seconds between two turns for the next one to prepare. Nobody presses anything and nothing is written while the round runs.
+ * In an 'ownPace' game a student takes the turn by a press instead (ownFloor.ts).
  */
 
 interface RoundWords {
@@ -58,11 +61,13 @@ function wordsOf(game: ClassNeedsGame): RoundWords {
 
 const myUid = (): string | undefined => getUserState().user?.uid;
 
-function readRound(): string {
-	const { game } = needsStore;
+function readRound(floor: FloorState): string {
+	const game = myGroupGame();
 	const { table } = classState;
+	if (!game || !table) return '';
+	if (game.plan.rules.ownPace) return floorReading(floor, game, table, myUid());
 
-	return game && table ? roundReading(roundView(game, table, serverNow(), myUid())) : '';
+	return roundReading(roundView(game, table, serverNow(), myUid()));
 }
 
 function turnText({ state, inSeconds }: Turn): string {
@@ -163,15 +168,17 @@ function roundOf(
 
 interface RoundState {
 	roster: TableRosterWatch;
+	floor: FloorState;
 	stop?: () => void;
 }
 
 export const Round: m.Component<NeedsStepAttrs, RoundState> = {
 	oninit({ attrs, state }) {
 		state.roster = watchTableRoster(attrs.main.statementId);
+		state.floor = floorState();
 	},
 	oncreate({ state }) {
-		state.stop = everyChange(readRound, m.redraw);
+		state.stop = everyChange(() => readRound(state.floor), m.redraw);
 	},
 	onremove({ state }) {
 		state.roster.stop();
@@ -188,16 +195,27 @@ export const Round: m.Component<NeedsStepAttrs, RoundState> = {
 
 		const title = talking && words.title ? t(words.title) : undefined;
 
-		return m(NeedsFrame, { game, instruction: title }, [
-			partMarker(part, words === QUESTION ? CHOOSE_THEN_TALK : undefined),
-			words === QUESTION && table ? questionCard(game, table) : null,
-			talking && table
-				? roundOf(game, table, state.roster, words)
-				: m(
-						'.needs-card',
-						m('p.needs-card__title', t(talking ? 'needs.loading' : 'needs.look_up')),
-					),
-			solving ? m('section.needs-priority-card', priorityList({ needs: game.needs })) : null,
-		]);
+		const floor =
+			game.plan.rules.ownPace && talking && table
+				? { state: state.floor, game, table, myUid: myUid() }
+				: null;
+
+		return m(
+			NeedsFrame,
+			{ game, instruction: title, action: floor ? floorAction(floor) : undefined },
+			[
+				partMarker(part, words === QUESTION ? CHOOSE_THEN_TALK : undefined),
+				words === QUESTION && table ? questionCard(game, table) : null,
+				floor
+					? floorBody(floor, membersOf(floor.table, state.roster.subs, myUid()), words)
+					: talking && table
+						? roundOf(game, table, state.roster, words)
+						: m(
+								'.needs-card',
+								m('p.needs-card__title', t(talking ? 'needs.loading' : 'needs.look_up')),
+							),
+				solving ? m('section.needs-priority-card', priorityList({ needs: game.needs })) : null,
+			],
+		);
 	},
 };

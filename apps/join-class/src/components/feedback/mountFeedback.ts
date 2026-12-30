@@ -48,10 +48,13 @@ export async function mountFeedback(): Promise<void> {
 	});
 
 	watchFocus(host);
-	window.addEventListener('resize', () => {
+	const placeTab = (): void => {
 		const tab = host.querySelector<HTMLElement>('.feedback-tab');
 		if (tab) placeSoon(tab);
-	});
+	};
+	window.addEventListener('resize', placeTab);
+	// Other text comes under the tab. Caught on its way down: a panel's scroll does not bubble.
+	document.addEventListener('scroll', placeTab, { capture: true, passive: true });
 	onUserReplaced(resetFeedback);
 	onBeforeSignOut(resetFeedback);
 }

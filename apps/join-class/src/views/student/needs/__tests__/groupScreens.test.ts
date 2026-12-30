@@ -39,7 +39,7 @@ vi.mock('@/lib/needs/api', () => ({ classNeedsStudent, classNeedsTeacher: vi.fn(
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { gameAt, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
+import { gameAt, questionsGameAt, clockTurns } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -79,6 +79,11 @@ describe('the phone of a student in a group', () => {
 		await vi.advanceTimersByTimeAsync(ms);
 		mounted.redraw();
 	};
+	/** "No, I just came in": the question every late arrival is asked first. */
+	const comesAsNew = async (): Promise<void> => {
+		find('return-no')?.click();
+		await passes(0);
+	};
 
 	beforeEach(async () => {
 		await prefetchGame();
@@ -104,7 +109,7 @@ describe('the phone of a student in a group', () => {
 		show(3);
 		expect(find('needs-group')?.textContent).toContain('Dana');
 		expect(find('needs-badge')?.textContent).toContain(t('table.number', { n: 2 }));
-		show(4);
+		show(4, 1);
 		expect(find('needs-badge')?.textContent).toContain(t('table.number', { n: 2 }));
 	});
 
@@ -119,7 +124,7 @@ describe('the phone of a student in a group', () => {
 
 	it('tells whose minute it is, and sends nothing while the round runs', async () => {
 		seat(TABLE);
-		show(4);
+		show(4, 1, { plan: clockTurns(gameAt(4, 1)).plan });
 		expect(find('needs-speaker')?.textContent).toContain(t('turn.answer_mine'));
 		await passes(61_000);
 		expect(find('needs-speaker')?.textContent).toContain(
@@ -133,7 +138,7 @@ describe('the phone of a student in a group', () => {
 		await passes(60_000);
 		expect(find('needs-speaker')?.textContent).toContain(t('needs.round.all_spoke'));
 		expect(classNeedsStudent).not.toHaveBeenCalled();
-		show(4, 1);
+		show(4, 2);
 		expect(find('needs-speaker')).toBeNull();
 	});
 
@@ -147,10 +152,36 @@ describe('the phone of a student in a group', () => {
 		expect(classNeedsStudent).not.toHaveBeenCalled();
 	});
 
+	it('a latecomer who was here already asks the teacher and takes no seat of their own', async () => {
+		seat(undefined, { user: { uid: 'me', displayName: 'Maya' } } as never);
+		show(4, 1);
+		await passes(SEAT_GRACE_MS);
+		expect(text()).toContain(t('needs.return.ask'));
+		expect(classNeedsStudent).not.toHaveBeenCalled();
+		find('return-yes')?.click();
+		await passes(0);
+		expect(classNeedsStudent).toHaveBeenCalledExactlyOnceWith({
+			action: 'askReturn',
+			mainId: 'main1',
+			name: 'Maya',
+		});
+		expect(find('return-waiting')).not.toBeNull();
+		await passes(30_000);
+		expect(classNeedsStudent).toHaveBeenCalledOnce();
+		find('return-other')?.click();
+		await passes(0);
+		find('late-join')?.click();
+		await passes(0);
+		expect(classNeedsStudent).toHaveBeenLastCalledWith(
+			expect.objectContaining({ action: 'lateJoin' }),
+		);
+	});
+
 	it('a latecomer answers one question, is asked again for until seated, and reads where', async () => {
 		seat(undefined);
-		show(4);
+		show(4, 1);
 		await passes(SEAT_GRACE_MS);
+		await comesAsNew();
 		classNeedsStudent.mockResolvedValueOnce({ ok: false, reason: 'not-now' });
 		find('late-join')?.click();
 		await passes(0);
@@ -175,6 +206,7 @@ describe('the phone of a student in a group', () => {
 		seat(undefined, { sidePickedAt: 1 });
 		show(6);
 		await passes(SEAT_GRACE_MS);
+		await comesAsNew();
 		expect(classNeedsStudent).toHaveBeenCalledExactlyOnceWith({
 			action: 'lateJoin',
 			mainId: 'main1',
@@ -191,6 +223,7 @@ describe('the phone of a student in a group', () => {
 		const needs = [1, 2].map((n) => ({ needId: `n${n}`, text: `Need ${n}`, sourceCount: 1 }));
 		show(6, 0, { needs, needsState: 'frozen', needsVersion: 1 });
 		await passes(SEAT_GRACE_MS);
+		await comesAsNew();
 		expect(text()).toContain(t('needs.late.lead_two'));
 		find('late-join')?.click();
 		await passes(0);
@@ -219,6 +252,7 @@ describe('the phone of a student in a group', () => {
 			const game = questionsGameAt(0, { questionRounds: 1, questionsPlace });
 			show(game.stepIndex, 0, { ...game, needs, needsState: 'frozen', needsVersion: 1 });
 			await passes(SEAT_GRACE_MS);
+			await comesAsNew();
 		};
 		await comeTo('beforeProposal');
 		expect(find('late-picks')).not.toBeNull();

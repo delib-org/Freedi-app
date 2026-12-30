@@ -1,7 +1,8 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { Collections, isClassLesson, studentCountOf } from '@freedi/shared-types';
+import { CLASS_GAME_KIND, Collections, isClassLesson, studentCountOf } from '@freedi/shared-types';
 import type { Statement, StatementSubscription } from '@freedi/shared-types';
 import { ADMIN_ROLES } from './classroomAccess';
+import { isNamedStudent, membersOfLesson } from './studentName';
 
 /**
  * `statementSettings.studentCount` on a Class lesson (Trello sN881XCU).
@@ -11,6 +12,9 @@ import { ADMIN_ROLES } from './classroomAccess';
  * the turnout under the vote). The server counts instead: every subscription
  * of the lesson that is not a teacher's, banned included, and one with no
  * role at all (the old phone count, `role !== admin`, kept those too).
+ *
+ * A needs game counts only the students who have a name and are still in it. A connected
+ * lesson does not count a phone whose seat moved to another: the student is there once.
  *
  * Always a from-scratch recount, never an increment, so a retried or late
  * trigger cannot drift the number; whichever recount lands last is at most
@@ -42,7 +46,14 @@ function isTeacherRole(role: unknown): boolean {
  * aggregations (one read each per 1000 entries) rather than `role not-in`,
  * which would skip a subscription that has no `role` field.
  */
-export async function countClassStudents(firestore: Firestore, mainId: string): Promise<number> {
+export async function countClassStudents(
+	firestore: Firestore,
+	mainId: string,
+	lesson?: Statement,
+): Promise<number> {
+	if (lesson?.statementSettings?.classGameKind === CLASS_GAME_KIND.needs) {
+		return (await membersOfLesson(firestore, mainId)).filter(isNamedStudent).length;
+	}
 	const ofLesson = firestore
 		.collection(Collections.statementsSubscribe)
 		.where('statementId', '==', mainId);
@@ -54,7 +65,13 @@ export async function countClassStudents(firestore: Firestore, mainId: string): 
 			.get(),
 	]);
 
-	return Math.max(0, all.data().count - teachers.data().count);
+	const retired = lesson?.statementSettings?.classRegistration
+		? (await membersOfLesson(firestore, mainId)).filter(
+				({ seatMovedAt }) => typeof seatMovedAt === 'number',
+			).length
+		: 0;
+
+	return Math.max(0, all.data().count - teachers.data().count - retired);
 }
 
 /**
@@ -68,7 +85,7 @@ export async function classStudentCountPatch(
 	statement: Statement | undefined,
 ): Promise<StudentCountPatch> {
 	if (!isClassLesson(statement)) return {};
-	const count = await countClassStudents(firestore, mainId);
+	const count = await countClassStudents(firestore, mainId, statement);
 
 	return studentCountOf(statement) === count ? {} : { [STUDENT_COUNT_FIELD]: count };
 }

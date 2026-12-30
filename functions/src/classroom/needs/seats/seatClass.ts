@@ -18,6 +18,7 @@ import { ClassroomError } from '../../classroomErrors';
 import { needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
 import { mixKeyOf } from '../seams/resolve';
+import { paceOfLatecomers } from './latePace';
 import { dealClass, seatOne } from './seatPlan';
 import type { SeatContext } from './seatPlan';
 import { readSeats, readStudents, writeSeats } from './seatStore';
@@ -148,7 +149,7 @@ export async function seatClass(
 						tables,
 					);
 		const seats = again ? handedToComputer(tx, firestore, read) : read;
-		writeSeats(tx, firestore, seats, next, now);
+		writeSeats(tx, firestore, seats, paceOfLatecomers(game, tables, next, now), now);
 		followSeats(tx, firestore, mainId, students, {
 			seats: seatOf(next),
 			lateStep: deal || opened ? undefined : game.plan.steps[game.stepIndex]?.key,

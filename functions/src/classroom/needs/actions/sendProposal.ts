@@ -1,6 +1,11 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_REFUSAL } from '@freedi/shared-types';
-import type { ClassGroupProposal, ClassNeedsGame, ClassNeedsResponse } from '@freedi/shared-types';
+import { NEEDS_REFUSAL, isReturned } from '@freedi/shared-types';
+import type {
+	ClassGroupProposal,
+	ClassNeedsGame,
+	ClassNeedsResponse,
+	ClassNeedsSendOk,
+} from '@freedi/shared-types';
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { logError } from '../../../utils/errorHandling';
 import { writeLanguageFlag } from '../../languageFlags';
@@ -8,10 +13,11 @@ import { needsGameRef } from '../engine/gameRef';
 import { LANGUAGE_DEADLINE_MS, verdictOf } from '../language';
 import type { LanguageCheck } from '../language';
 import { checkBody } from '../proposals/checkBody';
+import { enterSent } from '../proposals/entry';
 import { coverageOfSent, proposalRef, writeSent } from '../proposals/proposalStore';
 import { proposalFormOf } from '../seams/resolve';
 import { readGame } from '../seats/seatStore';
-import { gameOfMember, whyNotWriting } from './groupAtWork';
+import { gameOfMember, isTeacherReading, whyNotWriting } from './groupAtWork';
 import type { GroupPress } from './groupAtWork';
 
 /**
@@ -41,12 +47,32 @@ async function checkSent(
 	}
 }
 
+/** Games that rate: is it a proposal yet? A check that breaks leaves the text in. */
+async function enterOf(
+	firestore: Firestore,
+	{ mainId, tableId, now }: GroupPress,
+): Promise<string | null> {
+	try {
+		const game = (await needsGameRef(firestore, mainId).get()).data() as ClassNeedsGame;
+
+		return await enterSent(firestore, game, tableId, now());
+	} catch (error) {
+		logError(error, {
+			operation: 'classroom.needs.enterSent',
+			statementId: mainId,
+			metadata: { tableId },
+		});
+
+		return null;
+	}
+}
+
 export async function sendProposal(
 	firestore: Firestore,
 	press: GroupPress,
 	raw: unknown,
 	check: LanguageCheck = checkLanguage,
-): Promise<ClassNeedsResponse> {
+): Promise<ClassNeedsResponse | ClassNeedsSendOk> {
 	const { mainId, tableId, uid, now } = press;
 	const game = await gameOfMember(firestore, press);
 	const refusal = whyNotWriting(game);
@@ -78,7 +104,11 @@ export async function sendProposal(
 		// The class may have moved on during the language check.
 		const late = whyNotWriting(latest);
 		if (late) return { ok: false, reason: late };
-		writeSent(tx, firestore, latest, snap.data() as ClassGroupProposal | undefined, {
+		const proposal = snap.data() as ClassGroupProposal | undefined;
+		if (isTeacherReading(latest) && !(proposal && isReturned(proposal))) {
+			return { ok: false, reason: NEEDS_REFUSAL.notNow };
+		}
+		writeSent(tx, firestore, latest, proposal, {
 			tableId,
 			body,
 			sentBy: uid,
@@ -88,7 +118,8 @@ export async function sendProposal(
 
 		return { ok: true, seq: latest.seq };
 	});
-	if (response.ok) await checkSent(firestore, press);
+	if (!response.ok) return response;
+	const [entry] = await Promise.all([enterOf(firestore, press), checkSent(firestore, press)]);
 
-	return response;
+	return entry ? { ...response, entry } : response;
 }

@@ -1,6 +1,6 @@
-import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
+import type { DocumentReference, Query, Firestore, Transaction } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import { CLASS_GROUP_PROPOSALS_COLLECTION } from '@freedi/shared-types';
+import { CLASS_GROUP_PROPOSALS_COLLECTION, isReturned } from '@freedi/shared-types';
 import type {
 	ClassGroupProposal,
 	ClassNeedsGame,
@@ -16,23 +16,26 @@ import { proposalFormOf } from '../seams/resolve';
 export const proposalRef = (firestore: Firestore, tableId: string): DocumentReference =>
 	firestore.collection(CLASS_GROUP_PROPOSALS_COLLECTION).doc(tableId);
 
+export const proposalsOf = (firestore: Firestore, mainId: string): Query =>
+	firestore.collection(CLASS_GROUP_PROPOSALS_COLLECTION).where('mainId', '==', mainId);
+
 export async function readProposals(
 	firestore: Firestore,
 	mainId: string,
 ): Promise<ClassGroupProposal[]> {
-	const { docs } = await firestore
-		.collection(CLASS_GROUP_PROPOSALS_COLLECTION)
-		.where('mainId', '==', mainId)
-		.get();
+	const { docs } = await proposalsOf(firestore, mainId).get();
 
 	return docs.map((doc) => doc.data() as ClassGroupProposal);
 }
 
 export type SentGroupProposal = ClassGroupProposal & { sent: SentProposal };
 
-/** Sent and not hidden: a hidden proposal is as if it was never sent. */
+/**
+ * Sent and not hidden: a hidden proposal is as if it was never sent. In a game that rates, a
+ * text the entry check returned ("not a proposal yet") is not in play either.
+ */
 export const isInPlay = (proposal: ClassGroupProposal): proposal is SentGroupProposal =>
-	proposal.sent !== undefined && proposal.hiddenAt === undefined;
+	proposal.sent !== undefined && proposal.hiddenAt === undefined && !isReturned(proposal);
 
 export interface NewVersion {
 	tableId: string;
@@ -64,8 +67,9 @@ export function writeSent(
 			tableId,
 			sent,
 			uncheckedAt: unchecked ? now : FieldValue.delete(),
+			unsent: FieldValue.delete(),
 		},
-		{ mergeFields: ['mainId', 'tableId', 'sent', 'uncheckedAt'] },
+		{ mergeFields: ['mainId', 'tableId', 'sent', 'uncheckedAt', 'unsent'] },
 	);
 	tx.update(needsGameRef(firestore, game.mainId), {
 		sent: { ...game.sent, [tableId]: { sentAt: now, version } },

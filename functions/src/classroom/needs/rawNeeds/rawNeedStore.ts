@@ -2,6 +2,7 @@ import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { CLASS_RAW_NEEDS_COLLECTION, needsStudentDocId } from '@freedi/shared-types';
 import type { ClassRawNeed } from '@freedi/shared-types';
+import { withoutRetired } from '../../studentName';
 
 /** The sentences the students wrote. A doc's id holds its writer's uid: it goes to no model and no log. */
 
@@ -23,8 +24,14 @@ export const rawNeedsQuery = (firestore: Firestore, mainId: string) =>
 export async function readRawNeeds(firestore: Firestore, mainId: string): Promise<StoredRawNeed[]> {
 	const { docs } = await rawNeedsQuery(firestore, mainId).get();
 
-	return docs
-		.map((doc) => ({ id: doc.id, need: doc.data() as ClassRawNeed }))
+	const written = docs.map((doc) => {
+		const need = doc.data() as ClassRawNeed;
+
+		return { id: doc.id, uid: need.uid, need };
+	});
+
+	return (await withoutRetired(firestore, mainId, written))
+		.map(({ id, need }) => ({ id, need }))
 		.sort((a, b) => a.need.sentAt - b.need.sentAt);
 }
 

@@ -31,6 +31,8 @@ export interface VoteSummary {
 	present: number;
 	/** The decision's text; null while there is none (open / paused). */
 	decisionText: string | null;
+	/** The decision's proposal, wherever `decisionText` stands. */
+	decisionId: string | null;
 	/** No vote was held: the decision is the most agreed proposal (highest C_p). */
 	mostAgreed: boolean;
 	/** Closed with the top vote count shared, so the ratings decided. */
@@ -113,6 +115,7 @@ export function summaryOf(input: SummaryInput): VoteSummary {
 			voted: 0,
 			present,
 			decisionText: agreed?.statement ?? null,
+			decisionId: agreed?.statementId ?? null,
 			mostAgreed: !!agreed,
 			tie: false,
 			showSupport: !!agreed,
@@ -148,6 +151,7 @@ export function summaryOf(input: SummaryInput): VoteSummary {
 		voted,
 		present,
 		decisionText: decisionId ? textOf(proposals, decisionId) || null : null,
+		decisionId,
 		mostAgreed: false,
 		tie: kind === 'closed' && secondCount === topCount,
 		showSupport: kind === 'closed',
@@ -193,6 +197,7 @@ function hiddenSummary(
 		voted,
 		present,
 		decisionText: null,
+		decisionId: null,
 		mostAgreed: false,
 		tie: false,
 		showSupport: false,

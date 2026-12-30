@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { scoreGame } from '@freedi/shared-types';
+import { PODIUM_CLOSED, scoreGame, usesRating } from '@freedi/shared-types';
 import type {
 	ClassComparison,
 	ClassNeedsFinals,
@@ -13,6 +13,7 @@ import { partAt } from '../engine/partAt';
 import { readChoices } from '../pick/needChoices';
 import { coverageOfSent, isInPlay, readProposals } from '../proposals/proposalStore';
 import type { SentGroupProposal } from '../proposals/proposalStore';
+import { consensusResultsOf } from './writeConsensusResults';
 
 /** What the class did, as places, champions and the class goal. The maths is in shared-types. */
 
@@ -97,16 +98,55 @@ function winnersOf(
 	});
 }
 
-/** Puts the results on the game doc, while the class is at the results. */
+/** Counting again after a press that came in between; more than this is no longer a coincidence. */
+const MAX_COUNTS = 3;
+
+/** Which proposals the teacher took out, as one string to compare. */
+async function hiddenNow(firestore: Firestore, mainId: string): Promise<string> {
+	const proposals = await readProposals(firestore, mainId);
+
+	return proposals
+		.filter(({ hiddenAt }) => hiddenAt !== undefined)
+		.map(({ tableId }) => tableId)
+		.sort()
+		.join();
+}
+
+/**
+ * Puts the results on the game doc, while the class is at the results. A proposal hidden or put
+ * back while they were counted is counted again: a hidden text does not stay on the screen.
+ */
 export async function writeResults(
 	firestore: Firestore,
 	game: ClassNeedsGame,
 	now: number,
 ): Promise<void> {
-	const results = await resultsOf(firestore, game, now);
+	let hidden = await hiddenNow(firestore, game.mainId);
+	for (let count = 1; count <= MAX_COUNTS; count++) {
+		await countAndWrite(firestore, game, now);
+		const since = await hiddenNow(firestore, game.mainId);
+		if (since === hidden) return;
+		hidden = since;
+	}
+}
+
+/** The first count of a game that rates: no place is open yet. Counting again closes nothing. */
+const closedPodium = (game: ClassNeedsGame, now: number): Pick<ClassNeedsGame, 'podium'> =>
+	usesRating(game.plan) && !game.results ? { podium: { from: PODIUM_CLOSED, at: now } } : {};
+
+async function countAndWrite(
+	firestore: Firestore,
+	game: ClassNeedsGame,
+	now: number,
+): Promise<void> {
+	const results = await (usesRating(game.plan) ? consensusResultsOf : resultsOf)(
+		firestore,
+		game,
+		now,
+	);
 	await changeGame(firestore, game.mainId, now, (latest) =>
 		partAt(latest).step.type === 'results' && latest.needsVersion === game.needsVersion
-			? { change: { results } }
+			? { change: { results, ...closedPodium(latest, now) } }
 			: { refusal: 'moved' },
 	);
 }

@@ -47,7 +47,7 @@ vi.mock('../../c2/rosterWatch', () => ({
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { compareGameAt } from '@/lib/needs/__tests__/gameFixture';
 import { CHECK_WAIT_MS } from '@/lib/needs/checkWait';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
@@ -87,7 +87,7 @@ const pass = async (ms = 0): Promise<void> => {
 	mounted.redraw();
 };
 function show(step: number, part: number, change: Partial<ClassNeedsGame> = {}, leftMs = 90_000) {
-	const base = gameAt(step, part, { ...GAME, ...change });
+	const base = compareGameAt(step, part, { ...GAME, ...change });
 	const now = Date.now();
 	game = { ...base, clock: { ...base.clock, partStartedAt: now, endsAt: now + leftMs } };
 	needsStore.game = game;
@@ -532,14 +532,14 @@ describe('the group’s proposal', () => {
 		mine('Take turns');
 		arrives(PROPOSAL, {
 			...world.docs[PROPOSAL],
-			sent: { body: textBody('Take turns') },
+			sent: { body: textBody('Take turns'), hash: 'h1' },
 			check: { body: textBody('Take turns'), coverage: { n1: 1 }, needsVersion: 1 },
 		});
 		type('Take turns by the clock');
 		expect(find('ours-send')).not.toBeNull();
 		await click('undo');
 		expect(find('ours-state')!.textContent).toBe(t('needs.ours.sent_more'));
-		expect(find('ours-match')).not.toBeNull();
+		expect(find('ours-answers')).not.toBeNull();
 	});
 
 	it('never shows a refused text as sent after an undo', async () => {

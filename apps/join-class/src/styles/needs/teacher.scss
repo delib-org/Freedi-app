@@ -387,11 +387,12 @@
 		block-size: 20px;
 	}
 
-	&:hover:not(:disabled) {
+	&:hover:not(:disabled, [aria-disabled='true']) {
 		filter: brightness(1.06);
 	}
 
-	&:disabled {
+	&:disabled,
+	&[aria-disabled='true'] {
 		opacity: 0.6;
 		cursor: default;
 	}

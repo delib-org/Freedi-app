@@ -27,7 +27,7 @@ describe('isNeedsGame', () => {
 
 describe('where the class is', () => {
 	it('reads the step, the part and "step n of 9"', () => {
-		const game = gameAt(4, 1);
+		const game = gameAt(4, 2);
 		expect(stepAt(game)?.key).toBe('needs');
 		expect(partAt(game)?.key).toBe('write');
 		expect(progressOf(game)).toEqual({ n: 5, total: 9 });
@@ -44,7 +44,7 @@ describe('where the class is', () => {
 	it('knows the last step, the length of a step and work that failed', () => {
 		expect(isLastStep(gameAt(8))).toBe(true);
 		expect(isLastStep(gameAt(7))).toBe(false);
-		expect(stepSeconds(gameAt(4).plan.steps[4])).toBe(280);
+		expect(stepSeconds(gameAt(4).plan.steps[4])).toBe(310);
 		expect(hasFailedWork(gameAt(5))).toBe(false);
 		const work = { key: 'needsPick.mixing', status: 'failed', startedAt: 0, attempt: 2 };
 		expect(hasFailedWork(gameAt(5, 0, { work }))).toBe(true);

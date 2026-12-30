@@ -139,7 +139,7 @@ const en: Record<string, string> = {
 	'turn.answer': 'I want to answer',
 	'turn.pass_answer': 'I want to pass',
 	'turn.answer_mine': 'Your time',
-	'turn.finish': 'Finish',
+	'turn.finish': 'I have finished',
 	'turn.answering': '{{name}} is answering',
 	'turn.answered_me': 'You had your turn',
 	'turn.passed_answer_me': 'You passed this question',

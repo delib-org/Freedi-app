@@ -1115,3 +1115,31 @@ The condensation trigger's and the statement dispatcher's gates; the per-questio
 ## Owner decisions received 2026-12-21 (after this plan was written)
 
 Brief D24 to D26: no real student sentences before the build, so Phase 0's AI evaluations use written-by-us sentences and both AI calls must log inputs and outputs for review after each real game; "יעד הכיתה" is the AI coverage of the best final proposal; the smoothing in the winner's score is accepted. T4 (resolving the code without a function) is dropped; T1 to T3 stand.
+
+## Step 8 is the rating (2026-12-27): what the server does
+
+Spec: `docs/ia/join-class-needs-consensus.md`. New games get the step `rate` in place of `compare`; a game doc that already holds a plan keeps it, and the comparison code stays for those games. `usesRating(plan)` is the one test that tells the two apart.
+
+**Plan.** `buildNeedsPlan` always writes step 8 as `rate` with the parts `dealing` (ends when the server's work ends), `rate` 150 s, `improve` 120 s, `rateAgain` 180 s. Writing in step 7 is 360 s and the talk at the results 270 s, so the lesson keeps its length (2330 s). A stored plan from before the rating has a `compare` row and no `rate` row: its 480 and 300 are read as the old defaults and become 360 and 270; any other length the teacher chose is kept. Rules, each a named default in `gamePlan.ts`: `rateBatch` 5, `minRatingsShare` 0.2, `minRatings` 3, `readSeconds` 3, `goalScore` 0.3, `closeScore` 0.1.
+
+**Docs.**
+
+| Doc | Who writes | Who reads | Holds |
+|---|---|---|---|
+| `classProposalRatings/{mainId}--{uid}` | server | the student alone | `cards` (key, body, round, set, at, improved?), `ratings` key → face, `missing` key → needId or `none`, `left` |
+| `classNeedsGames/{mainId}/server/ratingPool` | server | nobody | every text that was in play: key, tableId, hash, version, body, active, improved? |
+| `classNeedsGames/{mainId}/server/ratingCounts` | server | nobody | `load` (ratings + handed out) and `rated`, per key |
+| `classGroupProposals/{tableId}` (three new fields) | server | the group, the teacher | `entry` (hash, state ok / returned / unchecked, by ai / teacher), `marks` (hash, counts, builtAt), `unsent` (problem, at) |
+| `classNeedsGames/{mainId}.results` | server | everyone | `basis: 'consensus'` and `consensus` (outcome, leadingIds, proposals with score, n, N, faces) |
+
+**Keys.** A key stands for one text of one group, found again by the text's hash. A text that changes gets a new key: its old faces stay in the students' docs and count for nothing. The same text sent again, or a hidden one that is put back, finds its key and its faces. `syncPool` is the only writer of the pool and may run at any time.
+
+**Handing out.** When a rating part opens, the work of the part hands every seated student a set in one pass (`handOutClass`), so the proposals are rated about equally often. After that a phone asks (`rateSet`): one read of the pool, one of the counts, and a transaction on the student's own doc only. The counts are changed with blind increments and are never read under a lock, so thirty phones do not wait for each other. They are built again from the students' docs each time a rating part opens.
+
+**A face** is saved by the server (`rate`): only for a key in the student's hand, only in a rating part, and a first face only once the proposal could have been read (`readSeconds` for each face of the set). Changing a face is free. **A missing need** (`markMissing`) is taken in the first rating part, after the face.
+
+**Improve.** When the part opens, the server writes each in-play group's counts on its own proposal doc (`marks`), with the three-rater floor. The groups write and send as in step 7 (`whyNotWriting` and the rule `groupsWrite` both allow it). When the part ends, the text on a group's screen is its proposal (`draftToTake`), the new texts pass the entry check, and the class is handed a second set in which a new text comes first.
+
+**Entry check.** `ai/entryCheck.ts`, prompt `entry-1`: one question, "is there at least one concrete step?". It runs with `send` (the answer comes back as `entry`), and for every text without an answer when a rating part opens. A check that fails or is late lets the text in as `unchecked`. The teacher's `hideProposal {hidden:false}` on a returned text writes `entry.by = 'teacher'`, and that stands.
+
+**Results.** `consensusResults` (pure): for each text in play, the sum, the sum of squares and n of its faces go to `calcAgreement` with N = students in the game minus the group that wrote it. Fewer than `minRatings` faces: no score. One proposal with a positive score more than `closeScore` ahead wins; otherwise those within `closeScore` of the first lead as equals; a best score of zero or less is "no agreement". The score is stored from -1 to 1; a screen shows it times 100, rounded.

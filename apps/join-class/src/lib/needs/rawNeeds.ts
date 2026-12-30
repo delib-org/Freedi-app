@@ -1,6 +1,7 @@
 import m from 'mithril';
 import { CLASS_RAW_NEEDS_COLLECTION } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassRawNeed } from '@freedi/shared-types';
+import { classState } from '../classroom/classState';
 import { collection, db, query, where } from '../firebase';
 import type { Unsubscribe } from '../firebase';
 import { CLASS_LISTENER_KINDS, resilientOnSnapshot } from '../resilientListeners';
@@ -12,8 +13,28 @@ export interface RawNeed {
 	need: ClassRawNeed;
 }
 
+let heard: RawNeed[] | null = null;
+
+/** Phones whose student went on elsewhere: what is still written under them does not count. */
+const retired = (): Set<string> =>
+	new Set(
+		classState.roster
+			.filter(({ seatMovedAt }) => typeof seatMovedAt === 'number')
+			.map(({ userId }) => userId),
+	);
+
 /** `null` until they are read. In the order they were sent. */
-export const rawNeeds: { all: RawNeed[] | null } = { all: null };
+export const rawNeeds: { all: RawNeed[] | null } = {
+	get all() {
+		if (heard === null) return null;
+		const gone = retired();
+
+		return heard.filter(({ need }) => !gone.has(need.uid));
+	},
+	set all(next: RawNeed[] | null) {
+		heard = next;
+	},
+};
 
 export function watchRawNeeds(mainId: string): Unsubscribe {
 	rawNeeds.all = null;

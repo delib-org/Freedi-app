@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { GROUPS_BY } from '@freedi/shared-types';
+import { DEFAULT_GOAL_SCORE, GROUPS_BY } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { rulesShown } from '../planNeedsSettings';
 import { languageField } from '../PlanPartLook';
@@ -21,7 +21,7 @@ export function resetRulesLine(): void {
 }
 
 function facts(): string[] {
-	const { tableSize, proposalMaxWords, penSeconds, goalShare, groupsBy } = rulesShown();
+	const { tableSize, proposalMaxWords, penSeconds, goalScore, groupsBy } = rulesShown();
 	const divides = groupsBy === GROUPS_BY.students ? GROUPS_BY.students : GROUPS_BY.computer;
 
 	return [
@@ -29,7 +29,10 @@ function facts(): string[] {
 		t(`plan.rules.groups_by_${divides}`),
 		t('needsEditor.rules.words', { n: proposalMaxWords ?? 0 }),
 		t('needsEditor.rules.pen', { time: penTimeLabel(penSeconds ?? 0) }),
-		t('needsEditor.rules.goal', { n: Math.round(goalShare * PERCENT) }),
+		// A game that rates: the goal is an agreement score, shown from -100 to 100.
+		t('needsEditor.rules.goal_agree', {
+			n: Math.round((goalScore ?? DEFAULT_GOAL_SCORE) * PERCENT),
+		}),
 	];
 }
 

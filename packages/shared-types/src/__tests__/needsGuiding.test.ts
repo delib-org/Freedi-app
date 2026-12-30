@@ -59,10 +59,11 @@ function at(partIndex: number, settings: ClassGameSnapshot['settings'] = { quest
 }
 
 describe('the plan with investigation questions', () => {
-	it('is byte for byte the plan of before when there are no rounds', () => {
+	// The hash is of the plan with the explanation and the teacher's check (2026-12-30); before them: 2f9dcffc….
+	it('is byte for byte the plan without questions when there are no rounds', () => {
 		const today = JSON.stringify(buildNeedsPlan(snapshot()));
 		expect(createHash('sha256').update(today).digest('hex')).toBe(
-			'1df3d81150daf429f261fce88e5a220156535616fd332fec951d27534c9c8183',
+			'c8d2e2f973cb06bcdaceaca668c77cf705f763f40f336144a14c2c908e7c6eb0',
 		);
 		for (const settings of [
 			{ questionRounds: 0 },

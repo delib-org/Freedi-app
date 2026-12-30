@@ -93,6 +93,80 @@ describe('setStep', () => {
 	});
 });
 
+describe('the three times of the rating', () => {
+	it('changes one time, keeps the others, and makes the row as long as the three', () => {
+		const next = setStep(needsSnapshot(), 'rate', { rateAgainSeconds: 240 });
+
+		expect(next.steps?.find((row) => row.key === 'rate')).toEqual({
+			key: 'rate',
+			seconds: 510,
+			rateSeconds: 150,
+			improveSeconds: 120,
+			rateAgainSeconds: 240,
+		});
+	});
+
+	it('turns a plan saved before the rating into one that rates, and keeps its length', () => {
+		const old = {
+			...needsSnapshot(),
+			steps: defaultNeedsSteps().map((row) => {
+				if (row.key === 'rate') return { key: 'compare', seconds: 300 };
+				if (row.key === 'groupProposal') return { ...row, writeSeconds: 480 };
+
+				return row.key === 'results' ? { ...row, seconds: 300 } : row;
+			}),
+		};
+		const before = buildPlan(old);
+		const next = setStep(old, 'rate', { rateSeconds: 150 });
+		const rows = Object.fromEntries((next.steps ?? []).map((row) => [row.key, row]));
+
+		expect(rows.compare).toBeUndefined();
+		expect(rows.rate).toMatchObject({ seconds: 420, rateSeconds: 150 });
+		expect(rows.groupProposal.writeSeconds).toBe(330);
+		expect(rows.results.seconds).toBe(270);
+		expect(buildPlan(next)).toEqual(before);
+	});
+
+	it('keeps a writing time the teacher typed herself in such a plan', () => {
+		const old = {
+			...needsSnapshot(),
+			steps: defaultNeedsSteps().map((row) => {
+				if (row.key === 'rate') return { key: 'compare', seconds: 300 };
+
+				return row.key === 'groupProposal' ? { ...row, writeSeconds: 420 } : row;
+			}),
+		};
+		const next = setStep(old, 'rate', { improveSeconds: 90 });
+
+		expect(next.steps?.find((row) => row.key === 'groupProposal')?.writeSeconds).toBe(420);
+	});
+
+	it('carries the note of the comparison to the rating', () => {
+		const old = {
+			...needsSnapshot(),
+			steps: defaultNeedsSteps().map((row) =>
+				row.key === 'rate' ? { key: 'compare', seconds: 300, teacherNote: 'slowly' } : row,
+			),
+		};
+		const next = setStep(old, 'rate', { rateSeconds: 120 });
+
+		expect(next.steps?.find((row) => row.key === 'rate')?.teacherNote).toBe('slowly');
+	});
+
+	it('a note on a plan saved before the rating changes no row but its own', () => {
+		const old = {
+			...needsSnapshot(),
+			steps: defaultNeedsSteps().map((row) =>
+				row.key === 'rate' ? { key: 'compare', seconds: 300 } : row,
+			),
+		};
+
+		expect(
+			setStep(old, 'opening', { teacherNote: 'hello' }).steps?.map((row) => row.key),
+		).toContain('compare');
+	});
+});
+
 describe('resetStepLengths', () => {
 	it('puts the suggested lengths back and keeps the notes', () => {
 		const changed = setStep(

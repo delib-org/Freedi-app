@@ -4,6 +4,8 @@ import { functionConfig } from '@freedi/shared-types';
 import type {
 	ClassNeedsCheckResponse,
 	ClassNeedsResponse,
+	ClassNeedsSendOk,
+	ClassNeedsSetResponse,
 	ClassNeedsStudentRequest,
 } from '@freedi/shared-types';
 import { db } from '../../db';
@@ -11,18 +13,26 @@ import { RATE_BUDGETS } from '../../config/rateBudgets';
 import { requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
+import { askReturn } from './actions/askReturn';
+import { endTurn, skipTurn, takeFloor } from './actions/floor';
 import { lateJoin } from './actions/lateJoin';
 import { checkGroupProposal } from './actions/checkProposal';
 import { askOwnQuestion, chooseQuestion } from './actions/groupQuestion';
 import { claimPen, passPen, releasePen } from './actions/pen';
+import { askRatingSet, markMissing, rateProposal } from './actions/rateProposals';
 import { joinGroup, leaveGroup, openGroup } from './actions/openGroups';
 import { sendNeed } from './actions/sendNeed';
 import { sendProposal } from './actions/sendProposal';
 import { nudge, requireIndex } from './nudge';
 
 const PEN_ACTIONS = { claimPen, releasePen, passPen };
+const FLOOR_ACTIONS = { takeFloor, endTurn, skipTurn };
 
-type StudentResponse = ClassNeedsResponse | ClassNeedsCheckResponse;
+type StudentResponse =
+	| ClassNeedsResponse
+	| ClassNeedsCheckResponse
+	| ClassNeedsSendOk
+	| ClassNeedsSetResponse;
 
 /**
  * A code has four digits, so tries at it get a small budget of their own per student and game:
@@ -59,6 +69,18 @@ export async function needsStudent(
 			return nudge(firestore, mainId, req.expectedSeq, now());
 		case 'lateJoin':
 			return lateJoin(firestore, { mainId, uid, now: now() }, req);
+		case 'askReturn':
+			return askReturn(firestore, { mainId, uid, now: now() }, req.name);
+		case 'takeFloor':
+		case 'endTurn':
+		case 'skipTurn':
+			return FLOOR_ACTIONS[req.action](firestore, {
+				mainId,
+				tableId: requireId(req.tableId, 'tableId'),
+				uid,
+				partIndex: requireIndex(req.partIndex, 'partIndex'),
+				now: now(),
+			});
 		case 'openGroup':
 			return openGroup(firestore, { mainId, uid, now: now() });
 		case 'joinGroup':
@@ -91,6 +113,12 @@ export async function needsStudent(
 				req.body,
 			);
 		}
+		case 'rateSet':
+			return askRatingSet(firestore, { mainId, uid, now: now() });
+		case 'rate':
+			return rateProposal(firestore, { mainId, uid, now: now() }, req.key, req.value);
+		case 'markMissing':
+			return markMissing(firestore, { mainId, uid, now: now() }, req.key, req.needId);
 		case 'claimPen':
 		case 'releasePen':
 		case 'passPen': {

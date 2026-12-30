@@ -3,6 +3,7 @@ import {
 	CLASS_COMPARISONS_COLLECTION,
 	CLASS_GROUP_PROPOSALS_COLLECTION,
 	CLASS_NEED_CHOICES_COLLECTION,
+	CLASS_PROPOSAL_RATINGS_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
 	needsStudentDocId,
 } from '@freedi/shared-types';
@@ -11,6 +12,7 @@ import type {
 	ClassGroupProposal,
 	ClassNeedChoice,
 	ClassNeedsGame,
+	ClassProposalRatings,
 	ClassRawNeed,
 } from '@freedi/shared-types';
 import { db, doc } from '../firebase';
@@ -78,6 +80,10 @@ export const watchMyChoice = (mainId: string): Mine<ClassNeedChoice> =>
 
 export const watchMyComparison = (mainId: string): Mine<ClassComparison> =>
 	watchMine(CLASS_LISTENER_KINDS.myComparison, CLASS_COMPARISONS_COLLECTION, mainId);
+
+/** What the server handed this student to rate, and the faces they gave. */
+export const watchMyRatings = (mainId: string): Mine<ClassProposalRatings> =>
+	watchMine(CLASS_LISTENER_KINDS.myRatings, CLASS_PROPOSAL_RATINGS_COLLECTION, mainId);
 
 export const watchGroupProposal = (tableId: string): Mine<ClassGroupProposal> =>
 	watchOne(CLASS_LISTENER_KINDS.groupProposal, CLASS_GROUP_PROPOSALS_COLLECTION, tableId);

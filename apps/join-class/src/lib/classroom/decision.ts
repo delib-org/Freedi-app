@@ -18,12 +18,16 @@ export interface DecisionRow {
 	percent: number;
 	count: number;
 	winner: boolean;
+	/** The table that wrote it. */
+	tableId: string | null;
 }
 
 export interface Decision {
 	kind: DecisionKind;
 	/** The winning proposal (or, with no vote, the most agreed one); null while there is none. */
 	text: string | null;
+	/** The table that wrote it; null when no table did. */
+	tableId: string | null;
 	/** The winner's share and votes, only when a vote was held and closed. */
 	percent: number | null;
 	votes: number | null;
@@ -50,6 +54,16 @@ export interface DecisionInput {
 
 export const TOP_ROWS = 3;
 
+type TableOf = (statementId: string | null) => string | null;
+
+function tableLookup(proposals: readonly Statement[]): TableOf {
+	const tables = new Map(
+		proposals.map(({ statementId, classTable }) => [statementId, classTable?.tableId]),
+	);
+
+	return (statementId) => (statementId ? tables.get(statementId) : undefined) ?? null;
+}
+
 function kindOf(summary: VoteSummary): DecisionKind {
 	if (summary.kind === 'closed') return 'decided';
 
@@ -67,10 +81,12 @@ export function decisionOf(input: DecisionInput): Decision {
 	});
 	const decided = summary.kind === 'closed';
 	const winner = summary.rows.find((row) => row.winner);
+	const tableOf = tableLookup(input.proposals);
 
 	return {
 		kind: kindOf(summary),
 		text: summary.decisionText,
+		tableId: tableOf(summary.decisionId),
 		percent: decided && winner ? winner.percent : null,
 		votes: decided && winner ? winner.count : null,
 		top: summary.rows.slice(0, TOP_ROWS).map((row) => ({
@@ -79,6 +95,7 @@ export function decisionOf(input: DecisionInput): Decision {
 			percent: row.percent,
 			count: row.count,
 			winner: row.winner,
+			tableId: tableOf(row.id),
 		})),
 		voted: summary.voted,
 		present: summary.present,

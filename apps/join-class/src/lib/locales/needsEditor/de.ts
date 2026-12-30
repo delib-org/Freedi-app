@@ -77,6 +77,15 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.preview.phone': 'Auf dem Handy',
 	'needsEditor.preview.no_question': 'Hier erscheint die Frage',
 	'needsEditor.preview.no_video': 'Hier erscheint das Video',
+	'needsEditor.times.rate': 'Zeit für die erste Bewertung',
+	'needsEditor.times.rate_help': 'Jeder Schüler bewertet allein einige Vorschläge anderer Gruppen.',
+	'needsEditor.times.improve': 'Zeit, den Vorschlag zu verbessern',
+	'needsEditor.times.improve_help':
+		'Jede Gruppe sieht, was der Klasse in ihrem Vorschlag fehlt, und kann ihn neu schreiben.',
+	'needsEditor.times.rateAgain': 'Zeit für die erneute Bewertung',
+	'needsEditor.times.rateAgain_help':
+		'Die Klasse bewertet noch einmal. Geänderte Vorschläge werden zuerst verteilt.',
+	'needsEditor.rules.goal_agree': 'Klassenziel: Zustimmungswert {{n}}',
 };
 
 export default needsEditor;

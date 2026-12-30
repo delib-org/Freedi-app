@@ -1,19 +1,29 @@
 import m from 'mithril';
-import type { ClassNeedsGame, ClassOwnQuestion } from '@freedi/shared-types';
+import { NEEDS_STEP_KEY, usesRating } from '@freedi/shared-types';
+import type { ClassNeedsGame, ClassOwnQuestion, GameGroup } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
 import { classState } from '@/lib/classroom/classState';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { flagState } from '@/lib/classroom/languageFlags';
 import { t } from '@/lib/i18n';
+import { stepAt } from '@/lib/needs/gameState';
 import { groupName } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
 import { ownQuestions } from '@/lib/needs/ownQuestions';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
+import { failureBanner } from '../ConsoleBar';
+import { Approach } from './Approach';
+import { CheckList } from './CheckList';
+import { PhoneQr } from './PhoneQr';
 import { rawNeeds, sentencesOf } from '@/lib/needs/rawNeeds';
+import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { membersLine } from './groupMembers';
 import { hideButton } from './GroupSheet';
 import { hideQuestionButton, ownQuestionOf } from './groupQuestion';
+import { textFacts } from './proposalFacts';
+import { TextsPeople } from './textsPeople';
 
 /**
  * "What they wrote" (`?view=texts`): every sentence with who wrote it, under the class need it
@@ -43,9 +53,21 @@ function section(title: string, lines: readonly Line[], names: Map<string, strin
 	]);
 }
 
+/** While the class rates, the proposal that lags is on top; otherwise by table. */
+function inOrder(game: ClassNeedsGame, groups: readonly GameGroup[]): GameGroup[] {
+	const byTable = stageCounts.rating?.ratingsByTable;
+	if (stepAt(game)?.key !== NEEDS_STEP_KEY.rate || !byTable) return [...groups];
+	const ratingsOf = ({ tableId }: GameGroup): number => byTable[tableId] ?? Infinity;
+
+	return [...groups].sort((a, b) => ratingsOf(a) - ratingsOf(b));
+}
+
 /** Each group's proposal as it was sent; the teacher may take one out of the game. */
 function proposals(game: ClassNeedsGame): m.Children {
-	const sent = game.groups.filter(({ tableId }) => proposalOf(tableId)?.sent);
+	const sent = inOrder(
+		game,
+		game.groups.filter(({ tableId }) => proposalOf(tableId)?.sent),
+	);
 	if (sent.length === 0) return null;
 
 	return m('section.needs-texts__need', { 'data-testid': 'texts-proposals' }, [
@@ -59,6 +81,7 @@ function proposals(game: ClassNeedsGame): m.Children {
 					m('strong', [groupName(group.nameIndex), membersLine(group)]),
 					m('span.needs-texts__proposal', [
 						m('bdi', sentText(proposal)),
+						textFacts(game, group.tableId),
 						proposal?.uncheckedAt ? m('strong', t('needs.review.look')) : null,
 						hideButton(game, group),
 					]),
@@ -108,7 +131,18 @@ function questions(game: ClassNeedsGame, names: Map<string, string>): m.Children
 /** What the language check may refuse in this game, by the kind of the flag. */
 const REFUSED_KINDS: readonly string[] = ['need', 'proposal', 'question'];
 
-export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
+interface TextsState {
+	stop: () => void;
+}
+
+export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
+	oninit({ attrs: { game }, state }) {
+		// The stage is not on screen here, so this page asks for the ratings' numbers itself.
+		state.stop = usesRating(game.plan) ? watchStageCounts(game.mainId) : () => undefined;
+	},
+	onremove({ state }) {
+		state.stop();
+	},
 	view({ attrs: { game } }) {
 		const names = new Map(rosterStudents(classState.roster).map(({ uid, name }) => [uid, name]));
 		const linesOf = (needId: string | null): Line[] =>
@@ -120,13 +154,22 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 		const refused = flagState.flags
 			.filter(({ kind }) => REFUSED_KINDS.includes(kind))
 			.map(({ flagId, uid, text }) => ({ key: flagId, uid, text }));
+		const checks = teacherChecks(game);
 		const empty =
-			rawNeeds.all?.length === 0 && refused.length === 0 && (ownQuestions.all ?? []).length === 0;
+			rawNeeds.all?.length === 0 &&
+			refused.length === 0 &&
+			(ownQuestions.all ?? []).length === 0 &&
+			!(checks && game.groups.some(({ tableId }) => proposalOf(tableId)?.sent));
 
 		return m('main.needs-texts', { 'data-testid': 'needs-texts' }, [
 			m('header.needs-texts__header', [
-				m('h1.needs-texts__title', t('console.texts')),
-				m('span.needs-texts__private', t('needs.texts.private')),
+				// With her check the page is hers for more than what they wrote, and is named so.
+				checks
+					? m('h1.needs-texts__title', t('needs.texts.private'))
+					: [
+							m('h1.needs-texts__title', t('console.texts')),
+							m('span.needs-texts__private', t('needs.texts.private')),
+						],
 				m(
 					m.route.Link,
 					{
@@ -138,10 +181,20 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }> = {
 				),
 			]),
 			m('p.needs-line', t('needs.texts.warning')),
+			// In a game with her check: what waits for her comes first.
+			checks
+				? [
+						m(PhoneQr, { mainId: game.mainId }),
+						failureBanner(),
+						m(CheckList, { game }),
+						m(Approach, { game }),
+					]
+				: null,
+			m(TextsPeople, { game }),
 			rawNeeds.all === null ? m('p.needs-line', { role: 'status' }, t('plan.loading')) : null,
 			empty ? m('p.needs-line', t('needs.texts.none')) : null,
 			questions(game, names),
-			proposals(game),
+			checks ? null : proposals(game),
 			game.needs.map(({ needId, text }) =>
 				section(`${needId.slice(1)}. ${text}`, linesOf(needId), names),
 			),

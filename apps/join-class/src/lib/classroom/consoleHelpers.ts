@@ -167,19 +167,28 @@ export interface RosterStudent {
 	tableId: string | null;
 }
 
-const SHORT_UID_LENGTH = 4;
-
-/** Joined students (the teacher and other admins are not students). */
+/**
+ * The students who are in: with a name, and whose seat did not move to another device. The
+ * teacher and other admins are not students.
+ */
 export function rosterStudents(roster: readonly RosterSubscription[]): RosterStudent[] {
 	return roster
-		.filter((sub) => sub.role !== Role.admin && sub.role !== Role.creator)
+		.filter((sub) => isStudentSub(sub) && sub.user?.displayName?.trim())
 		.map((sub) => ({
 			uid: sub.userId,
-			name: sub.user?.displayName?.trim() || sub.userId.slice(0, SHORT_UID_LENGTH),
+			name: sub.user?.displayName?.trim() ?? '',
 			chosen: sideChosen(sub),
 			tableId: sub.tableId ?? null,
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name) || a.uid.localeCompare(b.uid));
+}
+
+const isStudentSub = ({ role, seatMovedAt }: RosterSubscription): boolean =>
+	role !== Role.admin && role !== Role.creator && typeof seatMovedAt !== 'number';
+
+/** Phones that came in and have not saved a name yet. */
+export function namelessCount(roster: readonly RosterSubscription[]): number {
+	return roster.filter((sub) => isStudentSub(sub) && !sub.user?.displayName?.trim()).length;
 }
 
 /** Students who sit at none of the existing tables. */

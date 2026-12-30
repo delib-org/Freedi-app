@@ -6,16 +6,28 @@ import { textOf } from '../../__tests__/vnodeText';
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key }));
 vi.mock('@/styles/console-decision.scss', () => ({}));
 
+vi.mock('@/lib/firebase', () => ({}));
+
+import { classState } from '@/lib/classroom/classState';
 import { DecisionPanel } from '../DecisionPanel';
+import { tableWithMembers } from '../tableMembers';
 
 const DECIDED: Decision = {
 	kind: 'decided',
 	text: 'Phones stay in the bag',
+	tableId: 'm--3',
 	percent: 58,
 	votes: 14,
 	top: [
-		{ id: 'a', text: 'Phones stay in the bag', percent: 58, count: 14, winner: true },
-		{ id: 'b', text: 'A phone box in class', percent: 25, count: 6, winner: false },
+		{
+			id: 'a',
+			text: 'Phones stay in the bag',
+			percent: 58,
+			count: 14,
+			winner: true,
+			tableId: 'm--3',
+		},
+		{ id: 'b', text: 'A phone box in class', percent: 25, count: 6, winner: false, tableId: null },
 	],
 	voted: 24,
 	present: 26,
@@ -76,5 +88,27 @@ describe('DecisionPanel', () => {
 
 	it('one vote is spoken in the singular', () => {
 		expect(draw({ ...DECIDED, votes: 1 })).toContain('voting.result_one_vote');
+	});
+});
+
+describe('whose decision it is', () => {
+	it('names the table, its students and those without a device', () => {
+		classState.rosterLoaded = true;
+		classState.roster = [
+			{ userId: 'd', user: { displayName: 'Dana' } },
+		] as unknown as typeof classState.roster;
+		classState.tables = [
+			{ tableId: 'm--3', n: 3, memberUids: ['d'], noDeviceMembers: [{ id: 'nd-1', name: 'Ron' }] },
+		] as unknown as typeof classState.tables;
+		expect(tableWithMembers('m--3')).toBe('table.number: Dana, Ron');
+		expect(draw(DECIDED)).toContain('Dana, Ron');
+		classState.rosterLoaded = false;
+		classState.roster = [];
+		classState.tables = [];
+	});
+
+	it('names the table alone while the class list is not read, and nothing without a table', () => {
+		expect(tableWithMembers('m--3')).toBe('table.number');
+		expect(tableWithMembers(null)).toBeNull();
 	});
 });

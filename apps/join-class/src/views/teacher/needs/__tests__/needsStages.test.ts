@@ -5,6 +5,10 @@ import type { ClassLanguageFlag, ClassNeedsGame, Statement } from '@freedi/share
 import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 
 vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/needs/awayMarks', () => ({
+	awayMarks: { all: null },
+	watchAwayMarks: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));
@@ -77,7 +81,7 @@ describe('the needs on the teacher’s screen', () => {
 	afterEach(() => mounted.unmount());
 
 	it('counts the needs that come in, and shows none of them', () => {
-		stage(4, 1);
+		stage(4, 2);
 		expect(all('needs-sent')[0].textContent).toContain('5');
 		expect(text()).not.toContain('to rest');
 	});
@@ -88,7 +92,7 @@ describe('the needs on the teacher’s screen', () => {
 			(uid) =>
 				({ userId: uid, user: { displayName: `Name ${uid}` } }) as unknown as RosterSubscription,
 		);
-		stage(4, 1);
+		stage(4, 2);
 		expect(all('needs-sent')[0].textContent).toContain('2/3');
 		expect(all('needs-not-yet')[0].textContent).toContain('Name yael');
 		expect(all('needs-not-yet')[0].textContent).not.toContain('Name dana');
@@ -227,7 +231,10 @@ describe('the needs on the teacher’s screen', () => {
 		flagState.flags = [flag('need', 'refused words'), flag('proposal', 'refused plan')];
 		game = gameAt(5, 1, { needs, needsState: 'proposed', needsVersion: 1 });
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
-		const sections = [...mounted.root.querySelectorAll('section')].map((el) => el.textContent);
+		// Who is in comes first (textsPeople.ts); the rest is what they wrote.
+		const sections = [
+			...mounted.root.querySelectorAll('section:not([data-testid="texts-people"])'),
+		].map((el) => el.textContent);
 		expect(sections[0]).toMatch(/1\. Rest.*danato rest.*omertime to rest/);
 		expect(sections[2]).toContain('pizza');
 		expect(sections[3]).toContain('refused words');

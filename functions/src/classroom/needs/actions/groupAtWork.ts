@@ -1,10 +1,11 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_REFUSAL } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_REFUSAL } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable, NeedsRefusal } from '@freedi/shared-types';
 import { tableRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
+import { partAt } from '../engine/partAt';
 
 /** Who asks for a group's proposal, and when. */
 export interface GroupPress {
@@ -14,11 +15,32 @@ export interface GroupPress {
 	now: () => number;
 }
 
-/** Why no group writes now, or null at the step where they do. */
+/** The class waits for the teacher to read: only a group whose proposal came back sends now. */
+export function isTeacherReading(game: ClassNeedsGame): boolean {
+	const { step, part } = partAt(game);
+
+	return step.type === 'rate' && part.key === NEEDS_PART.teacherRead;
+}
+
+/**
+ * The groups write: at their own step, while they improve their proposal in the rating step, and
+ * while the teacher reads (a group she sent its proposal back to).
+ */
+export function isWritingTime(game: ClassNeedsGame): boolean {
+	const { step, part } = partAt(game);
+
+	return (
+		step.type === 'groupProposal' ||
+		(step.type === 'rate' && part.key === NEEDS_PART.improve) ||
+		isTeacherReading(game)
+	);
+}
+
+/** Why no group writes now, or null where they do. */
 export function whyNotWriting(game: ClassNeedsGame): NeedsRefusal | null {
 	if (!isLive(game)) return NEEDS_REFUSAL.notLive;
 
-	return game.plan.steps[game.stepIndex]?.type === 'groupProposal' ? null : NEEDS_REFUSAL.notNow;
+	return isWritingTime(game) ? null : NEEDS_REFUSAL.notNow;
 }
 
 export function assertMember(

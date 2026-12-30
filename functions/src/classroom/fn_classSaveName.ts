@@ -1,96 +1,54 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
-	CLASS_NAME_CLAIMS_COLLECTION,
-	STUDENT_NAME_MAX_LENGTH,
-	Collections,
+	CLASS_GAME_KIND,
 	Role,
 	functionConfig,
+	lessonStatusOf,
 	tableAssignmentNameKey,
 } from '@freedi/shared-types';
 import type {
 	ClassSaveNameRequest,
 	ClassSaveNameResponse,
+	Statement,
 	StatementSubscription,
 } from '@freedi/shared-types';
 import { db } from '../db';
 import { RATE_BUDGETS } from '../config/rateBudgets';
-import { loadMain, loadTables, requireId, requireUid, subscriptionRef } from './classroomAccess';
+import { logError } from '../utils/errorHandling';
+import { loadMain, requireId, requireUid } from './classroomAccess';
 import { ClassroomError, toHttpsError } from './classroomErrors';
 import { enforceClassRateLimit } from './classroomRateLimit';
+import { updateClassStudentCount } from './classStudentCount';
 import { assertLessonNotEnded } from './lessonStatusGuard';
+import { withdrawReturnRequest } from './registration/seatClaims';
+import { cleanName, nameKeyOf } from './studentName';
+import { writeName } from './writeName';
 
 /**
  * `classSaveName`: a student takes a name in a lesson. No two active students of one lesson
- * keep the same name, which a phone cannot check (it may not read the class list).
- *
- * Two students sending the same name at the same moment both pass the look at the class, so
- * the write goes through one claim doc per lesson and name: the transaction of the second one
- * is run again and finds the first. A claim is only believed while its holder still has the
- * name, so it never has to be released.
+ * keep the same name, which a phone cannot check (it may not read the class list). In a needs
+ * game a student may also fix their own name (`change`) while the lesson runs.
  */
 
-/** Trimmed, single spaces: the name as it is kept. */
-function cleanName(value: unknown): string {
-	const name = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-	if (!name || name.length > STUDENT_NAME_MAX_LENGTH) {
-		throw new ClassroomError('invalid-argument', 'name is required');
-	}
-
-	return name;
-}
-
-function keyOfSubscription(sub: StatementSubscription | undefined): string {
-	return tableAssignmentNameKey(sub?.user?.displayName ?? '');
-}
-
-/** A student who is in the lesson now: not banned or waiting, and their seat did not move away. */
-function isActiveStudent(sub: StatementSubscription | undefined): boolean {
-	return sub?.role === Role.member && typeof sub.seatMovedAt !== 'number';
-}
-
-function nameTaken(): ClassroomError {
-	return new ClassroomError('already-exists', 'This name is already taken', 'name-taken');
-}
-
-/** Another phone's student, or one without a device, already has the name. */
-async function isUsedInLesson(
-	firestore: Firestore,
-	mainId: string,
-	uid: string,
-	key: string,
-): Promise<boolean> {
-	const [members, tables] = await Promise.all([
-		firestore
-			.collection(Collections.statementsSubscribe)
-			.where('statementId', '==', mainId)
-			.where('role', '==', Role.member)
-			.get(),
-		loadTables(firestore, mainId),
-	]);
-	const onPhone = members.docs
-		.map((doc) => doc.data() as StatementSubscription)
-		.some((sub) => sub.userId !== uid && isActiveStudent(sub) && keyOfSubscription(sub) === key);
-
-	return (
-		onPhone ||
-		tables.some((table) =>
-			(table.noDeviceMembers ?? []).some(
-				(member) => tableAssignmentNameKey(member.name ?? '') === key,
-			),
-		)
-	);
-}
-
 /** The caller's own subscription may take `key`: it has no name, or the teacher asked for one. */
-function mayName(sub: StatementSubscription | undefined, key: string): void {
+function mayName(sub: StatementSubscription | undefined, key: string, mayChange: boolean): void {
 	if (!sub) throw new ClassroomError('not-found', 'Join the lesson first');
 	if (sub.role === Role.banned) {
 		throw new ClassroomError('permission-denied', 'You cannot join this lesson');
 	}
-	const current = keyOfSubscription(sub);
-	if (current && current !== key && sub.renameRequested !== true) {
+	const current = nameKeyOf(sub);
+	if (current && current !== key && sub.renameRequested !== true && !mayChange) {
 		throw new ClassroomError('failed-precondition', 'The name is set', 'name-already-set');
+	}
+}
+
+/** A student renames themself only in a needs game, where no other doc keeps a copy of the name. */
+function assertMayChange(main: Statement): void {
+	const status = lessonStatusOf(main.statementSettings?.lessonPlan);
+	const isNeeds = main.statementSettings?.classGameKind === CLASS_GAME_KIND.needs;
+	if (!isNeeds || status === 'paused' || status === 'ended') {
+		throw new ClassroomError('failed-precondition', 'The name cannot change now', 'not-live');
 	}
 }
 
@@ -102,32 +60,44 @@ export async function saveName(
 ): Promise<ClassSaveNameResponse> {
 	const mainId = requireId(req?.mainId, 'mainId');
 	const name = cleanName(req?.name);
+	if (!name) throw new ClassroomError('invalid-argument', 'name is required');
 	const key = tableAssignmentNameKey(name);
-	assertLessonNotEnded(await loadMain(firestore, mainId));
-	const ownRef = subscriptionRef(firestore, mainId, uid);
-	// Before the look at the class: nobody else may learn which names are in the lesson.
-	mayName((await ownRef.get()).data() as StatementSubscription | undefined, key);
-	if (await isUsedInLesson(firestore, mainId, uid, key)) throw nameTaken();
+	const main = await loadMain(firestore, mainId);
+	assertLessonNotEnded(main);
+	const isChange = req.change === true;
+	if (isChange) assertMayChange(main);
+	const isNeeds = main.statementSettings?.classGameKind === CLASS_GAME_KIND.needs;
+	let wasBack = false;
 
-	const claimRef = firestore
-		.collection(CLASS_NAME_CLAIMS_COLLECTION)
-		.doc(`${mainId}--${encodeURIComponent(key)}`);
-	await firestore.runTransaction(async (tx) => {
-		const [own, claim] = await Promise.all([tx.get(ownRef), tx.get(claimRef)]);
-		mayName(own.data() as StatementSubscription | undefined, key);
-		const holderId = (claim.data() as { uid?: string } | undefined)?.uid;
-		if (holderId && holderId !== uid) {
-			const holder = (await tx.get(subscriptionRef(firestore, mainId, holderId))).data() as
-				| StatementSubscription
-				| undefined;
-			if (isActiveStudent(holder) && keyOfSubscription(holder) === key) throw nameTaken();
-		}
-		const at = now();
-		tx.set(claimRef, { mainId, uid, lastUpdate: at });
-		tx.update(ownRef, { 'user.displayName': name, renameRequested: false, lastUpdate: at });
+	await writeName(firestore, {
+		mainId,
+		uid,
+		name,
+		now: now(),
+		// A phone whose seat moved away is somebody else now, and may say who.
+		revive: isNeeds,
+		check: (sub) => {
+			wasBack = isNeeds && typeof sub?.seatMovedAt === 'number';
+			mayName(sub, key, isChange || wasBack);
+		},
 	});
+	if (isNeeds) await afterNeedsName(firestore, mainId, uid);
 
 	return { name };
+}
+
+/** The name is saved: a request to return is dropped, and the class is counted again. */
+async function afterNeedsName(firestore: Firestore, mainId: string, uid: string): Promise<void> {
+	try {
+		await withdrawReturnRequest(firestore, uid, mainId);
+		await updateClassStudentCount(firestore, mainId);
+	} catch (error) {
+		logError(error, {
+			operation: 'classroom.classSaveName.after',
+			userId: uid,
+			statementId: mainId,
+		});
+	}
 }
 
 export const classSaveName = onCall(

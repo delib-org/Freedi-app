@@ -3,6 +3,7 @@ import {
 	CLASS_OWN_QUESTIONS_COLLECTION,
 	NEEDS_REFUSAL,
 	choicesOf,
+	groupGameOf,
 	guidingRoundOf,
 } from '@freedi/shared-types';
 import type {
@@ -52,9 +53,11 @@ export async function changeChoice(
 		if (!table || table.mainId !== mainId) {
 			throw new ClassroomError('not-found', 'This group does not exist');
 		}
-		const decision = decide(game, table);
+		// A group that goes at its own pace may be a round ahead of the class.
+		const atGroup = groupGameOf(game, table, now);
+		const decision = decide(atGroup, table);
 		if ('refusal' in decision) return { game, refusal: decision.refusal };
-		const place = guidingRoundOf(game);
+		const place = guidingRoundOf(atGroup);
 		if (!place || !game.guiding) return { game, refusal: NEEDS_REFUSAL.notNow };
 		const batch = firestore.batch();
 		batch.update(

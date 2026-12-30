@@ -1190,8 +1190,13 @@ service cloud.firestore {
       function needsTable() {
         return get(/databases/$(database)/documents/classTables/$(tableId)).data;
       }
+      // The groups write at their own step, and in the rating step while they improve their
+      // proposal, or while the teacher reads (the server takes a send there only from a group
+      // she sent its proposal back to).
       function groupsWrite(game) {
-        return game.plan.steps[game.stepIndex].type == 'groupProposal';
+        let step = game.plan.steps[game.stepIndex];
+        return step.type == 'groupProposal' ||
+               (step.type == 'rate' && step.parts[game.partIndex].key in ['improve', 'teacherRead']);
       }
       function needsDraftOk(d) {
         return d.draft is map &&
@@ -1240,6 +1245,41 @@ service cloud.firestore {
                        classLessonWritable(resource.data.mainId) &&
                        groupsWrite(needsGameOf(resource.data.mainId));
       allow create, delete: if false;
+    }
+
+    // A student's ratings of other groups' proposals, id = {mainId}--{uid}. Only the owner reads
+    // it: not the teacher, not a tablemate. The server hands out the proposals and writes every
+    // face, so no phone can rate a proposal it was not given, its own group's, or twice.
+    match /classProposalRatings/{docId} {
+      allow get: if needsOwnGet(docId);
+      allow list, write: if false;
+    }
+
+    // A phone that left the game, id = {mainId}--{uid}. The student's own phone writes it; only
+    // the lesson's admins read it (the teacher's private page). Not the student's tablemates.
+    match /classAwayMarks/{docId} {
+      function awayMarkOk(d) {
+        return d.keys().hasAll(['mainId', 'uid', 'updatedAt']) &&
+               d.keys().hasOnly(['mainId', 'uid', 'awayAt', 'updatedAt']) &&
+               d.uid == request.auth.uid &&
+               d.mainId is string &&
+               docId == d.mainId + '--' + d.uid &&
+               d.updatedAt is number &&
+               (!('awayAt' in d) || d.awayAt is number);
+      }
+      function mayMarkAway(mainId) {
+        return needsLessonMember(mainId) &&
+               exists(/databases/$(database)/documents/classNeedsGames/$(mainId)) &&
+               classLessonWritable(mainId);
+      }
+
+      allow get: if request.auth != null &&
+                    needsLessonAdmin(resource == null ? docId.split('--')[0] : resource.data.mainId);
+      allow list: if request.auth != null && needsLessonAdmin(resource.data.mainId);
+      allow create, update: if request.auth != null &&
+                               awayMarkOk(request.resource.data) &&
+                               mayMarkAway(request.resource.data.mainId);
+      allow delete: if false;
     }
 
     // What a student compares. The server deals; the owner places, while the class compares.

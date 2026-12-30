@@ -156,7 +156,7 @@ describe('needs clock', () => {
 
 		it('moves within a step first', () => {
 			expect(nextPosition(plan, 4, 0)).toEqual({ stepIndex: 4, partIndex: 1 });
-			expect(nextPosition(plan, 4, 1)).toEqual({ stepIndex: 5, partIndex: 0 });
+			expect(nextPosition(plan, 4, 2)).toEqual({ stepIndex: 5, partIndex: 0 });
 		});
 
 		it('returns null past the end or for an unknown step', () => {

@@ -10,6 +10,9 @@ import { classState } from '@/lib/classroom/classState';
 import { getCustomDisplayName } from '@/lib/store';
 import { STUDENT_NAME_MAX_LENGTH, tableAssignmentNameKey } from '@freedi/shared-types';
 import { saveMyName } from './saveName';
+import { watchReturnRequest } from '@/lib/needs/returnRequest';
+import type { ReturnRequest } from '@/lib/needs/returnRequest';
+import { choice, returnBlock, returnWait } from '../returnQuestion';
 
 /**
  * The name form. It is not a step: `StudentStage` puts it in front of ANY step
@@ -28,6 +31,8 @@ export interface NameFormState {
 	taken: boolean;
 	saving: boolean;
 	failed: boolean;
+	/** Needs game: asked whether the taken name is theirs, they said it is not. */
+	notMe?: boolean;
 }
 
 export async function submitName(state: NameFormState, mainId: string): Promise<void> {
@@ -98,6 +103,7 @@ export function nameForm(state: NameFormState, mainId: string, rename = false): 
 							oninput: (e: Event) => {
 								state.name = (e.target as HTMLInputElement).value;
 								state.taken = false;
+								state.notMe = false;
 							},
 						}),
 						m(
@@ -131,26 +137,79 @@ export function nameForm(state: NameFormState, mainId: string, rename = false): 
 
 export interface NameGateAttrs {
 	mainId: string;
+	/** A needs game: a taken name may be the student's own, on the device they had before. */
+	needs?: boolean;
+}
+
+interface NameGateState extends NameFormState {
+	back?: ReturnRequest;
+}
+
+async function askToReturn(state: NameGateState): Promise<void> {
+	const reason = await state.back?.ask(state.name);
+	// Refused (no groups yet, or she said no a moment ago): they write another name.
+	if (reason && reason !== 'failed') state.notMe = true;
+	m.redraw();
+}
+
+function writeAnother(state: NameGateState): void {
+	state.back?.drop();
+	state.taken = true;
+	state.notMe = true;
+}
+
+/** "Is it you, on another device?", then the wait for the teacher. Null: the name form. */
+function returnScreen(state: NameGateState): m.Children {
+	const { back } = state;
+	if (!back) return null;
+	const stage = back.state();
+	if (stage === 'waiting' || stage === 'denied') {
+		return returnWait(stage === 'denied', () => writeAnother(state));
+	}
+	if (!state.taken || state.notMe) return null;
+
+	return returnBlock(
+		t('opening.name_taken'),
+		'name-taken',
+		[
+			choice(
+				t('opening.name_taken.yes'),
+				'return-yes',
+				() => void askToReturn(state),
+				'primary',
+				back.busy(),
+			),
+			choice(t('opening.name_taken.no'), 'return-no', () => (state.notMe = true), 'secondary'),
+		],
+		back.failed(),
+	);
 }
 
 export const NameGate: m.Component<NameGateAttrs> = {
 	oninit(vnode) {
-		const state = vnode.state as unknown as NameFormState;
+		const state = vnode.state as unknown as NameGateState;
 		// A rename starts empty: the teacher wants a different name than the one on file.
 		state.known = classState.mySubscription?.renameRequested
 			? ''
 			: (getCustomDisplayName()?.trim() ?? '');
 		state.name = state.known;
 		state.taken = false;
+		state.notMe = false;
 		state.saving = false;
 		state.failed = false;
+		if (vnode.attrs.needs) state.back = watchReturnRequest(vnode.attrs.mainId);
+	},
+
+	onremove(vnode) {
+		(vnode.state as unknown as NameGateState).back?.stop();
 	},
 
 	view(vnode) {
-		return nameForm(
-			vnode.state as unknown as NameFormState,
-			vnode.attrs.mainId,
-			classState.mySubscription?.renameRequested === true,
-		);
+		const state = vnode.state as unknown as NameGateState;
+		const rename = classState.mySubscription?.renameRequested === true;
+		const asking = rename ? null : returnScreen(state);
+		if (!asking) return nameForm(state, vnode.attrs.mainId, rename);
+
+		return m(StudentFrame, { headerLine: '' }, [asking, m(VersionLabel)]);
 	},
 };

@@ -19,11 +19,18 @@ export interface StudentGateInput {
 	subLoaded: boolean;
 	/** The student pressed "come in again from here" (or "pick my table"): the gate is open on purpose. */
 	reenter: boolean;
+	/** A needs game: a student comes back by name there, and nobody plays without one. */
+	needs?: boolean;
 }
 
 export function studentGateOf(input: StudentGateInput): StudentGate {
 	const { connected, user, sub, subLoaded } = input;
 	if (!connected) {
+		if (input.needs && user && subLoaded && sub && sub.renameRequested !== true) {
+			if (typeof sub.seatMovedAt === 'number') return input.reenter ? 'name' : 'seat-moved';
+			if (!sub.user?.displayName?.trim()) return 'name';
+		}
+
 		return needsNameForm({ user, sub, subLoaded }) ? 'name' : 'none';
 	}
 	if (!user) return 'none';

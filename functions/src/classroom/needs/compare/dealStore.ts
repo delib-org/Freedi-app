@@ -6,6 +6,7 @@ import {
 	needsStudentDocId,
 } from '@freedi/shared-types';
 import type { ClassComparison, ClassNeedsFinals } from '@freedi/shared-types';
+import { withoutRetired } from '../../studentName';
 import { needsGameRef } from '../engine/gameRef';
 
 /** The dealt sets of the students, and the server's list of which group is behind each key. */
@@ -26,7 +27,9 @@ export async function readComparisons(
 		.where('mainId', '==', mainId)
 		.get();
 
-	return docs.map((doc) => doc.data() as ClassComparison);
+	const sets = docs.map((doc) => doc.data() as ClassComparison);
+
+	return withoutRetired(firestore, mainId, sets);
 }
 
 export const finalsRef = (firestore: Firestore, mainId: string): DocumentReference =>

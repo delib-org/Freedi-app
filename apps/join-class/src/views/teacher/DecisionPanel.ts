@@ -2,6 +2,7 @@ import m from 'mithril';
 import '@/styles/console-decision.scss';
 import { t } from '@/lib/i18n';
 import type { Decision, DecisionRow } from '@/lib/classroom/decision';
+import { tableWithMembers } from './tableMembers';
 
 /**
  * "The decision" on the teacher's console (design 7.1): the winning proposal, its share and
@@ -22,6 +23,15 @@ function scoreLine(decision: Decision): string | null {
 		: t('voting.result_votes', { percent: decision.percent, n: decision.votes });
 }
 
+/** Whose proposal it is: this card is on the teacher's own screen only. */
+function whose({ tableId }: { tableId: string | null }): m.Children {
+	const table = tableWithMembers(tableId);
+
+	return table
+		? m('span.decision-panel__group', { dir: 'auto', 'data-testid': 'decision-group' }, table)
+		: null;
+}
+
 function bar(row: DecisionRow): m.Vnode {
 	return m(
 		`li.decision-panel__row${row.winner ? '.decision-panel__row--winner' : ''}`,
@@ -33,7 +43,7 @@ function bar(row: DecisionRow): m.Vnode {
 				[m('span.decision-panel__fill')],
 			),
 			m('span.decision-panel__percent', `${row.percent}%`),
-			m('span.decision-panel__text', { dir: 'auto' }, row.text),
+			m('span.decision-panel__text', { dir: 'auto' }, [row.text, whose(row)]),
 		],
 	);
 }
@@ -53,6 +63,7 @@ function body(decision: Decision): m.Children {
 				? [
 						m('p.decision-panel__note', `${t('summary.most_agreed')}:`),
 						m('p.decision-panel__winner', { dir: 'auto' }, decision.text),
+						whose(decision),
 					]
 				: null,
 		];
@@ -65,6 +76,7 @@ function body(decision: Decision): m.Children {
 			{ dir: 'auto', 'data-testid': 'decision-winner' },
 			decision.text ?? t('projector.noDecision'),
 		),
+		whose(decision),
 		score ? m('p.decision-panel__score', score) : null,
 		decision.tie ? m('p.decision-panel__note', t('summary.tie_by_ratings')) : null,
 		decision.top.length > 0 ? m('ol.decision-panel__rows', decision.top.map(bar)) : null,

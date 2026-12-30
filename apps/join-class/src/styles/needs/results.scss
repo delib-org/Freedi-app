@@ -75,3 +75,47 @@
 	@include night.night-card;
 	color: var(--night-card-ink);
 }
+
+// ---- a game that rates: the winning or leading proposals, and our own -----------------
+.needs-tops {
+	display: grid;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+// Leading proposals are equals: the same card for each, a line between them.
+.needs-top {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+
+	& + & {
+		padding-block-start: 14px;
+		border-block-start: 2px solid var(--paper-line);
+	}
+
+	&__group {
+		margin: 0;
+		font-size: var(--font-size-lg);
+		font-weight: 700;
+	}
+}
+
+.needs-result__praise {
+	margin: 0;
+	font-size: var(--font-size-xl);
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.needs-results .needs-panel {
+	display: grid;
+	gap: 6px;
+	text-align: center;
+}
+
+#{$night} .needs-top + .needs-top {
+	border-block-start-color: var(--night-card-line);
+}

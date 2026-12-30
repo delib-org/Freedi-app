@@ -25,7 +25,7 @@ import { waitedStudents } from './waitedStudents';
 
 const count = (): string => String(rawNeeds.all?.length ?? '…');
 
-const doneOf = (uids: readonly string[]): DoneView =>
+export const doneOf = (uids: readonly string[]): DoneView =>
 	whoDid(classState.rosterLoaded ? rosterStudents(classState.roster) : null, uids);
 
 /** Who the class still waits for at this step, by name. */
