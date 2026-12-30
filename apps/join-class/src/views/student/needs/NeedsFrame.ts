@@ -14,6 +14,7 @@ import { groupName, groupOf, showsGroupNumber } from '@/lib/needs/groups';
 import { groupPress } from '@/lib/needs/groupPress';
 import { challengeOf, progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
 import { getCustomDisplayName } from '@/lib/store';
+import { MyName } from './myName';
 
 /**
  * The phone frame of a needs game: step name and "step n of 9" in small, the question the class
@@ -55,7 +56,7 @@ function badge(game: ClassNeedsGame | null): m.Children {
 		game && group && showsGroupNumber(game) ? ` · ${t('table.number', { n: group.n })}` : '';
 
 	return m('.needs-badge', { 'data-testid': 'needs-badge' }, [
-		name ? m('span.needs-badge__name', { dir: 'auto' }, name) : null,
+		name ? m(MyName, { game, name }) : null,
 		group ? m('span.needs-badge__group', `${groupName(group.nameIndex)}${place}`) : null,
 	]);
 }

@@ -18,6 +18,9 @@ import { groupCard } from '../groupCard';
 import { endLate } from '../lateSeat';
 import { PickList, pickHint } from '../pickList';
 import type { NeedsStepAttrs } from '../stepScreen';
+import { watchReturnRequest } from '@/lib/needs/returnRequest';
+import type { ReturnRequest } from '@/lib/needs/returnRequest';
+import { choice, returnBlock, returnWait } from '../../returnQuestion';
 
 /**
  * A student who comes after the class was divided (S11): their side, if the groups are
@@ -40,6 +43,9 @@ interface LateState {
 	timer?: ReturnType<typeof setTimeout>;
 	closed: boolean;
 	roster: TableRosterWatch;
+	back: ReturnRequest;
+	/** "No, I just came in": only then may this phone ask for a seat of its own. */
+	isNew: boolean;
 }
 
 /** The steps the class comes to with its picks made. At the pick itself everyone picks together. */
@@ -93,6 +99,7 @@ async function askForSeat(state: LateState): Promise<void> {
 /** Nothing is left to answer: on to a seat. */
 function askWhenAnswered(game: ClassNeedsGame, state: LateState): void {
 	const owes = (owesSide(game) && !state.sideGiven) || owesPicks(game, state);
+	if (!state.isNew || state.back.state() !== 'none') return;
 	if (owes || state.asking || state.closed || isSeated()) return;
 	void askForSeat(state);
 	m.redraw();
@@ -178,6 +185,52 @@ function seatedCard(game: ClassNeedsGame, state: LateState): m.Children {
 	);
 }
 
+function joinAsNew(game: ClassNeedsGame, state: LateState): void {
+	state.back.drop();
+	state.isNew = true;
+	askWhenAnswered(game, state);
+}
+
+async function askToReturn(game: ClassNeedsGame, state: LateState): Promise<void> {
+	const name = classState.mySubscription?.user?.displayName?.trim() ?? '';
+	const reason = await state.back.ask(name);
+	// Refused: there is nothing to wait for, they come in as a new student.
+	if (reason && reason !== 'failed') joinAsNew(game, state);
+}
+
+/** "Were you already in this game?", then the wait. Null once they said they are new. */
+function returnScreen({ game }: NeedsStepAttrs, state: LateState): m.Children {
+	const stage = state.back.state();
+	if (stage !== 'none') {
+		return m(
+			NeedsFrame,
+			{ game },
+			returnWait(stage === 'denied', () => joinAsNew(game, state)),
+		);
+	}
+	if (state.isNew) return null;
+
+	return m(
+		NeedsFrame,
+		{ game },
+		returnBlock(
+			t('needs.return.ask'),
+			'return-ask',
+			[
+				choice(
+					t('needs.return.yes'),
+					'return-yes',
+					() => void askToReturn(game, state),
+					'primary',
+					state.back.busy(),
+				),
+				choice(t('needs.return.no'), 'return-no', () => joinAsNew(game, state), 'secondary'),
+			],
+			state.back.failed(),
+		),
+	);
+}
+
 export const LatePath: m.Component<NeedsStepAttrs, LateState> = {
 	oninit({ attrs, state }) {
 		Object.assign(state, {
@@ -190,6 +243,8 @@ export const LatePath: m.Component<NeedsStepAttrs, LateState> = {
 			refused: false,
 			closed: false,
 			roster: watchTableRoster(attrs.main.statementId),
+			back: watchReturnRequest(attrs.main.statementId),
+			isNew: false,
 		});
 		askWhenAnswered(attrs.game, state);
 	},
@@ -202,10 +257,13 @@ export const LatePath: m.Component<NeedsStepAttrs, LateState> = {
 		clearTimeout(state.timer);
 		state.roster.stop();
 		state.choice.stop();
+		state.back.stop();
 	},
 	view({ attrs, state }) {
 		state.roster.sync(classState.mySubscription?.tableId);
 		if (isSeated()) return seatedCard(attrs.game, state);
+		const returning = returnScreen(attrs, state);
+		if (returning) return returning;
 		if (!state.asking) {
 			const sideFirst = owesSide(attrs.game) && !state.sideGiven;
 

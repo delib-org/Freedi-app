@@ -163,6 +163,7 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			sub: classState.mySubscription,
 			subLoaded: classState.mySubscriptionLoaded,
 			reenter: gateMemory.reenter,
+			needs: isNeedsGame(attrs.main),
 		});
 		if (gate !== 'none') {
 			if (gate === 'seat-moved') {
@@ -180,7 +181,11 @@ export const StudentStage: m.Component<StudentStageAttrs> = {
 			setStudentOffStage('nameGate');
 			state.drewScreen = true;
 
-			return m(NameGate, { mainId: attrs.main.statementId, key: 'name-gate' });
+			return m(NameGate, {
+				mainId: attrs.main.statementId,
+				needs: isNeedsGame(attrs.main),
+				key: 'name-gate',
+			});
 		}
 		if (isNeedsGame(attrs.main)) {
 			// It ends the entry itself, once the class's step is on the screen.
