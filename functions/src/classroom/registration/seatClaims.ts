@@ -66,6 +66,20 @@ export async function fileSeatClaim(
 	await ref.set(claim);
 }
 
+/**
+ * A needs game's request to return (no seat id) is void once the student takes a name of
+ * their own. A denied one stays: it is what holds a second try back.
+ */
+export async function withdrawReturnRequest(
+	firestore: Firestore,
+	callerUid: string,
+	mainId: string,
+): Promise<void> {
+	const ref = seatClaimRef(firestore, callerUid, mainId);
+	const claim = (await ref.get()).data() as ClassSeatClaim | undefined;
+	if (claim?.status === 'pending' && claim.seatId === '') await ref.delete();
+}
+
 /** The caller is in by another way (seated, walk-in): any request of theirs is void. */
 export async function withdrawSeatClaim(
 	firestore: Firestore,

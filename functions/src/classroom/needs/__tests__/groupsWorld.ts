@@ -60,6 +60,7 @@ export class GroupsWorld extends NeedsWorld {
 			userId: uid,
 			statementId: MAIN,
 			role: Role.member,
+			user: { uid, displayName: `Student ${uid}` },
 			...(tableId ? { tableId } : {}),
 		});
 	}

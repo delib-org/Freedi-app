@@ -10,6 +10,7 @@ import type {
 } from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { isNamedStudent } from '../../studentName';
 import { isLive } from '../engine/live';
 import { groupsWrote } from '../seats/seatClass';
 import { openTable, seatAt } from '../seats/seatPlan';
@@ -64,9 +65,12 @@ async function press(
 
 	return firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
 		const [seats, subSnap] = await Promise.all([readSeats(tx, firestore, mainId), tx.get(subRef)]);
-		if ((subSnap.data() as StatementSubscription | undefined)?.role !== Role.member) {
+		const sub = subSnap.data() as StatementSubscription | undefined;
+		if (sub?.role !== Role.member) {
 			throw new ClassroomError('permission-denied', 'Join the lesson first');
 		}
+		// Nobody without a name, and no phone whose seat moved, takes a place.
+		if (!isNamedStudent(sub)) return { ok: false, reason: NEEDS_REFUSAL.noName };
 		const refusal = await whyClosed(tx, firestore, seats, now);
 		if (refusal) return { ok: false, reason: refusal };
 		const mine = seats.tables.find(({ memberUids }) => memberUids.includes(uid));

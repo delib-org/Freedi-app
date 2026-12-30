@@ -71,6 +71,7 @@ class NeedsGameWorld extends NeedsWorld {
 			userId: uid,
 			statementId: MAIN,
 			role: Role.member,
+			user: { uid, displayName: `Student ${uid}` },
 			tableId: 'm1--1',
 		});
 	}
@@ -487,6 +488,7 @@ describe('the pick', () => {
 			userId: 'late',
 			statementId: MAIN,
 			role: Role.member,
+			user: { uid: 'late', displayName: 'Student late' },
 		});
 		const ranked = ['n2', 'n2', 'n9', 'n1'];
 		expect(await world.student({ action: 'lateJoin', side: 50, ranked }, T0, 'late')).toMatchObject(

@@ -3,6 +3,7 @@ import { CLASS_TABLES_COLLECTION, Collections, Role, opensGroups } from '@freedi
 import type { ClassNeedsGame, ClassTable, StatementSubscription } from '@freedi/shared-types';
 import { ClassroomError } from '../../classroomErrors';
 import { tableRef } from '../../classroomAccess';
+import { isNamedStudent } from '../../studentName';
 import { needsGameRef } from '../engine/gameRef';
 import { coded } from './groupCodes';
 import { groupsOf } from './seatPlan';
@@ -55,7 +56,10 @@ export async function tablesOf(firestore: Firestore, mainId: string): Promise<Cl
 	return docs.map((doc) => doc.data() as ClassTable);
 }
 
-/** The class's students: member subscriptions, as in every seating of Class. */
+/**
+ * The class's students: member subscriptions with a name, whose seat did not move away. Nobody
+ * without a name is seated or counted.
+ */
 export async function readStudents(
 	tx: Transaction,
 	firestore: Firestore,
@@ -70,7 +74,9 @@ export async function readStudents(
 
 	return snap.docs
 		.map((doc) => doc.data() as StatementSubscription)
-		.filter(({ userId }) => typeof userId === 'string' && userId.length > 0);
+		.filter(
+			(sub) => typeof sub.userId === 'string' && sub.userId.length > 0 && isNamedStudent(sub),
+		);
 }
 
 /**
