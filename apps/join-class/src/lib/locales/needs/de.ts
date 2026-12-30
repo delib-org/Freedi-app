@@ -237,7 +237,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'Die Bewertung endet gleich. Die vorige Fassung bleibt',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Zurück zur Arbeit',
-	'needs.info.your_turn': 'Du bist mit Sprechen dran',
 	'needs.explain.title': 'Bedürfnis oder Lösung?',
 	'needs.explain.body':
 		'Ein Bedürfnis ist das, was dir wichtig ist. Eine Lösung ist ein Weg dahin.',

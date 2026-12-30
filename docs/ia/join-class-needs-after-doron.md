@@ -172,7 +172,6 @@ Keys follow the existing files, in all seven languages (he en ar de es fa nl) un
 | Nothing done yet | עוד לא התחילו בחלק הזה | Not started this part | `needs.mark.idle` |
 | Info control | מידע | Info | `needs.info.open` |
 | Back from it | חזרה לעבודה | Back to work | `needs.info.back` |
-| My turn while reading | התור שלכם לדבר | Your turn to speak | `needs.info.your_turn` |
 | Explanation title and part | צורך או פתרון? | Need or solution? | `needs.explain.title`, `needs.part.explain` |
 
 "למורה בלבד" becomes the page's name; "מה כתבו" retires as a page name and stays as a section.

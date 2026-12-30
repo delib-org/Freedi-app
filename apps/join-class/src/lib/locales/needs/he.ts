@@ -218,7 +218,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'הדירוג כבר מסתיים. נשאר הנוסח הקודם',
 	'needs.info.open': 'מידע',
 	'needs.info.back': 'חזרה לעבודה',
-	'needs.info.your_turn': 'התור שלכם לדבר',
 	'needs.explain.title': 'צורך או פתרון?',
 	'needs.explain.body': 'צורך הוא מה שחשוב לכם שיהיה. פתרון הוא דרך אחת להשיג אותו.',
 	'needs.explain.example':

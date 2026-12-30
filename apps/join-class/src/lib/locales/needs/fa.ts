@@ -227,7 +227,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'امتیازدهی رو به پایان است. متن قبلی می‌ماند',
 	'needs.info.open': 'اطلاعات',
 	'needs.info.back': 'برگشت به کار',
-	'needs.info.your_turn': 'نوبت صحبت شماست',
 	'needs.explain.title': 'نیاز یا راه‌حل؟',
 	'needs.explain.body':
 		'نیاز همان چیزی است که برایتان مهم است. راه‌حل یک راه برای رسیدن به آن است.',

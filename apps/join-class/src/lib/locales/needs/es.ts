@@ -232,7 +232,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'La valoración ya termina. Se queda la versión anterior',
 	'needs.info.open': 'Información',
 	'needs.info.back': 'Volver al trabajo',
-	'needs.info.your_turn': 'Te toca hablar',
 	'needs.explain.title': '¿Necesidad o solución?',
 	'needs.explain.body':
 		'Una necesidad es lo que te importa. Una solución es una manera de conseguirlo.',

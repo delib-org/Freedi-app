@@ -218,7 +218,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'التقييم على وشك الانتهاء. تبقى الصيغة السابقة',
 	'needs.info.open': 'معلومات',
 	'needs.info.back': 'العودة إلى العمل',
-	'needs.info.your_turn': 'حان دوركم في الحديث',
 	'needs.explain.title': 'حاجة أم حل؟',
 	'needs.explain.body': 'الحاجة هي ما يهمكم أن يتحقق. الحل هو طريقة واحدة لتحقيقه.',
 	'needs.explain.example':

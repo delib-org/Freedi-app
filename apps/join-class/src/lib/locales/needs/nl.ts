@@ -234,7 +234,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'Het beoordelen loopt af. De vorige versie blijft',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Terug naar het werk',
-	'needs.info.your_turn': 'Jij bent aan de beurt om te praten',
 	'needs.explain.title': 'Behoefte of oplossing?',
 	'needs.explain.body':
 		'Een behoefte is wat jij belangrijk vindt. Een oplossing is één manier om dat te krijgen.',

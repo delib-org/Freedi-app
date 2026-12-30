@@ -227,7 +227,6 @@ const words: Record<string, string> = {
 	'needs.refusal.too_late': 'Rating is ending. The earlier version stays',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Back to work',
-	'needs.info.your_turn': 'Your turn to speak',
 	'needs.explain.title': 'Need or solution?',
 	'needs.explain.body': 'A need is what matters to you. A solution is one way to get it.',
 	'needs.explain.example':
