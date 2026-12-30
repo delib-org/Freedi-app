@@ -8,13 +8,13 @@ import type {
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { isActiveStudent } from '../../studentName';
+import { placeRef, sinceOf } from '../../studentPlace';
 import { needsGameRef } from '../engine/gameRef';
 import { returnStudent } from './returnStudent';
 
 /**
- * The two identities by who came into the lesson first, or null when that cannot be told or one
- * of them already left. The time is the server's own (when the subscription was made): the
- * `createdAt` on it is written by the phone.
+ * The two identities by who has had a place first, or null when that cannot be told (a time is
+ * unknown, or both are the same) or one of them already left. Nothing is guessed.
  */
 async function byArrival(
 	firestore: Firestore,
@@ -23,10 +23,13 @@ async function byArrival(
 ): Promise<{ heldUid: string; fromUid: string } | null> {
 	const [first, second] = await Promise.all(
 		uids.map(async (uid) => {
-			const snap = await subscriptionRef(firestore, mainId, uid).get();
-			const sub = snap.data() as StatementSubscription | undefined;
+			const [sub, place] = await Promise.all([
+				subscriptionRef(firestore, mainId, uid).get(),
+				placeRef(firestore, mainId, uid).get(),
+			]);
+			const isHere = isActiveStudent(sub.data() as StatementSubscription | undefined);
 
-			return { uid, at: isActiveStudent(sub) ? snap.createTime?.toMillis() : undefined };
+			return { uid, at: isHere ? sinceOf(place.data()) : undefined };
 		}),
 	);
 	if (first.at === undefined || second.at === undefined || first.at === second.at) return null;
@@ -36,7 +39,7 @@ async function byArrival(
 }
 
 /**
- * Two identities of one student (spec 2.5): the one that came in first keeps its name, group and
+ * Two identities of one student (spec 2.5): the one that was there first keeps its name, group and
  * work, and the later one is the phone that goes on, whichever of them the teacher opened.
  */
 export async function joinIdentities(

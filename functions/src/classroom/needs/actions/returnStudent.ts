@@ -32,6 +32,7 @@ import { classSideRef } from '../../classSides';
 import { updateClassStudentCount } from '../../classStudentCount';
 import { seatClaimRef } from '../../registration/seatClaims';
 import { isNamedStudent, nameClaimRef, nameKeyOf } from '../../studentName';
+import { handOverPlace, placeRef, sinceOf } from '../../studentPlace';
 import { dealToNewcomer } from '../compare/deal';
 import { seatAtRating } from '../rating/newSeat';
 import { readSeats, writeSeats } from '../seats/seatStore';
@@ -157,13 +158,14 @@ async function moveInTransaction(
 	};
 	const claimRef = seatClaimRef(firestore, fromUid, mainId);
 	const docs = ownDocs(firestore, press);
-	const [seats, fromSnap, heldSnap, claimSnap, rights, owned] = await Promise.all([
+	const [seats, fromSnap, heldSnap, claimSnap, rights, owned, heldPlace] = await Promise.all([
 		readSeats(tx, firestore, mainId),
 		tx.get(refs.from),
 		tx.get(refs.held),
 		tx.get(claimRef),
 		readRights(tx, firestore, press),
 		tx.getAll(...docs.map(({ ref }) => ref)),
+		tx.get(placeRef(firestore, mainId, heldUid)),
 	]);
 	const { game, tables } = seats;
 	const claim = claimSnap.data() as ClassSeatClaim | undefined;
@@ -202,6 +204,7 @@ async function moveInTransaction(
 		firestore.collection(CLASS_AWAY_MARKS_COLLECTION).doc(needsStudentDocId(mainId, heldUid)),
 	);
 	moveRights(tx, rights, press);
+	handOverPlace(tx, firestore, press, sinceOf(heldPlace.data()));
 	tx.set(nameClaimRef(firestore, mainId, nameKeyOf(held)), {
 		mainId,
 		uid: fromUid,

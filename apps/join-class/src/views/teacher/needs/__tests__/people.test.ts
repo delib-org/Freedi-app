@@ -133,23 +133,11 @@ describe('who is in', () => {
 		});
 	});
 
-	it.each([
-		['the other came in first', 1, 2],
-		['the opened one came in first', 2, 1],
-	])('the second press names who stays: %s', (_, b, a) => {
+	it('names nobody as staying: only the server knows who was there first', () => {
 		classState.roster = [
-			sub('a', 'Ami', { createdAt: a }),
-			sub('b', 'Dana', { createdAt: b }),
+			sub('a', 'Ami', { createdAt: 2 }),
+			sub('b', 'Dana', { createdAt: 1 }),
 		] as unknown as typeof classState.roster;
-		mounted = mountSmoke(() => m(TextsPeople, { game: gameAt(0) }));
-		all('button.needs-names__name')[0].click();
-		mounted.redraw();
-		choose('name-same-as', 'b');
-		const stays = b < a ? 'Dana' : 'Ami';
-		expect(find('name-join').textContent).toBe(`${t('needs.return.same_as')} ${stays}`);
-	});
-
-	it('names nobody as staying when it cannot tell', () => {
 		mounted = mountSmoke(() => m(TextsPeople, { game: gameAt(0) }));
 		all('button.needs-names__name')[0].click();
 		mounted.redraw();

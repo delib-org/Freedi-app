@@ -4,7 +4,14 @@ import { tableAssignmentNameKey } from '@freedi/shared-types';
 import type { StatementSubscription } from '@freedi/shared-types';
 import { subscriptionRef } from './classroomAccess';
 import { ClassroomError } from './classroomErrors';
-import { isActiveStudent, isUsedInLesson, nameClaimRef, nameKeyOf } from './studentName';
+import {
+	isActiveStudent,
+	isNamedStudent,
+	isUsedInLesson,
+	nameClaimRef,
+	nameKeyOf,
+} from './studentName';
+import { stampPlace } from './studentPlace';
 
 /**
  * Two students sending the same name at the same moment both pass the look at the class, so
@@ -51,6 +58,10 @@ export async function writeName(
 			if (isActiveStudent(holder) && nameKeyOf(holder) === key) throw nameTaken();
 		}
 		tx.set(claimRef, { mainId, uid, lastUpdate: now });
+		// Not on a rename: only the step into being a named student of this lesson.
+		const isBack = revive === true && typeof sub?.seatMovedAt === 'number';
+		const isNew = !isNamedStudent(sub) && (isBack || typeof sub?.seatMovedAt !== 'number');
+		if (isNew) stampPlace(tx, firestore, { mainId, uid, since: now });
 		tx.update(ownRef, {
 			'user.displayName': name,
 			renameRequested: false,

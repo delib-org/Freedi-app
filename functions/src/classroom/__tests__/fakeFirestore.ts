@@ -47,7 +47,6 @@ interface FakeSnap {
 	exists: boolean;
 	/** Changes with every write of the doc, as the condition of a conditional write. */
 	updateTime: number;
-	createTime?: { toMillis: () => number };
 	data: () => Data | undefined;
 }
 
@@ -189,21 +188,8 @@ export class FakeFirestore {
 	private readonly versions = new WeakMap<Data, number>();
 	private lastVersion = 0;
 	private txQueue: Promise<unknown> = Promise.resolve();
-	/** When each doc was made: kept across later writes, as the server keeps it. */
-	private readonly createTimes = new Map<string, number>();
-	private lastCreated = 0;
-
-	private born(path: string): void {
-		if (!this.docs.has(path)) this.createTimes.set(path, ++this.lastCreated);
-	}
-
-	setCreateTime(path: string, millis: number | undefined): void {
-		if (millis === undefined) this.createTimes.delete(path);
-		else this.createTimes.set(path, millis);
-	}
 
 	seed(path: string, data: Data): void {
-		this.born(path);
 		this.docs.set(path, clone(data));
 	}
 
@@ -234,12 +220,6 @@ export class FakeFirestore {
 		}
 	}
 
-	private createTimeOf(path: string): FakeSnap['createTime'] {
-		const millis = this.docs.has(path) ? this.createTimes.get(path) : undefined;
-
-		return millis === undefined ? undefined : { toMillis: () => millis };
-	}
-
 	private snap(ref: FakeRef): FakeSnap {
 		const data = this.docs.get(ref.path);
 
@@ -248,7 +228,6 @@ export class FakeFirestore {
 			ref,
 			exists: data !== undefined,
 			updateTime: this.versionOf(ref.path),
-			createTime: this.createTimeOf(ref.path),
 			data: () => clone(data),
 		};
 	}
@@ -261,7 +240,6 @@ export class FakeFirestore {
 		const existing = this.docs.get(path);
 		if (op === 'create' && existing) throw Object.assign(new Error('ALREADY_EXISTS'), { code: 6 });
 		if (op === 'update' && !existing) throw Object.assign(new Error('NOT_FOUND'), { code: 5 });
-		if (op !== 'delete') this.born(path);
 		if (op === 'delete') this.docs.delete(path);
 		else if (op === 'update') this.docs.set(path, applyUpdate(existing ?? {}, data ?? {}));
 		else if (op === 'merge') this.docs.set(path, deepMerge(existing ?? {}, data ?? {}));
@@ -277,7 +255,6 @@ export class FakeFirestore {
 
 	private setDoc(path: string, data: Data, options?: SetOptions): void {
 		if (options?.mergeFields) {
-			this.born(path);
 			this.docs.set(path, replaceFields(this.docs.get(path) ?? {}, data, options.mergeFields));
 		} else this.write(path, options?.merge ? 'merge' : 'set', data);
 	}

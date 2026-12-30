@@ -10,6 +10,7 @@ import { subscriptionDocId } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { countClassStudents } from '../../classStudentCount';
 import { saveName } from '../../fn_classSaveName';
+import { joinWithoutRegistration } from '../../registration/arrival';
 import { resolveSeatClaim } from '../../registration/fn_classResolveSeatClaim';
 import { DENIED_PAUSE_MS } from '../actions/askReturn';
 import { GroupsWorld, tableOf } from './groupsWorld';
@@ -240,6 +241,12 @@ describe('the approved return moves everything (spec 2.5)', () => {
 	it('takes the newcomer out of the group they were seated in meanwhile', async () => {
 		const it = new ReturnWorld();
 		it.patch(`classTables/${tableOf(2)}`, { memberUids: ['g2a', 'g2b', 'g2c', NEW] });
+		for (const [uid, since] of [
+			[OLD, 1],
+			[NEW, 2],
+		] as const) {
+			it.fake.seed(`classNeedsGames/${MAIN}/server/place--${uid}`, { uid, since });
+		}
 		expect(
 			await it.teacher({ action: 'joinIdentities', fromUid: NEW, heldUid: OLD }),
 		).toMatchObject({ ok: true });
@@ -303,6 +310,12 @@ describe('who may, and when', () => {
 		const world = new ReturnWorld();
 		await world.ask();
 		world.setGame({ work: { status: 'running' } as never });
+		for (const [uid, since] of [
+			[OLD, 1],
+			[NEW, 2],
+		] as const) {
+			world.fake.seed(`classNeedsGames/${MAIN}/server/place--${uid}`, { uid, since });
+		}
 		await expectReason(world.resolve(true), 'not-now');
 		expect(await world.teacher({ action: 'joinIdentities', fromUid: NEW, heldUid: OLD })).toEqual({
 			ok: false,
@@ -314,56 +327,141 @@ describe('who may, and when', () => {
 });
 
 describe('two names, one student', () => {
-	const joined = (world: ReturnWorld, uid: string) =>
-		`statementsSubscribe/${subscriptionDocId(MAIN, uid)}`;
-
-	it.each([
-		[OLD, NEW],
-		[NEW, OLD],
-	])('keeps who came in first, whichever she opened (%s, %s)', async (fromUid, heldUid) => {
-		const world = new ReturnWorld();
-		world.fake.seed(`classRawNeeds/${MAIN}--${OLD}`, { mainId: MAIN, uid: OLD, kept: 'old' });
-		expect(await world.teacher({ action: 'joinIdentities', fromUid, heldUid })).toMatchObject({
-			ok: true,
+	const NONE = { ok: false, reason: NEEDS_REFUSAL.noMatch };
+	const place = (uid: string) => `classNeedsGames/${MAIN}/server/place--${uid}`;
+	const join = (world: ReturnWorld, fromUid: string, heldUid: string) =>
+		world.teacher({ action: 'joinIdentities', fromUid, heldUid });
+	const takeName = (world: ReturnWorld, uid: string, name: string, now: number) =>
+		saveName(world.firestore, uid, { mainId: MAIN, name, change: true }, () => now);
+	const bothOrders = (a: string, b: string): [string, string][] => [
+		[a, b],
+		[b, a],
+	];
+	/** A phone that came in and has no name yet. */
+	const open = (world: ReturnWorld, uid: string) =>
+		world.fake.seed(`statementsSubscribe/${subscriptionDocId(MAIN, uid)}`, {
+			userId: uid,
+			statementId: MAIN,
+			role: Role.member,
+			user: { uid, displayName: '' },
 		});
-		expect(world.sub(NEW).user?.displayName).toBe(`Student ${OLD}`);
-		expect(world.sub(NEW).tableId).toBe(tableOf(1));
-		expect(world.sub(OLD).seatMovedAt).toBeDefined();
-		expect(world.read(`classRawNeeds/${MAIN}--${NEW}`)).toMatchObject({ kept: 'old' });
-		// A second press, either way round, finds one of them gone and moves nothing.
-		for (const [a, b] of [
-			[fromUid, heldUid],
-			[heldUid, fromUid],
-		]) {
-			expect(await world.teacher({ action: 'joinIdentities', fromUid: a, heldUid: b })).toEqual({
-				ok: false,
-				reason: NEEDS_REFUSAL.noMatch,
+
+	it.each(bothOrders('first', 'second'))(
+		'keeps who had the place first, whichever she opened (%s, %s)',
+		async (fromUid, heldUid) => {
+			const world = new ReturnWorld();
+			open(world, 'first');
+			open(world, 'second');
+			await takeName(world, 'first', 'Dana', 10);
+			await takeName(world, 'second', 'Dana2', 20);
+			world.fake.seed(`classRawNeeds/${MAIN}--first`, { mainId: MAIN, uid: 'first', kept: 1 });
+			expect(await join(world, fromUid, heldUid)).toMatchObject({ ok: true });
+			expect(world.sub('second').user?.displayName).toBe('Dana');
+			expect(world.sub('first').seatMovedAt).toBeDefined();
+			expect(world.read(`classRawNeeds/${MAIN}--second`)).toMatchObject({ kept: 1 });
+			for (const [a, b] of bothOrders(fromUid, heldUid)) {
+				expect(await join(world, a, b)).toEqual(NONE);
+			}
+		},
+	);
+
+	it.each(bothOrders('a', 'b'))(
+		'ping-pong: the phone that left and came in anew is the later one (%s, %s)',
+		async (x, y) => {
+			const world = new ReturnWorld();
+			open(world, 'a');
+			open(world, 'b');
+			await takeName(world, 'a', 'Dana', 10);
+			await world.ask('b', 'Dana');
+			await world.resolve(true, 'a', 'b');
+			await takeName(world, 'a', 'Dana2', 30);
+			world.fake.seed(`classRawNeeds/${MAIN}--b`, { mainId: MAIN, uid: 'b', kept: 'original' });
+			expect(await join(world, x === 'a' ? 'a' : 'b', y === 'a' ? 'a' : 'b')).toMatchObject({
+				ok: true,
 			});
-		}
-		expect(world.sub(NEW).tableId).toBe(tableOf(1));
+			expect(world.sub('a').user?.displayName).toBe('Dana');
+			expect(world.sub('b').seatMovedAt).toBeDefined();
+			expect(world.read(`classRawNeeds/${MAIN}--a`)).toMatchObject({ kept: 'original' });
+		},
+	);
+
+	it.each(bothOrders('spare', 'a'))(
+		'a spare phone opened first and left nameless is still the later one (%s, %s)',
+		async (x, y) => {
+			const world = new ReturnWorld();
+			open(world, 'spare');
+			open(world, 'a');
+			await takeName(world, 'a', 'Dana', 10);
+			await takeName(world, 'spare', 'Dana2', 20);
+			expect(await join(world, x, y)).toMatchObject({ ok: true });
+			expect(world.sub('spare').user?.displayName).toBe('Dana');
+			expect(world.sub('a').seatMovedAt).toBeDefined();
+		},
+	);
+
+	it("a rename, the own or the teacher's, leaves the time", async () => {
+		const world = new ReturnWorld();
+		open(world, 'a');
+		open(world, 'b');
+		await takeName(world, 'a', 'Dana', 10);
+		await takeName(world, 'b', 'Noa', 20);
+		await takeName(world, 'a', 'Dana L', 30);
+		await world.teacher({ action: 'renameStudent', uid: 'a', name: 'Dana K' });
+		expect(world.read(place('a'))).toMatchObject({ since: 10 });
+		await join(world, 'a', 'b');
+		expect(world.sub('b').user?.displayName).toBe('Dana K');
+	});
+
+	it('a second return in a row carries the first time on', async () => {
+		const world = new ReturnWorld();
+		for (const uid of ['a', 'b', 'c', 'd']) open(world, uid);
+		await takeName(world, 'a', 'Dana', 10);
+		await takeName(world, 'd', 'Noa', 15);
+		await world.ask('b', 'Dana');
+		await world.resolve(true, 'a', 'b');
+		await world.ask('c', 'Dana');
+		await world.resolve(true, 'b', 'c');
+		expect(world.read(place('c'))).toMatchObject({ since: 10 });
+		expect(world.read(place('b'))).toBeUndefined();
+		expect(world.read(place('a'))).toBeUndefined();
+		await join(world, 'c', 'd');
+		expect(world.sub('d').user?.displayName).toBe('Dana');
 	});
 
 	it.each([
-		['is missing', undefined],
-		['is the same', 5],
-	])('refuses when the time they came in %s', async (_, at) => {
+		['neither has one', undefined, undefined],
+		['one has none', 5, undefined],
+		['they are the same', 5, 5],
+	])('refuses, either way round, when %s', async (_, one, other) => {
 		const world = new ReturnWorld();
-		world.fake.setCreateTime(joined(world, OLD), 5);
-		world.fake.setCreateTime(joined(world, NEW), at);
-		expect(await world.teacher({ action: 'joinIdentities', fromUid: NEW, heldUid: OLD })).toEqual({
-			ok: false,
-			reason: NEEDS_REFUSAL.noMatch,
-		});
+		for (const [uid, since] of [
+			[OLD, one],
+			['g1b', other],
+		] as const) {
+			if (since !== undefined) world.fake.seed(place(uid), { uid, since });
+		}
+		for (const [a, b] of bothOrders(OLD, 'g1b')) expect(await join(world, a, b)).toEqual(NONE);
 		expect(world.sub(OLD).seatMovedAt).toBeUndefined();
+		expect(world.sub('g1b').seatMovedAt).toBeUndefined();
+	});
+
+	it('is written when somebody comes in by name, and not again', async () => {
+		const world = new ReturnWorld();
+		const connected = {
+			main: { ...world.read(`statements/${MAIN}`), statementId: MAIN },
+			registration: {},
+			session: { settings: {}, tableAssignmentId: 'tables1' },
+		} as never;
+		await joinWithoutRegistration(world.firestore, connected, 'walker', 'Gil', 40);
+		await joinWithoutRegistration(world.firestore, connected, 'walker', 'Gil', 90);
+		expect(world.read(place('walker'))).toMatchObject({ since: 40 });
 	});
 
 	it('does not believe the time a phone wrote on itself', async () => {
 		const world = new ReturnWorld();
-		world.patch(joined(world, NEW), { createdAt: 1 });
-		world.patch(joined(world, OLD), { createdAt: 2 });
-		await world.teacher({ action: 'joinIdentities', fromUid: OLD, heldUid: NEW });
-		expect(world.sub(OLD).seatMovedAt).toBeDefined();
-		expect(world.sub(NEW).seatMovedAt).toBeUndefined();
+		world.patch(`statementsSubscribe/${subscriptionDocId(MAIN, OLD)}`, { createdAt: 1 });
+		world.patch(`statementsSubscribe/${subscriptionDocId(MAIN, 'g1b')}`, { createdAt: 2 });
+		expect(await join(world, OLD, 'g1b')).toEqual(NONE);
 	});
 });
 

@@ -5,15 +5,6 @@ import { tableAssignmentNameKey } from '@freedi/shared-types';
 export interface NamedStudent {
 	uid: string;
 	name: string;
-	joinedAt?: number;
-}
-
-/** Of two identities of one student, the one who came in first stays; null when unknown. */
-export function whoStays(one: NamedStudent, other: NamedStudent): NamedStudent | null {
-	const [a, b] = [one.joinedAt, other.joinedAt];
-	if (a === undefined || b === undefined || a === b) return null;
-
-	return a < b ? one : other;
 }
 
 /** The one student who has exactly this name, or null when none or several do. */
