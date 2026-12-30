@@ -222,6 +222,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} propuestas · {{k}} conviene revisar',
 	'needs.bar.approve_and_rate': 'Aprobar lo que pasó la revisión y valorar',
 	'needs.bar.approve_new': 'Aprobar {{n}} versiones nuevas',
+	'needs.stage.own_turns': '¿Queréis hablar? Pulsad el botón en el teléfono',
 	'needs.check.approve': 'Aprobar',
 	'needs.check.approve_all': 'Aprobar todo',
 	'needs.check.return': 'Devolver al grupo',

@@ -213,6 +213,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} پیشنهاد · {{k}} بهتر است بررسی شود',
 	'needs.bar.approve_and_rate': 'تأیید آنچه از بررسی گذشت، و امتیازدهی',
 	'needs.bar.approve_new': 'تأیید {{n}} متن تازه',
+	'needs.stage.own_turns': 'می‌خواهید حرف بزنید؟ دکمه را در گوشی فشار دهید',
 	'needs.check.approve': 'تأیید',
 	'needs.check.approve_all': 'تأیید همه',
 	'needs.check.return': 'برگرداندن به گروه',

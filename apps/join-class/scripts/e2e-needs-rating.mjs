@@ -240,6 +240,23 @@ await play(async () => {
 
 	// Nothing reaches the class before her press.
 	await arrive(phones, 'rate.teacherRead');
+	const nothing = phones.every((p) => !p.seen.ratings?.cards.length);
+	check('nothing was dealt before the teacher let it', nothing);
+	const own = await teacher.context().newPage();
+	await own.setViewportSize({ width: 390, height: 844 });
+	await own.goto(`${BASE_URL}/t/${mainId}?view=texts`, { waitUntil: 'domcontentloaded' });
+	await own.getByTestId('check-list').waitFor({ timeout: PART_MS });
+	await settled(own);
+	await shot(own, '8-private-page-phone');
+	await own.close();
+	await settled(noa);
+	await shot(noa, 'phone-8-waits-for-teacher-noa');
+	await stage('8-teacher-reads');
+	const reading = await teacher.locator('.needs-game').innerText();
+	check(
+		'the stage shows no text while she reads',
+		![...texts.values()].some((text) => reading.includes(text.slice(0, 12))),
+	);
 	await teacher.getByTestId('needs-primary').click();
 
 	// The first rating.
@@ -259,7 +276,7 @@ await play(async () => {
 	);
 	if (!sameGroup) {
 		const joke = entryOf[aviTable.tableId];
-		check('a text that is not a proposal is returned', joke?.state === 'returned', joke?.by);
+		check('a joke is marked for the teacher', joke?.state === 'look', joke?.by);
 	}
 	check(
 		'real proposals pass the entry check',
@@ -271,7 +288,7 @@ await play(async () => {
 		phones.every((p, i) => !hands[i].some((card) => textOf(card) === texts.get(p.seen.tableId))),
 	);
 	check(
-		'what was returned is not dealt',
+		'what she did not let in is not dealt',
 		!hands.flat().some((card) => textOf(card) === NOT_A_PROPOSAL),
 	);
 	const dealt = JSON.stringify(hands);
@@ -358,9 +375,9 @@ await play(async () => {
 	await settled(noa);
 	await shot(noa, 'phone-improve-marks-noa');
 	if (!sameGroup) {
-		await avi.getByTestId('ours-notes').waitFor({ timeout: PART_MS });
+		await avi.getByTestId('rate-ours-out').waitFor({ timeout: PART_MS });
 		await settled(avi);
-		await shot(avi, 'phone-improve-not-proposal-avi');
+		await shot(avi, 'phone-improve-not-let-in-avi');
 	}
 	const rewriting = [noaTable, others[1], others[2]].map(writerOf);
 	const again = await everyone(rewriting, async (p, i) => {
@@ -402,8 +419,22 @@ await play(async () => {
 		await dark.getByTestId('needs-sheet-close').click();
 	};
 	await sheetOf(noaTable, '8i-group-sheet');
-	if (!sameGroup) await sheetOf(aviTable, '8i-group-sheet-returned');
+	if (!sameGroup) await sheetOf(aviTable, '8i-group-sheet-joke');
 	check('the stage does not scroll sideways', await noOverflow(teacher));
+
+	// The new texts wait for her: the class would go on with the old ones.
+	const letIn = async () =>
+		(await docsOf('classGroupProposals')).filter(
+			({ sent, approved }) => sent && approved?.hash === sent.hash,
+		).length;
+	const before = await letIn();
+	await teacher.getByTestId('approve-new').click();
+	await teacher.getByTestId('approve-new').waitFor({ state: 'detached', timeout: PART_MS });
+	check(
+		'her press lets the three new texts in',
+		(await letIn()) - before === 3,
+		`${before} before`,
+	);
 
 	// Rating again.
 	await sees(teacher.getByTestId('needs-primary'), 'מעבר לדירוג', 'the teacher goes on to rating');
@@ -483,7 +514,7 @@ await play(async () => {
 	await shot(avi, `phone-results-${OUTCOME}-ours-avi`);
 	for (const page of [teacher, dark]) {
 		await page.goto(`${BASE_URL}/t/${mainId}?view=texts`, { waitUntil: 'domcontentloaded' });
-		await page.getByTestId('texts-proposals').waitFor();
+		await page.getByTestId('check-list').waitFor();
 	}
 	await stage('9-what-they-wrote');
 	check('the stage does not scroll sideways at the results', await noOverflow(teacher));

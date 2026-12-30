@@ -208,6 +208,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} اقتراحات · {{k}} يجدر فحصها',
 	'needs.bar.approve_and_rate': 'الموافقة على ما اجتاز الفحص، ثم التقييم',
 	'needs.bar.approve_new': 'الموافقة على {{n}} صيغ جديدة',
+	'needs.stage.own_turns': 'تريدون التحدث؟ اضغطوا على الزر في الهاتف',
 	'needs.check.approve': 'موافقة',
 	'needs.check.approve_all': 'الموافقة على الكل',
 	'needs.check.return': 'إعادة إلى المجموعة',

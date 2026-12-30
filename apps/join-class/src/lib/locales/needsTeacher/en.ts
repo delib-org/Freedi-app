@@ -214,6 +214,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} proposals · {{k}} worth a look',
 	'needs.bar.approve_and_rate': 'Approve what passed, start rating',
 	'needs.bar.approve_new': 'Approve {{n}} new versions',
+	'needs.stage.own_turns': 'Want to speak? Press the button on your phone',
 	'needs.check.approve': 'Approve',
 	'needs.check.approve_all': 'Approve all',
 	'needs.check.return': 'Send back to the group',

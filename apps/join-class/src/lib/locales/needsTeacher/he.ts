@@ -202,6 +202,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} הצעות · {{k}} כדאי לבדוק',
 	'needs.bar.approve_and_rate': 'אישור מה שעבר את הבדיקה, ולדירוג',
 	'needs.bar.approve_new': 'אישור {{n}} נוסחים חדשים',
+	'needs.stage.own_turns': 'רוצים לדבר? לוחצים על הכפתור בטלפון',
 	'needs.check.approve': 'אישור',
 	'needs.check.approve_all': 'אישור הכול',
 	'needs.check.return': 'החזרה לקבוצה',

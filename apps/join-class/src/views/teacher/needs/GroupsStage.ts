@@ -120,11 +120,15 @@ function priorities(game: ClassNeedsGame): m.Children {
 	]);
 }
 
+/** At their own pace the students take turns by a press, so no name is marked on the stage. */
+const turnsLine = ({ plan }: ClassNeedsGame): string =>
+	t(plan.rules.ownPace ? 'needs.stage.own_turns' : 'needs.stage.speaking');
+
 function guidingHeading(game: ClassNeedsGame): m.Children {
 	const now = guidingRoundOf(game);
 	if (!now) return null;
 	const round = now.max > 1 ? t('needs.questions.round', { n: now.round + 1, max: now.max }) : null;
-	const line = now.choosing ? round : t('needs.stage.speaking');
+	const line = now.choosing ? round : turnsLine(game);
 
 	return m('.needs-groups-heading', [
 		m(
@@ -144,7 +148,7 @@ function heading({ game }: StageAttrs): m.Children {
 
 	return m('.needs-groups-heading', [
 		m('p.needs-question', t(`needs.round.${question}`)),
-		inRound(game) ? m('p.needs-line', t('needs.stage.speaking')) : null,
+		inRound(game) ? m('p.needs-line', turnsLine(game)) : null,
 	]);
 }
 

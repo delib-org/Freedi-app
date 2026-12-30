@@ -221,6 +221,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} voorstellen · {{k}} even nakijken',
 	'needs.bar.approve_and_rate': 'Wat door de check kwam goedkeuren en beoordelen',
 	'needs.bar.approve_new': '{{n}} nieuwe versies goedkeuren',
+	'needs.stage.own_turns': 'Wil je iets zeggen? Druk op de knop op je telefoon',
 	'needs.check.approve': 'Goedkeuren',
 	'needs.check.approve_all': 'Alles goedkeuren',
 	'needs.check.return': 'Terugsturen naar de groep',

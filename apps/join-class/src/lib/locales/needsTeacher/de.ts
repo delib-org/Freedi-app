@@ -222,6 +222,7 @@ const words: Record<string, string> = {
 	'needs.status.to_read': '{{n}} Vorschläge · {{k}} bitte prüfen',
 	'needs.bar.approve_and_rate': 'Geprüfte freigeben und bewerten',
 	'needs.bar.approve_new': '{{n}} neue Fassungen freigeben',
+	'needs.stage.own_turns': 'Möchtet ihr sprechen? Drückt den Knopf auf dem Handy',
 	'needs.check.approve': 'Freigeben',
 	'needs.check.approve_all': 'Alle freigeben',
 	'needs.check.return': 'An die Gruppe zurückgeben',

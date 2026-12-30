@@ -78,11 +78,18 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 		check,
 		readGame: async () => (await db.doc(`classNeedsGames/${mainId}`).get()).data(),
 
-		async joinPhone(name) {
+		/** `returning`: the name is taken, and the student says that it is theirs. */
+		async joinPhone(name, { returning = false } = {}) {
 			const page = await open(name, PHONE, true);
 			await page.goto(`${BASE_URL}/c/${classCode}`, { waitUntil: 'domcontentloaded' });
 			await page.locator('.name-entry__input').fill(name, { timeout: TIMEOUT });
 			await page.getByTestId('name-save').click();
+			if (returning) {
+				await page.getByTestId('return-yes').click();
+				await page.getByTestId('return-waiting').waitFor({ timeout: TIMEOUT });
+
+				return page;
+			}
 			await page.locator('.needs-frame').waitFor({ timeout: TIMEOUT });
 
 			return page;
