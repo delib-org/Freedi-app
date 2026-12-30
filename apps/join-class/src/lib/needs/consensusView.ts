@@ -5,7 +5,8 @@ import { wordsOf } from './proposalView';
 
 /**
  * Pure: the results of a game that rates, as the screens draw them (IA needs-consensus 6.7).
- * No places: a winning proposal, the leading proposals as equals, or no agreement yet.
+ * A winning proposal, the leading proposals as equals, or no agreement yet; and who stands on the
+ * podium's three places.
  */
 
 const SCORE_SCALE = 100;
@@ -97,6 +98,41 @@ export function consensusView(
 		others: all.filter((one) => !isTop(one)),
 		goalReached: results.goal.reached,
 	};
+}
+
+/** Places a podium has. */
+export const PODIUM_PLACES = 3;
+
+export interface PodiumStep {
+	place: number;
+	/** More than one when their scores are equal, or when they lead together. */
+	proposals: ScoredProposal[];
+}
+
+/**
+ * The first three places, as in the Olympic games: proposals that share a place push the next one
+ * down. The leading proposals share the first place, so a gap that means nothing makes no winner.
+ * Empty when the class does not agree on any proposal: nobody stands on a podium then.
+ */
+export function podiumOf({ top, others }: Pick<ConsensusView, 'top' | 'others'>): PodiumStep[] {
+	if (top.length === 0) return [];
+	const steps: PodiumStep[] = [{ place: 1, proposals: top }];
+	let standing = top.length;
+	let lastScore: number | null = null;
+	for (const proposal of others) {
+		if (proposal.score === null) continue;
+		const score = shownScore(proposal.score);
+		if (score === lastScore) {
+			steps[steps.length - 1].proposals.push(proposal);
+		} else {
+			if (standing >= PODIUM_PLACES) break;
+			steps.push({ place: standing + 1, proposals: [proposal] });
+			lastScore = score;
+		}
+		standing += 1;
+	}
+
+	return steps;
 }
 
 /** One group's proposal among the results, or null when it was not in play. */

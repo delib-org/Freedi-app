@@ -129,6 +129,7 @@ const words: Record<string, string> = {
 	'needs.compare.too_few': 'No hay suficientes propuestas para comparar',
 	'needs.results.computing': 'Calculando los resultados',
 	'needs.results.place': 'Puesto {{n}} de {{total}}',
+	'needs.results.place_n': 'Puesto {{n}}',
 	'needs.results.won': 'Vuestra propuesta ganó',
 	'needs.results.champion': 'Tu grupo es campeón de esta necesidad',
 	'needs.results.winner': 'La propuesta ganadora',

@@ -1,14 +1,15 @@
 import m from 'mithril';
 import type { ClassNeedsGame, GameGroup, NeedsConsensus, NeedsResults } from '@freedi/shared-types';
+import { podium } from '@/components/needs/Podium';
 import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBlock';
 import { t } from '@/lib/i18n';
-import { consensusView, ownResult } from '@/lib/needs/consensusView';
+import { consensusView, ownResult, podiumOf, scoreText } from '@/lib/needs/consensusView';
 import type { ConsensusView, ScoredProposal } from '@/lib/needs/consensusView';
 import { groupName } from '@/lib/needs/groups';
 
 /**
  * Step 9 (S9) of a game that rates: what the class agreed on, then how this group's own
- * proposal did. No places: a winning proposal, the leading ones as equals, or no agreement yet.
+ * proposal did. The podium names the first three places; the text is the first place's only.
  */
 
 /** A proposal the whole class looks at: who wrote it, the text, its score. */
@@ -21,7 +22,16 @@ function topProposal(proposal: ScoredProposal): m.Vnode {
 	]);
 }
 
-function classResult({ outcome, top }: ConsensusView): m.Vnode {
+/** A group on the podium: its name and its score. */
+const placed = ({ tableId, group, score }: ScoredProposal): m.Vnode =>
+	m('p.needs-podium__name', { key: tableId }, [
+		m('strong', group),
+		score === null ? null : m('bdi', { dir: 'ltr' }, scoreText(score)),
+	]);
+
+function classResult(view: ConsensusView): m.Vnode {
+	const { outcome, top } = view;
+	const steps = podiumOf(view);
 	const titles = {
 		winner: 'needs.results.winner',
 		leading: 'needs.results.leading',
@@ -35,6 +45,8 @@ function classResult({ outcome, top }: ConsensusView): m.Vnode {
 
 	return m('section.needs-result', attrs, [
 		m('h2.needs-result__small', t(titles[outcome])),
+		// One place alone is the winner's text by itself.
+		steps.length > 1 ? podium(steps, placed) : null,
 		m('ul.needs-tops', top.map(topProposal)),
 	]);
 }

@@ -1,11 +1,21 @@
 // =============================================================================
-// Needs game — step 9 on the teacher's screen in a game that rates: the winning
-// proposal or the leading ones as equals, each with its agreement score and how
-// the faces split, then the other proposals. Painted with the --ng-* set.
+// Needs game — step 9 on the teacher's screen in a game that rates: the
+// podium with each proposal's agreement score, then the other proposals. Painted with the --ng-* set.
 // =============================================================================
 
 .needs-split--results {
 	align-items: start;
+}
+
+.needs-consensus {
+	display: grid;
+	gap: max(18px, calc(26 * var(--u)));
+	inline-size: 100%;
+
+	p {
+		margin: 0;
+		color: inherit;
+	}
 }
 
 .needs-agreed {
@@ -19,19 +29,6 @@
 		font-weight: 700;
 		line-height: 1.2;
 		text-shadow: var(--ng-shadow);
-	}
-
-	&__cards {
-		display: grid;
-		gap: max(12px, calc(16 * var(--u)));
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	// Leading proposals are equals: the same card, side by side when there is room.
-	&__cards--equals {
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 	}
 
 	&__card {
@@ -60,12 +57,17 @@
 		overflow-wrap: anywhere;
 	}
 
-	&__cards--equals &__group {
-		font-size: max(20px, calc(24 * var(--u)));
+	// The second and the third place: smaller than the first, the same card.
+	&__card--next {
+		padding: max(12px, calc(14 * var(--u)));
 	}
 
-	&__cards--equals &__text {
-		font-size: max(16px, calc(18 * var(--u)));
+	&__card--next &__group {
+		font-size: max(18px, calc(22 * var(--u)));
+	}
+
+	&__card--next &__text {
+		font-size: max(16px, calc(17 * var(--u)));
 	}
 }
 

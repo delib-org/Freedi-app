@@ -128,6 +128,7 @@ const words: Record<string, string> = {
 	'needs.compare.too_few': 'پیشنهاد کافی برای مقایسه نیست',
 	'needs.results.computing': 'نتیجه‌ها حساب می‌شوند',
 	'needs.results.place': 'رتبهٔ {{n}} از {{total}}',
+	'needs.results.place_n': 'رتبهٔ {{n}}',
 	'needs.results.won': 'پیشنهاد شما برنده شد',
 	'needs.results.champion': 'گروه تو قهرمان این نیاز است',
 	'needs.results.winner': 'پیشنهاد برنده',

@@ -130,6 +130,7 @@ const words: Record<string, string> = {
 	'needs.compare.too_few': 'Niet genoeg voorstellen om te vergelijken',
 	'needs.results.computing': 'De resultaten worden berekend',
 	'needs.results.place': 'Plaats {{n}} van {{total}}',
+	'needs.results.place_n': 'Plaats {{n}}',
 	'needs.results.won': 'Jullie voorstel heeft gewonnen',
 	'needs.results.champion': 'Jouw groep is kampioen van deze behoefte',
 	'needs.results.winner': 'Het winnende voorstel',
