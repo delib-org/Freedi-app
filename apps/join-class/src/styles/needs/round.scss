@@ -166,3 +166,61 @@
 		transition: none;
 	}
 }
+
+// 'ownPace' games: the one button of the floor, and the small way to give a turn up.
+.needs-floor {
+	display: grid;
+	justify-items: center;
+	gap: 14px;
+	inline-size: 100%;
+
+	&__main {
+		inline-size: 100%;
+		min-block-size: 60px;
+		margin: 0;
+	}
+
+	&__skip {
+		min-block-size: 48px;
+		font-size: var(--font-size-base);
+		text-decoration: underline;
+
+		&--away {
+			visibility: hidden;
+		}
+	}
+
+	&__problem {
+		margin: 0;
+		font-weight: 700;
+		text-align: center;
+	}
+}
+
+// "Need or solution?": one thought, then the example, a paragraph each.
+.needs-explain {
+	display: grid;
+	gap: 16px;
+	font-size: var(--font-size-lg);
+	line-height: 1.5;
+
+	p {
+		margin: 0;
+	}
+
+	&__body {
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+	}
+
+	&--stage {
+		font-size: inherit;
+		text-align: center;
+	}
+}
+
+#{$night} .needs-explain:not(.needs-explain--stage) {
+	@include night.night-card;
+	padding: 20px 18px;
+	color: var(--night-card-ink);
+}

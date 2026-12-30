@@ -47,6 +47,14 @@ export function gameAt(
 	};
 }
 
+/** A game started before 'ownPace': the turns come by the clock. */
+export function clockTurns(game: ClassNeedsGame): ClassNeedsGame {
+	const rules = { ...game.plan.rules };
+	delete rules.ownPace;
+
+	return { ...game, plan: { ...game.plan, rules } };
+}
+
 /**
  * The plan of a game started before the rating: step 8 compares, and the two steps that paid
  * for the rating have their old lengths. Such a game must open as it always did.

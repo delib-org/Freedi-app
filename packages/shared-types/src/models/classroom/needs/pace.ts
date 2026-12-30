@@ -68,7 +68,7 @@ const currentPace = (game: PaceGame, table: PaceTable): TablePace | undefined =>
 	table.pace && table.pace.visit === visitOf(game) ? table.pace : undefined;
 
 /** Length of one turn in the round at `partIndex`; a latecomer does not shorten the turns. */
-function turnMsOf(game: PaceGame, table: PaceTable, partIndex: number): number {
+export function turnMsOf(game: PaceGame, table: PaceTable, partIndex: number): number {
 	const part = game.plan.steps[game.stepIndex]?.parts[partIndex];
 	const members = table.memberUids.length;
 	const late = lateCountOf(table.memberUids, table.seatedAt, game.stepEnteredAt);

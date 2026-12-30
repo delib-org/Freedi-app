@@ -1,5 +1,11 @@
 import m from 'mithril';
-import { NEEDS_PART, NEEDS_STEP_KEY, guidingRoundOf } from '@freedi/shared-types';
+import {
+	NEEDS_PART,
+	NEEDS_STEP_KEY,
+	groupGameOf,
+	groupPaceOf,
+	guidingRoundOf,
+} from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable } from '@freedi/shared-types';
 import '@/styles/needs/groups.scss';
 import { everyChange } from '@/components/needs/tick';
@@ -23,8 +29,12 @@ import type { StageAttrs } from './stages';
 
 const inRound = (game: ClassNeedsGame): boolean => partAt(game)?.key === NEEDS_PART.round;
 
-/** Nobody while the next student prepares: the marked name is the one who speaks now. */
+/**
+ * Nobody while the next student prepares: the marked name is the one who speaks now. In an
+ * 'ownPace' game, only a student who pressed.
+ */
 function speakerOf(game: ClassNeedsGame, table: ClassTable): string | null {
+	if (game.plan.rules.ownPace) return groupPaceOf(game, table, serverNow()).speakerUid;
 	if (!inRound(game) || table.memberUids.length <= 1) return null;
 	const { speakerUid, preparing } = roundView(game, table, serverNow());
 
@@ -34,7 +44,16 @@ function speakerOf(game: ClassNeedsGame, table: ClassTable): string | null {
 function readSpeakers(): string {
 	const { game } = needsStore;
 
-	return game ? classState.tables.map((table) => speakerOf(game, table) ?? '').join() : '';
+	if (!game) return '';
+
+	// A group's part is read too: a turn that runs out moves it on with no write.
+	return classState.tables
+		.map((table) => {
+			const part = groupGameOf(game, table, serverNow()).partIndex;
+
+			return `${part}${speakerOf(game, table) ?? ''}`;
+		})
+		.join();
 }
 
 function groupCard(
@@ -43,7 +62,7 @@ function groupCard(
 	onGroup: StageAttrs['onGroup'],
 ): m.Vnode {
 	const speaker = speakerOf(game, table);
-	const question = questionLine(game, table);
+	const question = questionLine(groupGameOf(game, table, serverNow()), table);
 
 	return m(
 		'li',

@@ -73,3 +73,20 @@ describe('countClass', () => {
 		);
 	});
 });
+
+describe('a round of an ownPace game', () => {
+	it('says how many groups are writing, and that she may go on when all are', () => {
+		const group = (n: number, spokenUids: string[]): ClassTable =>
+			({
+				tableId: `t${n}`,
+				n,
+				memberUids: ['a', 'b'],
+				pace: { visit: 0, partIndex: 1, spokenUids, fromMs: 0 },
+			}) as ClassTable;
+		classState.tables = [group(1, ['a', 'b']), group(2, ['a'])];
+		expect(statusText(gameAt(4, 1), null)).toBe(t('needs.status.groups_writing', { k: 1, n: 2 }));
+		classState.tables = [group(1, ['a', 'b']), group(2, ['a', 'b'])];
+		expect(statusText(gameAt(4, 1), null)).toBe(t('console.ready'));
+		classState.tables = [];
+	});
+});
