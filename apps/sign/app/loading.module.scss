@@ -1,0 +1,6 @@
+.launch {
+  --launch-bg: #0b6347;
+  position: fixed;
+  inset: 0;
+  background: var(--launch-bg) url('/icons/launch.svg') center / 144px no-repeat;
+}

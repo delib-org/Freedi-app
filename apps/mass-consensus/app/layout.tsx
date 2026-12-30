@@ -34,26 +34,18 @@ export const metadata: Metadata = {
     images: [{ url: '/og-wizcol.png', width: 1200, height: 630, alt: 'WizCol' }],
   },
   icons: {
-    icon: '/favicon.ico',
-    apple: '/icons/logo-192px.png',
-    other: [
-      { rel: 'icon', type: 'image/png', sizes: '48x48', url: '/icons/logo-48px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '72x72', url: '/icons/logo-72px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '96x96', url: '/icons/logo-96px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '128x128', url: '/icons/logo-128px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '192x192', url: '/icons/logo-192px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '512x512', url: '/icons/logo-512px.png' },
+    icon: [
+      { url: '/favicon.svg?v=wc2', type: 'image/svg+xml' },
+      { url: '/icons/logo-192px.png?v=wc2', sizes: '192x192', type: 'image/png' },
     ],
+    apple: '/icons/apple-touch-icon.png?v=wc2',
   },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#5f88e5' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
-  ],
+  themeColor: '#075b8a',
 };
 
 export default async function RootLayout({
