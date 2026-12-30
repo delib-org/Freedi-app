@@ -13,7 +13,9 @@ import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
 import { groupName, groupOf, showsGroupNumber } from '@/lib/needs/groups';
 import { groupPress } from '@/lib/needs/groupPress';
 import { challengeOf, progressOf, stepAt, stepNameKey } from '@/lib/needs/gameState';
-import { getCustomDisplayName } from '@/lib/store';
+import { hasInfo, isInfoOpen, openInfo } from '@/lib/needs/infoLayer';
+import { getCustomDisplayName, getMainStatement } from '@/lib/store';
+import { InfoLayer } from './InfoLayer';
 
 /**
  * The phone frame of a needs game: step name and "step n of 9" in small, the question the class
@@ -60,6 +62,20 @@ function badge(game: ClassNeedsGame | null): m.Children {
 	]);
 }
 
+/** Opens what the class works on, over the work. */
+function infoButton(game: ClassNeedsGame): m.Vnode {
+	return m(
+		'button.needs-info-open',
+		{
+			type: 'button',
+			'aria-haspopup': 'dialog',
+			'data-testid': 'needs-info-open',
+			onclick: () => openInfo(game),
+		},
+		t('needs.info.open'),
+	);
+}
+
 /** What this phone last read out, so a drawing that changes nothing is silent. */
 let announced = '';
 
@@ -97,6 +113,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 			challenge ? m(Challenge, { text: challenge }) : null,
 			m('.needs-frame__status', [
 				game ? m(ClockBadge, { clock: game.clock, bar: true, announce: true }) : null,
+				game && hasInfo(game) ? infoButton(game) : null,
 				badge(game),
 			]),
 			networkLine(),
@@ -110,6 +127,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 				? m('p.needs-net', { role: 'alert', 'data-testid': 'needs-notice' }, t(groupPress.notice))
 				: null,
 			action ? m('footer.frame__action', action) : null,
+			game && isInfoOpen(game) ? m(InfoLayer, { game, main: getMainStatement() }) : null,
 		]);
 	},
 };
