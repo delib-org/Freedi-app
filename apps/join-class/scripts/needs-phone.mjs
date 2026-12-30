@@ -134,6 +134,8 @@ export async function openPhone(mainId, name) {
 		question: () => groupQuestionOf(seen.game, seen.table),
 		/** The speaking round as this student sees it. */
 		round: () => roundView(seen.game, seen.table, Date.now(), uid),
+		/** takeFloor, endTurn or skipTurn, in the round the class or the group is at. */
+		floor: (action, partIndex) => call({ action, tableId: seen.tableId, partIndex }),
 		choose: (round, key) => call({ action: 'chooseQuestion', tableId: seen.tableId, round, key }),
 		ask: (round, text) => call({ action: 'askOwnQuestion', tableId: seen.tableId, round, text }),
 

@@ -45,7 +45,13 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 	const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: PROJECT_ID }));
 
 	const channel = process.env.E2E_CHANNEL;
-	const browser = await chromium.launch(channel ? { channel } : {});
+	// E2E_HEADED=1: windows to watch, with sound (walk-needs-game.mjs).
+	const headed = process.env.E2E_HEADED === '1';
+	const browser = await chromium.launch({
+		...(channel ? { channel } : {}),
+		headless: !headed,
+		args: headed ? ['--autoplay-policy=no-user-gesture-required'] : [],
+	});
 	const shots = process.argv.find((arg) => arg.startsWith('--shots='))?.split('=')[1];
 	if (shots) mkdirSync(shots, { recursive: true });
 	const errors = [];

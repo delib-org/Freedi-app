@@ -144,14 +144,23 @@ function repairSources(
 	};
 }
 
+/** Up to this many sentences for each asked need, a class is small enough to have said fewer things. */
+const SMALL_CLASS_SENTENCES = 2;
+/** A small class still gets at least this share of the needs that were asked. */
+const SMALL_CLASS_SHARE = 0.5;
+
 /**
- * Exactly `targetCount` needs, unless fewer sentences than that are real needs:
- * then one need per real sentence, because a need nobody wrote may not be invented.
+ * Exactly `targetCount` needs, unless fewer sentences than that are real needs: then one need per
+ * real sentence, because a need nobody wrote may not be invented. In a small class two students
+ * who ask for the same thing leave fewer different needs than asked, and that is right too.
  */
 function countErrors(needsCount: number, assignedCount: number, targetCount: number): string[] {
 	const expected = Math.min(targetCount, assignedCount);
 	if (expected === 0) return ['No sentence was placed under a need.'];
 	if (needsCount === expected) return [];
+	const isSmallClass = assignedCount <= targetCount * SMALL_CLASS_SENTENCES;
+	const fewest = Math.ceil(expected * SMALL_CLASS_SHARE);
+	if (isSmallClass && needsCount < expected && needsCount >= fewest) return [];
 
 	return [`There are ${needsCount} needs; exactly ${expected} are required.`];
 }
