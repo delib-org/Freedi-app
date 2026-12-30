@@ -122,6 +122,7 @@ const words: Record<string, string> = {
 	'needs.compare.too_few': 'لا توجد اقتراحات كافية للمقارنة',
 	'needs.results.computing': 'نحسب النتائج',
 	'needs.results.place': 'المركز {{n}} من {{total}}',
+	'needs.results.place_n': 'المركز {{n}}',
 	'needs.results.won': 'اقتراحكم فاز',
 	'needs.results.champion': 'مجموعتك بطلة هذا الاحتياج',
 	'needs.results.winner': 'الاقتراح الفائز',

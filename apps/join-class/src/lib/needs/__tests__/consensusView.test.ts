@@ -6,10 +6,12 @@ import {
 	consensusOf,
 	consensusView,
 	ownResult,
+	podiumOf,
 	scoreShare,
 	scoreText,
 	shownScore,
 } from '../consensusView';
+import type { ScoredProposal } from '../consensusView';
 import { winningChoices } from '../resultsView';
 
 const groups = [1, 2, 3, 4].map((n) => ({ tableId: `t${n}`, n, nameIndex: n - 1, size: 3 }));
@@ -119,6 +121,53 @@ describe('the results of a game that rates', () => {
 		expect(ownResult(found, 't3')?.score).toBe(-0.1);
 		expect(ownResult(found, 't9')).toBeNull();
 		expect(ownResult(found, undefined)).toBeNull();
+	});
+});
+
+describe('the podium', () => {
+	const scored = (tableId: string, score: number | null) =>
+		({ tableId, score, ranked: score !== null }) as ScoredProposal;
+	const places = (top: ScoredProposal[], others: ScoredProposal[]) =>
+		podiumOf({ top, others }).map(({ place, proposals }) => [
+			place,
+			proposals.map(({ tableId }) => tableId),
+		]);
+
+	it('has the winner and the next two', () => {
+		const others = [scored('b', 0.3), scored('c', 0.1), scored('d', 0.05)];
+
+		expect(places([scored('a', 0.5)], others)).toEqual([
+			[1, ['a']],
+			[2, ['b']],
+			[3, ['c']],
+		]);
+	});
+
+	it('gives the leading proposals the first place together, and the next one the third', () => {
+		expect(places([scored('a', 0.5), scored('b', 0.45)], [scored('c', 0.1)])).toEqual([
+			[1, ['a', 'b']],
+			[3, ['c']],
+		]);
+	});
+
+	it('is full when three or more share the first place', () => {
+		const top = [scored('a', 0.5), scored('b', 0.5), scored('c', 0.45)];
+
+		expect(places(top, [scored('d', 0.1)])).toEqual([[1, ['a', 'b', 'c']]]);
+	});
+
+	it('lets equal scores, as they are shown, share a place', () => {
+		const others = [scored('b', 0.301), scored('c', 0.299), scored('d', 0.1)];
+
+		expect(places([scored('a', 0.5)], others)).toEqual([
+			[1, ['a']],
+			[2, ['b', 'c']],
+		]);
+	});
+
+	it('leaves out a proposal without a score, and is empty without agreement', () => {
+		expect(places([scored('a', 0.5)], [scored('b', null)])).toEqual([[1, ['a']]]);
+		expect(places([], [scored('b', -0.1)])).toEqual([]);
 	});
 });
 

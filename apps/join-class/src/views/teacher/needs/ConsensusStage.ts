@@ -3,19 +3,20 @@ import type { ClassNeedsGame, NeedsConsensus, NeedsResults } from '@freedi/share
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
 import '@/styles/needs/class-consensus.scss';
-import { ratedLine, scoreBlock } from '@/components/needs/ScoreBlock';
+import { podium } from '@/components/needs/Podium';
+import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBlock';
 import { t } from '@/lib/i18n';
-import { consensusView, scoreText } from '@/lib/needs/consensusView';
-import type { ConsensusView, ScoredProposal } from '@/lib/needs/consensusView';
+import { consensusView, podiumOf, scoreText } from '@/lib/needs/consensusView';
+import type { ConsensusView, PodiumStep, ScoredProposal } from '@/lib/needs/consensusView';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
 import { membersLine } from './groupMembers';
 import { needsByPoints } from './ProposalStage';
 
 /**
- * Step 9 on the stage of a game that rates (T9): the winning proposal, or the leading ones as
- * equals, or that the class does not agree yet. Each with its score, how many rated and how the
- * faces split. Then the class goal, the question to talk about and the other proposals.
+ * Step 9 on the stage of a game that rates (T9): the podium, with the winning proposal (or the
+ * leading ones as equals) on the first place and the next two beside it, or that the class does not
+ * agree yet. Then the class goal, the question to talk about and the other proposals.
  */
 
 const OUTCOME_TITLE = {
@@ -25,24 +26,31 @@ const OUTCOME_TITLE = {
 	unranked: 'needs.results.too_few',
 } as const;
 
-function topCard(proposal: ScoredProposal): m.Vnode {
-	return m('li.needs-agreed__card', { key: proposal.tableId, 'data-testid': 'stage-top' }, [
-		m('p.needs-agreed__group', [proposal.group, membersLine(proposal)]),
-		m('p.needs-agreed__text', { dir: 'auto' }, proposal.text),
-		scoreBlock(proposal),
-	]);
+/** First place: the full picture. The second and the third: the text and the score. */
+function placeCard(proposal: ScoredProposal, place: number): m.Vnode {
+	const isFirst = place === 1;
+
+	return m(
+		'.needs-agreed__card',
+		{
+			key: proposal.tableId,
+			class: isFirst ? '' : 'needs-agreed__card--next',
+			'data-testid': isFirst ? 'stage-top' : 'stage-next',
+		},
+		[
+			m('p.needs-agreed__group', [proposal.group, membersLine(proposal)]),
+			m('p.needs-agreed__text', { dir: 'auto' }, proposal.text),
+			isFirst || proposal.score === null
+				? scoreBlock(proposal)
+				: [scoreNumber(proposal.score), ratedLine(proposal)],
+		],
+	);
 }
 
-function tops({ outcome, top }: ConsensusView): m.Vnode {
+function outcomeSection({ outcome }: ConsensusView, steps: readonly PodiumStep[]): m.Vnode {
 	return m('section.needs-agreed', { 'data-testid': 'stage-outcome', 'data-outcome': outcome }, [
 		m('h2.needs-agreed__title', t(OUTCOME_TITLE[outcome])),
-		top.length > 0
-			? m(
-					'ul.needs-agreed__cards',
-					{ class: top.length > 1 ? 'needs-agreed__cards--equals' : '' },
-					top.map(topCard),
-				)
-			: null,
+		podium(steps, placeCard),
 	]);
 }
 
@@ -63,13 +71,18 @@ function talk(): m.Vnode {
 	]);
 }
 
-/** The other proposals, by score; those without enough ratings come last, with no score. */
-function others({ others: rows, top }: ConsensusView): m.Children {
+/** The proposals off the podium, by score; those without enough ratings come last, with no score. */
+function others(view: ConsensusView, steps: readonly PodiumStep[]): m.Children {
+	const placed = new Set(steps.flatMap(({ proposals }) => proposals.map(({ tableId }) => tableId)));
+	const rows = view.others.filter(({ tableId }) => !placed.has(tableId));
 	if (rows.length === 0) return null;
 
 	return m('section.needs-others', { 'data-testid': 'stage-others' }, [
 		// With no proposal on top these are all of them, not "the others".
-		m('h2.needs-goal__label', t(top.length > 0 ? 'needs.results.others' : 'needs.texts.proposals')),
+		m(
+			'h2.needs-goal__label',
+			t(steps.length > 0 ? 'needs.results.others' : 'needs.texts.proposals'),
+		),
 		m(
 			'ul.needs-others__rows',
 			rows.map((row) =>
@@ -96,8 +109,13 @@ export function consensusStage(
 ): m.Vnode {
 	const view = consensusView(game, consensus, (tableId) => sentText(proposalOf(tableId)));
 
-	return m('.needs-split.needs-split--results', [
-		m('.needs-split__side', [tops(view), goal(view)]),
-		m('.needs-split__side', [talk(), others(view), needsByPoints(game)]),
+	const steps = podiumOf(view);
+
+	return m('.needs-consensus', [
+		outcomeSection(view, steps),
+		m('.needs-split.needs-split--results', [
+			m('.needs-split__side', [talk(), goal(view)]),
+			m('.needs-split__side', [others(view, steps), needsByPoints(game)]),
+		]),
 	]);
 }

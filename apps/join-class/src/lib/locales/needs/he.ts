@@ -122,6 +122,7 @@ const words: Record<string, string> = {
 	'needs.compare.too_few': 'אין מספיק הצעות להשוואה',
 	'needs.results.computing': 'מחשבים תוצאות',
 	'needs.results.place': 'מקום {{n}} מתוך {{total}}',
+	'needs.results.place_n': 'מקום {{n}}',
 	'needs.results.won': 'ההצעה שלכם ניצחה',
 	'needs.results.champion': 'הקבוצה שלך אלופת הצורך',
 	'needs.results.winner': 'ההצעה המנצחת',

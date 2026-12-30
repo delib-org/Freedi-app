@@ -202,7 +202,7 @@ describe('the rating on the teacher’s screen', () => {
 		mounted.unmount();
 		stage(gameAt(8, 1, { ...GAME, results: results('winner', { winnerIds: ['t1'] }) }));
 		expect(said('stage-top')).toContain('Avi, Bella');
-		expect(said('stage-others')).toContain('Chen');
+		expect(said('stage-next')).toContain('Chen');
 	});
 
 	it('says that everyone rated', async () => {
@@ -275,7 +275,7 @@ describe('the rating on the teacher’s screen', () => {
 			...change,
 		}) as unknown as ClassNeedsGame['results'];
 
-	it('step 9 shows the winning proposal with its score and faces, then the others by score', () => {
+	it('step 9 shows the winning proposal with its score and faces, and the podium, then the others', () => {
 		stage(gameAt(8, 1, { ...GAME, results: results('winner', { winnerIds: ['t1'] }) }));
 		expect(all('stage-outcome')[0].dataset.outcome).toBe('winner');
 		const top = all('stage-top');
@@ -287,8 +287,12 @@ describe('the rating on the teacher’s screen', () => {
 		expect(said('stage-goal')).toContain(t('needs.results.reached_agree'));
 		expect(said('stage-talk')).toContain(t('needs.results.talk_agree'));
 		const others = [...all('stage-others')[0].querySelectorAll('li')].map((li) => li.textContent);
-		expect(others[0]).toContain('+20');
-		expect(others[1]).toContain(t('needs.results.too_few'));
+		// The second place stands on the podium, so it is not told again below.
+		expect(said('stage-next')).toContain('Plan t2');
+		expect(said('stage-next')).toContain('+20');
+		expect(all('podium-step').map((step) => step.dataset.place)).toEqual(['1', '2']);
+		expect(others).toHaveLength(1);
+		expect(others[0]).toContain(t('needs.results.too_few'));
 	});
 
 	it('step 9 shows leading proposals as equals, or that the class does not agree', () => {
@@ -300,10 +304,12 @@ describe('the rating on the teacher’s screen', () => {
 			}),
 		);
 		expect(all('stage-top')).toHaveLength(2);
+		expect(all('podium-step').map((step) => step.dataset.place)).toEqual(['1']);
 		mounted.unmount();
 		const none = results('none', { goal: { share: 0.3, best: -0.1, reached: false } });
 		stage(gameAt(8, 1, { ...GAME, results: none }));
 		expect(said('stage-outcome')).toBe(t('needs.results.none'));
+		expect(all('podium')).toHaveLength(0);
 		expect(said('stage-goal')).toContain(t('needs.results.not_reached_agree'));
 		expect(said('stage-others')).toContain(t('needs.texts.proposals'));
 		expect(said('stage-others')).not.toContain(t('needs.results.others'));

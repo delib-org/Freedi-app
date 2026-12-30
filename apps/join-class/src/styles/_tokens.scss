@@ -279,6 +279,12 @@
   --sun: #f6b73c;
   --sun-edge: #b7791f;
   --sun-soft: #fff4db;            // ink on it ~17:1 ✓ AAA
+
+  // The podium of the needs game's results. The same in every scheme and look.
+  --podium-gold: #ffc94d;
+  --podium-silver: #d5d9e6;
+  --podium-bronze: #e8a56a;
+  --podium-ink: #1c1917;          // on the three of them 8:1 or more ✓ AAA
   --dur-stamp: 600ms;
   --qr-quiet: #ffffff;            // a QR's quiet zone is white on any theme
 }

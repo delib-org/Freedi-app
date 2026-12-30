@@ -392,6 +392,7 @@ describe('the results of a game that rated', () => {
 		expect(find('result-class')?.dataset.outcome).toBe('winner');
 		expect(find('result-top')?.textContent).toContain('Their plan');
 		expect(find('result-top')?.textContent).toContain('+42');
+		expect(all('podium-step').map((step) => step.dataset.place)).toEqual(['1', '2']);
 		const ours = find('result-ours')!;
 		expect(ours.textContent).toContain('+35');
 		expect(ours.textContent).toContain(t('needs.results.rated', { n: 9, N: 12 }));
