@@ -6420,5 +6420,8 @@
   "Choose a process to see its stages.": "Kies een proces om de stadia te zien.",
   "AI suggests the stages, and you decide.": "AI stelt de stadia voor en jij beslist.",
   "Choose an organization to see its processes.": "Kies een organisatie om de processen te zien.",
-  "Your own events, outside any organization. Each event keeps its activities in one place.": "Je eigen evenementen, buiten elke organisatie. Elk evenement houdt zijn activiteiten op één plek."
+  "Your own events, outside any organization. Each event keeps its activities in one place.": "Je eigen evenementen, buiten elke organisatie. Elk evenement houdt zijn activiteiten op één plek.",
+  "Oops, something came unplugged": "Oeps, er is een stekker losgeraakt",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "Het ligt niet aan jou, maar aan ons. De pagina vernieuwen helpt meestal.",
+  "Technical details": "Technische details"
 }

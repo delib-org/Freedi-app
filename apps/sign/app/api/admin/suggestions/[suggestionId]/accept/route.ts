@@ -15,6 +15,7 @@ import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, Statement, StatementType, ReplacementQueueStatus, PendingReplacement } from '@freedi/shared-types';
 import { executeReplacement } from '@/controllers/versionControl/executeReplacement';
+import { denyOutsideDocument } from '@/lib/auth/documentTarget';
 import { denyForeignResearchTarget, denyOutsideReplacement } from '@/lib/researchMode/access';
 import { logger } from '@/lib/utils/logger';
 
@@ -58,7 +59,8 @@ export async function POST(
 
 		const foreign =
 			(await denyForeignResearchTarget(db, suggestionId, documentId)) ??
-			(await denyForeignResearchTarget(db, paragraphId, documentId));
+			(await denyForeignResearchTarget(db, paragraphId, documentId)) ??
+			(await denyOutsideDocument(db, paragraphId, documentId));
 		if (foreign) return foreign;
 		const outside = await denyOutsideReplacement(db, paragraphId);
 		if (outside) return outside;

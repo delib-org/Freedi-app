@@ -5,6 +5,7 @@ import path from 'path';
 import pkg from './package.json';
 import { VitePWA } from 'vite-plugin-pwa';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { firestoreReleaseTargetGuard } from './build-plugins/firestoreReleaseTargetGuard';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -17,6 +18,7 @@ export default defineConfig(({ mode }) => {
 		cacheDir: process.env.FREEDI_VITE_CACHE_DIR || 'node_modules/.vite',
 		plugins: [
 			react(),
+			firestoreReleaseTargetGuard(),
 			svgr({
 				include: '**/*.svg?react',
 			}),

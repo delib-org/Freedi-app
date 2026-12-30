@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { Collections, Statement, AuditAction } from '@freedi/shared-types';
@@ -153,7 +154,7 @@ export async function POST(
 				statement: targetVersionText,
 				lastUpdate: Date.now(),
 				'versionControl.currentVersion': newVersionNumber,
-				'versionControl.appliedSuggestionId': undefined,
+				'versionControl.appliedSuggestionId': FieldValue.delete(),
 				'versionControl.appliedAt': Date.now(),
 				'versionControl.finalizedBy': userId,
 				'versionControl.finalizedAt': Date.now(),

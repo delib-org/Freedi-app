@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, StatementType } from '@freedi/shared-types';
+import { denyOutsideDocument } from '@/lib/auth/documentTarget';
 import { denyForeignResearchTarget, findPlace } from '@/lib/researchMode/access';
 import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
@@ -57,7 +58,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 			);
 		}
 
-		const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+		const foreign =
+			(await denyForeignResearchTarget(db, paragraphId, documentId)) ??
+			(await denyOutsideDocument(db, paragraphId, documentId));
 		if (foreign) return foreign;
 
 		// Get all suggestions for this paragraph

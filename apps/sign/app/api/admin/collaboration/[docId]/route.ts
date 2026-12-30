@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
+import { mayReadSpaceAnswers } from '@/lib/auth/documentTarget';
 import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, StatementType, Statement, DEMOGRAPHIC_CONSTANTS } from '@freedi/shared-types';
@@ -179,8 +180,10 @@ export async function GET(
       .map((doc) => doc.data() as DemographicQuestionDoc)
       .filter((q) => q.scope !== 'group');
 
+    const mayReadSpace = await mayReadSpaceAnswers(db, docId, topParentId, userId);
+    const groupQuestions = mayReadSpace ? groupSnapshot.docs : [];
     const allQuestions: DemographicQuestionDoc[] = [
-      ...groupSnapshot.docs.map((doc) => doc.data() as DemographicQuestionDoc),
+      ...groupQuestions.map((doc) => doc.data() as DemographicQuestionDoc),
       ...statementQuestions,
     ];
 

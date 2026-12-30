@@ -8,6 +8,7 @@ import { getDocumentForSigning } from '@/lib/firebase/queries';
 import { POST as addParagraph } from '../../../../app/api/admin/paragraphs/route';
 import { GET as getDocument } from '../../../../app/api/documents/[statementId]/route';
 import { middleware } from '../../../../middleware';
+import { readVisitorCookie, signVisitorId } from '../visitorCookie';
 
 jest.mock('@/lib/firebase/admin', () => ({
   verifyAuthHeader: jest.fn(),
@@ -120,7 +121,7 @@ describe('Sign protected routes', () => {
 
     it('refuses a server-minted anonymous visitor', async () => {
       const response = await getDocument(
-        documentRequest('_uid=anon_1700000000000_abc123def'),
+        documentRequest(`_uid=${await signVisitorId('anon_1700000000000_abc123def')}`),
         routeParams
       );
 
@@ -149,26 +150,28 @@ describe('Sign protected routes', () => {
   });
 
   describe('middleware', () => {
-    function uidCookieAfter(cookie: string): string | undefined {
+    const PUBLIC_ID = 'anon_1700000000000_abc123def';
+
+    async function uidCookieAfter(cookie: string): Promise<string | undefined> {
       const request = new NextRequest('http://localhost/', { headers: { cookie } });
 
-      return middleware(request).cookies.get('_uid')?.value;
+      return (await middleware(request)).cookies.get('_uid')?.value;
     }
 
-    it('never copies the JS-writable userId cookie into _uid', () => {
-      const uid = uidCookieAfter(`userId=${ADMIN_UID}`);
+    it.each([
+      ['the JS-writable userId cookie', `userId=${ADMIN_UID}`],
+      ['an anonymous id in the userId cookie', `userId=${PUBLIC_ID}`],
+      ['a _uid left over from the old copy', `_uid=${ADMIN_UID}; userId=${ADMIN_UID}`],
+      ['an unsigned anonymous id', `_uid=${PUBLIC_ID}`],
+    ])('gives a new signed id instead of %s', async (_name, cookie) => {
+      const id = await readVisitorCookie(await uidCookieAfter(cookie));
 
-      expect(uid).toBeDefined();
-      expect(uid).not.toBe(ADMIN_UID);
-      expect(uid).toMatch(/^anon_/);
+      expect(id).toMatch(/^anon_/);
+      expect(id).not.toBe(PUBLIC_ID);
     });
 
-    it('replaces a _uid left over from the old copy', () => {
-      expect(uidCookieAfter(`_uid=${ADMIN_UID}; userId=${ADMIN_UID}`)).toMatch(/^anon_/);
-    });
-
-    it('leaves a server-minted anon id alone', () => {
-      expect(uidCookieAfter('_uid=anon_1700000000000_abc123def')).toBeUndefined();
+    it('leaves an id it signed alone', async () => {
+      expect(await uidCookieAfter(`_uid=${await signVisitorId(PUBLIC_ID)}`)).toBeUndefined();
     });
   });
 });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { denyWithoutDocumentAccess, filterAccessibleItems, getParticipantIdentity } from '@/lib/auth/requestIdentity';
 import { getParticipantId } from '@/lib/auth/requestIdentity';
+import { denyOutsideOrWholeDocument, denyWithoutRequiredLogin } from '@/lib/auth/documentTarget';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { Collections } from '@freedi/shared-types';
 import { isUserBlocked } from '@/lib/admin/blocklist';
@@ -111,6 +112,11 @@ export async function POST(
         { status: 403 }
       );
     }
+
+    const refused =
+      (await denyWithoutRequiredLogin(request, db, documentId, 'respond')) ??
+      (await denyOutsideOrWholeDocument(db, paragraphId, documentId));
+    if (refused) return refused;
 
     const approvalId = `${userId}--${paragraphId}`;
 

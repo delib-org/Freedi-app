@@ -40,10 +40,9 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Answers depend on who asks: never kept by a shared cache (as in vercel.json)
         source: '/api/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 's-maxage=60, stale-while-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
       },
       {
         source: '/:path*',

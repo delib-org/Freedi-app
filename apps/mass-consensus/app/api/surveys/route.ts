@@ -6,7 +6,7 @@ import {
   getSurveysSharedWithUser,
 } from '@/lib/firebase/surveys';
 import { verifyToken, extractBearerToken } from '@/lib/auth/verifyAdmin';
-import { denyForeignQuestionsOnCreate, isQuestionIdList } from '@/lib/auth/surveyQuestionAccess';
+import { denyForeignParentOnCreate, denyForeignQuestionsOnCreate, isQuestionIdList } from '@/lib/auth/surveyQuestionAccess';
 import { CreateSurveyRequest } from '@/types/survey';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/utils/rateLimit';
 import { logger } from '@/lib/utils/logger';
@@ -129,6 +129,8 @@ export async function POST(request: NextRequest) {
     // Before anything is written: creating the survey cascades onto these questions
     const deniedQuestions = await denyForeignQuestionsOnCreate(userId, questionIds);
     if (deniedQuestions) return deniedQuestions;
+    const deniedParent = await denyForeignParentOnCreate(userId, body.parentStatementId);
+    if (deniedParent) return deniedParent;
 
     const survey = await createSurvey(userId, {
       title: body.title.trim(),

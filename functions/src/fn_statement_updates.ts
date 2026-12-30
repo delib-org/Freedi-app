@@ -25,6 +25,12 @@ import { sendDecidedNoticesOnStageChange } from './engagement/notifications/deci
 import { writeHistoryEntry } from './statements/history/writeHistoryEntry';
 import { isResearchEnabledForTopParent } from './statements/history/isResearchEnabled';
 import {
+	eraseHistoryOfDeletedParagraph,
+	eraseIfWithdrawnMeanwhile,
+	eraseTextHistory,
+	isWithdrawn,
+} from './statements/history/withdrawnText';
+import {
 	syncTopAnswersOnOptionDeleted,
 	syncTopAnswersOnOptionUpdated,
 } from './evaluation/topAnswerSync';
@@ -130,7 +136,10 @@ export const updateParentOnChildUpdate = onDocumentUpdated(
 
 			// Write a text-change history entry when title or description actually differ.
 			// Evaluation (consensus) deltas are tracked separately by the evaluation triggers.
-			if (titleChanged || descriptionChanged) {
+			// A hidden or deleted chat message leaves no text behind.
+			if (isWithdrawn(after)) {
+				await eraseTextHistory(after.statementId);
+			} else if (titleChanged || descriptionChanged) {
 				try {
 					const isResearch = await isResearchEnabledForTopParent(after.topParentId);
 					await writeHistoryEntry({
@@ -142,6 +151,7 @@ export const updateParentOnChildUpdate = onDocumentUpdated(
 						descriptionBefore: descriptionChanged ? beforeParagraphs : undefined,
 						descriptionAfter: descriptionChanged ? afterParagraphs : undefined,
 					});
+					await eraseIfWithdrawnMeanwhile(after);
 				} catch (historyError) {
 					logger.warn('[statementHistory] text-change write failed:', historyError);
 				}
@@ -282,6 +292,8 @@ export const updateParentOnChildDelete = onDocumentDeleted(
 				return;
 
 			logger.info(`Child statement deleted, updating parent ${deletedStatement.parentId}`);
+
+			await eraseHistoryOfDeletedParagraph(deletedStatement);
 
 			// A deleted top answer must leave the parent's cached results.
 			try {

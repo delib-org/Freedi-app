@@ -6456,5 +6456,8 @@
   "Choose a process to see its stages.": "בחרו תהליך כדי לראות את השלבים שלו.",
   "AI suggests the stages, and you decide.": "ה־AI מציע שלבים, ואתם מחליטים.",
   "Choose an organization to see its processes.": "בחרו ארגון כדי לראות את התהליכים שלו.",
-  "Your own events, outside any organization. Each event keeps its activities in one place.": "האירועים שלכם, שאינם שייכים לארגון. כל אירוע מרכז את הפעילויות שלו במקום אחד."
+  "Your own events, outside any organization. Each event keeps its activities in one place.": "האירועים שלכם, שאינם שייכים לארגון. כל אירוע מרכז את הפעילויות שלו במקום אחד.",
+  "Oops, something came unplugged": "אופס, משהו התנתק",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "זה לא אתם, זה אנחנו. רענון הדף בדרך כלל מחבר הכול בחזרה.",
+  "Technical details": "פרטים טכניים"
 }

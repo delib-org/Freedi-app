@@ -4,6 +4,7 @@ import { getFirebaseAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import type { Firestore } from 'firebase-admin/firestore';
 import { isDocumentInResearchMode } from '@/lib/admin/documentStatus';
+import { denyOutsideDocument } from '@/lib/auth/documentTarget';
 import { denyForeignResearchTarget } from '@/lib/researchMode/access';
 import { requestJob } from '@/lib/researchMode/jobs';
 import { logger } from '@/lib/utils/logger';
@@ -119,7 +120,9 @@ export async function POST(
 				if (!body.statementId) {
 					return NextResponse.json({ error: 'statementId is required' }, { status: 400 });
 				}
-				const foreign = await denyForeignResearchTarget(db, body.statementId, docId);
+				const foreign =
+					(await denyForeignResearchTarget(db, body.statementId, docId)) ??
+					(await denyOutsideDocument(db, body.statementId, docId));
 				if (foreign) return foreign;
 				if (await isDocumentText(db, body.statementId)) {
 					return NextResponse.json({ error: 'This proposal became the text of the document' }, { status: 409 });

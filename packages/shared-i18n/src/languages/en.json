@@ -6403,5 +6403,8 @@
   "Choose a process to see its stages.": "Choose a process to see its stages.",
   "AI suggests the stages, and you decide.": "AI suggests the stages, and you decide.",
   "Choose an organization to see its processes.": "Choose an organization to see its processes.",
-  "Your own events, outside any organization. Each event keeps its activities in one place.": "Your own events, outside any organization. Each event keeps its activities in one place."
+  "Your own events, outside any organization. Each event keeps its activities in one place.": "Your own events, outside any organization. Each event keeps its activities in one place.",
+  "Oops, something came unplugged": "Oops, something came unplugged",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "It's not you, it's us. Refreshing the page usually plugs it back in.",
+  "Technical details": "Technical details"
 }

@@ -6,10 +6,12 @@ import { VALIDATION } from '@/constants/common';
 import { logger } from '@/lib/utils/logger';
 import { logError } from '@/lib/utils/errorHandling';
 import { verifyToken, extractBearerToken } from '@/lib/auth/verifyAdmin';
+import { mayReadStatement } from '@/lib/auth/statementReadAccess';
 import { canEditQuestionCards } from '@/lib/auth/questionCardsAccess';
 
 /**
- * GET /api/statements/[id] - Get a single statement by ID
+ * GET /api/statements/[id] - Get a single statement by ID.
+ * One in a private space is "not found" for people outside it.
  */
 export async function GET(
   request: NextRequest,
@@ -36,6 +38,12 @@ export async function GET(
     }
 
     const statement = doc.data() as Statement;
+    if (!(await mayReadStatement(request, statement))) {
+      return NextResponse.json(
+        { error: 'Statement not found' },
+        { status: 404 }
+      );
+    }
 
     return NextResponse.json({ statement });
   } catch (error) {

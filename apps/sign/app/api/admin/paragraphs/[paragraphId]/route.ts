@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedUserId } from '@/lib/auth/requestIdentity';
+import { denyOutsideDocument } from '@/lib/auth/documentTarget';
 import { getFirestoreAdmin } from '@/lib/firebase/admin';
 import { checkAdminAccess } from '@/lib/utils/adminAccess';
 import { Collections, Paragraph, ParagraphType, Statement, StatementType } from '@freedi/shared-types';
@@ -101,15 +102,14 @@ export async function PATCH(
 
     // Verify user has admin access to this document
     const adminAccess = await checkAdminAccess(db, documentId, userId);
-    if (!adminAccess.isAdmin) {
+    if (!adminAccess.isAdmin || adminAccess.isViewer) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
-    const foreign = await denyForeignResearchTarget(db, paragraphId, documentId);
+    const foreign =
+      (await denyForeignResearchTarget(db, paragraphId, documentId)) ??
+      (await denyOutsideDocument(db, paragraphId, documentId));
     if (foreign) return foreign;
-    if (adminAccess.isViewer && (await findPlace(db, paragraphId))) {
-      return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
-    }
 
     // Verify paragraph exists
     const paragraphRef = db.collection(Collections.statements).doc(paragraphId);

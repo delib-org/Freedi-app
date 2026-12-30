@@ -6420,5 +6420,8 @@
   "Choose a process to see its stages.": "اختاروا عملية لرؤية مراحلها.",
   "AI suggests the stages, and you decide.": "يقترح الذكاء الاصطناعي المراحل، وأنتم تقررون.",
   "Choose an organization to see its processes.": "اختاروا مؤسسة لرؤية عملياتها.",
-  "Your own events, outside any organization. Each event keeps its activities in one place.": "فعالياتكم الخاصة، خارج أي مؤسسة. تجمع كل فعالية أنشطتها في مكان واحد."
+  "Your own events, outside any organization. Each event keeps its activities in one place.": "فعالياتكم الخاصة، خارج أي مؤسسة. تجمع كل فعالية أنشطتها في مكان واحد.",
+  "Oops, something came unplugged": "عذرًا، انفصل شيء ما",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "الخطأ منّا وليس منكم. تحديث الصفحة يعيد توصيل كل شيء عادةً.",
+  "Technical details": "تفاصيل تقنية"
 }

@@ -1,0 +1,128 @@
+// The crash screen. Same dog as the 404 page: here the plug came out, and the
+// socket beside it wakes up when the refresh button is pointed at or focused.
+.errorPage {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 100%;
+	min-block-size: 100dvh;
+	padding: 2rem 1.5rem;
+	background: var(--bg-main);
+
+	&:has(:global(.button):is(:hover, :active, :focus-visible)) {
+		--socket-awake: 1;
+	}
+
+	&__content {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2rem;
+		inline-size: 100%;
+		max-inline-size: 32rem;
+		text-align: center;
+		animation: arrive 0.42s ease-in-out;
+	}
+
+	// A picture, not text: the dog faces the socket in every language.
+	&__scene {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		gap: 1.5rem;
+		direction: ltr;
+	}
+
+	&__dog {
+		inline-size: min(14rem, 52vw);
+		block-size: auto;
+		animation: breathe 4s ease-in-out infinite;
+		transform-origin: bottom center;
+	}
+
+	&__socket {
+		flex-shrink: 0;
+		inline-size: min(6rem, 22vw);
+		// In line with the plug the dog holds.
+		margin-block-end: 2.5rem;
+	}
+
+	&__title {
+		margin: 0 0 0.5rem;
+		color: var(--text-title);
+		font-size: clamp(1.5rem, 5vw, 2rem);
+		font-weight: 600;
+		line-height: 1.25;
+		text-wrap: balance;
+	}
+
+	&__hint {
+		margin: 0;
+		color: var(--text-body);
+		font-size: 1.125rem;
+		line-height: 1.5;
+		text-wrap: balance;
+	}
+
+	&__actions {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	&__home {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 2.75rem;
+		padding-inline: 0.75rem;
+		color: var(--text-body);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+
+		&:focus-visible {
+			border-radius: 0.5rem;
+			outline: 2px solid var(--text-blue);
+			outline-offset: 2px;
+		}
+	}
+
+	&__details {
+		inline-size: 100%;
+	}
+
+	&__detailsText {
+		max-block-size: 12rem;
+		margin: 0;
+		padding: 1rem;
+		overflow: auto;
+		border-radius: 0.75rem;
+		background: var(--bg-sunken);
+		color: var(--text-body);
+		font-size: 0.8125rem;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+		text-align: left;
+		white-space: pre-wrap;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&__content,
+		&__dog {
+			animation: none;
+		}
+	}
+}
+
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+@keyframes breathe {
+	50% {
+		transform: scaleY(1.02);
+	}
+}
