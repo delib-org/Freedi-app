@@ -287,7 +287,7 @@ describe('the rating on the teacher’s screen', () => {
 		expect(top[0].textContent).toContain('Plan t1');
 		expect(top[0].textContent).toContain('+42');
 		expect(top[0].textContent).toContain(t('needs.results.rated', { n: 9, N: 12 }));
-		expect(top[0].querySelectorAll('[data-testid="face-split"] li')).toHaveLength(5);
+		expect(all('stage-faces')[0].querySelectorAll('li')).toHaveLength(5);
 		expect(said('stage-goal')).toContain(t('needs.results.reached_agree'));
 		expect(said('stage-talk')).toContain(t('needs.results.talk_agree'));
 		const others = [...all('stage-others')[0].querySelectorAll('li')].map((li) => li.textContent);

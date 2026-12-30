@@ -7,10 +7,13 @@ import { audio } from '@/lib/projectorSound';
 
 const MS_PER_SECOND = 1000;
 const HIT_EVERY_S = 0.055;
-const HIT_S = 0.05;
-const ROLL_FROM = 0.05;
-const ROLL_TO = 0.32;
+const HIT_S = 0.09;
+const ROLL_FROM = 0.25;
+const ROLL_TO = 0.9;
 const SNARE_HZ = 1_800;
+/** The skin of the drum under the rattle: what a small speaker still plays. */
+const SKIN_HZ = 190;
+const SKIN_SHARE = 0.4;
 const CRASH_S = 1.3;
 const CRASH_GAIN = 0.28;
 const CRASH_HZ = 5_000;
@@ -88,6 +91,7 @@ function rollAt(ac: AudioContext, start: number, seconds: number, isFirst: boole
 		const gain = ROLL_FROM + (ROLL_TO - ROLL_FROM) * (i / hits) ** 2;
 		const at = start + i * HIT_EVERY_S;
 		noiseBurst(ac, noise, { at, gain, seconds: HIT_S, filter: 'bandpass', hz: SNARE_HZ });
+		tone(ac, at, SKIN_HZ, gain * SKIN_SHARE, HIT_S);
 	}
 	const end = start + seconds;
 	const crash = { at: end, gain: CRASH_GAIN, seconds: CRASH_S, hz: CRASH_HZ };

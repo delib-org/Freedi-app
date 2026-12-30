@@ -4,7 +4,8 @@ import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
 import '@/styles/needs/class-consensus.scss';
 import { podium } from '@/components/needs/Podium';
-import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBlock';
+import { faceSplit } from '@/components/needs/FaceSplit';
+import { ratedLine, scoreNumber } from '@/components/needs/ScoreBlock';
 import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { consensusView, scoreText } from '@/lib/needs/consensusView';
@@ -29,7 +30,7 @@ const OUTCOME_TITLE = {
 	unranked: 'needs.results.too_few',
 } as const;
 
-/** First place: the full picture. The second and the third: the text and the score. */
+/** The text and the score. The faces are below, so the whole podium stays in sight. */
 function placeCard(proposal: ScoredProposal, place: number): m.Vnode {
 	const isFirst = place === 1;
 
@@ -43,9 +44,8 @@ function placeCard(proposal: ScoredProposal, place: number): m.Vnode {
 		[
 			m('p.needs-agreed__group', [proposal.group, membersLine(proposal)]),
 			m('p.needs-agreed__text', { dir: 'auto' }, proposal.text),
-			isFirst || proposal.score === null
-				? scoreBlock(proposal)
-				: [scoreNumber(proposal.score), ratedLine(proposal)],
+			proposal.score === null ? null : scoreNumber(proposal.score),
+			ratedLine(proposal),
 		],
 	);
 }
@@ -93,6 +93,16 @@ function goal({ goalReached }: ConsensusView): m.Vnode {
 			t(goalReached ? 'needs.results.reached_agree' : 'needs.results.not_reached_agree'),
 		),
 	]);
+}
+
+/** How the class split over the first place. */
+function faces({ top }: ConsensusView): m.Children {
+	return top.map((proposal) =>
+		m('.needs-goal', { key: proposal.tableId, 'data-testid': 'stage-faces' }, [
+			m('p.needs-goal__label', [t('needs.results.faces'), ': ', m('bdi', proposal.group)]),
+			faceSplit(proposal.faces),
+		]),
+	);
 }
 
 function talk(): m.Vnode {
@@ -149,7 +159,7 @@ export function consensusStage(
 	return m('.needs-consensus', [
 		outcome,
 		m('.needs-split.needs-split--results', [
-			m('.needs-split__side', [talk(), goal(view)]),
+			m('.needs-split__side', [talk(), goal(view), faces(view)]),
 			m('.needs-split__side', [others(view, steps), needsByPoints(game)]),
 		]),
 	]);

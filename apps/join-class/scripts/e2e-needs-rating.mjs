@@ -494,6 +494,11 @@ await play(async () => {
 				check('the winner is still a secret', await noa.getByTestId('result-opening').isVisible());
 			}
 		}
+		const [last, bar] = await Promise.all([
+			teacher.getByTestId('podium').boundingBox(),
+			teacher.getByTestId('needs-bar').boundingBox(),
+		]);
+		check('the whole podium is above the bar', last.y + last.height <= bar.y);
 		check('the podium has its places', steps <= places && steps > 0, `${steps}`);
 	};
 

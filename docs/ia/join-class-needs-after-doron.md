@@ -139,6 +139,18 @@ If the newcomer was already seated elsewhere, they leave that group. The old ide
 `hideProposal` stays; putting a text back also approves it.
 **No empty names:** seating skips students with no name or with `seatMovedAt`; `lateJoin` refuses `no-name`; every count (joined, ready, N) counts only named, active students. Today `rosterStudents` shows a nameless student as four characters of the uid and keeps retired ones; both must stop.
 
+### 2.7 The podium opens place by place (asked 2026-12-30)
+
+- The results are counted when the class gets to step 9, and nobody sees them: `game.podium = { shown: 0, at }`.
+- The bar's big button is "לגלות את מקום 3", then 2, then 1. One press opens one place, on every screen; the same press twice opens one (`revealPlace { shown }`).
+- A press starts 2.4 seconds of drums ("תופים… מי במקום 3?"). Then the place rises with the group's name, members, solution and score, and the board asks the group to tell the class about it. The teacher decides when to go on; no clock does.
+- With the first place come the fanfare, the confetti and the rest of the results (the goal, the question to talk about, the other proposals). Only then does the button say "סיום המשחק".
+- A phone says "מביטים על הלוח" and names only the places the board already opened. A group on the podium reads its place and that it is its turn to talk.
+- Equal proposals share a place and open together. Where the class agrees on nothing there is no podium, and the results show at once.
+- Going back a step closes the podium; hiding a proposal at the results does not. An ended lesson shows everything.
+- The game doc already holds the results while the places are closed, so a student who reads the network can find them. Accepted: it is a surprise, not a secret.
+- The sound is made in the browser of the screen on which the results are open; without permission for sound it is silent. Reduced motion: no shaking, no confetti.
+
 ## 3. Labels
 
 Keys follow the existing files, in all seven languages (he en ar de es fa nl) under `A/lib/locales/`.
