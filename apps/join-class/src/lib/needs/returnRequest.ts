@@ -12,7 +12,7 @@ import type { Unsubscribe } from '@/lib/firebase';
  * name and the group, and the screen follows it.
  */
 
-export type ReturnState = 'none' | 'waiting' | 'denied';
+export type ReturnState = 'none' | 'waiting' | 'denied' | 'approved';
 
 export interface ReturnRequest {
 	state: () => ReturnState;
@@ -29,6 +29,8 @@ export function watchReturnRequest(mainId: string): ReturnRequest {
 	let claim: ClassSeatClaim | null = null;
 	/** A request of this screen (or one still waiting when it opened) is followed to its answer. */
 	let following = false;
+	/** The request being followed was seen waiting: an older answer is not mistaken for it. */
+	let wasPending = false;
 	let busy = false;
 	let failed = false;
 	let stopClaim: Unsubscribe | undefined;
@@ -36,7 +38,10 @@ export function watchReturnRequest(mainId: string): ReturnRequest {
 	if (uid) {
 		stopClaim = watchMySeatClaim(mainId, uid, (next) => {
 			claim = next;
-			if (next?.status === 'pending') following = true;
+			if (next?.status === 'pending') {
+				following = true;
+				wasPending = true;
+			}
 			m.redraw();
 		});
 	}
@@ -44,6 +49,8 @@ export function watchReturnRequest(mainId: string): ReturnRequest {
 	return {
 		state: () => {
 			if (!following) return 'none';
+
+			if (claim?.status === 'approved' && wasPending) return 'approved';
 
 			return claim?.status === 'denied' ? 'denied' : 'waiting';
 		},
@@ -53,6 +60,7 @@ export function watchReturnRequest(mainId: string): ReturnRequest {
 			if (busy) return null;
 			busy = true;
 			failed = false;
+			wasPending = claim?.status === 'pending';
 			let reason: string | null = null;
 			try {
 				const answer = await classNeedsStudent({ action: 'askReturn', mainId, name });

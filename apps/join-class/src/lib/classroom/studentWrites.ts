@@ -23,6 +23,7 @@ import { getUserState } from '../user';
 import { resolveSubscriptionName } from './subscriptionName';
 import { captureException } from '../sentry';
 import { isSideLocked } from './sideLock';
+import { isSeatMoved } from './seatMoved';
 
 /**
  * What a student device writes in the classroom (all on its own docs).
@@ -133,6 +134,7 @@ function sideRef(mainId: string, uid: string) {
 export async function setMySide(mainId: string, side: number): Promise<void> {
 	try {
 		const uid = requireUid('setMySide');
+		if (isSeatMoved()) return;
 		// Sides are frozen at Vote and Summary (the rules refuse it): a move still
 		// in the debounce when the teacher jumps there is dropped, not failed.
 		if (sidesLocked(getMainStatement()?.statementSettings?.lessonPlan)) return;

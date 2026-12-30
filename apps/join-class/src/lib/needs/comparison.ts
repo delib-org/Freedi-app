@@ -1,5 +1,6 @@
 import { CLASS_COMPARISONS_COLLECTION, NEEDS_PART, needsStudentDocId } from '@freedi/shared-types';
 import type { ClassComparison, ClassNeedsGame } from '@freedi/shared-types';
+import { isSeatMoved } from '../classroom/seatMoved';
 import { db, deleteField, doc, updateDoc } from '../firebase';
 import { t } from '../i18n';
 import { captureException } from '../sentry';
@@ -34,6 +35,7 @@ export const isAllPlaced = ({ rows }: Pick<ClassComparison, 'rows'>, placed: Pla
 
 /** Saves this student's placements. The rules take them only while the class compares. */
 export async function savePlacements(set: ClassComparison, placements: Placements): Promise<void> {
+	if (isSeatMoved()) return;
 	const placed = placedOf(set, placements);
 	try {
 		await updateDoc(doc(db, CLASS_COMPARISONS_COLLECTION, needsStudentDocId(set.mainId, set.uid)), {

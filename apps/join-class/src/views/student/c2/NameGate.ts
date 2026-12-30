@@ -163,7 +163,9 @@ function returnScreen(state: NameGateState): m.Children {
 	const { back } = state;
 	if (!back) return null;
 	const stage = back.state();
-	if (stage !== 'none') return returnWait(stage === 'denied', () => writeAnother(state));
+	if (stage === 'waiting' || stage === 'denied') {
+		return returnWait(stage === 'denied', () => writeAnother(state));
+	}
 	if (!state.taken || state.notMe) return null;
 
 	return returnBlock(

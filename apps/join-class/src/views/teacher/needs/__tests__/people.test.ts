@@ -132,6 +132,30 @@ describe('who is in', () => {
 			heldUid: 'b',
 		});
 	});
+
+	it.each([
+		['the other came in first', 1, 2],
+		['the opened one came in first', 2, 1],
+	])('the second press names who stays: %s', (_, b, a) => {
+		classState.roster = [
+			sub('a', 'Ami', { createdAt: a }),
+			sub('b', 'Dana', { createdAt: b }),
+		] as unknown as typeof classState.roster;
+		mounted = mountSmoke(() => m(TextsPeople, { game: gameAt(0) }));
+		all('button.needs-names__name')[0].click();
+		mounted.redraw();
+		choose('name-same-as', 'b');
+		const stays = b < a ? 'Dana' : 'Ami';
+		expect(find('name-join').textContent).toBe(`${t('needs.return.same_as')} ${stays}`);
+	});
+
+	it('names nobody as staying when it cannot tell', () => {
+		mounted = mountSmoke(() => m(TextsPeople, { game: gameAt(0) }));
+		all('button.needs-names__name')[0].click();
+		mounted.redraw();
+		choose('name-same-as', 'b');
+		expect(find('name-join').textContent).toBe(t('needs.return.same_as'));
+	});
 });
 
 describe('a request to come back', () => {
@@ -146,8 +170,20 @@ describe('a request to come back', () => {
 			mainId: 'main1',
 			requesterUid: 'new',
 			approve: true,
+			heldUid: 'b',
+			claimName: 'dana',
 		});
 		expect(seatClaimState.failed).toBe(false);
+	});
+
+	it('drops her pick when the request changes its name', () => {
+		seatClaimState.claims = [claim('new', 'Dan')];
+		mounted = mountSmoke(() => m(TextsPeople, { game: gameAt(0) }));
+		choose('return-pick', 'b');
+		expect(find('return-approve')).not.toBeNull();
+		seatClaimState.claims = [claim('new', 'Someone Else')];
+		mounted.redraw();
+		expect(find('return-approve')).toBeNull();
 	});
 
 	it('with no such name the bar sends her to the private page, where she picks', async () => {
@@ -168,6 +204,7 @@ describe('a request to come back', () => {
 			requesterUid: 'new',
 			approve: true,
 			heldUid: 'b',
+			claimName: 'Dan',
 		});
 	});
 });

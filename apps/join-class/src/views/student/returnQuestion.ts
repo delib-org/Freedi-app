@@ -30,11 +30,23 @@ export function returnBlock(
 	]);
 }
 
-/** Waiting for the teacher, or told that the request was not confirmed. */
-export function returnWait(isDenied: boolean, onOther: () => void): m.Vnode {
+/**
+ * Waiting for the teacher, or told that the request was not confirmed. With `onAgain`, a
+ * refused student chooses there between asking again and coming in as new.
+ */
+export function returnWait(isDenied: boolean, onOther: () => void, onAgain?: () => void): m.Vnode {
+	const text = t(isDenied ? 'opening.name_claim.denied' : 'opening.name_claim.waiting');
+	const testId = isDenied ? 'return-denied' : 'return-waiting';
+	if (isDenied && onAgain) {
+		return returnBlock(text, testId, [
+			choice(t('needs.return.yes'), 'return-yes', onAgain, 'primary'),
+			choice(t('needs.return.no'), 'return-no', onOther, 'secondary'),
+		]);
+	}
+
 	return returnBlock(
-		t(isDenied ? 'opening.name_claim.denied' : 'opening.name_claim.waiting'),
-		isDenied ? 'return-denied' : 'return-waiting',
+		text,
+		testId,
 		choice(t('opening.name_taken.no'), 'return-other', onOther, isDenied ? 'primary' : 'secondary'),
 	);
 }

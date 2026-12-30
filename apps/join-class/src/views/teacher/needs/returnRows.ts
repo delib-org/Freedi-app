@@ -50,12 +50,12 @@ export const failedClaimLine = (): m.Children =>
 		: null;
 
 function row(mainId: string, claim: ClassSeatClaim): m.Vnode {
-	const isKnown = onlyMatch(studentsFor(claim), claim.fullName) !== null;
+	const known = onlyMatch(studentsFor(claim), claim.fullName);
 
 	return m('li.needs-return__row', { key: claim.claimId, 'data-testid': 'return-row' }, [
 		claimLine(claim),
-		isKnown
-			? answerButton(claim, true)
+		known
+			? answerButton(claim, true, known.uid)
 			: m(
 					m.route.Link,
 					{

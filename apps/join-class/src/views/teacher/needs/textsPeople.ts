@@ -15,13 +15,14 @@ import { StudentNames } from './studentNames';
  */
 
 interface PeopleState {
-	/** claimId -> the student she picked for it. */
+	/** claim and the name it asks for -> the student she picked: a renamed request starts over. */
 	picks: Map<string, string>;
 }
 
 function request(state: PeopleState, claim: ClassSeatClaim): m.Vnode {
 	const students = studentsFor(claim);
-	const chosen = state.picks.get(claim.claimId);
+	const asked = `${claim.claimId}:${claim.fullName}`;
+	const chosen = state.picks.get(asked);
 	const held = students.some(({ uid }) => uid === chosen)
 		? chosen
 		: onlyMatch(students, claim.fullName)?.uid;
@@ -35,7 +36,7 @@ function request(state: PeopleState, claim: ClassSeatClaim): m.Vnode {
 				'data-testid': 'return-pick',
 				value: held ?? '',
 				onchange: (event: Event) =>
-					state.picks.set(claim.claimId, (event.target as HTMLSelectElement).value),
+					state.picks.set(asked, (event.target as HTMLSelectElement).value),
 			},
 			[
 				m('option', { value: '' }, t('needs.return.who')),

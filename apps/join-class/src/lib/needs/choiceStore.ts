@@ -5,6 +5,7 @@ import {
 	needsStudentDocId,
 } from '@freedi/shared-types';
 import type { ClassNeedChoice, ClassNeedsGame } from '@freedi/shared-types';
+import { isSeatMoved } from '../classroom/seatMoved';
 import { db, doc, setDoc } from '../firebase';
 import { captureException } from '../sentry';
 import { getUserState } from '../user';
@@ -24,6 +25,7 @@ export async function saveMyPicks(
 ): Promise<void> {
 	const uid = getUserState().user?.uid;
 	if (!uid) throw new Error('No signed-in student');
+	if (isSeatMoved()) return;
 	const now = Date.now();
 	const choice: ClassNeedChoice = { mainId, uid, ranked, needsVersion, updatedAt: now };
 	try {

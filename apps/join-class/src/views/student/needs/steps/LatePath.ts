@@ -46,6 +46,8 @@ interface LateState {
 	back: ReturnRequest;
 	/** "No, I just came in": only then may this phone ask for a seat of its own. */
 	isNew: boolean;
+	/** The server refused the request: they choose, the phone does not choose for them. */
+	notConfirmed: boolean;
 }
 
 /** The steps the class comes to with its picks made. At the pick itself everyone picks together. */
@@ -99,7 +101,11 @@ async function askForSeat(state: LateState): Promise<void> {
 /** Nothing is left to answer: on to a seat. */
 function askWhenAnswered(game: ClassNeedsGame, state: LateState): void {
 	const owes = (owesSide(game) && !state.sideGiven) || owesPicks(game, state);
-	if (!state.isNew || state.back.state() !== 'none') return;
+	const back = state.back.state();
+	// Approved and still without a group: on to a seat like any latecomer.
+	if (back === 'approved') state.isNew = true;
+	else if (back !== 'none') return;
+	if (!state.isNew) return;
 	if (owes || state.asking || state.closed || isSeated()) return;
 	void askForSeat(state);
 	m.redraw();
@@ -187,28 +193,35 @@ function seatedCard(game: ClassNeedsGame, state: LateState): m.Children {
 
 function joinAsNew(game: ClassNeedsGame, state: LateState): void {
 	state.back.drop();
+	state.notConfirmed = false;
 	state.isNew = true;
 	askWhenAnswered(game, state);
 }
 
-async function askToReturn(game: ClassNeedsGame, state: LateState): Promise<void> {
+async function askToReturn(state: LateState): Promise<void> {
+	state.notConfirmed = false;
 	const name = classState.mySubscription?.user?.displayName?.trim() ?? '';
 	const reason = await state.back.ask(name);
-	// Refused: there is nothing to wait for, they come in as a new student.
-	if (reason && reason !== 'failed') joinAsNew(game, state);
+	state.notConfirmed = reason !== null && reason !== 'failed';
+	m.redraw();
 }
 
-/** "Were you already in this game?", then the wait. Null once they said they are new. */
+/** "Were you already in this game?", then the wait. Null once they are new, or back. */
 function returnScreen({ game }: NeedsStepAttrs, state: LateState): m.Children {
 	const stage = state.back.state();
-	if (stage !== 'none') {
+	const isRefused = stage === 'denied' || state.notConfirmed;
+	if (isRefused || stage === 'waiting') {
 		return m(
 			NeedsFrame,
 			{ game },
-			returnWait(stage === 'denied', () => joinAsNew(game, state)),
+			returnWait(
+				isRefused,
+				() => joinAsNew(game, state),
+				() => void askToReturn(state),
+			),
 		);
 	}
-	if (state.isNew) return null;
+	if (state.isNew || stage === 'approved') return null;
 
 	return m(
 		NeedsFrame,
@@ -220,7 +233,7 @@ function returnScreen({ game }: NeedsStepAttrs, state: LateState): m.Children {
 				choice(
 					t('needs.return.yes'),
 					'return-yes',
-					() => void askToReturn(game, state),
+					() => void askToReturn(state),
 					'primary',
 					state.back.busy(),
 				),
@@ -245,6 +258,7 @@ export const LatePath: m.Component<NeedsStepAttrs, LateState> = {
 			roster: watchTableRoster(attrs.main.statementId),
 			back: watchReturnRequest(attrs.main.statementId),
 			isNew: false,
+			notConfirmed: false,
 		});
 		askWhenAnswered(attrs.game, state);
 	},

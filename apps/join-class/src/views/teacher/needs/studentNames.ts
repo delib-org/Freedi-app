@@ -7,7 +7,7 @@ import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { BUSY_TRIES, isStillWorking } from '@/lib/classroom/seatClaims';
 import { t } from '@/lib/i18n';
 import { classNeedsTeacher } from '@/lib/needs/api';
-import { closestFirst } from '@/lib/needs/studentNames';
+import { closestFirst, whoStays } from '@/lib/needs/studentNames';
 import type { NamedStudent } from '@/lib/needs/studentNames';
 import { captureException } from '@/lib/sentry';
 import { Sheet, sheetClose, sheetTitle } from './Sheet';
@@ -109,17 +109,24 @@ function renameForm(state: NamesState, mainId: string, uid: string): m.Vnode {
 }
 
 /**
- * The student of this card uses the phone they are on now; the one picked is who they were,
- * whose name and work stay. It cannot be undone, so it takes a second press.
+ * Two names, one student. Whoever came in first keeps the name and the work (the server
+ * decides), and the second press names them. It cannot be undone, so it takes that press.
  */
 function sameAs(
 	state: NamesState,
 	mainId: string,
-	{ uid, name }: NamedStudent,
+	student: NamedStudent,
 	others: readonly NamedStudent[],
 ): m.Children {
+	const { uid, name } = student;
 	if (others.length === 0) return null;
 	const picked = others.find((other) => other.uid === state.sameAs);
+	// The phone's own word for when it came in: enough to show, the server keeps its own time.
+	const dated = (one: NamedStudent): NamedStudent => ({
+		...one,
+		joinedAt: classState.roster.find(({ userId }) => userId === one.uid)?.createdAt,
+	});
+	const stays = picked && whoStays(dated(student), dated(picked));
 
 	return [
 		m(
@@ -152,7 +159,7 @@ function sameAs(
 								heldUid: picked.uid,
 							}),
 					},
-					`${t('needs.return.same_as')} ${picked.name}`,
+					stays ? `${t('needs.return.same_as')} ${stays.name}` : t('needs.return.same_as'),
 				)
 			: null,
 	];

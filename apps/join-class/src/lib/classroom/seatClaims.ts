@@ -72,8 +72,8 @@ async function resolve(req: ClassResolveSeatClaimRequest): Promise<void> {
 }
 
 /**
- * The teacher's answer; `heldUid`: whose place it is, when she picked it. The listener redraws
- * the row away; a failure shows one line.
+ * The teacher's answer; `heldUid`: in a needs game, the student she was shown, sent with the
+ * name the request had then. The listener redraws the row; a failure shows one line.
  */
 export async function answerSeatClaim(
 	claim: ClassSeatClaim,
@@ -88,7 +88,7 @@ export async function answerSeatClaim(
 			mainId: claim.mainId,
 			requesterUid: claim.requesterUid,
 			approve,
-			...(heldUid ? { heldUid } : {}),
+			...(heldUid ? { heldUid, claimName: claim.fullName } : {}),
 		});
 	} catch (error) {
 		seatClaimState.failed = true;
