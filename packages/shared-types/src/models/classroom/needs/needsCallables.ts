@@ -44,6 +44,20 @@ export const NEEDS_REFUSAL = {
 	groupFull: 'group-full',
 	/** No group has this code (wrong, old, or its last member left). */
 	groupNotFound: 'group-not-found',
+	/** Another student of the lesson has this name. */
+	nameTaken: 'name-taken',
+	/** A student who is not seated yet asks to return, before there are groups: join as usual. */
+	noGroupsYet: 'no-groups-yet',
+	/** A student without a name is not seated. */
+	noName: 'no-name',
+	/** Nobody in the game to move from or to. */
+	noMatch: 'no-match',
+	/** Another member of the group speaks. */
+	floorTaken: 'floor-taken',
+	/** The proposal's text changed since the teacher read it. */
+	textChanged: 'text-changed',
+	/** The rating is ending: the earlier text is what counts. */
+	tooLate: 'too-late',
 } as const;
 
 export type NeedsRefusal = string;
@@ -54,6 +68,14 @@ export interface ClassNeedsNudgeRequest {
 	mainId: string;
 	expectedSeq: number;
 }
+
+/** One text the teacher approves: the one she read, by its hash. */
+export interface ProposalToApprove {
+	tableId: string;
+	hash: string;
+}
+
+export type ApproveProposalsChoice = { items: ProposalToApprove[] } | { passed: true };
 
 export type ClassNeedsTeacherRequest =
 	| ClassNeedsNudgeRequest
@@ -77,7 +99,13 @@ export type ClassNeedsTeacherRequest =
 	| { action: 'hideQuestion'; mainId: string; tableId: string; questionId: string }
 	| { action: 'seatAgain'; mainId: string }
 	| { action: 'freePen'; mainId: string; tableId: string }
-	| { action: 'moveStudent'; mainId: string; uid: string; toTableId: string };
+	| { action: 'moveStudent'; mainId: string; uid: string; toTableId: string }
+	| { action: 'renameStudent'; mainId: string; uid: string; name: string }
+	/** Two identities of one student: everything moves from `heldUid` to `fromUid`, the one she uses now. */
+	| { action: 'joinIdentities'; mainId: string; fromUid: string; heldUid: string }
+	/** 'teacherCheck' games: these texts, or (`passed`) every undecided one that passed, and rating starts. */
+	| ({ action: 'approveProposals'; mainId: string } & ApproveProposalsChoice)
+	| { action: 'returnProposal'; mainId: string; tableId: string; hash: string };
 
 export type ClassNeedsStudentRequest =
 	| ClassNeedsNudgeRequest
@@ -86,6 +114,12 @@ export type ClassNeedsStudentRequest =
 	| { action: 'joinGroup'; mainId: string; groupCode: string }
 	| { action: 'leaveGroup'; mainId: string }
 	| { action: 'sendNeed'; mainId: string; text: string }
+	/** Not yet seated: "I was already in this game", under this name. The teacher decides. */
+	| { action: 'askReturn'; mainId: string; name: string }
+	/** 'ownPace' games (pace.ts): `partIndex` is the part of the step the group is at on this phone. */
+	| { action: 'takeFloor'; mainId: string; tableId: string; partIndex: number }
+	| { action: 'endTurn'; mainId: string; tableId: string; partIndex: number }
+	| { action: 'skipTurn'; mainId: string; tableId: string; partIndex: number }
 	/** For the whole group, in the round the phone saw: a question of the teacher, or one of their own. */
 	| { action: 'chooseQuestion'; mainId: string; tableId: string; round: number; key: string }
 	| { action: 'askOwnQuestion'; mainId: string; tableId: string; round: number; text: string }
@@ -154,6 +188,13 @@ export interface ClassNeedsOk {
 	ok: true;
 	seq: number;
 }
+/** `approveProposals`: how many were approved, and the groups whose text changed meanwhile ('text-changed'). */
+export interface ClassNeedsApproveOk extends ClassNeedsOk {
+	approved: number;
+	changed: string[];
+}
+export type ClassNeedsApproveResponse = ClassNeedsApproveOk | ClassNeedsRefused;
+
 export interface ClassNeedsRefused {
 	ok: false;
 	reason: NeedsRefusal;

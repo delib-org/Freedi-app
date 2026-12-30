@@ -59,11 +59,20 @@ export function comparePlan(settings: Settings = {}): ClassNeedsGame['plan'] {
 	};
 	const legacy: readonly string[] = [NEEDS_STEP_KEY.groupProposal, NEEDS_STEP_KEY.results];
 
+	const rules = { ...plan.rules };
+	delete rules.ownPace;
+	delete rules.teacherCheck;
+
 	return {
 		...plan,
+		rules,
 		steps: plan.steps.map((step) => {
+			if (step.key === NEEDS_STEP_KEY.needs) {
+				return { ...step, parts: step.parts.filter(({ key }) => key !== NEEDS_PART.explain) };
+			}
 			if (step.key === NEEDS_STEP_KEY.rate) {
-				const [dealing, timed] = step.parts;
+				const of = (key: string) => step.parts.find((part) => part.key === key)!;
+				const [dealing, timed] = [of(NEEDS_PART.dealing), of(NEEDS_PART.rate)];
 				const place = { ...timed, key: NEEDS_PART.place, seconds: NEEDS_DEFAULT_SECONDS.compare };
 
 				return { ...step, key: NEEDS_STEP_KEY.compare, type: 'compare', parts: [dealing, place] };

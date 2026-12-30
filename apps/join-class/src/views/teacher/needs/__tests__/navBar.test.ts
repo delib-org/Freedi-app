@@ -166,8 +166,8 @@ describe('the teacher’s bar', () => {
 	});
 
 	it.each([
-		[1, 'needs.bar.open_improve'],
-		[2, 'needs.bar.open_rate_again'],
+		[3, 'needs.bar.open_improve'],
+		[4, 'needs.bar.open_rate_again'],
 	])('inside the rating, part %i, the big button opens the next part', async (part, label) => {
 		send.mockResolvedValue({ ok: true, seq: 9 });
 		show(gameAt(7, part, { seq: 8 }));
@@ -177,9 +177,9 @@ describe('the teacher’s bar', () => {
 	});
 
 	it('the last part of the rating opens the results, and handing out has nothing to press', () => {
-		show(gameAt(7, 3));
+		show(gameAt(7, 5));
 		expect(textOf('needs-primary')).toBe(t('needs.bar.next', { name: t('step.results') }));
-		show(gameAt(7, 0));
+		show(gameAt(7, 2));
 		expect(
 			mounted.root.querySelector<HTMLButtonElement>('[data-testid="needs-primary"]')?.disabled,
 		).toBe(true);
@@ -187,7 +187,7 @@ describe('the teacher’s bar', () => {
 
 	it('says that there are too few proposals to rate', () => {
 		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 3 };
-		show(gameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
+		show(gameAt(7, 2, { seq: 50, work } as Partial<ClassNeedsGame>));
 		expect(textOf('needs-status')).toBe(t('needs.rate.too_few'));
 	});
 

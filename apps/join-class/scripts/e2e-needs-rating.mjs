@@ -45,6 +45,7 @@ const SECONDS = {
 	'opening.watch': 2,
 	'side.choose': 7,
 	'tables.seat': 4,
+	'needs.explain': 10,
 	'needs.round': roundOf(2),
 	'needs.write': 10,
 	'needsPick.pick': 9,
@@ -236,6 +237,10 @@ await play(async () => {
 	});
 	await teacher.getByTestId('stage-sent').waitFor({ timeout: PART_MS });
 	await stage('7-proposals');
+
+	// Nothing reaches the class before her press.
+	await arrive(phones, 'rate.teacherRead');
+	await teacher.getByTestId('needs-primary').click();
 
 	// The first rating.
 	await arrive(phones, 'rate.rate');

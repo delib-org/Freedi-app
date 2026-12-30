@@ -219,6 +219,29 @@ const words: Record<string, string> = {
 		'Keine Gruppe mit diesem Code gefunden. Prüfe ihn oder eröffne eine Gruppe',
 	'needs.group.refused_over': 'Die Gruppeneinteilung ist beendet',
 	'needs.group.qr_aria': 'QR-Code zum Beitreten in deine Gruppe',
+	'needs.name.fix': 'Namen korrigieren',
+	'needs.return.ask': 'Warst du schon in diesem Spiel?',
+	'needs.return.yes': 'Ja, ich will zurück',
+	'needs.return.no': 'Nein, ich bin gerade erst gekommen',
+	'needs.round.take': 'Ich möchte sprechen',
+	'needs.round.skip': 'Diesmal setze ich aus',
+	'needs.round.who_starts': 'Wer möchte anfangen?',
+	'needs.round.early': 'Ihr seid fertig. Redet weiter, bis die Klasse weitermacht',
+	'needs.part.explain': 'Bedürfnis oder Lösung?',
+	'needs.part.teacherRead': 'Die Lehrkraft liest',
+	'needs.check.wait': 'Die Vorschläge sind bei der Lehrkraft. Gleich wird bewertet',
+	'needs.check.meanwhile': 'Inzwischen: Welches Bedürfnis erfüllt euer Vorschlag noch nicht?',
+	'needs.check.returned': 'Euer Vorschlag kam zurück. Bessert ihn aus und sendet ihn noch einmal',
+	'needs.check.new_waits':
+		'Die neue Fassung ist bei der Lehrkraft. Die Klasse bewertet solange die vorige',
+	'needs.refusal.too_late': 'Die Bewertung endet gleich. Die vorige Fassung bleibt',
+	'needs.info.open': 'Info',
+	'needs.info.back': 'Zurück zur Arbeit',
+	'needs.explain.title': 'Bedürfnis oder Lösung?',
+	'needs.explain.body':
+		'Ein Bedürfnis ist das, was dir wichtig ist. Eine Lösung ist ein Weg dahin.',
+	'needs.explain.example':
+		'Beispiel: Ihr plant einen Klassenausflug. „Wir fahren ans Meer“ ist eine Lösung. „Alle können mitmachen“ ist ein Bedürfnis, und man kann es auf mehrere Arten erfüllen.\nHast du eine Lösung geschrieben? Frag dich: Warum ist mir das wichtig?',
 };
 
 export default words;

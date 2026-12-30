@@ -14,6 +14,7 @@ import {
 	string,
 } from 'valibot';
 import { TableGuidingSchema } from './needs/groupQuestion';
+import { TablePaceSchema } from './needs/pace';
 
 /**
  * join-class (hybrid physical-digital lesson): data model.
@@ -139,6 +140,10 @@ export const ClassTableSchema = object({
 	seatedAt: optional(record(string(), number())),
 	/** Needs game: the questions this group chose to talk about. Server-written. */
 	guiding: optional(TableGuidingSchema),
+	/** Needs game, 'ownPace': who spoke and who speaks now (needs/pace.ts). Server-written. */
+	pace: optional(TablePaceSchema),
+	/** Needs game, 'ownPace': the game's `stepEnteredAt` the pen belongs to. Server-written. */
+	writerVisit: optional(number()),
 	memberUids: array(string()),
 	noDeviceMembers: array(NoDeviceMemberSchema),
 	step: TableStepSchema,

@@ -83,6 +83,8 @@ function needsText(game: ClassNeedsGame, counts: ClassCounts | null): string | n
 function ratingText(game: ClassNeedsGame, counts: ClassCounts | null): string | null {
 	if (stepAt(game)?.key !== NEEDS_STEP_KEY.rate) return null;
 	const part = partAt(game)?.key;
+	// Lane 3: how many proposals there are to read, and how many are worth a look.
+	if (part === NEEDS_PART.gather || part === NEEDS_PART.teacherRead) return t('needs.check.wait');
 	if (part === NEEDS_PART.dealing) {
 		return t(hasFailedWork(game) ? 'needs.rate.too_few' : 'needs.compare.dealing');
 	}

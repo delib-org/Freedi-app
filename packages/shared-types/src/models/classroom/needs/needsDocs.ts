@@ -70,6 +70,8 @@ export const PROPOSAL_ENTRY = {
 	returned: 'returned',
 	/** The check failed or was late: the text is in, and the teacher is asked to look. */
 	unchecked: 'unchecked',
+	/** A joke, or it names a person: in teacherCheck games it stays out until she decides. */
+	look: 'look',
 } as const;
 /** Who decided: the teacher's word beats the AI's. */
 export const ENTRY_BY = { ai: 'ai', teacher: 'teacher' } as const;
@@ -82,6 +84,16 @@ export const ProposalEntrySchema = object({
 	checkedAt: number(),
 });
 export type ProposalEntry = InferOutput<typeof ProposalEntrySchema>;
+
+/** 'teacherCheck' games: the sent text the teacher let through, one by one or with the bar's press. */
+export const ProposalApprovalSchema = object({
+	/** Of `sent`: a new text has another hash, and waits again. */
+	hash: string(),
+	at: number(),
+	/** ENTRY_BY.teacher. */
+	by: string(),
+});
+export type ProposalApproval = InferOutput<typeof ProposalApprovalSchema>;
 
 /** What the class marked as missing in a group's proposal: per need, how many students. No names. */
 export const ProposalMarksSchema = object({
@@ -120,6 +132,7 @@ export const ClassGroupProposalSchema = object({
 	hiddenAt: optional(number()),
 	/** Games that rate: the entry check of the sent text. */
 	entry: optional(ProposalEntrySchema),
+	approved: optional(ProposalApprovalSchema),
 	/** Games that rate: what the class marked, built when the improve part opens. */
 	marks: optional(ProposalMarksSchema),
 	/** Games that rate: the draft differed from what was sent when time ended, and could not be taken. */
@@ -131,6 +144,19 @@ export type ClassGroupProposal = InferOutput<typeof ClassGroupProposalSchema>;
 export function isReturned({ sent, entry }: Pick<ClassGroupProposal, 'sent' | 'entry'>): boolean {
 	return sent !== undefined && entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.returned;
 }
+
+/**
+ * `classAwayMarks/{mainId}--{uid}`: written by the student's own phone when it leaves the game and
+ * when it returns (`awayAt` removed). Not on the subscription, which group members read.
+ */
+export const ClassAwayMarkSchema = object({
+	mainId: string(),
+	uid: string(),
+	/** Since when the phone is not on the game; absent while it is. */
+	awayAt: optional(number()),
+	updatedAt: number(),
+});
+export type ClassAwayMark = InferOutput<typeof ClassAwayMarkSchema>;
 
 /** One proposal in a student's hand. `key` is opaque: a phone never learns which group wrote it. */
 export const RatingCardSchema = object({

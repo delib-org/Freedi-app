@@ -20,6 +20,8 @@ export const CLASS_COMPARISONS_COLLECTION = 'classComparisons';
 export const CLASS_PROPOSAL_CHECKS_COLLECTION = 'classProposalChecks';
 export const CLASS_OWN_QUESTIONS_COLLECTION = 'classOwnQuestions';
 export const CLASS_PROPOSAL_RATINGS_COLLECTION = 'classProposalRatings';
+/** A phone that left the game (needsDocs.ts, ClassAwayMark). Admins only read it. */
+export const CLASS_AWAY_MARKS_COLLECTION = 'classAwayMarks';
 /** Server-only companion of a game doc: `classNeedsGames/{mainId}/server/finals`. No client read at all. */
 export const CLASS_NEEDS_SERVER_SUBCOLLECTION = 'server';
 export const CLASS_NEEDS_FINALS_DOC = 'finals';
@@ -30,7 +32,7 @@ export const CLASS_NEEDS_RATING_COUNTS_DOC = 'ratingCounts';
 /** After the writing ends, needs that phones send by themselves are still taken for this long. */
 export const LATE_NEEDS_MS = 5_000;
 
-/** Every collection the needs game adds (eight): permanent delete must learn them all (lessonFootprint). */
+/** Every collection the needs game adds (nine): permanent delete must learn them all (lessonFootprint). */
 export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_NEEDS_GAMES_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
@@ -40,9 +42,10 @@ export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_PROPOSAL_CHECKS_COLLECTION,
 	CLASS_OWN_QUESTIONS_COLLECTION,
 	CLASS_PROPOSAL_RATINGS_COLLECTION,
+	CLASS_AWAY_MARKS_COLLECTION,
 ] as const;
 
-/** `${mainId}--${uid}`: raw need, choice, comparison and ratings of one student. */
+/** `${mainId}--${uid}`: raw need, choice, comparison, ratings and away mark of one student. */
 export function needsStudentDocId(mainId: string, uid: string): string {
 	return `${mainId}--${uid}`;
 }
@@ -196,6 +199,10 @@ export const ClassNeedsGameSchema = object({
 	clock: GameClockSchema,
 	/** When the class entered this part (ms). Stopping the clock never shifts it, unlike `clock.partStartedAt`. */
 	enteredAt: optional(number()),
+	/** New on every entry to a step and kept across its parts. A group's pace belongs to one. */
+	stepEnteredAt: optional(number()),
+	/** Total time (ms) the clock stood; game time is `effectiveNow - stoppedMs` (pace.ts). */
+	stoppedMs: optional(number()),
 	/** The lesson's pause or end stopped the clock, not the teacher's button: resuming runs it again. */
 	clockHeld: optional(boolean()),
 	/** Present while, and after, the server works for this position; absent when it owes nothing. */

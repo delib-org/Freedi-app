@@ -104,7 +104,7 @@ describe('the phone of a student in a group', () => {
 		show(3);
 		expect(find('needs-group')?.textContent).toContain('Dana');
 		expect(find('needs-badge')?.textContent).toContain(t('table.number', { n: 2 }));
-		show(4);
+		show(4, 1);
 		expect(find('needs-badge')?.textContent).toContain(t('table.number', { n: 2 }));
 	});
 
@@ -119,7 +119,7 @@ describe('the phone of a student in a group', () => {
 
 	it('tells whose minute it is, and sends nothing while the round runs', async () => {
 		seat(TABLE);
-		show(4);
+		show(4, 1);
 		expect(find('needs-speaker')?.textContent).toContain(t('turn.answer_mine'));
 		await passes(61_000);
 		expect(find('needs-speaker')?.textContent).toContain(
@@ -133,7 +133,7 @@ describe('the phone of a student in a group', () => {
 		await passes(60_000);
 		expect(find('needs-speaker')?.textContent).toContain(t('needs.round.all_spoke'));
 		expect(classNeedsStudent).not.toHaveBeenCalled();
-		show(4, 1);
+		show(4, 2);
 		expect(find('needs-speaker')).toBeNull();
 	});
 
@@ -149,7 +149,7 @@ describe('the phone of a student in a group', () => {
 
 	it('a latecomer answers one question, is asked again for until seated, and reads where', async () => {
 		seat(undefined);
-		show(4);
+		show(4, 1);
 		await passes(SEAT_GRACE_MS);
 		classNeedsStudent.mockResolvedValueOnce({ ok: false, reason: 'not-now' });
 		find('late-join')?.click();

@@ -223,7 +223,7 @@ describe('a group chooses its question and talks about it', () => {
 	});
 
 	it('leaves the rounds of the other steps as they were', () => {
-		show(gameAt(4));
+		show(gameAt(4, 1));
 		expect(find('group-question')).toBeNull();
 		expect(text()).toContain(t('needs.round.talk_prompt'));
 	});

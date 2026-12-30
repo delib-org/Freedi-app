@@ -50,7 +50,8 @@ describe('the groups on the teacher’s screen', () => {
 
 	const stage = (step: number, change: Parameters<typeof gameAt>[2] = {}, agoMs = 0) => {
 		const now = Date.now() - agoMs;
-		const base = gameAt(step, 0, change);
+		// Step 5 opens with the explanation: its round is the next part.
+		const base = gameAt(step, step === 4 ? 1 : 0, change);
 		const game = { ...base, clock: { ...base.clock, partStartedAt: now, endsAt: now + 180_000 } };
 		mounted = mountSmoke(() =>
 			m(GroupsStage, {

@@ -32,8 +32,13 @@ export const Rate: m.Component<NeedsStepAttrs> = {
 		const { game } = attrs;
 		const { table } = classState;
 		if (hasFailedWork(game)) return waiting(attrs, 'needs.rate.too_few');
+		const part = partAt(game)?.key;
+		// Lane 3: the waiting screen, and the draft of a group whose proposal came back.
+		if (part === NEEDS_PART.gather || part === NEEDS_PART.teacherRead) {
+			return waiting(attrs, 'needs.check.wait');
+		}
 		if (isRatingOpen(game)) return m(RateList, attrs);
-		if (partAt(game)?.key !== NEEDS_PART.improve) return waiting(attrs, 'needs.compare.dealing');
+		if (part !== NEEDS_PART.improve) return waiting(attrs, 'needs.compare.dealing');
 		// A student with no group has no text to improve.
 		if (!table) return waiting(attrs, 'needs.part.improve');
 

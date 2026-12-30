@@ -139,6 +139,8 @@ await play(async () => {
 
 	// ---- step 5: a round nobody writes to
 	await teacher.getByTestId('needs-primary').click();
+	await avi.getByTestId('needs-explain').waitFor();
+	await teacher.getByTestId('needs-primary').click();
 	await sees(avi.getByTestId('needs-speaker'), /./, 'the round begins on the phones');
 	const before = await lastWrite();
 	const table = Number((await badgeOn(avi).textContent()).match(/שולחן (\d+)/)[1]);
@@ -184,7 +186,11 @@ await play(async () => {
 	});
 	await goTo(7);
 	await sees(stepOnPhone(avi), 'הצעת הקבוצה', 'the class is at the proposal');
-	await sees(avi.locator('.frame__instruction'), 'איזה פתרון יענה על הצרכים?', 'which begins with a round');
+	await sees(
+		avi.locator('.frame__instruction'),
+		'איזה פתרון יענה על הצרכים?',
+		'which begins with a round',
+	);
 	await comesLate('שירה', 7);
 	await Promise.all([shot(teacher, '7-teacher'), shot(avi, '7-phone')]);
 	await Promise.all([contrast(teacher, true), contrast(avi, true)]);

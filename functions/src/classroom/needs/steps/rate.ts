@@ -53,6 +53,8 @@ export const rate: StepHandler = {
 
 	worksDuring: [NEEDS_PART.improve, NEEDS_PART.rateAgain],
 
+	// Lane 3: `gather` takes over the points, drafts and finals from `handOut`; until then it has
+	// nothing to do and ends at once, and `teacherRead` waits for the teacher's press alone.
 	async work(ctx, partKey) {
 		if (partKey === NEEDS_PART.dealing) return handOut(ctx, RATING_ROUND.first);
 		if (partKey === NEEDS_PART.improve) return buildMarks(ctx.firestore, ctx.game, ctx.now);

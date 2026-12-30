@@ -13,6 +13,8 @@ import { RATE_BUDGETS } from '../../config/rateBudgets';
 import { requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
+import { askReturn } from './actions/askReturn';
+import { endTurn, skipTurn, takeFloor } from './actions/floor';
 import { lateJoin } from './actions/lateJoin';
 import { checkGroupProposal } from './actions/checkProposal';
 import { askOwnQuestion, chooseQuestion } from './actions/groupQuestion';
@@ -24,6 +26,7 @@ import { sendProposal } from './actions/sendProposal';
 import { nudge, requireIndex } from './nudge';
 
 const PEN_ACTIONS = { claimPen, releasePen, passPen };
+const FLOOR_ACTIONS = { takeFloor, endTurn, skipTurn };
 
 type StudentResponse =
 	| ClassNeedsResponse
@@ -66,6 +69,18 @@ export async function needsStudent(
 			return nudge(firestore, mainId, req.expectedSeq, now());
 		case 'lateJoin':
 			return lateJoin(firestore, { mainId, uid, now: now() }, req);
+		case 'askReturn':
+			return askReturn(firestore, { mainId, uid, now: now() }, req.name);
+		case 'takeFloor':
+		case 'endTurn':
+		case 'skipTurn':
+			return FLOOR_ACTIONS[req.action](firestore, {
+				mainId,
+				tableId: requireId(req.tableId, 'tableId'),
+				uid,
+				partIndex: requireIndex(req.partIndex, 'partIndex'),
+				now: now(),
+			});
 		case 'openGroup':
 			return openGroup(firestore, { mainId, uid, now: now() });
 		case 'joinGroup':

@@ -145,17 +145,17 @@ describe('the rating on the teacher’s screen', () => {
 	});
 
 	it('says that the proposals are handed out, or that there are too few', () => {
-		stage(gameAt(7, 0, GAME));
+		stage(gameAt(7, 2, GAME));
 		expect(said('stage-dealing')).toBe(t('needs.compare.dealing'));
 		expect(statusText(game, null)).toBe(t('needs.compare.dealing'));
 		mounted.unmount();
 		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 1 };
-		stage(gameAt(7, 0, { ...GAME, work } as Partial<ClassNeedsGame>));
+		stage(gameAt(7, 2, { ...GAME, work } as Partial<ClassNeedsGame>));
 		expect(said('stage-dealing')).toBe(t('needs.rate.too_few'));
 	});
 
 	it('shows who rated and who did not, and never a text, a score or a face count', async () => {
-		stage(gameAt(7, 1, GAME));
+		stage(gameAt(7, 3, GAME));
 		expect(said('stage-rated')).toBe(t('needs.status.rated', { k: '…', n: '…', j: '…' }));
 		await settle();
 		expect(said('stage-rated')).toBe(t('needs.status.rated', { k: 1, n: 3, j: 2 }));
@@ -182,7 +182,7 @@ describe('the rating on the teacher’s screen', () => {
 	it('says "one rating" when a proposal has only one', async () => {
 		const rating = { ...RATING, fewestRatings: 1 };
 		api.classNeedsStage.mockResolvedValue({ seq: 1, picked: 0, rating });
-		stage(gameAt(7, 1, GAME));
+		stage(gameAt(7, 3, GAME));
 		await settle();
 		expect(said('stage-rated')).toBe(t('needs.status.rated_one', { k: 1, n: 3, j: 1 }));
 		expect(statusText(game, { ...COUNTS, rating })).toBe(said('stage-rated'));
@@ -193,7 +193,7 @@ describe('the rating on the teacher’s screen', () => {
 			{ tableId: 't1', n: 1, nameIndex: 0, memberUids: ['a', 'b'] },
 			{ tableId: 't2', n: 2, nameIndex: 1, memberUids: ['c'] },
 		] as unknown as ClassTable[];
-		stage(gameAt(7, 2, GAME));
+		stage(gameAt(7, 4, GAME));
 		expect(all('stage-group').map((button) => button.textContent)).toEqual([
 			expect.stringContaining('Avi, Bella'),
 			expect.stringContaining('Chen'),
@@ -211,7 +211,7 @@ describe('the rating on the teacher’s screen', () => {
 			picked: 0,
 			rating: { ...RATING, doneUids: ['a', 'b', 'c'], sameFace: 0 },
 		});
-		stage(gameAt(7, 3, GAME));
+		stage(gameAt(7, 5, GAME));
 		await settle();
 		expect(said('stage-all-rated')).toBe(t('needs.stage.all_rated'));
 		expect(all('stage-same-face')).toHaveLength(0);
@@ -225,7 +225,7 @@ describe('the rating on the teacher’s screen', () => {
 			proposal('t2', { ...marks('t2'), draft: textBody('another') }),
 			proposal('t3', { ...marks('t3'), sent: sentAgain }),
 		];
-		stage(gameAt(7, 2, { ...GAME, enteredAt: 5 }));
+		stage(gameAt(7, 4, { ...GAME, enteredAt: 5 }));
 		await settle();
 		expect(said('stage-improved')).toBe(t('needs.status.improved', { k: 1, n: 3 }));
 		expect(all('stage-group')).toHaveLength(3);
@@ -336,7 +336,7 @@ describe('the rating on the teacher’s screen', () => {
 			proposal('t2', returned('t2')),
 		];
 		stageCounts.rating = RATING;
-		game = gameAt(7, 2, GAME);
+		game = gameAt(7, 4, GAME);
 		mounted = mountSmoke(() => m('div', proposalFacts(game, 't1')));
 		expect(said('sheet-state')).toBe(
 			`${t('needs.stage.group_sent')} · ${t('needs.sheet.ratings', { n: 7 })}`,
@@ -350,7 +350,7 @@ describe('the rating on the teacher’s screen', () => {
 
 	it('the teacher lets in a text the entry check returned', () => {
 		groupProposals.all = [proposal('t1'), proposal('t2', returned('t2'))];
-		game = gameAt(7, 1, GAME);
+		game = gameAt(7, 3, GAME);
 		mounted = mountSmoke(() =>
 			m('div', [proposalFacts(game, 't2'), hideButton(game, { tableId: 't2' })]),
 		);
@@ -363,7 +363,7 @@ describe('the rating on the teacher’s screen', () => {
 	});
 
 	it('"what they wrote" puts the proposal with the fewest ratings on top while the class rates', async () => {
-		game = gameAt(7, 1, GAME);
+		game = gameAt(7, 3, GAME);
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		await settle();
 		const lines = [...all('texts-proposals')[0].querySelectorAll('li')].map((li) => li.textContent);

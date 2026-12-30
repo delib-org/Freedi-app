@@ -46,8 +46,8 @@ describe('the nine rows', () => {
 		expect(byKey.waiting).toBe(120);
 		expect(byKey.opening).toBe(240);
 		expect(byKey.side).toBe(90);
-		expect(byKey.tables).toBe(120);
-		expect(byKey.rate).toBe(450);
+		expect(byKey.tables).toBe(90);
+		expect(byKey.rate).toBe(420);
 		expect(byKey.results).toBe(270);
 	});
 
@@ -56,16 +56,16 @@ describe('the nine rows', () => {
 		const proposal = rows.find((r) => r.key === 'groupProposal');
 
 		expect(needs).toMatchObject({ roundSeconds: 190, writeSeconds: 90, lengthEditable: false });
-		expect(proposal).toMatchObject({ roundSeconds: 190, writeSeconds: 360, lengthEditable: false });
+		expect(proposal).toMatchObject({ roundSeconds: 190, writeSeconds: 330, lengthEditable: false });
 		expect(rows.filter((r) => r.lengthEditable)).toHaveLength(6);
 	});
 
 	it('show the three times of the rating, each typed on its own', () => {
 		expect(rows.find((r) => r.key === 'rate')).toMatchObject({
-			seconds: 450,
+			seconds: 420,
 			rateSeconds: 150,
 			improveSeconds: 120,
-			rateAgainSeconds: 180,
+			rateAgainSeconds: 150,
 			lengthEditable: false,
 		});
 	});
@@ -74,10 +74,10 @@ describe('the nine rows', () => {
 		const longer = setStep(needsSnapshot(), 'rate', { improveSeconds: 180 });
 
 		expect(stepRowsOf(longer).find((r) => r.key === 'rate')).toMatchObject({
-			seconds: 510,
+			seconds: 480,
 			rateSeconds: 150,
 			improveSeconds: 180,
-			rateAgainSeconds: 180,
+			rateAgainSeconds: 150,
 		});
 	});
 

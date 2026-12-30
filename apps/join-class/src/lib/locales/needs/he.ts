@@ -201,6 +201,27 @@ const words: Record<string, string> = {
 	'needs.group.refused_not_found': 'לא מצאנו קבוצה עם הקוד הזה. בדקו אותו, או פתחו קבוצה',
 	'needs.group.refused_over': 'החלוקה לקבוצות הסתיימה',
 	'needs.group.qr_aria': 'קוד QR להצטרפות לקבוצה',
+	'needs.name.fix': 'תיקון השם',
+	'needs.return.ask': 'כבר הייתם במשחק הזה?',
+	'needs.return.yes': 'כן, אני רוצה לחזור',
+	'needs.return.no': 'לא, עכשיו נכנסתי',
+	'needs.round.take': 'אני רוצה לדבר',
+	'needs.round.skip': 'אני מוותר/ת הפעם',
+	'needs.round.who_starts': 'מי רוצה להתחיל?',
+	'needs.round.early': 'סיימתם. אפשר להמשיך לדבר עד שהכיתה תמשיך',
+	'needs.part.explain': 'צורך או פתרון?',
+	'needs.part.teacherRead': 'המורה קוראת',
+	'needs.check.wait': 'ההצעות אצל המורה. עוד רגע מתחילים לדרג',
+	'needs.check.meanwhile': 'בינתיים: על איזה צורך ההצעה שלכם עוד לא עונה?',
+	'needs.check.returned': 'ההצעה חזרה אליכם מהמורה. תקנו ושלחו שוב',
+	'needs.check.new_waits': 'הנוסח החדש אצל המורה. בינתיים הכיתה מדרגת את הקודם',
+	'needs.refusal.too_late': 'הדירוג כבר מסתיים. נשאר הנוסח הקודם',
+	'needs.info.open': 'מידע',
+	'needs.info.back': 'חזרה לעבודה',
+	'needs.explain.title': 'צורך או פתרון?',
+	'needs.explain.body': 'צורך הוא מה שחשוב לכם שיהיה. פתרון הוא דרך אחת להשיג אותו.',
+	'needs.explain.example':
+		'דוגמה: מתכננים טיול כיתתי. "שניסע לים" זה פתרון. "שכולם יוכלו להשתתף" זה צורך, ויש כמה דרכים לענות עליו.\nכתבתם פתרון? שאלו: למה זה חשוב לי?',
 };
 
 export default words;

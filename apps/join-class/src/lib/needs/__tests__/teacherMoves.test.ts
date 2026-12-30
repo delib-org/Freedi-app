@@ -20,7 +20,7 @@ describe('primaryOf: the one big button', () => {
 	});
 
 	it('mixes the needs after they are written, then opens the choice to the class', () => {
-		expect(primaryOf(gameAt(4, 1)).labelKey).toBe('needs.bar.mix');
+		expect(primaryOf(gameAt(4, 2)).labelKey).toBe('needs.bar.mix');
 		expect(primaryOf(gameAt(5, 1))).toEqual({
 			move: 'openPart',
 			labelKey: 'needs.bar.open_pick',
@@ -29,9 +29,22 @@ describe('primaryOf: the one big button', () => {
 		expect(primaryOf(gameAt(5, 2)).move).toBe('next');
 	});
 
+	it('ends the explanation before the round', () => {
+		expect(primaryOf(gameAt(4, 0))).toEqual({ move: 'openPart', labelKey: 'needs.bar.open_talk' });
+	});
+
+	it('waits for the proposals, then for her press', () => {
+		const labelKey = 'needs.bar.approve_and_rate';
+		expect(primaryOf(gameAt(7, 0))).toEqual({ move: 'openPart', labelKey, waits: true });
+		expect(primaryOf(gameAt(7, 1))).toEqual({ move: 'openPart', labelKey });
+	});
+
 	it('goes on from a round to the writing, not to the next step', () => {
-		for (const step of [4, 6]) {
-			expect(primaryOf(gameAt(step, 0))).toEqual({
+		for (const [step, part] of [
+			[4, 1],
+			[6, 0],
+		]) {
+			expect(primaryOf(gameAt(step, part))).toEqual({
 				move: 'openPart',
 				labelKey: 'needs.bar.open_write',
 			});
@@ -67,23 +80,23 @@ describe('skipToResultsOf: too few proposals to compare', () => {
 
 describe('inside the rating', () => {
 	it('waits while the proposals are handed out, unless there are too few', () => {
-		expect(primaryOf(gameAt(7, 0))).toMatchObject({ move: 'openPart', waits: true });
+		expect(primaryOf(gameAt(7, 2))).toMatchObject({ move: 'openPart', waits: true });
 		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 1 };
-		const failed = gameAt(7, 0, { work } as Partial<ClassNeedsGame>);
+		const failed = gameAt(7, 2, { work } as Partial<ClassNeedsGame>);
 
 		expect(primaryOf(failed).waits).toBeFalsy();
 	});
 
 	it('goes on to improving, then to rating again, then to the results', () => {
-		expect(primaryOf(gameAt(7, 1))).toEqual({
+		expect(primaryOf(gameAt(7, 3))).toEqual({
 			move: 'openPart',
 			labelKey: 'needs.bar.open_improve',
 		});
-		expect(primaryOf(gameAt(7, 2))).toEqual({
+		expect(primaryOf(gameAt(7, 4))).toEqual({
 			move: 'openPart',
 			labelKey: 'needs.bar.open_rate_again',
 		});
-		expect(primaryOf(gameAt(7, 3))).toMatchObject({ move: 'next' });
+		expect(primaryOf(gameAt(7, 5))).toMatchObject({ move: 'next' });
 	});
 
 	it('offers the results when the comparison of an older game was refused', () => {

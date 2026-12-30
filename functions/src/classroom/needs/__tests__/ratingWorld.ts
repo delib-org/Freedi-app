@@ -42,6 +42,14 @@ export class RatingWorld extends GroupsWorld {
 		return world;
 	}
 
+	/** Going to the rating, her press also lets the proposals through the check, as she must. */
+	override async go(stepKey: string, now = T0) {
+		const moved = await super.go(stepKey, now);
+		if (moved.ok && this.at() === 'rate.teacherRead') await this.openPart(now);
+
+		return moved;
+	}
+
 	students(): string[] {
 		return Array.from({ length: this.groupCount }, (_, i) => membersOf(i + 1)).flat();
 	}

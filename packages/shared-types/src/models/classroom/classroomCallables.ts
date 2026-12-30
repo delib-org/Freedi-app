@@ -62,6 +62,8 @@ export const CLASS_NAME_CLAIMS_COLLECTION = 'classNameClaims';
 export interface ClassSaveNameRequest {
 	mainId: string;
 	name: string;
+	/** A student who has a name fixes it, while the lesson is live ('name-taken', 'not-live'). */
+	change?: boolean;
 }
 export interface ClassSaveNameResponse {
 	/** The name as saved (trimmed, single spaces). */

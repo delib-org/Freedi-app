@@ -77,7 +77,7 @@ describe('the needs on the teacher’s screen', () => {
 	afterEach(() => mounted.unmount());
 
 	it('counts the needs that come in, and shows none of them', () => {
-		stage(4, 1);
+		stage(4, 2);
 		expect(all('needs-sent')[0].textContent).toContain('5');
 		expect(text()).not.toContain('to rest');
 	});
@@ -88,7 +88,7 @@ describe('the needs on the teacher’s screen', () => {
 			(uid) =>
 				({ userId: uid, user: { displayName: `Name ${uid}` } }) as unknown as RosterSubscription,
 		);
-		stage(4, 1);
+		stage(4, 2);
 		expect(all('needs-sent')[0].textContent).toContain('2/3');
 		expect(all('needs-not-yet')[0].textContent).toContain('Name yael');
 		expect(all('needs-not-yet')[0].textContent).not.toContain('Name dana');
