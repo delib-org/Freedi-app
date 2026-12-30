@@ -214,6 +214,9 @@
 	}
 
 	&--stage {
+		justify-items: center;
+		max-inline-size: 80%;
+		margin-inline: auto;
 		font-size: inherit;
 		text-align: center;
 	}

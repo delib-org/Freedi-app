@@ -231,22 +231,19 @@ export function floorAction(input: FloorInput): m.Children {
 	const { state, game, table, myUid } = input;
 	const now = floorNow(game, table, myUid);
 	const { pace, isMine, spoke, guarded } = now;
-	if (pace.floor === FLOOR.open) return undefined;
-	const canSkip = !isMine && !spoke;
-	const main =
-		spoke && !isMine
-			? m('p.needs-done.needs-floor__main', { role: 'status' }, t('needs.round.state.done'))
-			: m(
-					'button.btn.btn--primary.needs-floor__main',
-					{
-						type: 'button',
-						'data-testid': isMine ? 'floor-finish' : 'floor-take',
-						'aria-busy': state.busy ? 'true' : undefined,
-						disabled: state.busy || guarded || (!isMine && pace.floor !== FLOOR.free),
-						onclick: () => void press(input, isMine ? 'endTurn' : 'takeFloor'),
-					},
-					t(isMine ? 'turn.finish' : 'needs.round.take'),
-				);
+	// No turns now, or this student had theirs: the card says so, there is nothing to press.
+	if (pace.floor === FLOOR.open || (spoke && !isMine)) return undefined;
+	const main = m(
+		'button.btn.btn--primary.needs-floor__main',
+		{
+			type: 'button',
+			'data-testid': isMine ? 'floor-finish' : 'floor-take',
+			'aria-busy': state.busy ? 'true' : undefined,
+			disabled: state.busy || guarded || (!isMine && pace.floor !== FLOOR.free),
+			onclick: () => void press(input, isMine ? 'endTurn' : 'takeFloor'),
+		},
+		t(isMine ? 'turn.finish' : 'needs.round.take'),
+	);
 
 	return m('.needs-floor', [
 		main,
@@ -254,9 +251,9 @@ export function floorAction(input: FloorInput): m.Children {
 			'button.btn.btn--tertiary.needs-floor__skip',
 			{
 				type: 'button',
-				class: canSkip ? '' : 'needs-floor__skip--away',
+				class: isMine ? 'needs-floor__skip--away' : '',
 				'data-testid': 'floor-skip',
-				disabled: !canSkip || state.busy,
+				disabled: isMine || state.busy,
 				onclick: () => void press(input, 'skipTurn'),
 			},
 			t('needs.round.skip'),
