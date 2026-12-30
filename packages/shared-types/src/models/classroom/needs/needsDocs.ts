@@ -1,5 +1,10 @@
 import { InferOutput, array, boolean, number, object, optional, record, string } from 'valibot';
-import { ProposalBodySchema, comparableBody, textToModerate, type ProposalBody } from './proposalBody';
+import {
+	ProposalBodySchema,
+	comparableBody,
+	textToModerate,
+	type ProposalBody,
+} from './proposalBody';
 
 /**
  * Needs game: the small operational docs next to the game doc (architecture 2.2-2.5).
