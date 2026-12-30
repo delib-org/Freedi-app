@@ -159,7 +159,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'Idioma de la clase',
 	'needs.more.language_own': 'Cada estudiante elige',
 	'needs.bar.open_improve': 'Pasar a mejorar',
-	'needs.bar.open_rate_again': 'Pasar a valorar',
+	'needs.bar.end_improve': 'Terminar de mejorar',
 	'needs.status.rated':
 		'{{k}} de {{n}} valoraron sus primeras propuestas · cada propuesta tiene al menos {{j}} valoraciones',
 	'needs.status.rated_one':

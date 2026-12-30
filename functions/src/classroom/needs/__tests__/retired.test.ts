@@ -67,7 +67,7 @@ describe('a retired phone', () => {
 		const sent = sendNeed(
 			it.firestore,
 			{ mainId: MAIN, uid: 'g2a', now: () => T0 },
-			'We need a bench',
+			{ text: 'We need a bench' },
 			async () => {
 				it.fake.seed(path, { ...it.fake.read(path), seatMovedAt: T0 });
 

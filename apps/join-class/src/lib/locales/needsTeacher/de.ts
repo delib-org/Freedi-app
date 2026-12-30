@@ -158,7 +158,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'Sprache der Klasse',
 	'needs.more.language_own': 'Jede Person wählt selbst',
 	'needs.bar.open_improve': 'Weiter zum Verbessern',
-	'needs.bar.open_rate_again': 'Weiter zum Bewerten',
+	'needs.bar.end_improve': 'Verbessern beenden',
 	'needs.status.rated':
 		'{{k}} von {{n}} haben ihre ersten Vorschläge bewertet · jeder Vorschlag hat mindestens {{j}} Bewertungen',
 	'needs.status.rated_one':

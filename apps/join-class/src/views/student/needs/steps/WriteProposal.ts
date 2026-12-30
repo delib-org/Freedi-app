@@ -68,6 +68,7 @@ import { NeedsFrame } from '../NeedsFrame';
 import { improveLead, proposalNoteLines } from '../improveParts';
 import { RATE_IMPROVE_RATE, partMarker } from '../partMarker';
 import { proposalBox, proposalCheck } from '../proposalParts';
+import { refusedText } from '../refusedText';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
@@ -353,8 +354,6 @@ function action(state: WriteState, game: ClassNeedsGame, input: ActionInput): m.
 }
 
 function problemOf({ sender, problem }: WriteState): string | null {
-	if (sender.status === 'refused') return 'needs.ours.refused';
-
 	return sender.status === 'failed' ? 'needs.write.failed' : problem;
 }
 
@@ -480,6 +479,10 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 				note: loading || over ? null : penLine(state, table, pen, left !== null),
 				penTime: over ? null : penClock(left),
 				problem: problemOf(state),
+				refused:
+					state.sender.status === 'refused' && state.sender.refusal
+						? refusedText(text, state.sender.refusal)
+						: null,
 				onInput: (next, isNative) => type(state, game, next, isNative),
 				canUndo: canUndo(logOf(state), text),
 				onUndo: () => stepBack(state, game),

@@ -1,29 +1,19 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { Collections, RESULTS_BASIS, consensusResults, studentCountOf } from '@freedi/shared-types';
+import { RESULTS_BASIS, consensusResults } from '@freedi/shared-types';
 import type {
 	ClassNeedsGame,
 	ConsensusResult,
 	NeedsResults,
 	RatingPoolEntry,
-	Statement,
 } from '@freedi/shared-types';
 import { syncPool } from '../rating/pool';
-import { activeOf, readRatings, seatsOf, studentRatings } from '../rating/ratingStore';
+import { activeOf, readRatings, seatsOf, studentRatings, studentsIn } from '../rating/ratingStore';
 import { tablesOf } from '../seats/seatStore';
 
 /**
  * The results of a game that rates (IA needs-consensus 6.7): the Freedi consensus score of each
  * proposal in play, from the faces its current text got. The maths is in shared-types.
  */
-
-/** Students in the game: the lesson's own count, and never fewer than are seated. */
-async function studentsIn(firestore: Firestore, mainId: string, seated: number): Promise<number> {
-	const lesson = (await firestore.collection(Collections.statements).doc(mainId).get()).data() as
-		| Statement
-		| undefined;
-
-	return Math.max(seated, lesson ? (studentCountOf(lesson) ?? 0) : 0);
-}
 
 function asResults(
 	counted: ConsensusResult,

@@ -87,16 +87,17 @@ describe('inside the rating', () => {
 		expect(primaryOf(failed).waits).toBeFalsy();
 	});
 
-	it('goes on to improving, then to rating again, then to the results', () => {
+	it('goes on to improving, to her check, to rating again, then to the results', () => {
 		expect(primaryOf(gameAt(7, 3))).toEqual({
 			move: 'openPart',
 			labelKey: 'needs.bar.open_improve',
 		});
 		expect(primaryOf(gameAt(7, 4))).toEqual({
 			move: 'openPart',
-			labelKey: 'needs.bar.open_rate_again',
+			labelKey: 'needs.bar.end_improve',
 		});
-		expect(primaryOf(gameAt(7, 5))).toMatchObject({ move: 'next' });
+		expect(primaryOf(gameAt(7, 6)).labelKey).toBe('needs.bar.approve_and_rate');
+		expect(primaryOf(gameAt(7, 7))).toMatchObject({ move: 'next' });
 	});
 
 	it('offers the results when the comparison of an older game was refused', () => {

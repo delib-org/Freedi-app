@@ -1,10 +1,8 @@
 import {
-	APPROVE_CUTOFF_MS,
 	ENTRY_BY,
 	NEEDS_PART,
 	PROPOSAL_ENTRY,
 	isReturned,
-	remaining,
 	wasSentBack,
 } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame, ProposalEntry } from '@freedi/shared-types';
@@ -44,14 +42,12 @@ export function awaitsBarPress(proposal: ClassGroupProposal): boolean {
 	return entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.ok;
 }
 
-/** The rating is ending, or over: the class keeps the texts it has. */
-export function isApprovalLate(game: ClassNeedsGame, now: number): boolean {
+/** The class rates again, or is past it: no text changes any more. */
+export function isApprovalLate(game: ClassNeedsGame): boolean {
 	const rating = game.plan.steps.findIndex((step) => step.type === 'rate');
 	if (game.stepIndex !== rating) return rating >= 0 && game.stepIndex > rating;
 
-	return (
-		partAt(game).part.key === NEEDS_PART.rateAgain && remaining(game.clock, now) < APPROVE_CUTOFF_MS
-	);
+	return partAt(game).part.key === NEEDS_PART.rateAgain;
 }
 
 /** Her word on one text, over what the entry check said. */

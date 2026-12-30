@@ -1,15 +1,17 @@
+import m from 'mithril';
 import { CLASS_AWAY_MARKS_COLLECTION, needsStudentDocId } from '@freedi/shared-types';
 import type { ClassAwayMark } from '@freedi/shared-types';
 import { serverNow } from '../classroom/serverClock';
 import { db, doc, setDoc } from '../firebase';
+import { AWAY_AFTER_MS } from './approach';
 import { captureException } from '../sentry';
 import { getUserState } from '../user';
 import { needsStore } from './gameListeners';
 import { teacherChecks } from './teacherCheck';
 
 /**
- * The mark of a phone that left the game screen (IA needs-after-doron G), for the teacher's
- * private page only: one write when hidden, one when visible again, a few per game. It never
+ * The mark of a phone that left the game screen (IA needs-after-doron G), for the class's board
+ * and the teacher's private page: one write when hidden, one when visible again, a few per game. It never
  * reaches the screen: what fails here is reported and forgotten.
  */
 
@@ -58,6 +60,29 @@ function markedUid(mainId: string): string | null {
 	return uid;
 }
 
+/** This student was away long enough to be named on the board: said once they are back. */
+export const awayNotice = { shown: false };
+
+export function closeAwayNotice(): void {
+	awayNotice.shown = false;
+}
+
+let leftAt: number | null = null;
+
+/** Only where the mark was really made: past the last write nobody is named. */
+function notice(leaves: boolean, isMarked: boolean): void {
+	if (leaves) {
+		leftAt = isMarked ? serverNow() : null;
+
+		return;
+	}
+	if (leftAt !== null && serverNow() - leftAt >= AWAY_AFTER_MS) {
+		awayNotice.shown = true;
+		m.redraw();
+	}
+	leftAt = null;
+}
+
 function mark(mainId: string, leaves: boolean): void {
 	const uid = markedUid(mainId);
 	if (!uid) return;
@@ -84,7 +109,11 @@ export interface AwayMarks {
 /** Follows this screen being seen or not. */
 export function startAwayMarks(mainId: string): AwayMarks {
 	let wasLive = false;
-	const onChange = (): void => mark(mainId, document.visibilityState === 'hidden');
+	const onChange = (): void => {
+		const leaves = document.visibilityState === 'hidden';
+		mark(mainId, leaves);
+		notice(leaves, read(mainId).away);
+	};
 	// A killed tab, or a return while the game was paused, left no "back" behind.
 	const sync = (): void => {
 		const isLive = markedUid(mainId) !== null;

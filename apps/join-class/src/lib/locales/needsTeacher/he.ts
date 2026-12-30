@@ -145,7 +145,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'שפת הכיתה',
 	'needs.more.language_own': 'כל תלמיד בוחר בעצמו',
 	'needs.bar.open_improve': 'מעבר לשיפור',
-	'needs.bar.open_rate_again': 'מעבר לדירוג',
+	'needs.bar.end_improve': 'סיום השיפור',
 	'needs.status.rated': '{{k}} מתוך {{n}} דירגו את ההצעות הראשונות · לכל הצעה לפחות {{j}} דירוגים',
 	'needs.status.rated_one': '{{k}} מתוך {{n}} דירגו את ההצעות הראשונות · לכל הצעה לפחות דירוג אחד',
 	'needs.status.improved': '{{k}} מתוך {{n}} קבוצות שלחו נוסח חדש',

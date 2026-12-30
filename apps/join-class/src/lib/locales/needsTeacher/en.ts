@@ -153,7 +153,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'Class language',
 	'needs.more.language_own': 'Each student chooses',
 	'needs.bar.open_improve': 'Go on to improving',
-	'needs.bar.open_rate_again': 'Go on to rating',
+	'needs.bar.end_improve': 'End improving',
 	'needs.status.rated':
 		'{{k}} of {{n}} rated their first proposals · every proposal has at least {{j}} ratings',
 	'needs.status.rated_one':

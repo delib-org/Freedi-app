@@ -13,7 +13,77 @@
 
 .needs-check-stage {
 	flex-direction: column;
-	align-items: flex-start;
+	align-items: stretch;
+	inline-size: 100%;
+
+	> .needs-big {
+		text-align: center;
+	}
+}
+
+.needs-check-list--board {
+	align-content: start;
+	text-align: start;
+}
+
+.needs-check-list--board .needs-check-list__item {
+	align-content: start;
+}
+
+.needs-check-list--board .needs-check-list__items {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+
+.needs-check-list--board .needs-check-list__text {
+	font-size: 26px;
+}
+
+.needs-check-list__covered {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	margin: 0;
+	font-size: 20px;
+}
+
+.needs-check-new__read {
+	flex: 1 1 100%;
+
+	> summary {
+		min-block-size: 44px;
+		font-size: 20px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+}
+
+// Who is not in the game now.
+.needs-away {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+	margin-inline: 24px;
+	margin-block-end: 8px;
+	padding: 10px 18px;
+	border: 3px solid currentColor;
+	border-radius: 16px;
+	font-size: 24px;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&__names {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		margin: 0;
+		padding: 0;
+		font-weight: 700;
+		list-style: none;
+	}
 }
 
 // She has been asked for a minute: the bar's button breathes, on her screen only.

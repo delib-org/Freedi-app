@@ -1,4 +1,4 @@
-import { NEEDS_PART, NEEDS_REFUSAL, RATING_ROUND } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_REFUSAL, ratingRoundOf } from '@freedi/shared-types';
 import type { ClassNeedsGame, NeedsRefusal } from '@freedi/shared-types';
 import { isLive } from '../engine/live';
 import { partAt } from '../engine/partAt';
@@ -8,13 +8,7 @@ import { partAt } from '../engine/partAt';
 export const isRatingStep = (game: ClassNeedsGame): boolean => partAt(game).step.type === 'rate';
 
 /** The round the class is in: the first until the groups improve, the second from then on. */
-export function roundOf(game: ClassNeedsGame): number {
-	const { key } = partAt(game).part;
-
-	return key === NEEDS_PART.improve || key === NEEDS_PART.rateAgain
-		? RATING_ROUND.again
-		: RATING_ROUND.first;
-}
+export const roundOf = (game: ClassNeedsGame): number => ratingRoundOf(game);
 
 /** The groups improve their proposals now. */
 export const isImproving = (game: ClassNeedsGame): boolean =>

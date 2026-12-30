@@ -49,7 +49,7 @@ export const NEEDS_PART = {
 	mixing: 'mixing',
 	review: 'review',
 	pick: 'pick',
-	/** Step `rate`: the proposals are collected, then the teacher reads them. */
+	/** Step `rate`: the proposals are collected, then the teacher reads them; and again after the groups improved. */
 	gather: 'gather',
 	teacherRead: 'teacherRead',
 	dealing: 'dealing',

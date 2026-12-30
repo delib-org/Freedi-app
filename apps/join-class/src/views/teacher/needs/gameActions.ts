@@ -115,7 +115,7 @@ export function revealPlace(mainId: string, place: number): Promise<boolean> {
 	return press(GROUPS_KEY, t('needs.podium.title'), { action: 'revealPlace', mainId, place });
 }
 
-/** New versions that passed the check, while the class rates. */
+/** New versions that passed the check, while the groups improve. */
 export function approvePassed(mainId: string): Promise<boolean> {
 	return press(GROUPS_KEY, t('needs.check.approve'), {
 		action: 'approveProposals',

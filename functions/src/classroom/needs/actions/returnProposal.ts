@@ -33,7 +33,7 @@ export async function returnProposal(
 			throw new ClassroomError('not-found', 'This group has no proposal');
 		}
 		const refusal =
-			checkRefusal(game, now) ?? (proposal.sent?.hash === hash ? null : NEEDS_REFUSAL.textChanged);
+			checkRefusal(game) ?? (proposal.sent?.hash === hash ? null : NEEDS_REFUSAL.textChanged);
 		if (refusal) return { refusal, game };
 		tx.update(ref, {
 			entry: teacherEntry(hash, PROPOSAL_ENTRY.returned, now),

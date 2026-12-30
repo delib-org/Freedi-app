@@ -97,7 +97,7 @@ describe('what the class marked as missing', () => {
 	const marks = { hash: 'h1', counts: { n3: 8, n1: 2 }, builtAt: 1_500 };
 
 	it('lists the needs that were marked, the most marked first', () => {
-		expect(classMarks(proposal({ marks }), game)).toEqual({
+		expect(classMarks(proposal({ marks }), game)).toMatchObject({
 			pending: false,
 			rows: [
 				{ need: game.needs[2], students: 8 },
@@ -107,7 +107,7 @@ describe('what the class marked as missing', () => {
 	});
 
 	it('is pending until the server counted for this pass through the step', () => {
-		expect(classMarks(proposal(), game)).toEqual({ pending: true, rows: [] });
+		expect(classMarks(proposal(), game)).toMatchObject({ pending: true, rows: [] });
 		expect(classMarks(proposal({ marks: { ...marks, builtAt: 500 } }), game)?.pending).toBe(true);
 	});
 

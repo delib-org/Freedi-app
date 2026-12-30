@@ -105,8 +105,37 @@ describe('validateMix', () => {
 		expect(errorsOf(answer)).toEqual([expect.stringContaining('Need 2 has no source')]);
 	});
 
-	it('refuses a wrong number of needs', () => {
-		expect(errorsOf(good, 3)).toEqual(['There are 2 needs; exactly 3 are required.']);
+	it('refuses too many needs, and too few of a large class', () => {
+		expect(errorsOf(good, 1)).toEqual(['There are 2 needs; exactly 1 are required.']);
+		const large = Array.from({ length: 9 }, (_, i) => ({
+			itemId: `s${i}`,
+			text: `${i}`,
+			count: 1,
+		}));
+		const answer: Answer = {
+			needs: [0, 1, 2].map((n) => ({
+				text: `need ${n}`,
+				sources: [0, 1, 2].map((i) => `s${n * 3 + i}`),
+			})),
+			unassigned: [],
+		};
+		const result = validateMix(asModelAnswer(answer), large, 4);
+		expect(result).toEqual({
+			ok: false,
+			errors: ['There are 3 needs; exactly 4 are required.'],
+		});
+	});
+
+	it('accepts one need less where two students of a small class asked for the same', () => {
+		expect(validate(good, 3).ok).toBe(true);
+	});
+
+	it('refuses a small class that was folded into less than half of the needs', () => {
+		const one: Answer = {
+			needs: [{ text: 'הכול', sources: ['r1', 'r2', 'r3'] }],
+			unassigned: ['r4'],
+		};
+		expect(errorsOf(one, 3)).toEqual(['There are 1 needs; exactly 3 are required.']);
 	});
 
 	it('accepts fewer needs only when fewer sentences are real needs', () => {

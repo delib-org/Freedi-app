@@ -26,15 +26,6 @@ export function isRatingOpen(game: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | '
 	return key === NEEDS_PART.rate || key === NEEDS_PART.rateAgain;
 }
 
-/** 1 until the groups improve, 2 from then on: the same rule as the server's. */
-export function ratingRoundOf(game: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'partIndex'>) {
-	const key = partAt(game)?.key;
-
-	return key === NEEDS_PART.improve || key === NEEDS_PART.rateAgain
-		? RATING_ROUND.again
-		: RATING_ROUND.first;
-}
-
 /** A missing need is marked only while the class rates for the first time. */
 export const marksMissing = (game: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'partIndex'>) =>
 	partAt(game)?.key === NEEDS_PART.rate;

@@ -153,7 +153,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'زبان کلاس',
 	'needs.more.language_own': 'هر دانش‌آموز خودش انتخاب می‌کند',
 	'needs.bar.open_improve': 'رفتن به بهتر کردن',
-	'needs.bar.open_rate_again': 'رفتن به امتیازدهی',
+	'needs.bar.end_improve': 'پایان بهتر کردن',
 	'needs.status.rated':
 		'{{k}} از {{n}} نفر به پیشنهادهای اولشان امتیاز دادند · هر پیشنهاد دست‌کم {{j}} امتیاز دارد',
 	'needs.status.rated_one':

@@ -76,7 +76,6 @@ const words: Record<string, string> = {
 	'needs.write.sending': 'Sending…',
 	'needs.write.sent': "Sent. Waiting for the class's needs",
 	'needs.write.retrying': 'Your sentence is safe on this phone. Sending again',
-	'needs.write.refused': 'Not sent: some of these words may hurt. Write the need in other words.',
 	'needs.write.failed': 'Not sent. Try again',
 	'needs.undo': 'Undo',
 	'needs.preparing.title': "Preparing the class's needs",
@@ -113,7 +112,6 @@ const words: Record<string, string> = {
 	'needs.ours.sent_more': 'Sent. You can still improve it',
 	'needs.ours.sent': 'The proposal was sent',
 	'needs.ours.retrying': 'Your proposal is safe on this phone. Sending again',
-	'needs.ours.refused': 'Not sent: some words here may hurt. Write the proposal in other words.',
 	'needs.compare.letters': 'A|B|C',
 	'needs.compare.lead':
 		'Drag a proposal to the need it answers best. You can also tap a proposal and then a need. One proposal can answer several needs.',
@@ -225,15 +223,48 @@ const words: Record<string, string> = {
 	'needs.check.wait': 'The teacher has the proposals. Rating starts soon',
 	'needs.check.meanwhile': 'Meanwhile: which need does yours not answer yet?',
 	'needs.check.returned': 'Your proposal came back. Fix it and send again',
-	'needs.check.new_waits':
-		'The teacher has your new version. The class rates the earlier one meanwhile',
-	'needs.refusal.too_late': 'Rating is ending. The earlier version stays',
+	'needs.check.new_waits': 'The teacher has your new version. Only an approved one is rated',
+	'needs.check.old_stays': 'The class rates your earlier version',
+	'needs.refusal.too_late': 'Rating has started. The earlier version stays',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Back to work',
 	'needs.explain.title': 'Need or solution?',
-	'needs.explain.body': 'A need is what matters to you. A solution is one way to get it.',
+	'needs.away.board': 'Not in the game now:',
+	'needs.away.back': 'You left the game, and your name was on the board. Good to have you back!',
+	'needs.away.ok': 'Got it',
+	'needs.away.rule':
+		'Please note: if you leave the game in the middle, your name appears on the class board.',
+	'needs.blocked.language': 'Not sent: some of these words hurt',
+	'needs.blocked.joke': 'Not sent: this looks like a joke',
+	'needs.blocked.how': 'Change the words marked in red and send again. Nobody else saw this.',
+	'needs.blocked.how_all': 'Write it in other words and send again. Nobody else saw this.',
+	'needs.advice.solution_title': 'This is a solution, not a need yet',
+	'needs.advice.solution_how':
+		'You wrote one way to do it. Ask yourself: why does it matter to me? The answer is the need.',
+	'needs.advice.unclear_title': 'The need is not clear yet',
+	'needs.advice.unclear_how':
+		'Write what matters to you, or what bothers you today. For example: "to have a quiet place".',
+	'needs.advice.maybe': 'Maybe you meant:',
+	'needs.advice.take': 'Take this need',
+	'needs.advice.again': 'You can also change it in your own words and send again.',
+	'needs.comment.ask': 'What would make this proposal better?',
+	'needs.comment.hint': 'Optional. One sentence that helps the group',
+	'needs.comment.send': 'Send the comment',
+	'needs.comment.sent': 'Comment sent. The group will read it without your name',
+	'needs.comment.failed': 'The comment was not sent. Try again',
+	'needs.improve.score_title': "Your proposal's score",
+	'needs.improve.score_few': 'No score yet: too few students rated',
+	'needs.improve.raters': '{{n}} students rated',
+	'needs.improve.score_scale':
+		'The score is between −100 and 100. The more students like the proposal, the higher it is.',
+	'needs.improve.comments': 'What other students wrote to you',
+	'needs.check.covered': 'This text is covered: the teacher decides whether to show it',
+	'needs.check.uncover': 'Show',
+	'needs.check.read': 'Read the new versions',
+	'needs.explain.body':
+		'A need is what matters to you in the end. A solution is one way to get there.',
 	'needs.explain.example':
-		"Example: planning a class trip. 'Let's go to the beach' is a solution. 'That everyone can take part' is a need, and there are several ways to answer it.\nWrote a solution? Ask: why does it matter to me?",
+		'Solution: "let us go to the beach".\nNeed: "that everyone can take part".\nHow to check? Ask: can this be reached in several ways? If so, it is a need.\nYou got a solution? Ask: why does it matter to me? The answer is the need.',
 };
 
 export default words;

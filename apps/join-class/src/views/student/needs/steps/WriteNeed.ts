@@ -1,11 +1,12 @@
 import m from 'mithril';
 import {
 	NEEDS_PART,
+	NEEDS_REFUSAL,
 	NEEDS_RAW_NEED_MAX_CHARS,
 	checkRawNeedText,
 	flattenWhitespace,
 } from '@freedi/shared-types';
-import type { ClassNeedsGame, ClassRawNeed } from '@freedi/shared-types';
+import type { ClassNeedsGame, ClassNeedsResponse, ClassRawNeed } from '@freedi/shared-types';
 import '@/styles/needs/write.scss';
 import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
@@ -14,11 +15,12 @@ import { watchMyNeed } from '@/lib/needs/myDocs';
 import type { Mine } from '@/lib/needs/myDocs';
 import { keepDraft, readDraft, sendNeed } from '@/lib/needs/needDraft';
 import { createTextSender } from '@/lib/needs/textSender';
-import type { SendStatus, TextSender } from '@/lib/needs/textSender';
+import type { TextSender } from '@/lib/needs/textSender';
 import { canUndo, noteEdit, undo, undoLogOf } from '@/lib/needs/undoHistory';
 import type { UndoLog } from '@/lib/needs/undoHistory';
 import { NeedsFrame } from '../NeedsFrame';
 import { partMarker } from '../partMarker';
+import { needAdvice, refusedText } from '../refusedText';
 import type { NeedsStepAttrs } from '../stepScreen';
 import { isNativeHistory, undoButton } from '../undoButton';
 
@@ -36,6 +38,8 @@ interface WriteState {
 	text: string | null;
 	log: UndoLog;
 	sender: TextSender;
+	/** How many times this student was told that the text is not a need. */
+	advised: number;
 	mine: Mine<ClassRawNeed>;
 }
 
@@ -90,14 +94,23 @@ function action(state: WriteState, over: boolean): m.Children {
 	);
 }
 
-function problem(status: SendStatus): m.Children {
-	if (status !== 'refused' && status !== 'failed') return null;
+function problem(state: WriteState): m.Children {
+	const { status, refusal } = state.sender;
+	if (status === 'failed') {
+		return m('p.needs-write__problem', { role: 'alert' }, t('needs.write.failed'));
+	}
+	if (!refusal) return null;
+	if (status === 'refused') return refusedText(textOf(state), refusal);
 
-	return m(
-		'p.needs-write__problem',
-		{ role: 'alert' },
-		t(status === 'refused' ? 'needs.write.refused' : 'needs.write.failed'),
-	);
+	return status === 'advised' ? needAdvice(refusal, (need) => type(state, need, false)) : null;
+}
+
+/** Counts the advice, so that after it was given twice the student's own words go in. */
+async function send(state: WriteState, text: string): Promise<ClassNeedsResponse> {
+	const answer = await sendNeed(state.mainId, text, state.advised);
+	if (!answer.ok && answer.reason === NEEDS_REFUSAL.notANeed) state.advised += 1;
+
+	return answer;
 }
 
 export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
@@ -107,9 +120,10 @@ export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
 			mainId,
 			text: readDraft(mainId),
 			log: undoLogOf(),
+			advised: 0,
 			sender: createTextSender({
 				textOf: () => textOf(state),
-				send: (text) => sendNeed(mainId, text),
+				send: (text) => send(state, text),
 				operation: 'needs.sendNeed',
 				mainId,
 			}),
@@ -139,11 +153,11 @@ export const WriteNeed: m.Component<NeedsStepAttrs, WriteState> = {
 					oninput: (event: Event) =>
 						type(state, (event.target as HTMLTextAreaElement).value, isNativeHistory(event)),
 				}),
+				problem(state),
 				m('.needs-write__foot', [
 					m('p.needs-write__hint', { id: HINT_ID }, t('needs.write.hint')),
 					over ? null : undoButton(!canUndo(state.log, textOf(state)), () => stepBack(state)),
 				]),
-				problem(state.sender.status),
 			]),
 		]);
 	},

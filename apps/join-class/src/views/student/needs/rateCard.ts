@@ -3,6 +3,8 @@ import { MISSING_NOTHING, textToModerate } from '@freedi/shared-types';
 import type { ClassNeed, RatingCard } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { RateFaces } from '../c3/RateFaces';
+import { commentPart } from './rateComment';
+import type { CommentAttrs } from './rateComment';
 
 /** One proposal to rate: the text, five faces, and in the first part which need it misses. */
 
@@ -21,6 +23,8 @@ export interface RateCardAttrs {
 	onRate: (value: number) => void;
 	/** Absent when no missing need is asked (the second rating, or after the time). */
 	missing?: MissingAttrs;
+	/** Absent when no comment is asked, as with `missing`. */
+	comment?: CommentAttrs;
 }
 
 export interface MissingAttrs {
@@ -123,6 +127,7 @@ export function rateCard(attrs: RateCardAttrs): m.Vnode {
 				waits && attrs.readShare !== null ? readingLine(attrs.readShare) : null,
 			]),
 			missing && face !== undefined ? missingPart(missing, card.key) : null,
+			attrs.comment && face !== undefined ? commentPart(attrs.comment, card.key) : null,
 		],
 	);
 }

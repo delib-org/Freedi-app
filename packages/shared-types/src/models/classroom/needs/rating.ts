@@ -1,5 +1,11 @@
-import { DEFAULT_MIN_RATINGS, DEFAULT_MIN_RATINGS_SHARE, DEFAULT_RATE_BATCH } from './gamePlan';
+import {
+	DEFAULT_MIN_RATINGS,
+	DEFAULT_MIN_RATINGS_SHARE,
+	DEFAULT_RATE_BATCH,
+	NEEDS_PART,
+} from './gamePlan';
 import type { GameRules } from './gamePlan';
+import type { ClassNeedsGame } from './needsGameModel';
 import { shuffled } from './seating';
 import type { Rng } from './seating';
 
@@ -19,10 +25,27 @@ export const MISSING_NOTHING = 'none';
 export const MARKS_MIN_RATERS = 3;
 /** A need is named to the group only when at least this many marked it: one mark points at one student. */
 export const MARKS_MIN_SAME = 2;
+/** The longest comment on a classmate's proposal. */
+export const RATING_COMMENT_MAX_CHARS = 120;
 /** A student who gave at least this many proposals one and the same face is counted for the teacher. */
 export const SAME_FACE_MIN_RATINGS = 5;
 /** The two times the class rates: before the groups improve, and after. */
 export const RATING_ROUND = { first: 1, again: 2 } as const;
+
+/**
+ * The round the class is in: the first until the groups improve, the second from then on. By the
+ * place in the step and not by the part's key: the teacher's check comes before both rounds.
+ */
+export function ratingRoundOf({
+	plan,
+	stepIndex,
+	partIndex,
+}: Pick<ClassNeedsGame, 'plan' | 'stepIndex' | 'partIndex'>): number {
+	const parts = plan.steps[stepIndex]?.parts ?? [];
+	const improve = parts.findIndex(({ key }) => key === NEEDS_PART.improve);
+
+	return improve >= 0 && partIndex >= improve ? RATING_ROUND.again : RATING_ROUND.first;
+}
 
 export function isRatingFace(value: unknown): value is number {
 	return typeof value === 'number' && RATING_FACES.includes(value);

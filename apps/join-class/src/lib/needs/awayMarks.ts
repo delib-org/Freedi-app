@@ -5,12 +5,15 @@ import { collection, db, query, where } from '../firebase';
 import type { Unsubscribe } from '../firebase';
 import { CLASS_LISTENER_KINDS, resilientOnSnapshot } from '../resilientListeners';
 
-/** Which phones are away from the game, live, for the teacher's private page only. */
+/** Which phones are away from the game, live, for the teacher's board and private page. */
 
 /** `null` until they are read. */
 export const awayMarks: { all: ClassAwayMark[] | null } = { all: null };
 
+let watcher = 0;
+
 export function watchAwayMarks(mainId: string): Unsubscribe {
+	const mine = ++watcher;
 	awayMarks.all = null;
 	const stop = resilientOnSnapshot(
 		CLASS_LISTENER_KINDS.awayMarks,
@@ -23,6 +26,7 @@ export function watchAwayMarks(mainId: string): Unsubscribe {
 
 	return () => {
 		stop();
-		awayMarks.all = null;
+		// Another screen may watch by now: its list is not this one's to empty.
+		if (mine === watcher) awayMarks.all = null;
 	};
 }

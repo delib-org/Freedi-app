@@ -98,6 +98,12 @@ export interface ClassMarks {
 	pending: boolean;
 	/** Most marked first; a need nobody marked is not listed. */
 	rows: MarkRow[];
+	/** Students who rated it; null in a game counted before this was kept. */
+	raters: number | null;
+	/** -1..1, as on the podium; null when too few rated it. */
+	score: number | null;
+	/** What classmates wrote would make it better, without names. */
+	comments: readonly string[];
 }
 
 /**
@@ -113,14 +119,16 @@ export function classMarks(
 	if (!isFresh) {
 		const isOut = isOutOfRating(proposal, game.plan?.rules.teacherCheck);
 
-		return isOut ? null : { pending: true, rows: [] };
+		return isOut ? null : { pending: true, rows: [], raters: null, score: null, comments: [] };
 	}
 	const rows = game.needs
 		.map((need) => ({ need, students: marks.counts[need.needId] ?? 0 }))
 		.filter(({ students }) => students > 0)
 		.sort((a, b) => b.students - a.students);
 
-	return { pending: false, rows };
+	const { raters = null, score = null, comments = [] } = marks;
+
+	return { pending: false, rows, raters, score, comments };
 }
 
 /** In the improve part: the group sent another text than the one the class marked. */

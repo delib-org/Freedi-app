@@ -63,7 +63,7 @@ describe('the plan with investigation questions', () => {
 	it('is byte for byte the plan without questions when there are no rounds', () => {
 		const today = JSON.stringify(buildNeedsPlan(snapshot()));
 		expect(createHash('sha256').update(today).digest('hex')).toBe(
-			'c8d2e2f973cb06bcdaceaca668c77cf705f763f40f336144a14c2c908e7c6eb0',
+			'd87978b41a952e47e6807600125ee630eef368ae06a5980b8bdaec8bac03e6dc',
 		);
 		for (const settings of [
 			{ questionRounds: 0 },

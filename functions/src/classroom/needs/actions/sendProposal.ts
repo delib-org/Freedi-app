@@ -10,11 +10,14 @@ import { checkLanguage } from '../../../fn_profanityChecker';
 import { logError } from '../../../utils/errorHandling';
 import { writeLanguageFlag } from '../../languageFlags';
 import { needsGameRef } from '../engine/gameRef';
-import { LANGUAGE_DEADLINE_MS, verdictOf } from '../language';
+import { blockedBy, checkBoth, defaultGate, isOffensive } from '../gate';
+import type { TextGate } from '../ai/textGate';
+import { LANGUAGE_DEADLINE_MS } from '../language';
 import type { LanguageCheck } from '../language';
 import { checkBody } from '../proposals/checkBody';
 import { enterSent } from '../proposals/entry';
 import { coverageOfSent, proposalRef, writeSent } from '../proposals/proposalStore';
+import { teacherChecks } from '../proposals/teacherCheck';
 import { proposalFormOf } from '../seams/resolve';
 import { readGame } from '../seats/seatStore';
 import { gameOfMember, isTeacherReading, whyNotWriting } from './groupAtWork';
@@ -72,6 +75,7 @@ export async function sendProposal(
 	press: GroupPress,
 	raw: unknown,
 	check: LanguageCheck = checkLanguage,
+	gate: TextGate = defaultGate,
 ): Promise<ClassNeedsResponse | ClassNeedsSendOk> {
 	const { mainId, tableId, uid, now } = press;
 	const game = await gameOfMember(firestore, press);
@@ -83,8 +87,14 @@ export async function sendProposal(
 	const { body } = parsed;
 
 	const text = form.textToModerate(body);
-	const verdict = await verdictOf(check, text, LANGUAGE_DEADLINE_MS);
-	if (verdict === 'offensive') {
+	// Only words can be a joke: amounts are not.
+	const isGated = teacherChecks(game) && body.form === 'text';
+	const checked = await checkBoth(
+		{ language: check, gate: isGated ? gate : undefined },
+		{ kind: 'proposal', question: game.question, text },
+		LANGUAGE_DEADLINE_MS,
+	);
+	if (isOffensive(checked)) {
 		await writeLanguageFlag(firestore, {
 			mainId,
 			uid,
@@ -93,9 +103,9 @@ export async function sendProposal(
 			maxLength: form.maxChars,
 			now: now(),
 		});
-
-		return { ok: false, reason: NEEDS_REFUSAL.language };
 	}
+	const blocked = blockedBy(checked);
+	if (blocked) return blocked;
 	const response = await firestore.runTransaction(async (tx): Promise<ClassNeedsResponse> => {
 		const [latest, snap] = await Promise.all([
 			readGame(tx, firestore, mainId),
@@ -112,7 +122,7 @@ export async function sendProposal(
 			tableId,
 			body,
 			sentBy: uid,
-			unchecked: verdict === 'unchecked',
+			unchecked: checked.language === 'unchecked',
 			now: now(),
 		});
 

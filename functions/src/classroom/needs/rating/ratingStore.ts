@@ -4,7 +4,9 @@ import {
 	CLASS_NEEDS_RATING_POOL_DOC,
 	CLASS_NEEDS_SERVER_SUBCOLLECTION,
 	CLASS_PROPOSAL_RATINGS_COLLECTION,
+	Collections,
 	needsStudentDocId,
+	studentCountOf,
 } from '@freedi/shared-types';
 import type {
 	ClassProposalRatings,
@@ -12,6 +14,7 @@ import type {
 	ClassRatingPool,
 	ClassTable,
 	RatingPoolEntry,
+	Statement,
 	StudentRatings,
 } from '@freedi/shared-types';
 import { withoutRetired } from '../../studentName';
@@ -107,4 +110,17 @@ export function ratedCounts(docs: readonly ClassProposalRatings[]): Record<strin
 	}
 
 	return counts;
+}
+
+/** Students in the game: the lesson's own count, and never fewer than are seated. */
+export async function studentsIn(
+	firestore: Firestore,
+	mainId: string,
+	seated: number,
+): Promise<number> {
+	const lesson = (await firestore.collection(Collections.statements).doc(mainId).get()).data() as
+		| Statement
+		| undefined;
+
+	return Math.max(seated, lesson ? (studentCountOf(lesson) ?? 0) : 0);
 }

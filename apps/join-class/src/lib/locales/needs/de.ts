@@ -78,8 +78,6 @@ const words: Record<string, string> = {
 	'needs.write.sending': 'Wird gesendet…',
 	'needs.write.sent': 'Gesendet. Wir warten auf die Bedürfnisse der Klasse',
 	'needs.write.retrying': 'Dein Satz ist auf dem Handy gespeichert. Wir senden ihn noch einmal',
-	'needs.write.refused':
-		'Nicht gesendet: Einige Wörter könnten verletzen. Schreib das Bedürfnis mit anderen Worten.',
 	'needs.write.failed': 'Nicht gesendet. Versuch es noch einmal',
 	'needs.undo': 'Rückgängig',
 	'needs.preparing.title': 'Die Bedürfnisse der Klasse werden vorbereitet',
@@ -116,8 +114,6 @@ const words: Record<string, string> = {
 	'needs.ours.sent_more': 'Gesendet. Ihr könnt ihn noch verbessern',
 	'needs.ours.sent': 'Der Vorschlag ist gesendet',
 	'needs.ours.retrying': 'Der Vorschlag ist auf dem Handy gespeichert. Wir senden erneut',
-	'needs.ours.refused':
-		'Nicht gesendet: Hier stehen Wörter, die verletzen können. Schreibt den Vorschlag mit anderen Worten.',
 	'needs.compare.letters': 'A|B|C',
 	'needs.compare.lead':
 		'Zieht einen Vorschlag zu dem Bedürfnis, das er am besten erfüllt. Ihr könnt auch erst den Vorschlag und dann das Bedürfnis antippen. Ein Vorschlag kann mehrere Bedürfnisse erfüllen.',
@@ -236,15 +232,51 @@ const words: Record<string, string> = {
 	'needs.check.meanwhile': 'Inzwischen: Welches Bedürfnis erfüllt euer Vorschlag noch nicht?',
 	'needs.check.returned': 'Euer Vorschlag kam zurück. Bessert ihn aus und sendet ihn noch einmal',
 	'needs.check.new_waits':
-		'Die neue Fassung ist bei der Lehrkraft. Die Klasse bewertet solange die vorige',
-	'needs.refusal.too_late': 'Die Bewertung endet gleich. Die vorige Fassung bleibt',
+		'Die neue Fassung ist bei der Lehrkraft. Bewertet wird nur, was sie freigibt',
+	'needs.check.old_stays': 'Die Klasse bewertet eure vorige Fassung',
+	'needs.refusal.too_late': 'Die Bewertung läuft schon. Die vorige Fassung bleibt',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Zurück zur Arbeit',
 	'needs.explain.title': 'Bedürfnis oder Lösung?',
+	'needs.away.board': 'Gerade nicht im Spiel:',
+	'needs.away.back':
+		'Du hast das Spiel verlassen, und dein Name stand an der Tafel. Schön, dass du zurück bist!',
+	'needs.away.ok': 'Verstanden',
+	'needs.away.rule':
+		'Achtung: Wer das Spiel mittendrin verlässt, dessen Name erscheint an der Tafel der Klasse.',
+	'needs.blocked.language': 'Nicht gesendet: Hier sind verletzende Wörter',
+	'needs.blocked.joke': 'Nicht gesendet: Das sieht nach einem Witz aus',
+	'needs.blocked.how':
+		'Ändere die rot markierten Wörter und sende noch einmal. Niemand sonst hat das gesehen.',
+	'needs.blocked.how_all':
+		'Schreib es mit anderen Worten und sende noch einmal. Niemand sonst hat das gesehen.',
+	'needs.advice.solution_title': 'Das ist eine Lösung, noch kein Bedürfnis',
+	'needs.advice.solution_how':
+		'Du hast einen Weg beschrieben. Frag dich: Warum ist mir das wichtig? Die Antwort ist das Bedürfnis.',
+	'needs.advice.unclear_title': 'Das Bedürfnis ist noch nicht klar',
+	'needs.advice.unclear_how':
+		'Schreib, was dir wichtig ist oder was dich heute stört. Zum Beispiel: "einen ruhigen Ort haben".',
+	'needs.advice.maybe': 'Vielleicht meintest du:',
+	'needs.advice.take': 'Dieses Bedürfnis nehmen',
+	'needs.advice.again': 'Du kannst es auch mit eigenen Worten ändern und noch einmal senden.',
+	'needs.comment.ask': 'Was würde diesen Vorschlag besser machen?',
+	'needs.comment.hint': 'Freiwillig. Ein Satz, der der Gruppe hilft',
+	'needs.comment.send': 'Kommentar senden',
+	'needs.comment.sent': 'Kommentar gesendet. Die Gruppe liest ihn ohne deinen Namen',
+	'needs.comment.failed': 'Der Kommentar wurde nicht gesendet. Versuch es noch einmal',
+	'needs.improve.score_title': 'Die Punktzahl eures Vorschlags',
+	'needs.improve.score_few': 'Noch keine Punktzahl: Zu wenige haben bewertet',
+	'needs.improve.raters': '{{n}} haben bewertet',
+	'needs.improve.score_scale':
+		'Die Punktzahl liegt zwischen −100 und 100. Je mehr der Vorschlag gefällt, desto höher ist sie.',
+	'needs.improve.comments': 'Was andere euch geschrieben haben',
+	'needs.check.covered': 'Text verdeckt: Die Lehrkraft entscheidet, ob er gezeigt wird',
+	'needs.check.uncover': 'Zeigen',
+	'needs.check.read': 'Neue Fassungen lesen',
 	'needs.explain.body':
-		'Ein Bedürfnis ist das, was dir wichtig ist. Eine Lösung ist ein Weg dahin.',
+		'Ein Bedürfnis ist, was euch am Ende wichtig ist. Eine Lösung ist ein Weg dorthin.',
 	'needs.explain.example':
-		'Beispiel: Ihr plant einen Klassenausflug. „Wir fahren ans Meer“ ist eine Lösung. „Alle können mitmachen“ ist ein Bedürfnis, und man kann es auf mehrere Arten erfüllen.\nHast du eine Lösung geschrieben? Frag dich: Warum ist mir das wichtig?',
+		'Lösung: "ans Meer fahren".\nBedürfnis: "dass alle mitmachen können".\nWie prüft man das? Fragt: Geht das auf mehrere Arten? Wenn ja, ist es ein Bedürfnis.\nEs ist eine Lösung geworden? Fragt: Warum ist mir das wichtig? Die Antwort ist das Bedürfnis.',
 };
 
 export default words;

@@ -132,6 +132,8 @@ describe('needs plan (kind A, defaults)', () => {
 				['dealing', 0, 'work'],
 				['rate', 150, ''],
 				['improve', 120, ''],
+				['gather', 0, 'work'],
+				['teacherRead', 0, 'teacher'],
 				['rateAgain', 150, ''],
 			],
 			[
@@ -210,7 +212,7 @@ describe('needs plan (kind A, defaults)', () => {
 		);
 		expect(custom.steps[1].parts[0].seconds).toBe(400);
 		expect(custom.steps[1].teacherNote).toBe('תנו לצפות');
-		expect(custom.steps[7].parts.map((p) => p.seconds)).toEqual([0, 0, 0, 200, 120, 100]);
+		expect(custom.steps[7].parts.map((p) => p.seconds)).toEqual([0, 0, 0, 200, 120, 0, 0, 100]);
 		expect(custom.steps[6].parts[1].seconds).toBe(600);
 		expect(custom.steps[2].parts[0].seconds).toBe(NEEDS_DEFAULT_SECONDS.side);
 		expect('teacherNote' in custom.steps[2]).toBe(false);
@@ -241,7 +243,7 @@ describe('needs plan (kind A, defaults)', () => {
 			}),
 		);
 		expect(old.steps[6].parts[1].seconds).toBe(500);
-		expect(old.steps[7].parts.map((p) => p.seconds)).toEqual([0, 0, 0, 150, 120, 150]);
+		expect(old.steps[7].parts.map((p) => p.seconds)).toEqual([0, 0, 0, 150, 120, 0, 0, 150]);
 		expect(old.steps[8].parts[1].seconds).toBe(200);
 	});
 

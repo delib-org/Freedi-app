@@ -14,14 +14,15 @@ import { isInPlay, readProposals } from '../proposals/proposalStore';
 import { teacherChecks } from '../proposals/teacherCheck';
 import { dealRatingSets } from '../rating/handOut';
 import { buildMarks } from '../rating/marks';
+import { roundOf } from '../rating/rateState';
 import { freezesNeeds, needsClassNeeds } from './needsPick';
 import { GAVE_UP } from './stepHandler';
 import type { StepContext, StepHandler, WorkOutcome } from './stepHandler';
 
 /**
  * Step 8 of a game that rates (IA needs-consensus): each student gives faces to proposals of
- * other groups, the groups improve theirs with what the class marked as missing, and the class
- * rates again. Leaving step 7 may not have run its close, so nothing here counts on it.
+ * other groups, the groups improve theirs with what the class marked as missing, the class
+ * stops while the teacher reads the new texts, and rates again texts that no longer change. Leaving step 7 may not have run its close, so nothing here counts on it.
  */
 
 /**
@@ -70,7 +71,9 @@ export const rate: StepHandler = {
 
 	// `teacherRead` has no work: it waits for the teacher's press alone.
 	async work(ctx, partKey) {
-		if (partKey === NEEDS_PART.gather) return collect(ctx, true);
+		if (partKey === NEEDS_PART.gather) {
+			return collect(ctx, roundOf(ctx.game) === RATING_ROUND.first);
+		}
 		if (partKey === NEEDS_PART.dealing) {
 			if (!gathers(ctx.game)) await collect(ctx, true);
 
@@ -78,8 +81,8 @@ export const rate: StepHandler = {
 		}
 		if (partKey === NEEDS_PART.improve) return buildMarks(ctx.firestore, ctx.game, ctx.now);
 		if (partKey === NEEDS_PART.rateAgain) {
+			// What the teacher let through at the stop before it; nothing is collected from here on.
 			// A class with too little to rate goes on with what it has: the clock is running.
-			await collect(ctx, false);
 			await handOut(ctx, RATING_ROUND.again);
 		}
 
