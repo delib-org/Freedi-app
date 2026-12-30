@@ -245,6 +245,8 @@ export interface ClassResolveSeatClaimRequest {
 	 * 'not-now' while a mix or a deal runs (the client tries again) and 'no-match'.
 	 */
 	heldUid?: string;
+	/** Needs game, with `heldUid`: the name on the request as she saw it. Renamed since: 'no-match'. */
+	claimName?: string;
 }
 export interface ClassResolveSeatClaimResponse {
 	status: Exclude<ClassSeatClaimStatus, 'pending'>;

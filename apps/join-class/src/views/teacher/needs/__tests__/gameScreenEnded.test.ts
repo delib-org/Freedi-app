@@ -20,6 +20,10 @@ vi.mock('@/lib/needs/groupProposals', async (load) => ({
 	...(await load<typeof import('@/lib/needs/groupProposals')>()),
 	watchGroupProposals: () => vi.fn(),
 }));
+vi.mock('@/lib/classroom/seatClaims', async (load) => ({
+	...(await load<typeof import('@/lib/classroom/seatClaims')>()),
+	watchSeatClaims: () => vi.fn(),
+}));
 vi.mock('../NavBar', () => ({ NavBar: { view: () => null } }));
 
 import { classState } from '@/lib/classroom/classState';

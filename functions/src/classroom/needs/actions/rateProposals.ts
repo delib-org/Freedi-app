@@ -6,7 +6,6 @@ import {
 	MISSING_NOTHING,
 	NEEDS_PART,
 	NEEDS_REFUSAL,
-	Role,
 	isRatingFace,
 	rateBatchOf,
 } from '@freedi/shared-types';
@@ -21,6 +20,7 @@ import type {
 } from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { isActiveStudent } from '../../studentName';
 import { needsGameRef } from '../engine/gameRef';
 import { partAt } from '../engine/partAt';
 import { handRatingSet } from '../rating/handOut';
@@ -58,7 +58,7 @@ export async function askRatingSet(
 		subscriptionRef(firestore, mainId, uid).get(),
 	]);
 	const sub = subSnap.data() as StatementSubscription | undefined;
-	if (sub?.role !== Role.member) {
+	if (!sub || !isActiveStudent(sub)) {
 		throw new ClassroomError('permission-denied', 'Join the lesson first');
 	}
 	const refusal = whyNotRating(game);
@@ -126,6 +126,15 @@ async function changeOwn(
 	});
 }
 
+/** A phone whose student went on elsewhere rates nothing more. */
+async function refuseRetired(firestore: Firestore, { mainId, uid }: RatingPress): Promise<void> {
+	const snap = await subscriptionRef(firestore, mainId, uid).get();
+	const sub = snap.data() as StatementSubscription | undefined;
+	if (typeof sub?.seatMovedAt === 'number') {
+		throw new ClassroomError('permission-denied', 'Join the lesson first');
+	}
+}
+
 function requireKey(key: unknown): string {
 	// A key becomes a field name: nothing but what the server itself makes.
 	if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(key)) {
@@ -143,6 +152,7 @@ export async function rateProposal(
 	value: unknown,
 ): Promise<ClassNeedsResponse> {
 	const key = requireKey(rawKey);
+	await refuseRetired(firestore, press);
 	if (!isRatingFace(value)) throw new ClassroomError('invalid-argument', 'value is not a face');
 	const game = await gameOf(firestore, press.mainId);
 	const refusal = whyNotRating(game);
@@ -166,6 +176,7 @@ export async function markMissing(
 	needId: unknown,
 ): Promise<ClassNeedsResponse> {
 	const key = requireKey(rawKey);
+	await refuseRetired(firestore, press);
 	const game = await gameOf(firestore, press.mainId);
 	const isKnown = needId === MISSING_NOTHING || game.needs.some((need) => need.needId === needId);
 	if (typeof needId !== 'string' || !isKnown) {

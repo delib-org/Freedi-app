@@ -42,6 +42,7 @@ class OpenWorld extends NeedsWorld {
 			userId: uid,
 			statementId: MAIN,
 			role: Role.member,
+			user: { uid, displayName: `Student ${uid}` },
 		});
 		if (side === undefined) return;
 		this.fake.seed(`classSides/${classSideId(MAIN, uid)}`, {

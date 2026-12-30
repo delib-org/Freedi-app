@@ -6,7 +6,6 @@ import {
 	NEEDS_RAW_NEED_MAX_CHARS,
 	NEEDS_REFUSAL,
 	NEEDS_STATE,
-	Role,
 	checkRawNeedText,
 } from '@freedi/shared-types';
 import type {
@@ -18,6 +17,7 @@ import type {
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { isActiveStudent } from '../../studentName';
 import { writeLanguageFlag } from '../../languageFlags';
 import { needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
@@ -46,6 +46,29 @@ function checkTimeOf(game: ClassNeedsGame, now: number): number | null {
 	return left > 0 ? left : null;
 }
 
+/** The seat is read again with the write: a return during the language check leaves no orphan. */
+async function keepNeed(
+	firestore: Firestore,
+	sentence: { mainId: string; uid: string; text: string; sentAt: number },
+	isUnchecked: boolean,
+): Promise<void> {
+	const { mainId, uid, sentAt } = sentence;
+	await firestore.runTransaction(async (tx) => {
+		const snap = await tx.get(subscriptionRef(firestore, mainId, uid));
+		const sub = snap.data() as StatementSubscription | undefined;
+		if (!sub || !isActiveStudent(sub)) {
+			throw new ClassroomError('permission-denied', 'Join the lesson first');
+		}
+		const need: Omit<ClassRawNeed, 'uncheckedAt'> = { ...sentence, tableId: sub.tableId ?? '' };
+		// Merged: a sentence rewritten after the mix stays with the class need it joined.
+		tx.set(
+			rawNeedRef(firestore, mainId, uid),
+			{ ...need, uncheckedAt: isUnchecked ? sentAt : FieldValue.delete() },
+			{ merge: true },
+		);
+	});
+}
+
 export async function sendNeed(
 	firestore: Firestore,
 	{ mainId, uid, now }: { mainId: string; uid: string; now: () => number },
@@ -65,7 +88,7 @@ export async function sendNeed(
 	const game = gameSnap.data() as ClassNeedsGame | undefined;
 	const sub = subSnap.data() as StatementSubscription | undefined;
 	if (!game) throw new ClassroomError('not-found', 'Game not found');
-	if (sub?.role !== Role.member) {
+	if (!sub || !isActiveStudent(sub)) {
 		throw new ClassroomError('permission-denied', 'Join the lesson first');
 	}
 	if (!isLive(game)) return { ok: false, reason: NEEDS_REFUSAL.notLive };
@@ -86,18 +109,7 @@ export async function sendNeed(
 
 		return { ok: false, reason: NEEDS_REFUSAL.language };
 	}
-	const need: Omit<ClassRawNeed, 'uncheckedAt'> = {
-		mainId,
-		uid,
-		tableId: sub.tableId ?? '',
-		text: text.text,
-		sentAt,
-	};
-	// Merged: a sentence rewritten after the mix stays with the class need it joined.
-	await rawNeedRef(firestore, mainId, uid).set(
-		{ ...need, uncheckedAt: verdict === 'unchecked' ? sentAt : FieldValue.delete() },
-		{ merge: true },
-	);
+	await keepNeed(firestore, { mainId, uid, text: text.text, sentAt }, verdict === 'unchecked');
 
 	return { ok: true, seq: game.seq };
 }

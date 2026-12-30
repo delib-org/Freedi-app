@@ -20,9 +20,11 @@ import { isLive } from '../engine/live';
 import { cleanRanked } from '../pick/needChoices';
 import { mixKeyOf } from '../seams/resolve';
 import type { LateInput } from '../seams/types';
+import { withdrawReturnRequest } from '../../registration/seatClaims';
+import { nameKeyOf } from '../../studentName';
+import { paceOfLatecomers } from '../seats/latePace';
 import { seatOne } from '../seats/seatPlan';
 import { readSeats, readStudents, writeSeats } from '../seats/seatStore';
-import { keepingPace } from './moveStudent';
 
 /**
  * A student who comes after the class was divided: keeps their answer to what the groups are
@@ -54,6 +56,9 @@ export async function lateJoin(
 			return { ok: true, seq: game.seq };
 		}
 		if (!isLive(game)) return { ok: false, reason: NEEDS_REFUSAL.notLive };
+		if (nameKeyOf(sub) === '') return { ok: false, reason: NEEDS_REFUSAL.noName };
+		// A phone whose seat moved to another is not seated again by itself.
+		if (typeof sub.seatMovedAt === 'number') return { ok: false, reason: NEEDS_REFUSAL.notNow };
 		if (!seatsLatecomers(game)) return { ok: false, reason: NEEDS_REFUSAL.notNow };
 
 		const mixKey = mixKeyOf(game);
@@ -85,12 +90,7 @@ export async function lateJoin(
 			);
 		}
 		if (answer) mixKey.storeLate(tx, firestore, { mainId, uid, now }, answer);
-		const seated = next.tables.map((table) => {
-			const before = tables.find(({ tableId }) => tableId === table.tableId);
-
-			return before && table !== before ? keepingPace(game, before, table, uid, now) : table;
-		});
-		writeSeats(tx, firestore, seats, seated, now);
+		writeSeats(tx, firestore, seats, paceOfLatecomers(game, tables, next.tables, now), now);
 		tx.update(subRef, {
 			tableId: next.tableId,
 			joinedStepKey: game.plan.steps[game.stepIndex].key,
@@ -103,6 +103,8 @@ export async function lateJoin(
 	if (response.ok) {
 		await dealToNewcomer(firestore, mainId, uid, now);
 		await seatAtRating(firestore, mainId, uid, now);
+		// "No, I just came in": a request to return would only wait on the teacher's bar.
+		await withdrawReturnRequest(firestore, uid, mainId);
 	}
 
 	return response;

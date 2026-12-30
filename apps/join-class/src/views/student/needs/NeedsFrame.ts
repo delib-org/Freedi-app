@@ -16,6 +16,7 @@ import { challengeOf, progressOf, stepAt, stepNameKey } from '@/lib/needs/gameSt
 import { hasInfo, isInfoOpen, openInfo } from '@/lib/needs/infoLayer';
 import { getCustomDisplayName, getMainStatement } from '@/lib/store';
 import { InfoLayer } from './InfoLayer';
+import { MyName } from './myName';
 
 /**
  * The phone frame of a needs game: step name and "step n of 9" in small, the question the class
@@ -57,7 +58,7 @@ function badge(game: ClassNeedsGame | null): m.Children {
 		game && group && showsGroupNumber(game) ? ` · ${t('table.number', { n: group.n })}` : '';
 
 	return m('.needs-badge', { 'data-testid': 'needs-badge' }, [
-		name ? m('span.needs-badge__name', { dir: 'auto' }, name) : null,
+		name ? m(MyName, { game, name }) : null,
 		group ? m('span.needs-badge__group', `${groupName(group.nameIndex)}${place}`) : null,
 	]);
 }

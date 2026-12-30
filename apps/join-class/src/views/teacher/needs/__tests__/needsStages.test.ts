@@ -227,7 +227,10 @@ describe('the needs on the teacher’s screen', () => {
 		flagState.flags = [flag('need', 'refused words'), flag('proposal', 'refused plan')];
 		game = gameAt(5, 1, { needs, needsState: 'proposed', needsVersion: 1 });
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
-		const sections = [...mounted.root.querySelectorAll('section')].map((el) => el.textContent);
+		// Who is in comes first (textsPeople.ts); the rest is what they wrote.
+		const sections = [
+			...mounted.root.querySelectorAll('section:not([data-testid="texts-people"])'),
+		].map((el) => el.textContent);
 		expect(sections[0]).toMatch(/1\. Rest.*danato rest.*omertime to rest/);
 		expect(sections[2]).toContain('pizza');
 		expect(sections[3]).toContain('refused words');

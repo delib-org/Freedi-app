@@ -31,6 +31,12 @@ export type ClassroomErrorReason =
 	| 'name-taken'
 	/** classSaveName: the student has a name and nobody asked for a new one. */
 	| 'name-already-set'
+	/** Needs game: the name or the seat cannot change now (lesson paused or ended). */
+	| 'not-live'
+	/** Needs game: a mix or a deal runs; the client tries again. */
+	| 'not-now'
+	/** Needs game: nobody in the game to move from or to. */
+	| 'no-match'
 	| 'vote-paused'
 	/** The vote's proposals cannot change once a vote is cast. */
 	| 'votes-cast'
