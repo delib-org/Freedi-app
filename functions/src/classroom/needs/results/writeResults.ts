@@ -130,6 +130,10 @@ export async function writeResults(
 	}
 }
 
+/** The first count of a game that rates: no place is open yet. Counting again closes nothing. */
+const closedPodium = (game: ClassNeedsGame, now: number): Pick<ClassNeedsGame, 'podium'> =>
+	usesRating(game.plan) && !game.results ? { podium: { shown: 0, at: now } } : {};
+
 async function countAndWrite(
 	firestore: Firestore,
 	game: ClassNeedsGame,
@@ -142,7 +146,7 @@ async function countAndWrite(
 	);
 	await changeGame(firestore, game.mainId, now, (latest) =>
 		partAt(latest).step.type === 'results' && latest.needsVersion === game.needsVersion
-			? { change: { results } }
+			? { change: { results, ...closedPodium(latest, now) } }
 			: { refusal: 'moved' },
 	);
 }

@@ -40,7 +40,8 @@ function remember(on: boolean): void {
 	}
 }
 
-function audio(): AudioContext | null {
+/** The page's one audio context, or null where there is none. */
+export function audio(): AudioContext | null {
 	if (typeof window === 'undefined') return null;
 	try {
 		const Ctor =

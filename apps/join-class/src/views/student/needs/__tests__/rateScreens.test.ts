@@ -384,8 +384,8 @@ describe('the results of a game that rated', () => {
 		needsVersion: 1,
 		...change,
 	});
-	const shown = (found: Record<string, unknown>): void => {
-		show(RESULTS_STEP, 1, { results: found } as unknown as Partial<ClassNeedsGame>);
+	const shown = (found: Record<string, unknown>, podium?: ClassNeedsGame['podium']): void => {
+		show(RESULTS_STEP, 1, { results: found, podium } as unknown as Partial<ClassNeedsGame>);
 		mounted = mountSmoke(() => m(Results, { main, game }));
 	};
 
@@ -407,6 +407,21 @@ describe('the results of a game that rated', () => {
 		expect(find('result-praise')).toBeNull();
 		expect(find('result-talk')?.textContent).toContain(t('needs.results.talk_agree'));
 		expect(find('result-place')).toBeNull();
+	});
+
+	it('a phone does not tell the winner before the board, and tells a group its place', () => {
+		const won = results('winner', {
+			winnerIds: ['main1--2'],
+			winners: [{ tableId: 'main1--2', body: textBody('Their plan') }],
+		});
+		shown(won, { shown: 0, at: 0 });
+		expect(find('result-opening')?.textContent).toContain(t('needs.podium.look'));
+		expect(find('result-our-place')).toBeNull();
+		expect(mounted!.root.textContent).not.toMatch(/Their plan|\+42|\+35/);
+		mounted!.unmount();
+		shown(won, { shown: 1, at: 0 });
+		expect(find('result-our-place')?.textContent).toContain(t('needs.podium.your_turn'));
+		expect(mounted!.root.textContent).not.toContain('Their plan');
 	});
 
 	it('says who sits in my group, and nobody of another group', () => {

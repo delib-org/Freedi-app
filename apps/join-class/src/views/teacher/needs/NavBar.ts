@@ -2,8 +2,10 @@ import m from 'mithril';
 import { opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame, LessonStatus } from '@freedi/shared-types';
 import { UpdateLine } from '@/components/UpdateLine';
+import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, stepAt, stepNameKey } from '@/lib/needs/gameState';
+import { revealOf } from '@/lib/needs/podiumReveal';
 import { primaryOf, skipToResultsOf } from '@/lib/needs/teacherMoves';
 import { changeLessonStatus } from '../consoleActions';
 import { gamesBack } from '../consoleBack';
@@ -12,7 +14,15 @@ import { ClockControls } from './ClockControls';
 import { MoreMenu, askToEnd } from './MoreMenu';
 import { ReturnRows } from './returnRows';
 import { StepPeek, circleId, openPeek, togglePeek } from './StepPeek';
-import { goToStep, isMoving, moveRefusal, moveRefusalReason, pressPrimary } from './gameActions';
+import {
+	goToStep,
+	isChangingGroups,
+	isMoving,
+	moveRefusal,
+	moveRefusalReason,
+	pressPrimary,
+	revealPlace,
+} from './gameActions';
 import { statusText } from './statusLine';
 import type { ClassCounts } from './statusLine';
 
@@ -87,6 +97,17 @@ function primary({ game, status }: NavBarAttrs): m.Vnode {
 	const skipTo = skipToResultsOf(game, moveRefusalReason(game));
 	if (skipTo !== null) {
 		return primaryButton(t('needs.bar.to_results'), () => void goToStep(game, skipTo));
+	}
+	const { rolling, next: place } = revealOf(game, serverNow());
+	const opens = rolling ?? place;
+	if (opens) {
+		const wait = rolling !== null || isChangingGroups();
+
+		return primaryButton(
+			t('needs.bar.reveal', { n: opens.place }),
+			() => void revealPlace(game),
+			wait,
+		);
 	}
 	const { move, labelKey, waits } = primaryOf(game);
 	const next = game.plan.steps[game.stepIndex + 1];

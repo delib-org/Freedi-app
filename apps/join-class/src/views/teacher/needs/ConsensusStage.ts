@@ -5,9 +5,12 @@ import '@/styles/needs/class-results.scss';
 import '@/styles/needs/class-consensus.scss';
 import { podium } from '@/components/needs/Podium';
 import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBlock';
+import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
-import { consensusView, podiumOf, scoreText } from '@/lib/needs/consensusView';
+import { consensusView, scoreText } from '@/lib/needs/consensusView';
 import type { ConsensusView, PodiumStep, ScoredProposal } from '@/lib/needs/consensusView';
+import { revealOf } from '@/lib/needs/podiumReveal';
+import type { PodiumReveal } from '@/lib/needs/podiumReveal';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
 import { membersLine } from './groupMembers';
@@ -47,10 +50,38 @@ function placeCard(proposal: ScoredProposal, place: number): m.Vnode {
 	);
 }
 
-function outcomeSection({ outcome }: ConsensusView, steps: readonly PodiumStep[]): m.Vnode {
+/** What the class looks at while the places open: the question, the drums, or who talks now. */
+function revealLine({ rolling, current }: PodiumReveal): string {
+	if (rolling) return t('needs.podium.rolling', { n: rolling.place });
+	if (!current) return t('needs.podium.ready');
+	const group = current.proposals.map((proposal) => proposal.group).join(', ');
+
+	return t('needs.podium.explain', { group });
+}
+
+/** Pieces of confetti over the first place. */
+const CONFETTI = Array.from({ length: 40 }, (_, i) => i);
+
+function outcomeSection({ outcome }: ConsensusView, reveal: PodiumReveal, opens: boolean): m.Vnode {
+	const { steps, done } = reveal;
+
 	return m('section.needs-agreed', { 'data-testid': 'stage-outcome', 'data-outcome': outcome }, [
-		m('h2.needs-agreed__title', t(OUTCOME_TITLE[outcome])),
-		podium(steps, placeCard),
+		m('h2.needs-agreed__title', t(done ? OUTCOME_TITLE[outcome] : 'needs.podium.title')),
+		done
+			? null
+			: m(
+					'p.needs-agreed__line',
+					{ role: 'status', 'data-testid': 'podium-line' },
+					revealLine(reveal),
+				),
+		podium(steps, placeCard, opens ? reveal : undefined),
+		opens && done && steps.length > 0
+			? m(
+					'.needs-confetti',
+					{ 'aria-hidden': 'true' },
+					CONFETTI.map((i) => m('i.needs-confetti__piece', { style: { '--i': String(i) } })),
+				)
+			: null,
 	]);
 }
 
@@ -107,12 +138,16 @@ export function consensusStage(
 	game: ClassNeedsGame & { results: NeedsResults },
 	consensus: NeedsConsensus,
 ): m.Vnode {
-	const view = consensusView(game, consensus, (tableId) => sentText(proposalOf(tableId)));
-
-	const steps = podiumOf(view);
+	const textOf = (tableId: string): string => sentText(proposalOf(tableId));
+	const view = consensusView(game, consensus, textOf);
+	const reveal = revealOf(game, serverNow(), textOf);
+	const outcome = outcomeSection(view, reveal, game.podium !== undefined);
+	// Everything below tells who won, so it waits for the first place.
+	if (!reveal.done) return m('.needs-consensus', outcome);
+	const { steps } = reveal;
 
 	return m('.needs-consensus', [
-		outcomeSection(view, steps),
+		outcome,
 		m('.needs-split.needs-split--results', [
 			m('.needs-split__side', [talk(), goal(view)]),
 			m('.needs-split__side', [others(view, steps), needsByPoints(game)]),

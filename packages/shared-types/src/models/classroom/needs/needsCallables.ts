@@ -95,6 +95,8 @@ export type ClassNeedsTeacherRequest =
 	| { action: 'writeMore'; mainId: string }
 	| { action: 'showVideo'; mainId: string; videoIndex: number }
 	| { action: 'hideProposal'; mainId: string; tableId: string; hidden: boolean }
+	/** The next place of the podium. `shown`: how many are open after it, so a double press opens one. */
+	| { action: 'revealPlace'; mainId: string; shown: number }
 	/** A question a student wrote, off its group's table. `questionId`: the one she saw. */
 	| { action: 'hideQuestion'; mainId: string; tableId: string; questionId: string }
 	| { action: 'seatAgain'; mainId: string }

@@ -17,6 +17,7 @@ import { moveStudent } from './actions/moveStudent';
 import { freePen } from './actions/pen';
 import { renameStudent } from './actions/renameStudent';
 import { returnProposal } from './actions/returnProposal';
+import { revealPlace } from './actions/revealPlace';
 import { editNeed, splitNeed } from './actions/reviewNeeds';
 import { goToStep, openPart, pressClock, startGame } from './engine/teacherMoves';
 import type { MoveResult } from './engine/teacherMoves';
@@ -77,6 +78,8 @@ function performInPlace(
 				{ mainId, tableId: requireId(req.tableId, 'tableId'), now },
 				req.hidden === true,
 			);
+		case 'revealPlace':
+			return revealPlace(firestore, { mainId, now }, requireIndex(req.shown, 'shown'));
 		case 'hideQuestion':
 			return hideQuestion(
 				firestore,

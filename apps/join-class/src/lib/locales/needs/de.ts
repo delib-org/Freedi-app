@@ -185,6 +185,9 @@ const words: Record<string, string> = {
 	'needs.improve.sent': 'Gesendet. Die Klasse bewertet den neuen Text',
 	'needs.improve.kept':
 		'Ihr habt keinen neuen Text gesendet, also bleibt euer Vorschlag, wie er war',
+	'needs.podium.look': 'Schaut an die Tafel: Das Podest öffnet sich',
+	'needs.podium.ours': 'Eure Gruppe ist auf Platz {{n}}.',
+	'needs.podium.your_turn': 'Erzählt der Klasse von eurer Lösung',
 	'needs.results.score': 'Zustimmungswert',
 	'needs.results.rated': '{{n}} von {{N}} haben bewertet',
 	'needs.results.too_few': 'Nicht genug Bewertungen',

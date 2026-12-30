@@ -299,6 +299,22 @@ describe('the rating on the teacher’s screen', () => {
 		expect(others[0]).toContain(t('needs.results.too_few'));
 	});
 
+	it('step 9 keeps the closed places secret, and opens one with its group and text', () => {
+		const won = results('winner', { winnerIds: ['t1'] });
+		stage(gameAt(8, 1, { ...GAME, results: won, podium: { shown: 0, at: 0 } }));
+		expect(mounted.root.textContent).not.toMatch(/Plan|\+42/);
+		expect(all('stage-goal')).toHaveLength(0);
+		mounted.unmount();
+		stage(gameAt(8, 1, { ...GAME, results: won, podium: { shown: 1, at: 0 } }));
+		expect(said('stage-next')).toContain('Plan t2');
+		expect(said('podium-line')).toBe(t('needs.podium.explain'));
+		expect(mounted.root.textContent).not.toContain('Plan t1');
+		mounted.unmount();
+		stage(gameAt(8, 1, { ...GAME, results: won, podium: { shown: 2, at: 0 } }));
+		expect(said('stage-top')).toContain('Plan t1');
+		expect(all('stage-goal')).toHaveLength(1);
+	});
+
 	it('step 9 shows leading proposals as equals, or that the class does not agree', () => {
 		const leading = results('leading');
 		stage(

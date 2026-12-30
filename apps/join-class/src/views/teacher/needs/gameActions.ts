@@ -110,6 +110,13 @@ export function pressPrimary(
 	return press(MOVE_KEY, label, { action: 'openPart', mainId, expectedSeq });
 }
 
+/** Opens the next place of the podium, on every screen of the class. */
+export function revealPlace({ mainId, podium }: ClassNeedsGame): Promise<boolean> {
+	const shown = (podium?.shown ?? 0) + 1;
+
+	return press(GROUPS_KEY, t('needs.podium.title'), { action: 'revealPlace', mainId, shown });
+}
+
 /** New versions that passed the check, while the class rates. */
 export function approvePassed(mainId: string): Promise<boolean> {
 	return press(GROUPS_KEY, t('needs.check.approve'), {

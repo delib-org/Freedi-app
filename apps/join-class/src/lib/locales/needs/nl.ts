@@ -183,6 +183,9 @@ const words: Record<string, string> = {
 	'needs.improve.sent': 'Verstuurd. De klas beoordeelt de nieuwe tekst',
 	'needs.improve.kept':
 		'Jullie stuurden geen nieuwe tekst, dus jullie voorstel blijft zoals het was',
+	'needs.podium.look': 'Kijk naar het bord: het podium gaat open',
+	'needs.podium.ours': 'Jullie groep staat op plaats {{n}}.',
+	'needs.podium.your_turn': 'Vertel de klas over jullie oplossing',
 	'needs.results.score': 'Instemmingsscore',
 	'needs.results.rated': '{{n}} van de {{N}} hebben beoordeeld',
 	'needs.results.too_few': 'Niet genoeg beoordelingen',

@@ -102,7 +102,9 @@ export function movedTo(
 
 	return {
 		// Results are of the visit that counted them: gone when the class leaves or counts again.
-		...(to.stepIndex !== game.stepIndex || to.partIndex === 0 ? { results: undefined } : {}),
+		...(to.stepIndex !== game.stepIndex || to.partIndex === 0
+			? { results: undefined, podium: undefined }
+			: {}),
 		...handlers(step).opens?.(game, part.key, to),
 		stepIndex: to.stepIndex,
 		partIndex: to.partIndex,

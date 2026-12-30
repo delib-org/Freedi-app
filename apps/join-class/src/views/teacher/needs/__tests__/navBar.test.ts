@@ -101,6 +101,42 @@ describe('the teacher’s bar', () => {
 		expect(send).toHaveBeenCalledExactlyOnceWith({ action: 'start', mainId: 'main1' });
 	});
 
+	it('opens the podium place by place, and only then offers to end the game', async () => {
+		const results = {
+			basis: 'consensus',
+			winnerIds: ['a'],
+			goal: { share: 0.3, best: 0.5, reached: true },
+			consensus: {
+				outcome: 'winner',
+				leadingIds: [],
+				proposals: ['a', 'b'].map((tableId, i) => ({
+					tableId,
+					ranked: true,
+					score: 0.5 - i * 0.2,
+					n: 9,
+					N: 9,
+					faces: [],
+				})),
+			},
+		} as unknown as ClassNeedsGame['results'];
+		show(gameAt(8, 1, { results, podium: { shown: 0, at: 0 } }));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.reveal'));
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledExactlyOnceWith({
+			action: 'revealPlace',
+			mainId: 'main1',
+			shown: 1,
+		});
+		// The drums roll for the last place: nothing to press until it is up.
+		game = { ...game, podium: { shown: 2, at: FIXTURE_NOW } };
+		mounted.redraw();
+		const button = mounted.root.querySelector<HTMLButtonElement>('[data-testid="needs-primary"]');
+		expect(button?.disabled).toBe(true);
+		game = { ...game, podium: { shown: 2, at: 0 } };
+		mounted.redraw();
+		expect(textOf('needs-primary')).toBe(t('needs.bar.finish'));
+	});
+
 	it('opens the next step for the class it sees, so two presses move one step', async () => {
 		show(gameAt(2, 0, { seq: 7 }));
 		await press('needs-primary');

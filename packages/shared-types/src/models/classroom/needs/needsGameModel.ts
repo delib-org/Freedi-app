@@ -222,6 +222,11 @@ export const ClassNeedsGameSchema = object({
 	groupsWrote: optional(boolean()),
 	/** Present only while the class is at Results. */
 	results: optional(NeedsResultsSchema),
+	/**
+	 * Games that rate: the teacher opens the podium place by place, the last place first. `shown`
+	 * counts the places she opened, `at` is when. Absent (older games): every place is shown.
+	 */
+	podium: optional(object({ shown: number(), at: number() })),
 	startedAt: number(),
 	updatedAt: number(),
 });

@@ -141,7 +141,12 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 				state.largeQr
 					? m(JoinPanel, { joinUrl, code, large: true })
 					: decided
-						? m(ResultsStage, { key: 'decision', ...stage })
+						? // The game is over: whatever was not opened is no secret any more.
+							m(ResultsStage, {
+								key: 'decision',
+								...stage,
+								game: { ...game, podium: undefined },
+							})
 						: held
 							? m(QuestionStage, { key: status, ...stage })
 							: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),

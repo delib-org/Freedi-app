@@ -463,6 +463,40 @@ await play(async () => {
 	);
 	await stage('8-rating-again');
 
+	/** The teacher opens the podium place by place; no phone knows a place before the board does. */
+	const openPodium = async (results) => {
+		const places = Math.min(3, results.consensus.proposals.filter(({ ranked }) => ranked).length);
+		if (OUTCOME === 'none') return;
+		await noa.getByTestId('result-opening').waitFor({ timeout: PART_MS });
+		check(
+			'the podium is closed at first',
+			!(await teacher.getByTestId('stage-outcome').innerText()).includes(BEST.slice(0, 12)) &&
+				!(await noa.getByTestId('stage-top').isVisible()),
+		);
+		await stage('9-podium-closed');
+		const steps = await teacher.getByTestId('podium-step').count();
+		for (let n = 1; n <= steps; n++) {
+			await teacher.getByTestId('needs-primary').click();
+			await teacher.locator('[data-state="rolling"]').waitFor({ timeout: PART_MS });
+			await shot(teacher, `stage-9-podium-${n}-drums`);
+			check(
+				'no press while the drums roll',
+				await teacher.getByTestId('needs-primary').isDisabled(),
+			);
+			await teacher
+				.locator('[data-state="rolling"]')
+				.waitFor({ state: 'detached', timeout: PART_MS });
+			await teacher.waitForTimeout(1_000);
+			await stage(`9-podium-${n}`);
+			if (n < steps) {
+				await shot(noa, `phone-podium-${n}-noa`);
+				await shot(avi, `phone-podium-${n}-avi`);
+				check('the winner is still a secret', await noa.getByTestId('result-opening').isVisible());
+			}
+		}
+		check('the podium has its places', steps <= places && steps > 0, `${steps}`);
+	};
+
 	// The results.
 	await teacher.getByTestId('needs-primary').click();
 	const go = teacher.getByTestId('needs-peek-go');
@@ -470,6 +504,7 @@ await play(async () => {
 	await arrive(phones, 'results.talk');
 	await teacher.getByTestId('stage-outcome').waitFor({ timeout: PART_MS });
 	const { results } = await readGame();
+	await openPodium(results);
 	const scores = results.consensus.proposals
 		.map(
 			({ tableId, score, n }) => `${texts.get(tableId)?.slice(0, 10)}: ${score?.toFixed(2)} (${n})`,

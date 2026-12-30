@@ -2,10 +2,13 @@ import m from 'mithril';
 import type { ClassNeedsGame, GameGroup, NeedsConsensus, NeedsResults } from '@freedi/shared-types';
 import { podium } from '@/components/needs/Podium';
 import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBlock';
+import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { consensusView, ownResult, podiumOf, scoreText } from '@/lib/needs/consensusView';
-import type { ConsensusView, ScoredProposal } from '@/lib/needs/consensusView';
+import type { ConsensusView, PodiumStep, ScoredProposal } from '@/lib/needs/consensusView';
 import { groupName } from '@/lib/needs/groups';
+import { revealOf } from '@/lib/needs/podiumReveal';
+import type { PodiumReveal } from '@/lib/needs/podiumReveal';
 
 /**
  * Step 9 (S9) of a game that rates: what the class agreed on, then how this group's own
@@ -77,6 +80,25 @@ function ourResult(
 	]);
 }
 
+/** While the places open: the class looks up, and a group on the podium knows that it is its turn. */
+function opening(reveal: PodiumReveal, group: GameGroup | null): m.Vnode {
+	const { steps, stateOf, current } = reveal;
+	const isOurs = ({ proposals }: PodiumStep): boolean =>
+		proposals.some(({ tableId }) => tableId === group?.tableId);
+	const ours = steps.find((step) => stateOf(step.place) === 'risen' && isOurs(step));
+
+	return m('section.needs-result', { 'data-testid': 'result-opening' }, [
+		m('h2.needs-result__big', { role: 'status' }, t('needs.podium.look')),
+		podium(steps, placed, reveal),
+		ours
+			? m('p.needs-result__praise', { role: 'status', 'data-testid': 'result-our-place' }, [
+					t('needs.podium.ours', { n: ours.place }),
+					ours === current ? ` ${t('needs.podium.your_turn')}` : null,
+				])
+			: null,
+	]);
+}
+
 function talk(): m.Vnode {
 	return m('section.needs-panel', { 'data-testid': 'result-talk' }, [
 		m('h2.needs-result__small', t('needs.results.talk_title')),
@@ -91,6 +113,8 @@ export function consensusResults(
 	/** Who sits in my group; a phone may read no other group's names. */
 	mates: m.Children = null,
 ): m.Vnode {
+	const reveal = revealOf(game, serverNow());
+	if (!reveal.done) return m('.needs-results', opening(reveal, group));
 	const view = consensusView(game, consensus);
 
 	return m('.needs-results', [
