@@ -106,6 +106,12 @@ export const ProposalMarksSchema = object({
 	hash: string(),
 	/** needId -> students. Empty when nobody marked, or when too few rated the proposal. */
 	counts: record(string(), number()),
+	/** Students who rated it. */
+	raters: optional(number()),
+	/** The consensus score, -1..1, as on the podium. Absent when too few rated it. */
+	score: optional(number()),
+	/** What classmates wrote would make it better. No names, and in no order that tells who. */
+	comments: optional(array(string())),
 	builtAt: number(),
 });
 export type ProposalMarks = InferOutput<typeof ProposalMarksSchema>;
@@ -225,6 +231,8 @@ export const ClassProposalRatingsSchema = object({
 	ratings: record(string(), number()),
 	/** key -> need id, or 'none'. */
 	missing: record(string(), string()),
+	/** key -> what would make it better, in this student's words. */
+	comments: optional(record(string(), string())),
 	/** Proposals that can still be handed to this student. */
 	left: number(),
 	updatedAt: number(),

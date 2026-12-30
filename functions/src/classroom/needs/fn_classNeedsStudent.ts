@@ -19,7 +19,7 @@ import { lateJoin } from './actions/lateJoin';
 import { checkGroupProposal } from './actions/checkProposal';
 import { askOwnQuestion, chooseQuestion } from './actions/groupQuestion';
 import { claimPen, passPen, releasePen } from './actions/pen';
-import { askRatingSet, markMissing, rateProposal } from './actions/rateProposals';
+import { askRatingSet, commentProposal, markMissing, rateProposal } from './actions/rateProposals';
 import { joinGroup, leaveGroup, openGroup } from './actions/openGroups';
 import { sendNeed } from './actions/sendNeed';
 import { sendProposal } from './actions/sendProposal';
@@ -88,7 +88,7 @@ export async function needsStudent(
 		case 'leaveGroup':
 			return leaveGroup(firestore, { mainId, uid, now: now() });
 		case 'sendNeed':
-			return sendNeed(firestore, { mainId, uid, now }, req.text);
+			return sendNeed(firestore, { mainId, uid, now }, req);
 		case 'chooseQuestion':
 		case 'askOwnQuestion': {
 			const press = {
@@ -119,6 +119,8 @@ export async function needsStudent(
 			return rateProposal(firestore, { mainId, uid, now: now() }, req.key, req.value);
 		case 'markMissing':
 			return markMissing(firestore, { mainId, uid, now: now() }, req.key, req.needId);
+		case 'comment':
+			return commentProposal(firestore, { mainId, uid, now: now() }, req);
 		case 'claimPen':
 		case 'releasePen':
 		case 'passPen': {

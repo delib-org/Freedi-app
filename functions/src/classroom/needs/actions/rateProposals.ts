@@ -6,6 +6,8 @@ import {
 	MISSING_NOTHING,
 	NEEDS_PART,
 	NEEDS_REFUSAL,
+	RATING_COMMENT_MAX_CHARS,
+	flattenWhitespace,
 	isRatingFace,
 	rateBatchOf,
 } from '@freedi/shared-types';
@@ -18,11 +20,16 @@ import type {
 	RatingCard,
 	StatementSubscription,
 } from '@freedi/shared-types';
+import { checkLanguage } from '../../../fn_profanityChecker';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { isActiveStudent } from '../../studentName';
 import { needsGameRef } from '../engine/gameRef';
 import { partAt } from '../engine/partAt';
+import type { TextGate } from '../ai/textGate';
+import { blockedBy, checkBoth, defaultGate } from '../gate';
+import { LANGUAGE_DEADLINE_MS } from '../language';
+import type { LanguageCheck } from '../language';
 import { handRatingSet } from '../rating/handOut';
 import { roundOf, whyNotRating } from '../rating/rateState';
 import { countsRef, ratingsRef } from '../rating/ratingStore';
@@ -189,6 +196,53 @@ export async function markMissing(
 	return changeOwn(firestore, press, { game, key }, (doc) =>
 		key in doc.ratings
 			? { update: { [`missing.${key}`]: needId } }
+			: { refusal: NEEDS_REFUSAL.rateFirst },
+	);
+}
+
+/**
+ * "What would make it better?": one sentence for the group that wrote the proposal, which reads
+ * it without a name while it improves. The AI keeps out jokes and bad language, and a sentence it
+ * could not check is not taken: no grown-up reads it before the group does.
+ */
+export async function commentProposal(
+	firestore: Firestore,
+	press: RatingPress,
+	{ key: rawKey, text: rawText }: { key: unknown; text: unknown },
+	language: LanguageCheck = checkLanguage,
+	gate: TextGate = defaultGate,
+): Promise<ClassNeedsResponse> {
+	const key = requireKey(rawKey);
+	await refuseRetired(firestore, press);
+	if (typeof rawText !== 'string') throw new ClassroomError('invalid-argument', 'text is required');
+	const text = flattenWhitespace(rawText);
+	if ([...text].length > RATING_COMMENT_MAX_CHARS) {
+		return { ok: false, reason: NEEDS_REFUSAL.tooLong };
+	}
+	const whyNot = (game: ClassNeedsGame): NeedsRefusal | null =>
+		whyNotRating(game) ?? (partAt(game).part.key === NEEDS_PART.rate ? null : NEEDS_REFUSAL.notNow);
+	const game = await gameOf(firestore, press.mainId);
+	const refusal = whyNot(game);
+	if (refusal) return { ok: false, reason: refusal };
+	if (text !== '') {
+		const checked = await checkBoth(
+			{ language, gate },
+			{ kind: 'comment', question: game.question, text },
+			LANGUAGE_DEADLINE_MS,
+		);
+		const blocked = blockedBy(checked);
+		if (blocked) return blocked;
+		if (checked.language === 'unchecked' || checked.gate.state === 'unchecked') {
+			return { ok: false, reason: NEEDS_REFUSAL.checkFailed };
+		}
+		// The class may have moved on during the check.
+		const late = whyNot(await gameOf(firestore, press.mainId));
+		if (late) return { ok: false, reason: late };
+	}
+
+	return changeOwn(firestore, press, { game, key }, (doc) =>
+		key in doc.ratings
+			? { update: { [`comments.${key}`]: text === '' ? FieldValue.delete() : text } }
 			: { refusal: NEEDS_REFUSAL.rateFirst },
 	);
 }

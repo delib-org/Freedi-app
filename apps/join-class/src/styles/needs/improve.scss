@@ -42,6 +42,22 @@
 		font-size: var(--font-size-lg);
 	}
 
+	&__score {
+		margin: 0;
+		font-size: 44px;
+		font-weight: 700;
+		line-height: 1.1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__comment {
+		padding-inline-start: 12px;
+		border-inline-start: 4px solid currentColor;
+		font-size: var(--font-size-lg);
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+
 	&__rows {
 		display: grid;
 		gap: 10px;

@@ -76,8 +76,6 @@ const words: Record<string, string> = {
 	'needs.write.sending': 'Versturen…',
 	'needs.write.sent': 'Verstuurd. We wachten op de behoeften van de klas',
 	'needs.write.retrying': 'Je zin staat op je telefoon. We versturen hem opnieuw',
-	'needs.write.refused':
-		'Niet verstuurd: sommige woorden kunnen kwetsen. Schrijf de behoefte met andere woorden.',
 	'needs.write.failed': 'Niet verstuurd. Probeer het opnieuw',
 	'needs.undo': 'Ongedaan maken',
 	'needs.preparing.title': 'We maken de behoeften van de klas klaar',
@@ -114,8 +112,6 @@ const words: Record<string, string> = {
 	'needs.ours.sent_more': 'Verstuurd. Je kunt het nog verbeteren',
 	'needs.ours.sent': 'Het voorstel is verstuurd',
 	'needs.ours.retrying': 'Het voorstel staat op je telefoon. We versturen het opnieuw',
-	'needs.ours.refused':
-		'Niet verstuurd: hier staan woorden die kunnen kwetsen. Schrijf het voorstel met andere woorden.',
 	'needs.compare.letters': 'A|B|C',
 	'needs.compare.lead':
 		'Sleep een voorstel naar de behoefte die het het best beantwoordt. Je kunt ook het voorstel aantikken en dan de behoefte. Eén voorstel kan bij meer behoeften passen.',
@@ -239,10 +235,44 @@ const words: Record<string, string> = {
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Terug naar het werk',
 	'needs.explain.title': 'Behoefte of oplossing?',
+	'needs.away.board': 'Nu niet in het spel:',
+	'needs.away.back': 'Je verliet het spel en je naam stond op het bord. Fijn dat je terug bent!',
+	'needs.away.ok': 'Begrepen',
+	'needs.away.rule':
+		'Let op: wie het spel tussendoor verlaat, komt met naam op het bord van de klas.',
+	'needs.blocked.language': 'Niet verstuurd: hier staan kwetsende woorden',
+	'needs.blocked.joke': 'Niet verstuurd: dit lijkt een grap',
+	'needs.blocked.how':
+		'Verander de rood gemarkeerde woorden en verstuur opnieuw. Niemand anders heeft dit gezien.',
+	'needs.blocked.how_all':
+		'Schrijf het met andere woorden en verstuur opnieuw. Niemand anders heeft dit gezien.',
+	'needs.advice.solution_title': 'Dit is een oplossing, nog geen behoefte',
+	'needs.advice.solution_how':
+		'Je schreef één manier op. Vraag jezelf: waarom is dit belangrijk voor mij? Het antwoord is de behoefte.',
+	'needs.advice.unclear_title': 'De behoefte is nog niet duidelijk',
+	'needs.advice.unclear_how':
+		'Schrijf wat belangrijk voor je is, of wat je nu stoort. Bijvoorbeeld: "een rustige plek hebben".',
+	'needs.advice.maybe': 'Misschien bedoelde je:',
+	'needs.advice.take': 'Deze behoefte nemen',
+	'needs.advice.again': 'Je kunt het ook in je eigen woorden veranderen en opnieuw versturen.',
+	'needs.comment.ask': 'Wat zou dit voorstel beter maken?',
+	'needs.comment.hint': 'Niet verplicht. Eén zin die de groep helpt',
+	'needs.comment.send': 'Opmerking versturen',
+	'needs.comment.sent': 'Opmerking verstuurd. De groep leest die zonder je naam',
+	'needs.comment.failed': 'De opmerking is niet verstuurd. Probeer het opnieuw',
+	'needs.improve.score_title': 'De score van jullie voorstel',
+	'needs.improve.score_few': 'Nog geen score: te weinig leerlingen beoordeelden',
+	'needs.improve.raters': '{{n}} leerlingen beoordeelden',
+	'needs.improve.score_scale':
+		'De score ligt tussen −100 en 100. Hoe meer leerlingen het goed vinden, hoe hoger.',
+	'needs.improve.comments': 'Wat andere leerlingen jullie schreven',
+	'needs.check.covered': 'Tekst bedekt: de docent beslist of die getoond wordt',
+	'needs.check.uncover': 'Tonen',
+	'needs.check.read': 'De nieuwe versies lezen',
 	'needs.explain.body':
-		'Een behoefte is wat jij belangrijk vindt. Een oplossing is één manier om dat te krijgen.',
+		'Een behoefte is wat voor jullie uiteindelijk telt. Een oplossing is één manier om daar te komen.',
 	'needs.explain.example':
-		"Voorbeeld: jullie plannen een schoolreisje. 'We gaan naar het strand' is een oplossing. 'Dat iedereen mee kan doen' is een behoefte, en daar zijn meerdere manieren voor.\nHeb je een oplossing opgeschreven? Vraag je af: waarom is dit belangrijk voor mij?",
+		'Oplossing: "naar het strand gaan".\nBehoefte: "dat iedereen mee kan doen".\nHoe controleer je dat? Vraag: kan dit op meer manieren? Zo ja, dan is het een behoefte.\nWerd het een oplossing? Vraag: waarom is dit belangrijk voor mij? Het antwoord is de behoefte.',
 };
 
 export default words;

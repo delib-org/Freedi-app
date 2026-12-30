@@ -22,8 +22,8 @@ import { membersLine } from './groupMembers';
 import { textFacts } from './proposalFacts';
 
 /**
- * The private page of a game with the teacher's check: every text that was sent, what needs her
- * first. A state has a sign and words of its own, never a colour alone.
+ * The texts that were sent, what needs her first: on the board, where the class may be looking,
+ * and on the private page. A state has a sign and words of its own, never a colour alone.
  */
 
 const STATE_MARK: Record<CheckState, { sign: string; labelKey: string }> = {
@@ -78,7 +78,19 @@ function isCheckClosed(game: ClassNeedsGame): boolean {
 	return rating >= 0 && game.stepIndex > rating;
 }
 
+/**
+ * On the board: what the AI is not sure of, and what she sent back or hid, is covered until she
+ * uncovers it.
+ */
+const COVERED: readonly CheckState[] = ['look', 'unchecked', 'returned', 'hidden'];
+
+/** On the board the order tells nothing of who wrote what: the class rates without names. */
+const byHash = (a: Row, b: Row): number =>
+	CHECK_STATE.indexOf(a.state) - CHECK_STATE.indexOf(b.state) || (a.hash < b.hash ? -1 : 1);
+
 interface CheckListState {
+	/** Hashes of covered texts she uncovered. */
+	uncovered: Set<string>;
 	/** Groups whose text changed between her reading and her press. */
 	changed: Set<string>;
 }
@@ -118,8 +130,20 @@ function actions(game: ClassNeedsGame, state: CheckListState, row: Row): m.Child
 	]);
 }
 
-function item(game: ClassNeedsGame, state: CheckListState, row: Row): m.Vnode {
-	const { group, proposal, state: stands } = row;
+function textOf(state: CheckListState, row: Row, onBoard: boolean): m.Vnode {
+	const { hash, proposal, state: stands } = row;
+	if (!onBoard || !COVERED.includes(stands) || state.uncovered.has(hash)) {
+		return m('p.needs-check-list__text', { dir: 'auto' }, sentText(proposal));
+	}
+
+	return m('p.needs-check-list__covered', [
+		t('needs.check.covered'),
+		button('check-uncover', 'needs.check.uncover', () => void state.uncovered.add(hash)),
+	]);
+}
+
+function item(game: ClassNeedsGame, state: CheckListState, row: Row, onBoard: boolean): m.Vnode {
+	const { group, state: stands } = row;
 	const { sign, labelKey } = STATE_MARK[stands];
 
 	return m(
@@ -130,42 +154,60 @@ function item(game: ClassNeedsGame, state: CheckListState, row: Row): m.Vnode {
 				m('span.needs-check-list__sign', { 'aria-hidden': 'true' }, sign),
 				t(labelKey),
 			]),
-			m('p.needs-check-list__text', { dir: 'auto' }, sentText(proposal)),
+			textOf(state, row, onBoard),
 			state.changed.has(group.tableId)
 				? m('p.needs-check-list__changed', { role: 'alert' }, t('needs.ours.stale'))
 				: null,
-			m('p.needs-check-list__group', [m('strong', groupName(group.nameIndex)), membersLine(group)]),
-			textFacts(game, group.tableId, false),
+			onBoard
+				? null
+				: [
+						m('p.needs-check-list__group', [
+							m('strong', groupName(group.nameIndex)),
+							membersLine(group),
+						]),
+						textFacts(game, group.tableId, false),
+					],
 			actions(game, state, row),
 		],
 	);
 }
 
-export const CheckList: m.Component<{ game: ClassNeedsGame }, CheckListState> = {
+export interface CheckListAttrs {
+	game: ClassNeedsGame;
+	/** On the class's board: no group's name, and doubtful texts are covered. */
+	onBoard?: boolean;
+}
+
+export const CheckList: m.Component<CheckListAttrs, CheckListState> = {
 	oninit({ state }) {
+		state.uncovered = new Set();
 		state.changed = new Set();
 	},
-	view({ attrs: { game }, state }) {
-		const rows = rowsOf(game);
+	view({ attrs: { game, onBoard = false }, state }) {
+		const rows = onBoard ? rowsOf(game).sort(byHash) : rowsOf(game);
 		if (rows.length === 0) return null;
 		// Everything she sees and has not decided on; what she sent back stays with its group.
 		const undecided = rows.filter((row) => isUndecided(row.state));
 		const refused = moveRefusal(game);
 
-		return m('section.needs-texts__need.needs-check-list', { 'data-testid': 'check-list' }, [
-			m('.needs-check-list__header', [
-				m('h2.needs-texts__heading', t('needs.texts.proposals')),
-				undecided.length > 0 && !isCheckClosed(game)
-					? button('check-approve-all', 'needs.check.approve_all', () =>
-							approve(game, state, undecided),
-						)
-					: null,
-			]),
-			refused ? m('p.needs-check-list__changed', { role: 'alert' }, refused) : null,
-			m(
-				'ul.needs-check-list__items',
-				rows.map((row) => item(game, state, row)),
-			),
-		]);
+		return m(
+			`section.needs-texts__need.needs-check-list${onBoard ? '.needs-check-list--board' : ''}`,
+			{ 'data-testid': 'check-list' },
+			[
+				m('.needs-check-list__header', [
+					m('h2.needs-texts__heading', t('needs.texts.proposals')),
+					undecided.length > 0 && !isCheckClosed(game)
+						? button('check-approve-all', 'needs.check.approve_all', () =>
+								approve(game, state, undecided),
+							)
+						: null,
+				]),
+				refused ? m('p.needs-check-list__changed', { role: 'alert' }, refused) : null,
+				m(
+					'ul.needs-check-list__items',
+					rows.map((row) => item(game, state, row, onBoard)),
+				),
+			],
+		);
 	},
 };

@@ -20,6 +20,8 @@ import { myPicks, watchGroupProposal, watchMyChoice, watchMyRatings } from '@/li
 import type { Mine } from '@/lib/needs/myDocs';
 import { isOutOfRating } from '@/lib/needs/proposalNotes';
 import { newVersionWaits, teacherChecks } from '@/lib/needs/teacherCheck';
+import { createCommentSaver } from '@/lib/needs/commentSaver';
+import type { CommentSaver } from '@/lib/needs/commentSaver';
 import { createRatingSaver } from '@/lib/needs/ratingSaver';
 import type { RatingSaver } from '@/lib/needs/ratingSaver';
 import {
@@ -54,6 +56,7 @@ interface RateState {
 	/** The proposal of this student's own group, to say when it is not in the rating. */
 	ours: Mine<ClassGroupProposal> | null;
 	saver: RatingSaver;
+	comments: CommentSaver;
 	/** The cards that had a face when the list last changed: a card never jumps under a finger. */
 	folded: Set<string>;
 	listKey: string;
@@ -156,6 +159,15 @@ function cardOf(state: RateState, game: ClassNeedsGame, card: RatingCard, first:
 						},
 					}
 				: undefined,
+		comment:
+			marksMissing(game) && teacherChecks(game) && !over
+				? {
+						saved: state.mine.value?.comments?.[card.key],
+						draft: state.comments.drafts[card.key],
+						onType: (text) => state.comments.type(card.key, text),
+						onSend: () => void state.comments.send(card.key),
+					}
+				: undefined,
 	});
 }
 
@@ -250,6 +262,13 @@ export const RateList: m.Component<NeedsStepAttrs, RateState> = {
 			asking: false,
 			askedFor: '',
 			closed: false,
+			comments: createCommentSaver({
+				mainId: game.mainId,
+				call: classNeedsStudent,
+				onChange: m.redraw,
+				onError: (error) =>
+					captureException(error, { operation: 'needs.comment', mainId: game.mainId }),
+			}),
 			saver: createRatingSaver({
 				mainId: game.mainId,
 				call: classNeedsStudent,
@@ -279,6 +298,7 @@ export const RateList: m.Component<NeedsStepAttrs, RateState> = {
 		clearTimeout(state.askTimer);
 		state.stopTicking();
 		state.saver.close();
+		state.comments.close();
 		state.mine.stop();
 		state.choice.stop();
 		state.ours?.stop();

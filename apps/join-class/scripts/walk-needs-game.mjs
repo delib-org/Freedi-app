@@ -1,8 +1,9 @@
-// A needs game to WATCH: the teacher's board, her private page and two students' phones in real
-// windows, the other students without a screen. Every student acts at once, and the class stands
+// A needs game to WATCH: the teacher's board and two students' phones in real windows, the
+// other students without a screen. Every student acts at once, and the class stands
 // still after each stage until the next line comes in the command file. The mix and the checks are
 // real; the students and their sentences are made up. Emulators only (needs-e2e.mjs).
 //
+//   --shots=<folder> keeps a picture of the three screens after each stage.
 //   E2E_HEADED=1 node scripts/walk-needs-game.mjs --go=<file>    then: echo next >> <file>
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,7 @@ const { openPhone } = await import(PHONE);
 const GO = process.argv.find((arg) => arg.startsWith('--go='))?.split('=')[1];
 if (!GO) throw new Error('--go=<file> is required');
 writeFileSync(GO, '');
+const SHOTS = process.argv.find((arg) => arg.startsWith('--shots='))?.split('=')[1];
 
 /** Long enough that no stage ends by itself while it is watched. */
 const HOUR = 3600;
@@ -49,7 +51,7 @@ const SECONDS = {
 };
 const NAMES = ['דנה', 'יואב', 'מאיה', 'עומר', 'טל', 'רותם'];
 const NEEDS = [
-	'זמן קבוע לכדורגל',
+	'שיהיה לי זמן לשחק כדורגל',
 	'תור הוגן למגרש',
 	'להרגיש בטוחים מכדורים',
 	'משחקים אחרים חוץ מכדורגל',
@@ -59,6 +61,11 @@ const NEEDS = [
 const BEST = 'חצי מגרש לכדורגל לפי תור קבוע, וחצי למשחקים אחרים.';
 const BEST_AGAIN =
 	'חצי מגרש לכדורגל לפי תור קבוע, וחצי למשחקים אחרים. תורן מכל כיתה שומר על הכללים.';
+/** By a student who is no window: what they would tell Noa's group. */
+const COMMENTS = ['מי שומר שהתור באמת קבוע?', 'כדאי שיהיה תורן מכל כיתה', 'ומה כשיורד גשם?'];
+const INSULT = 'שהאידיוטים מכיתה ח לא יפריעו לי';
+const SOLUTION = 'לקנות עוד כדורים';
+const VAGUE = 'שיהיה טוב לכולם ושכולם יהיו מרוצים.';
 const JOKE = 'חחחחח בננה בננה לול אין לי מושג';
 const FIXED = 'פינה שקטה עם ספסלים ליד הגדר, ורשת שעוצרת כדורים.';
 const OTHERS = ['כל יום כיתה אחרת מקבלת את המגרש.', 'הקטנים משחקים בהפסקה הראשונה.'];
@@ -83,12 +90,8 @@ async function place(page, left, top, width, height) {
 	await cdp.send('Browser.setWindowBounds', { windowId, bounds: { left, top, width, height } });
 }
 
-const teacher = await openTeacher({ width: 1180, height: 700 });
-await place(teacher, 0, 30, 1180, 790);
-// Her private page in a window of its own, under the board.
-const own = await openTeacher({ width: 1180, height: 440 });
-await own.goto(`${BASE_URL}/t/${mainId}?view=texts`, { waitUntil: 'domcontentloaded' });
-await place(own, 0, 835, 1180, 530);
+const teacher = await openTeacher({ width: 1180, height: 910 });
+await place(teacher, 0, 30, 1180, 1000);
 const noa = await joinPhone('נועה');
 await place(noa, 1190, 30, 500, 940);
 const avi = await joinPhone('אבי');
@@ -146,7 +149,7 @@ const uidOf = async (name) =>
 const proposalOf = async (tableId) => (await db.doc(`classGroupProposals/${tableId}`).get()).data();
 
 /** Types with the pen on a real phone; whoever holds the pen passes it first. */
-async function writeOnScreen(page, { tableId }, text) {
+async function writeOnScreen(page, { tableId }, text, isBlocked = false) {
 	const take = page.getByTestId('pen-take');
 	const field = page.getByTestId('ours-text');
 	await take.or(field).first().waitFor({ timeout: WAIT });
@@ -162,12 +165,23 @@ async function writeOnScreen(page, { tableId }, text) {
 	);
 	await field.fill(text);
 	await page.getByTestId('ours-send').click({ timeout: WAIT });
+	if (isBlocked) return page.getByTestId('refused-text').waitFor({ timeout: WAIT });
 	for (let i = 0; i < 100; i++) {
 		if ((await proposalOf(tableId))?.sent?.body.text === text) return;
 		await pause(200);
 	}
 	throw new Error(`not sent: ${text}`);
 }
+
+/** The tab goes to the back, or comes to the front again, as the phone's browser would say it. */
+const setSeen = (page, seen) =>
+	page.evaluate(
+		(state) => {
+			Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+			document.dispatchEvent(new Event('visibilitychange'));
+		},
+		seen ? 'visible' : 'hidden',
+	);
 
 async function rateHeadless(at, needIds) {
 	const open = () => phones[0].at() === at;
@@ -185,12 +199,13 @@ async function rateHeadless(at, needIds) {
 			async (card) => {
 				if (at !== 'rate.rate') return;
 				await p.markMissing(card.key, needIds[card.body.text === BEST ? 1 : i % needIds.length]);
+				if (card.body.text === BEST && COMMENTS[i]) await p.comment(card.key, COMMENTS[i]);
 			},
 		);
 	});
 }
 
-async function rateOnScreen(page, marks) {
+async function rateOnScreen(page, marks, comment) {
 	const cards = page.getByTestId('rate-list').getByTestId('rate-card');
 	await cards.first().waitFor({ timeout: WAIT });
 	const count = await cards.count();
@@ -204,6 +219,9 @@ async function rateOnScreen(page, marks) {
 		if (marks && i === 0) {
 			await cards.first().getByTestId('missing-ask').click();
 			await cards.first().getByTestId('missing-choice').nth(1).click();
+			await cards.first().getByTestId('comment-text').fill(comment);
+			await cards.first().getByTestId('comment-send').click();
+			await cards.first().getByTestId('comment-sent').waitFor({ timeout: WAIT });
 		}
 		await pause(500);
 	}
@@ -248,22 +266,51 @@ const STAGES = [
 		},
 	],
 	[
-		'everyone spoke; the groups write their needs ahead of the class',
+		'Avi left the game: the name is on the board',
+		async () => {
+			await setSeen(avi, false);
+			await teacher.getByTestId('away-strip').getByText('אבי').waitFor({ timeout: WAIT });
+		},
+	],
+	[
+		'Avi is back: the name is gone, and the phone says that it was there',
+		async () => {
+			await setSeen(avi, true);
+			await avi.getByTestId('away-notice').waitFor({ timeout: WAIT });
+			await teacher.getByTestId('away-strip').waitFor({ state: 'hidden', timeout: WAIT });
+		},
+	],
+	[
+		'writing needs: Avi wrote an insult (red), Noa wrote a solution (advice)',
 		async () => {
 			await noa
 				.getByTestId('floor-finish')
 				.click({ timeout: WAIT })
 				.catch(() => undefined);
 			await speakAll([avi]);
-			const need = async (page, text) => {
+			const need = async (page, text, answer) => {
 				await page.getByTestId('need-text').fill(text, { timeout: WAIT });
 				await page.getByTestId('need-send').click();
+				await page.getByTestId(answer).waitFor({ timeout: WAIT });
 			};
 			await Promise.all([
-				need(noa, 'אני צריכה מקום שקט לקרוא בו'),
-				need(avi, 'אני צריך תור הוגן לכולם'),
+				need(noa, SOLUTION, 'need-advice'),
+				need(avi, INSULT, 'refused-text'),
 				everyone(phones, (p, i) => p.sendNeed(NEEDS[i])),
 			]);
+		},
+	],
+	[
+		'both fixed it: Noa took the suggested need, Avi wrote other words',
+		async () => {
+			const take = noa.getByTestId('need-take');
+			if (await take.isVisible()) await take.click();
+			else await noa.getByTestId('need-text').fill('אני צריכה מקום שקט לקרוא בו');
+			await avi.getByTestId('need-text').fill('אני צריך תור הוגן לכולם');
+			for (const page of [noa, avi]) {
+				await page.getByTestId('need-send').click();
+				await page.getByTestId('needs-write-state').waitFor({ timeout: WAIT });
+			}
 		},
 	],
 	[
@@ -296,7 +343,7 @@ const STAGES = [
 		},
 	],
 	[
-		"the groups talk and write a proposal; Avi's group sends a joke",
+		"the groups talk and write a proposal; Avi's group tries a joke, and the AI blocks it",
 		async () => {
 			await primary();
 			await arrive('groupProposal.round');
@@ -314,79 +361,82 @@ const STAGES = [
 				await p.send(OTHERS[i % OTHERS.length]);
 			});
 			await writeOnScreen(noa, noaTable, BEST);
-			if (noaTable.tableId !== aviTable.tableId) await writeOnScreen(avi, aviTable, JOKE);
+			if (noaTable.tableId !== aviTable.tableId) await writeOnScreen(avi, aviTable, JOKE, true);
 		},
 	],
 	[
-		'STOP 1: the teacher reads; her private page is open below the board',
+		'STOP 1: the teacher reads the proposals on the board',
 		async () => {
+			await writeOnScreen(avi, aviTable, VAGUE);
 			await primary();
 			await arrive('rate.teacherRead');
-			await own.goto(`${BASE_URL}/t/${mainId}?view=texts`, { waitUntil: 'domcontentloaded' });
-			await own.getByTestId('check-list').waitFor({ timeout: WAIT });
-			await own.bringToFront();
+			await teacher.getByTestId('check-list').waitFor({ timeout: WAIT });
 		},
 	],
 	[
-		"she sent the joke back; Avi's group wrote again, and she let it in",
+		"she sent one back; Avi's group wrote again, and she let it in",
 		async () => {
-			const row = own.getByTestId('check-item').filter({ hasText: 'בננה' });
+			const row = teacher.getByTestId('check-item').filter({ hasText: VAGUE });
 			await row.waitFor({ timeout: WAIT });
 			await row.getByTestId('check-return').click();
 			await avi.getByTestId('check-returned').waitFor({ timeout: WAIT });
 			await pause(2_500);
 			await writeOnScreen(avi, aviTable, FIXED);
-			const again = own.getByTestId('check-item').filter({ hasText: 'ספסלים' });
+			// After one was sent back, the group's next text waits covered for her.
+			const again = teacher.getByTestId('check-item').first();
+			await again.getByTestId('check-uncover').click({ timeout: WAIT });
+			await again.getByText(FIXED).waitFor({ timeout: WAIT });
 			await again.getByTestId('check-approve').click({ timeout: WAIT });
 		},
 	],
 	[
-		'first rating: five faces, and which need is missing',
+		'first rating: a face, which need is missing, and a comment',
 		async () => {
-			await teacher.bringToFront();
 			await primary();
 			await arrive('rate.rate');
 			await everyone(phones, (p) => p.watchRatings());
 			await Promise.all([
 				rateHeadless('rate.rate', needIds),
-				rateOnScreen(noa, true),
-				rateOnScreen(avi, true),
+				rateOnScreen(noa, true, 'איפה בדיוק זה יהיה?'),
+				rateOnScreen(avi, true, 'כדאי לכתוב מי אחראי'),
 			]);
 		},
 	],
 	[
-		"improving: each group sees what is missing; Noa's group sent a better text",
+		"improving: each group sees its score, what is missing and the comments; Noa's group rewrote",
 		async () => {
 			await primary();
 			await arrive('rate.improve');
-			await noa.getByTestId('marks-panel').waitFor({ timeout: WAIT });
-			await pause(3_000);
+			await noa.getByTestId('comments-panel').waitFor({ timeout: WAIT });
+			await noa.getByTestId('score-panel').waitFor({ timeout: WAIT });
 			await writeOnScreen(noa, noaTable, BEST_AGAIN);
+			// What the window shows while it is watched: the score, then the comments under it.
+			await noa.getByTestId('score-panel').evaluate((panel) => panel.scrollIntoView());
 		},
 	],
 	[
-		'STOP 2 (new): the clock stands, nobody rates, the teacher reads the new text',
+		'STOP 2: the clock stands, nobody rates, the teacher reads the new text',
 		async () => {
 			await primary();
 			await arrive('rate.teacherRead');
-			await own.bringToFront();
-			await own.reload({ waitUntil: 'domcontentloaded' });
+			await teacher.getByTestId('check-list').waitFor({ timeout: WAIT });
 		},
 	],
 	[
 		'second rating: the texts are fixed',
 		async () => {
-			await teacher.bringToFront();
 			await primary();
 			await arrive('rate.rateAgain');
-			const before = JSON.stringify(await proposalOf(noaTable.tableId));
+			const before = await proposalOf(noaTable.tableId);
 			await Promise.all([
 				rateHeadless('rate.rateAgain', needIds),
 				rateOnScreen(avi, false).catch(() => undefined),
 			]);
-			console.info(
-				`text unchanged: ${before === JSON.stringify(await proposalOf(noaTable.tableId))}`,
+			const after = await proposalOf(noaTable.tableId);
+			const changed = Object.keys({ ...before, ...after }).filter(
+				(key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]),
 			);
+			console.info(`changed in the second rating: ${changed.join(', ') || 'nothing'}`);
 		},
 	],
 	[
@@ -421,6 +471,11 @@ for (let n = 0; n < STAGES.length; n++) {
 	const started = Date.now();
 	try {
 		await run();
+		if (SHOTS) {
+			await pause(600);
+			for (const [who, page] of Object.entries({ board: teacher, noa, avi }))
+				await page.screenshot({ path: `${SHOTS}/${String(n + 1).padStart(2, '0')}-${who}.png` });
+		}
 		console.info(
 			`READY ${n + 1}/${STAGES.length}  ${name}  (${Math.round((Date.now() - started) / 1000)} s)`,
 		);

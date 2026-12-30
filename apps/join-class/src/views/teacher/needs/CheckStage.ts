@@ -10,11 +10,11 @@ import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt } from '@/lib/needs/gameState';
 import { passedCount, teacherChecks } from '@/lib/needs/teacherCheck';
 import { approvePassed, isChangingGroups } from './gameActions';
-import { askToShowTexts } from './MoreMenu';
+import { CheckList } from './CheckList';
 
 /**
- * The stage while the class waits for the teacher, and the line about new versions while the
- * groups improve. The class may be looking: numbers only, never a text.
+ * The stage while the class waits for the teacher, who reads the proposals here and decides, and
+ * the line about new versions while the groups improve. She has one screen, and the class sees it.
  */
 
 /** After this long the bar's button draws her eye, calmly. */
@@ -22,13 +22,6 @@ export const ATTENTION_AFTER_MS = 60_000;
 
 const waitsLong = (game: ClassNeedsGame | null): boolean =>
 	game !== null && serverNow() - (game.enteredAt ?? serverNow()) >= ATTENTION_AFTER_MS;
-
-const privateLink = (mainId: string): m.Vnode =>
-	m(
-		'button.needs-button',
-		{ type: 'button', 'data-testid': 'stage-private', onclick: () => askToShowTexts(mainId) },
-		t('needs.texts.private'),
-	);
 
 export const CheckStage: m.Component<{ game: ClassNeedsGame }, { stop: () => void }> = {
 	oncreate({ state }) {
@@ -43,7 +36,7 @@ export const CheckStage: m.Component<{ game: ClassNeedsGame }, { stop: () => voi
 			{ 'data-attention': String(waitsLong(game)), 'data-testid': 'check-stage' },
 			[
 				m('p.needs-big', { role: 'status', 'data-testid': 'stage-check' }, t('needs.check.wait')),
-				privateLink(game.mainId),
+				m(CheckList, { game, onBoard: true }),
 			],
 		);
 	},
@@ -66,6 +59,9 @@ export function newVersions(game: ClassNeedsGame): m.Children {
 			},
 			t('needs.bar.approve_new', { n }),
 		),
-		privateLink(game.mainId),
+		m('details.needs-check-new__read', [
+			m('summary', t('needs.check.read')),
+			m(CheckList, { game, onBoard: true }),
+		]),
 	]);
 }

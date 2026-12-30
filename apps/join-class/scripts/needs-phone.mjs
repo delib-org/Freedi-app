@@ -213,6 +213,7 @@ export async function openPhone(mainId, name) {
 
 		watchRatings: () => watch('ratings', own('classProposalRatings')),
 		rateSet: () => call({ action: 'rateSet' }),
+		comment: (key, text) => call({ action: 'comment', key, text }),
 		markMissing: (key, needId) => call({ action: 'markMissing', key, needId }),
 
 		/**

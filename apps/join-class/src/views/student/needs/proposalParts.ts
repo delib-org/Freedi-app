@@ -26,6 +26,8 @@ export interface ProposalBoxAttrs {
 	penTime: string | null;
 	/** An i18n key. */
 	problem: string | null;
+	/** What the AI kept out, with the words to change. */
+	refused?: m.Children;
 	onInput: (text: string, isNative: boolean) => void;
 	canUndo: boolean;
 	onUndo: () => void;
@@ -108,6 +110,7 @@ export function proposalBox(attrs: ProposalBoxAttrs): m.Vnode {
 			? m('p.needs-ours__problem', { role: 'status' }, t('needs.ours.too_long', { max: maxWords }))
 			: null,
 		problem ? m('p.needs-ours__problem', { role: 'alert' }, t(problem)) : null,
+		attrs.refused,
 	]);
 }
 

@@ -25,6 +25,8 @@ export const MISSING_NOTHING = 'none';
 export const MARKS_MIN_RATERS = 3;
 /** A need is named to the group only when at least this many marked it: one mark points at one student. */
 export const MARKS_MIN_SAME = 2;
+/** The longest comment on a classmate's proposal. */
+export const RATING_COMMENT_MAX_CHARS = 120;
 /** A student who gave at least this many proposals one and the same face is counted for the teacher. */
 export const SAME_FACE_MIN_RATINGS = 5;
 /** The two times the class rates: before the groups improve, and after. */

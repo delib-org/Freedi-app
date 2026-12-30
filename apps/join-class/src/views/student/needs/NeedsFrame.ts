@@ -9,6 +9,7 @@ import { stepProgress } from '@/components/StudentFrame';
 import { UpdateLine } from '@/components/UpdateLine';
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
+import { awayNotice, closeAwayNotice } from '@/lib/needs/awayMark';
 import { SLOW_AFTER_MS, needsStore } from '@/lib/needs/gameListeners';
 import { groupName, groupOf, showsGroupNumber } from '@/lib/needs/groups';
 import { groupPress } from '@/lib/needs/groupPress';
@@ -42,6 +43,16 @@ function networkLine(): m.Children {
 	const key = networkKey();
 
 	return key ? m('p.needs-net', { role: 'status', 'data-testid': 'needs-net' }, t(key)) : null;
+}
+
+function awayLine(): m.Children {
+	return awayNotice.shown
+		? m('p.needs-net', { role: 'status', 'data-testid': 'away-notice' }, [
+				t('needs.away.back'),
+				' ',
+				m('button.needs-pill', { type: 'button', onclick: closeAwayNotice }, t('needs.away.ok')),
+			])
+		: null;
 }
 
 function myName(): string | null {
@@ -118,6 +129,7 @@ export const NeedsFrame: m.Component<NeedsFrameAttrs> = {
 				badge(game),
 			]),
 			networkLine(),
+			awayLine(),
 			m(UpdateLine),
 			m('main.frame__content', [
 				instruction ? m('h1.frame__instruction', { tabindex: -1, dir: 'auto' }, instruction) : null,

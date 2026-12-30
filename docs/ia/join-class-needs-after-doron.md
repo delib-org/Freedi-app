@@ -151,6 +151,26 @@ If the newcomer was already seated elsewhere, they leave that group. The old ide
 - The game doc already holds the results while the places are closed, so a student who reads the network can find them. Accepted: it is a surprise, not a secret.
 - The sound is made in the browser of the screen on which the results are open; without permission for sound, or where the teacher switched the whistle off, it is silent. A press closes the large QR code. Reduced motion: no shaking, no confetti.
 
+### 2.8 One screen, and the AI at the door (asked 2026-12-30, after the watched run)
+
+These replace what 2.4, D, G and section 5 say of a private page for reading proposals and of marks that only the teacher sees. All of it is for games with `plan.rules.teacherCheck`; older games are unchanged.
+
+- **The teacher has one screen: the class's board.** She reads, approves, sends back and hides proposals there. No group's name is on them, since the class rates without names. What the AI is not sure of, and what was sent back or hidden, is covered until she presses "להציג". The private page stays in "עוד" for what the students wrote.
+- **Who left the game is named on the board** after 20 seconds away, and the name goes when the student is back (`AwayStrip`). Students are told of this rule on the waiting screen, and a student who was named is told so on return. Nothing is counted or kept.
+- **The AI checks a text before anybody sees it** (`needs/gate.ts`): bad language and jokes are blocked in needs, proposals and comments. The student sees the words in red, underlined, in their own text; nobody else sees it. When the AI does not answer, needs and proposals go on as before; a comment is not sent, since nobody else checks it.
+- **A need is checked to be a need.** A solution or an unclear text comes back with an explanation and, when there is one, a need to take (`not-a-need`). After two times (`NEED_ADVICE_MAX`) the student's own words go in.
+- **A comment** (up to 120 characters) can be added to a proposal after its face, in the first rating only. The group reads the comments without names while it improves.
+- **The group's score** and how many rated it are shown to the group when it improves: the same calculation as the podium. With too few raters it says so and gives no number.
+
+| Concept | HE | EN | i18n key |
+|---|---|---|---|
+| Who left, on the board | לא במשחק עכשיו: | Not in the game now: | `needs.away.board` |
+| Covered text | הטקסט מוסתר: כדאי שהמורה תחליט אם להציג אותו | This text is covered: the teacher decides whether to show it | `needs.check.covered` |
+| Blocked words | זה לא נשלח: יש כאן מילים פוגעות | Not sent: some of these words hurt | `needs.blocked.language` |
+| A solution | זה פתרון, עוד לא צורך | This is a solution, not a need yet | `needs.advice.solution_title` |
+| Comment | מה ישפר את ההצעה הזאת? | What would make this proposal better? | `needs.comment.ask` |
+| Score | הציון של ההצעה שלכם | Your proposal's score | `needs.improve.score_title` |
+
 ## 3. Labels
 
 Keys follow the existing files, in all seven languages (he en ar de es fa nl) under `A/lib/locales/`.

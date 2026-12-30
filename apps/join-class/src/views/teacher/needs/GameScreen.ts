@@ -16,6 +16,8 @@ import { applySurface, applySurfaceOf, overrideSurface } from '@/lib/surface';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { failureBanner } from '../ConsoleBar';
 import { readClassCode, studentJoinUrl } from '../planHelpers';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
+import { AwayStrip } from './AwayStrip';
 import { GroupSheet } from './GroupSheet';
 import { NavBar } from './NavBar';
 import { watchPodium } from './podiumDrums';
@@ -28,7 +30,8 @@ import { countClass } from './statusLine';
 
 /**
  * The teacher's one screen for a needs game: the class's stage on top, the teacher's bar under
- * it. It is what the class sees on the big screen, so nothing private is ever drawn on it.
+ * it. It is what the class sees on the big screen: a text the AI is not sure of is
+ * covered until she uncovers it, and proposals to read carry no group's name.
  */
 
 export interface GameScreenAttrs {
@@ -154,6 +157,7 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 							? m(QuestionStage, { key: status, ...stage })
 							: m(stageOf(game), { key: stepAt(game)?.key, ...stage }),
 			),
+			held || !teacherChecks(game) ? null : m(AwayStrip, { game }),
 			failureBanner(),
 			m(NavBar, {
 				game,

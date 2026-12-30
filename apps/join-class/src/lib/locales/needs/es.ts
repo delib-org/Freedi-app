@@ -75,8 +75,6 @@ const words: Record<string, string> = {
 	'needs.write.sending': 'Enviando…',
 	'needs.write.sent': 'Enviado. Esperamos las necesidades de la clase',
 	'needs.write.retrying': 'Tu frase está guardada en el teléfono. La enviamos otra vez',
-	'needs.write.refused':
-		'No se envió: hay palabras que pueden herir. Escribe la necesidad con otras palabras.',
 	'needs.write.failed': 'No se envió. Inténtalo otra vez',
 	'needs.undo': 'Deshacer',
 	'needs.preparing.title': 'Preparamos las necesidades de la clase',
@@ -113,8 +111,6 @@ const words: Record<string, string> = {
 	'needs.ours.sent_more': 'Enviada. Aún podéis mejorarla',
 	'needs.ours.sent': 'La propuesta fue enviada',
 	'needs.ours.retrying': 'La propuesta está guardada en el teléfono. La enviamos otra vez',
-	'needs.ours.refused':
-		'No se envió: hay palabras que pueden herir. Escribid la propuesta con otras palabras.',
 	'needs.compare.letters': 'A|B|C',
 	'needs.compare.lead':
 		'Arrastra una propuesta a la necesidad que mejor responde. También puedes tocar la propuesta y luego la necesidad. Una propuesta puede responder a varias.',
@@ -236,10 +232,43 @@ const words: Record<string, string> = {
 	'needs.info.open': 'Información',
 	'needs.info.back': 'Volver al trabajo',
 	'needs.explain.title': '¿Necesidad o solución?',
+	'needs.away.board': 'No están en el juego ahora:',
+	'needs.away.back':
+		'Saliste del juego y tu nombre apareció en la pizarra. ¡Qué bien que volviste!',
+	'needs.away.ok': 'Entendido',
+	'needs.away.rule':
+		'Atención: si alguien sale del juego a la mitad, su nombre aparece en la pizarra de la clase.',
+	'needs.blocked.language': 'No se envió: hay palabras que hieren',
+	'needs.blocked.joke': 'No se envió: parece una broma',
+	'needs.blocked.how': 'Cambia las palabras marcadas en rojo y envía otra vez. Nadie más lo vio.',
+	'needs.blocked.how_all': 'Escríbelo con otras palabras y envía otra vez. Nadie más lo vio.',
+	'needs.advice.solution_title': 'Esto es una solución, todavía no una necesidad',
+	'needs.advice.solution_how':
+		'Escribiste una manera de hacerlo. Pregúntate: ¿por qué es importante para mí? La respuesta es la necesidad.',
+	'needs.advice.unclear_title': 'La necesidad aún no está clara',
+	'needs.advice.unclear_how':
+		'Escribe qué es importante para ti, o qué te molesta hoy. Por ejemplo: "tener un lugar tranquilo".',
+	'needs.advice.maybe': 'Quizás querías decir:',
+	'needs.advice.take': 'Usar esta necesidad',
+	'needs.advice.again': 'También puedes cambiarla con tus palabras y enviar otra vez.',
+	'needs.comment.ask': '¿Qué mejoraría esta propuesta?',
+	'needs.comment.hint': 'Opcional. Una frase que ayude al grupo',
+	'needs.comment.send': 'Enviar el comentario',
+	'needs.comment.sent': 'Comentario enviado. El grupo lo leerá sin tu nombre',
+	'needs.comment.failed': 'El comentario no se envió. Inténtalo otra vez',
+	'needs.improve.score_title': 'La puntuación de su propuesta',
+	'needs.improve.score_few': 'Aún no hay puntuación: muy pocos alumnos la valoraron',
+	'needs.improve.raters': '{{n}} alumnos la valoraron',
+	'needs.improve.score_scale':
+		'La puntuación va de −100 a 100. Sube cuanto más gusta la propuesta.',
+	'needs.improve.comments': 'Lo que les escribieron otros alumnos',
+	'needs.check.covered': 'Texto oculto: el docente decide si mostrarlo',
+	'needs.check.uncover': 'Mostrar',
+	'needs.check.read': 'Leer las nuevas versiones',
 	'needs.explain.body':
-		'Una necesidad es lo que te importa. Una solución es una manera de conseguirlo.',
+		'Una necesidad es lo que les importa que haya al final. Una solución es una manera de lograrlo.',
 	'needs.explain.example':
-		'Ejemplo: estamos planeando una excursión de clase. «Vamos a la playa» es una solución. «Que todos puedan participar» es una necesidad, y hay varias maneras de responder a ella.\n¿Has escrito una solución? Pregúntate: ¿por qué me importa?',
+		'Solución: "ir a la playa".\nNecesidad: "que todos puedan participar".\n¿Cómo se comprueba? Pregunten: ¿se puede lograr de varias maneras? Si es así, es una necesidad.\n¿Salió una solución? Pregunten: ¿por qué es importante para mí? La respuesta es la necesidad.',
 };
 
 export default words;

@@ -58,9 +58,18 @@ export const NEEDS_REFUSAL = {
 	textChanged: 'text-changed',
 	/** The rating is ending: the earlier text is what counts. */
 	tooLate: 'too-late',
+	/** A joke or nonsense: the AI keeps it out, and nobody else sees it. */
+	joke: 'joke',
+	/** A solution, or words with no need in them: the student gets advice and writes again. */
+	notANeed: 'not-a-need',
 } as const;
 
 export type NeedsRefusal = string;
+
+/** Why a text is not a need. */
+export const NOT_A_NEED = { solution: 'solution', unclear: 'unclear' } as const;
+/** After this many times of advice the student's own words go in: nobody is stuck. */
+export const NEED_ADVICE_MAX = 2;
 
 /** A move that happened because time ran out. Sent by the teacher screen at `endsAt`, by phones after a spread, by the sweep. */
 export interface ClassNeedsNudgeRequest {
@@ -115,7 +124,8 @@ export type ClassNeedsStudentRequest =
 	| { action: 'openGroup'; mainId: string }
 	| { action: 'joinGroup'; mainId: string; groupCode: string }
 	| { action: 'leaveGroup'; mainId: string }
-	| { action: 'sendNeed'; mainId: string; text: string }
+	/** `advised`: how many times this student was already told that the text is not a need. */
+	| { action: 'sendNeed'; mainId: string; text: string; advised?: number }
 	/** Not yet seated: "I was already in this game", under this name. The teacher decides. */
 	| { action: 'askReturn'; mainId: string; name: string }
 	/** 'ownPace' games (pace.ts): `partIndex` is the part of the step the group is at on this phone. */
@@ -137,6 +147,8 @@ export type ClassNeedsStudentRequest =
 	| { action: 'rate'; mainId: string; key: string; value: number }
 	/** Rating, first part only, after the face: the need this proposal misses, or 'none'. */
 	| { action: 'markMissing'; mainId: string; key: string; needId: string }
+	/** Rating, first part only, after the face: what would make it better. An empty text takes it back. */
+	| { action: 'comment'; mainId: string; key: string; text: string }
 	/** A latecomer: the mix key through the seam (a side, 0..100), and the three needs when the board exists. */
 	| { action: 'lateJoin'; mainId: string; side?: number; ranked?: string[] };
 
@@ -204,6 +216,11 @@ export type ClassNeedsApproveResponse = ClassNeedsApproveOk | ClassNeedsRefused;
 export interface ClassNeedsRefused {
 	ok: false;
 	reason: NeedsRefusal;
+	/** 'language' and 'joke': the words of the student's own text to mark, as they stand in it. */
+	words?: string[];
+	/** 'not-a-need': what the text is (NOT_A_NEED), and a need the student may take or change. */
+	kind?: string;
+	suggestion?: string;
 }
 export type ClassNeedsResponse = ClassNeedsOk | ClassNeedsRefused;
 

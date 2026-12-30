@@ -2,6 +2,7 @@ import type { ClassNeedsResponse } from '@freedi/shared-types';
 import { captureException } from '../sentry';
 import { classNeedsStudent } from './api';
 import { createPhoneDraft } from './phoneDraft';
+import { isBlocked } from './textSender';
 
 /** The need a student did not send yet: it is sent by itself when the time for writing ends. */
 
@@ -11,9 +12,13 @@ export const readDraft = draft.read;
 export const keepDraft = draft.keep;
 
 /** Sends the text. What the server took, or refused for its words, is no draft any more. */
-export async function sendNeed(mainId: string, text: string): Promise<ClassNeedsResponse> {
-	const answer = await classNeedsStudent({ action: 'sendNeed', mainId, text });
-	if (answer.ok || answer.reason === 'language') draft.drop(mainId, text);
+export async function sendNeed(
+	mainId: string,
+	text: string,
+	advised = 0,
+): Promise<ClassNeedsResponse> {
+	const answer = await classNeedsStudent({ action: 'sendNeed', mainId, text, advised });
+	if (answer.ok || isBlocked(answer)) draft.drop(mainId, text);
 
 	return answer;
 }

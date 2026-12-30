@@ -257,6 +257,9 @@ describe('the improve part', () => {
 		expect(world.proposal(1)?.marks).toEqual({
 			hash: world.proposal(1)?.sent?.hash,
 			counts: { n2: 4 },
+			raters: 9,
+			score: 0.5,
+			comments: [],
 			builtAt: T0 + READ,
 		});
 		expect(world.proposal(2)?.marks?.counts).toEqual({});

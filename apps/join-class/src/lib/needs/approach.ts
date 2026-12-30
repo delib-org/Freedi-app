@@ -7,7 +7,7 @@ import type {
 } from '@freedi/shared-types';
 import { partAt, stepAt } from './gameState';
 
-/** Pure: whom the teacher may want to walk over to (IA needs-after-doron G). Nothing is written. */
+/** Pure: who left the game, and whom the teacher may want to walk over to (IA needs-after-doron G). Nothing is written. */
 
 export const AWAY_AFTER_MS = 20_000;
 const MS_PER_SECOND = 1_000;
@@ -87,12 +87,17 @@ function idleTest(input: ApproachInput): (student: ApproachStudent) => boolean {
 	return nobody;
 }
 
-export function approachRows(input: ApproachInput): ApproachRow[] {
-	const away = new Set(
-		input.marks
-			.filter(({ awayAt }) => awayAt !== undefined && input.now - awayAt >= AWAY_AFTER_MS)
+/** Phones that left the game long enough ago to say so. */
+export function awayUids(marks: readonly ClassAwayMark[], now: number): Set<string> {
+	return new Set(
+		marks
+			.filter(({ awayAt }) => awayAt !== undefined && now - awayAt >= AWAY_AFTER_MS)
 			.map(({ uid }) => uid),
 	);
+}
+
+export function approachRows(input: ApproachInput): ApproachRow[] {
+	const away = awayUids(input.marks, input.now);
 	const isIdle = idleTest(input);
 
 	return input.students.flatMap((student): ApproachRow[] => {
