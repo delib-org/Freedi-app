@@ -157,6 +157,17 @@ export function groupPaceOf(game: GroupPaceGame, table: PaceTable, now: number):
 	};
 }
 
+/**
+ * The game as one group sees it: at the part the group is at. Older games: the game itself.
+ * What asks "which part is it" for a group's own work reads this.
+ */
+export function groupGameOf<G extends GroupPaceGame>(game: G, table: PaceTable, now: number): G {
+	if (!game.plan.rules.ownPace) return game;
+	const { partIndex } = groupPaceOf(game, table, now);
+
+	return partIndex === game.partIndex ? game : { ...game, partIndex };
+}
+
 /** The outcome of a press. `pace: null` = nothing to write (already so). */
 export type PaceChange = { ok: true; pace: TablePace | null } | { ok: false; reason: NeedsRefusal };
 
@@ -247,6 +258,18 @@ export function skipTurn(game: GroupPaceGame, table: PaceTable, press: FloorPres
 	return paceWith(game, press, spokenUids, speaker, speaker ? table.pace?.fromMs : undefined);
 }
 
+/** A group of one has no round, so no turn is stored: it is already writing. */
+function isWritingAlone(game: PaceGame, table: PaceTable): boolean {
+	const part = game.plan.steps[game.stepIndex]?.parts[game.partIndex];
+
+	return (
+		Boolean(game.plan.rules.ownPace) &&
+		table.memberUids.length === 1 &&
+		part?.key === NEEDS_PART.round &&
+		!guidingRoundOf(game)
+	);
+}
+
 /**
  * For the write that seats a late student (`table` as it was before): a group that already went
  * past its round is not pulled back, so the newcomer counts as having spoken. Null = leave `pace`.
@@ -258,8 +281,18 @@ export function paceAfterSeating(
 	now: number,
 ): TablePace | null {
 	const pace = currentPace(game, table);
+	if (!pace) {
+		return isWritingAlone(game, table)
+			? {
+					visit: visitOf(game),
+					partIndex: game.partIndex,
+					spokenUids: [...table.memberUids, uid],
+					fromMs: gameTimeOf(game, now),
+				}
+			: null;
+	}
 	const parts = game.plan.steps[game.stepIndex]?.parts ?? [];
-	if (!pace || pace.partIndex + 1 >= parts.length) return null;
+	if (pace.partIndex + 1 >= parts.length) return null;
 	if (!allSpoke(table, turnsOf(game, table, pace, now).spokenUids)) return null;
 
 	return { ...pace, spokenUids: withUid(pace.spokenUids, uid) };

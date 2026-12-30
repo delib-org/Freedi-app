@@ -30,6 +30,17 @@ export const waitsForTeacher = (part: GamePlanPart): boolean =>
 
 type HeldClock = Pick<GameChange, 'clock' | 'clockHeld'>;
 
+/**
+ * When a stopped clock goes on, run again or left behind by a move: the time it stood is added to
+ * the game's total, so game time (shared `gameTimeOf`) goes on where it stopped.
+ */
+export function stoodTime(game: ClassNeedsGame, now: number): Pick<GameChange, 'stoppedMs'> {
+	const { state, stoppedAt } = game.clock;
+	if (state !== CLOCK_STATE.stopped || stoppedAt === undefined) return {};
+
+	return { stoppedMs: (game.stoppedMs ?? 0) + Math.max(0, now - stoppedAt) };
+}
+
 /** Stops a running clock because the lesson stands, and remembers that the teacher did not do it. */
 export function heldClock(clock: GameClock, now: number): HeldClock {
 	return clock.state === CLOCK_STATE.running
@@ -44,7 +55,12 @@ export function statusChange(game: ClassNeedsGame, status: string, now: number):
 	const change: GameChange = { status, seq: game.seq + 1 };
 	if (wasLive && !willBeLive) return { ...change, ...heldClock(game.clock, now) };
 	if (!wasLive && willBeLive && game.clockHeld) {
-		return { ...change, clock: runClock(game.clock, now), clockHeld: undefined };
+		return {
+			...change,
+			...stoodTime(game, now),
+			clock: runClock(game.clock, now),
+			clockHeld: undefined,
+		};
 	}
 
 	return change;
@@ -92,6 +108,9 @@ export function movedTo(
 		partIndex: to.partIndex,
 		seq: game.seq + 1,
 		enteredAt: now,
+		// A new visit of a step voids the turns and pens of the one before; its parts share it.
+		...(to.stepIndex !== game.stepIndex || to.partIndex === 0 ? { stepEnteredAt: now } : {}),
+		...stoodTime(game, now),
 		...(isLive(game) ? { clock, clockHeld: undefined } : heldClock(clock, now)),
 		work:
 			closes || works
@@ -116,7 +135,12 @@ export function advanced(
 
 	return next
 		? movedTo(game, next, now, handlers)
-		: { clock: overClock(game.clock, now), seq: game.seq + 1, work: undefined };
+		: {
+				...stoodTime(game, now),
+				clock: overClock(game.clock, now),
+				seq: game.seq + 1,
+				work: undefined,
+			};
 }
 
 /** Where a teacher's move to a step lands: her press is also the press an opening wait asks for. */

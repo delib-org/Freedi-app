@@ -15,7 +15,7 @@ import { changeGame, needsGameRef } from './gameRef';
 import type { Decision } from './gameRef';
 import { isLive } from './live';
 import { partAt } from './partAt';
-import { advanced, entryOf, movedTo, waitsForTeacher } from './position';
+import { advanced, entryOf, movedTo, stoodTime, waitsForTeacher } from './position';
 
 /**
  * What the teacher may do to the clock and the step (architecture 3.3). Every change
@@ -78,7 +78,11 @@ export function pressClock(
 
 	return move(firestore, mainId, now, (game) => {
 		const clock = press(game.clock, now);
-		if (clock !== game.clock) return { change: { clock, seq: game.seq + 1 } };
+		if (clock !== game.clock) {
+			const stood = action === 'runClock' ? stoodTime(game, now) : {};
+
+			return { change: { ...stood, clock, seq: game.seq + 1 } };
+		}
 
 		return { refusal: game.clock.state === already ? ALREADY : NEEDS_REFUSAL.notNow };
 	});
