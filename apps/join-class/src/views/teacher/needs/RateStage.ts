@@ -8,6 +8,8 @@ import { hasFailedWork, partAt } from '@/lib/needs/gameState';
 import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { groupProposals } from '@/lib/needs/groupProposals';
 import { countLine, improvingCounts, ratedLine } from '@/lib/needs/teacherProposals';
+import { isTeacherReading } from '@/lib/needs/teacherCheck';
+import { CheckStage, newVersions } from './CheckStage';
 import { groupButtons, meter, proposalLines } from './ProposalStage';
 import { StillWorking } from './StillWorking';
 import type { StageAttrs } from './stages';
@@ -97,7 +99,7 @@ export const RateStage: m.Component<StageAttrs, RateState> = {
 	view({ attrs: { game, onGroup } }) {
 		const part = partAt(game)?.key;
 		const { rating } = stageCounts;
-		// Lane 3: the stage of the teacher's check, with its numbers.
+		if (isTeacherReading(game)) return m(CheckStage, { game });
 		const isChecked = part === NEEDS_PART.gather || part === NEEDS_PART.teacherRead;
 		if (isChecked && !hasFailedWork(game)) {
 			return m(
@@ -114,6 +116,9 @@ export const RateStage: m.Component<StageAttrs, RateState> = {
 			);
 		}
 
-		return part === NEEDS_PART.improve ? improveStage(game, onGroup) : ratingStage(rating);
+		const stage = part === NEEDS_PART.improve ? improveStage(game, onGroup) : ratingStage(rating);
+
+		// New versions she has not decided on, one press away.
+		return [newVersions(game), stage];
 	},
 };

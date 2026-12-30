@@ -278,6 +278,7 @@ export const CLASS_LISTENER_KINDS = {
 	groupProposals: 'classGroupProposals',
 	myComparison: 'classMyComparison',
 	myRatings: 'classMyRatings',
+	awayMarks: 'classAwayMarks',
 } as const;
 
 /** Test-only: number of live listeners in the registry. */

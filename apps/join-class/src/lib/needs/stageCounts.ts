@@ -12,6 +12,8 @@ export interface StageCounts {
 	picked: number | null;
 	/** Who they are; `null` until the server says. */
 	pickedUids: string[] | null;
+	/** At the pick: who has started. */
+	pickingUids: string[] | null;
 	/** Students who have proposals to compare, and who finished. */
 	comparing: NonNullable<ClassNeedsStageResponse['comparing']> | null;
 	/** The rating: who finished a first set and how many ratings each proposal has. Never a face. */
@@ -21,6 +23,7 @@ export interface StageCounts {
 const UNKNOWN: Readonly<StageCounts> = {
 	picked: null,
 	pickedUids: null,
+	pickingUids: null,
 	comparing: null,
 	rating: null,
 };
@@ -38,8 +41,9 @@ export function watchStageCounts(mainId: string): () => void {
 		try {
 			const answer = await classNeedsStage({ mainId });
 			if (stopped) return;
-			const { picked, pickedUids = null, comparing = null, rating = null } = answer;
-			Object.assign(stageCounts, { picked, pickedUids, comparing, rating });
+			const { picked, pickedUids = null, pickingUids = null } = answer;
+			const { comparing = null, rating = null } = answer;
+			Object.assign(stageCounts, { picked, pickedUids, pickingUids, comparing, rating });
 			failed = false;
 			m.redraw();
 		} catch (error) {

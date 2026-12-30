@@ -1,11 +1,16 @@
+import { MIN_PROPOSALS_TO_RATE, NEEDS_REFUSAL } from '@freedi/shared-types';
 import type {
+	ClassNeedsApproveResponse,
 	ClassNeedsGame,
 	ClassNeedsResponse,
 	ClassNeedsTeacherRequest,
+	ProposalToApprove,
 } from '@freedi/shared-types';
 import { t } from '@/lib/i18n';
 import { classNeedsTeacher } from '@/lib/needs/api';
 import { needsStore, whenClassMoves } from '@/lib/needs/gameListeners';
+import { groupProposals } from '@/lib/needs/groupProposals';
+import { enteringCount, isTeacherReading } from '@/lib/needs/teacherCheck';
 import { primaryOf, refusalKey } from '@/lib/needs/teacherMoves';
 import type { PrimaryMove } from '@/lib/needs/teacherMoves';
 import { act, isBusy } from '../consoleState';
@@ -19,14 +24,26 @@ const GROUPS_KEY = 'needs:groups';
 
 let refusal: { seq: number; reason: string; text: string } | null = null;
 
+/** "Too few" is over once enough texts may enter, also when she approved them on her phone. */
+function isOutdated(game: ClassNeedsGame, reason: string): boolean {
+	return (
+		reason === NEEDS_REFUSAL.tooFewProposals &&
+		isTeacherReading(game) &&
+		enteringCount(groupProposals.all ?? []) >= MIN_PROPOSALS_TO_RATE
+	);
+}
+
+const standing = (game: ClassNeedsGame): typeof refusal =>
+	refusal && refusal.seq === game.seq && !isOutdated(game, refusal.reason) ? refusal : null;
+
 /** Why the last move did not happen, while the class still stands where it stood. */
 export function moveRefusal(game: ClassNeedsGame): string | null {
-	return refusal && refusal.seq === game.seq ? refusal.text : null;
+	return standing(game)?.text ?? null;
 }
 
 /** The refusal's reason, by the same rule as its words. */
 export function moveRefusalReason(game: ClassNeedsGame): string | null {
-	return refusal && refusal.seq === game.seq ? refusal.reason : null;
+	return standing(game)?.reason ?? null;
 }
 
 export const isMoving = (): boolean => isBusy(MOVE_KEY);
@@ -51,6 +68,7 @@ export async function press(
 	key: string,
 	label: string,
 	req: ClassNeedsTeacherRequest,
+	onAllowed: (answer: ClassNeedsResponse) => void = () => undefined,
 ): Promise<boolean> {
 	refusal = null;
 	const seq = needsStore.game?.seq ?? 0;
@@ -58,7 +76,7 @@ export async function press(
 	const reached = await act(key, label, async () => {
 		const answer = await (key === MOVE_KEY ? answerOrMove(req, seq) : classNeedsTeacher(req));
 		allowed = answer.ok;
-		if (answer.ok) return;
+		if (answer.ok) return onAllowed(answer);
 		const text = t(refusalKey(answer.reason, needsStore.game ?? undefined));
 		refusal = { seq, reason: answer.reason, text };
 	});
@@ -83,7 +101,47 @@ export function pressPrimary(
 	if (move === 'next') return goToStep(game, game.stepIndex + 1);
 	if (move === 'start') return press(MOVE_KEY, t('needs.bar.start'), { action: 'start', mainId });
 
-	return press(MOVE_KEY, t(primaryOf(game).labelKey), { action: 'openPart', mainId, expectedSeq });
+	const label = t(primaryOf(game).labelKey);
+	// Approves what passed and opens the rating, safe to press twice.
+	if (isTeacherReading(game)) {
+		return press(MOVE_KEY, label, { action: 'approveProposals', mainId, passed: true });
+	}
+
+	return press(MOVE_KEY, label, { action: 'openPart', mainId, expectedSeq });
+}
+
+/** New versions that passed the check, while the class rates. */
+export function approvePassed(mainId: string): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.check.approve'), {
+		action: 'approveProposals',
+		mainId,
+		passed: true,
+	});
+}
+
+/** The texts she read. `onChanged` gets the groups whose text changed meanwhile. */
+export function approveTexts(
+	mainId: string,
+	items: ProposalToApprove[],
+	onChanged: (tableIds: string[]) => void,
+): Promise<boolean> {
+	return press(
+		GROUPS_KEY,
+		t('needs.check.approve'),
+		{ action: 'approveProposals', mainId, items },
+		(answer) =>
+			onChanged((answer as Partial<ClassNeedsApproveResponse & { ok: true }>).changed ?? []),
+	);
+}
+
+/** Sends the text she read back to its group. */
+export function returnText(mainId: string, { tableId, hash }: ProposalToApprove): Promise<boolean> {
+	return press(GROUPS_KEY, t('needs.check.return'), {
+		action: 'returnProposal',
+		mainId,
+		tableId,
+		hash,
+	});
 }
 
 const CLOCK_LABEL_KEY = {

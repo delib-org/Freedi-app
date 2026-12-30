@@ -3,6 +3,7 @@ import { opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame, Statement } from '@freedi/shared-types';
 import { finishEntry, markEntryStage } from '@/lib/entryTrace';
 import { t } from '@/lib/i18n';
+import { startAwayMarks } from '@/lib/needs/awayMark';
 import { needsStore, watchNeedsGame } from '@/lib/needs/gameListeners';
 import { stepAt } from '@/lib/needs/gameState';
 import { markPhoneReady } from '@/lib/needs/readiness';
@@ -59,12 +60,14 @@ function endEntryWhenDrawn(): void {
 
 interface NeedsStageState {
 	onOnline: () => void;
+	stopAwayMarks: () => void;
 }
 
 export const NeedsStage: m.Component<NeedsStageAttrs, NeedsStageState> = {
 	oninit({ attrs, state }) {
 		const { statementId } = attrs.main;
 		void prepare(statementId);
+		state.stopAwayMarks = startAwayMarks(statementId);
 		// A phone that gave up while it had no network goes on where it stopped.
 		state.onOnline = () => {
 			if (!isGameLoaded()) void prepare(statementId);
@@ -73,6 +76,7 @@ export const NeedsStage: m.Component<NeedsStageAttrs, NeedsStageState> = {
 	},
 	onremove({ state }) {
 		window.removeEventListener('online', state.onOnline);
+		state.stopAwayMarks();
 		endLate();
 	},
 	oncreate: endEntryWhenDrawn,

@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n';
 import { stepAt } from '@/lib/needs/gameState';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { stageCounts } from '@/lib/needs/stageCounts';
+import { consensusOf, scoreText } from '@/lib/needs/consensusView';
 import { PROPOSAL_STATE_KEY, markCounts, proposalStateOf } from '@/lib/needs/teacherProposals';
 
 /**
@@ -44,6 +45,24 @@ function marks(game: ClassNeedsGame, tableId: string): m.Children {
 			),
 		),
 	];
+}
+
+/** Beside a text on the private page: the state, how many ratings, and from the results the score. */
+export function textFacts(game: ClassNeedsGame, tableId: string): m.Children {
+	if (!usesRating(game.plan)) return null;
+	const ratings = ratingsLine(game, tableId);
+	const result = consensusOf(game.results)?.proposals.find((one) => one.tableId === tableId);
+	// A signed number keeps its sign in front, in a line that runs right to left too.
+	const score = result?.ranked
+		? [`${t('needs.results.score')} `, m('bdi', { dir: 'ltr' }, scoreText(result.score ?? 0))]
+		: null;
+	const parts = [stateLabel(tableId), ratings, score].filter(Boolean);
+
+	return m(
+		'span.needs-texts__facts',
+		{ 'data-testid': 'texts-facts' },
+		parts.flatMap((part, i) => (i === 0 ? [part] : [' · ', part])),
+	);
 }
 
 /** The proposal's part of the group sheet. The text itself is on "what they wrote". */

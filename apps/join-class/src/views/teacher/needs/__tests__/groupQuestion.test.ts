@@ -5,6 +5,10 @@ import type { ClassOwnQuestion, ClassTable, GroupChoice, Statement } from '@free
 import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 
 vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/needs/awayMarks', () => ({
+	awayMarks: { all: null },
+	watchAwayMarks: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const classNeedsTeacher = vi.hoisted(() => vi.fn(async () => ({ ok: true, seq: 1 })));
 vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher, classNeedsStudent: vi.fn() }));

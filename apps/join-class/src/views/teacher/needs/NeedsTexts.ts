@@ -7,18 +7,22 @@ import { classState } from '@/lib/classroom/classState';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { flagState } from '@/lib/classroom/languageFlags';
 import { t } from '@/lib/i18n';
-import { consensusOf, scoreText } from '@/lib/needs/consensusView';
 import { stepAt } from '@/lib/needs/gameState';
 import { groupName } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
 import { ownQuestions } from '@/lib/needs/ownQuestions';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
+import { failureBanner } from '../ConsoleBar';
+import { Approach } from './Approach';
+import { CheckList } from './CheckList';
+import { PhoneQr } from './PhoneQr';
 import { rawNeeds, sentencesOf } from '@/lib/needs/rawNeeds';
 import { stageCounts, watchStageCounts } from '@/lib/needs/stageCounts';
 import { membersLine } from './groupMembers';
 import { hideButton } from './GroupSheet';
 import { hideQuestionButton, ownQuestionOf } from './groupQuestion';
-import { ratingsLine, stateLabel } from './proposalFacts';
+import { textFacts } from './proposalFacts';
 
 /**
  * "What they wrote" (`?view=texts`): every sentence with who wrote it, under the class need it
@@ -46,24 +50,6 @@ function section(title: string, lines: readonly Line[], names: Map<string, strin
 			),
 		),
 	]);
-}
-
-/** In a game that rates: the state, how many ratings, and from the results on the score. */
-function facts(game: ClassNeedsGame, tableId: string): m.Children {
-	if (!usesRating(game.plan)) return null;
-	const ratings = ratingsLine(game, tableId);
-	const result = consensusOf(game.results)?.proposals.find((one) => one.tableId === tableId);
-	// A signed number keeps its sign in front, in a line that runs right to left too.
-	const score = result?.ranked
-		? [`${t('needs.results.score')} `, m('bdi', { dir: 'ltr' }, scoreText(result.score ?? 0))]
-		: null;
-	const parts = [stateLabel(tableId), ratings, score].filter(Boolean);
-
-	return m(
-		'span.needs-texts__facts',
-		{ 'data-testid': 'texts-facts' },
-		parts.flatMap((part, i) => (i === 0 ? [part] : [' · ', part])),
-	);
 }
 
 /** While the class rates, the proposal that lags is on top; otherwise by table. */
@@ -94,7 +80,7 @@ function proposals(game: ClassNeedsGame): m.Children {
 					m('strong', [groupName(group.nameIndex), membersLine(group)]),
 					m('span.needs-texts__proposal', [
 						m('bdi', sentText(proposal)),
-						facts(game, group.tableId),
+						textFacts(game, group.tableId),
 						proposal?.uncheckedAt ? m('strong', t('needs.review.look')) : null,
 						hideButton(game, group),
 					]),
@@ -185,10 +171,19 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
 				),
 			]),
 			m('p.needs-line', t('needs.texts.warning')),
+			// In a game with her check: what waits for her comes first.
+			teacherChecks(game)
+				? [
+						m(PhoneQr, { mainId: game.mainId }),
+						failureBanner(),
+						m(CheckList, { game }),
+						m(Approach, { game }),
+					]
+				: null,
 			rawNeeds.all === null ? m('p.needs-line', { role: 'status' }, t('plan.loading')) : null,
 			empty ? m('p.needs-line', t('needs.texts.none')) : null,
 			questions(game, names),
-			proposals(game),
+			teacherChecks(game) ? null : proposals(game),
 			game.needs.map(({ needId, text }) =>
 				section(`${needId.slice(1)}. ${text}`, linesOf(needId), names),
 			),

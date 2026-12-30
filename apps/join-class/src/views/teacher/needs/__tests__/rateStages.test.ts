@@ -10,6 +10,10 @@ import type {
 } from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/needs/awayMarks', () => ({
+	awayMarks: { all: null },
+	watchAwayMarks: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const api = vi.hoisted(() => ({ classNeedsTeacher: vi.fn(), classNeedsStage: vi.fn() }));
 vi.mock('@/lib/needs/api', () => ({ ...api, classNeedsStudent: vi.fn() }));
@@ -366,7 +370,7 @@ describe('the rating on the teacher’s screen', () => {
 		game = gameAt(7, 3, GAME);
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		await settle();
-		const lines = [...all('texts-proposals')[0].querySelectorAll('li')].map((li) => li.textContent);
+		const lines = all('check-item').map((li) => li.textContent);
 		expect(lines[0]).toContain('Plan t2');
 		expect(lines[0]).toContain(t('needs.sheet.ratings', { n: 2 }));
 		expect(lines[1]).toContain(t('needs.sheet.ratings', { n: 7 }));
