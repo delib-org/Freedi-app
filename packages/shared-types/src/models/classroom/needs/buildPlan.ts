@@ -27,17 +27,17 @@ export const NEEDS_DEFAULT_SECONDS = {
 	waiting: 120,
 	opening: 240,
 	side: 90,
-	tables: 120,
+	tables: 90,
 	/** Time to choose a question, in each round. */
 	guiding: 60,
 	needsWrite: 90,
 	needsPick: 150,
-	groupWrite: 360,
+	groupWrite: 330,
 	/** Only in games started before the rating. */
 	compare: 300,
 	rate: 150,
 	improve: 120,
-	rateAgain: 180,
+	rateAgain: 150,
 	results: 270,
 } as const;
 /**
@@ -48,6 +48,8 @@ export const NEEDS_DEFAULT_SECONDS = {
 export const LEGACY_DEFAULT_SECONDS = { groupWrite: 480, results: 300 } as const;
 /** The review part of step 6: the teacher reads the needs and checks the joins (brief D31); her press opens the pick sooner. */
 export const REVIEW_SECONDS = 60;
+/** "Need or solution?", before the needs round; the teacher may end it sooner. */
+export const EXPLAIN_SECONDS = 30;
 /** Bounds of a typed length. Anything else falls back to the default. */
 export const MIN_PART_SECONDS = 10;
 export const MAX_PART_SECONDS = 3600;
@@ -144,9 +146,11 @@ const timed = (key: string, seconds: number, until?: string): GamePlanPart => ({
 });
 const untimed = (key: string, until: string): GamePlanPart => timed(key, 0, until);
 
-/** Step 8: the proposals are handed out, the class rates, the groups improve, the class rates again. */
+/** Step 8: the proposals are collected, the teacher reads them, they are handed out, the class rates, the groups improve, the class rates again. */
 function ratingParts(row: SnapshotStep | undefined): GamePlanPart[] {
 	return [
+		untimed(NEEDS_PART.gather, PART_UNTIL.work),
+		untimed(NEEDS_PART.teacherRead, PART_UNTIL.teacher),
 		untimed(NEEDS_PART.dealing, PART_UNTIL.work),
 		timed(NEEDS_PART.rate, secondsOr(row?.rateSeconds, NEEDS_DEFAULT_SECONDS.rate)),
 		timed(NEEDS_PART.improve, secondsOr(row?.improveSeconds, NEEDS_DEFAULT_SECONDS.improve)),
@@ -217,7 +221,11 @@ export function buildNeedsPlan(snapshot: ClassGameSnapshot): GamePlan {
 		[
 			NEEDS_STEP_KEY.needs,
 			'needsInput',
-			[round, timed(NEEDS_PART.write, write('needs', NEEDS_DEFAULT_SECONDS.needsWrite))],
+			[
+				timed(NEEDS_PART.explain, EXPLAIN_SECONDS),
+				round,
+				timed(NEEDS_PART.write, write('needs', NEEDS_DEFAULT_SECONDS.needsWrite)),
+			],
 		],
 		[
 			NEEDS_STEP_KEY.needsPick,
@@ -273,7 +281,8 @@ export function buildNeedsPlan(snapshot: ClassGameSnapshot): GamePlan {
 			proposalForm: SEAM_PROPOSAL_FORM.text,
 			proposalCheck: SEAM_PROPOSAL_CHECK.aiCoverage,
 		},
-		rules,
+		// Every game built from now on; a running game keeps the plan it started with.
+		rules: { ...rules, ownPace: true, teacherCheck: true },
 		steps,
 	};
 }
@@ -296,7 +305,7 @@ export function defaultNeedsSteps(rules: RoundRules = NEEDS_DEFAULT_RULES): Snap
 		{ key: NEEDS_STEP_KEY.tables, seconds: NEEDS_DEFAULT_SECONDS.tables },
 		{
 			key: NEEDS_STEP_KEY.needs,
-			seconds: roundTotal + NEEDS_DEFAULT_SECONDS.needsWrite,
+			seconds: EXPLAIN_SECONDS + roundTotal + NEEDS_DEFAULT_SECONDS.needsWrite,
 			writeSeconds: NEEDS_DEFAULT_SECONDS.needsWrite,
 		},
 		{ key: NEEDS_STEP_KEY.needsPick, seconds: NEEDS_DEFAULT_SECONDS.needsPick },

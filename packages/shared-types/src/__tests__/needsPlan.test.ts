@@ -12,6 +12,7 @@ import {
 	ClassProposalCheckSchema,
 	CLASS_OWN_QUESTIONS_COLLECTION,
 	CLASS_PROPOSAL_RATINGS_COLLECTION,
+	CLASS_AWAY_MARKS_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
 	ClassNeedSchema,
 	ClassNeedsGameSchema,
@@ -110,8 +111,9 @@ describe('needs plan (kind A, defaults)', () => {
 			],
 			[['watch', 240, '']],
 			[['choose', 90, '']],
-			[['seat', 120, '']],
+			[['seat', 90, '']],
 			[
+				['explain', 30, ''],
 				['round', 190, ''],
 				['write', 90, ''],
 			],
@@ -122,13 +124,15 @@ describe('needs plan (kind A, defaults)', () => {
 			],
 			[
 				['round', 190, ''],
-				['write', 360, ''],
+				['write', 330, ''],
 			],
 			[
+				['gather', 0, 'work'],
+				['teacherRead', 0, 'teacher'],
 				['dealing', 0, 'work'],
 				['rate', 150, ''],
 				['improve', 120, ''],
-				['rateAgain', 180, ''],
+				['rateAgain', 150, ''],
 			],
 			[
 				['computing', 0, 'work'],
@@ -154,19 +158,20 @@ describe('needs plan (kind A, defaults)', () => {
 			dealtCount: 3,
 			goalShare: 0.8,
 			proposalMaxWords: 45,
+			ownPace: true,
+			teacherCheck: true,
 		});
 	});
 
-	it('totals 38 minutes and 50 seconds by its parts: timed parts only, the 60 s review counted, untimed parts 0', () => {
-		// 120 + 240 + 90 + 120 + (190 + 90) + (60 + 150) + (190 + 360) + (150 + 120 + 180) + 270: as before the rating
-		expect(planTotalSeconds(plan)).toBe(2330);
+	it('totals 37 minutes and 50 seconds by its parts: timed parts only, the 60 s review counted, untimed parts 0', () => {
+		// 120 + 240 + 90 + 90 + (30 + 190 + 90) + (60 + 150) + (190 + 330) + (150 + 120 + 150) + 270; the check is untimed
+		expect(planTotalSeconds(plan)).toBe(2270);
 		expect(planFits(plan)).toBe(true);
 	});
 
-	it("the editor rows alone (without the review part) are the brief's 37.5 minutes, and the time to prepare between turns", () => {
-		expect(defaultNeedsSteps().reduce((sum, row) => sum + row.seconds, 0)).toBe(2270);
-		expect(2270 - 60 * 37.5).toBe(2 * 2 * 5);
-		expect(planTotalSeconds(plan) - REVIEW_SECONDS).toBe(2270);
+	it('the editor rows alone add up to the plan without the review part', () => {
+		expect(defaultNeedsSteps().reduce((sum, row) => sum + row.seconds, 0)).toBe(2210);
+		expect(planTotalSeconds(plan) - REVIEW_SECONDS).toBe(2210);
 	});
 
 	it('does not fit when it is too short or too long', () => {
@@ -189,8 +194,8 @@ describe('needs plan (kind A, defaults)', () => {
 		);
 		expect(roundSeconds({ tableSize: 4, speakSeconds: 45 })).toBe(180);
 		expect(roundSeconds({ tableSize: 2, speakSeconds: 60, turnGapSeconds: 5 })).toBe(125);
-		expect(custom.steps[4].parts.map((p) => p.seconds)).toEqual([195, 100]);
-		expect(custom.steps[6].parts.map((p) => p.seconds)).toEqual([195, 360]);
+		expect(custom.steps[4].parts.map((p) => p.seconds)).toEqual([30, 195, 100]);
+		expect(custom.steps[6].parts.map((p) => p.seconds)).toEqual([195, 330]);
 	});
 
 	it('uses snapshot.steps when present and the defaults when absent', () => {
@@ -205,7 +210,7 @@ describe('needs plan (kind A, defaults)', () => {
 		);
 		expect(custom.steps[1].parts[0].seconds).toBe(400);
 		expect(custom.steps[1].teacherNote).toBe('תנו לצפות');
-		expect(custom.steps[7].parts.map((p) => p.seconds)).toEqual([0, 200, 120, 100]);
+		expect(custom.steps[7].parts.map((p) => p.seconds)).toEqual([0, 0, 0, 200, 120, 100]);
 		expect(custom.steps[6].parts[1].seconds).toBe(600);
 		expect(custom.steps[2].parts[0].seconds).toBe(NEEDS_DEFAULT_SECONDS.side);
 		expect('teacherNote' in custom.steps[2]).toBe(false);
@@ -236,7 +241,7 @@ describe('needs plan (kind A, defaults)', () => {
 			}),
 		);
 		expect(old.steps[6].parts[1].seconds).toBe(500);
-		expect(old.steps[7].parts.map((p) => p.seconds)).toEqual([0, 150, 120, 180]);
+		expect(old.steps[7].parts.map((p) => p.seconds)).toEqual([0, 0, 0, 150, 120, 150]);
 		expect(old.steps[8].parts[1].seconds).toBe(200);
 	});
 
@@ -293,7 +298,7 @@ describe('needs plan (kind A, defaults)', () => {
 		expect('teacherNote' in custom.steps[3]).toBe(false);
 		expect(custom.steps[1].parts[0].seconds).toBe(NEEDS_DEFAULT_SECONDS.opening);
 		expect(custom.steps[8].parts[1].seconds).toBe(NEEDS_DEFAULT_SECONDS.results);
-		expect(custom.steps[4].parts[1].seconds).toBe(NEEDS_DEFAULT_SECONDS.needsWrite);
+		expect(custom.steps[4].parts[2].seconds).toBe(NEEDS_DEFAULT_SECONDS.needsWrite);
 		expect(
 			buildNeedsPlan(needsSnapshot({ steps: [{ key: 'opening', seconds: 100000 }] })).steps[1]
 				.parts[0].seconds,
@@ -326,7 +331,7 @@ describe('needs plan (kind A, defaults)', () => {
 	});
 
 	it('partsOf is empty for a step that is not there', () => {
-		expect(partsOf(plan, 4)).toHaveLength(2);
+		expect(partsOf(plan, 4)).toHaveLength(3);
 		expect(partsOf(plan, 40)).toEqual([]);
 	});
 
@@ -463,6 +468,7 @@ describe('needs plan on the wire', () => {
 			CLASS_PROPOSAL_CHECKS_COLLECTION,
 			CLASS_OWN_QUESTIONS_COLLECTION,
 			CLASS_PROPOSAL_RATINGS_COLLECTION,
+			CLASS_AWAY_MARKS_COLLECTION,
 		]);
 		expect(NEEDS_GAME_COLLECTIONS).toEqual([
 			'classNeedsGames',
@@ -473,10 +479,11 @@ describe('needs plan on the wire', () => {
 			'classProposalChecks',
 			'classOwnQuestions',
 			'classProposalRatings',
+			'classAwayMarks',
 		]);
 		expect(
 			new Set([...NEEDS_GAME_COLLECTIONS, CLASS_TABLES_COLLECTION, CLASS_SIDES_COLLECTION]).size,
-		).toBe(10);
+		).toBe(11);
 		const check = { coverage: {}, model: 'x', promptVersion: '1', needsVersion: 1, createdAt: 1 };
 		expect(safeParse(ClassProposalCheckSchema, { mainId: 'm', ...check }).success).toBe(true);
 		expect(safeParse(ClassProposalCheckSchema, check).success).toBe(false);

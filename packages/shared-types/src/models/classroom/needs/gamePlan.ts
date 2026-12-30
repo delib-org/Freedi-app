@@ -1,4 +1,4 @@
-import { InferOutput, array, number, object, optional, string } from 'valibot';
+import { InferOutput, array, boolean, number, object, optional, string } from 'valibot';
 
 /**
  * Needs game: the PLAN a game runs. The nine steps of kind A are data in one plan, not
@@ -42,11 +42,16 @@ export const NEEDS_PART = {
 	seat: 'seat',
 	/** Each group chooses its question; repeated with `round`, once for each round. */
 	ask: 'ask',
+	/** 'ownPace' games: "need or solution?", before the needs round. */
+	explain: 'explain',
 	round: 'round',
 	write: 'write',
 	mixing: 'mixing',
 	review: 'review',
 	pick: 'pick',
+	/** Step `rate`: the proposals are collected, then the teacher reads them. */
+	gather: 'gather',
+	teacherRead: 'teacherRead',
 	dealing: 'dealing',
 	place: 'place',
 	/** Step `rate`: the class rates, the groups improve their text, the class rates again. */
@@ -134,6 +139,10 @@ export const GameRulesSchema = object({
 	proposalMaxWords: optional(number()),
 	/** How long one student holds the pen before it moves on. 0 or absent: no limit. */
 	penSeconds: optional(number()),
+	/** A student takes the turn by a press and each group goes at its own pace (needs/pace.ts). Absent in older games: turns by the clock. */
+	ownPace: optional(boolean()),
+	/** No proposal reaches the class before the teacher lets it. Absent in older games. */
+	teacherCheck: optional(boolean()),
 	/** Rating: proposals handed to a student at one time. Absent in games that compare. */
 	rateBatch: optional(number()),
 	/** Rating: a proposal is ranked with at least this share of the class's students as raters... */

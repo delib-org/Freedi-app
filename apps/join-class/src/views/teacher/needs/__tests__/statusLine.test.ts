@@ -55,7 +55,7 @@ describe('countClass', () => {
 			picked: null,
 			comparing: null,
 		};
-		expect(statusText(gameAt(4, 1), counts)).toBe(t('needs.status.sent', { n: 28, k: 12 }));
+		expect(statusText(gameAt(4, 2), counts)).toBe(t('needs.status.sent', { n: 28, k: 12 }));
 		expect(statusText(gameAt(5, 0), counts)).toBe(t('needs.mix.running'));
 		const failed = (rawCount: number) =>
 			statusText(

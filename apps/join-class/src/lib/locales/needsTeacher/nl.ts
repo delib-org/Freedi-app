@@ -214,6 +214,20 @@ const words: Record<string, string> = {
 		'De groepen blijven, en je kunt opnieuw instappen en uitstappen.',
 	'needs.again.body_students':
 		'De computer verdeelt iedereen over nieuwe groepen. De groepen die de leerlingen openden vervallen.',
+	'needs.waiting.nameless': 'Nog een naam aan het typen: {{n}}',
+	'needs.return.who': 'Wie is dit? Kies uit de lijst',
+	'needs.return.same_as': 'Dezelfde leerling als…',
+	'needs.status.groups_writing': '{{k}} van {{n}} groepen schrijven al',
+	'needs.status.to_read': '{{n}} voorstellen · {{k}} even nakijken',
+	'needs.bar.approve_and_rate': 'Wat door de check kwam goedkeuren en beoordelen',
+	'needs.bar.approve_new': '{{n}} nieuwe versies goedkeuren',
+	'needs.check.approve': 'Goedkeuren',
+	'needs.check.approve_all': 'Alles goedkeuren',
+	'needs.check.return': 'Terugsturen naar de groep',
+	'needs.private.on_phone': 'Openen op mijn telefoon',
+	'needs.private.approach': 'Even langsgaan',
+	'needs.mark.away': 'Telefoon is niet bij het spel',
+	'needs.mark.idle': 'Nog niet begonnen aan dit deel',
 };
 
 export default words;

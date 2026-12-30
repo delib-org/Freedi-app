@@ -222,6 +222,11 @@ await play(async () => {
 	// ---- on to the next step, and back
 	await sees(primary, 'פתיחת השלב הבא', 'after the last round the class goes on');
 	await primary.click();
+	// Before the needs round stands the explanation; her press ends it.
+	if (!isLate) {
+		await noa.getByTestId('needs-explain').waitFor();
+		await primary.click();
+	}
 	await sees(
 		noa.locator('.frame__instruction'),
 		isLate ? 'איזה פתרון יענה על הצרכים?' : 'מה אתם צריכים מהפתרון?',

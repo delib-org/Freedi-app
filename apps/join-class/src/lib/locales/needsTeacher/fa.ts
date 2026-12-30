@@ -206,6 +206,20 @@ const words: Record<string, string> = {
 	'needs.peek.back.tables_students': 'گروه‌ها می‌مانند و دوباره می‌شود پیوست یا خارج شد.',
 	'needs.again.body_students':
 		'رایانه همه را به گروه‌های تازه تقسیم می‌کند. گروه‌هایی که دانش‌آموزان باز کرده‌اند لغو می‌شوند.',
+	'needs.waiting.nameless': 'هنوز در حال نوشتن نام: {{n}}',
+	'needs.return.who': 'این کیست؟ از فهرست انتخاب کنید',
+	'needs.return.same_as': 'همان دانش‌آموزِ…',
+	'needs.status.groups_writing': '{{k}} از {{n}} گروه در حال نوشتن‌اند',
+	'needs.status.to_read': '{{n}} پیشنهاد · {{k}} بهتر است بررسی شود',
+	'needs.bar.approve_and_rate': 'تأیید آنچه از بررسی گذشت، و امتیازدهی',
+	'needs.bar.approve_new': 'تأیید {{n}} متن تازه',
+	'needs.check.approve': 'تأیید',
+	'needs.check.approve_all': 'تأیید همه',
+	'needs.check.return': 'برگرداندن به گروه',
+	'needs.private.on_phone': 'باز کردن در گوشی خودم',
+	'needs.private.approach': 'خوب است سراغشان بروید',
+	'needs.mark.away': 'گوشی روی بازی نیست',
+	'needs.mark.idle': 'هنوز این بخش را شروع نکرده‌اند',
 };
 
 export default words;

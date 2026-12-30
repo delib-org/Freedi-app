@@ -7,7 +7,7 @@ import { FIXTURE_NOW as T0, gameAt } from './gameFixture';
 
 const S = 1000;
 const ROUND = 4;
-const withBreaks = gameAt(ROUND, 0, { enteredAt: T0 });
+const withBreaks = gameAt(ROUND, 1, { enteredAt: T0 });
 /** A game that started before there was time to prepare between turns: it goes on as it was. */
 const game = {
 	...withBreaks,

@@ -201,6 +201,28 @@ const words: Record<string, string> = {
 	'needs.group.refused_not_found': 'لم نجد مجموعة بهذا الرمز. تأكدوا منه، أو افتحوا مجموعة',
 	'needs.group.refused_over': 'انتهى التقسيم إلى مجموعات',
 	'needs.group.qr_aria': 'رمز QR للانضمام إلى مجموعتكم',
+	'needs.name.fix': 'تصحيح الاسم',
+	'needs.return.ask': 'هل كنتم في هذه اللعبة من قبل؟',
+	'needs.return.yes': 'نعم، أريد العودة',
+	'needs.return.no': 'لا، دخلت الآن',
+	'needs.round.take': 'أريد أن أتحدث',
+	'needs.round.skip': 'سأتخلى عن دوري هذه المرة',
+	'needs.round.who_starts': 'من يريد أن يبدأ؟',
+	'needs.round.early': 'انتهيتم. يمكنكم متابعة الحديث حتى ينتقل الصف',
+	'needs.part.explain': 'حاجة أم حل؟',
+	'needs.part.teacherRead': 'فحص المعلم',
+	'needs.check.wait': 'الاقتراحات عند المعلم. سنبدأ التقييم بعد لحظات',
+	'needs.check.meanwhile': 'في هذه الأثناء: أي حاجة لا يلبيها اقتراحكم بعد؟',
+	'needs.check.returned': 'أعاد المعلم اقتراحكم. صحّحوه وأرسلوه من جديد',
+	'needs.check.new_waits': 'الصيغة الجديدة عند المعلم. في هذه الأثناء يقيّم الصف الصيغة السابقة',
+	'needs.refusal.too_late': 'التقييم على وشك الانتهاء. تبقى الصيغة السابقة',
+	'needs.info.open': 'معلومات',
+	'needs.info.back': 'العودة إلى العمل',
+	'needs.info.your_turn': 'حان دوركم في الحديث',
+	'needs.explain.title': 'حاجة أم حل؟',
+	'needs.explain.body': 'الحاجة هي ما يهمكم أن يتحقق. الحل هو طريقة واحدة لتحقيقه.',
+	'needs.explain.example':
+		'مثال: نخطط لرحلة صفية. "لنذهب إلى البحر" حل. "أن يستطيع الجميع المشاركة" حاجة، وهناك عدة طرق لتلبيتها.\nكتبتم حلًا؟ اسألوا: لماذا هذا مهم لي؟',
 };
 
 export default words;

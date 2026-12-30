@@ -121,8 +121,8 @@ describe('the three times of the rating', () => {
 		const rows = Object.fromEntries((next.steps ?? []).map((row) => [row.key, row]));
 
 		expect(rows.compare).toBeUndefined();
-		expect(rows.rate).toMatchObject({ seconds: 450, rateSeconds: 150 });
-		expect(rows.groupProposal.writeSeconds).toBe(360);
+		expect(rows.rate).toMatchObject({ seconds: 420, rateSeconds: 150 });
+		expect(rows.groupProposal.writeSeconds).toBe(330);
 		expect(rows.results.seconds).toBe(270);
 		expect(buildPlan(next)).toEqual(before);
 	});

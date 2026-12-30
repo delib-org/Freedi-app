@@ -195,6 +195,20 @@ const words: Record<string, string> = {
 	'needs.peek.side.body_students': 'כל אחד מסמן לבד איפה הוא עומד.',
 	'needs.peek.back.tables_students': 'הקבוצות נשמרות, ואפשר שוב להצטרף ולצאת.',
 	'needs.again.body_students': 'המחשב יחלק את כולם לקבוצות חדשות. הקבוצות שהתלמידים פתחו יתבטלו.',
+	'needs.waiting.nameless': 'עוד כותבים שם: {{n}}',
+	'needs.return.who': 'מי זה? בחרו מהרשימה',
+	'needs.return.same_as': 'זה אותו תלמיד כמו…',
+	'needs.status.groups_writing': '{{k}} מתוך {{n}} קבוצות כבר כותבות',
+	'needs.status.to_read': '{{n}} הצעות · {{k}} כדאי לבדוק',
+	'needs.bar.approve_and_rate': 'אישור מה שעבר את הבדיקה, ולדירוג',
+	'needs.bar.approve_new': 'אישור {{n}} נוסחים חדשים',
+	'needs.check.approve': 'אישור',
+	'needs.check.approve_all': 'אישור הכול',
+	'needs.check.return': 'החזרה לקבוצה',
+	'needs.private.on_phone': 'פתיחה בטלפון שלי',
+	'needs.private.approach': 'כדאי לגשת אליהם',
+	'needs.mark.away': 'הטלפון לא על המשחק',
+	'needs.mark.idle': 'עוד לא התחילו בחלק הזה',
 };
 
 export default words;

@@ -97,6 +97,15 @@ export const RateStage: m.Component<StageAttrs, RateState> = {
 	view({ attrs: { game, onGroup } }) {
 		const part = partAt(game)?.key;
 		const { rating } = stageCounts;
+		// Lane 3: the stage of the teacher's check, with its numbers.
+		const isChecked = part === NEEDS_PART.gather || part === NEEDS_PART.teacherRead;
+		if (isChecked && !hasFailedWork(game)) {
+			return m(
+				'p.needs-big',
+				{ role: 'status', 'data-testid': 'stage-check' },
+				t('needs.check.wait'),
+			);
+		}
 		if (hasFailedWork(game) || part === NEEDS_PART.dealing) {
 			return m(
 				'p.needs-big',

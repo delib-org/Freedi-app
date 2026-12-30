@@ -8,11 +8,15 @@ import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess'
 import { ClassroomError, toHttpsError } from '../classroomErrors';
 import { enforceClassRateLimit } from '../classroomRateLimit';
 import { assertNotBeingDeleted } from '../deleteRemoved/lessonGate';
+import { approveProposals } from './actions/approveProposals';
 import { hideQuestion } from './actions/groupQuestion';
 import { hideProposal } from './actions/hideProposal';
+import { joinIdentities } from './actions/joinIdentities';
 import { mixAgain, pickNeedsByHand, writeMore } from './actions/makeNeedsAnew';
 import { moveStudent } from './actions/moveStudent';
 import { freePen } from './actions/pen';
+import { renameStudent } from './actions/renameStudent';
+import { returnProposal } from './actions/returnProposal';
 import { editNeed, splitNeed } from './actions/reviewNeeds';
 import { goToStep, openPart, pressClock, startGame } from './engine/teacherMoves';
 import type { MoveResult } from './engine/teacherMoves';
@@ -33,6 +37,29 @@ function performInPlace(
 	now: number,
 ): Promise<ClassNeedsResponse> | null {
 	switch (req.action) {
+		case 'renameStudent':
+			return renameStudent(
+				firestore,
+				{ mainId, now },
+				{ uid: requireId(req.uid, 'uid'), name: req.name },
+			);
+		case 'joinIdentities':
+			return joinIdentities(
+				firestore,
+				{ mainId, now },
+				{
+					fromUid: requireId(req.fromUid, 'fromUid'),
+					heldUid: requireId(req.heldUid, 'heldUid'),
+				},
+			);
+		case 'approveProposals':
+			return approveProposals(firestore, { mainId, now }, req);
+		case 'returnProposal':
+			return returnProposal(
+				firestore,
+				{ mainId, tableId: requireId(req.tableId, 'tableId'), now },
+				requireId(req.hash, 'hash'),
+			);
 		case 'seatAgain':
 			return seatAgain(firestore, mainId, now);
 		case 'moveStudent':

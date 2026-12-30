@@ -143,7 +143,7 @@ afterEach(() => {
 
 describe('rating the proposals', () => {
 	it('says that the proposals are handed out, then shows them without a name or a number', () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		expect(find('rate-wait')?.textContent).toBe(t('needs.compare.dealing'));
 		arrives(HAND, hand([card('a'), card('b'), card('c')]));
@@ -155,7 +155,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('shows my three needs, in my order', () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, hand([card('a')]));
 		arrives(CHOICE, { ranked: ['n3', 'n1', 'n2'], needsVersion: 1 });
@@ -167,7 +167,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('lights a face at once, saves it, and keeps the card in its place', async () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, hand([card('a'), card('b')]));
 		face(0, 5).click();
@@ -184,7 +184,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('lets the faces rest until the proposal could be read', async () => {
-		show(RATE_STEP, 1, {}, 0);
+		show(RATE_STEP, 3, {}, 0);
 		rating();
 		arrives(HAND, hand([card('a'), card('b')]));
 		expect(face(0, 3).disabled).toBe(true);
@@ -195,7 +195,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('asks which need is missing only after a face, and saves one tap', async () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, hand([card('a'), card('b')], { a: 0.5 }));
 		arrives(CHOICE, { ranked: ['n3'], needsVersion: 1 });
@@ -224,7 +224,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('offers more only when all in hand is rated, and asks the server for it', async () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, hand([card('a'), card('b')], { a: 1 }, 7));
 		expect(find('rate-more')).toBeNull();
@@ -237,7 +237,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('folds what was rated when more proposals come, and opens it to change a face', async () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, hand([card('a'), card('b')], { a: 1, b: 0 }, 3));
 		arrives(HAND, hand([card('a'), card('b'), card('c', 2)], { a: 1, b: 0 }, 2));
@@ -253,7 +253,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('asks for a first set when the hand-out missed this phone', async () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, undefined);
 		await pass();
@@ -261,7 +261,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('says once, above the list, that our own proposal is not in the rating', () => {
-		show(RATE_STEP, 1);
+		show(RATE_STEP, 3);
 		rating();
 		arrives(HAND, hand([card('a')]));
 		arrives(OURS, undefined);
@@ -274,7 +274,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('rates again without the missing need, and marks a proposal that was improved', () => {
-		show(RATE_STEP, 3);
+		show(RATE_STEP, 5);
 		rating();
 		arrives(HAND, hand([card('a'), card('n', 2, 2, { improved: true })], { a: 1 }));
 		expect(find('missing-ask')).toBeNull();
@@ -283,7 +283,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('is read only after the time, with my own faces', async () => {
-		show(RATE_STEP, 3);
+		show(RATE_STEP, 5);
 		rating();
 		arrives(HAND, hand([card('a', 1, 2)], { a: 0.5 }));
 		game = { ...game, clock: { ...game.clock, endsAt: Date.now() - 1 } };
@@ -296,7 +296,7 @@ describe('rating the proposals', () => {
 
 	it('says that there are too few proposals to rate', () => {
 		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 1 };
-		show(RATE_STEP, 0, { work } as Partial<ClassNeedsGame>);
+		show(RATE_STEP, 2, { work } as Partial<ClassNeedsGame>);
 		rating();
 		expect(find('rate-wait')?.textContent).toBe(t('needs.rate.too_few'));
 	});
@@ -312,7 +312,7 @@ describe('improving our proposal', () => {
 	};
 
 	it('shows what the class misses in it, the most marked first, and never who', () => {
-		show(RATE_STEP, 2);
+		show(RATE_STEP, 4);
 		rating();
 		arrives(OURS, {
 			tableId: TABLE,
@@ -327,7 +327,7 @@ describe('improving our proposal', () => {
 	});
 
 	it('says that the class marked nothing, and that the list is on its way', () => {
-		show(RATE_STEP, 2);
+		show(RATE_STEP, 4);
 		rating();
 		arrives(OURS, { tableId: TABLE, sent });
 		expect(find('marks-panel')?.textContent).toContain(t('needs.improve.loading'));
@@ -336,7 +336,7 @@ describe('improving our proposal', () => {
 	});
 
 	it('has no list for a text that is not in the rating, and leaves the text open', () => {
-		show(RATE_STEP, 2);
+		show(RATE_STEP, 4);
 		rating();
 		arrives(OURS, {
 			tableId: TABLE,

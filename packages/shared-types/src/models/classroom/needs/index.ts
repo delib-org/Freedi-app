@@ -8,6 +8,7 @@ export * from './guiding';
 export * from './clock';
 export * from './pen';
 export * from './speaking';
+export * from './pace';
 export * from './seating';
 export * from './dealing';
 export * from './rating';

@@ -213,6 +213,31 @@ const words: Record<string, string> = {
 		'No encontramos un grupo con este código. Revísalo o abre un grupo',
 	'needs.group.refused_over': 'Ya terminó la formación de grupos',
 	'needs.group.qr_aria': 'Código QR para unirse a tu grupo',
+	'needs.name.fix': 'Corregir el nombre',
+	'needs.return.ask': '¿Ya estabas en este juego?',
+	'needs.return.yes': 'Sí, quiero volver',
+	'needs.return.no': 'No, acabo de entrar',
+	'needs.round.take': 'Quiero hablar',
+	'needs.round.skip': 'Esta vez paso',
+	'needs.round.who_starts': '¿Quién quiere empezar?',
+	'needs.round.early': 'Ya habéis terminado. Seguid hablando hasta que la clase continúe',
+	'needs.part.explain': '¿Necesidad o solución?',
+	'needs.part.teacherRead': 'Revisión del docente',
+	'needs.check.wait': 'Las propuestas las tiene el docente. Enseguida empezamos a valorar',
+	'needs.check.meanwhile':
+		'Mientras tanto: ¿a qué necesidad no responde todavía vuestra propuesta?',
+	'needs.check.returned': 'Vuestra propuesta ha vuelto. Corregidla y enviadla de nuevo',
+	'needs.check.new_waits':
+		'El docente tiene la nueva versión. Mientras tanto la clase valora la anterior',
+	'needs.refusal.too_late': 'La valoración ya termina. Se queda la versión anterior',
+	'needs.info.open': 'Información',
+	'needs.info.back': 'Volver al trabajo',
+	'needs.info.your_turn': 'Te toca hablar',
+	'needs.explain.title': '¿Necesidad o solución?',
+	'needs.explain.body':
+		'Una necesidad es lo que te importa. Una solución es una manera de conseguirlo.',
+	'needs.explain.example':
+		'Ejemplo: estamos planeando una excursión de clase. «Vamos a la playa» es una solución. «Que todos puedan participar» es una necesidad, y hay varias maneras de responder a ella.\n¿Has escrito una solución? Pregúntate: ¿por qué me importa?',
 };
 
 export default words;

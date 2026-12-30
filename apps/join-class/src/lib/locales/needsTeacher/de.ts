@@ -215,6 +215,20 @@ const words: Record<string, string> = {
 		'Die Gruppen bleiben, und man kann wieder beitreten und austreten.',
 	'needs.again.body_students':
 		'Der Computer teilt alle in neue Gruppen ein. Die von den Schülern eröffneten Gruppen werden aufgelöst.',
+	'needs.waiting.nameless': 'Schreiben noch ihren Namen: {{n}}',
+	'needs.return.who': 'Wer ist das? Aus der Liste wählen',
+	'needs.return.same_as': 'Dieselbe Person wie…',
+	'needs.status.groups_writing': '{{k}} von {{n}} Gruppen schreiben schon',
+	'needs.status.to_read': '{{n}} Vorschläge · {{k}} bitte prüfen',
+	'needs.bar.approve_and_rate': 'Geprüfte freigeben und bewerten',
+	'needs.bar.approve_new': '{{n}} neue Fassungen freigeben',
+	'needs.check.approve': 'Freigeben',
+	'needs.check.approve_all': 'Alle freigeben',
+	'needs.check.return': 'An die Gruppe zurückgeben',
+	'needs.private.on_phone': 'Auf meinem Handy öffnen',
+	'needs.private.approach': 'Hier lohnt es sich vorbeizugehen',
+	'needs.mark.away': 'Das Handy ist nicht im Spiel',
+	'needs.mark.idle': 'Diesen Teil noch nicht begonnen',
 };
 
 export default words;

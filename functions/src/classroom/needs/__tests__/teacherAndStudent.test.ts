@@ -143,7 +143,8 @@ describe('classNeedsTeacher', () => {
 		'goes on from the round of %s to the writing, once',
 		async (step) => {
 			const world = new NeedsWorld();
-			world.enter(step, 0, T0);
+			// The needs step opens with the explanation: its round is the next part.
+			world.enter(step, step === 'needs' ? 1 : 0, T0);
 			const { seq } = world.game();
 			await press(world, { action: 'openPart', expectedSeq: seq }, T0 + 5_000);
 			expect(world.at()).toBe(`${step}.write`);
@@ -152,6 +153,19 @@ describe('classNeedsTeacher', () => {
 			).toEqual({ ok: false, reason: 'not-now' });
 		},
 	);
+
+	it('ends the explanation early, and skips it once the class has its needs', async () => {
+		const world = new NeedsWorld();
+		world.enter('needs', 0, T0);
+		expect(world.at()).toBe('needs.explain');
+		await press(world, { action: 'openPart', expectedSeq: world.game().seq }, T0 + 5_000);
+		expect(world.at()).toBe('needs.round');
+
+		world.setGame({ needsState: 'proposed' });
+		world.enter('side', 0, T0 + 6_000);
+		world.enter('needs', 0, T0 + 7_000);
+		expect(world.at()).toBe('needs.round');
+	});
 
 	it('changes nothing while the lesson is paused', async () => {
 		const world = new NeedsWorld();

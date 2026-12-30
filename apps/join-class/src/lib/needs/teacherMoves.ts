@@ -42,6 +42,13 @@ function ratingPrimary(game: ClassNeedsGame): Primary | null {
 	if (part === NEEDS_PART.improve) {
 		return { move: 'openPart', labelKey: 'needs.bar.open_rate_again' };
 	}
+	// Lane 3: the press approves what passed (`approveProposals`); here it only ends the wait.
+	if (part === NEEDS_PART.teacherRead) {
+		return { move: 'openPart', labelKey: 'needs.bar.approve_and_rate' };
+	}
+	if (part === NEEDS_PART.gather && !hasFailedWork(game)) {
+		return { move: 'openPart', labelKey: 'needs.bar.approve_and_rate', waits: true };
+	}
 	// While the proposals are handed out there is nothing to press; a class with too few goes on.
 	const waits = part === NEEDS_PART.dealing && !hasFailedWork(game);
 
@@ -55,6 +62,8 @@ export function primaryOf(game: ClassNeedsGame): Primary {
 	if (inStep) return inStep;
 	const step = stepAt(game)?.key;
 	const part = partAt(game);
+	if (part?.key === NEEDS_PART.explain)
+		return { move: 'openPart', labelKey: 'needs.bar.open_talk' };
 	// The class writes next: opening the next step from a round would skip what they came to do.
 	if (part?.key === NEEDS_PART.round) return { move: 'openPart', labelKey: 'needs.bar.open_write' };
 	if (step === NEEDS_STEP_KEY.needs) return { move: 'next', labelKey: 'needs.bar.mix' };

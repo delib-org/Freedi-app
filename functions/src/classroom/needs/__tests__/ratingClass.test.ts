@@ -5,6 +5,7 @@ import { ENTRY_SYSTEM_PROMPT } from '../ai/entryPrompt';
 import { newGame } from '../engine/newGame';
 import { needsStage } from '../fn_classNeedsStage';
 import { tableOf } from './groupsWorld';
+import { runOwedWork } from '../engine/work';
 import { MAIN, NEEDS_SNAPSHOT, T0, TEACHER } from './needsWorld';
 import { READ, RatingWorld, modelSays } from './ratingWorld';
 
@@ -25,15 +26,31 @@ const entryCalls = (): number =>
 	jest.mocked(callLLM).mock.calls.filter(([{ system }]) => system === ENTRY_SYSTEM_PROMPT).length;
 
 describe('a new game', () => {
-	it('has the rating as its step 8, with its four parts', () => {
+	it('has the rating as its step 8, the check before it', () => {
 		const step = newGame(MAIN, NEEDS_SNAPSHOT, T0)?.plan.steps.find(({ key }) => key === 'rate');
 		expect(step?.type).toBe('rate');
 		expect(step?.parts.map(({ key, seconds }) => [key, seconds])).toEqual([
+			['gather', 0],
+			['teacherRead', 0],
 			['dealing', 0],
 			['rate', 150],
 			['improve', 120],
-			['rateAgain', 180],
+			['rateAgain', 150],
 		]);
+	});
+});
+
+describe('before the class rates', () => {
+	it('waits for the teacher, however long, and deals on her press', async () => {
+		const world = new RatingWorld(3);
+		world.enter('groupProposal', 1, T0);
+		for (let n = 1; n <= 3; n++) await world.sends(n, `Plan ${n}`);
+		world.enter('rate', 0, T0);
+		await runOwedWork(world.firestore, world.game(), { now: () => T0 });
+		expect(world.at()).toBe('rate.teacherRead');
+		expect(world.game().clock.state).toBe('idle');
+		await world.openPart();
+		expect(world.at()).toBe('rate.rate');
 	});
 });
 

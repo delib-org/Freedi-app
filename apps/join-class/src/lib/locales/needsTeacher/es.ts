@@ -215,6 +215,20 @@ const words: Record<string, string> = {
 	'needs.peek.back.tables_students': 'Los grupos se conservan, y se puede volver a entrar y salir.',
 	'needs.again.body_students':
 		'El ordenador repartirá a todos en grupos nuevos. Los grupos que abrieron los estudiantes se cancelarán.',
+	'needs.waiting.nameless': 'Aún escribiendo su nombre: {{n}}',
+	'needs.return.who': '¿Quién es? Elija de la lista',
+	'needs.return.same_as': 'Es el mismo estudiante que…',
+	'needs.status.groups_writing': '{{k}} de {{n}} grupos ya están escribiendo',
+	'needs.status.to_read': '{{n}} propuestas · {{k}} conviene revisar',
+	'needs.bar.approve_and_rate': 'Aprobar lo que pasó la revisión y valorar',
+	'needs.bar.approve_new': 'Aprobar {{n}} versiones nuevas',
+	'needs.check.approve': 'Aprobar',
+	'needs.check.approve_all': 'Aprobar todo',
+	'needs.check.return': 'Devolver al grupo',
+	'needs.private.on_phone': 'Abrir en mi teléfono',
+	'needs.private.approach': 'Conviene acercarse',
+	'needs.mark.away': 'El teléfono no está en el juego',
+	'needs.mark.idle': 'Aún no han empezado esta parte',
 };
 
 export default words;

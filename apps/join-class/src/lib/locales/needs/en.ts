@@ -209,6 +209,29 @@ const words: Record<string, string> = {
 		"We didn't find a group with this code. Check it, or open a group",
 	'needs.group.refused_over': 'Dividing into groups has ended',
 	'needs.group.qr_aria': 'QR code to join your group',
+	'needs.name.fix': 'Fix the name',
+	'needs.return.ask': 'Were you already in this game?',
+	'needs.return.yes': 'Yes, I want to come back',
+	'needs.return.no': 'No, I just came in',
+	'needs.round.take': 'I want to speak',
+	'needs.round.skip': "I'll skip this time",
+	'needs.round.who_starts': 'Who wants to start?',
+	'needs.round.early': "You're done. Keep talking until the class moves on",
+	'needs.part.explain': 'Need or solution?',
+	'needs.part.teacherRead': "Teacher's check",
+	'needs.check.wait': 'The teacher has the proposals. Rating starts soon',
+	'needs.check.meanwhile': 'Meanwhile: which need does yours not answer yet?',
+	'needs.check.returned': 'Your proposal came back. Fix it and send again',
+	'needs.check.new_waits':
+		'The teacher has your new version. The class rates the earlier one meanwhile',
+	'needs.refusal.too_late': 'Rating is ending. The earlier version stays',
+	'needs.info.open': 'Info',
+	'needs.info.back': 'Back to work',
+	'needs.info.your_turn': 'Your turn to speak',
+	'needs.explain.title': 'Need or solution?',
+	'needs.explain.body': 'A need is what matters to you. A solution is one way to get it.',
+	'needs.explain.example':
+		"Example: planning a class trip. 'Let's go to the beach' is a solution. 'That everyone can take part' is a need, and there are several ways to answer it.\nWrote a solution? Ask: why does it matter to me?",
 };
 
 export default words;

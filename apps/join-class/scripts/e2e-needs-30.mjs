@@ -45,6 +45,7 @@ const SECONDS = {
 	'tables.seat': 4,
 	'guiding.ask': 9,
 	'guiding.round': roundOf(2),
+	'needs.explain': 10,
 	'needs.round': roundOf(9),
 	'needs.write': 10,
 	'needsPick.pick': 9,

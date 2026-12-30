@@ -30,7 +30,7 @@ const hand = (
 
 describe('the parts of the rating', () => {
 	it('rates in the first and the last part only', () => {
-		expect([0, 1, 2, 3].map((part) => isRatingOpen(gameAt(RATE_STEP, part)))).toEqual([
+		expect([2, 3, 4, 5].map((part) => isRatingOpen(gameAt(RATE_STEP, part)))).toEqual([
 			false,
 			true,
 			false,
@@ -39,12 +39,12 @@ describe('the parts of the rating', () => {
 	});
 
 	it('is the second round from the improve part on', () => {
-		expect([1, 2, 3].map((part) => ratingRoundOf(gameAt(RATE_STEP, part)))).toEqual([1, 2, 2]);
+		expect([3, 4, 5].map((part) => ratingRoundOf(gameAt(RATE_STEP, part)))).toEqual([1, 2, 2]);
 	});
 
 	it('asks for a missing need in the first rating only', () => {
-		expect(marksMissing(gameAt(RATE_STEP, 1))).toBe(true);
-		expect(marksMissing(gameAt(RATE_STEP, 3))).toBe(false);
+		expect(marksMissing(gameAt(RATE_STEP, 3))).toBe(true);
+		expect(marksMissing(gameAt(RATE_STEP, 5))).toBe(false);
 	});
 });
 

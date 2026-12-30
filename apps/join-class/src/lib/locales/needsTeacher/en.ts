@@ -207,6 +207,20 @@ const words: Record<string, string> = {
 	'needs.peek.back.tables_students': 'The groups are kept, and students can join and leave again.',
 	'needs.again.body_students':
 		'The computer will divide everyone into new groups. The groups the students opened will be cancelled.',
+	'needs.waiting.nameless': 'Still writing a name: {{n}}',
+	'needs.return.who': 'Who is it? Choose from the list',
+	'needs.return.same_as': 'Same student as…',
+	'needs.status.groups_writing': '{{k}} of {{n}} groups are writing',
+	'needs.status.to_read': '{{n}} proposals · {{k}} worth a look',
+	'needs.bar.approve_and_rate': 'Approve what passed, start rating',
+	'needs.bar.approve_new': 'Approve {{n}} new versions',
+	'needs.check.approve': 'Approve',
+	'needs.check.approve_all': 'Approve all',
+	'needs.check.return': 'Send back to the group',
+	'needs.private.on_phone': 'Open on my phone',
+	'needs.private.approach': 'Worth going over to',
+	'needs.mark.away': 'Phone is not on the game',
+	'needs.mark.idle': 'Not started this part',
 };
 
 export default words;

@@ -216,6 +216,30 @@ const words: Record<string, string> = {
 		'We vonden geen groep met deze code. Controleer hem of open een groep',
 	'needs.group.refused_over': 'De groepsindeling is afgelopen',
 	'needs.group.qr_aria': 'QR-code om bij je groep te komen',
+	'needs.name.fix': 'Naam aanpassen',
+	'needs.return.ask': 'Was je al in dit spel?',
+	'needs.return.yes': 'Ja, ik wil terug',
+	'needs.return.no': 'Nee, ik kom nu pas binnen',
+	'needs.round.take': 'Ik wil iets zeggen',
+	'needs.round.skip': 'Ik sla deze keer over',
+	'needs.round.who_starts': 'Wie wil beginnen?',
+	'needs.round.early': 'Jullie zijn klaar. Praat gerust verder tot de klas verdergaat',
+	'needs.part.explain': 'Behoefte of oplossing?',
+	'needs.part.teacherRead': 'De leerkracht leest',
+	'needs.check.wait': 'De leerkracht heeft de voorstellen. Zo gaan we beoordelen',
+	'needs.check.meanwhile': 'Intussen: op welke behoefte geeft jullie voorstel nog geen antwoord?',
+	'needs.check.returned': 'Jullie voorstel is terug. Pas het aan en verstuur het opnieuw',
+	'needs.check.new_waits':
+		'De leerkracht heeft de nieuwe versie. De klas beoordeelt intussen de vorige',
+	'needs.refusal.too_late': 'Het beoordelen loopt af. De vorige versie blijft',
+	'needs.info.open': 'Info',
+	'needs.info.back': 'Terug naar het werk',
+	'needs.info.your_turn': 'Jij bent aan de beurt om te praten',
+	'needs.explain.title': 'Behoefte of oplossing?',
+	'needs.explain.body':
+		'Een behoefte is wat jij belangrijk vindt. Een oplossing is één manier om dat te krijgen.',
+	'needs.explain.example':
+		"Voorbeeld: jullie plannen een schoolreisje. 'We gaan naar het strand' is een oplossing. 'Dat iedereen mee kan doen' is een behoefte, en daar zijn meerdere manieren voor.\nHeb je een oplossing opgeschreven? Vraag je af: waarom is dit belangrijk voor mij?",
 };
 
 export default words;

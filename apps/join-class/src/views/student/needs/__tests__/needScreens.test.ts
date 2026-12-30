@@ -94,7 +94,7 @@ describe('writing a need', () => {
 		mounted.redraw();
 	};
 	const open = (): void => {
-		show(4, 1);
+		show(4, 2);
 		mounted = mountSmoke(() => m(MyNeed, { main, game }));
 	};
 

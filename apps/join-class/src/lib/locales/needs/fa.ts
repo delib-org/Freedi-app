@@ -210,6 +210,29 @@ const words: Record<string, string> = {
 	'needs.group.refused_not_found': 'گروهی با این کد پیدا نکردیم. آن را بررسی کنید یا گروه باز کنید',
 	'needs.group.refused_over': 'گروه‌بندی تمام شد',
 	'needs.group.qr_aria': 'کد QR برای پیوستن به گروه شما',
+	'needs.name.fix': 'اصلاح نام',
+	'needs.return.ask': 'قبلاً در این بازی بوده‌اید؟',
+	'needs.return.yes': 'بله، می‌خواهم برگردم',
+	'needs.return.no': 'نه، تازه وارد شدم',
+	'needs.round.take': 'می‌خواهم صحبت کنم',
+	'needs.round.skip': 'این بار صرف‌نظر می‌کنم',
+	'needs.round.who_starts': 'چه کسی می‌خواهد شروع کند؟',
+	'needs.round.early': 'تمام کردید. تا وقتی کلاس ادامه دهد می‌توانید گفت‌وگو کنید',
+	'needs.part.explain': 'نیاز یا راه‌حل؟',
+	'needs.part.teacherRead': 'بررسی معلم',
+	'needs.check.wait': 'پیشنهادها پیش معلم است. امتیازدهی به‌زودی شروع می‌شود',
+	'needs.check.meanwhile': 'در این فاصله: پیشنهاد شما هنوز به کدام نیاز پاسخ نمی‌دهد؟',
+	'needs.check.returned': 'پیشنهاد شما از معلم برگشت. اصلاحش کنید و دوباره بفرستید',
+	'needs.check.new_waits': 'متن تازه پیش معلم است. در این فاصله کلاس متن قبلی را امتیاز می‌دهد',
+	'needs.refusal.too_late': 'امتیازدهی رو به پایان است. متن قبلی می‌ماند',
+	'needs.info.open': 'اطلاعات',
+	'needs.info.back': 'برگشت به کار',
+	'needs.info.your_turn': 'نوبت صحبت شماست',
+	'needs.explain.title': 'نیاز یا راه‌حل؟',
+	'needs.explain.body':
+		'نیاز همان چیزی است که برایتان مهم است. راه‌حل یک راه برای رسیدن به آن است.',
+	'needs.explain.example':
+		'مثال: برای اردوی کلاس برنامه می‌ریزیم. «برویم دریا» راه‌حل است. «همه بتوانند شرکت کنند» نیاز است و چند راه برای پاسخ به آن هست.\nراه‌حل نوشتید؟ بپرسید: چرا این برایم مهم است؟',
 };
 
 export default words;

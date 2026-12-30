@@ -84,8 +84,9 @@ export function pressClock(
 	});
 }
 
-/** Timed parts she may end early: a round once everyone has spoken, the choice of a question, and the rating's first two. */
+/** Timed parts she may end early: the explanation, a round once everyone has spoken, the choice of a question, and the rating's first two. */
 const ENDED_EARLY: readonly string[] = [
+	NEEDS_PART.explain,
 	NEEDS_PART.round,
 	NEEDS_PART.ask,
 	NEEDS_PART.rate,
