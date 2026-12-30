@@ -142,7 +142,9 @@
 .needs-check-own {
 	display: grid;
 	gap: 6px;
-	padding: var(--padding);
+	margin-block-end: 16px;
+	padding-block: 12px;
+	padding-inline: 16px;
 	border: 2px solid currentColor;
 	border-radius: 12px;
 

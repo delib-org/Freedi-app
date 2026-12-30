@@ -153,13 +153,22 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
 		const refused = flagState.flags
 			.filter(({ kind }) => REFUSED_KINDS.includes(kind))
 			.map(({ flagId, uid, text }) => ({ key: flagId, uid, text }));
+		const checks = teacherChecks(game);
 		const empty =
-			rawNeeds.all?.length === 0 && refused.length === 0 && (ownQuestions.all ?? []).length === 0;
+			rawNeeds.all?.length === 0 &&
+			refused.length === 0 &&
+			(ownQuestions.all ?? []).length === 0 &&
+			!(checks && game.groups.some(({ tableId }) => proposalOf(tableId)?.sent));
 
 		return m('main.needs-texts', { 'data-testid': 'needs-texts' }, [
 			m('header.needs-texts__header', [
-				m('h1.needs-texts__title', t('console.texts')),
-				m('span.needs-texts__private', t('needs.texts.private')),
+				// With her check the page is hers for more than what they wrote, and is named so.
+				checks
+					? m('h1.needs-texts__title', t('needs.texts.private'))
+					: [
+							m('h1.needs-texts__title', t('console.texts')),
+							m('span.needs-texts__private', t('needs.texts.private')),
+						],
 				m(
 					m.route.Link,
 					{
@@ -172,7 +181,7 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
 			]),
 			m('p.needs-line', t('needs.texts.warning')),
 			// In a game with her check: what waits for her comes first.
-			teacherChecks(game)
+			checks
 				? [
 						m(PhoneQr, { mainId: game.mainId }),
 						failureBanner(),
@@ -183,7 +192,7 @@ export const NeedsTexts: m.Component<{ game: ClassNeedsGame }, TextsState> = {
 			rawNeeds.all === null ? m('p.needs-line', { role: 'status' }, t('plan.loading')) : null,
 			empty ? m('p.needs-line', t('needs.texts.none')) : null,
 			questions(game, names),
-			teacherChecks(game) ? null : proposals(game),
+			checks ? null : proposals(game),
 			game.needs.map(({ needId, text }) =>
 				section(`${needId.slice(1)}. ${text}`, linesOf(needId), names),
 			),

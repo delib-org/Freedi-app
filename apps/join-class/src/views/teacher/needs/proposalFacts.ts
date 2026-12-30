@@ -47,8 +47,11 @@ function marks(game: ClassNeedsGame, tableId: string): m.Children {
 	];
 }
 
-/** Beside a text on the private page: the state, how many ratings, and from the results the score. */
-export function textFacts(game: ClassNeedsGame, tableId: string): m.Children {
+/**
+ * Beside a text on the private page: the state, how many ratings, and from the results the score.
+ * `withState` is off where the list says the state itself.
+ */
+export function textFacts(game: ClassNeedsGame, tableId: string, withState = true): m.Children {
 	if (!usesRating(game.plan)) return null;
 	const ratings = ratingsLine(game, tableId);
 	const result = consensusOf(game.results)?.proposals.find((one) => one.tableId === tableId);
@@ -56,7 +59,8 @@ export function textFacts(game: ClassNeedsGame, tableId: string): m.Children {
 	const score = result?.ranked
 		? [`${t('needs.results.score')} `, m('bdi', { dir: 'ltr' }, scoreText(result.score ?? 0))]
 		: null;
-	const parts = [stateLabel(tableId), ratings, score].filter(Boolean);
+	const parts = [withState ? stateLabel(tableId) : null, ratings, score].filter(Boolean);
+	if (parts.length === 0) return null;
 
 	return m(
 		'span.needs-texts__facts',

@@ -132,7 +132,7 @@ function item(game: ClassNeedsGame, state: CheckListState, row: Row): m.Vnode {
 				? m('p.needs-check-list__changed', { role: 'alert' }, t('needs.ours.stale'))
 				: null,
 			m('p.needs-check-list__group', [m('strong', groupName(group.nameIndex)), membersLine(group)]),
-			textFacts(game, group.tableId),
+			textFacts(game, group.tableId, false),
 			actions(game, state, row),
 		],
 	);

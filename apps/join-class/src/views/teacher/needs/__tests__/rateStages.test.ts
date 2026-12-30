@@ -380,6 +380,6 @@ describe('the rating on the teacher’s screen', () => {
 		game = gameAt(8, 1, { ...GAME, results: results('winner', { winnerIds: ['t1'] }) });
 		mounted = mountSmoke(() => m(NeedsTexts, { game }));
 		expect(all('texts-facts')[0].textContent).toContain('+42');
-		expect(all('texts-facts')[2].textContent).not.toContain(t('needs.results.score'));
+		expect(all('check-item')[2].textContent).not.toContain(t('needs.results.score'));
 	});
 });
