@@ -85,6 +85,10 @@ async function place(page, left, top, width, height) {
 
 const teacher = await openTeacher({ width: 1180, height: 700 });
 await place(teacher, 0, 30, 1180, 790);
+// Her private page in a window of its own, under the board.
+const own = await openTeacher({ width: 1180, height: 440 });
+await own.goto(`${BASE_URL}/t/${mainId}?view=texts`, { waitUntil: 'domcontentloaded' });
+await place(own, 0, 835, 1180, 530);
 const noa = await joinPhone('נועה');
 await place(noa, 1190, 30, 500, 940);
 const avi = await joinPhone('אבי');
@@ -96,9 +100,6 @@ const arrive = (at) =>
 	);
 await arrive('waiting.wait');
 await everyone(phones, (p) => p.wake());
-
-const own = await teacher.context().newPage();
-await own.setViewportSize({ width: 1180, height: 480 });
 
 const primary = async () => {
 	await teacher.waitForFunction(

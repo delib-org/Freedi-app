@@ -50,7 +50,9 @@ export async function openNeedsE2e({ seconds, students = 0, extra = {} }) {
 	const browser = await chromium.launch({
 		...(channel ? { channel } : {}),
 		headless: !headed,
-		args: headed ? ['--autoplay-policy=no-user-gesture-required'] : [],
+		args: headed
+			? ['--autoplay-policy=no-user-gesture-required', '--disable-features=Translate']
+			: [],
 	});
 	const shots = process.argv.find((arg) => arg.startsWith('--shots='))?.split('=')[1];
 	if (shots) mkdirSync(shots, { recursive: true });
