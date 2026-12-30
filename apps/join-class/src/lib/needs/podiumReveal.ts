@@ -48,17 +48,17 @@ export function revealOf(
 		return { steps, rolling: null, current: null, next: null, done: true, stateOf: () => 'risen' };
 	}
 	const order = [...steps].reverse();
-	const opened = Math.min(podium.shown, order.length);
-	const rolls = opened > 0 && isRolling(podium.at, now);
-	const risen = order.slice(0, rolls ? opened - 1 : opened);
-	const rolling = rolls ? order[opened - 1] : null;
+	const open = order.filter(({ place }) => place >= podium.from);
+	const last = open[open.length - 1];
+	const rolling = last?.place === podium.from && isRolling(podium.at, now) ? last : null;
+	const risen = open.filter((step) => step !== rolling);
 	const done = risen.length === order.length;
 
 	return {
 		steps,
 		rolling,
-		current: rolls || done ? null : (risen[risen.length - 1] ?? null),
-		next: order[opened] ?? null,
+		current: rolling || done ? null : (risen[risen.length - 1] ?? null),
+		next: order[open.length] ?? null,
 		done,
 		stateOf: (place) => {
 			if (rolling?.place === place) return 'rolling';

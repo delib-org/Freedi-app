@@ -79,7 +79,7 @@ function performInPlace(
 				req.hidden === true,
 			);
 		case 'revealPlace':
-			return revealPlace(firestore, { mainId, now }, requireIndex(req.shown, 'shown'));
+			return revealPlace(firestore, { mainId, now }, requireIndex(req.place, 'place'));
 		case 'hideQuestion':
 			return hideQuestion(
 				firestore,

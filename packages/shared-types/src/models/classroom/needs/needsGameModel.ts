@@ -152,6 +152,9 @@ export const NeedsConsensusSchema = object({
 });
 export type NeedsConsensus = InferOutput<typeof NeedsConsensusSchema>;
 
+/** `podium.from` before any place is open: under the third. */
+export const PODIUM_CLOSED = 4;
+
 export const NeedsResultsSchema = object({
 	basis: string(),
 	order: array(NeedsResultOrderSchema),
@@ -223,10 +226,11 @@ export const ClassNeedsGameSchema = object({
 	/** Present only while the class is at Results. */
 	results: optional(NeedsResultsSchema),
 	/**
-	 * Games that rate: the teacher opens the podium place by place, the last place first. `shown`
-	 * counts the places she opened, `at` is when. Absent (older games): every place is shown.
+	 * Games that rate: the teacher opens the podium place by place, the last place first. The
+	 * places from `from` down are open; `at` is when the last one opened. A place and not a count,
+	 * so a proposal hidden meanwhile opens nothing. Absent (older games): every place is shown.
 	 */
-	podium: optional(object({ shown: number(), at: number() })),
+	podium: optional(object({ from: number(), at: number() })),
 	startedAt: number(),
 	updatedAt: number(),
 });

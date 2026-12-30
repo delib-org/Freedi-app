@@ -481,7 +481,7 @@ await play(async () => {
 			await shot(teacher, `stage-9-podium-${n}-drums`);
 			check(
 				'no press while the drums roll',
-				await teacher.getByTestId('needs-primary').isDisabled(),
+				(await teacher.getByTestId('needs-primary').getAttribute('aria-disabled')) === 'true',
 			);
 			await teacher
 				.locator('[data-state="rolling"]')

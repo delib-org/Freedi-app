@@ -50,30 +50,36 @@ function placeCard(proposal: ScoredProposal, place: number): m.Vnode {
 	);
 }
 
-/** What the class looks at while the places open: the question, the drums, or who talks now. */
-function revealLine({ rolling, current }: PodiumReveal): string {
+/** What the class looks at while the places open: the question, the drums, who talks, who won. */
+function revealLine({ outcome, top }: ConsensusView, reveal: PodiumReveal): string {
+	const { rolling, current, done } = reveal;
+	const names = (proposals: readonly ScoredProposal[]): string =>
+		proposals.map(({ group }) => group).join(', ');
+	if (done) return `${t(OUTCOME_TITLE[outcome])}: ${names(top)}`;
 	if (rolling) return t('needs.podium.rolling', { n: rolling.place });
-	if (!current) return t('needs.podium.ready');
-	const group = current.proposals.map((proposal) => proposal.group).join(', ');
 
-	return t('needs.podium.explain', { group });
+	return current
+		? t('needs.podium.explain', { group: names(current.proposals) })
+		: t('needs.podium.ready');
 }
 
 /** Pieces of confetti over the first place. */
 const CONFETTI = Array.from({ length: 40 }, (_, i) => i);
 
-function outcomeSection({ outcome }: ConsensusView, reveal: PodiumReveal, opens: boolean): m.Vnode {
+function outcomeSection(view: ConsensusView, reveal: PodiumReveal, opens: boolean): m.Vnode {
+	const { outcome } = view;
 	const { steps, done } = reveal;
 
 	return m('section.needs-agreed', { 'data-testid': 'stage-outcome', 'data-outcome': outcome }, [
 		m('h2.needs-agreed__title', t(done ? OUTCOME_TITLE[outcome] : 'needs.podium.title')),
-		done
-			? null
-			: m(
+		// One line all the way, so a reader hears who won too; the eye has the title and the card.
+		opens && steps.length > 0
+			? m(
 					'p.needs-agreed__line',
-					{ role: 'status', 'data-testid': 'podium-line' },
-					revealLine(reveal),
-				),
+					{ role: 'status', class: done ? 'visually-hidden' : '', 'data-testid': 'podium-line' },
+					revealLine(view, reveal),
+				)
+			: null,
 		podium(steps, placeCard, opens ? reveal : undefined),
 		opens && done && steps.length > 0
 			? m(

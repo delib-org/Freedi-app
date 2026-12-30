@@ -119,20 +119,22 @@ describe('the teacher’s bar', () => {
 				})),
 			},
 		} as unknown as ClassNeedsGame['results'];
-		show(gameAt(8, 1, { results, podium: { shown: 0, at: 0 } }));
+		show(gameAt(8, 1, { results, podium: { from: 4, at: 0 } }));
 		expect(textOf('needs-primary')).toBe(t('needs.bar.reveal'));
 		await press('needs-primary');
 		expect(send).toHaveBeenCalledExactlyOnceWith({
 			action: 'revealPlace',
 			mainId: 'main1',
-			shown: 1,
+			place: 2,
 		});
 		// The drums roll for the last place: nothing to press until it is up.
-		game = { ...game, podium: { shown: 2, at: FIXTURE_NOW } };
+		game = { ...game, podium: { from: 1, at: FIXTURE_NOW } };
 		mounted.redraw();
 		const button = mounted.root.querySelector<HTMLButtonElement>('[data-testid="needs-primary"]');
-		expect(button?.disabled).toBe(true);
-		game = { ...game, podium: { shown: 2, at: 0 } };
+		expect(button?.getAttribute('aria-disabled')).toBe('true');
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledOnce();
+		game = { ...game, podium: { from: 1, at: 0 } };
 		mounted.redraw();
 		expect(textOf('needs-primary')).toBe(t('needs.bar.finish'));
 	});

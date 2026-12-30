@@ -5,7 +5,7 @@ import { ratedLine, scoreBlock, scoreNumber } from '@/components/needs/ScoreBloc
 import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { consensusView, ownResult, podiumOf, scoreText } from '@/lib/needs/consensusView';
-import type { ConsensusView, PodiumStep, ScoredProposal } from '@/lib/needs/consensusView';
+import type { ConsensusView, ScoredProposal } from '@/lib/needs/consensusView';
 import { groupName } from '@/lib/needs/groups';
 import { revealOf } from '@/lib/needs/podiumReveal';
 import type { PodiumReveal } from '@/lib/needs/podiumReveal';
@@ -14,6 +14,13 @@ import type { PodiumReveal } from '@/lib/needs/podiumReveal';
  * Step 9 (S9) of a game that rates: what the class agreed on, then how this group's own
  * proposal did. The podium names the first three places; the text is the first place's only.
  */
+
+const OUTCOME_TITLE = {
+	winner: 'needs.results.winner',
+	leading: 'needs.results.leading',
+	none: 'needs.results.none',
+	unranked: 'needs.results.too_few',
+} as const;
 
 /** A proposal the whole class looks at: who wrote it, the text, its score. */
 function topProposal(proposal: ScoredProposal): m.Vnode {
@@ -35,19 +42,13 @@ const placed = ({ tableId, group, score }: ScoredProposal): m.Vnode =>
 function classResult(view: ConsensusView): m.Vnode {
 	const { outcome, top } = view;
 	const steps = podiumOf(view);
-	const titles = {
-		winner: 'needs.results.winner',
-		leading: 'needs.results.leading',
-		none: 'needs.results.none',
-		unranked: 'needs.results.too_few',
-	} as const;
 	const attrs = { 'data-testid': 'result-class', 'data-outcome': outcome };
 	if (top.length === 0) {
-		return m('section.needs-result', attrs, m('h2.needs-result__big', t(titles[outcome])));
+		return m('section.needs-result', attrs, m('h2.needs-result__big', t(OUTCOME_TITLE[outcome])));
 	}
 
 	return m('section.needs-result', attrs, [
-		m('h2.needs-result__small', t(titles[outcome])),
+		m('h2.needs-result__small', t(OUTCOME_TITLE[outcome])),
 		// One place alone is the winner's text by itself.
 		steps.length > 1 ? podium(steps, placed) : null,
 		m('ul.needs-tops', top.map(topProposal)),
@@ -80,23 +81,33 @@ function ourResult(
 	]);
 }
 
-/** While the places open: the class looks up, and a group on the podium knows that it is its turn. */
-function opening(reveal: PodiumReveal, group: GameGroup | null): m.Vnode {
-	const { steps, stateOf, current } = reveal;
-	const isOurs = ({ proposals }: PodiumStep): boolean =>
-		proposals.some(({ tableId }) => tableId === group?.tableId);
-	const ours = steps.find((step) => stateOf(step.place) === 'risen' && isOurs(step));
+/** What this phone says of its own group once the board opened its place; '' before. */
+function ourPlace({ steps, stateOf, current }: PodiumReveal, group: GameGroup | null): string {
+	const ours = steps.find(
+		({ place, proposals }) =>
+			stateOf(place) === 'risen' && proposals.some(({ tableId }) => tableId === group?.tableId),
+	);
+	if (!ours) return '';
+	const line = t('needs.podium.ours', { n: ours.place });
 
+	return ours === current ? `${line} ${t('needs.podium.your_turn')}` : line;
+}
+
+/** While the places open: the class looks up, and a group on the podium knows that it is its turn. */
+function opening(reveal: PodiumReveal, ours: string): m.Vnode {
 	return m('section.needs-result', { 'data-testid': 'result-opening' }, [
-		m('h2.needs-result__big', { role: 'status' }, t('needs.podium.look')),
-		podium(steps, placed, reveal),
-		ours
-			? m('p.needs-result__praise', { role: 'status', 'data-testid': 'result-our-place' }, [
-					t('needs.podium.ours', { n: ours.place }),
-					ours === current ? ` ${t('needs.podium.your_turn')}` : null,
-				])
-			: null,
+		m('h2.needs-result__big', t('needs.podium.look')),
+		podium(reveal.steps, placed, reveal),
+		ours ? m('p.needs-result__praise', { 'data-testid': 'result-our-place' }, ours) : null,
 	]);
+}
+
+/** One line for readers, there from the first closed place to the winner, so each change is heard. */
+function spoken(reveal: PodiumReveal, { outcome, top }: ConsensusView, ours: string): m.Vnode {
+	const winner = `${t(OUTCOME_TITLE[outcome])}: ${top.map(({ group }) => group).join(', ')}`;
+	const text = reveal.done ? winner : `${t('needs.podium.look')} ${ours}`;
+
+	return m('p.visually-hidden', { role: 'status', 'data-testid': 'result-spoken' }, text);
 }
 
 function talk(): m.Vnode {
@@ -114,10 +125,13 @@ export function consensusResults(
 	mates: m.Children = null,
 ): m.Vnode {
 	const reveal = revealOf(game, serverNow());
-	if (!reveal.done) return m('.needs-results', opening(reveal, group));
 	const view = consensusView(game, consensus);
+	const ours = ourPlace(reveal, group);
+	const status = game.podium && reveal.steps.length > 0 ? spoken(reveal, view, ours) : null;
+	if (!reveal.done) return m('.needs-results', [status, opening(reveal, ours)]);
 
 	return m('.needs-results', [
+		status,
 		classResult(view),
 		group ? ourResult(view, group, mates) : null,
 		talk(),

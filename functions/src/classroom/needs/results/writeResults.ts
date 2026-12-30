@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { scoreGame, usesRating } from '@freedi/shared-types';
+import { PODIUM_CLOSED, scoreGame, usesRating } from '@freedi/shared-types';
 import type {
 	ClassComparison,
 	ClassNeedsFinals,
@@ -132,7 +132,7 @@ export async function writeResults(
 
 /** The first count of a game that rates: no place is open yet. Counting again closes nothing. */
 const closedPodium = (game: ClassNeedsGame, now: number): Pick<ClassNeedsGame, 'podium'> =>
-	usesRating(game.plan) && !game.results ? { podium: { shown: 0, at: now } } : {};
+	usesRating(game.plan) && !game.results ? { podium: { from: PODIUM_CLOSED, at: now } } : {};
 
 async function countAndWrite(
 	firestore: Firestore,

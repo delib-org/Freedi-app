@@ -2,16 +2,11 @@ import m from 'mithril';
 import type { ClassNeedsGame, NeedsResults } from '@freedi/shared-types';
 import '@/styles/needs/class-needs.scss';
 import '@/styles/needs/class-results.scss';
-import { everyChange } from '@/components/needs/tick';
 import { WinnerReason } from '@/components/needs/WinnerReason';
-import { serverNow } from '@/lib/classroom/serverClock';
-import { playDrumRoll } from '@/lib/drumRoll';
 import { t } from '@/lib/i18n';
 import { consensusOf } from '@/lib/needs/consensusView';
-import { needsStore } from '@/lib/needs/gameListeners';
 import { hasFailedWork } from '@/lib/needs/gameState';
 import { proposalOf } from '@/lib/needs/groupProposals';
-import { ROLL_MS, revealOf } from '@/lib/needs/podiumReveal';
 import { percent, sentText } from '@/lib/needs/proposalView';
 import { groupNames, talkNeedOf, topNeeds } from '@/lib/needs/resultsView';
 import { consensusStage } from './ConsensusStage';
@@ -107,37 +102,7 @@ function talk(game: ClassNeedsGame, results: NeedsResults): m.Children {
 	]);
 }
 
-interface ResultsState {
-	/** How many places were open when this screen last looked. */
-	shown: number;
-	stop: () => void;
-}
-
-const placesOpen = (game: ClassNeedsGame): number => game.podium?.shown ?? 0;
-
-export const ResultsStage: m.Component<StageAttrs, ResultsState> = {
-	oninit({ attrs, state }) {
-		state.shown = placesOpen(attrs.game);
-	},
-	oncreate({ state }) {
-		// The place rises when the drums end, and no message comes at that moment.
-		state.stop = everyChange(
-			() => String(needsStore.game && revealOf(needsStore.game, serverNow()).rolling?.place),
-			m.redraw,
-		);
-	},
-	onupdate({ attrs: { game }, state }) {
-		const before = state.shown;
-		state.shown = placesOpen(game);
-		const { rolling } = revealOf(game, serverNow());
-		// Only for a press seen here: a screen that opens in the middle stays quiet.
-		if (state.shown > before && rolling && game.podium) {
-			playDrumRoll(game.podium.at + ROLL_MS - serverNow(), rolling.place === 1);
-		}
-	},
-	onremove({ state }) {
-		state.stop();
-	},
+export const ResultsStage: m.Component<StageAttrs> = {
 	view({ attrs: { game } }) {
 		const { results } = game;
 		if (!results) {

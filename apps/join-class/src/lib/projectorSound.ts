@@ -32,6 +32,15 @@ export function isProjectorSoundOn(): boolean {
 	}
 }
 
+/** The teacher switched the sounds off on this device; never touched is not off. */
+export function isProjectorSoundOff(): boolean {
+	try {
+		return localStorage.getItem(PREF_KEY) === 'off';
+	} catch {
+		return false;
+	}
+}
+
 function remember(on: boolean): void {
 	try {
 		localStorage.setItem(PREF_KEY, on ? 'on' : 'off');

@@ -87,6 +87,11 @@
 	}
 }
 
+:root[data-high-contrast] .needs-podium__who,
+:root[data-look='solid'] .needs-podium__who {
+	color: currentColor;
+}
+
 @keyframes podium-shake {
 	25% {
 		transform: translate(-2px, 1px);

@@ -414,12 +414,12 @@ describe('the results of a game that rated', () => {
 			winnerIds: ['main1--2'],
 			winners: [{ tableId: 'main1--2', body: textBody('Their plan') }],
 		});
-		shown(won, { shown: 0, at: 0 });
+		shown(won, { from: 4, at: 0 });
 		expect(find('result-opening')?.textContent).toContain(t('needs.podium.look'));
 		expect(find('result-our-place')).toBeNull();
 		expect(mounted!.root.textContent).not.toMatch(/Their plan|\+42|\+35/);
 		mounted!.unmount();
-		shown(won, { shown: 1, at: 0 });
+		shown(won, { from: 2, at: 0 });
 		expect(find('result-our-place')?.textContent).toContain(t('needs.podium.your_turn'));
 		expect(mounted!.root.textContent).not.toContain('Their plan');
 	});

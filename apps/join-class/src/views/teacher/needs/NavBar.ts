@@ -103,10 +103,16 @@ function primary({ game, status }: NavBarAttrs): m.Vnode {
 	if (opens) {
 		const wait = rolling !== null || isChangingGroups();
 
-		return primaryButton(
+		// Not `disabled` while the drums roll: the focus stays for the next press.
+		return m(
+			'button.needs-button.needs-button--primary.needs-bar__primary',
+			{
+				type: 'button',
+				'data-testid': 'needs-primary',
+				'aria-disabled': wait ? 'true' : undefined,
+				onclick: wait ? undefined : () => void revealPlace(game.mainId, opens.place),
+			},
 			t('needs.bar.reveal', { n: opens.place }),
-			() => void revealPlace(game),
-			wait,
 		);
 	}
 	const { move, labelKey, waits } = primaryOf(game);

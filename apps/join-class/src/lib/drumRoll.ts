@@ -1,4 +1,4 @@
-import { audio } from '@/lib/projectorSound';
+import { audio, isProjectorSoundOff } from '@/lib/projectorSound';
 
 /**
  * The drums of the podium, synthesised with WebAudio so there is nothing to download: a snare roll
@@ -108,8 +108,9 @@ function rollAt(ac: AudioContext, start: number, seconds: number, isFirst: boole
 
 /** Rolls for `ms`, then the crash. Silent where the browser does not allow sound. */
 export function playDrumRoll(ms: number, isFirst: boolean): void {
+	if (ms <= 0 || isProjectorSoundOff()) return;
 	const ac = audio();
-	if (!ac || ms <= 0) return;
+	if (!ac) return;
 	const asked = Date.now();
 	const play = (): void => {
 		const late = Date.now() - asked;

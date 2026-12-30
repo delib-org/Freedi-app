@@ -18,6 +18,7 @@ import { failureBanner } from '../ConsoleBar';
 import { readClassCode, studentJoinUrl } from '../planHelpers';
 import { GroupSheet } from './GroupSheet';
 import { NavBar } from './NavBar';
+import { watchPodium } from './podiumDrums';
 import { NeedsTexts } from './NeedsTexts';
 import { ResultsStage } from './ResultsStage';
 import { StageFrame } from './StageFrame';
@@ -96,6 +97,8 @@ export const GameScreen: m.Component<GameScreenAttrs, GameScreenState> = {
 			watchSeatClaims(attrs.main.statementId),
 			onFullscreenChange(() => m.redraw()),
 		];
+		// The private page has no podium. The class sees the place, not the large code.
+		if (!attrs.texts) state.stops.push(watchPodium(() => void (state.largeQr = false)));
 	},
 	onremove({ state }) {
 		for (const stop of state.stops) stop();
