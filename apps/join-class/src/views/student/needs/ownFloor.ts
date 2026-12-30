@@ -1,6 +1,5 @@
 import m from 'mithril';
 import {
-	CLOCK_STATE,
 	FLOOR,
 	NEEDS_REFUSAL,
 	WHO_STARTS_MS,
@@ -37,9 +36,16 @@ export interface FloorState {
 	failed: boolean;
 	/** Since when this phone sees the floor free (server ms). */
 	freeSince: number | null;
+	/** Since when this phone sees my own turn (its own time: the class's clock may stand). */
+	mineSince: number | null;
 }
 
-export const floorState = (): FloorState => ({ busy: false, failed: false, freeSince: null });
+export const floorState = (): FloorState => ({
+	busy: false,
+	failed: false,
+	freeSince: null,
+	mineSince: null,
+});
 
 interface FloorNow {
 	pace: GroupPace;
@@ -56,10 +62,22 @@ interface FloorNow {
 	guarded: boolean;
 }
 
-function floorNow(game: ClassNeedsGame, table: ClassTable, myUid: string | undefined): FloorNow {
+/** My turn has only just appeared on this screen. */
+function isGuarded(state: FloorState, isMine: boolean): boolean {
+	if (!isMine) {
+		state.mineSince = null;
+
+		return false;
+	}
+	state.mineSince ??= Date.now();
+
+	return Date.now() - state.mineSince < FINISH_GUARD_MS;
+}
+
+function floorNow({ state, game, table, myUid }: FloorInput): FloorNow {
 	const now = serverNow();
 	const pace = groupPaceOf(game, table, now);
-	const turnMs = turnMsOf(game, table, pace.partIndex);
+	const turnMs = (pace.speakerUid && table.pace?.turnMs) || turnMsOf(game, table, pace.partIndex);
 	const leftMs = pace.speakerUid ? pace.turnEndsMs - effectiveNow(game.clock, now) : 0;
 	const isMine = pace.speakerUid !== null && pace.speakerUid === myUid;
 
@@ -70,8 +88,7 @@ function floorNow(game: ClassNeedsGame, table: ClassTable, myUid: string | undef
 		eachSeconds: Math.floor(turnMs / MS_PER_SECOND),
 		isMine,
 		spoke: pace.spokenUids.includes(myUid ?? ''),
-		guarded:
-			isMine && game.clock.state === CLOCK_STATE.running && turnMs - leftMs < FINISH_GUARD_MS,
+		guarded: isGuarded(state, isMine),
 	};
 }
 
@@ -94,7 +111,7 @@ export function floorReading(
 	table: ClassTable,
 	myUid: string | undefined,
 ): string {
-	const { pace, seconds, guarded } = floorNow(game, table, myUid);
+	const { pace, seconds, guarded } = floorNow({ state, game, table, myUid });
 	const waiting = waitsForFirst(state, pace);
 
 	return `${pace.partIndex}:${pace.floor}:${pace.speakerUid ?? ''}:${seconds}:${guarded}:${waiting}`;
@@ -177,14 +194,15 @@ function memberRow({ uid, name, isMe }: GroupMember, { speakerUid, spokenUids }:
 }
 
 export function floorBody(
-	{ state, game, table, myUid }: FloorInput,
+	input: FloorInput,
 	members: readonly GroupMember[],
 	words: FloorWords,
 ): m.Children {
-	const now = floorNow(game, table, myUid);
-	const waiting = waitsForFirst(state, now.pace);
+	const now = floorNow(input);
+	const waiting = waitsForFirst(input.state, now.pace);
 
-	return [
+	// Its class packs the screen tighter (round.scss): a small group is seen whole, no scrolling.
+	return m('.needs-floor-body', [
 		speakerCard(now, members, words, waiting),
 		m('section.needs-turns', [
 			m('p.needs-turns__title', t('needs.round.each', { time: digitsOf(now.eachSeconds) })),
@@ -193,13 +211,14 @@ export function floorBody(
 				members.map((member) => memberRow(member, now.pace)),
 			),
 		]),
-	];
+	]);
 }
 
 type FloorAction = 'takeFloor' | 'endTurn' | 'skipTurn';
 
-async function press({ state, game, table, myUid }: FloorInput, action: FloorAction) {
-	const { pace, guarded } = floorNow(game, table, myUid);
+async function press(input: FloorInput, action: FloorAction) {
+	const { state, game, table } = input;
+	const { pace, guarded } = floorNow(input);
 	if (state.busy || (action !== 'takeFloor' && guarded)) return;
 	state.busy = true;
 	state.failed = false;
@@ -228,8 +247,8 @@ async function press({ state, game, table, myUid }: FloorInput, action: FloorAct
  * small "I'll skip" is kept when it is not offered, so nothing moves under a finger.
  */
 export function floorAction(input: FloorInput): m.Children {
-	const { state, game, table, myUid } = input;
-	const now = floorNow(game, table, myUid);
+	const { state } = input;
+	const now = floorNow(input);
 	const { pace, isMine, spoke, guarded } = now;
 	// No turns now, or this student had theirs: the card says so, there is nothing to press.
 	if (pace.floor === FLOOR.open || (spoke && !isMine)) return undefined;

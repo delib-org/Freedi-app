@@ -1,4 +1,4 @@
-import { textBody } from '@freedi/shared-types';
+import { groupPaceOf, textBody } from '@freedi/shared-types';
 import type { ClassTable } from '@freedi/shared-types';
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { callLLM } from '../../../config/openai-chat';
@@ -162,6 +162,39 @@ describe('a student the teacher moves', () => {
 		await allSpeak(world);
 		await world.teacher({ action: 'moveStudent', uid: 'g2a', toTableId: tableOf(1) });
 		expect(table(world).pace?.spokenUids).toContain('g2a');
+	});
+});
+
+describe('a group that writes, after the teacher changes it', () => {
+	const move = (world: GroupsWorld, uid: string, to: number, now = T0) =>
+		world.teacher({ action: 'moveStudent', uid, toTableId: tableOf(to) }, now);
+	const partOf = (world: GroupsWorld, now: number): number =>
+		groupPaceOf(world.game(), table(world), now).partIndex;
+
+	it('stays writing when a student joins one left alone', async () => {
+		const world = inRound();
+		await move(world, 'g1c', 2);
+		await press(world, 'takeFloor', 'g1b');
+		await move(world, 'g1b', 2);
+		expect(partOf(world, T0)).toBe(1);
+		await move(world, 'g2a', 1);
+		expect(partOf(world, T0)).toBe(1);
+	});
+
+	it('stays writing when a member leaves after the last turn ran out', async () => {
+		const world = inRound();
+		const { plan } = world.game();
+		const steps = plan.steps.map((step) => ({
+			...step,
+			parts: step.parts.map((part) => (part.key === 'round' ? { ...part, seconds: 120 } : part)),
+		}));
+		world.setGame({ plan: { ...plan, steps, rules: { ...plan.rules, speakSeconds: 60 } } });
+		await press(world, 'takeFloor', 'g1a');
+		await press(world, 'skipTurn', 'g1b');
+		await press(world, 'skipTurn', 'g1c');
+		expect(partOf(world, T0 + 50_000)).toBe(1);
+		await move(world, 'g1c', 2, T0 + 50_000);
+		expect(partOf(world, T0 + 50_000)).toBe(1);
 	});
 });
 

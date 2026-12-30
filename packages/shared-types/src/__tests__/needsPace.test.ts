@@ -224,3 +224,108 @@ describe('a late student', () => {
 		).toMatchObject({ ok: true });
 	});
 });
+
+/** Two rounds of 2:00 where each may speak 1:00: a group of three has turns of 0:40. */
+const SHORT_PLAN = {
+	...PLAN,
+	rules: { ...PLAN.rules, speakSeconds: 60 },
+	steps: PLAN.steps.map((step, i) =>
+		i === stepIndex
+			? {
+					...step,
+					parts: step.parts.map((part) =>
+						part.key === 'round' ? { ...part, seconds: 120 } : part,
+					),
+				}
+			: step,
+	),
+};
+const short = (change: Partial<GroupPaceGame> = {}): GroupPaceGame =>
+	inRound({ plan: SHORT_PLAN, ...change });
+
+const without = (table: PaceTable, uid: string): PaceTable => ({
+	...table,
+	memberUids: table.memberUids.filter((other) => other !== uid),
+	pace: table.pace && {
+		...table.pace,
+		spokenUids: table.pace.spokenUids.filter((other) => other !== uid),
+		speakerUid: table.pace.speakerUid === uid ? undefined : table.pace.speakerUid,
+	},
+});
+
+const plus = (table: PaceTable, uid: string, now: number): PaceTable => ({
+	...table,
+	memberUids: [...table.memberUids, uid],
+	seatedAt: { ...table.seatedAt, [uid]: now },
+	pace: paceAfterSeating(short(), table, uid, now) ?? table.pace,
+});
+
+describe('a group that writes is never taken back to its round', () => {
+	const LATER = T0 + 50_000;
+
+	/** B took the floor and was moved out: A writes alone, with a stored pace and no turn. */
+	const leftAlone = (): PaceTable =>
+		without(pressed(takeFloor, short(), groupOf('a', 'b'), 'b', T0), 'b');
+	const allSkipped = (): PaceTable =>
+		['a', 'b', 'c'].reduce(
+			(table, uid) => pressed(skipTurn, short(), table, uid, T0),
+			groupOf('a', 'b', 'c'),
+		);
+	/** A's turn of 0:40 ran out, the others gave theirs up. */
+	const ranOut = (): PaceTable => {
+		let table = pressed(takeFloor, short(), groupOf('a', 'b', 'c'), 'a', T0);
+		table = pressed(skipTurn, short(), table, 'b', T0 + 1_000);
+
+		return pressed(skipTurn, short(), table, 'c', T0 + 2_000);
+	};
+
+	const states: [string, () => PaceTable][] = [
+		['a group of one', () => groupOf('a')],
+		['left alone after a turn was taken', leftAlone],
+		['everyone gave their turn up', allSkipped],
+		['the last turn ran out', ranOut],
+	];
+	const moves: [string, (table: PaceTable) => PaceTable][] = [
+		['seats a student', (table) => plus(table, 'z', LATER)],
+		['removes the first member', (table) => without(table, 'a')],
+		['removes the last member', (table) => without(table, table.memberUids.at(-1)!)],
+		['moves one out and one in', (table) => plus(without(table, 'b'), 'z', LATER)],
+		['seats two, one by one', (table) => plus(plus(table, 'y', LATER), 'z', LATER)],
+	];
+
+	describe.each(states)('%s', (_, state) => {
+		it.each(moves)('the teacher %s', (__, move) => {
+			const before = state();
+			expect(groupPaceOf(short(), before, LATER).partIndex).toBe(WRITE);
+			const after = move(before);
+			if (after.memberUids.length === 0) return;
+			expect(groupPaceOf(short(), after, LATER).partIndex).toBe(WRITE);
+		});
+	});
+
+	it('nor back a round of questions', () => {
+		const guidingStep = {
+			key: 'guiding',
+			type: 'guiding',
+			parts: ['ask', 'round', 'ask', 'round'].map((key) => ({ key, seconds: 120 })),
+		};
+		const plan = { ...SHORT_PLAN, steps: [guidingStep] };
+		const game = short({
+			plan,
+			stepIndex: 0,
+			partIndex: 0,
+			guiding: { questions: [], allowOwn: true, visit: 1 },
+		});
+		const chose = { visit: 1, rounds: { '0': { key: 'q1' } } };
+		let table: PaceTable = { memberUids: ['a', 'b'], guiding: chose };
+		for (const uid of ['a', 'b']) {
+			const change = skipTurn(game, table, { uid, partIndex: 1, now: T0 });
+			if (change.ok && change.pace) table = { ...table, pace: change.pace };
+		}
+		table = { ...table, guiding: { visit: 1, rounds: { ...chose.rounds, '1': { key: 'q2' } } } };
+		expect(groupPaceOf(game, table, T0).partIndex).toBe(3);
+		const pace = paceAfterSeating(game, table, 'z', T0);
+		const after = { ...table, memberUids: ['a', 'b', 'z'], pace: pace ?? table.pace };
+		expect(groupPaceOf(game, after, T0).partIndex).toBe(3);
+	});
+});

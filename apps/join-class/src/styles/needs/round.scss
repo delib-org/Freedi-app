@@ -227,3 +227,126 @@
 	padding: 20px 18px;
 	color: var(--night-card-ink);
 }
+
+// The press-to-speak round also has two buttons pinned under it: everything is packed tighter,
+// so the speaker, the time and a small group are all seen at once on a small phone.
+.needs-floor-body {
+	display: grid;
+	gap: 8px;
+
+	.needs-speaker {
+		gap: 4px;
+		padding: 10px 14px;
+
+		&__who:empty {
+			display: none;
+		}
+
+		&__who {
+			font-size: var(--font-size-lg);
+		}
+
+		&__line {
+			font-size: var(--font-size-base);
+		}
+
+		&__digits {
+			font-size: 40px;
+		}
+
+		&__bar {
+			block-size: 8px;
+		}
+	}
+
+	.needs-turns {
+		gap: 4px;
+		padding: 8px 12px;
+
+		&__title {
+			font-size: var(--font-size-sm);
+		}
+
+		&__list {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 2px 16px;
+		}
+
+		&__row {
+			justify-content: flex-start;
+			gap: 6px;
+			padding-block: 0;
+			font-size: var(--font-size-base);
+		}
+	}
+}
+
+.needs-frame:has(.needs-floor-body) {
+	.frame__content {
+		padding-block: 8px;
+
+		.frame__instruction {
+			margin-block: 0 6px;
+			font-size: var(--font-size-lg);
+		}
+
+		> .needs-parts + * {
+			margin-block-start: 8px;
+		}
+	}
+}
+
+// The look sets its own padding on the pinned zone and height on its button.
+.needs-frame:has(.needs-floor-body) .frame__action.frame__action {
+	padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+
+	.needs-floor {
+		gap: 4px;
+	}
+
+	.needs-floor__main {
+		min-block-size: 56px;
+	}
+}
+
+// A short phone (640 px high): what only repeats the title goes, and the frame's top closes up.
+@media (max-height: 680px) {
+	.needs-frame:has(.needs-floor-body) {
+		.needs-parts,
+		.needs-speaker__line {
+			display: none;
+		}
+
+		// The line stays where it is all the card says.
+		.needs-speaker__who:empty ~ .needs-speaker__line {
+			display: block;
+		}
+
+		.needs-speaker__digits {
+			font-size: 32px;
+		}
+
+		.needs-speaker {
+			padding-block: 6px;
+		}
+	}
+}
+
+// The look's own sizes of the frame's top are more specific: they give way on a short phone too.
+@media (max-height: 680px) {
+	#{$night} .needs-frame:has(.needs-floor-body) {
+		.frame__header.frame__header {
+			padding-block: 6px 0;
+		}
+
+		.needs-challenge {
+			margin-block-start: 4px;
+			font-size: var(--font-size-lg);
+		}
+
+		.needs-frame__status {
+			padding-block-start: 4px;
+		}
+	}
+}

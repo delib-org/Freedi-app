@@ -158,6 +158,19 @@ describe('the round of a group that takes turns by a press', () => {
 		expect(world.student).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'endTurn' }));
 	});
 
+	it('holds against a double tap while the clock is stopped, and only for a moment', async () => {
+		open();
+		needsStore.game!.clock.state = 'stopped';
+		needsStore.game!.clock.stoppedAt = Date.now();
+		await press('floor-take');
+		seat({ speakerUid: 'me' });
+		find('floor-finish')!.click();
+		expect(world.student).toHaveBeenCalledTimes(1);
+		await pass(1_100);
+		await press('floor-finish');
+		expect(world.student).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'endTurn' }));
+	});
+
 	it('shows who speaks and who has spoken, and lets the others give up their turn', async () => {
 		open();
 		seat({ speakerUid: 'dana' });

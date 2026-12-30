@@ -26,6 +26,11 @@ export const TablePaceSchema = object({
 	speakerUid: optional(string()),
 	/** Game time (`gameTimeOf`) at which the speaker's turn started. */
 	fromMs: number(),
+	/**
+	 * Length of that turn, fixed when it was taken: a member who leaves or joins later neither
+	 * revives a turn that ran out nor cuts a running one.
+	 */
+	turnMs: optional(number()),
 });
 export type TablePace = InferOutput<typeof TablePaceSchema>;
 
@@ -93,7 +98,7 @@ function turnsOf(game: PaceGame, table: PaceTable, pace: TablePace, now: number)
 	const spokenUids = pace.spokenUids.filter(isMember);
 	const speaker = pace.speakerUid && isMember(pace.speakerUid) ? pace.speakerUid : null;
 	if (!speaker) return { spokenUids, speakerUid: null, endsAt: 0 };
-	const endsAt = pace.fromMs + turnMsOf(game, table, pace.partIndex);
+	const endsAt = pace.fromMs + (pace.turnMs ?? turnMsOf(game, table, pace.partIndex));
 	if (gameTimeOf(game, now) < endsAt) return { spokenUids, speakerUid: speaker, endsAt };
 
 	return { spokenUids: withUid(spokenUids, speaker), speakerUid: null, endsAt: 0 };
@@ -186,7 +191,7 @@ function paceWith(
 	{ partIndex, now }: FloorPressAt,
 	spokenUids: string[],
 	speakerUid: string | null,
-	fromMs: number = gameTimeOf(game, now),
+	turn: Pick<TablePace, 'fromMs' | 'turnMs'> = { fromMs: gameTimeOf(game, now) },
 ): PaceChange {
 	return {
 		ok: true,
@@ -195,7 +200,7 @@ function paceWith(
 			partIndex,
 			spokenUids,
 			...(speakerUid ? { speakerUid } : {}),
-			fromMs,
+			...turn,
 		},
 	};
 }
@@ -227,7 +232,10 @@ export function takeFloor(game: GroupPaceGame, table: PaceTable, press: FloorPre
 	if (group.speakerUid) return refused(NEEDS_REFUSAL.floorTaken);
 	if (group.spokenUids.includes(press.uid)) return refused(NEEDS_REFUSAL.notNow);
 
-	return paceWith(game, press, group.spokenUids, press.uid);
+	return paceWith(game, press, group.spokenUids, press.uid, {
+		fromMs: gameTimeOf(game, press.now),
+		turnMs: turnMsOf(game, table, group.partIndex),
+	});
 }
 
 /** "I have finished". A second press, or one after the time ended, writes nothing. */
@@ -255,45 +263,39 @@ export function skipTurn(game: GroupPaceGame, table: PaceTable, press: FloorPres
 	const spokenUids = [...group.spokenUids, press.uid];
 	const speaker = group.speakerUid === press.uid ? null : group.speakerUid;
 
-	return paceWith(game, press, spokenUids, speaker, speaker ? table.pace?.fromMs : undefined);
-}
+	const running = speaker && table.pace ? table.pace : undefined;
 
-/** A group of one has no round, so no turn is stored: it is already writing. */
-function isWritingAlone(game: PaceGame, table: PaceTable): boolean {
-	const part = game.plan.steps[game.stepIndex]?.parts[game.partIndex];
-
-	return (
-		Boolean(game.plan.rules.ownPace) &&
-		table.memberUids.length === 1 &&
-		part?.key === NEEDS_PART.round &&
-		!guidingRoundOf(game)
+	return paceWith(
+		game,
+		press,
+		spokenUids,
+		speaker,
+		running && { fromMs: running.fromMs, turnMs: running.turnMs },
 	);
 }
 
 /**
- * For the write that seats a late student (`table` as it was before): a group that already went
- * past its round is not pulled back, so the newcomer counts as having spoken. Null = leave `pace`.
+ * For the write that seats a student (`table` as it was before): a group that is ahead of the
+ * class, for whatever reason, is not pulled back, so the newcomer counts as having spoken.
+ * Null = leave `pace`.
  */
 export function paceAfterSeating(
-	game: PaceGame,
+	game: GroupPaceGame,
 	table: PaceTable,
 	uid: string,
 	now: number,
 ): TablePace | null {
-	const pace = currentPace(game, table);
-	if (!pace) {
-		return isWritingAlone(game, table)
-			? {
-					visit: visitOf(game),
-					partIndex: game.partIndex,
-					spokenUids: [...table.memberUids, uid],
-					fromMs: gameTimeOf(game, now),
-				}
-			: null;
-	}
-	const parts = game.plan.steps[game.stepIndex]?.parts ?? [];
-	if (pace.partIndex + 1 >= parts.length) return null;
-	if (!allSpoke(table, turnsOf(game, table, pace, now).spokenUids)) return null;
+	if (!game.plan.rules.ownPace) return null;
+	const { partIndex } = groupPaceOf(game, table, now);
+	const memberUids = [...table.memberUids, uid];
+	const seated = { ...table, memberUids, seatedAt: { ...table.seatedAt, [uid]: now } };
+	if (groupPaceOf(game, seated, now).partIndex >= partIndex) return null;
 
-	return { ...pace, spokenUids: withUid(pace.spokenUids, uid) };
+	// Everyone had the turns of the part before: that is what holds the group where it is.
+	return {
+		visit: visitOf(game),
+		partIndex: partIndex - 1,
+		spokenUids: memberUids,
+		fromMs: gameTimeOf(game, now),
+	};
 }
