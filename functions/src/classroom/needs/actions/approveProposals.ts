@@ -7,6 +7,7 @@ import {
 	PROPOSAL_ENTRY,
 	WORK_STATUS,
 	isReturned,
+	returnKey,
 } from '@freedi/shared-types';
 import type {
 	ApproveProposalsChoice,
@@ -48,13 +49,14 @@ function itemsOf(items: unknown): ProposalToApprove[] {
 	}));
 }
 
-type Approval = 'approved' | 'already' | 'changed';
+type Approval = 'approved' | 'already' | 'changed' | 'skipped';
 
 /** Lets through the text she read, and no other. */
 function approveOne(
 	firestore: Firestore,
 	{ mainId, now }: Press,
 	{ tableId, hash }: ProposalToApprove,
+	barPress: boolean,
 ): Promise<Approval> {
 	const ref = proposalRef(firestore, tableId);
 
@@ -62,8 +64,15 @@ function approveOne(
 		const proposal = (await tx.get(ref)).data() as ClassGroupProposal | undefined;
 		if (proposal?.mainId !== mainId || proposal.sent?.hash !== hash) return 'changed';
 		if (proposal.approved?.hash === hash) return 'already';
+		// The bar lets through only what still awaits it: it may have been hidden or sent back.
+		if (barPress && !awaitsBarPress(proposal)) return 'skipped';
+		const key = proposal.sent && returnKey(proposal.sent.body);
+		const { returnedKeys = [] } = proposal;
 		tx.update(ref, {
 			approved: { hash, at: now, by: ENTRY_BY.teacher },
+			...(key && returnedKeys.includes(key)
+				? { returnedKeys: returnedKeys.filter((one) => one !== key) }
+				: {}),
 			// Her word beats the entry check's: the group no longer reads "not a proposal yet".
 			...(isReturned(proposal) ? { entry: teacherEntry(hash, PROPOSAL_ENTRY.ok, now) } : {}),
 		});
@@ -123,7 +132,7 @@ export async function approveProposals(
 		(await readProposals(firestore, mainId))
 			.filter(awaitsBarPress)
 			.map(({ tableId, sent }) => ({ tableId, hash: sent?.hash ?? '' }));
-	const done = await Promise.all(items.map((item) => approveOne(firestore, press, item)));
+	const done = await Promise.all(items.map((item) => approveOne(firestore, press, item, barPress)));
 	const approved = done.filter((one) => one === 'approved').length;
 	const changed = items.filter((_, i) => done[i] === 'changed').map(({ tableId }) => tableId);
 
@@ -137,6 +146,9 @@ export async function approveProposals(
 	// hand-out of an earlier press may be what failed.
 	if (!whyNotRating(latest)) {
 		await letTextsIn(firestore, latest, { round: roundOf(latest), now });
+	} else if (partAt(latest).step.type === 'rate') {
+		// Outside a rating part the pool still learns it, before the group writes over it.
+		await syncPool(firestore, latest, now);
 	}
 
 	return { ok: true, seq: latest.seq, approved, changed };

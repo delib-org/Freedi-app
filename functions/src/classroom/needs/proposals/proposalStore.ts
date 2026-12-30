@@ -1,4 +1,4 @@
-import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
+import type { DocumentReference, Query, Firestore, Transaction } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { CLASS_GROUP_PROPOSALS_COLLECTION, isReturned } from '@freedi/shared-types';
 import type {
@@ -16,14 +16,14 @@ import { proposalFormOf } from '../seams/resolve';
 export const proposalRef = (firestore: Firestore, tableId: string): DocumentReference =>
 	firestore.collection(CLASS_GROUP_PROPOSALS_COLLECTION).doc(tableId);
 
+export const proposalsOf = (firestore: Firestore, mainId: string): Query =>
+	firestore.collection(CLASS_GROUP_PROPOSALS_COLLECTION).where('mainId', '==', mainId);
+
 export async function readProposals(
 	firestore: Firestore,
 	mainId: string,
 ): Promise<ClassGroupProposal[]> {
-	const { docs } = await firestore
-		.collection(CLASS_GROUP_PROPOSALS_COLLECTION)
-		.where('mainId', '==', mainId)
-		.get();
+	const { docs } = await proposalsOf(firestore, mainId).get();
 
 	return docs.map((doc) => doc.data() as ClassGroupProposal);
 }

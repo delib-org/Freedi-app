@@ -99,6 +99,13 @@ In a game with `teacherCheck`, a proposal is **in play** when it is sent, not hi
 
 Improved texts: approved up to 60 s before the end of `rateAgain` they enter and are handed out (the hand-out must also update `left`). Later: refusal `too-late`, and the earlier text is what counts.
 
+Nothing but her approval lets a text in. These override anything above or elsewhere that says otherwise:
+
+- **Putting back only un-hides.** It never approves; what plays is the approved text of the group. A returned proposal is not offered as "show".
+- **A text she sent back stays out** when it comes again (`returnedKeys`: compared without spaces, punctuation and case; the last 10). The bar's press leaves it; only her approval of that item lets it in.
+- **Her decision beats a late AI answer**: no entry is written over an approval.
+- **What the class sees is the rated text.** The results carry it (`consensus.proposals[].body`); no screen reads a group's current text there.
+
 Firestore rules: `groupsWrite` must also allow the part `teacherRead`, so a returned group can fix its draft. The server accepts a send there only from a returned group.
 
 ### 2.5 Coming back: what moves

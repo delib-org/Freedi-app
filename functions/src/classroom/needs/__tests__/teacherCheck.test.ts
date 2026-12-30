@@ -143,19 +143,6 @@ describe('sending a proposal back', () => {
 	});
 });
 
-describe('hiding', () => {
-	it('putting a text back also approves it', async () => {
-		const world = await reading();
-		const hide = (hidden: boolean) =>
-			world.teacher({ action: 'hideProposal', tableId: tableOf(1), hidden });
-		await hide(true);
-		await hide(false);
-		expect(world.proposal(1)?.approved?.hash).toBe(hashOf(world, 1));
-		await world.press();
-		expect(world.ratingKey(1)).not.toBe('');
-	});
-});
-
 describe('new versions while the class rates again', () => {
 	const PART = 150_000;
 	const START = T0 + 2 * READ;

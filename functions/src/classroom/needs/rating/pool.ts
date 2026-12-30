@@ -7,7 +7,7 @@ import type {
 	RatingPoolEntry,
 	SentProposal,
 } from '@freedi/shared-types';
-import { readProposals } from '../proposals/proposalStore';
+import { proposalsOf } from '../proposals/proposalStore';
 import { isApproved, teacherChecks } from '../proposals/teacherCheck';
 import { NO_POOL, poolRef } from './ratingStore';
 
@@ -46,6 +46,12 @@ function entriesOf(
 	const playable = playableOf(proposal, teacherCheck);
 	if (!playable) {
 		if (teacherCheck && hiddenAt === undefined) {
+			// The text she approved earlier plays on, also after it was hidden and put back.
+			const { approved } = proposal;
+			if (before.some(({ hash }) => hash === approved?.hash)) {
+				return before.map((entry) => ({ ...entry, active: entry.hash === approved?.hash }));
+			}
+
 			return before.map((entry) =>
 				entry.hash === sent?.hash && isReturned(proposal) ? { ...entry, active: false } : entry,
 			);
@@ -103,12 +109,23 @@ export async function syncPool(
 	game: Pick<ClassNeedsGame, 'mainId' | 'plan'>,
 	now: number,
 ): Promise<ClassRatingPool> {
-	const proposals = await readProposals(firestore, game.mainId);
 	const ref = poolRef(firestore, game.mainId);
 
 	return firestore.runTransaction(async (tx) => {
-		const stored = ((await tx.get(ref)).data() as ClassRatingPool | undefined) ?? NO_POOL;
-		const pool = syncedPool(stored, proposals, now, getRandomUID, teacherChecks(game));
+		// Read together with the pool: a sync that started earlier never writes back what was
+		// taken out since.
+		const [proposals, snap] = await Promise.all([
+			tx.get(proposalsOf(firestore, game.mainId)),
+			tx.get(ref),
+		]);
+		const stored = (snap.data() as ClassRatingPool | undefined) ?? NO_POOL;
+		const pool = syncedPool(
+			stored,
+			proposals.docs.map((doc) => doc.data() as ClassGroupProposal),
+			now,
+			getRandomUID,
+			teacherChecks(game),
+		);
 		tx.set(ref, pool);
 
 		return pool;

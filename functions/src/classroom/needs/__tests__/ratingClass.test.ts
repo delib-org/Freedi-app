@@ -125,7 +125,7 @@ describe('the entry check', () => {
 		expect(world.ratingKey(3)).toBe('');
 	});
 
-	it('the teacher’s "put back" beats the check, and the class gets the text at once', async () => {
+	it('her approval beats the check, and the class gets the text at once', async () => {
 		const world = writing();
 		modelSays((text) => text !== 'Be nice');
 		await world.sends(1, 'Be nice');
@@ -135,7 +135,7 @@ describe('the entry check', () => {
 		for (const uid of ['g2a', 'g3a']) {
 			for (const key of world.keys(uid)) await world.rates(uid, key, 0);
 		}
-		await world.teacher({ action: 'hideProposal', tableId: tableOf(1), hidden: false }, T0 + READ);
+		await world.approves(1, T0 + READ);
 		expect(world.proposal(1)?.entry).toMatchObject({ state: 'ok', by: 'teacher' });
 		const key = world.ratingKey(1);
 		expect(key).not.toBe('');
@@ -319,6 +319,7 @@ describe('the results of a game that rates', () => {
 			n: 9,
 			N: 9,
 			faces: [0, 0, 0, 0, 9],
+			body: { form: 'text', text: 'Plan 1' },
 		});
 		expect(results?.order.map(({ tableId, place }) => [tableId, place])).toEqual([
 			[tableOf(1), 1],

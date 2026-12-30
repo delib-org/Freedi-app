@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import m from 'mithril';
-import { textBody } from '@freedi/shared-types';
+import { returnKey, textBody } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame } from '@freedi/shared-types';
 
 vi.mock('@/lib/firebase', () => ({}));
@@ -65,6 +65,29 @@ afterEach(() => {
 	mounted?.unmount();
 	groupProposals.all = null;
 	needsStore.game = null;
+});
+
+describe('a text she sent back, sent again', () => {
+	const again = proposal('t1', 'ok', { returnedKeys: [returnKey(textBody('PLAN, t1'))] });
+
+	it('shows as returned before, and approve all leaves it', () => {
+		groupProposals.all = [again, proposal('t2', 'ok')];
+		texts();
+		const item = all('check-item').find((one) => one.dataset.state === 'returned');
+		expect(item?.textContent).toContain(t('needs.check.return'));
+		expect(item?.querySelector('[data-testid="check-approve"]')).not.toBeNull();
+		expect(statusText(game, null)).toBe(t('needs.status.to_read', { n: 2, k: 0 }));
+		all('check-approve-all')[0].click();
+		expect(api.classNeedsTeacher).toHaveBeenCalledWith(
+			expect.objectContaining({ items: [{ tableId: 't2', hash: 't2' }] }),
+		);
+	});
+
+	it('when hidden, is not offered as "show"', () => {
+		groupProposals.all = [{ ...again, hiddenAt: 3 }];
+		texts();
+		expect(all('check-hide')).toHaveLength(0);
+	});
 });
 
 describe('while the class waits for the teacher', () => {

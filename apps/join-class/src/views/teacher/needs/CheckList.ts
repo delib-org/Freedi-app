@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { NEEDS_STEP_KEY } from '@freedi/shared-types';
+import { NEEDS_STEP_KEY, isReturned } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame, GameGroup } from '@freedi/shared-types';
 import '@/styles/needs/check.scss';
 import { t } from '@/lib/i18n';
@@ -109,9 +109,12 @@ function actions(game: ClassNeedsGame, state: CheckListState, row: Row): m.Child
 					void returnText(game.mainId, { tableId: group.tableId, hash });
 				})
 			: null,
-		button('check-hide', hideLabelKey(isHidden), () => {
-			void hideProposal(game.mainId, group.tableId, !isHidden);
-		}),
+		// Putting back only un-hides, so a returned text is never offered as "show".
+		isHidden && isReturned(row.proposal)
+			? null
+			: button('check-hide', hideLabelKey(isHidden), () => {
+					void hideProposal(game.mainId, group.tableId, !isHidden);
+				}),
 	]);
 }
 

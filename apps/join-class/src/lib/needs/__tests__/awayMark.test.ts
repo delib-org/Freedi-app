@@ -15,7 +15,7 @@ import { AWAY_WRITES_MAX, startAwayMarks } from '../awayMark';
 import { needsStore } from '../gameListeners';
 import { compareGameAt, gameAt } from './gameFixture';
 
-let stop: () => void;
+let marks: ReturnType<typeof startAwayMarks>;
 const see = (state: 'hidden' | 'visible'): void => {
 	Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
 	document.dispatchEvent(new Event('visibilitychange'));
@@ -25,10 +25,10 @@ beforeEach(() => {
 	localStorage.clear();
 	setDoc.mockReset().mockResolvedValue(undefined);
 	needsStore.game = gameAt(7, 3, { mainId: `m${Math.random()}` });
-	stop = startAwayMarks(needsStore.game.mainId);
+	marks = startAwayMarks(needsStore.game.mainId);
 });
 afterEach(() => {
-	stop();
+	marks.stop();
 	needsStore.game = null;
 });
 
@@ -63,6 +63,37 @@ describe('the mark of a phone that left', () => {
 		needsStore.game = gameAt(7, 3, { mainId, status: 'ended' });
 		see('hidden');
 		expect(setDoc).not.toHaveBeenCalled();
+	});
+
+	it('takes back a mark left by a killed tab, once the game is there', () => {
+		const mainId = 'killed';
+		localStorage.setItem(`needsAway:${mainId}`, JSON.stringify({ writes: 1, away: true }));
+		see('visible');
+		marks.stop();
+		needsStore.game = null;
+		marks = startAwayMarks(mainId);
+		expect(setDoc).not.toHaveBeenCalled();
+		needsStore.game = gameAt(7, 3, { mainId });
+		marks.sync();
+		marks.sync();
+		expect(setDoc).toHaveBeenCalledTimes(1);
+		expect(setDoc.mock.lastCall?.[1]).not.toHaveProperty('awayAt');
+	});
+
+	it('clears again when the game is live again after a refused return', async () => {
+		const { mainId } = needsStore.game!;
+		see('visible');
+		marks.sync();
+		see('hidden');
+		setDoc.mockRejectedValueOnce(new Error('paused'));
+		see('visible');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		needsStore.game = gameAt(7, 3, { mainId, status: 'ended' });
+		marks.sync();
+		needsStore.game = gameAt(7, 3, { mainId });
+		marks.sync();
+		expect(setDoc).toHaveBeenCalledTimes(3);
+		expect(setDoc.mock.lastCall?.[1]).not.toHaveProperty('awayAt');
 	});
 
 	it('reports a refused write and goes on', async () => {

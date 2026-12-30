@@ -1,4 +1,4 @@
-import { ENTRY_BY, NEEDS_PART, PROPOSAL_ENTRY, isReturned } from '@freedi/shared-types';
+import { ENTRY_BY, NEEDS_PART, PROPOSAL_ENTRY, isReturned, returnKey } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame } from '@freedi/shared-types';
 import { hasFailedWork, partAt } from './gameState';
 
@@ -39,6 +39,8 @@ export function checkStateOf(proposal: ClassGroupProposal): CheckState | null {
 	if (!sent) return null;
 	if (hiddenAt !== undefined) return 'hidden';
 	if (approved?.hash === sent.hash) return 'approved';
+	// The words she sent back, sent again: only her approval of this very text lets them in.
+	if (proposal.returnedKeys?.includes(returnKey(sent.body))) return 'returned';
 	if (entry?.hash !== sent.hash) return 'unchecked';
 	if (entry.state === PROPOSAL_ENTRY.returned) {
 		return entry.by === ENTRY_BY.teacher ? 'returned' : 'notYet';

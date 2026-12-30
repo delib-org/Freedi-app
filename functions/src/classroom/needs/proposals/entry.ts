@@ -1,11 +1,11 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { ENTRY_BY, PROPOSAL_ENTRY, usesRating } from '@freedi/shared-types';
+import { ENTRY_BY, PROPOSAL_ENTRY, isReturned, usesRating } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame, ProposalEntry } from '@freedi/shared-types';
 import { logError } from '../../../utils/errorHandling';
 import { checkEntry } from '../ai/entryCheck';
 import type { EntryState } from '../ai/entryCheck';
 import { proposalRef, readProposals } from './proposalStore';
-import { teacherChecks } from './teacherCheck';
+import { teacherChecks, teacherEntry } from './teacherCheck';
 
 /**
  * The entry check of what a group sent, kept on its proposal (games that rate only). One answer
@@ -46,17 +46,23 @@ export async function enterSent(
 	const standing = entryOfSent(proposal);
 	if (standing) return standing.state;
 	const { hash } = proposal.sent;
-	const state = await ask(game, proposal);
+	// Her decision stands for this text: the check is not asked over it.
+	if (proposal.approved?.hash === hash) return PROPOSAL_ENTRY.ok;
+	const state = isReturned(proposal) ? PROPOSAL_ENTRY.returned : await ask(game, proposal);
 
 	return firestore.runTransaction(async (tx) => {
 		const latest = (await tx.get(ref)).data() as ClassGroupProposal | undefined;
 		if (latest?.sent?.hash !== hash) return null;
 		const answered = entryOfSent(latest);
 		if (answered) return answered.state;
-		const entry: ProposalEntry = { hash, state, by: ENTRY_BY.ai, checkedAt: now };
+		// She may have decided while the model was answering: nothing is written over that.
+		if (latest.approved?.hash === hash) return PROPOSAL_ENTRY.ok;
+		const entry: ProposalEntry = isReturned(latest)
+			? teacherEntry(hash, PROPOSAL_ENTRY.returned, now)
+			: { hash, state, by: ENTRY_BY.ai, checkedAt: now };
 		tx.update(ref, { entry });
 
-		return state;
+		return entry.state;
 	});
 }
 

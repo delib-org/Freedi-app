@@ -5,38 +5,31 @@ import type {
 	ClassGroupProposal,
 	ClassNeedsGame,
 	ClassNeedsResponse,
-	ProposalApproval,
 	ProposalEntry,
 } from '@freedi/shared-types';
 import { ClassroomError } from '../../classroomErrors';
 import { withdrawFromDeal } from '../compare/deal';
 import { partAt } from '../engine/partAt';
 import { proposalRef } from '../proposals/proposalStore';
-import { isApprovalLate, teacherChecks } from '../proposals/teacherCheck';
+import { teacherChecks } from '../proposals/teacherCheck';
 import { letTextsIn, refreshHands } from '../rating/handOut';
 import { roundOf, whyNotRating } from '../rating/rateState';
 import { writeResults } from '../results/writeResults';
 import { readGame } from '../seats/seatStore';
 
 /**
- * Her "put back" also lets in a text the entry check returned: the teacher's word beats the AI's.
- * In a game with her check it approves the text too, unless the rating is ending.
+ * In a game without her check, "put back" also lets in a text the entry check returned: the
+ * teacher's word beats the AI's. With her check it only un-hides: letting in is her approval.
  */
 function letIn(
 	game: ClassNeedsGame,
 	proposal: ClassGroupProposal,
 	now: number,
-): { entry?: ProposalEntry; approved?: ProposalApproval } {
-	if (!proposal.sent) return {};
+): { entry?: ProposalEntry } {
+	if (teacherChecks(game) || !proposal.sent || !isReturned(proposal)) return {};
 	const { hash } = proposal.sent;
-	const approves = teacherChecks(game) && !isApprovalLate(game, now);
 
-	return {
-		...(isReturned(proposal)
-			? { entry: { hash, state: PROPOSAL_ENTRY.ok, by: ENTRY_BY.teacher, checkedAt: now } }
-			: {}),
-		...(approves ? { approved: { hash, at: now, by: ENTRY_BY.teacher } } : {}),
-	};
+	return { entry: { hash, state: PROPOSAL_ENTRY.ok, by: ENTRY_BY.teacher, checkedAt: now } };
 }
 
 /** The teacher takes a group's proposal out of the comparison and the results, or puts it back. */

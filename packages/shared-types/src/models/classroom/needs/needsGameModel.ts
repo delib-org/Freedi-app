@@ -133,6 +133,8 @@ export const NeedsConsensusProposalSchema = object({
 	N: number(),
 	/** How many gave each face, from -1 to 1. */
 	faces: array(number()),
+	/** The text that was rated, so no screen shows one sent since. Absent in older games. */
+	body: optional(ProposalBodySchema),
 });
 
 /** Results of a game that rates (basis 'consensus'). No places: winner, leading proposals, or no agreement. */

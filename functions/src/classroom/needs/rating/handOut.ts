@@ -5,6 +5,7 @@ import type {
 	ClassNeedsGame,
 	ClassProposalRatings,
 	ClassRatingCounts,
+	ClassRatingPool,
 	RatingCard,
 	RatingPoolEntry,
 	Rng,
@@ -85,7 +86,8 @@ export async function dealRatingSets(
 	{ game, round, now, rng = Math.random }: ClassDeal,
 ): Promise<boolean> {
 	const { mainId } = game;
-	const active = activeOf(await syncPool(firestore, game, now));
+	const dealtFrom = await syncPool(firestore, game, now);
+	const active = activeOf(dealtFrom);
 	if (active.length < MIN_PROPOSALS_TO_RATE) return false;
 	const [docs, tables] = await Promise.all([
 		readRatings(firestore, mainId),
@@ -139,6 +141,12 @@ export async function dealRatingSets(
 	const counts: ClassRatingCounts = { load: dealt.load, rated };
 	write.set(countsRef(firestore, mainId), counts);
 	await write.commit();
+	// She may have sent back, hidden or approved a text while these sets were being made.
+	const latest = activeOf(await syncPool(firestore, game, now));
+	const isSame =
+		latest.length === active.length &&
+		latest.every(({ key }) => active.some((entry) => entry.key === key));
+	if (!isSame) await letTextsIn(firestore, game, { round, now, before: dealtFrom });
 
 	return true;
 }
@@ -234,6 +242,8 @@ export interface TextsMoved {
 	/** 1: the first rating part; 2: rating again. */
 	round: number;
 	now: number;
+	/** The pool the hands were filled from, when it is not the one stored now. */
+	before?: ClassRatingPool;
 }
 
 /**
@@ -245,10 +255,10 @@ export interface TextsMoved {
 export async function letTextsIn(
 	firestore: Firestore,
 	game: ClassNeedsGame,
-	{ round, now }: TextsMoved,
+	{ round, now, before: known }: TextsMoved,
 ): Promise<void> {
 	const { mainId } = game;
-	const before = await readPool(firestore, mainId);
+	const before = known ?? (await readPool(firestore, mainId));
 	const [pool, docs, tables] = await Promise.all([
 		syncPool(firestore, game, now),
 		readRatings(firestore, mainId),

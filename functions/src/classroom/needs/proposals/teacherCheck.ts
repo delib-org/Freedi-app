@@ -3,6 +3,7 @@ import {
 	ENTRY_BY,
 	NEEDS_PART,
 	PROPOSAL_ENTRY,
+	isReturned,
 	remaining,
 } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame, ProposalEntry } from '@freedi/shared-types';
@@ -34,7 +35,7 @@ export function awaitsBarPress(proposal: ClassGroupProposal): boolean {
 		return false;
 	}
 
-	return entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.ok;
+	return !isReturned(proposal) && entry?.hash === sent.hash && entry.state === PROPOSAL_ENTRY.ok;
 }
 
 /** The rating is ending, or over: the class keeps the texts it has. */

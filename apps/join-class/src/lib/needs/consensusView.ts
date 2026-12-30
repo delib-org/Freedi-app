@@ -81,7 +81,8 @@ export function consensusView(
 		return {
 			tableId: one.tableId,
 			group: group ? groupName(group.nameIndex) : '',
-			text: winnerText.get(one.tableId) ?? textOf(one.tableId),
+			// The rated text; a game from before it was kept reads what it read then.
+			text: one.body ? wordsOf(one.body) : (winnerText.get(one.tableId) ?? textOf(one.tableId)),
 			ranked: one.ranked,
 			score: one.ranked ? (one.score ?? 0) : null,
 			n: one.n,

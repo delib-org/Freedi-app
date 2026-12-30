@@ -48,24 +48,51 @@ function isDue({ writes, away }: Kept, leaves: boolean): boolean {
 	return leaves ? !away && writes + 2 <= AWAY_WRITES_MAX : away && writes < AWAY_WRITES_MAX;
 }
 
-function mark(mainId: string, leaves: boolean): void {
+/** The uid to mark for, while this game is on and has the teacher's check. */
+function markedUid(mainId: string): string | null {
 	const { game } = needsStore;
 	const uid = getUserState().user?.uid;
-	if (!uid || game?.mainId !== mainId || game.status !== 'live' || !teacherChecks(game)) return;
+	if (!uid || game?.mainId !== mainId || game.status !== 'live' || !teacherChecks(game))
+		return null;
+
+	return uid;
+}
+
+function mark(mainId: string, leaves: boolean): void {
+	const uid = markedUid(mainId);
+	if (!uid) return;
 	const kept = read(mainId);
 	if (!isDue(kept, leaves)) return;
 	keep(mainId, { writes: kept.writes + 1, away: leaves });
 	const now = serverNow();
 	const data: ClassAwayMark = { mainId, uid, updatedAt: now, ...(leaves ? { awayAt: now } : {}) };
 	void setDoc(doc(db, CLASS_AWAY_MARKS_COLLECTION, needsStudentDocId(mainId, uid)), data).catch(
-		(error: unknown) => captureException(error, { operation: 'needs.awayMark', mainId }),
+		(error: unknown) => {
+			// A refused return (the lesson is paused): the server still says "away".
+			if (!leaves) keep(mainId, { ...read(mainId), away: true });
+			captureException(error, { operation: 'needs.awayMark', mainId });
+		},
 	);
 }
 
-/** Follows this screen being seen or not; returns the stop. */
-export function startAwayMarks(mainId: string): () => void {
-	const onChange = (): void => mark(mainId, document.visibilityState === 'hidden');
-	document.addEventListener('visibilitychange', onChange);
+export interface AwayMarks {
+	/** Call when the game may have changed: a mark left standing is cleared once it is live. */
+	sync: () => void;
+	stop: () => void;
+}
 
-	return () => document.removeEventListener('visibilitychange', onChange);
+/** Follows this screen being seen or not. */
+export function startAwayMarks(mainId: string): AwayMarks {
+	let wasLive = false;
+	const onChange = (): void => mark(mainId, document.visibilityState === 'hidden');
+	// A killed tab, or a return while the game was paused, left no "back" behind.
+	const sync = (): void => {
+		const isLive = markedUid(mainId) !== null;
+		if (isLive && !wasLive && document.visibilityState === 'visible') mark(mainId, false);
+		wasLive = isLive;
+	};
+	document.addEventListener('visibilitychange', onChange);
+	sync();
+
+	return { sync, stop: () => document.removeEventListener('visibilitychange', onChange) };
 }
