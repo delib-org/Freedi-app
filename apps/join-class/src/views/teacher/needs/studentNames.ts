@@ -195,6 +195,7 @@ export const StudentNames: m.Component<StudentNamesAttrs, NamesState> = {
 									'button.needs-names__name',
 									{
 										type: 'button',
+										title: student.name,
 										'aria-haspopup': 'dialog',
 										onclick: () => open(state, student),
 									},

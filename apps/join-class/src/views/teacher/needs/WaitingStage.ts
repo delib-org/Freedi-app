@@ -1,6 +1,6 @@
 import m from 'mithril';
 import { classState } from '@/lib/classroom/classState';
-import { namelessCount } from '@/lib/classroom/consoleHelpers';
+import { namelessCount, rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { isBeforeStart } from '@/lib/needs/gameState';
 import { JoinPanel } from './JoinPanel';
@@ -13,23 +13,27 @@ export const WaitingStage: m.Component<StageAttrs> = {
 		const { game, counts, joinUrl, code } = attrs;
 
 		const nameless = namelessCount(classState.roster);
+		// With names to show, the way in moves aside: forty of them fit a 1366×768 projector.
+		const isNamed = classState.rosterLoaded && rosterStudents(classState.roster).length > 0;
 
-		return [
+		return m('.needs-waiting', { class: isNamed ? 'needs-waiting--named' : '' }, [
 			m(JoinPanel, { joinUrl, code }),
-			m('p.needs-big', { 'data-testid': 'needs-joined' }, [
-				m('bdi', String(counts?.joined ?? '…')),
-				' ',
-				t('needs.stage.students'),
+			m('.needs-waiting__who', [
+				m('p.needs-big', { 'data-testid': 'needs-joined' }, [
+					m('bdi', String(counts?.joined ?? '…')),
+					' ',
+					t('needs.stage.students'),
+				]),
+				nameless > 0
+					? m(
+							'p.needs-line',
+							{ 'data-testid': 'needs-nameless' },
+							t('needs.waiting.nameless', { n: nameless }),
+						)
+					: null,
+				m(StudentNames, { mainId: game.mainId }),
+				isBeforeStart(game) ? null : m('p.needs-line', { role: 'status' }, t('needs.wait.soon')),
 			]),
-			nameless > 0
-				? m(
-						'p.needs-line',
-						{ 'data-testid': 'needs-nameless' },
-						t('needs.waiting.nameless', { n: nameless }),
-					)
-				: null,
-			m(StudentNames, { mainId: game.mainId }),
-			isBeforeStart(game) ? null : m('p.needs-line', { role: 'status' }, t('needs.wait.soon')),
-		];
+		]);
 	},
 };

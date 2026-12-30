@@ -4,6 +4,80 @@
 // teacher.scss (the private page has the same colours from class-needs.scss).
 // =============================================================================
 
+// The waiting stage: centred until the first name, then the way in on one side and who is in
+// on the other. One under the other where the screen is narrow.
+.needs-waiting {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: max(16px, calc(26 * var(--u)));
+	inline-size: 100%;
+
+	&__who {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: max(8px, calc(12 * var(--u)));
+		inline-size: 100%;
+	}
+
+	&--named {
+		flex-flow: row wrap;
+		justify-content: center;
+
+		> .needs-join {
+			box-sizing: border-box;
+			flex: 0 1 calc(360 * var(--u));
+			flex-direction: column;
+			gap: max(10px, calc(14 * var(--u)));
+			min-inline-size: min(100%, 300px);
+			padding: max(12px, calc(16 * var(--u)));
+
+			.needs-join__code {
+				justify-items: center;
+				gap: max(8px, calc(10 * var(--u)));
+			}
+
+			.needs-join__address bdi {
+				display: block;
+				font-size: max(20px, calc(28 * var(--u)));
+			}
+
+			.needs-code {
+				gap: max(8px, calc(12 * var(--u)));
+
+				&__group {
+					gap: max(3px, calc(4 * var(--u)));
+
+					span {
+						inline-size: max(32px, calc(42 * var(--u)));
+						block-size: max(42px, calc(56 * var(--u)));
+						font-size: max(28px, calc(38 * var(--u)));
+					}
+				}
+			}
+
+			.projector-qr {
+				inline-size: max(180px, calc(190 * var(--u)));
+				block-size: max(180px, calc(190 * var(--u)));
+			}
+		}
+
+		> .needs-waiting__who {
+			flex: 1 1 calc(560 * var(--u));
+			min-inline-size: 0;
+
+			.needs-big {
+				font-size: max(22px, calc(32 * var(--u)));
+			}
+
+			.needs-line {
+				font-size: max(17px, calc(20 * var(--u)));
+			}
+		}
+	}
+}
+
 .needs-names {
 	inline-size: 100%;
 
