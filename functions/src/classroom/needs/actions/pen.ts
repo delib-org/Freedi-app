@@ -5,8 +5,8 @@ import {
 	NEEDS_REFUSAL,
 	nextWriter,
 	opensGroups,
-	partElapsed,
 	penLeftMs,
+	penTimeOf,
 	remaining,
 } from '@freedi/shared-types';
 import type {
@@ -61,6 +61,7 @@ function withoutPen(table: ClassTable): ClassTable {
 	const freed = { ...table };
 	delete freed.writerUid;
 	delete freed.writerFromMs;
+	delete freed.writerVisit;
 
 	return freed;
 }
@@ -87,7 +88,8 @@ function givePenTo(
 	tx.set(tableRef(firestore, tableId), {
 		...table,
 		writerUid: uid,
-		writerFromMs: partElapsed(game.clock, now),
+		writerFromMs: penTimeOf(game, now),
+		...(game.plan.rules.ownPace ? { writerVisit: game.stepEnteredAt ?? 0 } : {}),
 		updatedAt: now,
 	});
 	tx.set(
@@ -151,7 +153,7 @@ export function passPen(
 		assertMember(table, mainId, uid);
 		const refusal = whyNotWriting(game);
 		if (refusal) return { ok: false, reason: refusal };
-		const left = penLeftMs(table, game.plan.rules, game.clock, now);
+		const left = penLeftMs(table, game, now);
 		const next = nextWriter(table);
 		if (left !== null && left <= EARLY_MS && remaining(game.clock, now) > 0 && next) {
 			givePenTo(tx, firestore, { game, table, uid: next, now });

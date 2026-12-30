@@ -39,7 +39,7 @@ vi.mock('@/lib/needs/api', () => ({ classNeedsStudent, classNeedsTeacher: vi.fn(
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { gameAt, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
+import { gameAt, questionsGameAt, clockTurns } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -119,7 +119,7 @@ describe('the phone of a student in a group', () => {
 
 	it('tells whose minute it is, and sends nothing while the round runs', async () => {
 		seat(TABLE);
-		show(4, 1);
+		show(4, 1, { plan: clockTurns(gameAt(4, 1)).plan });
 		expect(find('needs-speaker')?.textContent).toContain(t('turn.answer_mine'));
 		await passes(61_000);
 		expect(find('needs-speaker')?.textContent).toContain(

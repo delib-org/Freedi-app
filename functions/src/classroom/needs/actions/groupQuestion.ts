@@ -4,8 +4,10 @@ import {
 	NEEDS_REFUSAL,
 	QUESTION_SOURCE,
 	checkOwnQuestionText,
+	choicesOf,
 	freeQuestionsOf,
 	getRandomUID,
+	groupGameOf,
 	groupQuestionOf,
 	guidingRoundOf,
 } from '@freedi/shared-types';
@@ -40,7 +42,14 @@ function whyNotChoosing(
 ): NeedsRefusal | null {
 	if (!isLive(game)) return NEEDS_REFUSAL.notLive;
 	const place = guidingRoundOf(game);
-	if (!place?.choosing || place.round !== round) return NEEDS_REFUSAL.notNow;
+	if (!place || place.round !== round) return NEEDS_REFUSAL.notNow;
+	if (!place.choosing) {
+		// 'ownPace': the choice itself started the group's talk, so a second tap finds it taken.
+		const choice = choicesOf(game, table)[round];
+		const chose = choice?.key !== undefined || choice?.own !== undefined;
+
+		return game.plan.rules.ownPace && chose ? NEEDS_REFUSAL.questionTaken : NEEDS_REFUSAL.notNow;
+	}
 
 	return groupQuestionOf(game, table) ? NEEDS_REFUSAL.questionTaken : null;
 }
@@ -101,7 +110,7 @@ export async function askOwnQuestion(
 	const { text } = checked;
 	const seen = await gameOfMember(firestore, press);
 	const table = (await tableRef(firestore, tableId).get()).data() as ClassTable;
-	const early = whyNotOwn(seen, table, round);
+	const early = whyNotOwn(groupGameOf(seen, table, now()), table, round);
 	if (early) return { ok: false, reason: early };
 
 	const verdict = await verdictOf(check, text, LANGUAGE_DEADLINE_MS);

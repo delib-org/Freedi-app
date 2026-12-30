@@ -1,9 +1,10 @@
-import { NEEDS_PART, NEEDS_STEP_KEY, guidingRoundOf } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_STEP_KEY, groupPaceOf, guidingRoundOf } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import { classState } from '@/lib/classroom/classState';
 import { sideChosen } from '@/lib/classroom/rosterPrivacy';
 import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
+import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, partAt, stepAt } from '@/lib/needs/gameState';
 import { groupProposals } from '@/lib/needs/groupProposals';
@@ -67,6 +68,22 @@ function guidingText(game: ClassNeedsGame): string | null {
 	return t('needs.status.questions', { k, n: groups.length });
 }
 
+/** 'ownPace' games, a round before the writing: how many groups went on to write by themselves. */
+function writingGroupsText(game: ClassNeedsGame): string | null {
+	const key = stepAt(game)?.key;
+	const writes = key === NEEDS_STEP_KEY.needs || key === NEEDS_STEP_KEY.groupProposal;
+	if (!game.plan.rules.ownPace || !writes || partAt(game)?.key !== NEEDS_PART.round) return null;
+	const groups = classState.tables.filter(({ memberUids }) => memberUids.length > 0);
+	if (groups.length === 0) return null;
+	const k = groups.filter(
+		(table) => groupPaceOf(game, table, serverNow()).partIndex > game.partIndex,
+	).length;
+
+	return k === groups.length
+		? t('console.ready')
+		: t('needs.status.groups_writing', { k, n: groups.length });
+}
+
 /** Steps 5 and 6: what came from the class so far. Null at every other moment. */
 function needsText(game: ClassNeedsGame, counts: ClassCounts | null): string | null {
 	const part = partAt(game)?.key;
@@ -127,6 +144,7 @@ function proposalsText(game: ClassNeedsGame, counts: ClassCounts | null): string
 export function statusText(game: ClassNeedsGame, counts: ClassCounts | null): string {
 	const work =
 		guidingText(game) ??
+		writingGroupsText(game) ??
 		needsText(game, counts) ??
 		ratingText(game, counts) ??
 		proposalsText(game, counts);

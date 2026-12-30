@@ -22,6 +22,7 @@ import { mixKeyOf } from '../seams/resolve';
 import type { LateInput } from '../seams/types';
 import { seatOne } from '../seats/seatPlan';
 import { readSeats, readStudents, writeSeats } from '../seats/seatStore';
+import { keepingPace } from './moveStudent';
 
 /**
  * A student who comes after the class was divided: keeps their answer to what the groups are
@@ -84,7 +85,12 @@ export async function lateJoin(
 			);
 		}
 		if (answer) mixKey.storeLate(tx, firestore, { mainId, uid, now }, answer);
-		writeSeats(tx, firestore, seats, next.tables, now);
+		const seated = next.tables.map((table) => {
+			const before = tables.find(({ tableId }) => tableId === table.tableId);
+
+			return before && table !== before ? keepingPace(game, before, table, uid, now) : table;
+		});
+		writeSeats(tx, firestore, seats, seated, now);
 		tx.update(subRef, {
 			tableId: next.tableId,
 			joinedStepKey: game.plan.steps[game.stepIndex].key,

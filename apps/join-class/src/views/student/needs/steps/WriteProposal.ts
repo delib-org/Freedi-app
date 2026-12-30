@@ -20,8 +20,8 @@ import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { createCheckWait } from '@/lib/needs/checkWait';
 import type { CheckWait } from '@/lib/needs/checkWait';
-import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt } from '@/lib/needs/gameState';
+import { myGroupGame } from '@/lib/needs/groupPace';
 import { digitsOf } from '@/lib/needs/clockView';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import { createLatestSaver } from '@/lib/needs/latestSaver';
@@ -136,12 +136,16 @@ const leftOf = (game: ClassNeedsGame): number => remaining(game.clock, serverNow
 
 /** What the holder of the pen has left, or null without a limit. */
 const penLeft = (game: ClassNeedsGame, table: ClassTable): number | null =>
-	penLeftMs(table, game.plan.rules, game.clock, serverNow());
+	penLeftMs(table, game, serverNow());
 
 const WRITING_PARTS: readonly string[] = [NEEDS_PART.write, NEEDS_PART.improve];
 
-const isWriting = (): boolean =>
-	needsStore.game !== null && WRITING_PARTS.includes(partAt(needsStore.game)?.key ?? '');
+/** By the group's part: in an 'ownPace' game a group writes before the class does. */
+function isWriting(): boolean {
+	const game = myGroupGame();
+
+	return game !== null && WRITING_PARTS.includes(partAt(game)?.key ?? '');
+}
 
 const saveNow = (state: WriteState, { text, log }: Draft): Promise<void> =>
 	saveDraft(state.group, text, log.past);
@@ -412,7 +416,7 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 	oncreate({ state }) {
 		// The pen of someone who stopped writing becomes free with time alone.
 		state.stopTicking = everyChange(() => {
-			const { game } = needsStore;
+			const game = myGroupGame();
 			if (!game || !classState.table) return '';
 			const left = penLeft(game, classState.table);
 			if (Math.min(leftOf(game), left ?? Infinity) <= LAST_MS) state.saver.flush();

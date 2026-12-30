@@ -13,6 +13,7 @@ import {
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
 import { challengeOf, partAt } from '@/lib/needs/gameState';
+import { paragraphsOf } from '@/lib/needs/paragraphs';
 import { CompareStage } from './CompareStage';
 import { GroupsStage } from './GroupsStage';
 import { JoinPanel } from './JoinPanel';
@@ -153,14 +154,14 @@ const SideStage: m.Component<StageAttrs> = {
 	},
 };
 
-// Lane 2: the explanation's own stage.
+/** "Need or solution?": the same words the phones show. */
 const ExplainStage: m.Component<StageAttrs> = {
 	view() {
-		return [
+		return m('.needs-explain.needs-explain--stage', { 'data-testid': 'stage-explain' }, [
 			m('p.needs-question', t('needs.explain.title')),
 			m('p.needs-line', t('needs.explain.body')),
-			m('p.needs-line', t('needs.explain.example')),
-		];
+			paragraphsOf(t('needs.explain.example')).map((line) => m('p.needs-line', line)),
+		]);
 	},
 };
 
