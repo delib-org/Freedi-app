@@ -121,14 +121,13 @@ export class RatingWorld extends GroupsWorld {
 	}
 
 	/**
-	 * Out of the improve part she also lets the new versions in: what was sent, and, once the
-	 * next part took them, the texts left on the groups' screens.
+	 * Out of the improve part the class stops at her check; her press lets the new versions in,
+	 * also the texts left on the groups' screens, and opens the second rating.
 	 */
 	async openPart(now = T0 + READ) {
 		const improving = this.at() === 'rate.improve';
-		if (improving) await this.press(now);
 		const moved = await this.teacher({ action: 'openPart', expectedSeq: this.game().seq }, now);
-		if (improving && this.at() === 'rate.rateAgain') await this.press(now);
+		if (improving && this.at() === 'rate.teacherRead') await this.press(now);
 
 		return moved;
 	}

@@ -124,7 +124,7 @@ export async function approveProposals(
 	const listed = barPress ? null : itemsOf((choice as { items?: unknown }).items);
 	const game = (await needsGameRef(firestore, mainId).get()).data() as ClassNeedsGame | undefined;
 	if (!game) throw new ClassroomError('not-found', 'Game not found');
-	const refusal = checkRefusal(game, now);
+	const refusal = checkRefusal(game);
 	if (refusal) return { ok: false, reason: refusal };
 
 	const items =

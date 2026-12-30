@@ -215,7 +215,7 @@ describe('the rating on the teacher’s screen', () => {
 			picked: 0,
 			rating: { ...RATING, doneUids: ['a', 'b', 'c'], sameFace: 0 },
 		});
-		stage(gameAt(7, 5, GAME));
+		stage(gameAt(7, 7, GAME));
 		await settle();
 		expect(said('stage-all-rated')).toBe(t('needs.stage.all_rated'));
 		expect(all('stage-same-face')).toHaveLength(0);

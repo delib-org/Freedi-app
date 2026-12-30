@@ -157,7 +157,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'Taal van de klas',
 	'needs.more.language_own': 'Elke leerling kiest zelf',
 	'needs.bar.open_improve': 'Door naar verbeteren',
-	'needs.bar.open_rate_again': 'Door naar beoordelen',
+	'needs.bar.end_improve': 'Verbeteren afronden',
 	'needs.status.rated':
 		'{{k}} van {{n}} beoordeelden hun eerste voorstellen · elk voorstel heeft minstens {{j}} beoordelingen',
 	'needs.status.rated_one':

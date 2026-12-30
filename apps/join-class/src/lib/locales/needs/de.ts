@@ -236,8 +236,9 @@ const words: Record<string, string> = {
 	'needs.check.meanwhile': 'Inzwischen: Welches Bedürfnis erfüllt euer Vorschlag noch nicht?',
 	'needs.check.returned': 'Euer Vorschlag kam zurück. Bessert ihn aus und sendet ihn noch einmal',
 	'needs.check.new_waits':
-		'Die neue Fassung ist bei der Lehrkraft. Die Klasse bewertet solange die vorige',
-	'needs.refusal.too_late': 'Die Bewertung endet gleich. Die vorige Fassung bleibt',
+		'Die neue Fassung ist bei der Lehrkraft. Bewertet wird nur, was sie freigibt',
+	'needs.check.old_stays': 'Die Klasse bewertet eure vorige Fassung',
+	'needs.refusal.too_late': 'Die Bewertung läuft schon. Die vorige Fassung bleibt',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Zurück zur Arbeit',
 	'needs.explain.title': 'Bedürfnis oder Lösung?',

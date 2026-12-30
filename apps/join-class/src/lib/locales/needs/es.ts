@@ -230,9 +230,9 @@ const words: Record<string, string> = {
 	'needs.check.meanwhile':
 		'Mientras tanto: ¿a qué necesidad no responde todavía vuestra propuesta?',
 	'needs.check.returned': 'Vuestra propuesta ha vuelto. Corregidla y enviadla de nuevo',
-	'needs.check.new_waits':
-		'El docente tiene la nueva versión. Mientras tanto la clase valora la anterior',
-	'needs.refusal.too_late': 'La valoración ya termina. Se queda la versión anterior',
+	'needs.check.new_waits': 'El docente tiene la nueva versión. Solo se valora una versión aprobada',
+	'needs.check.old_stays': 'La clase valora vuestra versión anterior',
+	'needs.refusal.too_late': 'La valoración ya empezó. Se queda la versión anterior',
 	'needs.info.open': 'Información',
 	'needs.info.back': 'Volver al trabajo',
 	'needs.explain.title': '¿Necesidad o solución?',

@@ -22,6 +22,7 @@ import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
 import { moveRefusalReason, pressPrimary } from '../gameActions';
 import { NeedsTexts } from '../NeedsTexts';
+import { CheckList } from '../CheckList';
 import { RateStage } from '../RateStage';
 import { statusText } from '../statusLine';
 
@@ -167,13 +168,28 @@ describe('while the class waits for the teacher', () => {
 	});
 });
 
-describe('while the class rates', () => {
-	it('offers the new versions that passed, in one press', async () => {
-		game = gameAt(7, 5, GAME);
+describe('new versions', () => {
+	const show = (part: number): void => {
+		game = gameAt(7, part, GAME);
 		needsStore.game = game;
 		mounted = mountSmoke(() =>
-			m(RateStage, { game, onGroup: () => undefined } as unknown as m.Attributes & never),
+			m('div', [
+				m(RateStage, { game, onGroup: () => undefined } as unknown as m.Attributes & never),
+				m(CheckList, { game }),
+			]),
 		);
+	};
+
+	it('cannot be let in or sent back once the class rates again; a text can still be hidden', () => {
+		show(7);
+		for (const id of ['approve-new', 'check-approve', 'check-approve-all', 'check-return']) {
+			expect(all(id), id).toHaveLength(0);
+		}
+		expect(all('check-hide').length).toBeGreaterThan(0);
+	});
+
+	it('are offered while the groups improve, in one press', async () => {
+		show(4);
 		all('approve-new')[0].click();
 		expect(mounted.root.textContent).toContain(t('needs.bar.approve_new', { n: 1 }));
 		await settle();

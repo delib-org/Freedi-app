@@ -275,7 +275,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('rates again without the missing need, and marks a proposal that was improved', () => {
-		show(RATE_STEP, 5);
+		show(RATE_STEP, 7);
 		rating();
 		arrives(HAND, hand([card('a'), card('n', 2, 2, { improved: true })], { a: 1 }));
 		expect(find('missing-ask')).toBeNull();
@@ -284,7 +284,7 @@ describe('rating the proposals', () => {
 	});
 
 	it('is read only after the time, with my own faces', async () => {
-		show(RATE_STEP, 5);
+		show(RATE_STEP, 7);
 		rating();
 		arrives(HAND, hand([card('a', 1, 2)], { a: 0.5 }));
 		game = { ...game, clock: { ...game.clock, endsAt: Date.now() - 1 } };

@@ -1,5 +1,5 @@
 import m from 'mithril';
-import { DEFAULT_READ_SECONDS, rateBatchOf } from '@freedi/shared-types';
+import { DEFAULT_READ_SECONDS, rateBatchOf, ratingRoundOf } from '@freedi/shared-types';
 import type {
 	ClassGroupProposal,
 	ClassNeedChoice,
@@ -28,7 +28,6 @@ import {
 	ratedKeys,
 	ratingHand,
 	ratingLine,
-	ratingRoundOf,
 	readyAt,
 } from '@/lib/needs/ratingView';
 import type { RatingHand } from '@/lib/needs/ratingView';
@@ -219,7 +218,7 @@ function oursOut(state: RateState, game: ClassNeedsGame): m.Children {
 	const ours = state.ours?.value;
 	if (ours === undefined) return null;
 	if (newVersionWaits(ours, game)) {
-		return m('p.needs-panel', { 'data-testid': 'rate-new-waits' }, t('needs.check.new_waits'));
+		return m('p.needs-panel', { 'data-testid': 'rate-new-waits' }, t('needs.check.old_stays'));
 	}
 	if (!isOutOfRating(ours, teacherChecks(game))) return null;
 

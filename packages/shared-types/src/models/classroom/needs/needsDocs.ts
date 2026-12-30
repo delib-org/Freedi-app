@@ -100,9 +100,6 @@ export const ProposalApprovalSchema = object({
 });
 export type ProposalApproval = InferOutput<typeof ProposalApprovalSchema>;
 
-/** 'teacherCheck' games: an improved text approved with less than this left of rating again is too late. */
-export const APPROVE_CUTOFF_MS = 60_000;
-
 /** What the class marked as missing in a group's proposal: per need, how many students. No names. */
 export const ProposalMarksSchema = object({
 	/** The text the marks are about. */

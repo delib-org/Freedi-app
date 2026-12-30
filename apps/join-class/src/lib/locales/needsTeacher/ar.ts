@@ -147,7 +147,7 @@ const words: Record<string, string> = {
 	'needs.more.language': 'لغة الصف',
 	'needs.more.language_own': 'كل طالب يختار بنفسه',
 	'needs.bar.open_improve': 'الانتقال إلى التحسين',
-	'needs.bar.open_rate_again': 'الانتقال إلى التقييم',
+	'needs.bar.end_improve': 'إنهاء التحسين',
 	'needs.status.rated':
 		'{{k}} من {{n}} قيّموا اقتراحاتهم الأولى · لكل اقتراح {{j}} تقييمات على الأقل',
 	'needs.status.rated_one':

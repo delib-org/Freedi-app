@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { NEEDS_PART } from '@freedi/shared-types';
 import type { ClassNeedsGame } from '@freedi/shared-types';
 import '@/styles/needs/check.scss';
 import { everyChange } from '@/components/needs/tick';
@@ -6,13 +7,14 @@ import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { groupProposals } from '@/lib/needs/groupProposals';
 import { needsStore } from '@/lib/needs/gameListeners';
+import { partAt } from '@/lib/needs/gameState';
 import { passedCount, teacherChecks } from '@/lib/needs/teacherCheck';
 import { approvePassed, isChangingGroups } from './gameActions';
 import { askToShowTexts } from './MoreMenu';
 
 /**
- * The stage while the class waits for the teacher, and the line about new versions while it
- * rates. The class may be looking: numbers only, never a text.
+ * The stage while the class waits for the teacher, and the line about new versions while the
+ * groups improve. The class may be looking: numbers only, never a text.
  */
 
 /** After this long the bar's button draws her eye, calmly. */
@@ -48,6 +50,8 @@ export const CheckStage: m.Component<{ game: ClassNeedsGame }, { stop: () => voi
 };
 
 export function newVersions(game: ClassNeedsGame): m.Children {
+	// The class rates again: its texts are fixed.
+	if (partAt(game)?.key === NEEDS_PART.rateAgain) return null;
 	const n = teacherChecks(game) ? passedCount(groupProposals.all ?? []) : 0;
 	if (n === 0) return null;
 

@@ -36,6 +36,8 @@ describe('a new game', () => {
 			['dealing', 0],
 			['rate', 150],
 			['improve', 120],
+			['gather', 0],
+			['teacherRead', 0],
 			['rateAgain', 150],
 		]);
 	});

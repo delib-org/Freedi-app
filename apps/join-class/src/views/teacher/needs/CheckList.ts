@@ -1,9 +1,9 @@
 import m from 'mithril';
-import { NEEDS_STEP_KEY } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_STEP_KEY } from '@freedi/shared-types';
 import type { ClassGroupProposal, ClassNeedsGame, GameGroup } from '@freedi/shared-types';
 import '@/styles/needs/check.scss';
 import { t } from '@/lib/i18n';
-import { stepAt } from '@/lib/needs/gameState';
+import { partAt, stepAt } from '@/lib/needs/gameState';
 import { groupName } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
 import { sentText } from '@/lib/needs/proposalView';
@@ -69,11 +69,13 @@ function rowsOf(game: ClassNeedsGame): Row[] {
 	);
 }
 
-/** Once the class has left the rating there is nothing to let in or send back. */
-function isRatingOver(game: ClassNeedsGame): boolean {
+/** Once the class rates again its texts are fixed: nothing to let in or send back. */
+function isCheckClosed(game: ClassNeedsGame): boolean {
 	const rating = game.plan.steps.findIndex(({ key }) => key === NEEDS_STEP_KEY.rate);
 
-	return game.status !== 'live' || (rating >= 0 && game.stepIndex > rating);
+	if (game.status !== 'live' || partAt(game)?.key === NEEDS_PART.rateAgain) return true;
+
+	return rating >= 0 && game.stepIndex > rating;
 }
 
 interface CheckListState {
@@ -97,7 +99,7 @@ function button(testId: string, labelKey: string, onclick: () => void): m.Vnode 
 
 function actions(game: ClassNeedsGame, state: CheckListState, row: Row): m.Children {
 	const { group, hash, state: stands } = row;
-	const open = !isRatingOver(game);
+	const open = !isCheckClosed(game);
 	const isHidden = stands === 'hidden';
 
 	return m('.needs-check-list__actions', [
@@ -153,7 +155,7 @@ export const CheckList: m.Component<{ game: ClassNeedsGame }, CheckListState> = 
 		return m('section.needs-texts__need.needs-check-list', { 'data-testid': 'check-list' }, [
 			m('.needs-check-list__header', [
 				m('h2.needs-texts__heading', t('needs.texts.proposals')),
-				undecided.length > 0 && !isRatingOver(game)
+				undecided.length > 0 && !isCheckClosed(game)
 					? button('check-approve-all', 'needs.check.approve_all', () =>
 							approve(game, state, undecided),
 						)

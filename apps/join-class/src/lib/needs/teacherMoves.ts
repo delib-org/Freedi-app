@@ -35,13 +35,13 @@ function guidingPrimary(game: ClassNeedsGame): Primary | null {
 		: { move: 'next', labelKey: 'needs.bar.next' };
 }
 
-/** Inside the rating: on to improving, on to rating again, and only then the next step. */
+/** Inside the rating: on to improving, on to the check, on to rating again, and only then the next step. */
 function ratingPrimary(game: ClassNeedsGame): Primary | null {
 	if (stepAt(game)?.key !== NEEDS_STEP_KEY.rate) return null;
 	const part = partAt(game)?.key;
 	if (part === NEEDS_PART.rate) return { move: 'openPart', labelKey: 'needs.bar.open_improve' };
 	if (part === NEEDS_PART.improve) {
-		return { move: 'openPart', labelKey: 'needs.bar.open_rate_again' };
+		return { move: 'openPart', labelKey: 'needs.bar.end_improve' };
 	}
 	// In a game with her check the press approves what passed (`pressPrimary`).
 	if (part === NEEDS_PART.teacherRead || isTeacherReading(game)) {

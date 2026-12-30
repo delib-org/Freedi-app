@@ -233,8 +233,9 @@ const words: Record<string, string> = {
 	'needs.check.meanwhile': 'Intussen: op welke behoefte geeft jullie voorstel nog geen antwoord?',
 	'needs.check.returned': 'Jullie voorstel is terug. Pas het aan en verstuur het opnieuw',
 	'needs.check.new_waits':
-		'De leerkracht heeft de nieuwe versie. De klas beoordeelt intussen de vorige',
-	'needs.refusal.too_late': 'Het beoordelen loopt af. De vorige versie blijft',
+		'De leerkracht heeft de nieuwe versie. Alleen een goedgekeurde versie wordt beoordeeld',
+	'needs.check.old_stays': 'De klas beoordeelt jullie vorige versie',
+	'needs.refusal.too_late': 'Het beoordelen is begonnen. De vorige versie blijft',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Terug naar het werk',
 	'needs.explain.title': 'Behoefte of oplossing?',

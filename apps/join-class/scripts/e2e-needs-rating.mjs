@@ -436,10 +436,24 @@ await play(async () => {
 		`${before} before`,
 	);
 
-	// Rating again.
-	await sees(teacher.getByTestId('needs-primary'), 'מעבר לדירוג', 'the teacher goes on to rating');
+	// The stop: the class waits, the teacher reads, and only then the second rating opens.
+	await sees(teacher.getByTestId('needs-primary'), 'סיום השיפור', 'the teacher ends the improving');
+	await teacher.getByTestId('needs-primary').click();
+	await arrive(phones, 'rate.teacherRead');
+	await noa.getByTestId('rate-wait').waitFor({ timeout: PART_MS });
+	await shot(noa, 'phone-improve-stop-noa');
+	await stage('8i-stop');
 	await teacher.getByTestId('needs-primary').click();
 	await arrive(phones, 'rate.rateAgain');
+	const textsOf = async () =>
+		JSON.stringify(
+			(await docsOf('classGroupProposals')).map(({ sent, approved }) => [sent, approved]),
+		);
+	const fixed = await textsOf();
+	check(
+		'nothing to approve while the class rates again',
+		(await teacher.getByTestId('approve-new').count()) === 0,
+	);
 	// The server hands out the second sets when the part opens; a phone that missed it asks.
 	await everyone(phones, async (p) => {
 		const dealt = () => p.seen.ratings.cards.some(({ round }) => round === 2);
@@ -452,6 +466,7 @@ await play(async () => {
 	await avi.getByTestId('rate-list').waitFor({ timeout: PART_MS });
 	await shot(avi, 'phone-rate-again-avi');
 	const refusedAgain = (await second).flat();
+	check('no text changed during the second rating', (await textsOf()) === fixed);
 	check(
 		'the second faces were taken',
 		refusedAgain.every((reason) => reason === 'too-soon'),

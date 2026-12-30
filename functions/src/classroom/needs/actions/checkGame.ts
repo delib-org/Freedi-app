@@ -4,9 +4,9 @@ import { isLive } from '../engine/live';
 import { isApprovalLate, teacherChecks } from '../proposals/teacherCheck';
 
 /** Why the teacher cannot decide on a proposal now, or null. */
-export function checkRefusal(game: ClassNeedsGame, now: number): NeedsRefusal | null {
+export function checkRefusal(game: ClassNeedsGame): NeedsRefusal | null {
 	if (!isLive(game)) return NEEDS_REFUSAL.notLive;
 	if (!teacherChecks(game)) return NEEDS_REFUSAL.notNow;
 
-	return isApprovalLate(game, now) ? NEEDS_REFUSAL.tooLate : null;
+	return isApprovalLate(game) ? NEEDS_REFUSAL.tooLate : null;
 }

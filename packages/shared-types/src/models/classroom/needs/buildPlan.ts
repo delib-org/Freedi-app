@@ -146,14 +146,23 @@ const timed = (key: string, seconds: number, until?: string): GamePlanPart => ({
 });
 const untimed = (key: string, until: string): GamePlanPart => timed(key, 0, until);
 
-/** Step 8: the proposals are collected, the teacher reads them, they are handed out, the class rates, the groups improve, the class rates again. */
+/**
+ * Step 8: the proposals are collected, the teacher reads them, they are handed out, the class
+ * rates, the groups improve. Then the same stop again, so no text changes while the class rates
+ * again: collected, read by the teacher, rated.
+ */
 function ratingParts(row: SnapshotStep | undefined): GamePlanPart[] {
-	return [
+	const check = [
 		untimed(NEEDS_PART.gather, PART_UNTIL.work),
 		untimed(NEEDS_PART.teacherRead, PART_UNTIL.teacher),
+	];
+
+	return [
+		...check,
 		untimed(NEEDS_PART.dealing, PART_UNTIL.work),
 		timed(NEEDS_PART.rate, secondsOr(row?.rateSeconds, NEEDS_DEFAULT_SECONDS.rate)),
 		timed(NEEDS_PART.improve, secondsOr(row?.improveSeconds, NEEDS_DEFAULT_SECONDS.improve)),
+		...check,
 		timed(NEEDS_PART.rateAgain, secondsOr(row?.rateAgainSeconds, NEEDS_DEFAULT_SECONDS.rateAgain)),
 	];
 }

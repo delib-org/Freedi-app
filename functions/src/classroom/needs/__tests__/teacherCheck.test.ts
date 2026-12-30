@@ -144,12 +144,11 @@ describe('sending a proposal back', () => {
 	});
 });
 
-describe('new versions while the class rates again', () => {
-	const PART = 150_000;
+describe('the stop between improving and rating again', () => {
 	const START = T0 + 2 * READ;
 
-	/** The class rates again, and group 1 sent a new version in the improve part. */
-	async function again(): Promise<{ world: RatingWorld; oldKey: string }> {
+	/** Group 1 sent a new version in the improve part, and the part is over. */
+	async function stopped(): Promise<{ world: RatingWorld; oldKey: string }> {
 		const world = await reading(['Plan 1', 'Plan 2', 'Plan 3', 'Plan 4']);
 		await world.press();
 		await world.everyoneRates(() => 0.5);
@@ -158,43 +157,57 @@ describe('new versions while the class rates again', () => {
 		await world.sends(1, 'Plan 1 with a rota', T0 + READ);
 		// Past the world's own press, so that the new version is still waiting.
 		await world.teacher({ action: 'openPart', expectedSeq: world.game().seq }, START);
-		expect(world.at()).toBe('rate.rateAgain');
 
 		return { world, oldKey };
 	}
 
-	it('keeps the earlier text in play until she approves the new one', async () => {
-		const { world, oldKey } = await again();
-		expect(world.ratingKey(1)).toBe(oldKey);
-		expect(world.keys('g2a')).toContain(oldKey);
-		expect(textsInHands(world)).not.toContain('with a rota');
+	it('waits for her with no clock, and nobody rates or writes', async () => {
+		const { world, oldKey } = await stopped();
+		expect(world.at()).toBe('rate.teacherRead');
+		expect(world.game().clock.state).toBe('idle');
+		expect(await world.sends(2, 'Plan 2, better', START)).toEqual({ ok: false, reason: 'not-now' });
+		expect(await world.rates('g2a', oldKey, 1, START)).toMatchObject({ ok: false });
 	});
 
-	it('hands it out in place of the earlier one, with what is left to ask for', async () => {
-		const { world, oldKey } = await again();
-		await world.approves(1, START + 1_000);
+	it('her press lets the new text in and opens the second rating with it', async () => {
+		const { world, oldKey } = await stopped();
+		await world.press(START + 1_000);
+		expect(world.at()).toBe('rate.rateAgain');
 		const key = world.ratingKey(1);
 		expect(key).not.toBe(oldKey);
 		for (let n = 2; n <= 4; n++) {
 			for (const uid of membersOf(n)) {
 				expect(world.keys(uid)).toContain(key);
 				expect(world.keys(uid)).not.toContain(oldKey);
-				expect(world.hand(uid)?.left).toBe(0);
 			}
 		}
 		for (const uid of membersOf(1)) expect(world.keys(uid)).not.toContain(key);
-		expect(world.counts().load[key]).toBe(9);
 	});
 
-	it('is too late with less than a minute left, and the earlier text counts', async () => {
-		const { world, oldKey } = await again();
-		const late = START + PART - 59_000;
-		expect(await world.approves(1, late)).toEqual({ ok: false, reason: 'too-late' });
-		expect(await world.press(late)).toEqual({ ok: false, reason: 'too-late' });
+	it('a returned group fixes its text at the stop; the earlier one stays without her word', async () => {
+		const { world, oldKey } = await stopped();
+		await returns(world, 1);
+		expect(await world.sends(1, 'Plan 1, once more', START)).toMatchObject({ ok: true });
+		await world.press(START + 1_000);
+		expect(world.at()).toBe('rate.rateAgain');
+		expect(world.ratingKey(1)).toBe(oldKey);
+		expect(textsInHands(world)).not.toContain('once more');
+	});
+
+	it('no text changes from the first second of the second rating', async () => {
+		const { world, oldKey } = await stopped();
+		await returns(world, 1);
+		await world.press(START);
+		const pool = JSON.stringify(world.pool().proposals);
+		expect(await world.approves(1, START + 1)).toEqual({ ok: false, reason: 'too-late' });
+		expect(await world.press(START + 1)).toEqual({ ok: false, reason: 'too-late' });
+		expect(await returns(world, 2)).toEqual({ ok: false, reason: 'too-late' });
+		expect(await world.sends(1, 'Plan 1, too late', START + 1)).toMatchObject({ ok: false });
+		expect(JSON.stringify(world.pool().proposals)).toBe(pool);
 		expect(world.ratingKey(1)).toBe(oldKey);
 	});
 
-	it('takes a draft left on a screen, unapproved', async () => {
+	it('takes a draft left on a screen, and shows it to nobody before she lets it', async () => {
 		const world = await reading(['Plan 1', 'Plan 2', 'Plan 3']);
 		await world.press();
 		await world.teacher({ action: 'openPart', expectedSeq: world.game().seq }, T0 + READ);

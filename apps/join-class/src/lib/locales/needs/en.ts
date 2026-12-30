@@ -225,9 +225,9 @@ const words: Record<string, string> = {
 	'needs.check.wait': 'The teacher has the proposals. Rating starts soon',
 	'needs.check.meanwhile': 'Meanwhile: which need does yours not answer yet?',
 	'needs.check.returned': 'Your proposal came back. Fix it and send again',
-	'needs.check.new_waits':
-		'The teacher has your new version. The class rates the earlier one meanwhile',
-	'needs.refusal.too_late': 'Rating is ending. The earlier version stays',
+	'needs.check.new_waits': 'The teacher has your new version. Only an approved one is rated',
+	'needs.check.old_stays': 'The class rates your earlier version',
+	'needs.refusal.too_late': 'Rating has started. The earlier version stays',
 	'needs.info.open': 'Info',
 	'needs.info.back': 'Back to work',
 	'needs.explain.title': 'Need or solution?',

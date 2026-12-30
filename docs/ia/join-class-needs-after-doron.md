@@ -54,7 +54,7 @@ The game doc is readable by any signed-in user, so it still holds no uid and no 
 | Step | Parts | Length |
 |---|---|---|
 | `needs` | **explain**, round, write | explain 30 s; the teacher may end it early |
-| `rate` | **gather**, **teacherRead**, dealing, rate, improve, rateAgain | gather untimed work; teacherRead untimed (`seconds: 0`), `until: teacher` |
+| `rate` | **gather**, **teacherRead**, dealing, rate, improve, **gather**, **teacherRead**, rateAgain | gather untimed work; teacherRead untimed (`seconds: 0`), `until: teacher` |
 
 - `gather` takes over from `dealing`: count points, take drafts, enter finals. `dealing` only deals.
 - `teacherRead` ends only by her press (Tal: nothing reaches the class until she lets it). The sweep never moves it.
@@ -97,7 +97,7 @@ In a game with `teacherCheck`, a proposal is **in play** when it is sent, not hi
 
 `teacherRead` ends only when she presses. The bar's press approves every undecided text with entry `ok` and opens the rating; texts marked `look`, `unchecked` or `returned` stay out until she decides. Moving to the rating with the step menu is the same press. Fewer than two in play: the existing `needs.refusal.too_few_to_rate` state, with "מעבר ישר לתוצאות". She may also approve texts and go back to the step. After 60 s the bar's button draws attention, on her screens only.
 
-Improved texts: approved up to 60 s before the end of `rateAgain` they enter and are handed out (the hand-out must also update `left`). Later: refusal `too-late`, and the earlier text is what counts.
+**The stop after improving** (Tal, 2026-12-30: "after feedback, there should be a stop, so things will not change during evaluation"). `gather` and `teacherRead` come once more between `improve` and `rateAgain`. She may approve new texts already while the groups improve; the rest wait for her at the stop, where a group she sends back may write again. Her press opens the second rating. From then on no text changes: approve and send back are refused with `too-late`, the buttons are gone, and a group whose new text was not let in is rated by its earlier one. Hiding a proposal still works.
 
 Nothing but her approval lets a text in. These override anything above or elsewhere that says otherwise:
 
@@ -181,8 +181,10 @@ Keys follow the existing files, in all seven languages (he en ar de es fa nl) un
 | Approve one / all | אישור / אישור הכול | Approve / Approve all | `needs.check.approve`, `needs.check.approve_all` |
 | Send back | החזרה לקבוצה | Send back to the group | `needs.check.return` |
 | Group: sent back | ההצעה חזרה אליכם מהמורה. תקנו ושלחו שוב | Your proposal came back. Fix it and send again | `needs.check.returned` |
-| Group: new text waits | הנוסח החדש אצל המורה. בינתיים הכיתה מדרגת את הקודם | The teacher has your new version. The class rates the earlier one meanwhile | `needs.check.new_waits` |
-| Too late | הדירוג כבר מסתיים. נשאר הנוסח הקודם | Rating is ending. The earlier version stays | `needs.refusal.too_late` |
+| Group: new text waits | הנוסח החדש אצל המורה. לדירוג נכנס רק נוסח מאושר | The teacher has your new version. The class rates the earlier one meanwhile | `needs.check.new_waits` |
+| Group: its new text was not let in | הכיתה מדרגת את הנוסח הקודם שלכם | The class rates your earlier version | `needs.check.old_stays` |
+| Teacher: bar, end of improving | סיום השיפור | End improving | `needs.bar.end_improve` |
+| Too late | הדירוג כבר התחיל. נשאר הנוסח הקודם | Rating has started. The earlier version stays | `needs.refusal.too_late` |
 | The private page | למורה בלבד | Teacher only | `needs.texts.private` |
 | Its section of texts | מה כתבו | What they wrote | `console.texts` |
 | Open it on a phone | פתיחה בטלפון שלי | Open on my phone | `needs.private.on_phone` |
