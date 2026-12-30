@@ -6420,5 +6420,8 @@
   "Choose a process to see its stages.": "Wählen Sie einen Prozess, um seine Phasen zu sehen.",
   "AI suggests the stages, and you decide.": "Die KI schlägt Phasen vor, Sie entscheiden.",
   "Choose an organization to see its processes.": "Wählen Sie eine Organisation, um ihre Prozesse zu sehen.",
-  "Your own events, outside any organization. Each event keeps its activities in one place.": "Ihre eigenen Veranstaltungen, außerhalb jeder Organisation. Jede Veranstaltung bündelt ihre Aktivitäten an einem Ort."
+  "Your own events, outside any organization. Each event keeps its activities in one place.": "Ihre eigenen Veranstaltungen, außerhalb jeder Organisation. Jede Veranstaltung bündelt ihre Aktivitäten an einem Ort.",
+  "Oops, something came unplugged": "Hoppla, da hat sich ein Stecker gelöst",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "Es liegt nicht an Ihnen, sondern an uns. Meist hilft es, die Seite zu aktualisieren.",
+  "Technical details": "Technische Details"
 }

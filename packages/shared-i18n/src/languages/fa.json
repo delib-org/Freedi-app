@@ -6418,5 +6418,8 @@
   "Choose a process to see its stages.": "برای دیدن مرحله‌ها، یک فرایند را انتخاب کنید.",
   "AI suggests the stages, and you decide.": "هوش مصنوعی مرحله‌ها را پیشنهاد می‌کند و شما تصمیم می‌گیرید.",
   "Choose an organization to see its processes.": "برای دیدن فرایندها، یک سازمان را انتخاب کنید.",
-  "Your own events, outside any organization. Each event keeps its activities in one place.": "رویدادهای خود شما، خارج از هر سازمان. هر رویداد فعالیت‌هایش را یک‌جا گرد می‌آورد."
+  "Your own events, outside any organization. Each event keeps its activities in one place.": "رویدادهای خود شما، خارج از هر سازمان. هر رویداد فعالیت‌هایش را یک‌جا گرد می‌آورد.",
+  "Oops, something came unplugged": "ای وای، یک چیزی از برق کشیده شد",
+  "It's not you, it's us. Refreshing the page usually plugs it back in.": "تقصیر شما نیست، از ماست. بازنشانی صفحه معمولاً همه چیز را دوباره وصل می‌کند.",
+  "Technical details": "جزئیات فنی"
 }
