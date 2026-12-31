@@ -5,13 +5,17 @@ import type { ClassOwnQuestion, ClassTable, GroupChoice, Statement } from '@free
 import type { RosterSubscription } from '@/lib/classroom/rosterPrivacy';
 
 vi.mock('@/lib/firebase', () => ({}));
+vi.mock('@/lib/needs/awayMarks', () => ({
+	awayMarks: { all: null },
+	watchAwayMarks: () => () => undefined,
+}));
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 const classNeedsTeacher = vi.hoisted(() => vi.fn(async () => ({ ok: true, seq: 1 })));
 vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher, classNeedsStudent: vi.fn() }));
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
+import { clockTurns, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
 import { ownQuestions } from '@/lib/needs/ownQuestions';
 import { rawNeeds } from '@/lib/needs/rawNeeds';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
@@ -43,7 +47,7 @@ describe('the groups’ questions on the teacher’s screen', () => {
 		mounted = mountSmoke(() =>
 			m(GroupsStage, {
 				main: {} as Statement,
-				game: questionsGameAt(part),
+				game: clockTurns(questionsGameAt(part)),
 				counts: null,
 				joinUrl: '',
 				code: undefined,

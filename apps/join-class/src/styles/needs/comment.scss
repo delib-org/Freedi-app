@@ -1,0 +1,40 @@
+// =============================================================================
+// Needs game — a student's comment under a proposal they rated.
+// =============================================================================
+
+@use '../look-scope' as *;
+@use '../night/mixins' as night;
+
+.needs-comment {
+	display: grid;
+	gap: 8px;
+	margin-block-start: 12px;
+
+	&__label {
+		font-size: var(--font-size-base);
+		font-weight: 700;
+	}
+
+	&__area {
+		box-sizing: border-box;
+		inline-size: 100%;
+		padding: 10px 12px;
+		border: 2px solid currentColor;
+		border-radius: 14px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		line-height: 1.4;
+		resize: none;
+	}
+
+	&__line {
+		margin: 0;
+		font-size: var(--font-size-base);
+		font-weight: 700;
+	}
+}
+
+#{$night} .needs-comment__area {
+	@include night.night-input;
+}

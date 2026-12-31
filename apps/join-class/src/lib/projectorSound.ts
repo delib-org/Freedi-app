@@ -32,6 +32,15 @@ export function isProjectorSoundOn(): boolean {
 	}
 }
 
+/** The teacher switched the sounds off on this device; never touched is not off. */
+export function isProjectorSoundOff(): boolean {
+	try {
+		return localStorage.getItem(PREF_KEY) === 'off';
+	} catch {
+		return false;
+	}
+}
+
 function remember(on: boolean): void {
 	try {
 		localStorage.setItem(PREF_KEY, on ? 'on' : 'off');
@@ -40,7 +49,8 @@ function remember(on: boolean): void {
 	}
 }
 
-function audio(): AudioContext | null {
+/** The page's one audio context, or null where there is none. */
+export function audio(): AudioContext | null {
 	if (typeof window === 'undefined') return null;
 	try {
 		const Ctor =

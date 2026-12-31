@@ -12,16 +12,21 @@ import {
 } from '@/lib/classroom/introVideos';
 import { rosterStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
-import { challengeOf, isBeforeStart, partAt } from '@/lib/needs/gameState';
-import { ProjectorQr, QR_WAITING_SIZE } from '../projector/ProjectorBand';
+import { challengeOf, partAt } from '@/lib/needs/gameState';
+import { paragraphsOf } from '@/lib/needs/paragraphs';
 import { CompareStage } from './CompareStage';
 import { GroupsStage } from './GroupsStage';
+import { JoinPanel } from './JoinPanel';
 import { NeedsPickStage, WriteStage } from './NeedsStages';
 import { ProposalStage } from './ProposalStage';
+import { RateStage } from './RateStage';
 import { ResultsStage } from './ResultsStage';
 import { StillWorking } from './StillWorking';
 import type { ClassCounts } from './statusLine';
+import { WaitingStage } from './WaitingStage';
 import { waitedStudents } from './waitedStudents';
+
+export { JoinPanel };
 
 /** What the class sees on the stage at each step type. Class totals only, never one student. */
 
@@ -34,69 +39,6 @@ export interface StageAttrs {
 	/** Opens one group's sheet. */
 	onGroup: (tableN: number) => void;
 }
-
-const CODE_GROUP = 3;
-/** What a student types: short, and it leads to this site. */
-const CLASS_ADDRESS = 'class.wizcol.com';
-
-function codeDigits(code: string): m.Vnode {
-	return m('.needs-code', { role: 'img', 'aria-label': code, dir: 'ltr' }, [
-		m(
-			'span.needs-code__group',
-			[...code.slice(0, CODE_GROUP)].map((digit) => m('span', digit)),
-		),
-		m(
-			'span.needs-code__group',
-			[...code.slice(CODE_GROUP)].map((digit) => m('span', digit)),
-		),
-	]);
-}
-
-export interface JoinPanelAttrs extends Pick<StageAttrs, 'joinUrl' | 'code'> {
-	/** Opened over a later step: the code to scan takes the stage. */
-	large?: boolean;
-}
-
-export const JoinPanel: m.Component<JoinPanelAttrs> = {
-	view({ attrs: { joinUrl, code, large } }) {
-		return m(
-			'.needs-join',
-			{ class: large ? 'needs-join--large' : '', 'data-testid': 'needs-join' },
-			[
-				m(ProjectorQr, { url: joinUrl, size: QR_WAITING_SIZE }),
-				m('.needs-join__code', [
-					code
-						? [
-								m('p.needs-join__address', [
-									t('needs.join.address'),
-									' ',
-									m('bdi', { dir: 'ltr' }, CLASS_ADDRESS),
-								]),
-								codeDigits(code),
-							]
-						: null,
-					m('p.needs-join__how', t('needs.stage.own_phone')),
-				]),
-			],
-		);
-	},
-};
-
-const WaitingStage: m.Component<StageAttrs> = {
-	view({ attrs }) {
-		const { game, counts, joinUrl, code } = attrs;
-
-		return [
-			m(JoinPanel, { joinUrl, code }),
-			m('p.needs-big', { 'data-testid': 'needs-joined' }, [
-				m('bdi', String(counts?.joined ?? '…')),
-				' ',
-				t('needs.stage.students'),
-			]),
-			isBeforeStart(game) ? null : m('p.needs-line', { role: 'status' }, t('needs.wait.soon')),
-		];
-	},
-};
 
 function videoPlayer(url: string, label: string): m.Children {
 	const embed = introVideoEmbed(url);
@@ -212,6 +154,17 @@ const SideStage: m.Component<StageAttrs> = {
 	},
 };
 
+/** "Need or solution?": the same words the phones show. */
+const ExplainStage: m.Component<StageAttrs> = {
+	view() {
+		return m('.needs-explain.needs-explain--stage', { 'data-testid': 'stage-explain' }, [
+			m('p.needs-question', t('needs.explain.title')),
+			m('p.needs-line', t('needs.explain.body')),
+			paragraphsOf(t('needs.explain.example')).map((line) => m('p.needs-line', line)),
+		]);
+	},
+};
+
 /** The question alone: while the class stands, and at a step this version does not know. */
 export const QuestionStage: m.Component<StageAttrs> = {
 	view({ attrs: { game } }) {
@@ -234,10 +187,12 @@ export function stageOf(game: ClassNeedsGame): m.Component<StageAttrs> {
 	const type = game.plan.steps[game.stepIndex]?.type;
 	if (type === 'waiting') return WaitingStage;
 	if (type === 'opening') return OpeningStage;
+	if (type === 'needsInput' && partAt(game)?.key === NEEDS_PART.explain) return ExplainStage;
 	if (type === 'needsInput' && partAt(game)?.key === NEEDS_PART.write) return WriteStage;
 	if (type === 'needsPick') return NeedsPickStage;
 	if (type === 'groupProposal' && partAt(game)?.key === NEEDS_PART.write) return ProposalStage;
 	if (type === 'compare') return CompareStage;
+	if (type === 'rate') return RateStage;
 	if (type === 'results') return ResultsStage;
 	if (type === 'guiding') return GroupsStage;
 	if (type === 'seating' || type === 'needsInput' || type === 'groupProposal') return GroupsStage;

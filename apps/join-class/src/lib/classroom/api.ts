@@ -93,6 +93,13 @@ const DELETE_TIMEOUT_MS = 540_000;
  * rethrown so the view can show its own message.
  */
 
+/** Many presses share one callable: the report says which of them it was. */
+function reportContext(name: string, payload: unknown): Record<string, unknown> {
+	const { action } = (payload ?? {}) as { action?: unknown };
+
+	return { operation: `classroom.${name}`, ...(typeof action === 'string' && { action }) };
+}
+
 export async function call<Req, Res>(
 	name: string,
 	payload: Req,
@@ -105,7 +112,7 @@ export async function call<Req, Res>(
 		return result.data;
 	} catch (error) {
 		// "Someone was first" is an expected refusal the screen already shows, not a failure.
-		if (!isExpected(error)) captureException(error, { operation: `classroom.${name}` });
+		if (!isExpected(error)) captureException(error, reportContext(name, payload));
 		throw error;
 	}
 }
@@ -140,9 +147,12 @@ export function isNameTaken(error: unknown): boolean {
 	return refusalReason(error) === 'name-taken';
 }
 
+const isExpectedNameRefusal = (error: unknown): boolean =>
+	isNameTaken(error) || refusalReason(error) === 'not-live';
+
 /** Student: take a name in this lesson (the first one, or the one the teacher asked for). */
 export function classSaveName(req: ClassSaveNameRequest): Promise<ClassSaveNameResponse> {
-	return call('classSaveName', req, undefined, isNameTaken);
+	return call('classSaveName', req, undefined, isExpectedNameRefusal);
 }
 
 /** Admin: add a student without a device to table `n`. */
@@ -327,7 +337,10 @@ export function classResolveCode(req: ClassResolveCodeRequest): Promise<ClassRes
 export function classResolveSeatClaim(
 	req: ClassResolveSeatClaimRequest,
 ): Promise<ClassResolveSeatClaimResponse> {
-	return call('classResolveSeatClaim', req);
+	// Answered on another screen, a class being worked on, nobody to match: the row says it.
+	return call('classResolveSeatClaim', req, undefined, (error) =>
+		['seat-claim-resolved', 'not-now', 'no-match'].includes(refusalReason(error) ?? ''),
+	);
 }
 
 /** Admin (or a member when the challenge shows support to everyone): support by the registration's poles. */

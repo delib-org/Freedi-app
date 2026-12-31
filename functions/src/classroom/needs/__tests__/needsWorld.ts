@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { ClassGameSnapshot, ClassNeedsGame } from '@freedi/shared-types';
+import { NEEDS_PART, NEEDS_STEP_KEY, PART_UNTIL } from '@freedi/shared-types';
+import type { ClassGameSnapshot, ClassNeedsGame, GamePlan } from '@freedi/shared-types';
 import { FakeFirestore } from '../../__tests__/fakeFirestore';
 import { newGame } from '../engine/newGame';
 import { movedTo } from '../engine/position';
@@ -20,11 +21,48 @@ export const NEEDS_SNAPSHOT: ClassGameSnapshot = {
 	sideClaims: { a: 'Dana is right', b: 'Omer is right' },
 };
 
+/** What step 8 is in the game: the comparison of games started before the rating, or the rating. */
+export type StepEight = 'compare' | 'rate';
+
+const LEGACY_SECONDS: Record<string, number> = {
+	[NEEDS_PART.write]: 480,
+	[NEEDS_PART.place]: 300,
+	[NEEDS_PART.talk]: 300,
+};
+
+/** The plan a game got before the rating: such games are live and ended in production. */
+export function comparePlan(plan: GamePlan): GamePlan {
+	const steps = plan.steps.map((step) =>
+		step.type === 'rate'
+			? {
+					key: NEEDS_STEP_KEY.compare,
+					type: 'compare',
+					parts: [
+						{ key: NEEDS_PART.dealing, seconds: 0, until: PART_UNTIL.work },
+						{ key: NEEDS_PART.place, seconds: 300 },
+					],
+				}
+			: step,
+	);
+
+	return {
+		...plan,
+		steps: steps.map((step) => ({
+			...step,
+			parts: step.parts.map((part) => ({
+				...part,
+				seconds: LEGACY_SECONDS[part.key] ?? part.seconds,
+			})),
+		})),
+	};
+}
+
 export class NeedsWorld {
 	readonly fake = new FakeFirestore();
 	readonly firestore: Firestore = this.fake.asFirestore();
 
-	constructor(lessonPlan: Record<string, unknown> = {}) {
+	/** Step 8 is the comparison unless a test asks for the rating: old games must go on working. */
+	constructor(lessonPlan: Record<string, unknown> = {}, stepEight: StepEight = 'compare') {
 		this.fake.seed(`statements/${MAIN}`, {
 			statementId: MAIN,
 			parentId: 'jcClass_c1',
@@ -39,7 +77,12 @@ export class NeedsWorld {
 				lessonPlan: { steps: ['waiting'], stepIndex: 0, ...lessonPlan },
 			},
 		});
-		this.fake.seed(`classNeedsGames/${MAIN}`, { ...newGame(MAIN, NEEDS_SNAPSHOT, T0) });
+		const game = newGame(MAIN, NEEDS_SNAPSHOT, T0);
+		if (!game) throw new Error('expected a needs game');
+		this.fake.seed(`classNeedsGames/${MAIN}`, {
+			...game,
+			plan: stepEight === 'rate' ? game.plan : comparePlan(game.plan),
+		});
 	}
 
 	game(): ClassNeedsGame {

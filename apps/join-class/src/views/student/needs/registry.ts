@@ -26,6 +26,7 @@ const LAZY: Partial<Record<ScreenKey, () => Promise<Screen>>> = {
 	needsPick: () => import('./steps/NeedsPick').then((mod) => mod.NeedsPick),
 	groupProposal: () => import('./steps/OurProposal').then((mod) => mod.OurProposal),
 	compare: () => import('./steps/Compare').then((mod) => mod.Compare),
+	rate: () => import('./steps/Rate').then((mod) => mod.Rate),
 	results: () => import('./steps/Results').then((mod) => mod.Results),
 	late: () => import('./steps/LatePath').then((mod) => mod.LatePath),
 };

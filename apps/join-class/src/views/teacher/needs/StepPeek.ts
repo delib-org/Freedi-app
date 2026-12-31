@@ -99,7 +99,7 @@ export const StepPeek: m.Component<StepPeekAttrs, StepPeekState> = {
 		const step = game.plan.steps[index];
 		const here = index === game.stepIndex;
 		const studentsOpen = opensGroups(game.plan);
-		const body = bodyKey(step.key, studentsOpen);
+		const body = bodyKey(step.key, studentsOpen, game);
 
 		return m(
 			'section.needs-peek',
@@ -111,7 +111,7 @@ export const StepPeek: m.Component<StepPeekAttrs, StepPeekState> = {
 				index < game.stepIndex
 					? m(
 							'p.needs-peek__note',
-							t(backNoteKey(step.key, studentsOpen && !groupsAreClosed(game))),
+							t(backNoteKey(step.key, studentsOpen && !groupsAreClosed(game), game)),
 						)
 					: null,
 				m('.needs-peek__actions', [

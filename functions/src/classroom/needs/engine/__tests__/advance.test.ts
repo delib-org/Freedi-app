@@ -101,7 +101,7 @@ describe('advanceIfDue', () => {
 	});
 
 	it('waits for server work: the mixing part has no running clock', async () => {
-		const { read, nudge } = setup(gameAt('needs', 1, startClock(90_000, START)));
+		const { read, nudge } = setup(gameAt('needs', 2, startClock(90_000, START)));
 		await nudge(START + 90_000);
 		expect(read()).toMatchObject({
 			stepIndex: stepOf('needsPick'),

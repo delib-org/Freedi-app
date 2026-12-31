@@ -94,7 +94,7 @@ describe('writing a need', () => {
 		mounted.redraw();
 	};
 	const open = (): void => {
-		show(4, 1);
+		show(4, 2);
 		mounted = mountSmoke(() => m(MyNeed, { main, game }));
 	};
 
@@ -109,6 +109,7 @@ describe('writing a need', () => {
 			action: 'sendNeed',
 			mainId: 'main1',
 			text: ' to  rest ',
+			advised: 0,
 		});
 		expect(find('needs-write-state')?.textContent).toBe(t('needs.write.sent'));
 		expect(readDraft('main1')).toBeNull();
@@ -143,18 +144,38 @@ describe('writing a need', () => {
 	});
 
 	it('keeps refused words on the screen, says why, and lets the student change them', async () => {
-		world.student.mockResolvedValue({ ok: false, reason: 'language' });
+		world.student.mockResolvedValue({ ok: false, reason: 'language', words: ['bad'] });
 		open();
 		type('bad words');
 		find('need-send')?.click();
 		await settle();
-		expect(mounted.root.querySelector('[role="alert"]')?.textContent).toBe(
-			t('needs.write.refused'),
-		);
+		expect(find('refused-text')?.textContent).toContain(t('needs.blocked.language'));
+		expect(find('refused-text')?.querySelector('mark')?.textContent).toBe('bad');
 		expect(box().value).toBe('bad words');
 		expect(readDraft('main1')).toBeNull();
 		type('other words');
 		expect(mounted.root.querySelector('[role="alert"]')).toBeNull();
+	});
+
+	it('says that a solution is no need, and puts the suggested need in the box', async () => {
+		world.student.mockResolvedValue({
+			ok: false,
+			reason: 'not-a-need',
+			kind: 'solution',
+			suggestion: 'enough for all',
+		});
+		open();
+		type('buy balls');
+		find('need-send')?.click();
+		await settle();
+		expect(find('need-advice')?.textContent).toContain(t('needs.advice.solution_title'));
+		find('need-take')?.click();
+		mounted.redraw();
+		expect(box().value).toBe('enough for all');
+		expect(find('need-advice')).toBeNull();
+		find('need-send')?.click();
+		await settle();
+		expect(world.student).toHaveBeenLastCalledWith(expect.objectContaining({ advised: 1 }));
 	});
 
 	it('sends again by itself while the network is gone', async () => {
@@ -210,6 +231,7 @@ describe('writing a need', () => {
 			action: 'sendNeed',
 			mainId: 'main1',
 			text: 'half a sentence',
+			advised: 0,
 		});
 		expect(readDraft('main1')).toBeNull();
 	});

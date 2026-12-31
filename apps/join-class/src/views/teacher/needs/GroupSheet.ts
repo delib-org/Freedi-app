@@ -1,12 +1,15 @@
 import m from 'mithril';
+import { isReturned } from '@freedi/shared-types';
 import type { ClassNeedsGame, ClassTable } from '@freedi/shared-types';
 import '@/styles/needs/groups.scss';
 import { classState } from '@/lib/classroom/classState';
 import { rosterStudents, unplacedStudents } from '@/lib/classroom/consoleHelpers';
 import { t } from '@/lib/i18n';
+import { teacherChecks } from '@/lib/needs/teacherCheck';
 import { groupName, membersOf, showsGroupNumber } from '@/lib/needs/groups';
 import type { GroupMember } from '@/lib/needs/groups';
 import { proposalOf } from '@/lib/needs/groupProposals';
+import { proposalFacts } from './proposalFacts';
 import { Sheet, sheetClose, sheetTitle } from './Sheet';
 import { hideQuestionButton, questionLine } from './groupQuestion';
 import { freePen, hideLabelKey, hideProposal, isChangingGroups, moveToGroup } from './gameActions';
@@ -90,10 +93,16 @@ function memberRow(member: GroupMember, table: ClassTable, game: ClassNeedsGame)
 }
 
 /** The text itself is on "what they wrote": the class may see this sheet. */
-export function hideButton({ mainId }: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
+export function hideButton(game: ClassNeedsGame, { tableId }: Pick<ClassTable, 'tableId'>) {
+	const { mainId } = game;
 	const proposal = proposalOf(tableId);
 	if (!proposal?.sent) return null;
-	const isHidden = proposal.hiddenAt !== undefined;
+	const checks = teacherChecks(game);
+	const back = isReturned(proposal);
+	// Without her check, "show" also beats the entry check's answer. With it, "show" only
+	// un-hides, so a returned text is not offered as that: she approves it on her private page.
+	if (checks && back && proposal.hiddenAt !== undefined) return null;
+	const isHidden = proposal.hiddenAt !== undefined || (!checks && back);
 
 	return m(
 		'button.needs-button',
@@ -145,6 +154,7 @@ function contents({ game, onClose }: GroupSheetAttrs, table: ClassTable | undefi
 			: null,
 		table ? questionRow(game, table) : null,
 		table && !ended ? hideQuestionButton(game, table) : null,
+		table ? proposalFacts(game, table.tableId) : null,
 		table && !ended ? hideButton(game, table) : null,
 		sheetClose(onClose),
 	];

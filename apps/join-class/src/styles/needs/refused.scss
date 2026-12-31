@@ -1,0 +1,55 @@
+// =============================================================================
+// Needs game — what the AI said of a student's own text: the words to change in
+// red, or why it is not a need yet and a need to start from.
+// =============================================================================
+
+.needs-refused,
+.needs-advice {
+	display: grid;
+	gap: 8px;
+	padding: 12px 14px;
+	border: 2px solid currentColor;
+	border-radius: 16px;
+
+	p {
+		margin: 0;
+		font-size: var(--font-size-base);
+		line-height: 1.4;
+	}
+}
+
+.needs-refused__title,
+.needs-advice__title {
+	font-weight: 700;
+}
+
+.needs-refused {
+	border-color: var(--danger);
+}
+
+.needs-refused__title {
+	color: var(--danger);
+}
+
+.needs-refused__text {
+	overflow-wrap: anywhere;
+}
+
+.needs-refused__word {
+	background: transparent;
+	color: var(--danger);
+	font-weight: 700;
+	text-decoration: underline wavy;
+	text-underline-offset: 4px;
+}
+
+.needs-advice__suggestion {
+	display: grid;
+	gap: 8px;
+}
+
+.needs-advice__suggestion .needs-advice__need {
+	font-size: var(--font-size-lg);
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}

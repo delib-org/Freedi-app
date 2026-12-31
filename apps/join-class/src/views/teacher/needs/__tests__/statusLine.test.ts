@@ -55,7 +55,7 @@ describe('countClass', () => {
 			picked: null,
 			comparing: null,
 		};
-		expect(statusText(gameAt(4, 1), counts)).toBe(t('needs.status.sent', { n: 28, k: 12 }));
+		expect(statusText(gameAt(4, 2), counts)).toBe(t('needs.status.sent', { n: 28, k: 12 }));
 		expect(statusText(gameAt(5, 0), counts)).toBe(t('needs.mix.running'));
 		const failed = (rawCount: number) =>
 			statusText(
@@ -71,5 +71,22 @@ describe('countClass', () => {
 		expect(statusText(gameAt(5, 2), { ...counts, picked: 9 })).toBe(
 			t('needs.status.pick', { n: 28, k: 9 }),
 		);
+	});
+});
+
+describe('a round of an ownPace game', () => {
+	it('says how many groups are writing, and that she may go on when all are', () => {
+		const group = (n: number, spokenUids: string[]): ClassTable =>
+			({
+				tableId: `t${n}`,
+				n,
+				memberUids: ['a', 'b'],
+				pace: { visit: 0, partIndex: 1, spokenUids, fromMs: 0 },
+			}) as ClassTable;
+		classState.tables = [group(1, ['a', 'b']), group(2, ['a'])];
+		expect(statusText(gameAt(4, 1), null)).toBe(t('needs.status.groups_writing', { k: 1, n: 2 }));
+		classState.tables = [group(1, ['a', 'b']), group(2, ['a', 'b'])];
+		expect(statusText(gameAt(4, 1), null)).toBe(t('console.ready'));
+		classState.tables = [];
 	});
 });

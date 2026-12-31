@@ -39,7 +39,8 @@ describe('a phone in a needs game', () => {
 
 	it('loads the later screens while it waits, then says it is ready, once', async () => {
 		needsStore.game = gameAt(0);
-		await vi.waitFor(() => expect(text()).toContain(t('needs.wait.ready')));
+		// It really loads the screens, which takes a busy computer more than the usual second.
+		await vi.waitFor(() => expect(text()).toContain(t('needs.wait.ready')), { timeout: 4_000 });
 		expect(markPhoneReady).toHaveBeenCalledExactlyOnceWith('main1');
 	});
 

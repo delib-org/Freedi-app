@@ -21,7 +21,7 @@ const send = vi.hoisted(() =>
 vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher: send, classNeedsStudent: vi.fn() }));
 
 import { t } from '@/lib/i18n';
-import { FIXTURE_NOW, gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { FIXTURE_NOW, compareGameAt, gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -101,6 +101,44 @@ describe('the teacher’s bar', () => {
 		expect(send).toHaveBeenCalledExactlyOnceWith({ action: 'start', mainId: 'main1' });
 	});
 
+	it('opens the podium place by place, and only then offers to end the game', async () => {
+		const results = {
+			basis: 'consensus',
+			winnerIds: ['a'],
+			goal: { share: 0.3, best: 0.5, reached: true },
+			consensus: {
+				outcome: 'winner',
+				leadingIds: [],
+				proposals: ['a', 'b'].map((tableId, i) => ({
+					tableId,
+					ranked: true,
+					score: 0.5 - i * 0.2,
+					n: 9,
+					N: 9,
+					faces: [],
+				})),
+			},
+		} as unknown as ClassNeedsGame['results'];
+		show(gameAt(8, 1, { results, podium: { from: 4, at: 0 } }));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.reveal'));
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledExactlyOnceWith({
+			action: 'revealPlace',
+			mainId: 'main1',
+			place: 2,
+		});
+		// The drums roll for the last place: nothing to press until it is up.
+		game = { ...game, podium: { from: 1, at: FIXTURE_NOW } };
+		mounted.redraw();
+		const button = mounted.root.querySelector<HTMLButtonElement>('[data-testid="needs-primary"]');
+		expect(button?.getAttribute('aria-disabled')).toBe('true');
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledOnce();
+		game = { ...game, podium: { from: 1, at: 0 } };
+		mounted.redraw();
+		expect(textOf('needs-primary')).toBe(t('needs.bar.finish'));
+	});
+
 	it('opens the next step for the class it sees, so two presses move one step', async () => {
 		show(gameAt(2, 0, { seq: 7 }));
 		await press('needs-primary');
@@ -132,8 +170,8 @@ describe('the teacher’s bar', () => {
 	it.each([
 		[NEEDS_REFUSAL.noGroups, 'needs.refusal.no_groups'],
 		[NEEDS_REFUSAL.noClassNeeds, 'needs.refusal.no_class_needs'],
-		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_proposals'],
-		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_comparison'],
+		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_to_rate'],
+		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_rating'],
 	])('a step refused with %s says why, until the class moves', async (reason, key) => {
 		send.mockResolvedValue({ ok: false, reason });
 		show(gameAt(2));
@@ -146,9 +184,54 @@ describe('the teacher’s bar', () => {
 		expect(textOf('needs-status')).toBe(t('needs.status.seated', { k: 0, n: 28 }));
 	});
 
-	it('too few proposals to compare: the big button goes straight to the results', async () => {
+	it.each([
+		[NEEDS_REFUSAL.tooFewProposals, 'needs.refusal.too_few_proposals'],
+		[NEEDS_REFUSAL.noComparison, 'needs.refusal.no_comparison'],
+	])('a game that compares keeps its own words for %s', async (reason, key) => {
+		send.mockResolvedValue({ ok: false, reason });
+		show(compareGameAt(2));
+		await press('needs-step-8');
+		await press('needs-peek-go');
+		expect(textOf('needs-status')).toBe(t(key));
+	});
+
+	it('too few proposals to rate: the big button goes straight to the results', async () => {
 		send.mockResolvedValue({ ok: false, reason: NEEDS_REFUSAL.tooFewProposals });
 		show(gameAt(6, 1, { seq: 4 }));
+		await press('needs-primary');
+		expect(textOf('needs-status')).toBe(t('needs.refusal.too_few_to_rate'));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.to_results'));
+	});
+
+	it.each([
+		[3, 'needs.bar.open_improve'],
+		[4, 'needs.bar.end_improve'],
+	])('inside the rating, part %i, the big button opens the next part', async (part, label) => {
+		send.mockResolvedValue({ ok: true, seq: 9 });
+		show(gameAt(7, part, { seq: 8 }));
+		expect(textOf('needs-primary')).toBe(t(label));
+		await press('needs-primary');
+		expect(send).toHaveBeenCalledWith(expect.objectContaining({ action: 'openPart' }));
+	});
+
+	it('the last part of the rating opens the results, and handing out has nothing to press', () => {
+		show(gameAt(7, 7));
+		expect(textOf('needs-primary')).toBe(t('needs.bar.next', { name: t('step.results') }));
+		show(gameAt(7, 2));
+		expect(
+			mounted.root.querySelector<HTMLButtonElement>('[data-testid="needs-primary"]')?.disabled,
+		).toBe(true);
+	});
+
+	it('says that there are too few proposals to rate', () => {
+		const work = { key: 'rate.dealing', status: 'failed', startedAt: 0, attempt: 3 };
+		show(gameAt(7, 2, { seq: 50, work } as Partial<ClassNeedsGame>));
+		expect(textOf('needs-status')).toBe(t('needs.rate.too_few'));
+	});
+
+	it('too few proposals to compare: the big button goes straight to the results', async () => {
+		send.mockResolvedValue({ ok: false, reason: NEEDS_REFUSAL.tooFewProposals });
+		show(compareGameAt(6, 1, { seq: 4 }));
 		await press('needs-primary');
 		expect(textOf('needs-status')).toBe(t('needs.refusal.too_few_proposals'));
 		expect(textOf('needs-primary')).toBe(t('needs.bar.to_results'));
@@ -183,7 +266,7 @@ describe('the teacher’s bar', () => {
 
 	it('says when the server could not make a step', () => {
 		const work = { key: 'compare.dealing', status: 'failed', startedAt: 0, attempt: 3 };
-		show(gameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
+		show(compareGameAt(7, 0, { seq: 50, work } as Partial<ClassNeedsGame>));
 		expect(textOf('needs-status')).toBe(t('needs.compare.too_few'));
 	});
 });

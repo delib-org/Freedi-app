@@ -15,7 +15,7 @@ import { changeGame, needsGameRef } from './gameRef';
 import type { Decision } from './gameRef';
 import { isLive } from './live';
 import { partAt } from './partAt';
-import { advanced, entryOf, movedTo, waitsForTeacher } from './position';
+import { advanced, entryOf, movedTo, stoodTime, waitsForTeacher } from './position';
 
 /**
  * What the teacher may do to the clock and the step (architecture 3.3). Every change
@@ -78,15 +78,28 @@ export function pressClock(
 
 	return move(firestore, mainId, now, (game) => {
 		const clock = press(game.clock, now);
-		if (clock !== game.clock) return { change: { clock, seq: game.seq + 1 } };
+		if (clock !== game.clock) {
+			const stood = action === 'runClock' ? stoodTime(game, now) : {};
+
+			return { change: { ...stood, clock, seq: game.seq + 1 } };
+		}
 
 		return { refusal: game.clock.state === already ? ALREADY : NEEDS_REFUSAL.notNow };
 	});
 }
 
-/** Parts she may end early: one that waits for her, a round once everyone has spoken, the choice of a question. */
+/** Timed parts she may end early: the explanation, a round once everyone has spoken, the choice of a question, and the rating's first two. */
+const ENDED_EARLY: readonly string[] = [
+	NEEDS_PART.explain,
+	NEEDS_PART.round,
+	NEEDS_PART.ask,
+	NEEDS_PART.rate,
+	NEEDS_PART.improve,
+];
+
+/** Parts she may end early: one that waits for her, and the timed ones above. */
 const endsByTeacher = ({ key, until }: GamePlanPart): boolean =>
-	until === PART_UNTIL.teacher || key === NEEDS_PART.round || key === NEEDS_PART.ask;
+	until === PART_UNTIL.teacher || ENDED_EARLY.includes(key);
 
 /** Ends a part early and opens the next one of the same step. */
 export function openPart(

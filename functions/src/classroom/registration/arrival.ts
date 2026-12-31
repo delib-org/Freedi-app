@@ -23,6 +23,8 @@ import { markRegistrationArrived } from '../../tableAssignment/arrival';
 import { subscriptionDocId, subscriptionRef, tableRef } from '../classroomAccess';
 import { ClassroomError } from '../classroomErrors';
 import { lessonStepOf } from '../lessonStatusGuard';
+import { isNamedStudent } from '../studentName';
+import { handOverPlace, placeRef, sinceOf, stampPlace } from '../studentPlace';
 import { addMember, removeMember } from '../tableMembership';
 import { newSeatId, registrationSeatRef, registrationSeatsQuery } from './registrationAccess';
 import type { ConnectedLesson, RegistrationSeatDoc } from './registrationAccess';
@@ -263,6 +265,9 @@ async function seatRegistration(firestore: Firestore, input: ArrivalInput): Prom
 			? await tx.get(subscriptionRef(firestore, mainId, previous))
 			: undefined;
 		const previousSub = previousSnap?.data() as StatementSubscription | undefined;
+		const previousPlace = previous
+			? await tx.get(placeRef(firestore, mainId, previous))
+			: undefined;
 
 		let tables = new TableEdits([]);
 		let targetId: string | undefined;
@@ -323,6 +328,12 @@ async function seatRegistration(firestore: Firestore, input: ArrivalInput): Prom
 
 		const tableN = target ? target.n : null;
 		writeCallerSubscription(tx, firestore, main, callerUid, callerSnap, fullName, tableN, now);
+		if (previous) {
+			const move = { mainId, fromUid: callerUid, heldUid: previous };
+			handOverPlace(tx, firestore, move, sinceOf(previousPlace?.data()));
+		} else if (!isNamedStudent(callerSub)) {
+			stampPlace(tx, firestore, { mainId, uid: callerUid, since: now });
+		}
 		if (previous && previousSnap?.exists) {
 			tx.update(previousSnap.ref, {
 				tableId: FieldValue.delete(),
@@ -409,6 +420,9 @@ export async function joinWithoutRegistration(
 		const target = tables.get(targetId);
 		const tableN = target ? target.n : null;
 		writeCallerSubscription(tx, firestore, main, callerUid, callerSnap, fullName, tableN, now);
+		if (!isNamedStudent(callerSub)) {
+			stampPlace(tx, firestore, { mainId, uid: callerUid, since: now });
+		}
 		bumpLessonCounters(tx, firestore, mainId, { walkIn: newWalkIn });
 
 		return {

@@ -160,6 +160,8 @@ await play(async () => {
 	await Promise.all(phones.map((page) => page.getByTestId('needs-group').waitFor()));
 	await largeCode(teacher);
 	await primary();
+	await noa.getByTestId('needs-explain').waitFor();
+	await primary();
 
 	// ---- step 5: each student writes a need
 	await Promise.all(phones.map((page) => page.getByTestId('need-text').waitFor()));

@@ -2,11 +2,12 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
 	LATE_NEEDS_MS,
+	NEED_ADVICE_MAX,
 	NEEDS_PART,
 	NEEDS_RAW_NEED_MAX_CHARS,
 	NEEDS_REFUSAL,
 	NEEDS_STATE,
-	Role,
+	NOT_A_NEED,
 	checkRawNeedText,
 } from '@freedi/shared-types';
 import type {
@@ -18,12 +19,17 @@ import type {
 import { checkLanguage } from '../../../fn_profanityChecker';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
+import { isActiveStudent } from '../../studentName';
 import { writeLanguageFlag } from '../../languageFlags';
 import { needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
 import { partAt } from '../engine/partAt';
-import { LANGUAGE_DEADLINE_MS, verdictOf } from '../language';
+import { blockedBy, checkBoth, defaultGate, isOffensive } from '../gate';
+import type { Checked } from '../gate';
+import type { TextGate } from '../ai/textGate';
+import { LANGUAGE_DEADLINE_MS } from '../language';
 import type { LanguageCheck } from '../language';
+import { teacherChecks } from '../proposals/teacherCheck';
 import { rawNeedRef } from '../rawNeeds/rawNeedStore';
 import { needsSourceOf } from '../seams/resolve';
 
@@ -46,11 +52,56 @@ function checkTimeOf(game: ClassNeedsGame, now: number): number | null {
 	return left > 0 ? left : null;
 }
 
+/** The seat is read again with the write: a return during the language check leaves no orphan. */
+async function keepNeed(
+	firestore: Firestore,
+	sentence: { mainId: string; uid: string; text: string; sentAt: number },
+	isUnchecked: boolean,
+): Promise<void> {
+	const { mainId, uid, sentAt } = sentence;
+	await firestore.runTransaction(async (tx) => {
+		const snap = await tx.get(subscriptionRef(firestore, mainId, uid));
+		const sub = snap.data() as StatementSubscription | undefined;
+		if (!sub || !isActiveStudent(sub)) {
+			throw new ClassroomError('permission-denied', 'Join the lesson first');
+		}
+		const need: Omit<ClassRawNeed, 'uncheckedAt'> = { ...sentence, tableId: sub.tableId ?? '' };
+		// Merged: a sentence rewritten after the mix stays with the class need it joined.
+		tx.set(
+			rawNeedRef(firestore, mainId, uid),
+			{ ...need, uncheckedAt: isUnchecked ? sentAt : FieldValue.delete() },
+			{ merge: true },
+		);
+	});
+}
+
+/**
+ * A solution, or words without a need: the student is told what it is and gets a need to start
+ * from. Only while the class writes: a draft sent at the end has nobody left to answer.
+ */
+function adviceOf(
+	game: ClassNeedsGame,
+	{ gate: { state, suggestion } }: Checked,
+	advised: unknown,
+): ClassNeedsResponse | null {
+	if (state !== NOT_A_NEED.solution && state !== NOT_A_NEED.unclear) return null;
+	if (typeof advised === 'number' && advised >= NEED_ADVICE_MAX) return null;
+	if (partAt(game).step.type !== 'needsInput') return null;
+
+	return {
+		ok: false,
+		reason: NEEDS_REFUSAL.notANeed,
+		kind: state,
+		...(suggestion ? { suggestion } : {}),
+	};
+}
+
 export async function sendNeed(
 	firestore: Firestore,
 	{ mainId, uid, now }: { mainId: string; uid: string; now: () => number },
-	rawText: unknown,
+	{ text: rawText, advised }: { text: unknown; advised?: unknown },
 	check: LanguageCheck = checkLanguage,
+	gate: TextGate = defaultGate,
 ): Promise<ClassNeedsResponse> {
 	const text = checkRawNeedText(rawText);
 	if (!text.ok) {
@@ -65,16 +116,20 @@ export async function sendNeed(
 	const game = gameSnap.data() as ClassNeedsGame | undefined;
 	const sub = subSnap.data() as StatementSubscription | undefined;
 	if (!game) throw new ClassroomError('not-found', 'Game not found');
-	if (sub?.role !== Role.member) {
+	if (!sub || !isActiveStudent(sub)) {
 		throw new ClassroomError('permission-denied', 'Join the lesson first');
 	}
 	if (!isLive(game)) return { ok: false, reason: NEEDS_REFUSAL.notLive };
 	const checkMs = checkTimeOf(game, now());
 	if (checkMs === null) return { ok: false, reason: NEEDS_REFUSAL.notNow };
 
-	const verdict = await verdictOf(check, text.text, checkMs);
+	const checked = await checkBoth(
+		{ language: check, gate: teacherChecks(game) ? gate : undefined },
+		{ kind: 'need', question: game.question, text: text.text },
+		checkMs,
+	);
 	const sentAt = now();
-	if (verdict === 'offensive') {
+	if (isOffensive(checked)) {
 		await writeLanguageFlag(firestore, {
 			mainId,
 			uid,
@@ -83,21 +138,11 @@ export async function sendNeed(
 			maxLength: NEEDS_RAW_NEED_MAX_CHARS,
 			now: sentAt,
 		});
-
-		return { ok: false, reason: NEEDS_REFUSAL.language };
 	}
-	const need: Omit<ClassRawNeed, 'uncheckedAt'> = {
-		mainId,
-		uid,
-		tableId: sub.tableId ?? '',
-		text: text.text,
-		sentAt,
-	};
-	// Merged: a sentence rewritten after the mix stays with the class need it joined.
-	await rawNeedRef(firestore, mainId, uid).set(
-		{ ...need, uncheckedAt: verdict === 'unchecked' ? sentAt : FieldValue.delete() },
-		{ merge: true },
-	);
+	const refused = blockedBy(checked) ?? adviceOf(game, checked, advised);
+	if (refused) return refused;
+	const isUnchecked = checked.language === 'unchecked';
+	await keepNeed(firestore, { mainId, uid, text: text.text, sentAt }, isUnchecked);
 
 	return { ok: true, seq: game.seq };
 }

@@ -29,7 +29,11 @@ vi.mock('../../store', () => ({
 	getMainStatement: () => fb.main,
 	getCustomDisplayName: () => 'Dana',
 }));
-vi.mock('../../user', () => ({ getUserState: () => ({ user: { uid: 'u1', isAnonymous: true } }) }));
+vi.mock('../../user', () => {
+	const user = { uid: 'u1', isAnonymous: true };
+
+	return { getUserState: () => ({ user }), ensureUser: () => Promise.resolve(user) };
+});
 vi.mock('../../sentry', () => ({ captureException: vi.fn() }));
 vi.mock('../sideLock', () => ({ isSideLocked: () => Promise.resolve(fb.locked) }));
 

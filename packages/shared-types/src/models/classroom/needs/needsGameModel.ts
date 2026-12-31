@@ -19,14 +19,20 @@ export const CLASS_GROUP_PROPOSALS_COLLECTION = 'classGroupProposals';
 export const CLASS_COMPARISONS_COLLECTION = 'classComparisons';
 export const CLASS_PROPOSAL_CHECKS_COLLECTION = 'classProposalChecks';
 export const CLASS_OWN_QUESTIONS_COLLECTION = 'classOwnQuestions';
+export const CLASS_PROPOSAL_RATINGS_COLLECTION = 'classProposalRatings';
+/** A phone that left the game (needsDocs.ts, ClassAwayMark). Admins only read it. */
+export const CLASS_AWAY_MARKS_COLLECTION = 'classAwayMarks';
 /** Server-only companion of a game doc: `classNeedsGames/{mainId}/server/finals`. No client read at all. */
 export const CLASS_NEEDS_SERVER_SUBCOLLECTION = 'server';
 export const CLASS_NEEDS_FINALS_DOC = 'finals';
+/** Games that rate: which text is behind each key, and how often each was rated. Server only. */
+export const CLASS_NEEDS_RATING_POOL_DOC = 'ratingPool';
+export const CLASS_NEEDS_RATING_COUNTS_DOC = 'ratingCounts';
 
 /** After the writing ends, needs that phones send by themselves are still taken for this long. */
 export const LATE_NEEDS_MS = 5_000;
 
-/** Every collection the needs game adds (seven): permanent delete must learn them all (lessonFootprint). */
+/** Every collection the needs game adds (nine): permanent delete must learn them all (lessonFootprint). */
 export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_NEEDS_GAMES_COLLECTION,
 	CLASS_RAW_NEEDS_COLLECTION,
@@ -35,9 +41,11 @@ export const NEEDS_GAME_COLLECTIONS = [
 	CLASS_COMPARISONS_COLLECTION,
 	CLASS_PROPOSAL_CHECKS_COLLECTION,
 	CLASS_OWN_QUESTIONS_COLLECTION,
+	CLASS_PROPOSAL_RATINGS_COLLECTION,
+	CLASS_AWAY_MARKS_COLLECTION,
 ] as const;
 
-/** `${mainId}--${uid}`: raw need, choice and comparison of one student. */
+/** `${mainId}--${uid}`: raw need, choice, comparison, ratings and away mark of one student. */
 export function needsStudentDocId(mainId: string, uid: string): string {
 	return `${mainId}--${uid}`;
 }
@@ -64,7 +72,13 @@ export const MIX_STATUS = {
 /** Mirror of lessonPlan.status. */
 export const NEEDS_GAME_STATUS = { live: 'live', paused: 'paused', ended: 'ended' } as const;
 /** How the results were reached. */
-export const RESULTS_BASIS = { comparison: 'comparison', none: 'none' } as const;
+export const RESULTS_BASIS = {
+	/** Games that compare: the students' placements, or nothing when nobody placed. */
+	comparison: 'comparison',
+	none: 'none',
+	/** Games that rate: the consensus score of the faces. `results.consensus` holds it. */
+	consensus: 'consensus',
+} as const;
 
 /** How many group names the locale files hold, in one order in every language. */
 export const GROUP_NAME_COUNT = 24;
@@ -107,6 +121,40 @@ export const NeedsResultOrderSchema = object({
 	cover: number(),
 });
 
+/** One proposal as the rating left it. */
+export const NeedsConsensusProposalSchema = object({
+	tableId: string(),
+	/** False: not enough ratings, so no score. */
+	ranked: boolean(),
+	/** The consensus score, -1..1. */
+	score: optional(number()),
+	/** Students who rated it, of the N who could. Shown next to every score. */
+	n: number(),
+	N: number(),
+	/** How many gave each face, from -1 to 1. */
+	faces: array(number()),
+	/** The text that was rated, so no screen shows one sent since. Absent in older games. */
+	body: optional(ProposalBodySchema),
+});
+
+/** Results of a game that rates (basis 'consensus'). No places: winner, leading proposals, or no agreement. */
+export const NeedsConsensusSchema = object({
+	/** 'winner' | 'leading' | 'none' | 'unranked'. */
+	outcome: string(),
+	/** Two or more when the first is not clearly ahead; else empty. */
+	leadingIds: array(string()),
+	/** Ranked by score, highest first; then those without enough ratings. */
+	proposals: array(NeedsConsensusProposalSchema),
+	/** Ratings a proposal needed to be ranked. */
+	minRatings: number(),
+	/** Students in the game when the results were counted. */
+	students: number(),
+});
+export type NeedsConsensus = InferOutput<typeof NeedsConsensusSchema>;
+
+/** `podium.from` before any place is open: under the third. */
+export const PODIUM_CLOSED = 4;
+
 export const NeedsResultsSchema = object({
 	basis: string(),
 	order: array(NeedsResultOrderSchema),
@@ -130,6 +178,12 @@ export const NeedsResultsSchema = object({
 	champions: record(string(), array(string())),
 	goal: object({ share: number(), best: number(), reached: boolean() }),
 	talkNeedId: optional(string()),
+	/**
+	 * Present when basis is 'consensus'. Then `order` holds the ranked proposals (place = position,
+	 * cover 0), `winnerIds` the one clear winner or nothing, `winners` the texts of the winning or
+	 * leading proposals, `champions` nothing, and `goal` reads the score: share = the goal score.
+	 */
+	consensus: optional(NeedsConsensusSchema),
 	computedAt: number(),
 	needsVersion: number(),
 });
@@ -150,6 +204,10 @@ export const ClassNeedsGameSchema = object({
 	clock: GameClockSchema,
 	/** When the class entered this part (ms). Stopping the clock never shifts it, unlike `clock.partStartedAt`. */
 	enteredAt: optional(number()),
+	/** New on every entry to a step and kept across its parts. A group's pace belongs to one. */
+	stepEnteredAt: optional(number()),
+	/** Total time (ms) the clock stood; game time is `effectiveNow - stoppedMs` (pace.ts). */
+	stoppedMs: optional(number()),
 	/** The lesson's pause or end stopped the clock, not the teacher's button: resuming runs it again. */
 	clockHeld: optional(boolean()),
 	/** Present while, and after, the server works for this position; absent when it owes nothing. */
@@ -167,6 +225,12 @@ export const ClassNeedsGameSchema = object({
 	groupsWrote: optional(boolean()),
 	/** Present only while the class is at Results. */
 	results: optional(NeedsResultsSchema),
+	/**
+	 * Games that rate: the teacher opens the podium place by place, the last place first. The
+	 * places from `from` down are open; `at` is when the last one opened. A place and not a count,
+	 * so a proposal hidden meanwhile opens nothing. Absent (older games): every place is shown.
+	 */
+	podium: optional(object({ from: number(), at: number() })),
 	startedAt: number(),
 	updatedAt: number(),
 });

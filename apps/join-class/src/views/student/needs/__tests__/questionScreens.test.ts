@@ -32,7 +32,7 @@ vi.mock('@/lib/needs/api', () => ({ classNeedsStudent, classNeedsTeacher: vi.fn(
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { gameAt, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
+import { clockTurns, gameAt, questionsGameAt } from '@/lib/needs/__tests__/gameFixture';
 import { needsStore } from '@/lib/needs/gameListeners';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
@@ -56,7 +56,7 @@ describe('a group chooses its question and talks about it', () => {
 	const show = (game: ClassNeedsGame): void => {
 		const now = Date.now();
 		const clock = { ...game.clock, partStartedAt: now, endsAt: now + game.clock.plannedMs };
-		needsStore.game = { ...game, groups, enteredAt: now, clock };
+		needsStore.game = { ...clockTurns(game), groups, enteredAt: now, clock };
 		mounted.redraw();
 	};
 	const groupHas = (rounds: Record<string, GroupChoice>, memberUids = ['me', 'dana']): void => {
@@ -223,7 +223,7 @@ describe('a group chooses its question and talks about it', () => {
 	});
 
 	it('leaves the rounds of the other steps as they were', () => {
-		show(gameAt(4));
+		show(gameAt(4, 1));
 		expect(find('group-question')).toBeNull();
 		expect(text()).toContain(t('needs.round.talk_prompt'));
 	});

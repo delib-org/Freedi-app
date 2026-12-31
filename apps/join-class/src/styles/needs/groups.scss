@@ -221,6 +221,51 @@
 		overflow-wrap: anywhere;
 	}
 
+	// The group's proposal in a game that rates: its state and numbers, never the text.
+	&__proposal {
+		display: grid;
+		gap: 8px;
+		inline-size: 100%;
+
+		p {
+			margin: 0;
+			color: inherit;
+		}
+	}
+
+	&__state {
+		font-size: 20px;
+	}
+
+	&__label {
+		font-size: 17px;
+		font-weight: 600;
+	}
+
+	&__marks {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 18px;
+		line-height: 1.35;
+
+		li {
+			display: flex;
+			align-items: baseline;
+			gap: 10px;
+			overflow-wrap: anywhere;
+		}
+
+		strong {
+			flex: none;
+			min-inline-size: 1.5em;
+			font-variant-numeric: tabular-nums;
+			text-align: center;
+		}
+	}
+
 	&__members {
 		display: grid;
 		gap: 10px;

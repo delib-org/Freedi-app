@@ -86,15 +86,53 @@ export async function ensureUser(): Promise<User> {
 		return auth.currentUser;
 	}
 
-	const credential = await signInAnonymously(auth);
+	const user = await becomeStudent();
 	markEntryStage('signedIn');
 
-	return credential.user;
+	return user;
 }
+
+let studentOnTheWay: Promise<User> | null = null;
+
+/** A new anonymous student. Whoever asks while one is being made gets the same one. */
+function becomeStudent(): Promise<User> {
+	studentOnTheWay ??= signInAnonymously(auth)
+		.then(({ user }) => user)
+		.finally(() => {
+			studentOnTheWay = null;
+		});
+
+	return studentOnTheWay;
+}
+
+/** Pause before a phone that lost its student, and has no network, tries again. */
+export const SIGN_IN_AGAIN_MS = 5_000;
+
+/** The student this phone lost, until another one takes its place. */
+let lostUid: string | null = null;
+
+/** The browser dropped the student and nobody signed out: without one, nothing they do is saved. */
+async function signInAgain(): Promise<void> {
+	if (!lostUid || auth.currentUser) return;
+	try {
+		await becomeStudent();
+	} catch (error) {
+		console.info('[user] could not sign in again yet:', error);
+		setTimeout(() => void signInAgain(), SIGN_IN_AGAIN_MS);
+	}
+}
+
+/** True while `signOut` runs: the account goes because somebody asked for it. */
+let signingOut = false;
 
 export async function signOut(): Promise<void> {
 	notifyAll(beforeSignOutListeners, 'before-sign-out');
-	await fbSignOut(auth);
+	signingOut = true;
+	try {
+		await fbSignOut(auth);
+	} finally {
+		signingOut = false;
+	}
 	state.user = null;
 	state.tier = 0;
 	m.redraw();
@@ -149,7 +187,8 @@ export function initAuth(): void {
 	let authStateSettled = false;
 
 	onAuthStateChanged(auth, (user: User | null) => {
-		const previousUid = state.user?.uid;
+		const previous = state.user;
+		const previousUid = previous?.uid ?? lostUid;
 		state.user = user;
 		state.loading = false;
 
@@ -164,11 +203,17 @@ export function initAuth(): void {
 			_resolveAuthReady();
 		}
 
-		if (previousUid && user?.uid !== previousUid) {
+		if (previous && user?.uid !== previous.uid) {
 			notifyAll(beforeSignOutListeners, 'before-sign-out');
 		}
 		if (previousUid && user && user.uid !== previousUid) {
 			notifyAll(userReplacedListeners, 'user-replaced');
+		}
+		if (user) lostUid = null;
+		else if (previous?.isAnonymous && !signingOut) {
+			lostUid = previous.uid;
+			console.info('[user] the student was signed out by the browser: signing in again');
+			void signInAgain();
 		}
 
 		m.redraw();

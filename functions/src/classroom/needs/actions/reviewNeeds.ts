@@ -21,6 +21,7 @@ import { comparableText } from '../ai/studentText';
 import { changeGame, needsGameRef } from '../engine/gameRef';
 import { isLive } from '../engine/live';
 import { needTextOf } from '../rawNeeds/needText';
+import { withoutRetired } from '../../studentName';
 import { rawNeedRefById, rawNeedsQuery } from '../rawNeeds/rawNeedStore';
 import { LANGUAGE_DEADLINE_MS, verdictOf } from '../language';
 import type { LanguageCheck } from '../language';
@@ -101,9 +102,14 @@ export async function splitNeed(
 		]);
 		const refusal = whyNotNow(game);
 		if (refusal) return { ok: false, reason: refusal };
-		const mixed = rawSnap.docs
-			.map((doc) => ({ id: doc.id, need: doc.data() as ClassRawNeed }))
-			.filter(({ need }) => need.needsVersion === game.needsVersion);
+		const written = rawSnap.docs.map((doc) => {
+			const need = doc.data() as ClassRawNeed;
+
+			return { id: doc.id, uid: need.uid, need };
+		});
+		const mixed = (await withoutRetired(firestore, mainId, written)).filter(
+			({ need }) => need.needsVersion === game.needsVersion,
+		);
 		const chosen = mixed.find(({ id }) => id === rawNeedId);
 		if (!chosen) throw noSuchNeed();
 		const from = chosen.need.classNeedId;

@@ -1,6 +1,6 @@
 import m from 'mithril';
 import { NEEDS_REFUSAL, flattenWhitespace } from '@freedi/shared-types';
-import type { ClassNeedsResponse } from '@freedi/shared-types';
+import type { ClassNeedsRefused, ClassNeedsResponse } from '@freedi/shared-types';
 import { captureException } from '../sentry';
 
 /**
@@ -10,10 +10,13 @@ import { captureException } from '../sentry';
 
 const RETRY_MS = 3_000;
 
-export type SendStatus = 'idle' | 'sending' | 'retrying' | 'refused' | 'failed';
+/** `advised`: the text is not a need yet, and the student was told why. */
+export type SendStatus = 'idle' | 'sending' | 'retrying' | 'refused' | 'advised' | 'failed';
 
 export interface TextSender {
 	status: SendStatus;
+	/** Why the text on screen was refused or advised: the words to mark, or a need to start from. */
+	refusal: ClassNeedsRefused | null;
 	/** What the server took from this screen; the saved doc says the same a moment later. */
 	sent: string | null;
 	send: () => Promise<void>;
@@ -40,10 +43,16 @@ function mayPass(error: unknown): boolean {
 	return typeof code !== 'string' || PASSING_ERRORS.includes(code.replace('functions/', ''));
 }
 
+/** The AI kept it out: bad language or a joke. */
+export const isBlocked = (answer: ClassNeedsResponse): boolean =>
+	!answer.ok && (answer.reason === NEEDS_REFUSAL.language || answer.reason === NEEDS_REFUSAL.joke);
+
 function statusOf(answer: ClassNeedsResponse): SendStatus {
 	if (answer.ok) return 'idle';
 
-	return answer.reason === NEEDS_REFUSAL.language ? 'refused' : 'failed';
+	if (answer.reason === NEEDS_REFUSAL.notANeed) return 'advised';
+
+	return isBlocked(answer) ? 'refused' : 'failed';
 }
 
 export function createTextSender(deps: TextSenderDeps): TextSender {
@@ -53,6 +62,7 @@ export function createTextSender(deps: TextSenderDeps): TextSender {
 
 	const sender: TextSender = {
 		status: 'idle',
+		refusal: null,
 		sent: null,
 		async send() {
 			clearTimeout(timer);
@@ -60,11 +70,14 @@ export function createTextSender(deps: TextSenderDeps): TextSender {
 			const retried = sender.status === 'retrying';
 			if (!retried) sender.status = 'sending';
 			try {
-				const status = statusOf(await deps.send(text));
+				const answer = await deps.send(text);
+				const status = statusOf(answer);
 				if (closed) return;
 				if (status === 'idle') sender.sent = flattenWhitespace(text);
 				// An answer about words that were changed meanwhile says nothing about the new ones.
-				sender.status = textOf() === text ? status : 'idle';
+				const isSame = textOf() === text;
+				sender.status = isSame ? status : 'idle';
+				sender.refusal = isSame && !answer.ok ? answer : null;
 			} catch (error) {
 				if (closed) return;
 				if (!retried) captureException(error, { operation, mainId });
@@ -75,6 +88,7 @@ export function createTextSender(deps: TextSenderDeps): TextSender {
 		},
 		changed() {
 			clearTimeout(timer);
+			sender.refusal = null;
 			if (sender.status !== 'sending') sender.status = 'idle';
 		},
 		close() {

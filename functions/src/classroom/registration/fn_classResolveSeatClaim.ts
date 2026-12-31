@@ -1,6 +1,6 @@
 import { onCall, CallableRequest } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
-import { CLASS_SEAT_CLAIMS_COLLECTION, functionConfig } from '@freedi/shared-types';
+import { CLASS_SEAT_CLAIMS_COLLECTION, NEEDS_REFUSAL, functionConfig } from '@freedi/shared-types';
 import type {
 	ClassResolveSeatClaimRequest,
 	ClassResolveSeatClaimResponse,
@@ -9,6 +9,7 @@ import type {
 import { db } from '../../db';
 import { assertWorkspaceAdmin, requireId, requireUid } from '../classroomAccess';
 import { ClassroomError, toHttpsError } from '../classroomErrors';
+import { returnStudent } from '../needs/actions/returnStudent';
 import { arriveOnRegistration } from './arrival';
 import { loadConnectedLesson, registrationSeatByIdQuery } from './registrationAccess';
 import type { RegistrationSeatDoc } from './registrationAccess';
@@ -47,6 +48,9 @@ export async function resolveSeatClaim(
 
 		return { status: 'denied' };
 	}
+	if (claim.seatId === '') {
+		return approveReturn(firestore, claim, req, now);
+	}
 
 	const connected = await loadConnectedLesson(firestore, mainId);
 	const ledgers = await registrationSeatByIdQuery(firestore, mainId, claim.seatId).limit(1).get();
@@ -64,6 +68,41 @@ export async function resolveSeatClaim(
 
 	return { status: 'approved' };
 }
+
+/**
+ * A needs game's request to return: the requester takes the place of the student the teacher was
+ * shown, and only while the request still asks for the name she saw
+ * (needs/actions/returnStudent.ts). Nothing is guessed here.
+ */
+async function approveReturn(
+	firestore: Firestore,
+	claim: ClassSeatClaim,
+	{ heldUid, claimName }: ClassResolveSeatClaimRequest,
+	now: number,
+): Promise<ClassResolveSeatClaimResponse> {
+	const { mainId, requesterUid: fromUid } = claim;
+	if (!heldUid || !claimName) throw noMatch();
+	const refusal = await returnStudent(firestore, {
+		mainId,
+		fromUid,
+		heldUid: requireId(heldUid, 'heldUid'),
+		claimName,
+		now,
+		answersClaim: true,
+	});
+	if (refusal === NEEDS_REFUSAL.notNow) {
+		throw new ClassroomError('failed-precondition', 'The class is being worked on', 'not-now');
+	}
+	if (refusal === NEEDS_REFUSAL.notLive) {
+		throw new ClassroomError('failed-precondition', 'The game has ended', 'not-live');
+	}
+	if (refusal) throw noMatch();
+
+	return { status: 'approved' };
+}
+
+const noMatch = (): ClassroomError =>
+	new ClassroomError('failed-precondition', 'Nobody to return to', 'no-match');
 
 /** Other devices that asked for the same seat: the seat is settled, their requests are not. */
 async function denyRivals(

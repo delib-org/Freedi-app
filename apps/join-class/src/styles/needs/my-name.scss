@@ -1,0 +1,74 @@
+// =============================================================================
+// Needs game — the name on the phone's badge, and the card that fixes it.
+// =============================================================================
+
+button.my-name {
+	min-block-size: 32px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-family: inherit;
+	text-align: start;
+	text-decoration: underline dotted;
+	text-underline-offset: 4px;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 3px solid var(--ink);
+		outline-offset: 2px;
+	}
+}
+
+.my-name {
+	&__card {
+		box-sizing: border-box;
+		inline-size: min(420px, calc(100vw - 32px));
+		margin: auto;
+		padding: 0;
+		border: 2px solid var(--paper-line);
+		border-radius: 20px;
+		background: var(--paper);
+		color: var(--ink);
+
+		&::backdrop {
+			background: rgb(0 0 0 / 0.55);
+		}
+	}
+
+	&__form {
+		display: grid;
+		gap: var(--space-md);
+		padding: 24px;
+	}
+
+	&__title {
+		margin: 0;
+		color: inherit;
+		font-size: var(--font-size-lg);
+		font-weight: 700;
+	}
+
+	&__input {
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: 48px;
+		padding: 8px 12px;
+		border: 2px solid var(--paper-line);
+		border-radius: 10px;
+		background: var(--paper);
+		color: var(--ink);
+		font: inherit;
+	}
+
+	&__error {
+		margin: 0;
+		font-weight: 700;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+}

@@ -71,6 +71,7 @@ const planning: Record<string, string> = {
 	'plan.steps.name.needsPick': 'Elegir necesidades',
 	'plan.steps.name.groupProposal': 'La propuesta del grupo',
 	'plan.steps.name.compare': 'Comparación',
+	'plan.steps.name.rate': 'Valoración',
 	'plan.steps.name.results': 'Resultados',
 	'plan.finish': 'Guardar y terminar',
 	'teacher.row.results': 'A los resultados',

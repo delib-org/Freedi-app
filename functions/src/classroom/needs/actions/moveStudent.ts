@@ -1,19 +1,57 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { NEEDS_GAME_STATUS, NEEDS_REFUSAL, Role, opensGroups } from '@freedi/shared-types';
-import type { ClassNeedsResponse, ClassTable, StatementSubscription } from '@freedi/shared-types';
+import {
+	NEEDS_GAME_STATUS,
+	NEEDS_REFUSAL,
+	Role,
+	opensGroups,
+	paceAfterSeating,
+} from '@freedi/shared-types';
+import type {
+	ClassNeedsGame,
+	ClassNeedsResponse,
+	ClassTable,
+	StatementSubscription,
+} from '@freedi/shared-types';
 import { subscriptionRef } from '../../classroomAccess';
 import { ClassroomError } from '../../classroomErrors';
 import { removeMember } from '../../tableMembership';
 import { dealToNewcomer } from '../compare/deal';
+import { seatAtRating } from '../rating/newSeat';
 import { seatAt } from '../seats/seatPlan';
 import { readSeats, writeSeats } from '../seats/seatStore';
 
-/** Off the table, with the pen freed. The needs game has no presses that could move the table on. */
+/** Out of the turns too: a speaker who leaves frees the floor. */
+function paceWithout(pace: NonNullable<ClassTable['pace']>, uid: string): ClassTable['pace'] {
+	const next = { ...pace, spokenUids: pace.spokenUids.filter((other) => other !== uid) };
+	if (next.speakerUid === uid) delete next.speakerUid;
+
+	return next;
+}
+
+/** Off the table, with the pen and the floor freed. The needs game has no presses that could move the table on. */
 export function without(table: ClassTable, uid: string, now: number): ClassTable {
 	const seatedAt = { ...table.seatedAt };
 	delete seatedAt[uid];
+	const next: ClassTable = { ...removeMember(table, uid, now, null, true), seatedAt };
+	if (table.pace) next.pace = paceWithout(table.pace, uid);
 
-	return { ...removeMember(table, uid, now, null, true), seatedAt };
+	return next;
+}
+
+/**
+ * `next` is `before` with one more student: a group that already writes is not pulled back to
+ * its round by a newcomer.
+ */
+export function keepingPace(
+	game: ClassNeedsGame,
+	before: ClassTable,
+	next: ClassTable,
+	uid: string,
+	now: number,
+): ClassTable {
+	const pace = paceAfterSeating(game, before, uid, now);
+
+	return pace ? { ...next, pace } : next;
 }
 
 /**
@@ -41,7 +79,7 @@ export async function moveStudent(
 		if (!target) throw new ClassroomError('not-found', 'This group does not exist');
 		if (!target.memberUids.includes(uid)) {
 			const next = tables.map((table) => {
-				if (table === target) return seatAt(table, uid, now);
+				if (table === target) return keepingPace(game, table, seatAt(table, uid, now), uid, now);
 
 				return table.memberUids.includes(uid) ? without(table, uid, now) : table;
 			});
@@ -56,7 +94,10 @@ export async function moveStudent(
 		return { ok: true, seq: game.seq };
 	});
 	// Also when they were seated before: the deal may be what failed.
-	if (response.ok) await dealToNewcomer(firestore, mainId, uid, now);
+	if (response.ok) {
+		await dealToNewcomer(firestore, mainId, uid, now);
+		await seatAtRating(firestore, mainId, uid, now);
+	}
 
 	return response;
 }

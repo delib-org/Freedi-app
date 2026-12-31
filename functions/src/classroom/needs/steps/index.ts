@@ -5,6 +5,7 @@ import { groupProposal } from './groupProposal';
 import { guiding } from './guiding';
 import { needsInput } from './needsInput';
 import { needsPick } from './needsPick';
+import { rate } from './rate';
 import { results } from './results';
 import { seating } from './seating';
 import type { StepHandler } from './stepHandler';
@@ -23,6 +24,7 @@ export const STEP_HANDLERS: Record<GameStepType, StepHandler> = {
 	needsPick,
 	groupProposal,
 	compare,
+	rate,
 	results,
 };
 

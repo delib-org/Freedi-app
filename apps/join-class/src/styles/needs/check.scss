@@ -1,0 +1,237 @@
+// =============================================================================
+// The teacher's check: her private list, the stage while the class waits, and the
+// phones that wait. A state is told by its sign, its words and its border style.
+// =============================================================================
+
+.needs-check-stage,
+.needs-check-new {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+}
+
+.needs-check-stage {
+	flex-direction: column;
+	align-items: stretch;
+	inline-size: 100%;
+
+	> .needs-big {
+		text-align: center;
+	}
+}
+
+.needs-check-list--board {
+	align-content: start;
+	text-align: start;
+}
+
+.needs-check-list--board .needs-check-list__item {
+	align-content: start;
+}
+
+.needs-check-list--board .needs-check-list__items {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+
+.needs-check-list--board .needs-check-list__text {
+	font-size: 26px;
+}
+
+.needs-check-list__covered {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	margin: 0;
+	font-size: 20px;
+}
+
+.needs-check-new__read {
+	flex: 1 1 100%;
+
+	> summary {
+		min-block-size: 44px;
+		font-size: 20px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+}
+
+// Who is not in the game now.
+.needs-away {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+	margin-inline: 24px;
+	margin-block-end: 8px;
+	padding: 10px 18px;
+	border: 3px solid currentColor;
+	border-radius: 16px;
+	font-size: 24px;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&__names {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		margin: 0;
+		padding: 0;
+		font-weight: 700;
+		list-style: none;
+	}
+}
+
+// She has been asked for a minute: the bar's button breathes, on her screen only.
+.needs-game:has([data-attention='true']) .needs-bar__primary:not(:disabled) {
+	outline: 3px solid currentColor;
+	outline-offset: 2px;
+	animation: needs-attention 2.4s ease-in-out infinite;
+}
+
+@keyframes needs-attention {
+	50% {
+		outline-offset: 7px;
+	}
+}
+
+.needs-check-phone,
+.needs-phone-qr {
+	display: flex;
+	justify-content: center;
+}
+
+.needs-phone-qr svg {
+	inline-size: min(280px, 70vw);
+	block-size: auto;
+}
+
+// On a light card a light button needs a line around it.
+.needs-check__button {
+	min-block-size: 44px;
+	box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.needs-check-list {
+	&__header,
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	&__actions {
+		justify-content: flex-start;
+	}
+
+	&__items {
+		display: grid;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__item {
+		display: grid;
+		gap: 8px;
+		padding-block: 8px;
+		padding-inline: 12px;
+		border-inline-start: 4px solid currentColor;
+
+		&[data-state='look'] {
+			border-inline-start: 10px double currentColor;
+		}
+
+		&[data-state='unchecked'],
+		&[data-state='notYet'] {
+			border-inline-start-style: dashed;
+		}
+
+		&[data-state='returned'],
+		&[data-state='hidden'] {
+			border-inline-start-style: dotted;
+		}
+	}
+
+	&__state,
+	&__text,
+	&__group,
+	&__changed {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__state,
+	&__changed {
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	&__sign {
+		display: inline-block;
+		margin-inline-end: 6px;
+	}
+
+	&__text {
+		font-size: 20px;
+		font-weight: 600;
+	}
+
+	&__group {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		font-size: 16px;
+	}
+}
+
+.needs-approach {
+	&__rows {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 8px;
+	}
+}
+
+.needs-check-own {
+	display: grid;
+	gap: 6px;
+	margin-block-end: 16px;
+	padding-block: 12px;
+	padding-inline: 16px;
+	border: 2px solid currentColor;
+	border-radius: 12px;
+
+	&__title {
+		margin: 0;
+		font-size: 16px;
+	}
+
+	&__text {
+		margin: 0;
+		font-size: 20px;
+		overflow-wrap: anywhere;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.needs-game:has([data-attention='true']) .needs-bar__primary:not(:disabled) {
+		animation: none;
+	}
+}

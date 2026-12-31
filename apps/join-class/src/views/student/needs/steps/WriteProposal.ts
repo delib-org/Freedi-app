@@ -1,11 +1,14 @@
 import m from 'mithril';
 import {
+	ENTRY_BY,
 	NEEDS_PART,
 	NEEDS_PROPOSAL_MAX_CHARS,
 	countWords,
 	flattenWhitespace,
+	isReturned,
 	penLeftMs,
 	remaining,
+	usesRating,
 } from '@freedi/shared-types';
 import type {
 	ClassGroupProposal,
@@ -19,8 +22,8 @@ import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { createCheckWait } from '@/lib/needs/checkWait';
 import type { CheckWait } from '@/lib/needs/checkWait';
-import { needsStore } from '@/lib/needs/gameListeners';
 import { partAt } from '@/lib/needs/gameState';
+import { myGroupGame } from '@/lib/needs/groupPace';
 import { digitsOf } from '@/lib/needs/clockView';
 import { groupName, membersOf } from '@/lib/needs/groups';
 import { createLatestSaver } from '@/lib/needs/latestSaver';
@@ -36,19 +39,36 @@ import {
 	sendProposal,
 } from '@/lib/needs/proposalStore';
 import type { GroupKey } from '@/lib/needs/proposalStore';
-import { checkView, isSameText, maxWordsOf, penOf, savedText } from '@/lib/needs/proposalView';
+import {
+	LATEST_TEXT_MS,
+	leftTooLong,
+	noteKeys,
+	proposalNotes,
+	sentNewText,
+} from '@/lib/needs/proposalNotes';
+import {
+	checkView,
+	isSameText,
+	maxWordsOf,
+	penOf,
+	savedText,
+	sentText,
+} from '@/lib/needs/proposalView';
 import type { Pen } from '@/lib/needs/proposalView';
 import { createTextSender } from '@/lib/needs/textSender';
 import type { TextSender } from '@/lib/needs/textSender';
 import { canUndo, noteEdit, undo, undoLogOf } from '@/lib/needs/undoHistory';
 import type { UndoLog } from '@/lib/needs/undoHistory';
 import { captureException } from '@/lib/sentry';
+import { newVersionWaits } from '@/lib/needs/teacherCheck';
 import { getUserState } from '@/lib/user';
 import { watchTableRoster } from '../../c2/rosterWatch';
 import type { TableRosterWatch } from '../../c2/rosterWatch';
 import { NeedsFrame } from '../NeedsFrame';
-import { partMarker } from '../partMarker';
+import { improveLead, proposalNoteLines } from '../improveParts';
+import { RATE_IMPROVE_RATE, partMarker } from '../partMarker';
 import { proposalBox, proposalCheck } from '../proposalParts';
+import { refusedText } from '../refusedText';
 import type { NeedsStepAttrs } from '../stepScreen';
 
 /**
@@ -56,6 +76,9 @@ import type { NeedsStepAttrs } from '../stepScreen';
  * others read it as it is written. After the time the teacher set, the pen moves to the next one
  * by itself. Anyone checks the text as often as they like, it is sent by a button, and open to
  * improve until the time ends. A draft that was never sent is taken by the server.
+ *
+ * In a game that rates the same screen is the improve part of step 8 (S8i): the group reads what
+ * the class misses in its text and may rewrite it. There the latest text counts when time ends.
  */
 
 const SAVE_PAUSE_MS = 1_000;
@@ -69,6 +92,8 @@ const MS_PER_SECOND = 1_000;
 
 export interface WriteProposalAttrs extends NeedsStepAttrs {
 	table: ClassTable;
+	/** The improve part of the rating step, not the writing of step 7. */
+	improves?: boolean;
 }
 
 /** What the holder of the pen made of the saved text. */
@@ -110,14 +135,23 @@ const textOf = (state: WriteState): string => state.draft?.text ?? savedText(sta
 const logOf = (state: WriteState): UndoLog =>
 	state.draft?.log ?? undoLogOf(state.proposal.value?.history);
 
-const leftOf = (game: ClassNeedsGame): number => remaining(game.clock, serverNow());
+const leftOf = (game: ClassNeedsGame): number =>
+	isUntimed(game) ? Infinity : remaining(game.clock, serverNow());
 
 /** What the holder of the pen has left, or null without a limit. */
 const penLeft = (game: ClassNeedsGame, table: ClassTable): number | null =>
-	penLeftMs(table, game.plan.rules, game.clock, serverNow());
+	isUntimed(game) ? null : penLeftMs(table, game, serverNow());
 
-const isWriting = (): boolean =>
-	needsStore.game !== null && partAt(needsStore.game)?.key === NEEDS_PART.write;
+const WRITING_PARTS: readonly string[] = ['write', 'improve', 'teacherRead'];
+/** The teacher sent the proposal back and the class waits: no time runs. */
+const isUntimed = (game: ClassNeedsGame): boolean => partAt(game)?.key === NEEDS_PART.teacherRead;
+
+/** By the group's part: in an 'ownPace' game a group writes before the class does. */
+function isWriting(): boolean {
+	const game = myGroupGame();
+
+	return game !== null && WRITING_PARTS.includes(partAt(game)?.key ?? '');
+}
 
 const saveNow = (state: WriteState, { text, log }: Draft): Promise<void> =>
 	saveDraft(state.group, text, log.past);
@@ -263,14 +297,50 @@ function isSent(state: WriteState): boolean {
 	return isSameText(text, sent?.body) || state.sender.sent === flattenWhitespace(text);
 }
 
-function action(state: WriteState, game: ClassNeedsGame, pen: Pen, over: boolean): m.Children {
+/** After the time: which text the class got. */
+function overKey(state: WriteState, game: ClassNeedsGame, improves: boolean): string {
+	const proposal = state.proposal.value;
+	if (leftTooLong(proposal)) return 'needs.ours.latest_too_long';
+	if (newVersionWaits(proposal, game)) return 'needs.check.new_waits';
+	if (improves) return sentNewText(proposal, game) ? 'needs.improve.sent' : 'needs.improve.kept';
+
+	return isSent(state) ? 'needs.ours.sent' : 'needs.clock.over';
+}
+
+/** The text is sent and nothing was changed since: what the group reads in place of a button. */
+function sentLine(state: WriteState, game: ClassNeedsGame, improves: boolean): m.Children {
+	const proposal = state.proposal.value;
+	// "Not a proposal yet" is said beside the text, where the group fixes it.
+	if (notesOf(state, game).notYet) return null;
+	if (!improves) return doneLine('needs.ours.sent_more');
+	if (newVersionWaits(proposal, game)) return doneLine('needs.check.new_waits');
+
+	return sentNewText(proposal, game) ? doneLine('needs.improve.sent') : null;
+}
+
+const notesOf = (state: WriteState, game: ClassNeedsGame) =>
+	proposalNotes({
+		proposal: state.proposal.value,
+		text: textOf(state),
+		game,
+		leftMs: leftOf(game),
+	});
+
+interface ActionInput {
+	pen: Pen;
+	over: boolean;
+	improves: boolean;
+}
+
+function action(state: WriteState, game: ClassNeedsGame, input: ActionInput): m.Children {
+	const { pen, over, improves } = input;
 	if (state.proposal.value === undefined) return null;
 	const sent = isSent(state);
-	if (over) return doneLine(sent ? 'needs.ours.sent' : 'needs.clock.over');
+	if (over) return doneLine(overKey(state, game, improves));
 	if (pen === 'free' || pen === 'left') {
 		return primary('needs.ours.take_pen', 'pen-take', () => void takePen(state), state.penPressed);
 	}
-	if (sent) return doneLine('needs.ours.sent_more');
+	if (sent) return sentLine(state, game, improves);
 	if (pen === 'held') return null;
 	if (state.sender.status === 'retrying') return doneLine('needs.ours.retrying');
 	const sending = state.sender.status === 'sending';
@@ -284,8 +354,6 @@ function action(state: WriteState, game: ClassNeedsGame, pen: Pen, over: boolean
 }
 
 function problemOf({ sender, problem }: WriteState): string | null {
-	if (sender.status === 'refused') return 'needs.ours.refused';
-
 	return sender.status === 'failed' ? 'needs.write.failed' : problem;
 }
 
@@ -342,13 +410,15 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 	oncreate({ state }) {
 		// The pen of someone who stopped writing becomes free with time alone.
 		state.stopTicking = everyChange(() => {
-			const { game } = needsStore;
+			const game = myGroupGame();
 			if (!game || !classState.table) return '';
 			const left = penLeft(game, classState.table);
 			if (Math.min(leftOf(game), left ?? Infinity) <= LAST_MS) state.saver.flush();
 			passWhenDue(state, game, classState.table);
 
-			return `${penNow(state, classState.table)}${leftOf(game) <= 0}${penClock(left)}`;
+			const closing = leftOf(game) <= LATEST_TEXT_MS;
+
+			return `${penNow(state, classState.table)}${leftOf(game) <= 0}${closing}${penClock(left)}`;
 		}, m.redraw);
 	},
 	onremove({ state }) {
@@ -359,7 +429,7 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 		state.proposal.stop();
 		state.roster.stop();
 	},
-	view({ attrs: { game, table }, state }) {
+	view({ attrs: { game, table, improves = false }, state }) {
 		state.roster.sync(table.tableId);
 		const pen = penNow(state, table);
 		if (pen !== 'mine') {
@@ -368,16 +438,37 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 			state.sender.sent = null;
 		}
 		const over = leftOf(game) <= 0;
-		const loading = state.proposal.value === undefined;
-		const text = textOf(state);
+		const proposal = state.proposal.value;
+		const loading = proposal === undefined;
+		const rates = usesRating(game.plan);
+		// After the time a game that rates shows the text that counted.
+		const text = over && rates && proposal?.sent ? sentText(proposal) : textOf(state);
 		const left = pen === 'mine' || pen === 'held' ? penLeft(game, table) : null;
-		const view = checkView(state.proposal.value?.check, text, game);
-		state.checking.settle(
-			view && !view.isStale ? state.proposal.value?.check?.checkedAt : undefined,
-		);
+		// What she sent back is not "missing a step": her own line says why it is here.
+		const isReturnedByHer =
+			Boolean(proposal && isReturned(proposal)) && proposal?.entry?.by === ENTRY_BY.teacher;
+		const allNotes = rates && !loading && !over ? noteKeys(notesOf(state, game)) : [];
+		const notes = isReturnedByHer
+			? allNotes.filter((key) => key !== 'needs.ours.not_proposal')
+			: allNotes;
+		const view = checkView(proposal?.check, text, game);
+		state.checking.settle(view && !view.isStale ? proposal?.check?.checkedAt : undefined);
 
-		return m(NeedsFrame, { game, action: action(state, game, pen, over) }, [
-			partMarker(NEEDS_PART.write),
+		const instruction = improves
+			? t('needs.improve.lead', { time: digitsOf(partAt(game)?.seconds ?? 0) })
+			: undefined;
+		const footer = action(state, game, { pen, over, improves });
+
+		return m(NeedsFrame, { game, instruction, action: footer }, [
+			isUntimed(game)
+				? null
+				: improves
+					? partMarker(NEEDS_PART.improve, RATE_IMPROVE_RATE)
+					: partMarker(NEEDS_PART.write),
+			isReturnedByHer
+				? m('p.needs-panel', { 'data-testid': 'check-returned' }, t('needs.check.returned'))
+				: null,
+			improves && !loading ? improveLead(proposal, game) : null,
 			proposalBox({
 				title: t('needs.ours.title', { group: groupName(table.nameIndex ?? 0) }),
 				text: loading ? t('needs.ours.loading') : text,
@@ -388,11 +479,16 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 				note: loading || over ? null : penLine(state, table, pen, left !== null),
 				penTime: over ? null : penClock(left),
 				problem: problemOf(state),
+				refused:
+					state.sender.status === 'refused' && state.sender.refusal
+						? refusedText(text, state.sender.refusal)
+						: null,
 				onInput: (next, isNative) => type(state, game, next, isNative),
 				canUndo: canUndo(logOf(state), text),
 				onUndo: () => stepBack(state, game),
 				onGivePen: state.penPressed ? undefined : () => void givePen(state),
 			}),
+			proposalNoteLines(notes),
 			proposalCheck({
 				view,
 				needs: game.needs,
@@ -400,6 +496,7 @@ export const WriteProposal: m.Component<WriteProposalAttrs, WriteState> = {
 				problem: state.checking.problem(),
 				onCheck: !loading && isSendable(text, game) ? () => check(state) : undefined,
 				over,
+				plain: rates,
 			}),
 		]);
 	},

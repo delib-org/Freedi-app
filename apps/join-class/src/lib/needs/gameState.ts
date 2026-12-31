@@ -14,6 +14,7 @@ const STEP_NAME_KEY: Record<string, string> = {
 	[NEEDS_STEP_KEY.needsPick]: 'step.needsPick',
 	[NEEDS_STEP_KEY.groupProposal]: 'step.groupProposal',
 	[NEEDS_STEP_KEY.compare]: 'step.compare',
+	[NEEDS_STEP_KEY.rate]: 'step.rate',
 	[NEEDS_STEP_KEY.results]: 'step.results',
 };
 

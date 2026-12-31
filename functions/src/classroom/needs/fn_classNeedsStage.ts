@@ -16,6 +16,7 @@ import { readComparisons } from './compare/dealStore';
 import { needsGameRef } from './engine/gameRef';
 import { partAt } from './engine/partAt';
 import { cleanRanked, picksOf, readChoices } from './pick/needChoices';
+import { ratingStage } from './rating/stageNumbers';
 import { tablesOf } from './seats/seatStore';
 
 /** How many students have proposals to compare, how many filled every need, and who did not yet. */
@@ -62,6 +63,9 @@ export async function needsStage(
 	if (partAt(game).step.type === 'compare') {
 		return { seq: game.seq, picking: 0, picked: 0, comparing: await comparing(firestore, game) };
 	}
+	if (partAt(game).step.type === 'rate') {
+		return { seq: game.seq, picking: 0, picked: 0, rating: await ratingStage(firestore, game) };
+	}
 	const choices = (await readChoices(firestore, mainId))
 		.filter(({ needsVersion }) => needsVersion === game.needsVersion)
 		.map(({ uid: student, ranked }) => ({ student, count: cleanRanked(game, ranked).length }))
@@ -75,6 +79,7 @@ export async function needsStage(
 		picking: choices.length,
 		picked: pickedUids.length,
 		pickedUids,
+		pickingUids: choices.map(({ student }) => student),
 	};
 }
 

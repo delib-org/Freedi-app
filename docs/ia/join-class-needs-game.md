@@ -229,7 +229,7 @@ Nothing a student wrote or chose is ever deleted by a move. The step entered get
 - **Teacher moves a student between groups at step 7 or 8:** choices stay with the student; "not my group's proposal" means the group at the moment the set was dealt.
 - **Mix fails or is late (40 s):** one automatic retry, then the stage offers "ערבוב מחדש" and "בחירת הצרכים ביד" (?): she ticks up to 10 raw needs. The step clock does not run meanwhile; phones say "מכינים את צרכי הכיתה".
 - **Check fails:** "לא הצלחנו לבדוק. אפשר לשלוח בלי בדיקה" (?); sending never depends on a check.
-- **Game paused ("השהיית המשחק") or ended:** existing full-screen states; the clock stands.
+- **Game paused ("השהיית המשחק") or ended:** existing full-screen states; the clock stands. A game that ended with results keeps them on the teacher's stage, each group with its members (Tal, 2026-12-28).
 
 ## 7. Screen inventory
 Title rule for every screen (Tal, 2026-12-27, Trello hXL9NFBO: "it isn't clear what it is about, the title gets lost"): from the opening to the results the title is the question to solve (`game.question`), on every phone and on the stage. The step's name and number are small above it; the step's own question or instruction is the second line; the name and group are plain words. A phone shows two lines and a tap opens the rest; the stage shows up to three. The stage leaves it out only where the question already fills it (an opening without a video, a paused or ended game). While the class comes in there is no title yet.

@@ -203,8 +203,23 @@ function writeSetting(row: StepRow): TimeSetting {
 	};
 }
 
+const RATE_PARTS = ['rate', 'improve', 'rateAgain'] as const;
+
+/** The rating: the class rates, the groups improve, the class rates again. */
+function rateSettings(row: StepRow): TimeSetting[] {
+	return RATE_PARTS.map((part) => ({
+		id: part,
+		label: t(`needsEditor.times.${part}`),
+		help: t(`needsEditor.times.${part}_help`),
+		seconds: row[`${part}Seconds`] ?? 0,
+		range: LENGTH_RANGE,
+		onChange: (seconds) => commitStep(row.key, { [`${part}Seconds`]: seconds }),
+	}));
+}
+
 /** In the order of the step: a question is chosen before the round, and writing comes after it. */
 function settingsOf(row: StepRow): TimeSetting[] {
+	if (row.key === NEEDS_STEP_KEY.rate) return rateSettings(row);
 	if (row.lengthEditable) return [lengthSetting(row)];
 
 	return row.key === NEEDS_STEP_KEY.guiding

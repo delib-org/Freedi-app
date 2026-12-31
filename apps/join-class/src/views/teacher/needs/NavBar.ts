@@ -2,16 +2,27 @@ import m from 'mithril';
 import { opensGroups } from '@freedi/shared-types';
 import type { ClassNeedsGame, LessonStatus } from '@freedi/shared-types';
 import { UpdateLine } from '@/components/UpdateLine';
+import { serverNow } from '@/lib/classroom/serverClock';
 import { t } from '@/lib/i18n';
 import { hasFailedWork, stepAt, stepNameKey } from '@/lib/needs/gameState';
+import { revealOf } from '@/lib/needs/podiumReveal';
 import { primaryOf, skipToResultsOf } from '@/lib/needs/teacherMoves';
 import { changeLessonStatus } from '../consoleActions';
 import { gamesBack } from '../consoleBack';
 import { iconLabel } from '../ConsoleIcon';
 import { ClockControls } from './ClockControls';
 import { MoreMenu, askToEnd } from './MoreMenu';
+import { ReturnRows } from './returnRows';
 import { StepPeek, circleId, openPeek, togglePeek } from './StepPeek';
-import { goToStep, isMoving, moveRefusal, moveRefusalReason, pressPrimary } from './gameActions';
+import {
+	goToStep,
+	isChangingGroups,
+	isMoving,
+	moveRefusal,
+	moveRefusalReason,
+	pressPrimary,
+	revealPlace,
+} from './gameActions';
 import { statusText } from './statusLine';
 import type { ClassCounts } from './statusLine';
 
@@ -87,6 +98,23 @@ function primary({ game, status }: NavBarAttrs): m.Vnode {
 	if (skipTo !== null) {
 		return primaryButton(t('needs.bar.to_results'), () => void goToStep(game, skipTo));
 	}
+	const { rolling, next: place } = revealOf(game, serverNow());
+	const opens = rolling ?? place;
+	if (opens) {
+		const wait = rolling !== null || isChangingGroups();
+
+		// Not `disabled` while the drums roll: the focus stays for the next press.
+		return m(
+			'button.needs-button.needs-button--primary.needs-bar__primary',
+			{
+				type: 'button',
+				'data-testid': 'needs-primary',
+				'aria-disabled': wait ? 'true' : undefined,
+				onclick: wait ? undefined : () => void revealPlace(game.mainId, opens.place),
+			},
+			t('needs.bar.reveal', { n: opens.place }),
+		);
+	}
 	const { move, labelKey, waits } = primaryOf(game);
 	const next = game.plan.steps[game.stepIndex + 1];
 	const label = t(labelKey, { name: next ? t(stepNameKey(next.key)) : '' });
@@ -144,6 +172,7 @@ export const NavBar: m.Component<NavBarAttrs> = {
 		return m('nav.needs-bar', { 'aria-label': t('needs.bar.label'), 'data-testid': 'needs-bar' }, [
 			// Keyed in a list of its own: another circle is another card, which takes the focus.
 			peeked === null ? null : [m(StepPeek, { key: `peek-${peeked}`, game, index: peeked, held })],
+			status === 'ended' ? null : m(ReturnRows, { mainId: game.mainId }),
 			m('.needs-bar__group.needs-bar__group--where', [
 				m(
 					'ol.needs-steps',

@@ -4,6 +4,8 @@ import { t } from '@/lib/i18n';
 export interface SheetAttrs {
 	title: string;
 	onClose: () => void;
+	/** What the close button says. Default: "close". */
+	closeText?: string;
 }
 
 const FOCUSABLE =
@@ -72,7 +74,7 @@ export const Sheet: m.Component<SheetAttrs> = {
 					m(
 						'button.btn.btn--secondary.sheet__close',
 						{ type: 'button', onclick: attrs.onClose },
-						t('rate.close'),
+						attrs.closeText ?? t('rate.close'),
 					),
 				]),
 				m('.sheet__body', children),

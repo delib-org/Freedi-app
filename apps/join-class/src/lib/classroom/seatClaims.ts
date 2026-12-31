@@ -1,10 +1,11 @@
 import m from 'mithril';
 import { CLASS_SEAT_CLAIMS_COLLECTION, classSeatClaimId } from '@freedi/shared-types';
-import type { ClassSeatClaim } from '@freedi/shared-types';
+import type { ClassResolveSeatClaimRequest, ClassSeatClaim } from '@freedi/shared-types';
 import { collection, db, doc, query, where } from '../firebase';
 import type { Unsubscribe } from '../firebase';
 import { resilientOnSnapshot } from '../resilientListeners';
 import { classResolveSeatClaim } from './api';
+import { refusalReason } from './turnMoment';
 
 /**
  * "It's me" requests (audit S1), both ends. A name alone never moves a seated
@@ -50,16 +51,44 @@ export function watchSeatClaims(mainId: string): Unsubscribe {
 	};
 }
 
-/** The teacher's answer. The listener redraws the row away; a failure shows one line. */
-export async function answerSeatClaim(claim: ClassSeatClaim, approve: boolean): Promise<void> {
+/** While the server mixes or deals, a return waits: it is asked again. */
+export const BUSY_RETRY_MS = 2_000;
+export const BUSY_TRIES = 30;
+
+export const isStillWorking = (): Promise<void> =>
+	new Promise((done) => setTimeout(done, BUSY_RETRY_MS));
+
+async function resolve(req: ClassResolveSeatClaimRequest): Promise<void> {
+	for (let tries = 1; ; tries++) {
+		try {
+			await classResolveSeatClaim(req);
+
+			return;
+		} catch (error) {
+			if (refusalReason(error) !== 'not-now' || tries >= BUSY_TRIES) throw error;
+			await isStillWorking();
+		}
+	}
+}
+
+/**
+ * The teacher's answer; `heldUid`: in a needs game, the student she was shown, sent with the
+ * name the request had then. The listener redraws the row; a failure shows one line.
+ */
+export async function answerSeatClaim(
+	claim: ClassSeatClaim,
+	approve: boolean,
+	heldUid?: string,
+): Promise<void> {
 	seatClaimState.busy.add(claim.claimId);
 	seatClaimState.failed = false;
 	m.redraw();
 	try {
-		await classResolveSeatClaim({
+		await resolve({
 			mainId: claim.mainId,
 			requesterUid: claim.requesterUid,
 			approve,
+			...(heldUid ? { heldUid, claimName: claim.fullName } : {}),
 		});
 	} catch (error) {
 		seatClaimState.failed = true;

@@ -75,6 +75,16 @@ const needsEditor: Record<string, string> = {
 	'needsEditor.preview.phone': 'Op de telefoon',
 	'needsEditor.preview.no_question': 'Hier komt de vraag',
 	'needsEditor.preview.no_video': 'Hier komt de video',
+	'needsEditor.times.rate': 'Tijd voor de eerste beoordeling',
+	'needsEditor.times.rate_help':
+		'Elke leerling beoordeelt alleen een paar voorstellen van andere groepen.',
+	'needsEditor.times.improve': 'Tijd om het voorstel te verbeteren',
+	'needsEditor.times.improve_help':
+		'Elke groep ziet wat de klas mist in haar voorstel en mag het opnieuw schrijven.',
+	'needsEditor.times.rateAgain': 'Tijd om opnieuw te beoordelen',
+	'needsEditor.times.rateAgain_help':
+		'De klas beoordeelt opnieuw. Veranderde voorstellen worden eerst uitgedeeld.',
+	'needsEditor.rules.goal_agree': 'Klassendoel: instemmingsscore {{n}}',
 };
 
 export default needsEditor;

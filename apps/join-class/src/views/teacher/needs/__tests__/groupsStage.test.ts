@@ -11,7 +11,7 @@ vi.mock('@/lib/needs/api', () => ({ classNeedsTeacher, classNeedsStudent: vi.fn(
 
 import { classState } from '@/lib/classroom/classState';
 import { t } from '@/lib/i18n';
-import { gameAt } from '@/lib/needs/__tests__/gameFixture';
+import { clockTurns, gameAt } from '@/lib/needs/__tests__/gameFixture';
 import { mountSmoke } from '@/views/__tests__/mountSmoke';
 import type { Mounted } from '@/views/__tests__/mountSmoke';
 import { GroupSheet } from '../GroupSheet';
@@ -48,9 +48,16 @@ describe('the groups on the teacher’s screen', () => {
 	});
 	afterEach(() => mounted.unmount());
 
-	const stage = (step: number, change: Parameters<typeof gameAt>[2] = {}, agoMs = 0) => {
+	const stage = (
+		step: number,
+		change: Parameters<typeof gameAt>[2] = {},
+		agoMs = 0,
+		ownPace = false,
+	) => {
 		const now = Date.now() - agoMs;
-		const base = gameAt(step, 0, change);
+		// Step 5 opens with the explanation: its round is the next part.
+		const made = gameAt(step, step === 4 ? 1 : 0, change);
+		const base = ownPace ? made : clockTurns(made);
 		const game = { ...base, clock: { ...base.clock, partStartedAt: now, endsAt: now + 180_000 } };
 		mounted = mountSmoke(() =>
 			m(GroupsStage, {
@@ -99,6 +106,22 @@ describe('the groups on the teacher’s screen', () => {
 		stage(4);
 		const speaking = [...mounted.root.querySelectorAll('.needs-groups__member--speaks')];
 		expect(speaking.map((el) => el.textContent)).toEqual(['dana']);
+	});
+
+	it('marks nobody by the clock when a student takes the turn by a press', () => {
+		stage(4, {}, 0, true);
+		expect(mounted.root.querySelector('.needs-groups__member--speaks')).toBeNull();
+		mounted.unmount();
+		const now = Date.now();
+		classState.tables = [
+			{
+				...table(1, ['dana', 'omer']),
+				pace: { visit: 0, partIndex: 1, spokenUids: [], speakerUid: 'omer', fromMs: now },
+			},
+		];
+		stage(4, {}, 0, true);
+		const speaking = [...mounted.root.querySelectorAll('.needs-groups__member--speaks')];
+		expect(speaking.map((el) => el.textContent)).toEqual(['omer']);
 	});
 
 	it('marks nobody while the next student prepares', () => {
