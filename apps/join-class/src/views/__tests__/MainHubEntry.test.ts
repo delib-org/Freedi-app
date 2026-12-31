@@ -60,6 +60,7 @@ import { MainHub } from '../MainHub';
 import { mountSmoke, type Mounted } from './mountSmoke';
 import { GIVE_UP_AFTER_MS, RETRY_AFTER_MS, stopEntryProgress } from '@/lib/entryProgress';
 import { cancelEntry } from '@/lib/entryTrace';
+import { TRY_AGAIN_MS } from '@/lib/tryWhileEntering';
 
 const LESSON = {
 	statementId: 'lesson1',
@@ -140,6 +141,58 @@ describe('the lesson entry (MainHub)', () => {
 
 		expect(root.textContent).toContain('lesson.unavailable');
 		expect(root.querySelector('[data-testid="lesson-retry"]')).toBeNull();
+	});
+
+	it('keeps trying after a lost connection, and gets in without a press (FREEDI-APP-49)', async () => {
+		const root = await open();
+		h.loads[0].reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+		await flush();
+		m.redraw.sync();
+		expect(root.textContent).not.toContain('lesson.load_failed');
+
+		await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS);
+		expect(h.loads).toHaveLength(2);
+		h.main = LESSON;
+		h.loads[1].resolve();
+		await flush();
+		m.redraw.sync();
+
+		expect(root.querySelector('.student-stage')).not.toBeNull();
+		expect(h.subscribeMain).toHaveBeenCalledTimes(1);
+	});
+
+	it('stops trying when the 55 s are over, and only then shows the failure', async () => {
+		const root = await open();
+		const failLatest = async (): Promise<void> => {
+			h.loads[h.loads.length - 1].reject(new Error('offline'));
+			await flush();
+		};
+		await failLatest();
+		while (h.loads.length < 5) {
+			await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS);
+			await failLatest();
+		}
+		m.redraw.sync();
+		expect(root.textContent).not.toContain('lesson.load_failed');
+
+		await vi.advanceTimersByTimeAsync(GIVE_UP_AFTER_MS);
+		const tries = h.loads.length;
+		m.redraw.sync();
+		expect(root.textContent).toContain('lesson.load_failed');
+
+		await vi.advanceTimersByTimeAsync(GIVE_UP_AFTER_MS);
+		expect(h.loads).toHaveLength(tries);
+	});
+
+	it('leaving the screen between two tries stops them', async () => {
+		await open();
+		h.loads[0].reject(new Error('offline'));
+		await flush();
+		mounted?.unmount();
+		mounted = null;
+		await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS * 3);
+
+		expect(h.loads).toHaveLength(1);
 	});
 
 	it('leaving the screen mid-load leaves no listener behind', async () => {

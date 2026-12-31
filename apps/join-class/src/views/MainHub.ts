@@ -15,6 +15,7 @@ import { isNeedsGame } from '@/lib/needs/kind';
 import { t } from '@/lib/i18n';
 import { beginEntry, cancelEntry, failEntry, markEntryStage } from '@/lib/entryTrace';
 import { restartEntryProgress, setEntryHandlers, startEntryProgress } from '@/lib/entryProgress';
+import { tryWhileEntering } from '@/lib/tryWhileEntering';
 import { SplashLoader } from '@/views/Splash';
 import { StudentStage } from '@/views/student/StudentStage';
 import { useStudentStage } from '@/views/student/useStudentStage';
@@ -101,6 +102,36 @@ function retryWaiting(): void {
 	void startHub();
 }
 
+/** Signs in, reads the lesson and attaches its listeners, or sends its teacher to the console. */
+async function enterLesson(mainId: string, stale: () => boolean): Promise<void> {
+	await ensureUser();
+	if (stale()) return;
+	// The admin check needs only the id, so it runs with the lesson read, not after it.
+	const adminProbe = probeAdminSubscription(mainId);
+	if (loading) await loadMainStatement(mainId);
+	if (stale()) return;
+	markEntryStage('lessonRead');
+	const main = getMainStatement();
+	if (main) await checkAdminStatus(mainId, main.creatorId, adminProbe);
+	// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
+	if (stale()) return;
+	if (main && sendsToConsole(main)) {
+		cancelEntry();
+		m.route.set(`/t/${mainId}`, undefined, { replace: true });
+
+		return;
+	}
+	teardown();
+	mainUnsub = subscribeMainStatement(mainId, () => {
+		if (stale()) return;
+		unavailable = true;
+		cancelEntry();
+		m.redraw();
+	});
+	// A needs game keeps its question on its own doc.
+	if (!isNeedsGame(main)) subUnsub = subscribeSubQuestions(mainId);
+}
+
 async function startHub(): Promise<void> {
 	// An entry (a no-op when one is already running, a new one after a failed attempt).
 	beginEntry('link');
@@ -135,32 +166,7 @@ async function startHub(): Promise<void> {
 	// The server clock is not among it: its SDK (35 kB) starts with the lesson's listeners (classState.ts).
 	prefetchFirstStepChunk();
 	try {
-		await ensureUser();
-		if (stale()) return;
-		// The admin check needs only the id, so it runs with the lesson read, not after it.
-		const adminProbe = probeAdminSubscription(mainId);
-		if (loading) await loadMainStatement(mainId);
-		if (stale()) return;
-		markEntryStage('lessonRead');
-		const main = getMainStatement();
-		if (main) await checkAdminStatus(mainId, main.creatorId, adminProbe);
-		// The screen was left (or the route moved to another lesson) while this waited: attach nothing.
-		if (stale()) return;
-		if (main && sendsToConsole(main)) {
-			cancelEntry();
-			m.route.set(`/t/${mainId}`, undefined, { replace: true });
-
-			return;
-		}
-		teardown();
-		mainUnsub = subscribeMainStatement(mainId, () => {
-			if (stale()) return;
-			unavailable = true;
-			cancelEntry();
-			m.redraw();
-		});
-		// A needs game keeps its question on its own doc.
-		if (!isNeedsGame(main)) subUnsub = subscribeSubQuestions(mainId);
+		await tryWhileEntering(() => enterLesson(mainId, stale), stale);
 	} catch (err) {
 		if (stale()) return;
 		console.error('[MainHub] Failed to load:', err);
