@@ -32,6 +32,7 @@ describe('a refused classroom call', () => {
 		await expect(classTableStep({ tableId: 't', action: 'claimSpeaker' })).rejects.toThrow();
 		expect(captureException).toHaveBeenCalledWith(expect.any(Error), {
 			operation: 'classroom.classTableStep',
+			action: 'claimSpeaker',
 		});
 	});
 

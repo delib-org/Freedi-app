@@ -93,6 +93,13 @@ const DELETE_TIMEOUT_MS = 540_000;
  * rethrown so the view can show its own message.
  */
 
+/** Many presses share one callable: the report says which of them it was. */
+function reportContext(name: string, payload: unknown): Record<string, unknown> {
+	const { action } = (payload ?? {}) as { action?: unknown };
+
+	return { operation: `classroom.${name}`, ...(typeof action === 'string' && { action }) };
+}
+
 export async function call<Req, Res>(
 	name: string,
 	payload: Req,
@@ -105,7 +112,7 @@ export async function call<Req, Res>(
 		return result.data;
 	} catch (error) {
 		// "Someone was first" is an expected refusal the screen already shows, not a failure.
-		if (!isExpected(error)) captureException(error, { operation: `classroom.${name}` });
+		if (!isExpected(error)) captureException(error, reportContext(name, payload));
 		throw error;
 	}
 }
