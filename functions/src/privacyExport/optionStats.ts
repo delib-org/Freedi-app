@@ -36,7 +36,7 @@ export const STATS_NOTES =
 	'count each person once across all of them, and participation.enteredCount is a lower bound (the most-viewed question of the tree). ' +
 	'questions[] lists each question with its depth, hide flag, optionCount and its own participation and activity, without its sub-questions. ' +
 	'OPTION FIELDS: parentId is the question the option answers; createdAt is in milliseconds since the Unix epoch; hide marks a hidden option. ' +
-	'consensus is the stored score shown in the app, C_p = mean - t * SEM*, with SEM* = sqrt(sum(e^2) / (n + k - 1)) / sqrt(n + k), k = 2 and ' +
+	'consensus is the stored score shown in the app, C_p = mean - t * SEM*, with SEM* = sqrt((sum(e^2) - sum(e)^2 / (n + k)) / (n + k - 1)) / sqrt(n + k), k = 2 and ' +
 	't the one-sided 95% critical value of the t-distribution with n + k - 1 degrees of freedom; agreement is the same formula recomputed now from the direct votes. ' +
 	'numberOfEvaluators, numberOfProEvaluators (evaluation > 0), numberOfConEvaluators (evaluation < 0) and standardDeviation (population, sqrt(sum(e^2) / n - mean^2)) ' +
 	'are the figures shown in the app: merged for a derived option that is a cluster, direct otherwise; mergedStandardDeviation is the merged one. ' +

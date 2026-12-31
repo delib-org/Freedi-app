@@ -15,7 +15,8 @@ import { Collections, Statement } from '@freedi/shared-types';
 export interface ConsensusSettings {
 	removalThreshold?: number;  // default: -0.4
 	additionThreshold?: number; // default: 0.4
-	minEvaluators?: number;     // default: 3
+	minEvaluators?: number;     // for removal; default: 3
+	additionMinEvaluators?: number; // default: 7
 }
 
 export interface VersionControlSettings {

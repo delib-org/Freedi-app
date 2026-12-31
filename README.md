@@ -60,7 +60,7 @@ The deliberation-tech field has excellent tools — Pol.is for listening at scal
 
 Four things set it apart:
 
-1. **Bridging is built into the math.** The Consensus Score (Mean − SEM) penalizes the variance of evaluations, so a proposal loved by one faction and rejected by another structurally cannot win — a moderate proposal both sides accept beats it. Unlike Pol.is's group-aware consensus or Community Notes' matrix factorization, this requires **no clustering of participants into groups**: it works from the first handful of votes, is robust to every cleavage at once, and the formula fits in one sentence. (Recent axiomatic work on bridging metrics — [Blair et al., *The Structure of Bridging*](https://www.cs.toronto.edu/~nisarg/papers/bridging.pdf) — identifies fixed-partition dependence as the key weakness of current platforms, and endorses pairwise-disagreement measures; Freedi's variance penalty is mathematically a partition-free pairwise-disagreement penalty.)
+1. **Bridging is built into the math.** The Consensus Score (mean minus a confidence penalty) lowers a proposal's score when evaluations are spread apart, so a proposal that splits the group evenly scores zero or less, and a moderate proposal both sides accept beats it. The penalty shrinks as more people vote, so this is not a guarantee: in a large group, a proposal with a strong majority behind it can still win over a committed minority (with 1,000 voters, 80% at +1 and 20% at −1 scores 0.56, everyone at +0.5 scores 0.50). Look at the distribution of votes too, not only the score. Unlike Pol.is's group-aware consensus or Community Notes' matrix factorization, this requires **no clustering of participants into groups**: it works from the first handful of votes, is robust to every cleavage at once, and the formula fits in one sentence. (Recent axiomatic work on bridging metrics — [Blair et al., *The Structure of Bridging*](https://www.cs.toronto.edu/~nisarg/papers/bridging.pdf) — identifies fixed-partition dependence as the key weakness of current platforms, and endorses pairwise-disagreement measures; Freedi's variance penalty is mathematically a partition-free pairwise-disagreement penalty.)
 
 2. **Intensity, not binary.** A continuous −1 to +1 scale lets moderates say "I can live with this" — exactly the signal bridging needs and agree/disagree buttons destroy.
 
@@ -103,43 +103,49 @@ At the core of Freedi lies the **Consensus Algorithm**—a scoring mechanism tha
 ### The Formula
 
 ```
-Consensus Score = Mean - SEM
+Consensus Score = Mean - t × SEM*
 ```
 
 Where:
 - **Mean** = average of all evaluations (range: -1 to +1)
-- **SEM** (Standard Error of the Mean) = σ_adjusted / √n
-- **σ_adjusted** = max(observed standard deviation, 0.5) — the uncertainty floor
 - **n** = number of unique evaluators
+- **SEM\*** (smoothed Standard Error of the Mean) = σ* / √(n + k)
+- **σ\*** = √[ (Σe² − (Σe)² / (n + k)) / (n + k − 1) ], the standard deviation of the evaluations around their own mean, after adding k neutral votes
+- **k** = 2 neutral "phantom" votes of 0
+- **t** = one-sided 95% critical value of the t-distribution with n + k − 1 degrees of freedom
+
+The penalty is capped so the score never goes below −1. When the number of stakeholders N is known, SEM* is also multiplied by √(1 − n/N): once everyone has voted there is nothing left to estimate, and the score is the mean itself.
 
 ### Why This Formula?
 
 The algorithm resolves a fundamental tension in preference aggregation:
 
-| Problem | Simple Mean | Sum/Count | **Mean - SEM** |
+| Problem | Simple Mean | Sum/Count | **Mean - t × SEM\*** |
 |---------|-------------|-----------|----------------|
 | Small group with perfect agreement | Overvalued | Invisible | Appropriately uncertain |
 | Large group with moderate agreement | Undervalued | Dominates | Fairly weighted |
 | New proposals | Equal to established | Cannot compete | Can grow naturally |
-| High variance (polarization) | Hidden | Hidden | Penalized appropriately |
+| High variance (polarization) | Hidden | Hidden | Penalized in small groups; fades as the group grows |
 
 **Key properties:**
-- **Penalizes small samples**: With few evaluations, SEM is large, reducing the score
-- **Rewards consistency**: High variance increases SEM, lowering scores even with high mean support
-- **Allows new proposals to compete**: As evaluations accumulate, SEM decreases naturally
+- **Penalizes small samples**: With few evaluations, both t and SEM* are large, reducing the score
+- **Rewards consistency**: At the same mean and group size, spread-out evaluations score lower than similar ones
+- **Allows new proposals to compete**: As evaluations accumulate, the penalty decreases naturally
 - **Clear statistical interpretation**: The score represents a conservative estimate of true population support
 
-### The Uncertainty Floor
+### Small Unanimous Groups
 
-To prevent manipulation by small unanimous groups (the "Zero Variance Loophole"):
+To prevent manipulation by small unanimous groups (the "Zero Variance Loophole"), the two neutral phantom votes keep the variance above zero even when everyone votes the same. Their weight fades as real votes arrive:
 
-```
-σ_adjusted = max(observed standard deviation, 0.5)
-```
+| Votes, all +1 | 1 | 3 | 10 | 30 | 100 |
+|---|---|---|---|---|---|
+| Consensus Score | 0.03 | 0.48 | 0.80 | 0.93 | 0.98 |
 
-This ensures small samples with zero variance are treated as uncertain, while large samples with genuine agreement naturally exceed the floor.
+### What the Score Does Not Tell You
 
-> **Deep Dive**: See [Consensus Scoring Details](./docs/features/CONSENSUS_SCORING_UPDATE.md) for full implementation.
+The penalty measures how uncertain the mean is, not how divided the group is. It shrinks as the group grows, so a large divided group is not marked down for being divided. The distribution of votes shows that.
+
+> **Implementation**: [`consensusCalculation.ts`](./packages/shared-types/src/utils/consensusCalculation.ts). [Consensus Scoring Update](./docs/features/CONSENSUS_SCORING_UPDATE.md) describes an earlier version of the formula.
 
 ## Key Features
 

@@ -12,6 +12,7 @@ import {
 	DEFAULT_REMOVAL_THRESHOLD,
 	DEFAULT_ADDITION_THRESHOLD,
 	DEFAULT_MIN_EVALUATORS,
+	resolveAdditionMinEvaluators,
 	StatementType,
 	functionConfig,
 	inheritedAccessScope,
@@ -45,7 +46,8 @@ function getConsensusSettings(document: Statement) {
 	return {
 		removalThreshold: cs?.removalThreshold ?? DEFAULT_REMOVAL_THRESHOLD,
 		additionThreshold: cs?.additionThreshold ?? DEFAULT_ADDITION_THRESHOLD,
-		minEvaluators: cs?.minEvaluators ?? DEFAULT_MIN_EVALUATORS,
+		removalMinEvaluators: cs?.minEvaluators ?? DEFAULT_MIN_EVALUATORS,
+		additionMinEvaluators: resolveAdditionMinEvaluators(cs),
 	};
 }
 
@@ -96,7 +98,7 @@ export const fn_autoRemoveParagraph = onDocumentUpdated(
 			if (!document.doc?.versionControlSettings?.enabled) return null;
 			if (!document.doc.versionControlSettings.consensusSettings) return null;
 
-			const { removalThreshold, minEvaluators } = getConsensusSettings(document);
+			const { removalThreshold, removalMinEvaluators } = getConsensusSettings(document);
 			const evaluatorCount = after.totalEvaluators || 0;
 
 			// Check if consensus just crossed the removal threshold
@@ -104,13 +106,13 @@ export const fn_autoRemoveParagraph = onDocumentUpdated(
 				before.consensus,
 				before.totalEvaluators || 0,
 				removalThreshold,
-				minEvaluators,
+				removalMinEvaluators,
 			);
 			const isBelow = meetsRemovalThreshold(
 				after.consensus,
 				evaluatorCount,
 				removalThreshold,
-				minEvaluators,
+				removalMinEvaluators,
 			);
 
 			if (!wasAbove || !isBelow) return null;
@@ -321,7 +323,7 @@ export const fn_autoAddParagraph = onDocumentUpdated(
 			if (!document.doc?.versionControlSettings?.enabled) return null;
 			if (!document.doc.versionControlSettings.consensusSettings) return null;
 
-			const { additionThreshold, minEvaluators } = getConsensusSettings(document);
+			const { additionThreshold, additionMinEvaluators } = getConsensusSettings(document);
 			const evaluatorCount = after.totalEvaluators || 0;
 
 			// Check if consensus just crossed the addition threshold
@@ -329,13 +331,13 @@ export const fn_autoAddParagraph = onDocumentUpdated(
 				before.consensus,
 				before.totalEvaluators || 0,
 				additionThreshold,
-				minEvaluators,
+				additionMinEvaluators,
 			);
 			const isAboveThreshold = meetsAdditionThreshold(
 				after.consensus,
 				evaluatorCount,
 				additionThreshold,
-				minEvaluators,
+				additionMinEvaluators,
 			);
 
 			if (!wasBelowThreshold || !isAboveThreshold) return null;
@@ -365,7 +367,7 @@ export const fn_autoAddParagraph = onDocumentUpdated(
 						sibling.consensus,
 						sibling.totalEvaluators || 0,
 						additionThreshold,
-						minEvaluators,
+						additionMinEvaluators,
 					)
 				);
 			});

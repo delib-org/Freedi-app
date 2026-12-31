@@ -2,7 +2,7 @@
 
 Freedi is built for one job: **helping large audiences — including audiences split into factions — deliberate and actually reach decisions together.**
 
-Many excellent tools exist in the civic-tech and deliberation space. Most of them do one part of the job well: listening at scale, mapping arguments, or running a vote. Freedi's distinctive claim is that it covers the **whole arc** — from open ideation, through consensus-seeking evaluation, to a concrete decision and even a signed document — with an aggregation algorithm that structurally favors proposals that bridge factions.
+Many excellent tools exist in the civic-tech and deliberation space. Most of them do one part of the job well: listening at scale, mapping arguments, or running a vote. Freedi's distinctive claim is that it covers the **whole arc** — from open ideation, through consensus-seeking evaluation, to a concrete decision and even a signed document — with an aggregation algorithm that favors broad support over divided support when the average is similar.
 
 This page explains the design commitments behind that claim, and compares Freedi honestly to the best-known alternatives.
 
@@ -41,24 +41,26 @@ Why it matters: in real deliberations, the best answer is usually one nobody tho
 Participants evaluate each proposal on a **continuous −1 to +1 scale** (updatable at any time), not a binary agree/disagree. Aggregation uses the **Consensus Score**:
 
 ```
-Consensus Score = Mean − SEM
+Consensus Score = Mean − t × SEM*
 ```
 
-where SEM is the standard error of the mean with an uncertainty floor (σ ≥ 0.5). In plain language: a proposal's score is a *statistically conservative estimate of how much the whole population supports it*.
+where SEM* is the standard error of the mean, computed around the group's own mean after adding two neutral votes, and t is the 95% critical value of the t-distribution, which is larger for small samples. In plain language: a proposal's score is a *statistically conservative estimate of how much the whole population supports it*.
 
-- Few evaluations → large SEM → the score is held back until more people weigh in.
-- **High disagreement (variance) → large SEM → the score is penalized**, even if the mean is high.
+- Few evaluations → large penalty → the score is held back until more people weigh in.
+- **High disagreement (variance) → larger penalty**, most strongly in small groups. The penalty fades as the group grows.
 - As evaluations accumulate on a genuinely good proposal, the penalty shrinks and it rises naturally.
 
-See the [Consensus Scoring documentation](./features/CONSENSUS_SCORING_UPDATE.md) and the [published paper](https://doi.org/10.31235/osf.io/u4phy_v1) for the full treatment.
+See the [implementation](../packages/shared-types/src/utils/consensusCalculation.ts) for the exact formula, and the [published paper](https://doi.org/10.31235/osf.io/u4phy_v1) for the reasoning behind the approach.
 
 ### 3. Bridging is built into the math, not bolted on
 
-Because the variance of evaluations directly penalizes the score, **polarizing proposals structurally cannot win**. A proposal adored by faction A (+1 across the board) and rejected by faction B (−1 across the board) has enormous variance — its Consensus Score collapses. A moderate proposal that both factions rate +0.5 beats it decisively.
+The score starts from the mean of everyone's evaluations and lowers it when they are spread apart. A proposal adored by faction A (+1 across the board) and rejected by an equally large faction B (−1 across the board) has a mean of 0 and a wide spread, so its Consensus Score is zero or less. A moderate proposal that both factions rate +0.5 beats it decisively.
+
+**This is not a guarantee against divisive proposals.** The penalty measures how uncertain the mean is, so it shrinks as more people vote. When one faction is much larger, its favorite can win: with 100 voters, 80% at +1 and 20% at −1 scores 0.47, just below 0.49 for a proposal everyone rates +0.5; with 1,000 voters the same split scores 0.56 and wins against 0.50. In a large group, read the distribution of votes together with the score.
 
 This achieves the goal of *bridging* — surfacing "outcomes that are endorsed by participants who otherwise hold divergent or opposing views" ([Blair et al., *The Structure of Bridging*](https://www.cs.toronto.edu/~nisarg/papers/bridging.pdf)) — **without needing to model who belongs to which faction**. Blair et al. show that the bridging metrics used by leading platforms (Pol.is's group-aware consensus, Remesh's minimum cross-group approval) share a structural weakness: they depend on a *single fixed partition* of participants into groups, "which may fail to capture important cleavages in the population." Freedi sidesteps the problem entirely — there is no clustering step, no latent-factor estimation, no pre-specified groups.
 
-There is also a direct mathematical link to their framework: sample variance is proportional to the mean **pairwise disagreement** between evaluators (Var = ½ · mean of (xᵢ − xⱼ)²) — one of the two bridging measures Blair et al. axiomatically support. Freedi's SEM penalty is therefore a partition-free pairwise-disagreement penalty on a continuous scale: it works from the very first handful of votes, is robust to every cleavage at once (not just the dominant one), and the formula is simple enough to explain to every participant in one sentence. Transparency of the aggregation rule is itself a trust-building feature in factional settings.
+There is also a direct mathematical link to their framework: sample variance is proportional to the mean **pairwise disagreement** between evaluators (Var = ½ · mean of (xᵢ − xⱼ)²) — one of the two bridging measures Blair et al. axiomatically support. Freedi's SEM* penalty is therefore driven by partition-free pairwise disagreement on a continuous scale, though its weight falls as the number of voters rises: it works from the very first handful of votes, is robust to every cleavage at once (not just the dominant one), and the idea is simple enough to explain to every participant in one sentence: the average, minus a margin for how unsure we still are of it. Transparency of the aggregation rule is itself a trust-building feature in factional settings.
 
 ### 4. A pipeline from talk to outcome
 
@@ -100,11 +102,11 @@ Field results (religion–state charter, 40 secular and religious participants, 
 
 1. **Fixed partitions are the weak point of current platforms.** Pol.is scores a comment by the *product* of its approval rates across PCA-estimated opinion groups; Remesh uses the *minimum* approval rate across pre-specified groups (e.g., Israelis and Palestinians). Blair et al.'s central critique is that both "only account for inter-group connections in a fixed partition of the participants into groups, which may fail to capture important cleavages in the population" — and they show empirically that Pol.is's single-partition approach is significantly less robust to missing votes than partition-free alternatives. Freedi never partitions participants, so no cleavage is privileged and none is missed.
 
-2. **Pairwise disagreement is an axiomatically sound bridging measure.** One of the paper's two endorsed metrics scores an alternative by the disagreement *between pairs of participants* — no group structure required. Freedi's Consensus Score connects to this directly: the sample variance that drives the SEM penalty is proportional to the mean pairwise squared disagreement among evaluators (Var = ½ · mean (xᵢ − xⱼ)²). Penalizing variance *is* penalizing pairwise disagreement — on a continuous scale, with an explicit small-sample correction on top.
+2. **Pairwise disagreement is an axiomatically sound bridging measure.** One of the paper's two endorsed metrics scores an alternative by the disagreement *between pairs of participants* — no group structure required. Freedi's Consensus Score connects to this directly: the variance that drives the SEM* penalty is proportional to the mean pairwise squared disagreement among evaluators (Var = ½ · mean (xᵢ − xⱼ)²). Penalizing variance *is* penalizing pairwise disagreement, on a continuous scale. The difference is that Freedi divides by the number of voters, so the penalty fades in large groups.
 
 3. **Sparse votes are the reality of deliberation platforms.** The paper emphasizes that participants only ever vote on a small subset of comments, and evaluates metrics under exactly this sparsity. Freedi's SEM term addresses the same reality from the statistical side: proposals with few evaluations are explicitly treated as uncertain rather than compared naively against well-evaluated ones.
 
-Freedi's Mean − SEM predates this formalism and is not identical to the paper's metrics — bridging functions reward a proposal whose *supporters* disagree elsewhere, while Freedi penalizes disagreement *about the proposal itself* — but both mechanisms select for the same thing: options acceptable across divides rather than beloved by one side. The convergence of independent lines of work on variance/disagreement-sensitive scoring is encouraging validation of the approach.
+Freedi's score predates this formalism and is not identical to the paper's metrics — bridging functions reward a proposal whose *supporters* disagree elsewhere, while Freedi penalizes disagreement *about the proposal itself* — but both mechanisms select for the same thing: options acceptable across divides rather than beloved by one side, with the large-group limit described above. The convergence of independent lines of work on variance/disagreement-sensitive scoring is encouraging validation of the approach.
 
 ---
 
@@ -114,7 +116,7 @@ Freedi's Mean − SEM predates this formalism and is not identical to the paper'
 |---|---|---|---|---|---|---|---|---|---|---|
 | Open option set (participants add proposals) | ✅ | ✅ (comments) | ✅ (notes) | ✅ | ✅ | ✅ (claims) | ✅ | ✅ | ✅ | ⚠️ organizer-set |
 | Expression richer than binary | ✅ continuous −1..+1 | ❌ agree/disagree/pass | ⚠️ helpful ratings | ❌ support counts | ⚠️ 4 positions | ⚠️ 1–100 impact | ✅ slider | ⚠️ | ❌ pairwise | ✅ multi-criteria |
-| Built-in consensus/bridging metric | ✅ Mean − SEM | ⚠️ group-aware consensus (needs clusters) | ✅ bridging rank | ❌ | ❌ | ❌ | ❌ | ⚠️ min across pre-set groups | ⚠️ ranking | ✅ proprietary |
+| Built-in consensus/bridging metric | ✅ mean − t × SEM* | ⚠️ group-aware consensus (needs clusters) | ✅ bridging rank | ❌ | ❌ | ❌ | ❌ | ⚠️ min across pre-set groups | ⚠️ ranking | ✅ proprietary |
 | Faction-robust without clustering users | ✅ | ❌ needs clusters | ❌ needs latent factors | ❌ | ❌ | — | ❌ | ❌ | ❌ | ⚠️ |
 | Real-time results guide iteration | ✅ | ⚠️ | ❌ | ⚠️ | ✅ | ✅ | ✅ | ✅ live | ✅ | ⚠️ |
 | Produces a decision (not just insight) | ✅ | ❌ sensemaking | ❌ ranking | ✅ | ✅ | ❌ debate map | ⚠️ | ⚠️ | ⚠️ | ✅ |
@@ -242,7 +244,7 @@ Also see [Limitations and Future Work](../README.md#limitations-and-future-work)
 - Yaron, T. (2026). *A Confidence-Adjusted Consensus Mechanism for Scalable Deliberative Decision-Making.* SocArXiv. [https://doi.org/10.31235/osf.io/u4phy_v1](https://doi.org/10.31235/osf.io/u4phy_v1) — the Freedi Consensus Score (Mean − SEM) and its field validation.
 - Ovadya, A. (2022). *Bridging-Based Ranking.* Belfer Center, Harvard Kennedy School — the concept of ranking by cross-divide endorsement.
 - Small, C., et al. (2021). *Polis: Scaling Deliberation by Mapping High Dimensional Opinion Spaces.* — the Pol.is methodology.
-- [Consensus Scoring documentation](./features/CONSENSUS_SCORING_UPDATE.md) — Freedi's implementation details.
+- [Consensus Scoring Update](./features/CONSENSUS_SCORING_UPDATE.md) — an earlier version of Freedi's formula; the current one is in [`consensusCalculation.ts`](../packages/shared-types/src/utils/consensusCalculation.ts).
 
 ---
 

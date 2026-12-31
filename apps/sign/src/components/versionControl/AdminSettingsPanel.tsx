@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from '@freedi/shared-i18n/next';
+import { DEFAULT_MIN_EVALUATORS, resolveAdditionMinEvaluators } from '@freedi/shared-types';
 import { useVersionControlStore } from '@/store/versionControlStore';
 import styles from './versionControl.module.scss';
 
@@ -27,7 +28,8 @@ export function AdminSettingsPanel({ documentId }: AdminSettingsPanelProps) {
 	const [allowAdminEdit, setAllowAdminEdit] = useState(currentSettings.allowAdminEdit);
 	const [removalThreshold, setRemovalThreshold] = useState((currentSettings.consensusSettings?.removalThreshold ?? -0.4) * 100);
 	const [additionThreshold, setAdditionThreshold] = useState((currentSettings.consensusSettings?.additionThreshold ?? 0.4) * 100);
-	const [minEvaluators, setMinEvaluators] = useState(currentSettings.consensusSettings?.minEvaluators ?? 3);
+	const [minEvaluators, setMinEvaluators] = useState(currentSettings.consensusSettings?.minEvaluators ?? DEFAULT_MIN_EVALUATORS);
+	const [additionMinEvaluators, setAdditionMinEvaluators] = useState(resolveAdditionMinEvaluators(currentSettings.consensusSettings));
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const [saveSuccess, setSaveSuccess] = useState(false);
@@ -47,7 +49,8 @@ export function AdminSettingsPanel({ documentId }: AdminSettingsPanelProps) {
 		setAllowAdminEdit(currentSettings.allowAdminEdit);
 		setRemovalThreshold((currentSettings.consensusSettings?.removalThreshold ?? -0.4) * 100);
 		setAdditionThreshold((currentSettings.consensusSettings?.additionThreshold ?? 0.4) * 100);
-		setMinEvaluators(currentSettings.consensusSettings?.minEvaluators ?? 3);
+		setMinEvaluators(currentSettings.consensusSettings?.minEvaluators ?? DEFAULT_MIN_EVALUATORS);
+		setAdditionMinEvaluators(resolveAdditionMinEvaluators(currentSettings.consensusSettings));
 	}, [currentSettings]);
 
 	const handleSave = async () => {
@@ -64,6 +67,7 @@ export function AdminSettingsPanel({ documentId }: AdminSettingsPanelProps) {
 					removalThreshold: removalThreshold / 100,
 					additionThreshold: additionThreshold / 100,
 					minEvaluators,
+					additionMinEvaluators,
 				},
 			});
 			setSaveSuccess(true);
@@ -235,24 +239,45 @@ export function AdminSettingsPanel({ documentId }: AdminSettingsPanelProps) {
 						</p>
 					</div>
 
-					{/* Min Evaluators */}
+					{/* Fewest raters for an automatic addition */}
 					<div className={styles['settings-panel__field']}>
 						<label className={styles['settings-panel__label']}>
 							<span className={styles['settings-panel__label-text']}>
-								{t('minEvaluators') || 'Minimum Evaluators'}: {minEvaluators}
+								{t('Fewest raters for an automatic addition')}: {additionMinEvaluators}
 							</span>
+							<input
+								type="number"
+								min="1"
+								max="100"
+								value={additionMinEvaluators}
+								onChange={(e) => setAdditionMinEvaluators(Math.max(1, parseInt(e.target.value) || 1))}
+								className={styles['settings-panel__checkbox']}
+								style={{ width: '80px', padding: '4px 8px' }}
+							/>
 						</label>
-						<input
-							type="number"
-							min="1"
-							max="100"
-							value={minEvaluators}
-							onChange={(e) => setMinEvaluators(Math.max(1, parseInt(e.target.value) || 1))}
-							className={styles['settings-panel__checkbox']}
-							style={{ width: '80px', padding: '4px 8px' }}
-						/>
 						<p className={styles['settings-panel__help']}>
-							{t('minEvaluatorsHelp') || 'Minimum number of evaluators before automatic actions can trigger'}
+							{t('Nothing happens automatically before this many people have rated')}
+						</p>
+					</div>
+
+					{/* Fewest raters for an automatic removal */}
+					<div className={styles['settings-panel__field']}>
+						<label className={styles['settings-panel__label']}>
+							<span className={styles['settings-panel__label-text']}>
+								{t('Fewest raters for an automatic removal')}: {minEvaluators}
+							</span>
+							<input
+								type="number"
+								min="1"
+								max="100"
+								value={minEvaluators}
+								onChange={(e) => setMinEvaluators(Math.max(1, parseInt(e.target.value) || 1))}
+								className={styles['settings-panel__checkbox']}
+								style={{ width: '80px', padding: '4px 8px' }}
+							/>
+						</label>
+						<p className={styles['settings-panel__help']}>
+							{t('Nothing happens automatically before this many people have rated')}
 						</p>
 					</div>
 				</>

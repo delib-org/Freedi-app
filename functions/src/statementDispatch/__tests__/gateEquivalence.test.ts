@@ -78,7 +78,12 @@ const ACTIVE_SETTINGS_DOC = {
 		versionControlSettings: {
 			enabled: true,
 			reviewThreshold: 0.15,
-			consensusSettings: { removalThreshold: 0.15, additionThreshold: 0.15, minEvaluators: 1 },
+			consensusSettings: {
+				removalThreshold: 0.15,
+				additionThreshold: 0.15,
+				minEvaluators: 1,
+				additionMinEvaluators: 1,
+			},
 		},
 	},
 };

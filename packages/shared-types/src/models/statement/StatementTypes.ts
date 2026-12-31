@@ -162,7 +162,8 @@ export const StatementSchema = object({
 						object({
 							removalThreshold: optional(number()), // default: -0.4
 							additionThreshold: optional(number()), // default: 0.4
-							minEvaluators: optional(number()), // default: 3
+							minEvaluators: optional(number()), // for removal; default: 3
+							additionMinEvaluators: optional(number()), // default: 7, see resolveAdditionMinEvaluators
 						}),
 					),
 
