@@ -112,10 +112,11 @@ describe('calcAgoraClassConsensus', () => {
 		expect(result?.mean).toBe(1);
 	});
 
-	it('scores that same class at 0.33 when the population is unknown', () => {
-		// The old behaviour, kept as a witness: without N the formula hedges
-		// against classmates who do not exist.
-		expect(calcAgreement(5, 5, 5)).toBeCloseTo(0.3296, 4);
+	it('scores that same class at 0.64 when the population is unknown', () => {
+		// Kept as a witness: without N the formula hedges against classmates who
+		// do not exist. (0.33 while the spread was measured around zero, which
+		// counted the class's agreement as disagreement.)
+		expect(calcAgreement(5, 5, 5)).toBeCloseTo(0.6417, 4);
 	});
 
 	it('reports the true mean when a full class disagrees', () => {
@@ -128,7 +129,9 @@ describe('calcAgoraClassConsensus', () => {
 
 	it('still hedges while most of the class has not rated', () => {
 		const result = classOf([0, 0, 0, 0, 3], 29);
-		expect(result?.consensus).toBeLessThan(0.3);
+		// All three said +1, so the mean is 1 and the rest is hedging. The old
+		// bound (0.3) came from measuring the spread around zero.
+		expect(result?.consensus).toBeCloseTo(0.506, 3);
 		expect(result?.coverage).toBeCloseTo(3 / 29, 5);
 	});
 
@@ -242,8 +245,10 @@ describe('normalizedConsensus - comparing classes of different sizes', () => {
 		const small = measure(6);
 		const large = measure(40);
 
-		// The bug: raw consensus drops sharply purely because the class is bigger
-		expect(small.raw - large.raw).toBeGreaterThan(0.2);
+		// The bug: raw consensus drops purely because the class is bigger. The drop
+		// was above 0.2 while the spread was measured around zero, which made
+		// every penalty larger.
+		expect(small.raw - large.raw).toBeCloseTo(0.156, 3);
 		// The fix: normalized stays comparable across both
 		expect(Math.abs(small.normalized - large.normalized)).toBeLessThan(0.1);
 	});

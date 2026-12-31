@@ -136,9 +136,10 @@ export function tCritical(df: number): number {
  *                signal rather than a normal state.
  *
  * INTEGRITY: understating N inflates consensus. With 50 respondents, declaring
- * N = 50 instead of N = 500 moves C_p from 0.420 to 0.600. N is a published
- * claim about who has standing in the decision, not a private tuning dial —
- * any surface that shows an FPC-corrected score should show n and N with it.
+ * N = 50 instead of N = 500 moves C_p from 0.424 to 0.600 (40 votes of +1, 10
+ * of -1). N is a published claim about who has standing in the decision, not a
+ * private tuning dial — any surface that shows an FPC-corrected score should
+ * show n and N with it.
  *
  * @param numberOfEvaluators - n: how many actually evaluated
  * @param populationSize - N: how many stakeholders exist. Omit when the
@@ -192,7 +193,7 @@ export function isPopulationOversubscribed(
  * to the variance calculation. This smoothly decays as n grows.
  *
  * Formula:
- *   σ̂*_p = √[ (Σe²_{i,p} + k·0²) / (n_p + k - 1) ]
+ *   σ̂*²_p = [ Σe²_{i,p} - (Σe_{i,p})² / (n_p + k) ] / (n_p + k - 1)
  *   SEM*_p = σ̂*_p / √(n_p + k)
  *
  * When `populationSize` is supplied the result is additionally multiplied by
@@ -220,14 +221,18 @@ export function calcSmoothedSEM(
   // The effective sample includes k phantom votes of 0.
   // The mean of the augmented sample:
   //   μ_aug = Σe_i / (n + k)  [since phantom votes are 0]
-  // But for variance we use the raw sum of squares:
-  //   σ̂* = √[ (Σe²_i + k·0²) / (n + k - 1) ]
-  //       = √[ Σe²_i / (n + k - 1) ]
-  // This is the Bessel-corrected std dev of the augmented sample.
+  // The variance is measured around that mean, Bessel-corrected:
+  //   σ̂*² = [ Σe²_i - (Σe_i)² / (n + k) ] / (n + k - 1)
+  // Without the subtraction it would be the spread around ZERO, and six votes
+  // of +1 would look as divided as a 3/3 split.
+  // The clamp absorbs rounding, and stored sums whose squares are incomplete.
 
   const denomDf = n + k - 1; // degrees of freedom for variance
-  const smoothedVariance = sumSquaredEvaluations / denomDf;
-  const smoothedStdDev = Math.sqrt(Math.max(0, smoothedVariance));
+  const smoothedVariance = Math.max(
+    0,
+    (sumSquaredEvaluations - (sumEvaluations * sumEvaluations) / (n + k)) / denomDf,
+  );
+  const smoothedStdDev = Math.sqrt(smoothedVariance);
 
   // SEM* = σ̂* / √(n + k)
   const sem = smoothedStdDev / Math.sqrt(n + k);
@@ -273,14 +278,13 @@ export function calcStandardError(
  * t-values; large samples converge to the normal critical value.
  *
  * Bayesian smoothing (k=2 phantom priors) prevents small unanimous
- * samples from claiming zero variance.
+ * samples from claiming zero variance: three votes of +1 score 0.478, not 1.
  *
  * When `populationSize` is supplied the confidence penalty additionally shrinks
  * with coverage, reaching exactly zero at a census — see
- * {@link finitePopulationFactor}. Note this removes SAMPLING uncertainty only,
- * never opinion variance: a class that genuinely splits 8-for / 7-against still
- * scores at or below zero however complete the count. Disagreement is not
- * launderable by counting more of it.
+ * {@link finitePopulationFactor}. Note this removes SAMPLING uncertainty only.
+ * At a census C_p is the plain mean, so a class of 15 that splits 8-for /
+ * 7-against scores 0.067. Counting everyone does not turn a split into support.
  *
  * @param sumEvaluations - Sum of all evaluation values
  * @param sumSquaredEvaluations - Sum of squared evaluation values (Σe²_i)
@@ -387,7 +391,7 @@ export const CONFIDENCE_CALIBRATION_CONSTANT = 5;
  * Formula: A_p = 1 - t_{α, n_p+k-1} · SEM*_p
  *
  * A_p ∈ [0, 1] is sample-size sensitive by design:
- * - 3 votes all +1 → A_p ≈ 0.45 (small sample can't claim high confidence)
+ * - 3 votes all +1 → A_p ≈ 0.48 (small sample can't claim high confidence)
  * - 1000 votes, 990 positive → A_p ≈ 0.99 (earned through evaluations)
  *
  * @param sumEvaluations - Sum of all evaluation values (Σe_i)
@@ -431,17 +435,18 @@ export function calcAgreementIndex(
  * everyone voted in report 1.0, the exact opposite of the truth. "How divided
  * are they" must stay independent of "how many of them we heard from".
  *
- * CAVEAT, pre-existing: despite the name, this does not actually detect
- * polarisation. SEM* is built from the sum of SQUARES, which discards sign, so
- * six votes of +1 and a 3-3 split of ±1 produce the identical value. Combined
- * with C_p reporting the plain mean at a census, that means NO metric here
- * currently penalises a group for being divided — a divided group is visible
- * only in the distribution of its votes, not in any single number.
+ * CAVEAT: this does not detect polarisation in a large group. At equal n a
+ * united group does score higher than a split one (six votes of +1 → 0.84, a
+ * 3-3 split of ±1 → 0.67). But SEM* shrinks as n grows, whatever the votes say:
+ * a 500-500 split of ±1 → 0.97. C_p has the same limit: its penalty also fades
+ * with n, and at a census it is the plain mean. To see whether a large group is
+ * divided, look at the distribution of its votes, not at any number here.
  *
  * @param sumEvaluations - Sum of all evaluation values (Σe_i)
  * @param sumSquaredEvaluations - Sum of squared evaluation values (Σe²_i)
  * @param numberOfEvaluators - Number of evaluators (n_p)
- * @returns Like-mindedness in [0, 1]. 1 = everyone voted the same
+ * @returns Like-mindedness in [0, 1]. Comparable only between groups of similar
+ *   size: a small group that voted as one stays below 1 (the phantom votes)
  */
 export function calcLikeMindedness(
   sumEvaluations: number,

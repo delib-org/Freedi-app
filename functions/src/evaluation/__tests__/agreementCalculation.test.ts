@@ -54,9 +54,11 @@ function score(
 describe('calculateEvaluation - stakeholder population', () => {
 	it('is unchanged when no stakeholder count is known', () => {
 		// Every deliberation with open participation goes down this path, so it
-		// must produce exactly what it produced before the correction existed.
+		// must produce exactly the uncorrected score. Re-recorded once, on purpose,
+		// when the variance began to be measured around the group's mean (it was
+		// 0.3296 while five votes of +1 counted as disagreement).
 		const { agreement } = score(5, 5, 5);
-		expect(agreement).toBe(0.32960130909890284);
+		expect(agreement).toBe(0.6416568265866185);
 	});
 
 	it('treats an undefined population identically to omitting it', () => {

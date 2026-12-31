@@ -290,11 +290,11 @@ describe('calcSmoothedSEM (Bayesian k=2 phantom priors)', () => {
 
 	it('should give non-zero SEM for unanimous votes', () => {
 		// 3 votes of +1: sum=3, sumSq=3, n=3
-		// σ̂* = √(3 / (3+2-1)) = √(3/4) = 0.866
-		// SEM* = 0.866 / √(3+2) = 0.866 / 2.236 ≈ 0.387
-		const sem = calcSmoothedSEM(3, 3, 3);
-		expect(sem).toBeGreaterThan(0.3);
-		expect(sem).toBeLessThan(0.5);
+		// Two phantom votes of 0 keep it above zero although everyone agreed:
+		// σ̂* = √((3 - 3²/5) / (3+2-1)) = √(1.2/4) = 0.548
+		// SEM* = 0.548 / √(3+2) = 0.548 / 2.236 ≈ 0.245
+		// (0.387 while the spread was measured around zero, not the mean)
+		expect(calcSmoothedSEM(3, 3, 3)).toBeCloseTo(0.245, 3);
 	});
 
 	it('should decrease as n grows (with same distribution)', () => {
@@ -324,10 +324,11 @@ describe('calcAgreement (C_p = μ - t · SEM*)', () => {
 	});
 
 	it('should heavily penalize small unanimous samples', () => {
-		// 3 votes of +1 → C_p should be well below 1.0
+		// 3 votes of +1 → less than half of the mean, which is 1. The old bound
+		// (0.2) also counted their agreement as disagreement.
 		const score = calcAgreement(3, 3, 3);
-		expect(score).toBeLessThan(0.2);
-		expect(score).toBeGreaterThan(-1);
+		expect(score).toBeCloseTo(0.478, 3);
+		expect(score).toBeLessThan(calcMeanSentiment(3, 3) / 2);
 	});
 
 	it('should reward large samples with genuine consensus', () => {
@@ -454,6 +455,10 @@ describe('finite-population correction - regression lock', () => {
 	// much as one float ULP because this parameter was added. `toBe` on the
 	// exact double is deliberate — `toBeCloseTo` would hide precisely the kind
 	// of drift this test exists to catch.
+	//
+	// The two lists were re-recorded once, on purpose, when the variance began to
+	// be measured around the group's mean. [0, 10, 10] has a mean of zero and kept
+	// its value.
 	const CASES: ReadonlyArray<readonly [number, number, number]> = [
 		[5, 5, 5],
 		[6, 6, 6],
@@ -467,24 +472,24 @@ describe('finite-population correction - regression lock', () => {
 		[100, 100, 100],
 	];
 
-	it('calcAgreement is bit-identical to the pre-correction values', () => {
+	it('calcAgreement is bit-identical to the recorded values', () => {
 		const expected = [
-			0.32960130909890284, 0.3797156470041917, 0.1742799505885788,
-			-0.747166365270868, -0.49433273054173593, 0.24887954555535818,
-			-0.1996228179526892, 0.700332691641339, -0.34335368792133497,
-			0.8364610699128561,
+			0.6416568265866185, 0.6898578235020958, 0.47776878683862645,
+			-0.6009052460819986, -0.49433273054173593, 0.3356445554975985,
+			-0.15514285714285714, 0.9238844275612896, -0.3425489366949379,
+			0.9770999693235723,
 		];
 		CASES.forEach(([sum, sumSq, n], index) => {
 			expect(calcAgreement(sum, sumSq, n)).toBe(expected[index]);
 		});
 	});
 
-	it('calcSmoothedSEM is bit-identical to the pre-correction values', () => {
+	it('calcSmoothedSEM is bit-identical to the recorded values', () => {
 		const expected = [
-			0.3450327796711771, 0.32732683535398854, 0.38729833462074165,
-			0.13762047064079508, 0.27524094128159016, 0.20109991663496093,
-			0.3086066999241838, 0.1765865105236658, 0.23483410915693106,
-			0.09852336290568345,
+			0.18442777839082936, 0.16366341767699427, 0.24494897427831777,
+			0.05618332187193684, 0.27524094128159016, 0.15140632560275,
+			0.2857142857142857, 0.04485301852605207, 0.2343731978016063,
+			0.013796030288829227,
 		];
 		CASES.forEach(([sum, sumSq, n], index) => {
 			expect(calcSmoothedSEM(sum, sumSq, n)).toBe(expected[index]);
@@ -602,9 +607,9 @@ describe('finite-population correction - disagreement is not launderable', () =>
 	it('gives a balanced census exactly zero, not a positive score', () => {
 		// SURPRISING BUT INTENDED. At a census the correction removes ALL
 		// sampling error by construction, so C_p reports the mean and nothing
-		// else — and the mean of a 3-for / 3-against split is 0. The penalty
-		// for a group being genuinely divided is NOT in C_p; it lives in
-		// calcLikeMindedness, which takes no population for exactly this reason.
+		// else — and the mean of a 3-for / 3-against split is 0. How divided the
+		// group is does not show in C_p here; calcLikeMindedness, which takes no
+		// population for exactly this reason, does tell it from a united group.
 		expect(calcAgreement(0, 6, 6, 6)).toBe(0);
 	});
 
@@ -619,17 +624,17 @@ describe('finite-population correction - disagreement is not launderable', () =>
 		expect(calcAgreement(1, 15, 15, 29)).toBeLessThan(0);
 	});
 
-	it('pins the pre-existing blind spot: no metric here detects polarisation', () => {
-		// Worth pinning precisely because it bounds what the census property
-		// above can mean. SEM* is built from the sum of SQUARES, which discards
-		// sign, so six votes of +1 and a 3-3 split of ±1 are indistinguishable
-		// to like-mindedness. C_p at a census reports the plain mean. So a
-		// divided group is penalised by NEITHER number and is visible only in
-		// the distribution of its votes.
-		//
-		// This gap predates the finite-population work and is out of scope
-		// here, but it must not be papered over: it is the reason a results
-		// screen has to show the shape of opinion, not just its centre.
-		expect(calcLikeMindedness(0, 6, 6)).toBe(calcLikeMindedness(6, 6, 6));
+	it('tells a split group from a united one of the same size', () => {
+		// This used to pin the opposite, as a known blind spot: with the spread
+		// measured around zero, six votes of +1 and a 3-3 split of ±1 gave the
+		// same like-mindedness.
+		expect(calcLikeMindedness(0, 6, 6)).toBeLessThan(calcLikeMindedness(6, 6, 6));
+	});
+
+	it('pins the blind spot that remains: a large split group looks like-minded', () => {
+		// SEM* shrinks as n grows whatever the votes say, so 500 for and 500
+		// against scores higher than six people who all agree. This is why a
+		// results screen has to show the shape of opinion, not just its centre.
+		expect(calcLikeMindedness(0, 1000, 1000)).toBeGreaterThan(calcLikeMindedness(6, 6, 6));
 	});
 });
