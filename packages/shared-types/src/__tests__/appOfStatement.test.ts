@@ -1,5 +1,6 @@
-import { PlatformApp, QuestionType, SourceApp, StatementType } from '@freedi/shared-types';
-import { ActivityStatement, appOfContext, appOfStatement } from '../appOfContext';
+import { PlatformApp, QuestionType, SourceApp, StatementType } from '../index';
+import { ancestorIdsOf, appOfContext, appOfStatement } from '../index';
+import type { ActivityStatement } from '../index';
 
 const statement = (fields: Partial<ActivityStatement> = {}): ActivityStatement =>
 	({ statementId: 's', parentId: 'top', ...fields }) as ActivityStatement;
@@ -33,6 +34,12 @@ describe('appOfContext', () => {
 		expect(appOfContext([surveyQuestion, lesson])).toBe(PlatformApp.class);
 	});
 
+	it('knows a Flow deliberation by the settings on its top', () => {
+		const flow = statement({ statementType: StatementType.question, deliberationConfig: {} });
+		const need = statement({ statementType: StatementType.option });
+		expect(appOfStatement(need, [statement(), flow])).toBe(PlatformApp.flow);
+	});
+
 	it('knows an Agora game by its session', () => {
 		expect(appOfContext([statement({ agoraSessionId: 'g' })])).toBe(PlatformApp.agora);
 	});
@@ -54,5 +61,13 @@ describe('appOfStatement', () => {
 		expect(appOfStatement(statement({ ...surveyQuestion, organizationId: 'o' }), [])).toBe(
 			PlatformApp.studio,
 		);
+	});
+});
+
+describe('ancestorIdsOf', () => {
+	it('goes from the parent up to the top, each once', () => {
+		const answer = statement({ parentId: 'q', parents: ['home', 'q'], topParentId: 'home' });
+		expect(ancestorIdsOf(answer)).toEqual(['q', 'home']);
+		expect(ancestorIdsOf(statement({ topParentId: 's' }))).toEqual([]);
 	});
 });

@@ -6,6 +6,8 @@
  */
 
 // Error types
+export { countAppOpen } from './countAppOpen';
+export type { CountedApp } from './countAppOpen';
 export {
 	AppError,
 	AuthenticationError,

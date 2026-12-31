@@ -14,6 +14,7 @@ import {
 	getDashboardState,
 	setPeriodMode,
 } from '../state/dashboard';
+import { appOf } from '../lib/statementApps';
 import { whenAdmin } from '../lib/auth';
 import { APP_COLORS, APP_LABELS, isPlatformApp } from '../lib/apps';
 import type { DayBucket } from '../lib/queries';
@@ -83,7 +84,11 @@ const recentColumns: ColumnConfig<Statement>[] = [
 	{
 		key: 'sourceApp',
 		label: 'App',
-		render: (s) => sourceAppBadge((s as Statement & { sourceApp?: string }).sourceApp),
+		render: (s) => {
+			const app = appOf(s);
+
+			return app ? sourceAppBadge(app) : '\u2026';
+		},
 		width: '120px',
 	},
 	{
@@ -255,7 +260,8 @@ export function DashboardView(): m.Component {
 								}),
 							]),
 							m('p.page-header__subtitle', [
-								'Only statements that carry an app tag are split by app. ',
+								state.periodMode !== 'daily' &&
+									'Only statements that carry an app tag are split by app. ',
 								m(m.route.Link, { href: '/activity', class: 'app-link' }, 'All apps: Activity'),
 							]),
 						]),

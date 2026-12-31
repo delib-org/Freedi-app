@@ -16,6 +16,7 @@ import {
 	setFilter,
 	getStatementsState,
 } from '../state/statements';
+import { appOf } from '../lib/statementApps';
 import { whenAdmin } from '../lib/auth';
 
 const breadcrumbCache = new Map<string, BreadcrumbItem[]>();
@@ -36,7 +37,11 @@ const columns: ColumnConfig<Statement>[] = [
 	{
 		key: 'sourceApp',
 		label: 'App',
-		render: (s) => sourceAppBadge((s as Statement & { sourceApp?: string }).sourceApp),
+		render: (s) => {
+			const app = appOf(s);
+
+			return app ? sourceAppBadge(app) : '\u2026';
+		},
 		width: '110px',
 	},
 	{

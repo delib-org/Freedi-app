@@ -1,12 +1,20 @@
 import type {
 	ActivityGroupKind,
 	AppActivity,
+	AppShare,
 	GroupActivity,
 	PlatformApp,
 } from '@freedi/shared-types';
 
-/** One thing one person did, in one app, in one group. */
-export interface ActivityEvent {
+/** How much one event stands for: one document can hold all the ratings of a student. */
+export interface EventSize {
+	count: number;
+	/** Text, as against a rating, a vote or a signature. */
+	isWritten: boolean;
+}
+
+/** What one person did at one time, in one app, in one group. */
+export interface ActivityEvent extends EventSize {
 	app: PlatformApp;
 	/** Null when the group was deleted since: it still counts for the app. */
 	groupId: string | null;
@@ -23,12 +31,14 @@ export interface GroupDetails {
 
 interface Tally {
 	contributions: number;
+	written: number;
 	people: Set<string>;
 	lastActive: number;
 }
 
 function add(tally: Tally, event: ActivityEvent): void {
-	tally.contributions += 1;
+	tally.contributions += event.count;
+	if (event.isWritten) tally.written += event.count;
 	tally.people.add(event.personId);
 	tally.lastActive = Math.max(tally.lastActive, event.at);
 }
@@ -42,10 +52,16 @@ function entryOf<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 	return created;
 }
 
-const emptyTally = (): Tally => ({ contributions: 0, people: new Set(), lastActive: 0 });
+const emptyTally = (): Tally => ({
+	contributions: 0,
+	written: 0,
+	people: new Set(),
+	lastActive: 0,
+});
 
 const totalsOf = (tally: Tally) => ({
 	contributions: tally.contributions,
+	written: tally.written,
 	people: tally.people.size,
 	lastActive: tally.lastActive,
 });
@@ -56,7 +72,7 @@ export function summarizeActivity(
 	groupDetails: ReadonlyMap<string, GroupDetails>,
 ): { apps: AppActivity[]; groups: GroupActivity[] } {
 	const apps = new Map<PlatformApp, Tally & { groups: Set<string> }>();
-	const groups = new Map<string, Tally & { apps: Map<PlatformApp, number> }>();
+	const groups = new Map<string, Tally & { apps: Map<PlatformApp, Tally> }>();
 
 	for (const event of events) {
 		const appTally = entryOf(apps, event.app, () => ({
@@ -70,10 +86,10 @@ export function summarizeActivity(
 
 		const groupTally = entryOf(groups, event.groupId, () => ({
 			...emptyTally(),
-			apps: new Map<PlatformApp, number>(),
+			apps: new Map<PlatformApp, Tally>(),
 		}));
 		add(groupTally, event);
-		groupTally.apps.set(event.app, (groupTally.apps.get(event.app) ?? 0) + 1);
+		add(entryOf(groupTally.apps, event.app, emptyTally), event);
 	}
 
 	return {
@@ -84,7 +100,9 @@ export function summarizeActivity(
 			.map(([groupId, tally]) => ({
 				groupId,
 				...(groupDetails.get(groupId) as GroupDetails),
-				apps: [...tally.apps.entries()].sort((a, b) => b[1] - a[1]).map(([app]) => app),
+				byApp: [...tally.apps.entries()]
+					.map(([app, share]): AppShare => ({ app, ...totalsOf(share) }))
+					.sort((a, b) => b.contributions - a.contributions),
 				...totalsOf(tally),
 			}))
 			.sort((a, b) => b.lastActive - a.lastActive),

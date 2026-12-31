@@ -9,6 +9,7 @@ import { ALLOWED_ORIGINS } from '../config/cors';
 import { db } from '../db';
 import { logError } from '../utils/errorHandling';
 import { isSystemAdmin } from '../utils/httpAuth';
+import { readAppOpens } from './appOpens';
 import { readActivity } from './readActivity';
 import { summarizeActivity } from './summarizeActivity';
 
@@ -24,13 +25,18 @@ const readings = new Map<
 >();
 
 async function buildActivity(days: PlatformActivityDays, now: number): Promise<PlatformActivity> {
-	const { events, groupDetails, isPartial } = await readActivity(db, now - days * DAY_MS);
+	const since = now - days * DAY_MS;
+	const [{ events, groupDetails, isPartial }, opens] = await Promise.all([
+		readActivity(db, since),
+		readAppOpens(db, since),
+	]);
 	const { apps, groups } = summarizeActivity(events, groupDetails);
 
 	return {
 		days,
 		generatedAt: now,
 		apps,
+		opens,
 		groups: groups.slice(0, MAX_GROUPS),
 		totalGroups: groups.length,
 		isPartial,

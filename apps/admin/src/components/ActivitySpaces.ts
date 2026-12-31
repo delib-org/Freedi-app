@@ -1,10 +1,12 @@
 import m from 'mithril';
 import { PlatformApp } from '@freedi/shared-types';
 import type { GroupActivity, PlatformActivity } from '@freedi/shared-types';
-import { filterSpaces, spaceKind, spaceUrl, timeAgo } from '../lib/activity';
+import { filterSpaces, spaceKind, spaceUrl, timeAgo, totalContributions } from '../lib/activity';
 import type { SpaceSort } from '../lib/activity';
 import { APP_LABELS } from '../lib/apps';
+import { WRITTEN_HINT } from './ActivityApps';
 import { sourceAppBadge } from './Badge';
+import { ShareCell } from './ShareCell';
 
 export interface ActivitySpacesAttrs {
 	report: PlatformActivity;
@@ -16,15 +18,22 @@ export interface ActivitySpacesAttrs {
 
 const PAGE_SIZE = 50;
 
-function spaceRow(space: GroupActivity, atLeast: string): m.Vnode {
+function spaceRow(space: GroupActivity, atLeast: string, total: number): m.Vnode {
 	const url = spaceUrl(space);
 
 	return m('tr', { key: space.groupId }, [
 		m('td.activity-table__name', { title: space.title }, m('bdi', space.title || 'Untitled')),
 		m('td', spaceKind(space)),
-		m('td.activity-table__secondary', m('.activity-table__badges', space.apps.map(sourceAppBadge))),
+		m(
+			'td.activity-table__secondary',
+			m(
+				'.activity-table__badges',
+				space.byApp.map(({ app, contributions }) => sourceAppBadge(app, contributions)),
+			),
+		),
 		m('td.activity-table__secondary[data-label=People]', atLeast + space.people.toLocaleString()),
-		m('td[data-label=Contributions]', atLeast + space.contributions.toLocaleString()),
+		m('td.activity-table__secondary[data-label=Written]', atLeast + space.written.toLocaleString()),
+		m(ShareCell, { count: space.contributions, total, atLeast }),
 		m('td[data-label=Last active]', timeAgo(space.lastActive, Date.now())),
 		m(
 			'td',
@@ -51,6 +60,7 @@ export function ActivitySpaces(): m.Component<ActivitySpacesAttrs> {
 	return {
 		view({ attrs: { report, periodText, app, onShowAll } }) {
 			const spaces = filterSpaces(report.groups, { app, search, sort });
+			const total = totalContributions(report, app);
 			const hidden = report.totalGroups - report.groups.length;
 
 			return m('div', [
@@ -101,18 +111,32 @@ export function ActivitySpaces(): m.Component<ActivitySpacesAttrs> {
 						: m('table', [
 								m(
 									'thead',
-									m(
-										'tr',
-										['Space', 'Kind', 'Apps', 'People', 'Contributions', 'Last active', ''].map(
-											(label) => m('th', label),
+									m('tr', [
+										m('th', 'Space'),
+										m('th', 'Kind'),
+										m(
+											'th',
+											{ title: 'How many contributions came from each app' },
+											'From each app',
 										),
-									),
+										m('th', 'People'),
+										m('th', { title: WRITTEN_HINT }, 'Written'),
+										m(
+											'th',
+											{
+												title: `The share is of all contributions${app ? ` in ${APP_LABELS[app]}` : ''}`,
+											},
+											app ? `Contributions in ${APP_LABELS[app]}` : 'Contributions',
+										),
+										m('th', 'Last active'),
+										m('th', ''),
+									]),
 								),
 								m(
 									'tbody',
 									spaces
 										.slice(0, shown)
-										.map((space) => spaceRow(space, report.isPartial ? 'At least ' : '')),
+										.map((space) => spaceRow(space, report.isPartial ? 'At least ' : '', total)),
 								),
 							]),
 				]),

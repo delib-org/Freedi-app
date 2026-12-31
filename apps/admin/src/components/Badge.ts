@@ -33,10 +33,15 @@ export function statementTypeBadge(type: string): m.Children {
 	return m(`.badge.badge--${variant}`, type);
 }
 
-export function sourceAppBadge(sourceApp?: string): m.Children {
+export function sourceAppBadge(sourceApp?: string, count?: number): m.Children {
 	if (!isPlatformApp(sourceApp)) {
 		return m('.badge.badge--gray', sourceApp || 'No app tag');
 	}
 
-	return m(`.badge.badge--${APP_BADGES[sourceApp]}`, APP_LABELS[sourceApp]);
+	const label = APP_LABELS[sourceApp];
+
+	return m(
+		`.badge.badge--${APP_BADGES[sourceApp]}`,
+		count === undefined ? label : `${label} ${count.toLocaleString()}`,
+	);
 }

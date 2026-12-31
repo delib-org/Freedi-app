@@ -17,6 +17,8 @@ jest.mock('../../utils/errorHandling', () => ({ logError: jest.fn() }));
 const mockRead = jest.fn();
 jest.mock('../readActivity', () => ({ readActivity: (...args: unknown[]) => mockRead(...args) }));
 
+jest.mock('../appOpens', () => ({ readAppOpens: async () => [] }));
+
 import { getPlatformActivity } from '../fn_getPlatformActivity';
 
 const call = getPlatformActivity as unknown as (request: unknown) => Promise<unknown>;

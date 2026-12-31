@@ -89,6 +89,7 @@ export enum Collections {
 
     // Admin analytics
     adminStats = 'adminStats',
+    appOpens = 'appOpens', // server-only: openings of Timer and QR per hour, nothing about who
 
     // Content moderation
     moderationLogs = 'moderationLogs',

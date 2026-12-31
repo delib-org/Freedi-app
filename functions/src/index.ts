@@ -119,6 +119,7 @@ import { checkProfanity } from './fn_profanityChecker';
 import { recalculateStatementEvaluations } from './fn_recalculateEvaluations';
 import { fullExport } from './fn_fullExport';
 import { deleteResearchLogs } from './fn_deleteResearchLogs';
+import { countAppOpen } from './platformActivity/fn_countAppOpen';
 import { getPlatformActivity } from './platformActivity/fn_getPlatformActivity';
 import { cleanupResearchLogs } from './fn_researchRetention';
 import { scheduledStatementHistorySnapshot } from './statements/history/scheduledSnapshot';
@@ -546,6 +547,8 @@ exports.deleteResearchLogs = deleteResearchLogs;
 
 // Which apps and groups were active lately (admin console, system admins only)
 exports.getPlatformActivity = getPlatformActivity;
+// Timer and QR say they were opened (public: they have no accounts)
+exports.countAppOpen = countAppOpen;
 exports.cleanupResearchLogs = cleanupResearchLogs;
 exports.scheduledStatementHistorySnapshot = scheduledStatementHistorySnapshot;
 exports.cleanupStatementHistory = cleanupStatementHistory;
