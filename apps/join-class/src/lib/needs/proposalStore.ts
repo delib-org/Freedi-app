@@ -7,6 +7,7 @@ import { captureException } from '../sentry';
 import { getUserState } from '../user';
 import { classNeedsStudent } from './api';
 import { needsStore } from './gameListeners';
+import { reportUnlessOver } from './lateRefusal';
 
 /** What a group does to its proposal. The holder of the pen writes the draft; the rest is the server's. */
 
@@ -14,12 +15,6 @@ export interface GroupKey {
 	mainId: string;
 	tableId: string;
 }
-
-/** By now a phone knows that the pen or the class moved on, if that is why a draft was refused. */
-const REFUSAL_CHECK_MS = 3_000;
-
-const isRefused = (error: unknown): boolean =>
-	(error as { code?: unknown } | null)?.code === 'permission-denied';
 
 /** Tells later whether this phone still holds the pen, at the same moment of the game. */
 function watchTurn(tableId: string, uid: string): () => boolean {
@@ -45,8 +40,6 @@ export async function saveDraft(
 	const uid = getUserState().user?.uid;
 	if (!uid) throw new Error('No signed-in student');
 	const isSameTurn = watchTurn(tableId, uid);
-	const report = (error: unknown): void =>
-		captureException(error, { operation: 'needs.saveDraft', mainId });
 	try {
 		await updateDoc(doc(db, CLASS_GROUP_PROPOSALS_COLLECTION, tableId), {
 			draft: textBody(text),
@@ -55,11 +48,9 @@ export async function saveDraft(
 			history: [...history],
 		});
 	} catch (error) {
-		if (isRefused(error)) {
-			setTimeout(() => {
-				if (isSameTurn()) report(error);
-			}, REFUSAL_CHECK_MS);
-		} else report(error);
+		reportUnlessOver(error, isSameTurn, (failure) =>
+			captureException(failure, { operation: 'needs.saveDraft', mainId }),
+		);
 		throw error;
 	}
 }

@@ -1,10 +1,17 @@
-import { CLASS_COMPARISONS_COLLECTION, NEEDS_PART, needsStudentDocId } from '@freedi/shared-types';
+import {
+	CLASS_COMPARISONS_COLLECTION,
+	NEEDS_GAME_STATUS,
+	NEEDS_PART,
+	needsStudentDocId,
+} from '@freedi/shared-types';
 import type { ClassComparison, ClassNeedsGame } from '@freedi/shared-types';
 import { isSeatMoved } from '../classroom/seatMoved';
 import { db, deleteField, doc, updateDoc } from '../firebase';
 import { t } from '../i18n';
 import { captureException } from '../sentry';
+import { needsStore } from './gameListeners';
 import { partAt } from './gameState';
+import { reportUnlessOver } from './lateRefusal';
 
 /** Which proposal a student put under each need: needId -> key. */
 export type Placements = Record<string, string>;
@@ -33,7 +40,17 @@ export function placedOf(
 export const isAllPlaced = ({ rows }: Pick<ClassComparison, 'rows'>, placed: Placements): boolean =>
 	rows.every((needId) => needId in placed);
 
-/** Saves this student's placements. The rules take them only while the class compares. */
+/** This phone's class still compares in that game, so the rules should take a placement. */
+function takesPlacements(mainId: string): boolean {
+	const { game } = needsStore;
+
+	return game?.mainId === mainId && game.status === NEEDS_GAME_STATUS.live && isCompareOpen(game);
+}
+
+/**
+ * Saves this student's placements. The rules take them only while the class compares: the last
+ * one may be refused because the class moved on, and that is not reported.
+ */
 export async function savePlacements(set: ClassComparison, placements: Placements): Promise<void> {
 	if (isSeatMoved()) return;
 	const placed = placedOf(set, placements);
@@ -43,7 +60,12 @@ export async function savePlacements(set: ClassComparison, placements: Placement
 			doneAt: isAllPlaced(set, placed) ? Date.now() : deleteField(),
 		});
 	} catch (error) {
-		captureException(error, { operation: 'needs.savePlacements', mainId: set.mainId });
+		const { mainId } = set;
+		reportUnlessOver(
+			error,
+			() => takesPlacements(mainId),
+			(failure) => captureException(failure, { operation: 'needs.savePlacements', mainId }),
+		);
 		throw error;
 	}
 }
