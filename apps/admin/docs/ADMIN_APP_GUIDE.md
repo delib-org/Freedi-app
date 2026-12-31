@@ -90,6 +90,7 @@ Firestore Collections ──► queries.ts (fetch/listen) ──► state/*.ts (
 | Path | View | Description |
 |------|------|-------------|
 | `/` | DashboardView | System analytics with KPIs, charts, period toggle |
+| `/activity` | ActivityView | Which apps and spaces were active in the last 24 hours, 7 or 30 days. Fed by the `getPlatformActivity` callable, not by listeners. Spec: `docs/ia/admin-activity.md` |
 | `/statements` | StatementsView | Browsable statement list with filters |
 | `/users` | UsersView | User list with Google/Anonymous breakdown |
 | `/admins` | AdminsView | Admin distribution by user across discussions |

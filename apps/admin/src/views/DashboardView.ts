@@ -15,6 +15,8 @@ import {
 	setPeriodMode,
 } from '../state/dashboard';
 import { whenAdmin } from '../lib/auth';
+import { APP_COLORS, APP_LABELS, isPlatformApp } from '../lib/apps';
+import type { DayBucket } from '../lib/queries';
 
 // ── Color maps ───────────────────────────────────────────────────────
 
@@ -29,13 +31,15 @@ const chartColors: Record<string, string> = {
 	unknown: '#94A3B8',
 };
 
-const appColors: Record<string, string> = {
-	main: '#3B82F6',
-	sign: '#8B5CF6',
-	'mass-consensus': '#14B8A6',
-	flow: '#F59E0B',
-	unknown: '#94A3B8',
-};
+const UNTAGGED_APP_COLOR = '#94A3B8';
+
+function appSeries(app: string, data: DayBucket[]): MultiSeriesItem {
+	return {
+		label: isPlatformApp(app) ? APP_LABELS[app] : 'No app tag',
+		data,
+		color: isPlatformApp(app) ? APP_COLORS[app] : UNTAGGED_APP_COLOR,
+	};
+}
 
 // ── Subtitle helpers ─────────────────────────────────────────────────
 
@@ -245,16 +249,14 @@ export function DashboardView(): m.Component {
 									height: 200,
 								}),
 								m(MultiTimeChart, {
-									title: `Statements by App / ${periodLabel}`,
-									series: state.statementsByApp.map(
-										(s): MultiSeriesItem => ({
-											label: s.app,
-											data: s.data,
-											color: appColors[s.app] || '#94A3B8',
-										}),
-									),
+									title: `New statements by app / ${periodLabel}`,
+									series: state.statementsByApp.map((s) => appSeries(s.app, s.data)),
 									height: 200,
 								}),
+							]),
+							m('p.page-header__subtitle', [
+								'Only statements that carry an app tag are split by app. ',
+								m(m.route.Link, { href: '/activity', class: 'app-link' }, 'All apps: Activity'),
 							]),
 						]),
 

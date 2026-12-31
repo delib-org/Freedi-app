@@ -58,6 +58,24 @@ function statPeriods(collectionName: string, periodKeys: PeriodKeys) {
 }
 
 /**
+ * Puts a value at a dotted path as a real nested object. `set` with merge takes
+ * a key literally: `byApp.main` would become a field with a dot in its name,
+ * which the console, reading `byApp`, never sees.
+ */
+function setNested(target: Record<string, unknown>, path: string, value: unknown): void {
+	const [parent, ...rest] = path.split('.');
+	if (rest.length === 0) {
+		target[parent] = value;
+
+		return;
+	}
+	target[parent] = {
+		...(target[parent] as Record<string, unknown> | undefined),
+		[rest.join('.')]: value,
+	};
+}
+
+/**
  * Batch-writes FieldValue.increment to 3 period docs (day + month + year).
  * Uses set({merge: true}) so missing docs are created automatically.
  *
@@ -93,9 +111,8 @@ async function incrementStat(
 			lastUpdate: now,
 		};
 
-		// Add extra increments
 		for (const [fieldPath, value] of Object.entries(extraFields)) {
-			data[fieldPath] = FieldValue.increment(value * delta);
+			setNested(data, fieldPath, FieldValue.increment(value * delta));
 		}
 
 		batch.set(ref, data, { merge: true });

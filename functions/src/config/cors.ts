@@ -17,6 +17,7 @@ export const ALLOWED_ORIGINS = [
 	'https://sign-wizcol.firebaseapp.com',
 	'https://wizcol-flow.web.app',
 	'https://wizcol-flow.firebaseapp.com',
+	'https://admin.wizcol.com',
 	'https://wizcol-admin.web.app',
 	'https://wizcol-admin.firebaseapp.com',
 	// Development/Testing

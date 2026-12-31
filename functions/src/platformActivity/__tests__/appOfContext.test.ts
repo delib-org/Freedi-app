@@ -1,0 +1,58 @@
+import { PlatformApp, QuestionType, SourceApp, StatementType } from '@freedi/shared-types';
+import { ActivityStatement, appOfContext, appOfStatement } from '../appOfContext';
+
+const statement = (fields: Partial<ActivityStatement> = {}): ActivityStatement =>
+	({ statementId: 's', parentId: 'top', ...fields }) as ActivityStatement;
+
+const lesson = statement({
+	statementType: StatementType.question,
+	statementSettings: { lessonPlan: {} } as ActivityStatement['statementSettings'],
+});
+const surveyQuestion = statement({
+	statementType: StatementType.question,
+	sourceApp: SourceApp.MAIN,
+	questionSettings: {
+		questionType: QuestionType.massConsensus,
+	} as ActivityStatement['questionSettings'],
+});
+const document = statement({ statementType: StatementType.option, isDocument: true });
+const group = statement({ statementType: StatementType.group, sourceApp: SourceApp.MAIN });
+
+describe('appOfContext', () => {
+	it('is Main for a plain discussion', () => {
+		expect(appOfContext([group])).toBe(PlatformApp.main);
+		expect(appOfContext([])).toBe(PlatformApp.main);
+	});
+
+	it('takes the nearest container that was built for an app', () => {
+		expect(appOfContext([surveyQuestion, document, group])).toBe(PlatformApp.massConsensus);
+		expect(appOfContext([document, surveyQuestion])).toBe(PlatformApp.sign);
+	});
+
+	it('lets a class win over the questions inside it', () => {
+		expect(appOfContext([surveyQuestion, lesson])).toBe(PlatformApp.class);
+	});
+
+	it('knows an Agora game by its session', () => {
+		expect(appOfContext([statement({ agoraSessionId: 'g' })])).toBe(PlatformApp.agora);
+	});
+});
+
+describe('appOfStatement', () => {
+	it('believes the stamp of the statement over its container', () => {
+		const answer = statement({ sourceApp: SourceApp.MAIN, statementType: StatementType.option });
+		expect(appOfStatement(answer, [surveyQuestion])).toBe(PlatformApp.main);
+	});
+
+	it('falls back to the container when there is no stamp', () => {
+		const answer = statement({ statementType: StatementType.option });
+		expect(appOfStatement(answer, [surveyQuestion])).toBe(PlatformApp.massConsensus);
+		expect(appOfStatement(answer, [lesson])).toBe(PlatformApp.class);
+	});
+
+	it('counts what a consultant creates in Studio as Studio', () => {
+		expect(appOfStatement(statement({ ...surveyQuestion, organizationId: 'o' }), [])).toBe(
+			PlatformApp.studio,
+		);
+	});
+});

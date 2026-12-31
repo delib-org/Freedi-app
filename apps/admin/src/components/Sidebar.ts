@@ -9,6 +9,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
 	{ path: '/', label: 'Dashboard', icon: '\u2302' },
+	{ path: '/activity', label: 'Activity', icon: '\u25F7' },
 	{ path: '/statements', label: 'Statements', icon: '\u2630' },
 	{ path: '/users', label: 'Users', icon: '\u263A' },
 	{ path: '/admins', label: 'Admins', icon: '\u2605' },

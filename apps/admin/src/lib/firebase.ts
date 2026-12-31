@@ -33,6 +33,14 @@ import {
 	User,
 } from 'firebase/auth';
 
+import {
+	connectFunctionsEmulator,
+	Functions,
+	getFunctions,
+	httpsCallable,
+} from 'firebase/functions';
+import { functionConfig } from '@freedi/shared-types';
+
 const firebaseConfig = {
 	apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
 	authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -43,9 +51,15 @@ const firebaseConfig = {
 	measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
+/** Another worktree's emulator suite can own the default ports (see CLAUDE.md, solo suite). */
+function emulatorPort(name: 'AUTH' | 'FIRESTORE' | 'FUNCTIONS', fallback: number): number {
+	return Number(import.meta.env[`VITE_EMULATOR_${name}_PORT`]) || fallback;
+}
+
 let app: FirebaseApp;
 let db: Firestore;
 let auth: Auth;
+let functions: Functions;
 
 function init(): void {
 	if (getApps().length > 0) {
@@ -56,21 +70,27 @@ function init(): void {
 
 	db = getFirestore(app);
 	auth = getAuth(app);
+	functions = getFunctions(app, functionConfig.region);
 
 	const isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost';
 
 	if (isLocalhost) {
 		try {
-			connectAuthEmulator(auth, 'http://localhost:9099', {
+			connectAuthEmulator(auth, `http://localhost:${emulatorPort('AUTH', 9099)}`, {
 				disableWarnings: true,
 			});
 		} catch (error) {
 			console.error('[Firebase] Auth emulator connection failed:', error);
 		}
 		try {
-			connectFirestoreEmulator(db, 'localhost', 8081);
+			connectFirestoreEmulator(db, 'localhost', emulatorPort('FIRESTORE', 8081));
 		} catch (error) {
 			console.error('[Firebase] Firestore emulator connection failed:', error);
+		}
+		try {
+			connectFunctionsEmulator(functions, 'localhost', emulatorPort('FUNCTIONS', 5001));
+		} catch (error) {
+			console.error('[Firebase] Functions emulator connection failed:', error);
 		}
 	}
 }
@@ -81,6 +101,8 @@ export {
 	app,
 	db,
 	auth,
+	functions,
+	httpsCallable,
 	collection,
 	doc,
 	getDoc,

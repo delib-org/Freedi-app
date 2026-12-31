@@ -1122,3 +1122,159 @@
     border-color: var(--sidebar-accent, #6366f1);
   }
 }
+
+// Activity: which apps and spaces were active
+.activity-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+
+  &__error {
+    color: var(--chart-red);
+    font-weight: 600;
+  }
+
+  // Two classes: the button style that comes later sets a display of its own.
+  @media (min-width: 769px) {
+    .activity-status__jump {
+      display: none;
+    }
+  }
+}
+
+.activity-report--updating {
+  opacity: 0.6;
+}
+
+.activity-filter {
+  &__count {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+  }
+
+  &__clear {
+    display: inline-flex;
+    justify-content: center;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--sidebar-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sidebar-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.activity-table {
+  margin-bottom: var(--space-md);
+
+  &__name {
+    font-weight: 600;
+  }
+
+  &__select {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--border-color);
+    text-underline-offset: 3px;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sidebar-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__row--selected td {
+    background: var(--badge-blue-bg);
+    color: var(--badge-blue-text);
+
+    .activity-table__select {
+      color: inherit;
+    }
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  &__note {
+    padding: var(--space-sm) var(--space-md);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+
+  // On a phone each row becomes a small card, so nothing scrolls sideways.
+  @media (max-width: 768px) {
+    table {
+      display: block;
+      min-width: 0;
+    }
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs) var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      max-width: 100%;
+      padding: 0;
+      border: none;
+
+      &[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--text-secondary);
+      }
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    .activity-table__name {
+      flex: 1 1 100%;
+      font-size: 0.9rem;
+      white-space: normal;
+    }
+  }
+}

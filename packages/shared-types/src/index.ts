@@ -970,6 +970,21 @@ export type {
 // Analytics models (admin stats)
 export type { AdminStatDoc, StatsPeriodType } from './models/analytics';
 export { getAdminStatDocId } from './models/analytics';
+export {
+	PlatformApp,
+	MEASURED_APPS,
+	UNMEASURED_APPS,
+	PLATFORM_ACTIVITY_DAYS,
+} from './models/analytics';
+export type {
+	ActivityGroupKind,
+	ActivityTotals,
+	AppActivity,
+	GetPlatformActivityRequest,
+	GroupActivity,
+	PlatformActivity,
+	PlatformActivityDays,
+} from './models/analytics';
 
 // Content moderation
 export type { ModerationLog } from './models/moderation/moderationModel';

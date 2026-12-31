@@ -119,6 +119,7 @@ import { checkProfanity } from './fn_profanityChecker';
 import { recalculateStatementEvaluations } from './fn_recalculateEvaluations';
 import { fullExport } from './fn_fullExport';
 import { deleteResearchLogs } from './fn_deleteResearchLogs';
+import { getPlatformActivity } from './platformActivity/fn_getPlatformActivity';
 import { cleanupResearchLogs } from './fn_researchRetention';
 import { scheduledStatementHistorySnapshot } from './statements/history/scheduledSnapshot';
 import { cleanupStatementHistory } from './statements/history/historyRetention';
@@ -542,6 +543,9 @@ exports.checkProfanity = checkProfanity;
 exports.recalculateStatementEvaluations = recalculateStatementEvaluations;
 exports.fullExport = fullExport;
 exports.deleteResearchLogs = deleteResearchLogs;
+
+// Which apps and groups were active lately (admin console, system admins only)
+exports.getPlatformActivity = getPlatformActivity;
 exports.cleanupResearchLogs = cleanupResearchLogs;
 exports.scheduledStatementHistorySnapshot = scheduledStatementHistorySnapshot;
 exports.cleanupStatementHistory = cleanupStatementHistory;
