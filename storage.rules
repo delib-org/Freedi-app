@@ -17,6 +17,11 @@ service firebase.storage {
       return request.resource.size < 5 * 1024 * 1024 && isImage();
     }
 
+    // The stored object being read is a picture from a chat message.
+    function isChatPicture() {
+      return resource != null && resource.name.matches('statements/[^/]+/chat/.*');
+    }
+
     // Every legitimate upload to these paths mints a fresh name (timestamp or
     // random id), so an object that already exists is someone else's picture.
     function isNewObject() {
@@ -95,8 +100,14 @@ service firebase.storage {
     // Option, chat and question pictures. Participants attach pictures here, so
     // any signed-in user may add one, but nobody can replace an existing file.
     // The only SVG path is an anchor icon, which only a statement admin sets.
+    //
+    // Reading: `get` only, never `list`. A statement's id is in its link, so a
+    // list would hand every picture of a private group to anyone with the link.
+    // Pictures pasted in a chat (statements/{id}/chat) are not opened by their
+    // path either, unless signed in: the writer needs that for getDownloadURL.
+    // Messages hold the download link, whose token does not go through this rule.
     match /statements/{statementId}/{imagePath=**} {
-      allow read;
+      allow get: if request.auth != null || !isChatPicture();
       allow write: if request.auth != null &&
                       isSmallImage() &&
                       isNewObject() &&
