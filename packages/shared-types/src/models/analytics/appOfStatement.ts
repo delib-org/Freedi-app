@@ -3,6 +3,7 @@ import type { ProcessTool } from '../studio/StudioProcess';
 import { toolOfStatement } from '../event/processToolRegistry';
 import { SourceApp } from '../engagement/SourceApp';
 import type { Statement } from '../statement/StatementTypes';
+import { StatementType } from '../TypeEnums';
 import { PlatformApp } from './PlatformActivity';
 
 /** The fields of a statement that say which app it belongs to. */
@@ -13,6 +14,8 @@ export type ActivityStatement = Pick<Statement, 'statementId' | 'parentId'> &
 	};
 
 const TOP = 'top';
+/** Main labels all it writes since 18 March 2026; two weeks for that release to reach everyone. */
+const MAIN_LABELS_SINCE = Date.UTC(2026, 3, 1);
 
 const APP_OF_SOURCE: Partial<Record<SourceApp, PlatformApp>> = {
 	[SourceApp.SIGN]: PlatformApp.sign,
@@ -41,6 +44,11 @@ function appOfContainer(container: ActivityStatement): PlatformApp | null {
 	);
 }
 
+/** Join leaves no label on a question it makes, and since Main labels its own, that tells them apart. */
+function isMadeInJoin(question: ActivityStatement): boolean {
+	return !question.sourceApp && (question.createdAt ?? 0) >= MAIN_LABELS_SINCE;
+}
+
 /**
  * The app something happened in, from the statements above it (nearest first).
  * A class wins over everything inside it: its lessons are built from ordinary
@@ -55,7 +63,9 @@ export function appOfContext(ancestors: readonly ActivityStatement[]): PlatformA
 		if (app) return app;
 	}
 
-	return PlatformApp.main;
+	const question = ancestors.find(({ statementType }) => statementType === StatementType.question);
+
+	return question && isMadeInJoin(question) ? PlatformApp.join : PlatformApp.main;
 }
 
 /**

@@ -120,7 +120,7 @@ export function spaceUrl({ groupId, kind, homeApp }: GroupActivity): string | nu
 		case PlatformApp.sign:
 			return `https://sign.wizcol.com/doc/${id}`;
 		case PlatformApp.join:
-			return `https://join.wizcol.com/q/${id}`;
+			return `https://join.wizcol.com/m/${id}`;
 		case PlatformApp.massConsensus:
 			return `https://mc.wizcol.com/q/${id}`;
 		case PlatformApp.flow:

@@ -4,6 +4,7 @@ Status: built 2026-12-31. Differences: a class home is the kind "Class", Studio 
 Update 2026-12-31 (wins over the text below):
 - Flow does write statements (its top carries `deliberationConfig`), so it is measured like the rest. Timer and QR are counted by openings (`countAppOpen`: app, hour, number); "Not measured" shows only until the first opening is counted.
 - Class's needs game (needs, picks, group proposals, ratings, own questions) lives outside `statements` and is counted as Class.
+- Join does not label what it makes. A question without a label made since April 2026 (when Main had begun labelling) is Join's. Joining a solution counts too, but only the last seven days of joinings are kept.
 - New column **Written** (text; the rest of Contributions is ratings, votes, choices, signatures). Contributions shows its share of all contributions. A Space says how much came **From each app**; with an app chosen, its numbers are of that app only.
 - Statements and the daily Dashboard chart take the app from the same rule (`appOfStatement` in shared-types), not from `sourceApp` alone.
 

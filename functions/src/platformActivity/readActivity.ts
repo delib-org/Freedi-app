@@ -10,12 +10,16 @@ import {
 	StatementType,
 } from '@freedi/shared-types';
 import type { ActivityStatement } from '@freedi/shared-types';
+import type { MembershipEvent } from '../engagement/joinForm/joinSheetMath';
 import { readNeedsGame } from './readNeedsGame';
 import { readSince } from './readSince';
 import type { ActivityEvent, EventSize, GroupDetails } from './summarizeActivity';
 
 /** How many documents one getAll asks for. */
 const GET_ALL_CHUNK = 300;
+/** Every joining of a solution, kept for seven days: the solution itself does not say when. */
+const JOININGS_COLLECTION = 'joinRegistrationBackups';
+const JOINED: MembershipEvent['action'] = 'joined';
 const TOP = 'top';
 const ONE_RESPONSE: EventSize = { count: 1, isWritten: false };
 const MAX_TITLE_LENGTH = 160;
@@ -25,6 +29,7 @@ const CONTEXT_FIELDS = [
 	'statementId',
 	'statement',
 	'statementType',
+	'createdAt',
 	'parentId',
 	'parents',
 	'topParentId',
@@ -126,6 +131,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 		tableSessions,
 		processes,
 		needsGame,
+		joinings,
 	] = await Promise.all([
 		readSince(db, Collections.statements, 'createdAt', since, [
 			...CONTEXT_FIELDS,
@@ -149,9 +155,11 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 		]),
 		readSince(db, Collections.studioProcesses, 'lastUpdate', since, ['processId', 'createdBy']),
 		readNeedsGame(db, since),
+		readSince(db, JOININGS_COLLECTION, 'capturedAt', since, ['optionId', 'userId', 'action']),
 	]);
 
 	const written = statements.docs.filter(isPersonsStatement) as ActivityStatement[];
+	const joined = joinings.docs.filter((joining) => joining.action === JOINED);
 	const signed = signatures.docs.filter((signature) => signature.signed !== SignatureType.viewed);
 	const ids = (docs: DocumentData[], field: string): string[] =>
 		docs.map((doc) => doc[field]).filter((id): id is string => typeof id === 'string');
@@ -168,6 +176,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 	const known = await readTree(db, written, [
 		...ids(evaluations.docs, 'parentId'),
 		...ids(votes.docs, 'parentId'),
+		...ids(joined, 'optionId'),
 		...ids(signed, 'documentId'),
 		...ids(processes.docs, 'processId'),
 		...needsGame.entries.map((entry) => entry.lessonId),
@@ -228,6 +237,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 	needsGame.entries.forEach(({ lessonId, personId, at, count, isWritten }) =>
 		pushOn(lessonId, personId, at, PlatformApp.class, { count, isWritten }),
 	);
+	joined.forEach((joining) => pushOn(joining.optionId, joining.userId, joining.capturedAt));
 	votes.docs.forEach((vote) => pushOn(vote.parentId, vote.userId, vote.lastUpdate));
 	signed.forEach((signature) =>
 		pushOn(signature.documentId, signature.userId, signature.date, PlatformApp.sign),
@@ -263,6 +273,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 			tableSessions,
 			processes,
 			needsGame,
+			joinings,
 		].some((source) => source.isCapped),
 	};
 }

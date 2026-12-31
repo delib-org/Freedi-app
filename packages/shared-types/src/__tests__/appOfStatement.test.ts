@@ -30,6 +30,19 @@ describe('appOfContext', () => {
 		expect(appOfContext([document, surveyQuestion])).toBe(PlatformApp.sign);
 	});
 
+	it('is Join for a question nobody labelled, once Main labels its own', () => {
+		const question = (fields: Partial<ActivityStatement>): ActivityStatement =>
+			statement({ statementType: StatementType.question, ...fields });
+		const inJoin = question({ createdAt: Date.UTC(2026, 11, 1) });
+		const madeInMain = question({ createdAt: Date.UTC(2026, 11, 1), sourceApp: SourceApp.MAIN });
+
+		expect(appOfContext([inJoin])).toBe(PlatformApp.join);
+		expect(appOfContext([question({ createdAt: Date.UTC(2025, 11, 29) })])).toBe(PlatformApp.main);
+		expect(appOfContext([madeInMain, inJoin])).toBe(PlatformApp.main);
+		expect(appOfContext([inJoin, lesson])).toBe(PlatformApp.class);
+		expect(appOfStatement(statement({ sourceApp: SourceApp.MAIN }), [inJoin])).toBe(PlatformApp.main);
+	});
+
 	it('lets a class win over the questions inside it', () => {
 		expect(appOfContext([surveyQuestion, lesson])).toBe(PlatformApp.class);
 	});
