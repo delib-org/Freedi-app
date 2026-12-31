@@ -1,8 +1,9 @@
 import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc } from 'firebase/firestore';
-import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, getDownloadURL, listAll, ref, uploadBytes } from 'firebase/storage';
 import { FIRESTORE_PORT, seed } from './helpers.mjs';
 
 /**
@@ -22,6 +23,7 @@ const STORAGE_PROJECT_ID = process.env.STORAGE_EMULATOR_PROJECT ?? 'demo-freedi-
 const RUN = Date.now();
 const BYTES = new Uint8Array([1, 2, 3, 4]);
 const PNG = { contentType: 'image/png' };
+const WEBP = { contentType: 'image/webp' };
 const SVG = { contentType: 'image/svg+xml' };
 const VIDEO = { contentType: 'video/mp4' };
 const PDF = { contentType: 'application/pdf' };
@@ -99,6 +101,7 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 		await env.withSecurityRulesDisabled(async (context) => {
 			const storage = context.storage();
 			await uploadBytes(ref(storage, `statements/${STATEMENT}/existing.png`), BYTES, PNG);
+			await uploadBytes(ref(storage, `statements/${STATEMENT}/chat/existing.webp`), BYTES, WEBP);
 			await uploadBytes(ref(storage, `logos/${SIGN_DOC}/existing.png`), BYTES, PNG);
 			await uploadBytes(ref(storage, `studioProcesses/${ORG}/${PROCESS}/existing.pdf`), BYTES, PDF);
 		});
@@ -140,6 +143,46 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 		it('keeps pictures public', async () => {
 			const unauth = env.unauthenticatedContext().storage();
 			await assertSucceeds(getBytes(ref(unauth, `statements/${STATEMENT}/existing.png`)));
+		});
+
+		it('lets nobody list the pictures of a statement', async () => {
+			const unauth = env.unauthenticatedContext().storage();
+			for (const storage of [unauth, storageOf(ANON), storageOf(ME), storageOf(STATEMENT_ADMIN)]) {
+				await assertFails(listAll(ref(storage, `statements/${STATEMENT}`)));
+				await assertFails(listAll(ref(storage, `statements/${STATEMENT}/chat`)));
+			}
+		});
+
+		it('hides a chat picture from whoever is signed out and has only its path', async () => {
+			const unauth = env.unauthenticatedContext().storage();
+			await assertFails(getBytes(ref(unauth, `statements/${STATEMENT}/chat/existing.webp`)));
+			await assertFails(getDownloadURL(ref(unauth, `statements/${STATEMENT}/chat/existing.webp`)));
+		});
+
+		it('lets a member paste a chat picture, and everybody open it by its download link', async () => {
+			const picture = ref(storageOf(ME), `statements/${STATEMENT}/chat/${RUN}.webp`);
+			await assertSucceeds(uploadBytes(picture, BYTES, WEBP));
+			const link = await assertSucceeds(getDownloadURL(picture));
+			const response = await fetch(link);
+			assert.equal(response.status, 200);
+			assert.equal((await response.arrayBuffer()).byteLength, BYTES.length);
+		});
+	});
+
+	describe('public media', () => {
+		it('opens by path, but no folder can be listed', async () => {
+			const unauth = env.unauthenticatedContext().storage();
+			await assertSucceeds(getBytes(ref(unauth, `logos/${SIGN_DOC}/existing.png`)));
+			for (const folder of [
+				`logos/${SIGN_DOC}`,
+				`anchor_icons/${STATEMENT}`,
+				'surveys/s1/logos',
+				`agora/${PACKAGE}`,
+				`agora/${PACKAGE}/materials`,
+			]) {
+				await assertFails(listAll(ref(unauth, folder)));
+				await assertFails(listAll(ref(storageOf(ME), folder)));
+			}
 		});
 	});
 
