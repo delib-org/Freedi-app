@@ -5,7 +5,7 @@
  * Counts only. No participant is ever named here.
  */
 
-/** Every app the admin console reports on, measured or not. */
+/** Every app the admin console reports on. */
 export enum PlatformApp {
 	main = 'main',
 	massConsensus = 'mass-consensus',
@@ -21,15 +21,11 @@ export enum PlatformApp {
 	qr = 'qr',
 }
 
-/** Apps that write nothing to the database, so nobody can tell if they were used. */
-export const UNMEASURED_APPS: readonly PlatformApp[] = [
-	PlatformApp.flow,
-	PlatformApp.timer,
-	PlatformApp.qr,
-];
+/** Apps that save nothing people do: only how often they were opened is counted. */
+export const OPENS_ONLY_APPS: readonly PlatformApp[] = [PlatformApp.timer, PlatformApp.qr];
 
 export const MEASURED_APPS: readonly PlatformApp[] = Object.values(PlatformApp).filter(
-	(app) => !UNMEASURED_APPS.includes(app),
+	(app) => !OPENS_ONLY_APPS.includes(app),
 );
 
 /** How many days back the console may look. */
@@ -45,6 +41,8 @@ export interface GetPlatformActivityRequest {
 export interface ActivityTotals {
 	/** Things people wrote, rated, voted on, signed or registered for. */
 	contributions: number;
+	/** Those of them that are text: statements, answers, needs, proposals. The rest rated or chose. */
+	written: number;
 	/** Different accounts behind those contributions. */
 	people: number;
 	/** Millis of the latest contribution. */
@@ -55,6 +53,20 @@ export interface AppActivity extends ActivityTotals {
 	app: PlatformApp;
 	/** Different groups the app was used in. */
 	groups: number;
+}
+
+export interface AppOpens {
+	app: PlatformApp;
+	opens: number;
+	/** Millis of the latest opening in the window, 0 when there was none. */
+	lastOpened: number;
+	/** Millis of the first opening ever counted: before it, silence means nothing. */
+	countedSince: number;
+}
+
+/** What one app brought to one group. */
+export interface AppShare extends ActivityTotals {
+	app: PlatformApp;
 }
 
 /** What a group is: the top of a discussion, or a table registration. */
@@ -68,8 +80,8 @@ export interface GroupActivity extends ActivityTotals {
 	homeApp: PlatformApp;
 	/** The statement type of the top statement (group, question, document…). Absent for tables. */
 	statementType?: string;
-	/** The apps used in it, busiest first. */
-	apps: PlatformApp[];
+	/** What came from each app, busiest first. */
+	byApp: AppShare[];
 }
 
 export interface PlatformActivity {
@@ -78,6 +90,8 @@ export interface PlatformActivity {
 	generatedAt: number;
 	/** Every measured app that had activity. An app missing here was quiet. */
 	apps: AppActivity[];
+	/** Timer and QR. Empty until the first opening was ever counted. */
+	opens: AppOpens[];
 	/** Most recently active first. */
 	groups: GroupActivity[];
 	/** All active groups, also those past the end of `groups`. */

@@ -1179,6 +1179,36 @@
   }
 }
 
+.share {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+
+  &__percent {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+
+  &__track {
+    display: block;
+    width: 100%;
+    min-width: 5rem;
+    max-width: 10rem;
+    height: 4px;
+    margin-top: var(--space-xs);
+    border-radius: 2px;
+    background: var(--border-color);
+    overflow: hidden;
+  }
+
+  &__bar {
+    display: block;
+    min-width: 2px;
+    height: 100%;
+    background: var(--sidebar-accent);
+  }
+}
+
 .activity-table {
   margin-bottom: var(--space-md);
 
@@ -1264,6 +1294,10 @@
       &[data-label]::before {
         content: attr(data-label) ': ';
         color: var(--text-secondary);
+      }
+
+      .share {
+        display: inline-flex;
       }
 
       &:empty {

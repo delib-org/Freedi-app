@@ -1,6 +1,8 @@
 import m from 'mithril';
 import { Statement } from '@freedi/shared-types';
 import { listenToStatements, fetchStatements, StatementsFilter } from '../lib/queries';
+import { logError } from '@freedi/shared-utils';
+import { loadAppsOf } from '../lib/statementApps';
 import type { Unsubscribe, QueryDocumentSnapshot } from '../lib/queries';
 
 interface StatementsState {
@@ -27,6 +29,13 @@ const state: StatementsState = {
 
 let unsub: Unsubscribe | null = null;
 
+/** The app column fills in a moment later; a failure leaves it unanswered, never the list. */
+function showAppsOf(items: Statement[]): void {
+	loadAppsOf(items)
+		.catch((error) => logError(error, { operation: 'statements.showAppsOf' }))
+		.finally(() => m.redraw());
+}
+
 function startListener(): void {
 	// Clean up previous listener
 	if (unsub) unsub();
@@ -43,6 +52,7 @@ function startListener(): void {
 		const docs = hasMore ? snap.docs.slice(0, PAGE_SIZE) : snap.docs;
 
 		state.items = docs.map((d) => d.data() as Statement);
+		showAppsOf(state.items);
 		state.cursor = docs.length > 0 ? docs[docs.length - 1] : null;
 		state.hasMore = hasMore;
 		state.loading = false;
@@ -71,6 +81,7 @@ export async function loadNextPage(): Promise<void> {
 	try {
 		const result = await fetchStatements(state.filter, state.cursor, PAGE_SIZE);
 		state.items = [...state.items, ...result.items];
+		showAppsOf(result.items);
 		state.cursor = result.lastDoc;
 		state.hasMore = result.hasMore;
 		state.loadingMore = false;

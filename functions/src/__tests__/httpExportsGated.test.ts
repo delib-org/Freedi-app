@@ -29,6 +29,7 @@ const PLAIN_WRAPPER_ALLOW_LIST = new Set([
 
 /** Written as a bare onRequest. These serve public pages and emailed links. */
 const BARE_ON_REQUEST_ALLOW_LIST = new Set([
+	'countAppOpen', // Timer and QR have no accounts; it only adds one to a counter
 	'serveOgTags', // Link previews for crawlers
 	'serveJoinShareRoutes', // Link previews for crawlers
 	'ssrChat', // Server-rendered Chat pages

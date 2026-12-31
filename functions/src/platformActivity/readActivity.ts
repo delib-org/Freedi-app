@@ -1,19 +1,23 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import {
+	ancestorIdsOf,
+	appOfContext,
+	appOfStatement,
 	Collections,
 	isAgoraAiUid,
 	PlatformApp,
 	SignatureType,
 	StatementType,
 } from '@freedi/shared-types';
-import { ActivityStatement, appOfContext, appOfStatement } from './appOfContext';
-import type { ActivityEvent, GroupDetails } from './summarizeActivity';
+import type { ActivityStatement } from '@freedi/shared-types';
+import { readNeedsGame } from './readNeedsGame';
+import { readSince } from './readSince';
+import type { ActivityEvent, EventSize, GroupDetails } from './summarizeActivity';
 
-/** The most documents one collection may cost in one reading. */
-export const MAX_DOCS_PER_SOURCE = 20_000;
 /** How many documents one getAll asks for. */
 const GET_ALL_CHUNK = 300;
 const TOP = 'top';
+const ONE_RESPONSE: EventSize = { count: 1, isWritten: false };
 const MAX_TITLE_LENGTH = 160;
 
 /** Everything the app and the group of a statement are derived from. */
@@ -28,6 +32,7 @@ const CONTEXT_FIELDS = [
 	'isDocument',
 	'agoraSessionId',
 	'organizationId',
+	'deliberationConfig.needsQuestionId',
 	'questionSettings.questionType',
 	'statementSettings.lessonPlan',
 	'statementSettings.classHome',
@@ -39,34 +44,7 @@ export interface ActivityReading {
 	isPartial: boolean;
 }
 
-interface Source {
-	docs: DocumentData[];
-	isCapped: boolean;
-}
-
 type StatementMap = ReadonlyMap<string, ActivityStatement>;
-
-/** The newest documents of one collection since `since`, only the named fields. */
-async function readSince(
-	db: Firestore,
-	collectionName: string,
-	timeField: string,
-	since: number,
-	fields: readonly string[],
-): Promise<Source> {
-	const snapshot = await db
-		.collection(collectionName)
-		.where(timeField, '>=', since)
-		.orderBy(timeField, 'desc')
-		.select(timeField, ...fields)
-		.limit(MAX_DOCS_PER_SOURCE)
-		.get();
-
-	return {
-		docs: snapshot.docs.map((doc) => doc.data()),
-		isCapped: snapshot.size >= MAX_DOCS_PER_SOURCE,
-	};
-}
 
 async function readByIds(
 	db: Firestore,
@@ -91,17 +69,8 @@ async function readByIds(
 	return found;
 }
 
-/** Ids of the statements above this one, nearest first. */
-function ancestorIds(statement: ActivityStatement): string[] {
-	const upwards = [...(statement.parents ?? [])].reverse();
-
-	return [...new Set([statement.parentId, ...upwards, statement.topParentId ?? TOP])].filter(
-		(id) => id && id !== TOP && id !== statement.statementId,
-	);
-}
-
 function ancestorsOf(statement: ActivityStatement, known: StatementMap): ActivityStatement[] {
-	return ancestorIds(statement).flatMap((id) => known.get(id) ?? []);
+	return ancestorIdsOf(statement).flatMap((id) => known.get(id) ?? []);
 }
 
 function groupIdOf(statement: ActivityStatement): string {
@@ -140,7 +109,7 @@ async function readTree(
 	};
 
 	await load(touchedIds);
-	await load([...known.values()].flatMap(ancestorIds));
+	await load([...known.values()].flatMap(ancestorIdsOf));
 
 	return known;
 }
@@ -156,6 +125,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 		registrations,
 		tableSessions,
 		processes,
+		needsGame,
 	] = await Promise.all([
 		readSince(db, Collections.statements, 'createdAt', since, [
 			...CONTEXT_FIELDS,
@@ -178,6 +148,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 			'hostUid',
 		]),
 		readSince(db, Collections.studioProcesses, 'lastUpdate', since, ['processId', 'createdBy']),
+		readNeedsGame(db, since),
 	]);
 
 	const written = statements.docs.filter(isPersonsStatement) as ActivityStatement[];
@@ -199,22 +170,36 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 		...ids(votes.docs, 'parentId'),
 		...ids(signed, 'documentId'),
 		...ids(processes.docs, 'processId'),
+		...needsGame.entries.map((entry) => entry.lessonId),
 		...[...games.values()].map((game) => String(game.rootStatementId ?? '')),
 	]);
 
 	const events: ActivityEvent[] = [];
-	const push = (app: PlatformApp, groupId: string | null, personId: unknown, at: number): void => {
-		if (isPerson(personId)) events.push({ app, groupId, personId, at });
+	const push = (
+		app: PlatformApp,
+		groupId: string | null,
+		personId: unknown,
+		at: number,
+		size: EventSize = ONE_RESPONSE,
+	): void => {
+		if (isPerson(personId)) events.push({ app, groupId, personId, at, ...size });
 	};
 	/** An event on a statement that already existed; its app is the one it was built for. */
-	const pushOn = (statementId: string, personId: unknown, at: number, app?: PlatformApp): void => {
+	const pushOn = (
+		statementId: string,
+		personId: unknown,
+		at: number,
+		app?: PlatformApp,
+		size?: EventSize,
+	): void => {
 		const target = known.get(statementId);
-		if (!target) return push(app ?? PlatformApp.main, null, personId, at);
+		if (!target) return push(app ?? PlatformApp.main, null, personId, at, size);
 		push(
 			app ?? appOfContext([target, ...ancestorsOf(target, known)]),
 			groupIdOf(target),
 			personId,
 			at,
+			size,
 		);
 	};
 
@@ -224,6 +209,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 			groupIdOf(statement),
 			statement.creatorId,
 			statement.createdAt as number,
+			{ count: 1, isWritten: true },
 		),
 	);
 	evaluations.docs.forEach((evaluation) =>
@@ -238,6 +224,9 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 					? PlatformApp.massConsensus
 					: undefined,
 		),
+	);
+	needsGame.entries.forEach(({ lessonId, personId, at, count, isWritten }) =>
+		pushOn(lessonId, personId, at, PlatformApp.class, { count, isWritten }),
 	);
 	votes.docs.forEach((vote) => pushOn(vote.parentId, vote.userId, vote.lastUpdate));
 	signed.forEach((signature) =>
@@ -273,6 +262,7 @@ export async function readActivity(db: Firestore, since: number): Promise<Activi
 			registrations,
 			tableSessions,
 			processes,
+			needsGame,
 		].some((source) => source.isCapped),
 	};
 }

@@ -6,6 +6,8 @@ const event = (fields: Partial<ActivityEvent>): ActivityEvent => ({
 	groupId: 'g1',
 	personId: 'p1',
 	at: 1,
+	count: 1,
+	isWritten: false,
 	...fields,
 });
 const details = new Map<string, GroupDetails>([
@@ -18,7 +20,7 @@ describe('summarizeActivity', () => {
 		const { apps, groups } = summarizeActivity([event({ at: 5 }), event({ at: 3 })], details);
 
 		expect(apps).toEqual([
-			{ app: PlatformApp.main, groups: 1, contributions: 2, people: 1, lastActive: 5 },
+			{ app: PlatformApp.main, groups: 1, contributions: 2, written: 0, people: 1, lastActive: 5 },
 		]);
 		expect(groups[0]).toMatchObject({ groupId: 'g1', contributions: 2, people: 1, lastActive: 5 });
 	});
@@ -35,7 +37,25 @@ describe('summarizeActivity', () => {
 		);
 
 		expect(groups.map((group) => group.groupId)).toEqual(['g2', 'g1']);
-		expect(groups[0].apps).toEqual([PlatformApp.sign, PlatformApp.main]);
+		expect(groups[0].byApp.map(({ app }) => app)).toEqual([PlatformApp.sign, PlatformApp.main]);
+	});
+
+	it('says how much came from each app, and how much of it was written', () => {
+		const { apps, groups } = summarizeActivity(
+			[
+				event({ app: PlatformApp.class, count: 5 }),
+				event({ app: PlatformApp.class, isWritten: true, personId: 'p2' }),
+				event({ app: PlatformApp.massConsensus }),
+			],
+			details,
+		);
+
+		expect(groups[0]).toMatchObject({ contributions: 7, written: 1, people: 2 });
+		expect(groups[0].byApp).toEqual([
+			{ app: PlatformApp.class, contributions: 6, written: 1, people: 2, lastActive: 1 },
+			{ app: PlatformApp.massConsensus, contributions: 1, written: 0, people: 1, lastActive: 1 },
+		]);
+		expect(apps[0]).toMatchObject({ contributions: 6 });
 	});
 
 	it('keeps the activity of a deleted group for the app only', () => {

@@ -973,13 +973,19 @@ export { getAdminStatDocId } from './models/analytics';
 export {
 	PlatformApp,
 	MEASURED_APPS,
-	UNMEASURED_APPS,
+	ancestorIdsOf,
+	appOfContext,
+	appOfStatement,
+	OPENS_ONLY_APPS,
 	PLATFORM_ACTIVITY_DAYS,
 } from './models/analytics';
 export type {
 	ActivityGroupKind,
 	ActivityTotals,
 	AppActivity,
+	AppOpens,
+	AppShare,
+	ActivityStatement,
 	GetPlatformActivityRequest,
 	GroupActivity,
 	PlatformActivity,

@@ -1,6 +1,7 @@
-import { MEASURED_APPS, PlatformApp, StatementType, UNMEASURED_APPS } from '@freedi/shared-types';
+import { MEASURED_APPS, PlatformApp, OPENS_ONLY_APPS, StatementType } from '@freedi/shared-types';
 import type {
 	AppActivity,
+	AppOpens,
 	GroupActivity,
 	PlatformActivity,
 	PlatformActivityDays,
@@ -32,12 +33,22 @@ export interface AppRow {
 	status: AppStatus;
 	/** Absent unless the app was active. */
 	activity?: AppActivity;
+	/** Only for apps counted by how often they were opened. */
+	opens?: AppOpens;
 }
 
 const byLabel = (a: PlatformApp, b: PlatformApp): number =>
 	APP_LABELS[a].localeCompare(APP_LABELS[b]);
 
-/** Every app, always: active ones newest first, then quiet, then those nobody can measure. */
+/** Before the first opening was ever counted, silence is not "quiet". */
+function openingsRow(app: PlatformApp, counted: readonly AppOpens[]): AppRow {
+	const opens = counted.find((entry) => entry.app === app);
+	if (!opens) return { app, status: 'unmeasured' };
+
+	return { app, status: opens.opens > 0 ? 'active' : 'quiet', opens };
+}
+
+/** Every app, always: active ones newest first, then quiet, then those counted by openings only. */
 export function appRows(activity: PlatformActivity): AppRow[] {
 	const active = [...activity.apps].sort((a, b) => b.lastActive - a.lastActive);
 	const activeApps = new Set(active.map((entry) => entry.app));
@@ -47,7 +58,7 @@ export function appRows(activity: PlatformActivity): AppRow[] {
 		...MEASURED_APPS.filter((app) => !activeApps.has(app))
 			.sort(byLabel)
 			.map((app): AppRow => ({ app, status: 'quiet' })),
-		...[...UNMEASURED_APPS].sort(byLabel).map((app): AppRow => ({ app, status: 'unmeasured' })),
+		...[...OPENS_ONLY_APPS].sort(byLabel).map((app) => openingsRow(app, activity.opens)),
 	];
 }
 
@@ -59,6 +70,16 @@ export interface SpaceFilter {
 	sort: SpaceSort;
 }
 
+/** With an app chosen, a space shows only what came from that app. */
+function asSeenIn(space: GroupActivity, app: PlatformApp | null): GroupActivity[] {
+	if (!app) return [space];
+	const share = space.byApp.find((entry) => entry.app === app);
+	if (!share) return [];
+	const { contributions, written, people, lastActive } = share;
+
+	return [{ ...space, contributions, written, people, lastActive }];
+}
+
 export function filterSpaces(
 	spaces: readonly GroupActivity[],
 	{ app, search, sort }: SpaceFilter,
@@ -66,7 +87,7 @@ export function filterSpaces(
 	const wanted = search.trim().toLocaleLowerCase();
 
 	return spaces
-		.filter((space) => !app || space.apps.includes(app))
+		.flatMap((space) => asSeenIn(space, app))
 		.filter((space) => space.title.toLocaleLowerCase().includes(wanted))
 		.sort((a, b) => b[sort] - a[sort]);
 }
@@ -75,6 +96,7 @@ const KIND_OF_APP: Partial<Record<PlatformApp, string>> = {
 	[PlatformApp.class]: 'Class',
 	[PlatformApp.agora]: 'Game',
 	[PlatformApp.odyssey]: 'Voyage',
+	[PlatformApp.flow]: 'Deliberation',
 	[PlatformApp.sign]: 'Document',
 	[PlatformApp.tables]: 'Table registration',
 };
@@ -101,9 +123,28 @@ export function spaceUrl({ groupId, kind, homeApp }: GroupActivity): string | nu
 			return `https://join.wizcol.com/q/${id}`;
 		case PlatformApp.massConsensus:
 			return `https://mc.wizcol.com/q/${id}`;
+		case PlatformApp.flow:
+			return `https://wizcol-flow.web.app/#!/d/${id}`;
 		default:
 			return `https://app.wizcol.com/statement/${id}`;
 	}
+}
+
+/** Everything that was contributed, everywhere or in one app: what a share is a share of. */
+export function totalContributions(
+	{ apps }: PlatformActivity,
+	only: PlatformApp | null = null,
+): number {
+	return apps
+		.filter(({ app }) => !only || app === only)
+		.reduce((sum, { contributions }) => sum + contributions, 0);
+}
+
+export function percentOf(part: number, total: number): string {
+	if (part === 0 || total === 0) return '0%';
+	const percent = (part / total) * 100;
+
+	return percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
 
 const MINUTE = 60_000;

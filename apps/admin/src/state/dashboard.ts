@@ -19,6 +19,7 @@ import {
 	computeTrend,
 	statsToBuckets,
 } from '../lib/queries';
+import { appOf, loadAppsOf } from '../lib/statementApps';
 import type { Unsubscribe } from '../lib/queries';
 import type { AdminStatDoc } from '@freedi/shared-types';
 import { Collections } from '@freedi/shared-types';
@@ -92,6 +93,27 @@ function getRange(): { startMs: number; endMs: number } {
 	return { startMs: endMs - DAYS * 86_400_000, endMs };
 }
 
+/** Class, Join and Main tag nothing, so the app comes from where a statement stands. */
+async function splitByApp(statements: Statement[], startMs: number, endMs: number): Promise<void> {
+	try {
+		await loadAppsOf(statements);
+	} catch (error) {
+		logError(error, { operation: 'dashboard.splitByApp' });
+	}
+	if (state.periodMode !== 'daily') return;
+
+	const groups = new Map<string, number[]>();
+	for (const statement of statements) {
+		const app = appOf(statement) ?? 'unknown';
+		groups.set(app, [...(groups.get(app) ?? []), toMillis(statement.createdAt)]);
+	}
+	state.statementsByApp = Array.from(groups.entries()).map(([app, times]) => ({
+		app,
+		data: bucketize(times, startMs, endMs),
+	}));
+	m.redraw();
+}
+
 /** Process raw statement docs into all chart data. */
 function processStatements(docs: Record<string, unknown>[]): void {
 	const { startMs, endMs } = getRange();
@@ -119,17 +141,7 @@ function processStatements(docs: Record<string, unknown>[]): void {
 		data: bucketize(ts, startMs, endMs),
 	}));
 
-	// By app
-	const appGroups = new Map<string, number[]>();
-	for (const d of inRange) {
-		const app = (d.sourceApp as string) || 'unknown';
-		if (!appGroups.has(app)) appGroups.set(app, []);
-		appGroups.get(app)!.push(toMillis(d.createdAt));
-	}
-	state.statementsByApp = Array.from(appGroups.entries()).map(([app, ts]) => ({
-		app,
-		data: bucketize(ts, startMs, endMs),
-	}));
+	void splitByApp(inRange as unknown as Statement[], startMs, endMs);
 
 	// Recent + type breakdown (from first 10)
 	const recent = inRange.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt)).slice(0, 10);

@@ -1,4 +1,5 @@
 import './styles/main.scss';
+import { countAppOpen } from '../../../packages/shared-utils/src/countAppOpen';
 import { qrPngDataUrl, qrSvg, normalizeInput } from './lib/qr';
 import { LANGS, LANG_NAMES, detectLang, dirFor, saveLang, stringsFor, type Lang } from './lib/i18n';
 
@@ -213,3 +214,5 @@ function mount(root: HTMLElement): void {
 const root = document.getElementById('app');
 
 if (root) mount(root);
+
+countAppOpen('qr');

@@ -1,15 +1,18 @@
-import {
-	isClassHome,
-	isClassLesson,
-	PlatformApp,
-	SourceApp,
-	Statement,
-	toolOfStatement,
-} from '@freedi/shared-types';
-import type { ProcessTool } from '@freedi/shared-types';
+import { isClassHome, isClassLesson } from '../classroom/classPlanModel';
+import type { ProcessTool } from '../studio/StudioProcess';
+import { toolOfStatement } from '../event/processToolRegistry';
+import { SourceApp } from '../engagement/SourceApp';
+import type { Statement } from '../statement/StatementTypes';
+import { PlatformApp } from './PlatformActivity';
 
 /** The fields of a statement that say which app it belongs to. */
-export type ActivityStatement = Pick<Statement, 'statementId' | 'parentId'> & Partial<Statement>;
+export type ActivityStatement = Pick<Statement, 'statementId' | 'parentId'> &
+	Partial<Statement> & {
+		/** Written by Flow on the top of a deliberation; Flow stamps nothing else. */
+		deliberationConfig?: object;
+	};
+
+const TOP = 'top';
 
 const APP_OF_SOURCE: Partial<Record<SourceApp, PlatformApp>> = {
 	[SourceApp.SIGN]: PlatformApp.sign,
@@ -29,6 +32,7 @@ const APP_OF_TOOL: Partial<Record<ProcessTool, PlatformApp>> = {
 /** The app a container was built for, or null when it is a plain discussion. */
 function appOfContainer(container: ActivityStatement): PlatformApp | null {
 	if (container.agoraSessionId) return PlatformApp.agora;
+	if (container.deliberationConfig) return PlatformApp.flow;
 
 	return (
 		APP_OF_TOOL[toolOfStatement(container as Statement)] ??
@@ -70,4 +74,13 @@ export function appOfStatement(
 	if (statement.sourceApp === SourceApp.MAIN) return PlatformApp.main;
 
 	return (statement.sourceApp && APP_OF_SOURCE[statement.sourceApp]) || context;
+}
+
+/** Ids of the statements above this one, nearest first. */
+export function ancestorIdsOf(statement: ActivityStatement): string[] {
+	const upwards = [...(statement.parents ?? [])].reverse();
+
+	return [...new Set([statement.parentId, ...upwards, statement.topParentId ?? TOP])].filter(
+		(id) => id && id !== TOP && id !== statement.statementId,
+	);
 }
