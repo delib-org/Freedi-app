@@ -1,5 +1,6 @@
 import m from 'mithril';
 import { StatementType } from '@freedi/shared-types';
+import { APP_BADGES, APP_LABELS, isPlatformApp } from '../lib/apps';
 
 export type BadgeVariant = 'blue' | 'teal' | 'violet' | 'rose' | 'amber' | 'emerald' | 'gray';
 
@@ -32,18 +33,10 @@ export function statementTypeBadge(type: string): m.Children {
 	return m(`.badge.badge--${variant}`, type);
 }
 
-const appColorMap: Record<string, BadgeVariant> = {
-	main: 'blue',
-	sign: 'violet',
-	'mass-consensus': 'teal',
-	flow: 'amber',
-};
-
 export function sourceAppBadge(sourceApp?: string): m.Children {
-	if (!sourceApp) {
-		return m('.badge.badge--gray', 'Unknown');
+	if (!isPlatformApp(sourceApp)) {
+		return m('.badge.badge--gray', sourceApp || 'No app tag');
 	}
-	const variant = appColorMap[sourceApp] || 'gray';
 
-	return m(`.badge.badge--${variant}`, sourceApp);
+	return m(`.badge.badge--${APP_BADGES[sourceApp]}`, APP_LABELS[sourceApp]);
 }
