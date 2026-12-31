@@ -14,23 +14,18 @@ export const metadata: Metadata = {
   title: 'WizCol Sign',
   description: 'Document signing and deliberation platform',
   icons: {
-    icon: '/favicon.ico',
-    apple: '/icons/logo-192px.png',
-    other: [
-      { rel: 'icon', type: 'image/png', sizes: '48x48', url: '/icons/logo-48px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '72x72', url: '/icons/logo-72px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '96x96', url: '/icons/logo-96px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '128x128', url: '/icons/logo-128px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '192x192', url: '/icons/logo-192px.png' },
-      { rel: 'icon', type: 'image/png', sizes: '512x512', url: '/icons/logo-512px.png' },
+    icon: [
+      { url: '/favicon.svg?v=wc2', type: 'image/svg+xml' },
+      { url: '/icons/logo-192px.png?v=wc2', sizes: '192x192', type: 'image/png' },
     ],
+    apple: '/icons/apple-touch-icon.png?v=wc2',
   },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#1B2650',
+  themeColor: '#0b6347',
 };
 
 export default async function RootLayout({

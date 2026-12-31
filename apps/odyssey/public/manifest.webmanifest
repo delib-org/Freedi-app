@@ -1,0 +1,34 @@
+{
+  "name": "אודיסיאה ישראלית",
+  "short_name": "אודיסיאה ישראלית",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#074661",
+  "theme_color": "#074661",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png?v=wc2",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png?v=wc2",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png?v=wc2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png?v=wc2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

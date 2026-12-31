@@ -11,17 +11,7 @@ export const SplashLoader: m.Component = {
 			m('.boot-splash__content', [
 				m('h1.boot-splash__brand', t('splash.title')),
 				m('p.boot-splash__tagline', t('splash.tagline')),
-				m('.boot-loader', { role: 'img', 'aria-label': t('splash.status') }, [
-					m('.boot-loader__ring'),
-					m('.boot-loader__center'),
-					m('.boot-loader__node'),
-					m('.boot-loader__node'),
-					m('.boot-loader__node'),
-					m('.boot-loader__node'),
-					m('.boot-loader__node'),
-					m('.boot-loader__node'),
-					m('.boot-loader__connections'),
-				]),
+				m('.boot-loader', { role: 'img', 'aria-label': t('splash.status') }),
 				m('p.boot-splash__status', t('splash.status')),
 				m('.boot-progress', [
 					m('.boot-progress__bar', {

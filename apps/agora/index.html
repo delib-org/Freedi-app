@@ -6,10 +6,20 @@
 			name="viewport"
 			content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
 		/>
-		<meta name="theme-color" content="#aed9f9" />
+		<meta name="theme-color" content="#542aad" />
 		<meta name="description" content="Agora — classroom deliberative time-tunnel game" />
 		<title>Agora</title>
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=wc2" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=wc2" />
+		<style>
+			#app:empty::before {
+				--launch-bg: #542aad;
+				content: "";
+				position: fixed;
+				inset: 0;
+				background: var(--launch-bg) url("/icons/launch.svg") center / 144px no-repeat;
+			}
+		</style>
 	</head>
 	<body>
 		<a class="skip-link" href="#app">Skip to main content</a>

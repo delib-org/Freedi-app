@@ -3,12 +3,22 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="theme-color" content="#1a0b3d" />
+		<meta name="theme-color" content="#281949" />
 		<meta name="color-scheme" content="dark" />
 		<meta name="description" content="הדביקו קישור וקבלו קוד QR מיד." />
 		<title>קוד QR</title>
-		<link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png" />
-		<link rel="apple-touch-icon" href="/icon-256.png" />
+		<link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png?v=wc2" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=wc2" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<style>
+			#app:empty::before {
+				--launch-bg: #281949;
+				content: "";
+				position: fixed;
+				inset: 0;
+				background: var(--launch-bg) url("/icons/launch.svg") center / 144px no-repeat;
+			}
+		</style>
 	</head>
 	<body>
 		<div id="app"></div>

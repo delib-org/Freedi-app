@@ -1,7 +1,6 @@
 // =============================================================================
 // Night — the phone shell (StudentFrame) and the pages around it: the content,
-// the ground zone that holds the pinned action, "not a lesson" and the loading
-// splash. The header is in _header.scss. In the entry CSS.
+// the ground zone that holds the pinned action, "not a lesson" and failed loads. The header is in _header.scss. In the entry CSS.
 //
 // The shells stop painting --paper so the fixed sky (night/_tokens.scss) shows.
 // Text on the sky is --night-on-sky only.
@@ -134,7 +133,7 @@
   color: var(--night-on-sky);
 }
 
-// ---- "not a lesson", a failed load, the loading splash --------------------------
+// ---- "not a lesson", a failed load --------------------------
 #{$night} .door,
 #{$night} .main-hub {
   background: transparent;
@@ -150,12 +149,4 @@
 #{$night} .door__line,
 #{$night} .main-hub__empty {
   color: var(--night-on-sky);
-}
-
-#{$night} .boot-splash {
-  background: transparent;
-}
-
-#{$night} .boot-splash::before {
-  display: none;
 }

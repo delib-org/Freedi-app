@@ -2,20 +2,30 @@
 <html lang="%lang%" dir="%dir%">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.svg?v=wc2" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#006565" />
 		<!-- Absolute paths: relative hrefs re-resolve against the current URL after
 		     client-side navigation, 404ing the manifest on nested routes. -->
 		<link rel="manifest" href="/manifest.webmanifest" />
-		<meta name="theme-color" content="#0e1116" />
-		<link rel="apple-touch-icon" href="/icons/wizcol-chat-180.png" />
+		<link rel="apple-touch-icon" href="/icons/wizcol-chat-180.png?v=wc2" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="WizCol-Chat" />
+		<style>
+			/* Visible while a streamed page still has no server-rendered content. */
+			#chat-root:empty::before {
+				--launch-bg: #006565;
+				content: "";
+				position: fixed;
+				inset: 0;
+				background: var(--launch-bg) url("/icons/launch.svg") center / 144px no-repeat;
+			}
+		</style>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
-		<div style="display: contents">%sveltekit.body%</div>
+		<div id="chat-root" style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>
