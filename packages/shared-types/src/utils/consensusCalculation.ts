@@ -503,8 +503,32 @@ export const DEFAULT_REMOVAL_THRESHOLD = -0.4;
 /** Default threshold for automatic paragraph addition */
 export const DEFAULT_ADDITION_THRESHOLD = 0.4;
 
-/** Default minimum evaluators required for automatic actions */
+/** Default minimum evaluators required for automatic removal, and to show a result at all */
 export const DEFAULT_MIN_EVALUATORS = 3;
+
+/**
+ * Default minimum evaluators required for automatic addition.
+ * Three united votes score 0.478, above the addition threshold, but three people are too few to
+ * change a document by themselves. Seven is also where a united group used to reach 0.4 when
+ * the variance was measured around zero.
+ */
+export const DEFAULT_ADDITION_MIN_EVALUATORS = 7;
+
+/**
+ * How many evaluators an automatic addition needs in one document.
+ *
+ * `minEvaluators` used to serve removal and addition together, and the settings panel saved its
+ * default of 3 in every document, so a low value there is not a choice about additions. A
+ * stricter one is kept.
+ */
+export function resolveAdditionMinEvaluators(
+  settings: { minEvaluators?: number; additionMinEvaluators?: number } | undefined
+): number {
+  return (
+    settings?.additionMinEvaluators ??
+    Math.max(settings?.minEvaluators ?? 0, DEFAULT_ADDITION_MIN_EVALUATORS)
+  );
+}
 
 /**
  * Checks if a paragraph's consensus meets the automatic removal threshold.
@@ -537,14 +561,14 @@ export function meetsRemovalThreshold(
  * @param consensus - Current consensus score of the suggestion
  * @param evaluatorCount - Number of evaluators who voted
  * @param additionThreshold - Threshold above which addition triggers (default: 0.4)
- * @param minEvaluators - Minimum evaluators required (default: 3)
+ * @param minEvaluators - Minimum evaluators required (default: 7)
  * @returns true if the suggestion should be auto-added as a new paragraph
  */
 export function meetsAdditionThreshold(
   consensus: number,
   evaluatorCount: number,
   additionThreshold: number = DEFAULT_ADDITION_THRESHOLD,
-  minEvaluators: number = DEFAULT_MIN_EVALUATORS
+  minEvaluators: number = DEFAULT_ADDITION_MIN_EVALUATORS
 ): boolean {
   return consensus >= additionThreshold && evaluatorCount >= minEvaluators;
 }

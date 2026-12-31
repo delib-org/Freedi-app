@@ -146,7 +146,7 @@ export async function PUT(
 
 		// Validate consensus settings if provided
 		if (consensusSettings) {
-			const { removalThreshold, additionThreshold, minEvaluators } = consensusSettings;
+			const { removalThreshold, additionThreshold, minEvaluators, additionMinEvaluators } = consensusSettings;
 			if (removalThreshold !== undefined && (removalThreshold < -1 || removalThreshold > 0)) {
 				return NextResponse.json({ error: 'removalThreshold must be between -1 and 0' }, { status: 400 });
 			}
@@ -155,6 +155,9 @@ export async function PUT(
 			}
 			if (minEvaluators !== undefined && (minEvaluators < 1 || !Number.isInteger(minEvaluators))) {
 				return NextResponse.json({ error: 'minEvaluators must be a positive integer' }, { status: 400 });
+			}
+			if (additionMinEvaluators !== undefined && (additionMinEvaluators < 1 || !Number.isInteger(additionMinEvaluators))) {
+				return NextResponse.json({ error: 'additionMinEvaluators must be a positive integer' }, { status: 400 });
 			}
 		}
 

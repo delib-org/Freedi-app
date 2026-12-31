@@ -3,7 +3,9 @@ import {
 	meetsAdditionThreshold,
 	DEFAULT_REMOVAL_THRESHOLD,
 	DEFAULT_ADDITION_THRESHOLD,
+	DEFAULT_ADDITION_MIN_EVALUATORS,
 	DEFAULT_MIN_EVALUATORS,
+	resolveAdditionMinEvaluators,
 	calcAgreementIndex,
 	calcConfidenceIndex,
 	DEFAULT_SAMPLING_QUALITY,
@@ -66,8 +68,8 @@ describe('consensusCalculation - threshold helpers', () => {
 
 	describe('meetsAdditionThreshold', () => {
 		it('should return true when consensus is at or above threshold with enough evaluators', () => {
-			expect(meetsAdditionThreshold(0.5, 3)).toBe(true);
-			expect(meetsAdditionThreshold(0.4, 3)).toBe(true);
+			expect(meetsAdditionThreshold(0.5, 7)).toBe(true);
+			expect(meetsAdditionThreshold(0.4, 7)).toBe(true);
 		});
 
 		it('should return false when consensus is below threshold', () => {
@@ -77,22 +79,23 @@ describe('consensusCalculation - threshold helpers', () => {
 		});
 
 		it('should return false when not enough evaluators', () => {
-			expect(meetsAdditionThreshold(0.5, 2)).toBe(false);
+			expect(meetsAdditionThreshold(0.5, 6)).toBe(false);
 			expect(meetsAdditionThreshold(0.5, 1)).toBe(false);
 			expect(meetsAdditionThreshold(0.5, 0)).toBe(false);
 		});
 
 		it('should use default threshold and minEvaluators', () => {
 			expect(DEFAULT_ADDITION_THRESHOLD).toBe(0.4);
+			expect(DEFAULT_ADDITION_MIN_EVALUATORS).toBe(7);
 
 			// Exactly at threshold with exactly enough evaluators
-			expect(meetsAdditionThreshold(0.4, 3)).toBe(true);
+			expect(meetsAdditionThreshold(0.4, 7)).toBe(true);
 		});
 
 		it('should respect custom threshold', () => {
-			expect(meetsAdditionThreshold(0.5, 5, 0.6)).toBe(false);
-			expect(meetsAdditionThreshold(0.6, 5, 0.6)).toBe(true);
-			expect(meetsAdditionThreshold(0.9, 5, 0.6)).toBe(true);
+			expect(meetsAdditionThreshold(0.5, 7, 0.6)).toBe(false);
+			expect(meetsAdditionThreshold(0.6, 7, 0.6)).toBe(true);
+			expect(meetsAdditionThreshold(0.9, 7, 0.6)).toBe(true);
 		});
 
 		it('should respect custom minEvaluators', () => {
@@ -101,7 +104,34 @@ describe('consensusCalculation - threshold helpers', () => {
 		});
 
 		it('should handle edge case of 1.0 consensus', () => {
-			expect(meetsAdditionThreshold(1, 3)).toBe(true);
+			expect(meetsAdditionThreshold(1, 7)).toBe(true);
+		});
+	});
+
+	describe('resolveAdditionMinEvaluators', () => {
+		it('asks for seven when nothing was set', () => {
+			expect(resolveAdditionMinEvaluators(undefined)).toBe(7);
+			expect(resolveAdditionMinEvaluators({})).toBe(7);
+		});
+
+		it('does not let the old shared minimum of 3, which every saved document has, lower it', () => {
+			expect(resolveAdditionMinEvaluators({ minEvaluators: 3 })).toBe(7);
+		});
+
+		it('keeps a stricter shared minimum that an admin chose', () => {
+			expect(resolveAdditionMinEvaluators({ minEvaluators: 12 })).toBe(12);
+		});
+
+		it('follows the minimum an admin set for additions, higher or lower', () => {
+			expect(resolveAdditionMinEvaluators({ minEvaluators: 12, additionMinEvaluators: 4 })).toBe(4);
+			expect(resolveAdditionMinEvaluators({ minEvaluators: 3, additionMinEvaluators: 20 })).toBe(20);
+		});
+
+		it('three votes of +1 reach the score but are too few to add a paragraph', () => {
+			const score = calcAgreement(3, 3, 3);
+
+			expect(score).toBeGreaterThan(DEFAULT_ADDITION_THRESHOLD);
+			expect(meetsAdditionThreshold(score, 3)).toBe(false);
 		});
 	});
 
