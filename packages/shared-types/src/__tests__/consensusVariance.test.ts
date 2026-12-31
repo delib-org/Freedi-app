@@ -41,6 +41,18 @@ describe('variance is measured around the mean', () => {
 		expect(calcAgreement(...totals)).toBeCloseTo(expected, 3);
 	});
 
+	/**
+	 * The intended trade-off between sample size and opposition: ten who all agree are worth as
+	 * much as ten thousand of whom almost one in ten is against. The few are trusted less, the
+	 * many are less united. This is a decision, and no separate polarization penalty is planned.
+	 */
+	it.each([
+		['10 x +1', totalsOf([10, 1])],
+		['9,040 x +1, 960 x -1', totalsOf([9_040, 1], [960, -1])],
+	])('scores %s 0.798: a small united group equals a large one with some opposition', (_votes, totals) => {
+		expect(calcAgreement(...totals)).toBeCloseTo(0.798, 3);
+	});
+
 	it('is less uncertain about a united group than about a split one', () => {
 		expect(calcSmoothedSEM(...SIX_FOR)).toBeLessThan(calcSmoothedSEM(...THREE_AGAINST_THREE));
 	});
