@@ -19,7 +19,7 @@ import {
 import type { ClassSide } from '@freedi/shared-types';
 import { db, doc, getDoc, setDoc, updateDoc, writeBatch } from '../firebase';
 import { getMainStatement } from '../store';
-import { getUserState } from '../user';
+import { ensureUser, getUserState } from '../user';
 import { resolveSubscriptionName } from './subscriptionName';
 import { captureException } from '../sentry';
 import { isSideLocked } from './sideLock';
@@ -76,8 +76,9 @@ export async function ensureMemberSubscription(
 	main: Statement | undefined = getMainStatement() ?? undefined,
 ): Promise<StatementSubscription> {
 	try {
-		const user = getUserState().user;
-		const uid = requireUid('ensureMemberSubscription');
+		// Not `requireUid`: a phone whose browser dropped the student gets one again here.
+		const user = await ensureUser();
+		const { uid } = user;
 		const subId = subscriptionId(mainId, uid);
 		const ref = doc(db, Collections.statementsSubscribe, subId);
 		const name = resolveSubscriptionName(user);
@@ -105,7 +106,7 @@ export async function ensureMemberSubscription(
 				uid,
 				displayName: name,
 				photoURL: null,
-				isAnonymous: user?.isAnonymous ?? true,
+				isAnonymous: user.isAnonymous,
 			},
 			role: Role.member,
 			parentId: main.parentId,
