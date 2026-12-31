@@ -4,7 +4,7 @@
 // actually read. See lib/i18n.ts for how a locale is selected and loaded.
 
 const he: Record<string, string> = {
-	'splash.title': 'WizCol',
+	'splash.title': 'WizCol Join',
 	'splash.tagline': 'מעצימים קבלת החלטות משותפת',
 	'splash.status': 'טוען את סביבת העבודה...',
 	'solutions.loading': 'טוען...',

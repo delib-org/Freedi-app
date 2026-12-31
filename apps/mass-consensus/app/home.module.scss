@@ -10,7 +10,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--mc-surface-muted, #f5f7fa) 0%, var(--mc-surface-muted, #e8ecf1) 100%);
+  --launch-bg: #075b8a;
+  background: var(--launch-bg) url('/icons/launch.svg') center / 144px no-repeat;
+
+  .spinner {
+    margin-block-start: 192px;
+    border-color: rgb(255 255 255 / 30%);
+    border-top-color: white;
+  }
 }
 
 // ============================================

@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#074661" />
 		<meta
 			name="description"
 			content="לפני המפלגה, הפלגה. לפני הדגל, מצפן. כלי משחקי לפיתוח קול אזרחי."
@@ -44,8 +45,7 @@
 			content="https://static.wixstatic.com/media/a62535_6fb3242aca6a426db3ec017be8f0225a~mv2.png/v1/fill/w_1200,h_630,al_c,q_85,enc_jpg/odyssey-og.jpg"
 		/>
 		<meta name="twitter:image:alt" content="אודיסיאה ישראלית — מסע ומשא לארץ ישנה־חדשה" />
-
-		<link rel="icon" href="/assets/favicon.svg" />
+		<link rel="icon" href="/assets/favicon.svg?v=wc2" />
 		<title>אודיסיאה ישראלית — מסע ומשא לארץ ישנה-חדשה</title>
 		<!-- Language before first paint: same order as detectLang() in
 		     src/i18n/i18n.ts (?lang=, saved choice, browser, Hebrew). Without it an
@@ -69,6 +69,17 @@
 				document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
 			})();
 		</script>
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=wc2" />
+		<style>
+			#root:empty::before {
+				--launch-bg: #074661;
+				content: "";
+				position: fixed;
+				inset: 0;
+				background: var(--launch-bg) url("/icons/launch.svg") center / 144px no-repeat;
+			}
+		</style>
 	</head>
 	<body>
 		<div id="root"></div>

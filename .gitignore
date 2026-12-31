@@ -39,6 +39,7 @@ playwright-report/
 !public/**/*.png
 !src/assets/**/*.png
 !apps/**/public/**/*.png
+!apps/chat/static/icons/*.png
 !docs/**/*.png
 stats.html
 

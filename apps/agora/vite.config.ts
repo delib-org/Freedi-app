@@ -130,17 +130,15 @@ export default defineConfig({
         // RTL app in the install prompt and the launcher.
         lang: 'he',
         dir: 'rtl',
-        // Festival Day, matching tokens.scss: --bg-page-high (top of the sky
-        // gradient) for the chrome, --bg-page for the splash. These were still
-        // the retired night-theme indigo, so an installed app flashed a dark
-        // splash and then rendered a light UI.
-        theme_color: '#aed9f9',
-        background_color: '#f4faff',
+        theme_color: '#542aad',
+        background_color: '#542aad',
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-192.png?v=wc2', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png?v=wc2', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-maskable-192.png?v=wc2', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/icon-maskable-512.png?v=wc2', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),
