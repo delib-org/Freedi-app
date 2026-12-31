@@ -169,6 +169,23 @@ describe('storage.rules', { skip: STORAGE_PORT ? false : 'STORAGE_EMULATOR_PORT 
 		});
 	});
 
+	describe('public media', () => {
+		it('opens by path, but no folder can be listed', async () => {
+			const unauth = env.unauthenticatedContext().storage();
+			await assertSucceeds(getBytes(ref(unauth, `logos/${SIGN_DOC}/existing.png`)));
+			for (const folder of [
+				`logos/${SIGN_DOC}`,
+				`anchor_icons/${STATEMENT}`,
+				'surveys/s1/logos',
+				`agora/${PACKAGE}`,
+				`agora/${PACKAGE}/materials`,
+			]) {
+				await assertFails(listAll(ref(unauth, folder)));
+				await assertFails(listAll(ref(storageOf(ME), folder)));
+			}
+		});
+	});
+
 	describe('server-only folders', () => {
 		it('rejects client uploads to anchor_icons and survey logos', async () => {
 			await assertFails(upload(ANON, `anchor_icons/${STATEMENT}/x.png`));

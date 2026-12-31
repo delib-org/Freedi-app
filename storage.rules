@@ -22,6 +22,9 @@ service firebase.storage {
       return resource != null && resource.name.matches('statements/[^/]+/chat/.*');
     }
 
+    // Public pictures and media below are `allow get`, not `allow read`: read
+    // would also let anyone list a folder and find files they have no link to.
+
     // Every legitimate upload to these paths mints a fresh name (timestamp or
     // random id), so an object that already exists is someone else's picture.
     function isNewObject() {
@@ -118,14 +121,14 @@ service firebase.storage {
 
     // Nothing uploads here: anchor icons live under statements/{id}/anchor_icons.
     match /anchor_icons/{statementId}/{imagePath=**} {
-      allow read;
+      allow get;
       allow write: if false;
     }
 
     // Sign document logos. Set from the admin settings page only, so the path
     // is limited to the document's admins, and that is what lets it take SVG.
     match /logos/{documentId}/{imagePath=**} {
-      allow read;
+      allow get;
       allow write: if request.auth != null &&
                       isSmallImage() &&
                       isSignDocumentAdmin(documentId);
@@ -133,7 +136,7 @@ service firebase.storage {
 
     // Survey logos are uploaded by the MC API route through the Admin SDK.
     match /surveys/{surveyId}/logos/{imagePath=**} {
-      allow read;
+      allow get;
       allow write: if false;
     }
 
@@ -143,7 +146,7 @@ service firebase.storage {
     // so this one has to leave that folder out or it would accept a 300MB
     // video there.
     match /agora/{topicPackageId}/{mediaPath=**} {
-      allow read;
+      allow get;
       allow write: if request.auth != null &&
                       !request.resource.name.matches('agora/[^/]+/materials/.*') &&
                       !isSvg() &&
@@ -157,7 +160,7 @@ service firebase.storage {
     // agoraSceneMaterials callable reads the file back and extracts its text;
     // students open the original by its download link.
     match /agora/{topicPackageId}/materials/{fileName} {
-      allow read;
+      allow get;
       allow write: if request.auth != null &&
                       request.resource.size < 8 * 1024 * 1024 &&
                       request.resource.contentType == 'application/pdf' &&
